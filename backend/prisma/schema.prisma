@@ -1,0 +1,317 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// CARTES & SETS
+// ============================================
+
+model Set {
+  id            String   @id @default(cuid())
+  number        Int      // Numéro du chapitre (1, 2, 3, etc.)
+  setCode       String   @unique // Code du set ("1", "2", "Q1", etc.)
+  type          String   // "expansion", "promo", etc.
+  releaseDate   DateTime?
+  prereleaseDate DateTime?
+  hasAllCards   Boolean  @default(true)
+
+  // Légalité par format
+  coreAllowed     Boolean @default(true)
+  infinityAllowed Boolean @default(true)
+
+  // Relations
+  translations SetTranslation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([number])
+}
+
+model SetTranslation {
+  id       String @id @default(cuid())
+  setId    String
+  language String // "en", "fr", "de", "it"
+  name     String // Nom du chapitre dans la langue
+
+  set Set @relation(fields: [setId], references: [id], onDelete: Cascade)
+
+  @@unique([setId, language])
+  @@index([language])
+}
+
+model Card {
+  id        String   @id @default(cuid())
+  globalId  Int      @unique // ID de LorcanaJSON
+  setCode   String   // "1", "2", "Q1", etc.
+  number    Int      // Numéro dans le set
+  variant   String?  // "a", "b", etc. pour les variants
+
+  // Attributs de jeu
+  type      CardType
+  cost      Int
+  inkwell   Boolean  @default(false)
+  colors    String[] // ["Amber"], ["Amber", "Amethyst"] pour bicolores, [] pour cartes sans couleur
+
+  // Stats (null pour Actions)
+  strength  Int?
+  willpower Int?
+  lore      Int?
+  moveCost  Int?     // Pour les Locations
+
+  // Métadonnées
+  rarity    CardRarity
+  imageUrl  String   // URL image principale
+  imageFoilUrl String? // URL foil si différente
+
+  // Légalité par format
+  coreAllowed     Boolean @default(true)
+  coreBannedSince DateTime?
+  infinityAllowed Boolean @default(true)
+  infinityBannedSince DateTime?
+
+  // Données supplémentaires
+  subtypes  String[] // ["Dreamborn", "Princess"]
+  artists   String[]
+
+  // Relations
+  translations CardTranslation[]
+  deckCards    DeckCard[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([setCode, number, variant])
+  @@index([colors])
+  @@index([rarity])
+  @@index([type])
+  @@index([cost])
+}
+
+model CardTranslation {
+  id       String @id @default(cuid())
+  cardId   String
+  language String // "en", "fr", "de"
+
+  name        String
+  version     String? // Sous-titre (ex: "Stylish Surfer")
+  fullName    String  // Nom complet
+  text        String  @db.Text // Texte de règles
+  flavorText  String? @db.Text
+  imageUrl    String  // URL de l'image dans cette langue
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, language])
+  @@index([language])
+  @@index([name]) // Pour recherche
+}
+
+enum CardType {
+  CHARACTER
+  ACTION
+  ITEM
+  LOCATION
+}
+
+enum CardRarity {
+  COMMON
+  UNCOMMON
+  RARE
+  SUPER_RARE
+  LEGENDARY
+  EPIC
+  ENCHANTED
+  ICONIC
+  SPECIAL
+}
+
+// ============================================
+// UTILISATEURS & AUTHENTIFICATION
+// ============================================
+
+model User {
+  id       String  @id @default(cuid())
+  username String? @unique // Pseudo personnalisé (optionnel)
+  email    String? @unique // Optionnel pour comptes Discord
+  password String? // Hashé avec bcrypt (optionnel pour comptes Discord)
+
+  // Authentification Discord
+  discordId       String? @unique // ID Discord
+  discordUsername String? // Pseudo Discord original
+  avatar          String? // URL de l'avatar Discord
+
+  // Préférences
+  preferredLanguage String @default("en")
+
+  // Relations
+  decks        Deck[]
+  rankings     UserRanking[]
+  matchHistory MatchHistory[] @relation("UserMatches")
+  matchesAsP1  Match[] @relation("Player1")
+  matchesAsP2  Match[] @relation("Player2")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([username])
+  @@index([email])
+  @@index([discordId])
+}
+
+// ============================================
+// DECKS
+// ============================================
+
+model Deck {
+  id     String     @id @default(cuid())
+  userId String
+  name   String
+  format DeckFormat
+  colors String[]   // Couleurs du deck (Amber, Amethyst, etc.)
+
+  // Validation
+  isValid Boolean @default(false) // Validé selon règles du format
+
+  // Relations
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deckCards DeckCard[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([format])
+}
+
+model DeckCard {
+  id       String @id @default(cuid())
+  deckId   String
+  cardId   String
+  quantity Int    @default(1) // 1-4 (ou 99 pour Dalmatian Puppy)
+
+  deck Deck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  card Card @relation(fields: [cardId], references: [id])
+
+  @@unique([deckId, cardId])
+  @@index([deckId])
+}
+
+enum DeckFormat {
+  INFINITY
+  CORE
+}
+
+// ============================================
+// MATCHMAKING & CLASSEMENT
+// ============================================
+
+model UserRanking {
+  id     String     @id @default(cuid())
+  userId String
+  format DeckFormat
+
+  // ELO classé (visible)
+  eloRanked   Int @default(1200)
+  winsRanked  Int @default(0)
+  lossesRanked Int @default(0)
+
+  // ELO non classé (caché, pour matchmaking)
+  eloUnranked Int @default(1200)
+  winsUnranked Int @default(0)
+  lossesUnranked Int @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, format])
+  @@index([format, eloRanked]) // Pour leaderboards
+  @@index([format, eloUnranked]) // Pour matchmaking
+}
+
+// ============================================
+// PARTIES
+// ============================================
+
+model Match {
+  id String @id @default(cuid())
+
+  // Joueurs
+  player1Id String
+  player2Id String
+
+  // Configuration
+  format  DeckFormat
+  ranked  Boolean
+
+  // Résultat
+  winnerId  String?
+  status    MatchStatus @default(IN_PROGRESS)
+
+  // Changements ELO (si ranked)
+  player1EloChange Int?
+  player2EloChange Int?
+
+  // Durée
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  // Relations
+  player1      User           @relation("Player1", fields: [player1Id], references: [id])
+  player2      User           @relation("Player2", fields: [player2Id], references: [id])
+  matchHistory MatchHistory[]
+
+  @@index([player1Id])
+  @@index([player2Id])
+  @@index([status])
+  @@index([format, ranked])
+  @@index([startedAt])
+}
+
+model MatchHistory {
+  id      String @id @default(cuid())
+  matchId String
+  userId  String
+
+  // Détails de la partie
+  deckUsed     Json // Snapshot du deck utilisé
+  finalLore    Int  // Lore final du joueur
+  turnsPlayed  Int
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation("UserMatches", fields: [userId], references: [id])
+
+  @@unique([matchId, userId])
+  @@index([userId])
+}
+
+enum MatchStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+// ============================================
+// LOGS DE PARTIE (optionnel, pour replay)
+// ============================================
+
+model GameAction {
+  id      String   @id @default(cuid())
+  matchId String
+
+  turn        Int
+  playerId    String
+  actionType  String // "PLAY_CARD", "QUEST", "CHALLENGE", etc.
+  actionData  Json   // Données spécifiques à l'action
+
+  timestamp DateTime @default(now())
+
+  @@index([matchId, turn])
+  @@index([timestamp])
+}

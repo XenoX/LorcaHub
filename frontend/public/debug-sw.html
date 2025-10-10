@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Service Worker - LorcaHub</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #0f0f1a;
+            color: #fff;
+        }
+        .section {
+            background: #1a1a2e;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+        button {
+            background: #9B59B6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #8E44AD;
+        }
+        pre {
+            background: #000;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .status.success { background: #27ae60; }
+        .status.error { background: #e74c3c; }
+        .status.warning { background: #f39c12; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Debug Service Worker - LorcaHub</h1>
+
+    <div class="section">
+        <h2>1️⃣ État du Service Worker</h2>
+        <button onclick="checkSWRegistration()">Vérifier l'enregistrement</button>
+        <div id="sw-status"></div>
+    </div>
+
+    <div class="section">
+        <h2>2️⃣ Caches disponibles</h2>
+        <button onclick="listCaches()">Lister les caches</button>
+        <div id="caches-list"></div>
+    </div>
+
+    <div class="section">
+        <h2>3️⃣ Contenu du cache images</h2>
+        <button onclick="inspectImageCache()">Inspecter le cache images</button>
+        <div id="image-cache"></div>
+    </div>
+
+    <div class="section">
+        <h2>4️⃣ Test de fetch d'une image</h2>
+        <input type="text" id="test-url" placeholder="URL de l'image à tester" style="width: 70%; padding: 8px; background: #000; color: #fff; border: 1px solid #333; border-radius: 5px;">
+        <button onclick="testImageFetch()">Tester</button>
+        <div id="fetch-result"></div>
+    </div>
+
+    <div class="section">
+        <h2>5️⃣ Actions</h2>
+        <button onclick="clearImageCache()">🗑️ Vider le cache images</button>
+        <button onclick="clearAllCaches()">🗑️ Vider tous les caches</button>
+        <button onclick="unregisterSW()">❌ Désinscrire le SW</button>
+        <button onclick="location.reload()">🔄 Recharger la page</button>
+    </div>
+
+    <script>
+        async function checkSWRegistration() {
+            const statusDiv = document.getElementById('sw-status');
+
+            if (!('serviceWorker' in navigator)) {
+                statusDiv.innerHTML = '<div class="status error">❌ Les Service Workers ne sont pas supportés dans ce navigateur</div>';
+                return;
+            }
+
+            try {
+                const registrations = await navigator.serviceWorker.getRegistrations();
+
+                if (registrations.length === 0) {
+                    statusDiv.innerHTML = '<div class="status error">❌ Aucun Service Worker enregistré</div>' +
+                        '<p>Retournez sur <a href="http://localhost:5173" style="color: #9B59B6;">http://localhost:5173</a> pour l\'enregistrer</p>';
+                    return;
+                }
+
+                let html = '<div class="status success">✅ Service Worker(s) trouvé(s)</div>';
+                registrations.forEach((reg, index) => {
+                    html += `<pre>Service Worker ${index + 1}:
+Scope: ${reg.scope}
+État: ${reg.active ? 'Active ✅' : 'Inactive ❌'}
+Installing: ${reg.installing ? 'Oui' : 'Non'}
+Waiting: ${reg.waiting ? 'Oui' : 'Non'}
+Active: ${reg.active ? 'Oui' : 'Non'}</pre>`;
+                });
+
+                statusDiv.innerHTML = html;
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="status error">❌ Erreur: ${error.message}</div>`;
+            }
+        }
+
+        async function listCaches() {
+            const listDiv = document.getElementById('caches-list');
+
+            try {
+                const cacheNames = await caches.keys();
+
+                if (cacheNames.length === 0) {
+                    listDiv.innerHTML = '<div class="status warning">⚠️ Aucun cache trouvé</div>' +
+                        '<p>Allez sur <a href="http://localhost:5173/cards" style="color: #9B59B6;">/cards</a> et chargez quelques cartes</p>';
+                    return;
+                }
+
+                let html = '<div class="status success">✅ ' + cacheNames.length + ' cache(s) trouvé(s)</div><ul>';
+
+                for (const name of cacheNames) {
+                    const cache = await caches.open(name);
+                    const keys = await cache.keys();
+                    html += `<li><strong>${name}</strong> - ${keys.length} entrée(s)</li>`;
+                }
+
+                html += '</ul>';
+                listDiv.innerHTML = html;
+            } catch (error) {
+                listDiv.innerHTML = `<div class="status error">❌ Erreur: ${error.message}</div>`;
+            }
+        }
+
+        async function inspectImageCache() {
+            const cacheDiv = document.getElementById('image-cache');
+
+            try {
+                const cache = await caches.open('lorcana-card-images');
+                const requests = await cache.keys();
+
+                if (requests.length === 0) {
+                    cacheDiv.innerHTML = '<div class="status warning">⚠️ Cache "lorcana-card-images" vide</div>' +
+                        '<p>Raisons possibles:</p><ul>' +
+                        '<li>Vous n\'avez pas encore chargé de cartes</li>' +
+                        '<li>Les URLs des images ne matchent pas le pattern</li>' +
+                        '<li>Le Service Worker n\'intercepte pas les requêtes</li></ul>';
+                    return;
+                }
+
+                let html = '<div class="status success">✅ ' + requests.length + ' image(s) en cache</div>';
+                html += '<h3>Exemples d\'URLs en cache:</h3><pre>';
+
+                requests.slice(0, 10).forEach(req => {
+                    html += req.url + '\n';
+                });
+
+                if (requests.length > 10) {
+                    html += '... et ' + (requests.length - 10) + ' autres';
+                }
+
+                html += '</pre>';
+                cacheDiv.innerHTML = html;
+            } catch (error) {
+                cacheDiv.innerHTML = `<div class="status error">❌ Erreur: ${error.message}</div>`;
+            }
+        }
+
+        async function testImageFetch() {
+            const url = document.getElementById('test-url').value.trim();
+            const resultDiv = document.getElementById('fetch-result');
+
+            if (!url) {
+                resultDiv.innerHTML = '<div class="status error">❌ Veuillez entrer une URL</div>';
+                return;
+            }
+
+            try {
+                resultDiv.innerHTML = '<div class="status">⏳ Test en cours...</div>';
+
+                const startTime = performance.now();
+                const response = await fetch(url);
+                const endTime = performance.now();
+                const duration = (endTime - startTime).toFixed(2);
+
+                const fromCache = response.headers.get('x-from-cache') ||
+                                 (duration < 50 ? 'Probablement (< 50ms)' : 'Non (> 50ms)');
+
+                let html = '<div class="status success">✅ Fetch réussi</div><pre>';
+                html += `URL: ${url}\n`;
+                html += `Status: ${response.status} ${response.statusText}\n`;
+                html += `Durée: ${duration}ms\n`;
+                html += `Depuis le cache: ${fromCache}\n`;
+                html += `Type: ${response.headers.get('content-type')}\n`;
+                html += '</pre>';
+
+                // Essayer de l'ajouter au cache
+                try {
+                    const cache = await caches.open('lorcana-card-images');
+                    await cache.put(url, response.clone());
+                    html += '<div class="status success">✅ Image ajoutée au cache manuellement</div>';
+                } catch (e) {
+                    html += `<div class="status warning">⚠️ Impossible d'ajouter au cache: ${e.message}</div>`;
+                }
+
+                resultDiv.innerHTML = html;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="status error">❌ Erreur: ${error.message}</div>`;
+            }
+        }
+
+        async function clearImageCache() {
+            if (!confirm('Êtes-vous sûr de vouloir vider le cache des images ?')) return;
+
+            try {
+                await caches.delete('lorcana-card-images');
+                alert('✅ Cache "lorcana-card-images" vidé avec succès');
+                location.reload();
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        async function clearAllCaches() {
+            if (!confirm('Êtes-vous sûr de vouloir vider TOUS les caches ?')) return;
+
+            try {
+                const cacheNames = await caches.keys();
+                await Promise.all(cacheNames.map(name => caches.delete(name)));
+                alert('✅ Tous les caches ont été vidés');
+                location.reload();
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        async function unregisterSW() {
+            if (!confirm('Êtes-vous sûr de vouloir désinscrire le Service Worker ?')) return;
+
+            try {
+                const registrations = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(registrations.map(reg => reg.unregister()));
+                alert('✅ Service Worker(s) désinscrit(s)');
+                location.reload();
+            } catch (error) {
+                alert('❌ Erreur: ' + error.message);
+            }
+        }
+
+        // Auto-check au chargement
+        window.onload = () => {
+            checkSWRegistration();
+            listCaches();
+        };
+    </script>
+</body>
+</html>

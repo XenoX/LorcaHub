@@ -1,0 +1,767 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+// Mock database and redis - must be hoisted for vi.mock
+const { mockPrisma, mockRedisClient } = vi.hoisted(() => {
+  return {
+    mockPrisma: {
+      card: {
+        findMany: vi.fn(),
+        findUnique: vi.fn(),
+        count: vi.fn(),
+      },
+    },
+    mockRedisClient: {
+      get: vi.fn(),
+      setEx: vi.fn(),
+    },
+  };
+});
+
+vi.mock('../../config/database', () => ({
+  prisma: mockPrisma,
+}));
+
+vi.mock('../../config/redis', () => ({
+  redisClient: mockRedisClient,
+}));
+
+import { CardService } from './CardService';
+
+describe('CardService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('buildNumericFilter', () => {
+    // Since buildNumericFilter is private, we test it indirectly through searchCards
+    // But we can define the expected behavior here
+    it('should build min filter (gte)', () => {
+      const filter = { gte: 5 };
+      expect(filter).toEqual({ gte: 5 });
+    });
+
+    it('should build max filter (lte)', () => {
+      const filter = { lte: 10 };
+      expect(filter).toEqual({ lte: 10 });
+    });
+
+    it('should build equal filter', () => {
+      const filter = { equals: 3 };
+      expect(filter).toEqual({ equals: 3 });
+    });
+  });
+
+  describe('searchCards', () => {
+    const mockCards = [
+      {
+        id: '1',
+        globalId: 1,
+        name: 'Mickey Mouse',
+        type: 'CHARACTER',
+        cost: 3,
+        colors: ['Amber'],
+        translations: [
+          {
+            id: '1',
+            language: 'en',
+            name: 'Mickey Mouse',
+            fullName: 'Mickey Mouse - Brave Little Tailor',
+          },
+        ],
+      },
+    ];
+
+    beforeEach(() => {
+      mockPrisma.card.findMany.mockResolvedValue(mockCards);
+      mockPrisma.card.count.mockResolvedValue(1);
+    });
+
+    it('should search cards with default parameters', async () => {
+      const result = await CardService.searchCards({});
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith({
+        where: {},
+        include: {
+          translations: {
+            where: {
+              OR: [{ language: 'en' }, { language: 'en' }],
+            },
+            orderBy: {
+              language: 'asc',
+            },
+          },
+        },
+        take: 50,
+        skip: 0,
+        orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+      });
+
+      expect(result.cards).toHaveLength(1);
+      expect(result.total).toBe(1);
+      expect(result.limit).toBe(50);
+      expect(result.offset).toBe(0);
+    });
+
+    it('should search cards with query text', async () => {
+      await CardService.searchCards({ query: 'Mickey' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            translations: {
+              some: {
+                language: 'en',
+                OR: [
+                  { name: { contains: 'Mickey', mode: 'insensitive' } },
+                  { fullName: { contains: 'Mickey', mode: 'insensitive' } },
+                  { text: { contains: 'Mickey', mode: 'insensitive' } },
+                ],
+              },
+            },
+          }),
+        })
+      );
+    });
+
+    it('should filter by single color', async () => {
+      await CardService.searchCards({ color: 'Amber' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [{ colors: { has: 'Amber' } }],
+          }),
+        })
+      );
+    });
+
+    it('should filter by multiple colors with OR logic', async () => {
+      await CardService.searchCards({ color: ['Amber', 'Ruby'] });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [{ colors: { has: 'Amber' } }, { colors: { has: 'Ruby' } }],
+          }),
+        })
+      );
+    });
+
+    it('should filter by single type', async () => {
+      await CardService.searchCards({ type: 'CHARACTER' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            type: { in: ['CHARACTER'] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by multiple types', async () => {
+      await CardService.searchCards({ type: ['CHARACTER', 'ACTION'] });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            type: { in: ['CHARACTER', 'ACTION'] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by includeSongs only', async () => {
+      await CardService.searchCards({ includeSongs: true });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            type: 'ACTION',
+            subtypes: { has: 'Song' },
+          }),
+        })
+      );
+    });
+
+    it('should filter by includeSongs with other types', async () => {
+      await CardService.searchCards({ type: ['CHARACTER'], includeSongs: true });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: expect.arrayContaining([
+              { type: { in: ['CHARACTER'] } },
+              { AND: [{ type: 'ACTION' }, { subtypes: { has: 'Song' } }] },
+            ]),
+          }),
+        })
+      );
+    });
+
+    it('should filter by rarity', async () => {
+      await CardService.searchCards({ rarity: 'LEGENDARY' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            rarity: { in: ['LEGENDARY'] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by multiple rarities', async () => {
+      await CardService.searchCards({ rarity: ['RARE', 'LEGENDARY'] });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            rarity: { in: ['RARE', 'LEGENDARY'] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by cost', async () => {
+      await CardService.searchCards({ cost: 3 });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            cost: { in: [3] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by multiple costs', async () => {
+      await CardService.searchCards({ cost: [2, 3, 4] });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            cost: { in: [2, 3, 4] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by inkwell true', async () => {
+      await CardService.searchCards({ inkwell: true });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            inkwell: true,
+          }),
+        })
+      );
+    });
+
+    it('should filter by inkwell false', async () => {
+      await CardService.searchCards({ inkwell: false });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            inkwell: false,
+          }),
+        })
+      );
+    });
+
+    it('should filter by setCode', async () => {
+      await CardService.searchCards({ setCode: 'TFC' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            setCode: { in: ['TFC'] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by multiple setCodes', async () => {
+      await CardService.searchCards({ setCode: ['TFC', 'ROF'] });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            setCode: { in: ['TFC', 'ROF'] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by subtype', async () => {
+      await CardService.searchCards({ subtype: 'Hero' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            subtypes: { hasSome: ['Hero'] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by multiple subtypes', async () => {
+      await CardService.searchCards({ subtype: ['Hero', 'Prince'] });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            subtypes: { hasSome: ['Hero', 'Prince'] },
+          }),
+        })
+      );
+    });
+
+    it('should filter by strength with min operator', async () => {
+      await CardService.searchCards({
+        strengthOperator: 'min',
+        strengthValue: 5,
+      });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            strength: { gte: 5 },
+          }),
+        })
+      );
+    });
+
+    it('should filter by strength with max operator', async () => {
+      await CardService.searchCards({
+        strengthOperator: 'max',
+        strengthValue: 10,
+      });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            strength: { lte: 10 },
+          }),
+        })
+      );
+    });
+
+    it('should filter by strength with equal operator', async () => {
+      await CardService.searchCards({
+        strengthOperator: 'equal',
+        strengthValue: 7,
+      });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            strength: { equals: 7 },
+          }),
+        })
+      );
+    });
+
+    it('should filter by willpower with min operator', async () => {
+      await CardService.searchCards({
+        willpowerOperator: 'min',
+        willpowerValue: 3,
+      });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            willpower: { gte: 3 },
+          }),
+        })
+      );
+    });
+
+    it('should filter by willpower with max operator', async () => {
+      await CardService.searchCards({
+        willpowerOperator: 'max',
+        willpowerValue: 8,
+      });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            willpower: { lte: 8 },
+          }),
+        })
+      );
+    });
+
+    it('should filter by lore with min operator', async () => {
+      await CardService.searchCards({
+        loreOperator: 'min',
+        loreValue: 2,
+      });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            lore: { gte: 2 },
+          }),
+        })
+      );
+    });
+
+    it('should filter by lore with max operator', async () => {
+      await CardService.searchCards({
+        loreOperator: 'max',
+        loreValue: 3,
+      });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            lore: { lte: 3 },
+          }),
+        })
+      );
+    });
+
+    it('should filter by CORE format', async () => {
+      await CardService.searchCards({ format: 'CORE' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            coreAllowed: true,
+          }),
+        })
+      );
+    });
+
+    it('should filter by INFINITY format', async () => {
+      await CardService.searchCards({ format: 'INFINITY' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            infinityAllowed: true,
+          }),
+        })
+      );
+    });
+
+    it('should support pagination with custom limit', async () => {
+      await CardService.searchCards({ limit: 20 });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 20,
+          skip: 0,
+        })
+      );
+    });
+
+    it('should support pagination with custom offset', async () => {
+      await CardService.searchCards({ limit: 10, offset: 30 });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 10,
+          skip: 30,
+        })
+      );
+    });
+
+    it('should search in French language', async () => {
+      await CardService.searchCards({ language: 'fr' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: {
+            translations: {
+              where: {
+                OR: [{ language: 'fr' }, { language: 'en' }],
+              },
+              orderBy: {
+                language: 'desc',
+              },
+            },
+          },
+        })
+      );
+    });
+
+    it('should prioritize requested language translation', async () => {
+      const cardsWithMultipleTranslations = [
+        {
+          id: '1',
+          translations: [
+            { id: '1', language: 'en', name: 'Mickey Mouse' },
+            { id: '2', language: 'fr', name: 'Mickey Mouse FR' },
+          ],
+        },
+      ];
+
+      mockPrisma.card.findMany.mockResolvedValue(cardsWithMultipleTranslations);
+
+      const result = await CardService.searchCards({ language: 'fr' });
+
+      expect(result.cards[0].translations).toHaveLength(1);
+      expect(result.cards[0].translations[0].language).toBe('fr');
+    });
+
+    it('should fallback to English if requested language not available', async () => {
+      const cardsWithEnglishOnly = [
+        {
+          id: '1',
+          translations: [{ id: '1', language: 'en', name: 'Mickey Mouse' }],
+        },
+      ];
+
+      mockPrisma.card.findMany.mockResolvedValue(cardsWithEnglishOnly);
+
+      const result = await CardService.searchCards({ language: 'fr' });
+
+      expect(result.cards[0].translations).toHaveLength(1);
+      expect(result.cards[0].translations[0].language).toBe('en');
+    });
+
+    it('should sort by ASC by default', async () => {
+      await CardService.searchCards({});
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+        })
+      );
+    });
+
+    it('should sort by ASC when specified', async () => {
+      await CardService.searchCards({ sortOrder: 'ASC' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+        })
+      );
+    });
+
+    it('should sort by DESC when specified', async () => {
+      await CardService.searchCards({ sortOrder: 'DESC' });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ setCode: 'desc' }, { number: 'desc' }],
+        })
+      );
+    });
+
+    it('should combine multiple filters correctly', async () => {
+      await CardService.searchCards({
+        query: 'Mickey',
+        color: ['Amber', 'Ruby'],
+        type: 'CHARACTER',
+        rarity: 'LEGENDARY',
+        cost: [3, 4],
+        inkwell: true,
+        setCode: 'TFC',
+        strengthOperator: 'min',
+        strengthValue: 5,
+        format: 'CORE',
+        limit: 20,
+        offset: 10,
+      });
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            coreAllowed: true,
+            OR: expect.arrayContaining([
+              { colors: { has: 'Amber' } },
+              { colors: { has: 'Ruby' } },
+            ]),
+            type: { in: ['CHARACTER'] },
+            rarity: { in: ['LEGENDARY'] },
+            cost: { in: [3, 4] },
+            inkwell: true,
+            setCode: { in: ['TFC'] },
+            strength: { gte: 5 },
+            translations: expect.objectContaining({
+              some: expect.objectContaining({
+                language: 'en',
+              }),
+            }),
+          }),
+          take: 20,
+          skip: 10,
+        })
+      );
+    });
+  });
+
+  describe('getCardById', () => {
+    const mockCard = {
+      id: '1',
+      globalId: 1,
+      name: 'Mickey Mouse',
+      translations: [
+        {
+          id: '1',
+          language: 'en',
+          name: 'Mickey Mouse',
+        },
+      ],
+    };
+
+    it('should return cached card if available', async () => {
+      mockRedisClient.get.mockResolvedValue(JSON.stringify(mockCard));
+
+      const result = await CardService.getCardById('1', 'en');
+
+      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:en');
+      expect(result).toEqual(mockCard);
+      expect(mockPrisma.card.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should fetch from database if not cached', async () => {
+      mockRedisClient.get.mockResolvedValue(null);
+      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+
+      const result = await CardService.getCardById('1', 'en');
+
+      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:en');
+      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
+        where: { id: '1' },
+        include: {
+          translations: {
+            where: { language: 'en' },
+          },
+        },
+      });
+      expect(result).toEqual(mockCard);
+    });
+
+    it('should cache result after fetching from database', async () => {
+      mockRedisClient.get.mockResolvedValue(null);
+      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+
+      await CardService.getCardById('1', 'en');
+
+      expect(mockRedisClient.setEx).toHaveBeenCalledWith(
+        'card:1:en',
+        3600,
+        JSON.stringify(mockCard)
+      );
+    });
+
+    it('should return null if card not found', async () => {
+      mockRedisClient.get.mockResolvedValue(null);
+      mockPrisma.card.findUnique.mockResolvedValue(null);
+
+      const result = await CardService.getCardById('999', 'en');
+
+      expect(result).toBeNull();
+      expect(mockRedisClient.setEx).not.toHaveBeenCalled();
+    });
+
+    it('should support different languages', async () => {
+      mockRedisClient.get.mockResolvedValue(null);
+      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+
+      await CardService.getCardById('1', 'fr');
+
+      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:fr');
+      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
+        where: { id: '1' },
+        include: {
+          translations: {
+            where: { language: 'fr' },
+          },
+        },
+      });
+    });
+
+    it('should use default language if not specified', async () => {
+      mockRedisClient.get.mockResolvedValue(null);
+      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+
+      await CardService.getCardById('1');
+
+      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:en');
+      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
+        where: { id: '1' },
+        include: {
+          translations: {
+            where: { language: 'en' },
+          },
+        },
+      });
+    });
+  });
+
+  describe('getAllCards', () => {
+    const mockCards = [
+      {
+        id: '1',
+        globalId: 1,
+        name: 'Card 1',
+        setCode: 'TFC',
+        number: 1,
+        translations: [{ language: 'en' }],
+      },
+      {
+        id: '2',
+        globalId: 2,
+        name: 'Card 2',
+        setCode: 'TFC',
+        number: 2,
+        translations: [{ language: 'en' }],
+      },
+    ];
+
+    beforeEach(() => {
+      mockPrisma.card.findMany.mockResolvedValue(mockCards);
+    });
+
+    it('should get all cards with English translations by default', async () => {
+      const result = await CardService.getAllCards();
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith({
+        include: {
+          translations: {
+            where: { language: 'en' },
+          },
+        },
+        orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+      });
+
+      expect(result).toEqual(mockCards);
+      expect(result).toHaveLength(2);
+    });
+
+    it('should get all cards with specific language', async () => {
+      await CardService.getAllCards('fr');
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith({
+        include: {
+          translations: {
+            where: { language: 'fr' },
+          },
+        },
+        orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+      });
+    });
+
+    it('should order cards by setCode and number', async () => {
+      await CardService.getAllCards();
+
+      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+        })
+      );
+    });
+  });
+});

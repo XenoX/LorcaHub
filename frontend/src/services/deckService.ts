@@ -1,0 +1,83 @@
+import { api } from './api';
+import type {
+  Deck,
+  DeckWithCards,
+  CreateDeckRequest,
+  UpdateDeckRequest,
+  AddCardToDeckRequest,
+  DeckValidationResult,
+  DeckFormat,
+} from '../types/deck.types';
+
+export const deckService = {
+  /**
+   * Get all decks for the authenticated user
+   */
+  async getAllDecks(format?: DeckFormat): Promise<DeckWithCards[]> {
+    const params = format ? { format } : {};
+    const response = await api.get<DeckWithCards[]>('/decks', { params });
+    return response.data;
+  },
+
+  /**
+   * Get a specific deck by ID with all its cards
+   */
+  async getDeckById(deckId: string): Promise<DeckWithCards> {
+    const response = await api.get<DeckWithCards>(`/decks/${deckId}`);
+    return response.data;
+  },
+
+  /**
+   * Create a new deck
+   */
+  async createDeck(data: CreateDeckRequest): Promise<DeckWithCards> {
+    const response = await api.post<DeckWithCards>('/decks', data);
+    return response.data;
+  },
+
+  /**
+   * Update deck metadata (name, etc.)
+   */
+  async updateDeck(deckId: string, data: UpdateDeckRequest): Promise<DeckWithCards> {
+    const response = await api.patch<DeckWithCards>(`/decks/${deckId}`, data);
+    return response.data;
+  },
+
+  /**
+   * Delete a deck
+   */
+  async deleteDeck(deckId: string): Promise<void> {
+    await api.delete(`/decks/${deckId}`);
+  },
+
+  /**
+   * Add a card to a deck
+   */
+  async addCardToDeck(deckId: string, data: AddCardToDeckRequest): Promise<DeckWithCards> {
+    const response = await api.post<DeckWithCards>(`/decks/${deckId}/cards`, data);
+    return response.data;
+  },
+
+  /**
+   * Remove a card from a deck
+   */
+  async removeCardFromDeck(
+    deckId: string,
+    cardId: string,
+    quantity?: number
+  ): Promise<DeckWithCards> {
+    const params = quantity ? { quantity: quantity.toString() } : {};
+    const response = await api.delete<DeckWithCards>(`/decks/${deckId}/cards/${cardId}`, {
+      params,
+    });
+    return response.data;
+  },
+
+  /**
+   * Validate a deck according to format rules
+   */
+  async validateDeck(deckId: string): Promise<DeckValidationResult> {
+    const response = await api.get<DeckValidationResult>(`/decks/${deckId}/validate`);
+    return response.data;
+  },
+};
