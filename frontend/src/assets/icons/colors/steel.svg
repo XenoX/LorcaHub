@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="14140.133"
+   height="16327.6"
+   viewBox="0 0 14140.133 16327.6"
+   sodipodi:docname="Lorcana-06-Steel.eps"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1">
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath3">
+      <path
+         d="M 0,1 H 106051 V 122457 H 0 Z"
+         id="path3" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath5">
+      <path
+         d="M 0,1 H 106051 V 122457 H 0 Z"
+         id="path5" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath7">
+      <path
+         d="M 0,1 H 106051 V 122457 H 0 Z"
+         id="path7" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath9">
+      <path
+         d="M 0,1 H 106051 V 122457 H 0 Z"
+         id="path9" />
+    </clipPath>
+  </defs>
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1">
+    <inkscape:page
+       x="0"
+       y="0"
+       inkscape:label="1"
+       id="page1"
+       width="14140.133"
+       height="16327.6"
+       margin="0"
+       bleed="0" />
+  </sodipodi:namedview>
+  <g
+     id="g1"
+     inkscape:groupmode="layer"
+     inkscape:label="1">
+    <g
+       id="group-R5">
+      <path
+         id="path2"
+         d="M 399.383,30845 V 91612.3 L 53025.3,121996 105651,91612.3 V 30845 L 53025.3,462 399.383,30845"
+         style="fill:#202641;fill-opacity:1;fill-rule:nonzero;stroke:none"
+         transform="matrix(0.13333333,0,0,-0.13333333,0,16327.6)"
+         clip-path="url(#clipPath3)" />
+      <path
+         id="path4"
+         d="M 105226,31090.5 53025.2,953 824.578,31090.5 V 91366.8 L 53025.2,121505 105226,91366.8 Z M 53025.2,122457 0,91842.4 V 30614.9 L 53025.2,1 106051,30614.9 V 91842.4 L 53025.2,122457"
+         style="fill:#91a3ab;fill-opacity:1;fill-rule:nonzero;stroke:none"
+         transform="matrix(0.13333333,0,0,-0.13333333,0,16327.6)"
+         clip-path="url(#clipPath5)" />
+      <path
+         id="path6"
+         d="m 88618.6,54533.6 v 13602.1 l 3444.3,3648.4 V 83763.7 L 76372.6,92823.4 V 61393.5 l -4877.3,2731.4 V 97249.4 L 55464.2,106505 V 40541.4 L 70288,54426.8 62247.2,38302 83354.9,42324.8 53025.5,26208.4 22696.2,42324.8 43801.4,38303.2 35760.6,54426.8 50586.9,40541.4 V 106505 L 34555.7,97248.2 V 64124.9 L 29678.4,61393.5 V 92823.4 L 13988.1,83763.7 V 71784.1 l 3444.3,-3648.4 V 54533.6 L 12596,51824.9 V 39276.5 L 53025.5,16152 93455.1,39276.5 v 12548.4 l -4836.5,2708.7"
+         style="fill:#91a3ab;fill-opacity:1;fill-rule:nonzero;stroke:none"
+         transform="matrix(0.13333333,0,0,-0.13333333,0,16327.6)"
+         clip-path="url(#clipPath7)" />
+      <path
+         id="path8"
+         d="M 105226,31090.5 53025.2,953 824.578,31090.5 V 91366.8 L 53025.2,121505 105226,91366.8 Z M 53025.2,122457 0,91842.4 V 30614.9 L 53025.2,1 106051,30614.9 V 91842.4 L 53025.2,122457"
+         style="fill:#c1b174;fill-opacity:1;fill-rule:nonzero;stroke:none"
+         transform="matrix(0.13333333,0,0,-0.13333333,0,16327.6)"
+         clip-path="url(#clipPath9)" />
+    </g>
+  </g>
+</svg>

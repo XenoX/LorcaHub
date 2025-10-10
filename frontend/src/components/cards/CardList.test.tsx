@@ -1,0 +1,532 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { CardList } from './CardList';
+import { LanguageProvider } from '@/i18n/LanguageContext';
+import * as cardService from '@/services/cardService';
+import type { Card } from '@/types/card.types';
+
+// Mock card service
+vi.mock('@/services/cardService', () => ({
+  cardService: {
+    searchCards: vi.fn(),
+  },
+}));
+
+const mockCards: Card[] = [
+  {
+    id: '1',
+    name: 'Mickey Mouse',
+    fullName: 'Mickey Mouse - Brave Little Tailor',
+    type: 'CHARACTER',
+    colors: ['Amber'],
+    cost: 3,
+    inkwell: true,
+    strength: 2,
+    willpower: 3,
+    lore: 1,
+    rarity: 'COMMON',
+    setCode: 'TFC',
+    number: '1',
+    artists: ['Artist Name'],
+    subtypes: ['Hero'],
+    coreAllowed: true,
+    infinityAllowed: true,
+    translations: [
+      {
+        id: '1',
+        cardId: '1',
+        language: 'en',
+        name: 'Mickey Mouse',
+        fullName: 'Mickey Mouse - Brave Little Tailor',
+        title: 'Brave Little Tailor',
+        text: 'Card text',
+        flavorText: 'Flavor text',
+        imageUrl: 'https://example.com/mickey.jpg',
+      },
+    ],
+  },
+];
+
+const createTestQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        cacheTime: 0,
+      },
+    },
+  });
+
+const renderWithProviders = (ui: React.ReactElement) => {
+  const queryClient = createTestQueryClient();
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <LanguageProvider defaultLanguage="en">{ui}</LanguageProvider>
+    </QueryClientProvider>
+  );
+};
+
+describe('CardList', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+      cards: mockCards,
+      total: 1,
+      limit: 40,
+      offset: 0,
+    });
+  });
+
+  it('renders page title and subtitle', async () => {
+    renderWithProviders(<CardList />);
+
+    expect(screen.getByText('Lorcana Collection')).toBeInTheDocument();
+    expect(
+      screen.getByText('Explore all Disney Lorcana cards')
+    ).toBeInTheDocument();
+  });
+
+  it('displays loading state initially', () => {
+    renderWithProviders(<CardList />);
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+  });
+
+  it('renders cards after loading', async () => {
+    renderWithProviders(<CardList />);
+
+    await waitFor(() => {
+      expect(screen.getByAltText('Mickey Mouse - Brave Little Tailor')).toBeInTheDocument();
+    });
+  });
+
+  it('displays card count', async () => {
+    renderWithProviders(<CardList />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/1.*card found/i)).toBeInTheDocument();
+    });
+  });
+
+  it('renders filter component', () => {
+    renderWithProviders(<CardList />);
+    expect(screen.getByText('Filters')).toBeInTheDocument();
+  });
+
+  it('calls searchCards with correct initial filters', async () => {
+    renderWithProviders(<CardList />);
+
+    await waitFor(() => {
+      expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+        expect.objectContaining({
+          language: 'en',
+          limit: 40,
+          offset: 0,
+          sortOrder: 'ASC',
+        })
+      );
+    });
+  });
+
+  it('opens modal when card is clicked', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CardList />);
+
+    await waitFor(() => {
+      expect(screen.getByAltText('Mickey Mouse - Brave Little Tailor')).toBeInTheDocument();
+    });
+
+    const cardImage = screen.getByAltText('Mickey Mouse - Brave Little Tailor');
+    const cardContainer = cardImage.closest('div');
+    await user.click(cardContainer!);
+
+    // Modal should show card details - check for the fullName in the modal heading
+    await waitFor(() => {
+      const modalHeading = screen.getByText('Mickey Mouse - Brave Little Tailor');
+      expect(modalHeading.tagName).toBe('H2');
+    });
+  });
+
+  it('closes modal when X button is clicked', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CardList />);
+
+    await waitFor(() => {
+      expect(screen.getByAltText('Mickey Mouse - Brave Little Tailor')).toBeInTheDocument();
+    });
+
+    // Open modal
+    const cardImage = screen.getByAltText('Mickey Mouse - Brave Little Tailor');
+    const cardContainer = cardImage.closest('div');
+    await user.click(cardContainer!);
+
+    // Wait for modal to appear
+    await waitFor(() => {
+      const modalHeading = screen.getByRole('heading', { name: 'Mickey Mouse - Brave Little Tailor' });
+      expect(modalHeading).toBeInTheDocument();
+    });
+
+    // Close modal
+    const closeButton = screen.getByText('×');
+    await user.click(closeButton);
+
+    // Wait for modal to disappear
+    await waitFor(() => {
+      const modalHeading = screen.queryByRole('heading', { name: 'Mickey Mouse - Brave Little Tailor' });
+      expect(modalHeading).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows "Load More" button when there are more cards', async () => {
+    vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+      cards: mockCards,
+      total: 100,
+      limit: 40,
+      offset: 0,
+    });
+
+    renderWithProviders(<CardList />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Load More/i)).toBeInTheDocument();
+    });
+  });
+
+  it('hides "Load More" button when all cards are loaded', async () => {
+    vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+      cards: mockCards,
+      total: 1,
+      limit: 40,
+      offset: 0,
+    });
+
+    renderWithProviders(<CardList />);
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Load More/i)).not.toBeInTheDocument();
+    });
+  });
+
+  it('displays error message on API error', async () => {
+    vi.mocked(cardService.cardService.searchCards).mockRejectedValue(
+      new Error('API Error')
+    );
+
+    renderWithProviders(<CardList />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('An error occurred while loading cards.')
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('shows fallback notice for non-English languages', async () => {
+    vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+      cards: mockCards,
+      total: 1,
+      limit: 40,
+      offset: 0,
+    });
+
+    const queryClient = createTestQueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider defaultLanguage="fr">
+          <CardList />
+        </LanguageProvider>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Certaines cartes sont affichées en anglais/i)
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('renders cards per page selector with default value', async () => {
+    renderWithProviders(<CardList />);
+
+    const selector = screen.getByLabelText(/Cards per page/i);
+    expect(selector).toBeInTheDocument();
+    expect(selector).toHaveValue('40');
+  });
+
+  it('renders all cards per page options', async () => {
+    renderWithProviders(<CardList />);
+
+    const selector = screen.getByLabelText(/Cards per page/i) as HTMLSelectElement;
+    const options = Array.from(selector.options).map(opt => opt.value);
+
+    expect(options).toEqual(['40', '80', '120', '160']);
+  });
+
+  it('changes cards per page and triggers new search', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CardList />);
+
+    // Wait for initial load
+    await waitFor(() => {
+      expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+        expect.objectContaining({
+          limit: 40,
+        })
+      );
+    });
+
+    // Change limit to 80
+    const selector = screen.getByLabelText(/Cards per page/i);
+    await user.selectOptions(selector, '80');
+
+    // Verify new search is triggered with new limit
+    await waitFor(() => {
+      expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+        expect.objectContaining({
+          limit: 80,
+          offset: 0,
+        })
+      );
+    });
+  });
+
+  it('changes cards per page from 80 to 120 and triggers new search', async () => {
+    const user = userEvent.setup();
+    vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+      cards: mockCards,
+      total: 150,
+      limit: 80,
+      offset: 0,
+    });
+
+    renderWithProviders(<CardList />);
+
+    // Wait for initial load
+    await waitFor(() => {
+      expect(cardService.cardService.searchCards).toHaveBeenCalled();
+    });
+
+    // Change limit to 120
+    const selector = screen.getByLabelText(/Cards per page/i);
+    await user.selectOptions(selector, '120');
+
+    // Verify new search is triggered with new limit
+    await waitFor(() => {
+      expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+        expect.objectContaining({
+          limit: 120,
+          offset: 0,
+        })
+      );
+    });
+  });
+
+  it('displays cards per page label', async () => {
+    renderWithProviders(<CardList />);
+
+    expect(screen.getByText(/Cards per page/i)).toBeInTheDocument();
+  });
+
+  it('reduces displayed cards when changing from 80 to 40', async () => {
+    const user = userEvent.setup();
+
+    // Create 80 mock cards
+    const manyCards: Card[] = Array.from({ length: 80 }, (_, i) => ({
+      id: `${i + 1}`,
+      name: `Card ${i + 1}`,
+      fullName: `Card ${i + 1} - Title`,
+      type: 'CHARACTER',
+      colors: ['Amber'],
+      cost: 3,
+      inkwell: true,
+      strength: 2,
+      willpower: 3,
+      lore: 1,
+      rarity: 'COMMON',
+      setCode: 'TFC',
+      number: `${i + 1}`,
+      artists: ['Artist Name'],
+      subtypes: ['Hero'],
+      coreAllowed: true,
+      infinityAllowed: true,
+      translations: [
+        {
+          id: `${i + 1}`,
+          cardId: `${i + 1}`,
+          language: 'en',
+          name: `Card ${i + 1}`,
+          fullName: `Card ${i + 1} - Title`,
+          title: 'Title',
+          text: 'Card text',
+          flavorText: 'Flavor text',
+          imageUrl: `https://example.com/card${i + 1}.jpg`,
+        },
+      ],
+    }));
+
+    // Initial load with 80 cards
+    vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+      cards: manyCards,
+      total: 150,
+      limit: 80,
+      offset: 0,
+    });
+
+    renderWithProviders(<CardList />);
+
+    // Wait for 80 cards to load - using specific card alt text
+    await waitFor(() => {
+      const cardImages = screen.getAllByAltText(/Card \d+ - Title/);
+      expect(cardImages.length).toBe(80);
+    });
+
+    // Change limit to 40
+    const selector = screen.getByLabelText(/Cards per page/i);
+
+    // Mock the new response with only 40 cards
+    vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+      cards: manyCards.slice(0, 40),
+      total: 150,
+      limit: 40,
+      offset: 0,
+    });
+
+    await user.selectOptions(selector, '40');
+
+    // Verify only 40 cards are displayed
+    await waitFor(() => {
+      const cardImages = screen.getAllByAltText(/Card \d+ - Title/);
+      expect(cardImages.length).toBe(40);
+    });
+
+    // Verify the search was called with the new limit
+    expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+      expect.objectContaining({
+        limit: 40,
+        offset: 0,
+      })
+    );
+  });
+
+  describe('Sort Order', () => {
+    it('renders sort button with ascending icon by default', async () => {
+      renderWithProviders(<CardList />);
+
+      const sortButton = screen.getByLabelText(/Change to descending order/i);
+      expect(sortButton).toBeInTheDocument();
+      expect(sortButton.textContent).toBe('↑');
+    });
+
+    it('calls searchCards with ASC sort order by default', async () => {
+      renderWithProviders(<CardList />);
+
+      await waitFor(() => {
+        expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+          expect.objectContaining({
+            sortOrder: 'ASC',
+          })
+        );
+      });
+    });
+
+    it('toggles sort order from ASC to DESC when clicked', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<CardList />);
+
+      // Wait for initial load
+      await waitFor(() => {
+        const sortButton = screen.getByLabelText(/Change to descending order/i);
+        expect(sortButton.textContent).toBe('↑');
+      });
+
+      // Click sort button
+      const sortButton = screen.getByLabelText(/Change to descending order/i);
+      await user.click(sortButton);
+
+      // Verify icon changed to DESC
+      await waitFor(() => {
+        const sortButtonDesc = screen.getByLabelText(/Change to ascending order/i);
+        expect(sortButtonDesc.textContent).toBe('↓');
+      });
+
+      // Verify searchCards was called with DESC
+      expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sortOrder: 'DESC',
+        })
+      );
+    });
+
+    it('toggles sort order from DESC to ASC when clicked again', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<CardList />);
+
+      // Wait for initial load
+      await waitFor(() => {
+        const sortButton = screen.getByLabelText(/Change to descending order/i);
+        expect(sortButton.textContent).toBe('↑');
+      });
+
+      // Click sort button to change to DESC
+      const sortButton = screen.getByLabelText(/Change to descending order/i);
+      await user.click(sortButton);
+
+      await waitFor(() => {
+        const sortButtonDesc = screen.getByLabelText(/Change to ascending order/i);
+        expect(sortButtonDesc.textContent).toBe('↓');
+      });
+
+      // Click again to change back to ASC
+      const sortButtonDesc = screen.getByLabelText(/Change to ascending order/i);
+      await user.click(sortButtonDesc);
+
+      // Verify icon changed back to ASC
+      await waitFor(() => {
+        const sortButtonAsc = screen.getByLabelText(/Change to descending order/i);
+        expect(sortButtonAsc.textContent).toBe('↑');
+      });
+
+      // Verify searchCards was called with ASC
+      expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sortOrder: 'ASC',
+        })
+      );
+    });
+
+    it('resets offset when sort order changes', async () => {
+      const user = userEvent.setup();
+
+      // Set up initial state with offset > 0
+      vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+        cards: mockCards,
+        total: 100,
+        limit: 40,
+        offset: 40,
+      });
+
+      renderWithProviders(<CardList />);
+
+      // Wait for initial load
+      await waitFor(() => {
+        const sortButton = screen.getByLabelText(/Change to descending order/i);
+        expect(sortButton.textContent).toBe('↑');
+      });
+
+      // Click sort button
+      const sortButton = screen.getByLabelText(/Change to descending order/i);
+      await user.click(sortButton);
+
+      // Verify searchCards was called with offset: 0
+      await waitFor(() => {
+        expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+          expect.objectContaining({
+            sortOrder: 'DESC',
+            offset: 0,
+          })
+        );
+      });
+    });
+  });
+});

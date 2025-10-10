@@ -1,0 +1,171 @@
+import { Router, Request, Response } from 'express';
+import { z } from 'zod';
+import { AuthService } from '../services/auth/AuthService';
+import { DiscordOAuthService } from '../services/auth/DiscordOAuthService';
+import { authenticate, AuthRequest } from '../middleware/auth';
+import { env } from '../config/env';
+
+const router = Router();
+
+// Validation schemas
+const registerSchema = z.object({
+  username: z.string().min(3).max(20),
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+
+const loginSchema = z.object({
+  usernameOrEmail: z.string(),
+  password: z.string(),
+});
+
+const updateUsernameSchema = z.object({
+  username: z.string().min(3).max(20).nullable(),
+});
+
+const updateLanguageSchema = z.object({
+  language: z.enum(['en', 'fr', 'de', 'it']),
+});
+
+// Register
+router.post('/register', async (req: Request, res: Response) => {
+  try {
+    const { username, email, password } = registerSchema.parse(req.body);
+
+    const result = await AuthService.register(username, email, password);
+
+    res.status(201).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Login
+router.post('/login', async (req: Request, res: Response) => {
+  try {
+    const { usernameOrEmail, password } = loginSchema.parse(req.body);
+
+    const result = await AuthService.login(usernameOrEmail, password);
+
+    res.json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Get current user
+router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const user = await AuthService.getUserById(req.userId);
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.json(user);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Update username
+router.patch('/username', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { username } = updateUsernameSchema.parse(req.body);
+
+    const user = await AuthService.updateUsername(req.userId, username);
+
+    res.json(user);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Update preferred language
+router.patch('/language', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { language } = updateLanguageSchema.parse(req.body);
+
+    const user = await AuthService.updatePreferredLanguage(req.userId, language);
+
+    res.json(user);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// ============================================
+// DISCORD OAUTH2 ROUTES
+// ============================================
+
+// Initier la connexion Discord (redirige vers Discord)
+router.get('/discord', (req: Request, res: Response) => {
+  try {
+    // Générer un state pour la protection CSRF
+    const state = DiscordOAuthService.generateState();
+
+    // Stocker le state en session ou cookie (ici on utilise un cookie)
+    res.cookie('oauth_state', state, {
+      httpOnly: true,
+      secure: env.NODE_ENV === 'production',
+      maxAge: 10 * 60 * 1000, // 10 minutes
+      sameSite: 'lax',
+    });
+
+    // Générer l'URL d'autorisation Discord
+    const authUrl = DiscordOAuthService.getAuthorizationUrl(state);
+
+    // Rediriger vers Discord
+    res.redirect(authUrl);
+  } catch (error: any) {
+    console.error('Error initiating Discord OAuth:', error);
+    res.status(500).json({ error: 'Failed to initiate Discord authentication' });
+  }
+});
+
+// Callback Discord (reçoit le code et finalise l'authentification)
+router.get('/discord/callback', async (req: Request, res: Response) => {
+  try {
+    const { code, state } = req.query;
+
+    // Vérifier que le code et le state sont présents
+    if (!code || !state || typeof code !== 'string' || typeof state !== 'string') {
+      return res.redirect(`${env.FRONTEND_URL}/login?error=missing_parameters`);
+    }
+
+    // Vérifier le state CSRF
+    const storedState = req.cookies.oauth_state;
+    if (!storedState || storedState !== state) {
+      return res.redirect(`${env.FRONTEND_URL}/login?error=invalid_state`);
+    }
+
+    // Supprimer le cookie state
+    res.clearCookie('oauth_state');
+
+    // Échanger le code contre les infos utilisateur Discord
+    const discordUserInfo = await DiscordOAuthService.handleCallback(code);
+
+    // Connexion ou inscription avec Discord
+    const result = await AuthService.loginOrRegisterWithDiscord(discordUserInfo);
+
+    // Rediriger vers le frontend avec le token JWT
+    res.redirect(`${env.FRONTEND_URL}/auth/callback?token=${result.token}`);
+  } catch (error: any) {
+    console.error('Error in Discord callback:', error);
+    res.redirect(`${env.FRONTEND_URL}/login?error=authentication_failed`);
+  }
+});
+
+export default router;

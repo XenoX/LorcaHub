@@ -1,0 +1,263 @@
+import { prisma } from '../../config/database';
+import { DeckValidator } from './DeckValidator';
+
+export class DeckService {
+  /**
+   * Calculate deck format based on cards
+   * If all cards are core-allowed, return CORE, otherwise INFINITY
+   */
+  private static calculateDeckFormat(deckCards: Array<{ card: { coreAllowed: boolean } }>): 'CORE' | 'INFINITY' {
+    // If deck is empty, default to CORE
+    if (deckCards.length === 0) {
+      return 'CORE';
+    }
+
+    // If any card is not core-allowed, deck must be INFINITY
+    const hasNonCoreCard = deckCards.some(dc => !dc.card.coreAllowed);
+    return hasNonCoreCard ? 'INFINITY' : 'CORE';
+  }
+  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = []) {
+    const deck = await prisma.deck.create({
+      data: {
+        userId,
+        name,
+        format,
+        colors,
+        isValid: false,
+      },
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return deck;
+  }
+
+  static async getDeckById(deckId: string, userId?: string) {
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            username: true,
+          },
+        },
+      },
+    });
+
+    if (!deck) {
+      return null;
+    }
+
+    // Check ownership if userId provided
+    if (userId && deck.userId !== userId) {
+      return null;
+    }
+
+    return deck;
+  }
+
+  static async getUserDecks(userId: string, format?: 'INFINITY' | 'CORE') {
+    const where: any = { userId };
+    if (format) {
+      where.format = format;
+    }
+
+    return prisma.deck.findMany({
+      where,
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
+  static async addCardToDeck(deckId: string, cardId: string, quantity: number = 1) {
+    // Get deck
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      include: {
+        deckCards: {
+          include: {
+            card: true,
+          },
+        },
+      },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    // Check if card exists
+    const card = await prisma.card.findUnique({
+      where: { id: cardId },
+    });
+
+    if (!card) {
+      throw new Error('Card not found');
+    }
+
+    // Check if card already in deck
+    const existingDeckCard = await prisma.deckCard.findUnique({
+      where: {
+        deckId_cardId: {
+          deckId,
+          cardId,
+        },
+      },
+    });
+
+    let deckCard;
+    if (existingDeckCard) {
+      // Update quantity
+      deckCard = await prisma.deckCard.update({
+        where: { id: existingDeckCard.id },
+        data: { quantity: existingDeckCard.quantity + quantity },
+      });
+    } else {
+      // Create new deck card
+      deckCard = await prisma.deckCard.create({
+        data: {
+          deckId,
+          cardId,
+          quantity,
+        },
+      });
+    }
+
+    // Get updated deck with all cards
+    const updatedDeck = await this.getDeckById(deckId);
+    if (updatedDeck) {
+      // Calculate new format based on cards
+      const newFormat = this.calculateDeckFormat(updatedDeck.deckCards);
+
+      // Validate deck
+      const isValid = DeckValidator.validateDeck(updatedDeck);
+
+      // Update deck format and validity
+      await prisma.deck.update({
+        where: { id: deckId },
+        data: {
+          format: newFormat,
+          isValid
+        },
+      });
+    }
+
+    return deckCard;
+  }
+
+  static async removeCardFromDeck(deckId: string, cardId: string, quantity?: number) {
+    const deckCard = await prisma.deckCard.findUnique({
+      where: {
+        deckId_cardId: {
+          deckId,
+          cardId,
+        },
+      },
+    });
+
+    if (!deckCard) {
+      throw new Error('Card not in deck');
+    }
+
+    if (quantity && quantity < deckCard.quantity) {
+      // Reduce quantity
+      await prisma.deckCard.update({
+        where: { id: deckCard.id },
+        data: { quantity: deckCard.quantity - quantity },
+      });
+    } else {
+      // Remove completely
+      await prisma.deckCard.delete({
+        where: { id: deckCard.id },
+      });
+    }
+
+    // Get updated deck with all cards
+    const updatedDeck = await this.getDeckById(deckId);
+    if (updatedDeck) {
+      // Calculate new format based on cards
+      const newFormat = this.calculateDeckFormat(updatedDeck.deckCards);
+
+      // Validate deck
+      const isValid = DeckValidator.validateDeck(updatedDeck);
+
+      // Update deck format and validity
+      await prisma.deck.update({
+        where: { id: deckId },
+        data: {
+          format: newFormat,
+          isValid
+        },
+      });
+    }
+
+    return true;
+  }
+
+  static async updateDeck(deckId: string, name?: string, colors?: string[]) {
+    const data: any = {};
+    if (name !== undefined) data.name = name;
+    if (colors !== undefined) data.colors = colors;
+
+    return prisma.deck.update({
+      where: { id: deckId },
+      data,
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  static async deleteDeck(deckId: string, userId: string) {
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+    });
+
+    if (!deck || deck.userId !== userId) {
+      throw new Error('Deck not found or unauthorized');
+    }
+
+    await prisma.deck.delete({
+      where: { id: deckId },
+    });
+
+    return true;
+  }
+}

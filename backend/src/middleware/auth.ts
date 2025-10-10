@@ -1,0 +1,50 @@
+import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env';
+
+export interface AuthRequest extends Request {
+  userId?: string;
+  user?: {
+    id: string;
+    username: string;
+    email: string;
+  };
+}
+
+export const authenticate = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'No token provided' });
+    }
+
+    const token = authHeader.substring(7);
+
+    try {
+      const decoded = jwt.verify(token, env.JWT_SECRET) as {
+        userId: string;
+        username: string;
+        email: string;
+      };
+
+      req.userId = decoded.userId;
+      req.user = {
+        id: decoded.userId,
+        username: decoded.username,
+        email: decoded.email,
+      };
+
+      next();
+    } catch (error) {
+      return res.status(401).json({ error: 'Invalid token' });
+    }
+  } catch (error) {
+    console.error('Authentication error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};

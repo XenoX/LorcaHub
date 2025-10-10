@@ -1,0 +1,64 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        // Lorcana ink colors
+        amber: {
+          DEFAULT: '#FFB800',
+          light: '#FFD666',
+          dark: '#CC9300',
+        },
+        amethyst: {
+          DEFAULT: '#9D5CD0',
+          light: '#C599E8',
+          dark: '#7C3FA6',
+        },
+        emerald: {
+          DEFAULT: '#00B050',
+          light: '#66D991',
+          dark: '#008C3E',
+        },
+        ruby: {
+          DEFAULT: '#E0115F',
+          light: '#FF6BA0',
+          dark: '#B30E4D',
+        },
+        sapphire: {
+          DEFAULT: '#0066CC',
+          light: '#6699FF',
+          dark: '#0052A3',
+        },
+        steel: {
+          DEFAULT: '#8C8C8C',
+          light: '#B3B3B3',
+          dark: '#666666',
+        },
+      },
+      keyframes: {
+        'fade-in': {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        'scale-in': {
+          '0%': { opacity: '0', transform: 'scale(0.9)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        'pulse-subtle': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.8' },
+        },
+      },
+      animation: {
+        'fade-in': 'fade-in 0.3s ease-out',
+        'scale-in': 'scale-in 0.3s ease-out forwards',
+        'pulse-subtle': 'pulse-subtle 3s ease-in-out infinite',
+      },
+    },
+  },
+  plugins: [],
+}

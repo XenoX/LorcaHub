@@ -1,0 +1,263 @@
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { prisma } from '../../config/database';
+import { env } from '../../config/env';
+import type { DiscordUserInfo } from './DiscordOAuthService';
+
+export class AuthService {
+  private static readonly SALT_ROUNDS = 10;
+
+  static async register(username: string, email: string, password: string) {
+    // Check if user already exists
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [{ username }, { email }],
+      },
+    });
+
+    if (existingUser) {
+      throw new Error('Username or email already exists');
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, this.SALT_ROUNDS);
+
+    // Create user
+    const user = await prisma.user.create({
+      data: {
+        username,
+        email,
+        password: hashedPassword,
+      },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        discordId: true,
+        discordUsername: true,
+        avatar: true,
+        preferredLanguage: true,
+        createdAt: true,
+      },
+    });
+
+    // Create initial rankings for both formats
+    await prisma.userRanking.createMany({
+      data: [
+        { userId: user.id, format: 'INFINITY' },
+        { userId: user.id, format: 'CORE' },
+      ],
+    });
+
+    // Generate token
+    const token = this.generateToken(user.id, this.getDisplayName(user));
+
+    return { user, token };
+  }
+
+  static async login(usernameOrEmail: string, password: string) {
+    // Find user by username or email
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [{ username: usernameOrEmail }, { email: usernameOrEmail }],
+      },
+    });
+
+    if (!user || !user.password) {
+      throw new Error('Invalid credentials');
+    }
+
+    // Verify password
+    const isValidPassword = await bcrypt.compare(password, user.password);
+
+    if (!isValidPassword) {
+      throw new Error('Invalid credentials');
+    }
+
+    // Generate token
+    const token = this.generateToken(user.id, this.getDisplayName(user));
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        discordId: user.discordId,
+        discordUsername: user.discordUsername,
+        avatar: user.avatar,
+        preferredLanguage: user.preferredLanguage,
+        createdAt: user.createdAt,
+        displayName: this.getDisplayName(user),
+      },
+      token,
+    };
+  }
+
+  /**
+   * Connexion ou inscription via Discord OAuth2
+   * @param discordData - Informations utilisateur Discord
+   */
+  static async loginOrRegisterWithDiscord(discordData: DiscordUserInfo) {
+    // Chercher un utilisateur avec ce discordId
+    let user = await prisma.user.findUnique({
+      where: { discordId: discordData.discordId },
+    });
+
+    if (user) {
+      // Utilisateur existant : mise à jour de l'avatar et du discordUsername
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          discordUsername: discordData.discordUsername,
+          avatar: discordData.avatar,
+          // Mettre à jour l'email s'il est fourni et qu'il n'était pas déjà renseigné
+          ...(discordData.email && !user.email && { email: discordData.email }),
+        },
+      });
+    } else {
+      // Nouvel utilisateur : création
+      user = await prisma.user.create({
+        data: {
+          discordId: discordData.discordId,
+          discordUsername: discordData.discordUsername,
+          email: discordData.email,
+          avatar: discordData.avatar,
+          // password reste null pour les comptes Discord
+        },
+      });
+
+      // Créer les rankings initiaux
+      await prisma.userRanking.createMany({
+        data: [
+          { userId: user.id, format: 'INFINITY' },
+          { userId: user.id, format: 'CORE' },
+        ],
+      });
+    }
+
+    // Générer le token JWT
+    const token = this.generateToken(user.id, this.getDisplayName(user));
+
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        discordId: user.discordId,
+        discordUsername: user.discordUsername,
+        avatar: user.avatar,
+        preferredLanguage: user.preferredLanguage,
+        createdAt: user.createdAt,
+        displayName: this.getDisplayName(user),
+      },
+      token,
+    };
+  }
+
+  /**
+   * Mettre à jour le username personnalisé de l'utilisateur
+   * @param userId - ID de l'utilisateur
+   * @param newUsername - Nouveau username personnalisé
+   */
+  static async updateUsername(userId: string, newUsername: string | null) {
+    // Si newUsername est fourni, vérifier qu'il n'est pas déjà pris
+    if (newUsername) {
+      const existingUser = await prisma.user.findUnique({
+        where: { username: newUsername },
+      });
+
+      if (existingUser && existingUser.id !== userId) {
+        throw new Error('Username already taken');
+      }
+    }
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { username: newUsername },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        discordId: true,
+        discordUsername: true,
+        avatar: true,
+        preferredLanguage: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      ...user,
+      displayName: this.getDisplayName(user),
+    };
+  }
+
+  /**
+   * Mettre à jour la langue préférée de l'utilisateur
+   * @param userId - ID de l'utilisateur
+   * @param language - Nouvelle langue préférée
+   */
+  static async updatePreferredLanguage(userId: string, language: string) {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { preferredLanguage: language },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        discordId: true,
+        discordUsername: true,
+        avatar: true,
+        preferredLanguage: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      ...user,
+      displayName: this.getDisplayName(user),
+    };
+  }
+
+  /**
+   * Récupère le nom d'affichage de l'utilisateur
+   * Logique : username > discordUsername > "User"
+   */
+  private static getDisplayName(user: {
+    username: string | null;
+    discordUsername: string | null;
+  }): string {
+    return user.username || user.discordUsername || 'User';
+  }
+
+  private static generateToken(userId: string, displayName: string): string {
+    return jwt.sign({ userId, displayName }, env.JWT_SECRET as string, {
+      expiresIn: env.JWT_EXPIRES_IN as string,
+    });
+  }
+
+  static async getUserById(userId: string) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        discordId: true,
+        discordUsername: true,
+        avatar: true,
+        preferredLanguage: true,
+        createdAt: true,
+      },
+    });
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      ...user,
+      displayName: this.getDisplayName(user),
+    };
+  }
+}
