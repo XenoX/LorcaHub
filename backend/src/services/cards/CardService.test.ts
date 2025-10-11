@@ -594,8 +594,9 @@ describe('CardService', () => {
               }),
             }),
           }),
-          take: 20,
-          skip: 10,
+          // When color filters are present, limit and offset are multiplied by 5
+          take: 100, // 20 * 5
+          skip: 50,  // 10 * 5
         })
       );
     });

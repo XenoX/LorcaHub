@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { deckService } from '../services/deckService';
 import { cardService } from '../services/cardService';
@@ -10,9 +10,12 @@ import { DeckCardList } from '../components/decks/DeckCardList';
 import { CardModal } from '../components/cards/CardModal';
 import { ColorIcons, ColorIcon } from '../components/cards/ColorIcon';
 import { CardStackIcon } from '../components/cards/CardStackIcon';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { LORCANA_COLORS } from '../types/card.types';
 import type { CardFilters, Card } from '../types/card.types';
 import { CardRarity } from '../types/card.types';
+import { DECK_ARCHETYPES } from '../types/deck.types';
 
 // Component to handle card image loading
 interface CardWithLoaderProps {
@@ -77,7 +80,6 @@ function CardWithLoader({
 
 export function DeckBuilderPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
 
@@ -91,6 +93,7 @@ export function DeckBuilderPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editDeckName, setEditDeckName] = useState('');
   const [editDeckColors, setEditDeckColors] = useState<string[]>([]);
+  const [editDeckArchetypes, setEditDeckArchetypes] = useState<string[]>([]);
 
   // Accumulated cards for infinite scroll
   const [allCards, setAllCards] = useState<Card[]>([]);
@@ -100,9 +103,16 @@ export function DeckBuilderPage() {
   // Sentinel ref for infinite scroll
   const sentinelRef = useRef<HTMLDivElement>(null);
 
+  // Debounce timer for deck modifications
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingModificationsRef = useRef<Array<{ type: 'add' | 'remove'; cardId: string; quantity?: number }>>([]);
+
+  // Optimistic updates for instant UI feedback
+  const [optimisticQuantities, setOptimisticQuantities] = useState<Record<string, number>>({});
+
   // Fetch deck details
   const { data: deck, isLoading: deckLoading } = useQuery({
-    queryKey: ['deck', id],
+    queryKey: ['deck', id, language],
     queryFn: () => deckService.getDeckById(id!),
     enabled: !!id,
   });
@@ -149,6 +159,17 @@ export function DeckBuilderPage() {
     }
   }, [deck, language]);
 
+  // Update language in filters when language changes
+  useEffect(() => {
+    setFilters(prev => ({
+      ...prev,
+      language,
+      offset: 0,
+    }));
+    setAllCards([]);
+    setHasMore(true);
+  }, [language]);
+
   // Fetch available cards
   const { data: cardsData, isLoading: cardsLoading } = useQuery({
     queryKey: ['cards', filters],
@@ -190,7 +211,7 @@ export function DeckBuilderPage() {
           setIsLoadingMore(true);
           setFilters(prev => ({
             ...prev,
-            offset: prev.offset + prev.limit,
+            offset: (prev.offset ?? 0) + (prev.limit ?? 40),
           }));
         }
       },
@@ -204,30 +225,118 @@ export function DeckBuilderPage() {
     };
   }, [hasMore, isLoadingMore, cardsLoading]);
 
-  // Add card mutation
-  const addCardMutation = useMutation({
-    mutationFn: ({ cardId, quantity }: { cardId: string; quantity?: number }) =>
-      deckService.addCardToDeck(id!, { cardId, quantity }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['deck', id] });
-    },
-  });
 
-  // Remove card mutation
-  const removeCardMutation = useMutation({
-    mutationFn: ({ cardId, quantity }: { cardId: string; quantity?: number }) =>
-      deckService.removeCardFromDeck(id!, cardId, quantity),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['deck', id] });
-    },
-  });
+  // Process pending modifications
+  const processPendingModifications = async () => {
+    const modifications = [...pendingModificationsRef.current];
+    pendingModificationsRef.current = [];
+
+    if (modifications.length === 0) return;
+
+    try {
+      // Group modifications by card and calculate net change
+      const netChanges = modifications.reduce((acc, mod) => {
+        if (!acc[mod.cardId]) {
+          acc[mod.cardId] = { add: 0, remove: 0 };
+        }
+        if (mod.type === 'add') {
+          acc[mod.cardId].add += mod.quantity || 1;
+        } else {
+          acc[mod.cardId].remove += mod.quantity || 1;
+        }
+        return acc;
+      }, {} as Record<string, { add: number; remove: number }>);
+
+      // Execute net changes
+      for (const [cardId, changes] of Object.entries(netChanges)) {
+        const netChange = changes.add - changes.remove;
+        if (netChange > 0) {
+          await deckService.addCardToDeck(id!, { cardId, quantity: netChange });
+        } else if (netChange < 0) {
+          await deckService.removeCardFromDeck(id!, cardId, Math.abs(netChange));
+        }
+      }
+
+      // Refresh deck data once after all changes
+      await queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
+
+      // Clear optimistic updates after server sync
+      setOptimisticQuantities({});
+    } catch (error) {
+      console.error('Error processing pending modifications:', error);
+      // On error, also clear optimistic updates to show real state
+      setOptimisticQuantities({});
+    }
+  };
+
+  // Debounce function for deck modifications
+  const debounceDeckModification = (type: 'add' | 'remove', cardId: string, quantity?: number) => {
+    const qtyToModify = quantity || 1;
+
+    // Update optimistic quantities immediately for instant UI feedback
+    setOptimisticQuantities((prev) => {
+      const currentQty = prev[cardId] ?? (deck?.deckCards.find(dc => dc.cardId === cardId)?.quantity ?? 0);
+      const newQty = type === 'add' ? currentQty + qtyToModify : Math.max(0, currentQty - qtyToModify);
+      return { ...prev, [cardId]: newQty };
+    });
+
+    // Add modification to queue
+    pendingModificationsRef.current.push({ type, cardId, quantity: qtyToModify });
+
+    // Clear existing timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Set new timer
+    debounceTimerRef.current = setTimeout(() => {
+      processPendingModifications();
+    }, 2000);
+  };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      // Process remaining modifications immediately on unmount
+      if (pendingModificationsRef.current.length > 0) {
+        const modifications = [...pendingModificationsRef.current];
+        pendingModificationsRef.current = [];
+
+        // Group modifications by card and calculate net change
+        const netChanges = modifications.reduce((acc, mod) => {
+          if (!acc[mod.cardId]) {
+            acc[mod.cardId] = { add: 0, remove: 0 };
+          }
+          if (mod.type === 'add') {
+            acc[mod.cardId].add += mod.quantity || 1;
+          } else {
+            acc[mod.cardId].remove += mod.quantity || 1;
+          }
+          return acc;
+        }, {} as Record<string, { add: number; remove: number }>);
+
+        // Execute net changes synchronously
+        for (const [cardId, changes] of Object.entries(netChanges)) {
+          const netChange = changes.add - changes.remove;
+          if (netChange > 0) {
+            deckService.addCardToDeck(id!, { cardId, quantity: netChange });
+          } else if (netChange < 0) {
+            deckService.removeCardFromDeck(id!, cardId, Math.abs(netChange));
+          }
+        }
+      }
+    };
+  }, [id]);
 
   // Update deck mutation
   const updateDeckMutation = useMutation({
-    mutationFn: (data: { name?: string; colors?: string[] }) =>
+    mutationFn: (data: { name?: string; colors?: string[]; archetypes?: string[] }) =>
       deckService.updateDeck(id!, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['deck', id] });
+      queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
       setIsEditModalOpen(false);
     },
   });
@@ -247,8 +356,8 @@ export function DeckBuilderPage() {
       const updatedColors = [...new Set([...deck.colors, ...newColors])].sort();
       setColorConfirmCard({ card, newColors: updatedColors });
     } else {
-      // Add card directly
-      addCardMutation.mutate({ cardId, quantity: 1 });
+      // Add card directly with debounce
+      debounceDeckModification('add', cardId, 1);
     }
   };
 
@@ -259,11 +368,11 @@ export function DeckBuilderPage() {
       // Update deck colors first
       await deckService.updateDeck(deck.id, { colors: colorConfirmCard.newColors });
 
-      // Then add the card
-      await addCardMutation.mutateAsync({ cardId: colorConfirmCard.card.id, quantity: 1 });
+      // Refresh deck data to update colors
+      await queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
 
-      // Refresh deck data
-      queryClient.invalidateQueries({ queryKey: ['deck', id] });
+      // Then add the card using debounce
+      debounceDeckModification('add', colorConfirmCard.card.id, 1);
 
       // Close modal
       setColorConfirmCard(null);
@@ -275,14 +384,19 @@ export function DeckBuilderPage() {
   const handleAddCardFromDeck = (cardId: string) => {
     // When adding from deck list, card is already in the deck
     // so we just increase the quantity without color check
-    addCardMutation.mutate({ cardId, quantity: 1 });
+    debounceDeckModification('add', cardId, 1);
   };
 
   const handleRemoveCard = (cardId: string, removeAll: boolean = false) => {
     if (removeAll) {
-      removeCardMutation.mutate({ cardId });
+      // For remove all, use optimistic quantity if available, otherwise use server quantity
+      const deckCard = deck?.deckCards.find(dc => dc.cardId === cardId);
+      if (deckCard) {
+        const currentQuantity = optimisticQuantities[cardId] ?? deckCard.quantity;
+        debounceDeckModification('remove', cardId, currentQuantity);
+      }
     } else {
-      removeCardMutation.mutate({ cardId, quantity: 1 });
+      debounceDeckModification('remove', cardId, 1);
     }
   };
 
@@ -309,6 +423,7 @@ export function DeckBuilderPage() {
     if (!deck) return;
     setEditDeckName(deck.name);
     setEditDeckColors([...deck.colors]);
+    setEditDeckArchetypes([...deck.archetypes]);
     setIsEditModalOpen(true);
   };
 
@@ -318,6 +433,7 @@ export function DeckBuilderPage() {
       updateDeckMutation.mutate({
         name: editDeckName,
         colors: editDeckColors,
+        archetypes: editDeckArchetypes,
       });
     }
   };
@@ -328,9 +444,23 @@ export function DeckBuilderPage() {
     );
   };
 
-  // Calculate total cards in deck
-  const totalCards =
-    deck?.deckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0) ?? 0;
+  const toggleEditArchetype = (archetype: string) => {
+    setEditDeckArchetypes((prev) =>
+      prev.includes(archetype) ? prev.filter((a) => a !== archetype) : [...prev, archetype]
+    );
+  };
+
+  // Create optimistic deck cards (use optimistic quantities if available)
+  const optimisticDeckCards = deck?.deckCards.map(dc => ({
+    ...dc,
+    quantity: optimisticQuantities[dc.cardId] ?? dc.quantity
+  })) ?? [];
+
+  // Calculate total cards in deck with optimistic quantities
+  const totalCards = optimisticDeckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
+
+  // Calculate validity in both formats
+  const { coreValid, infinityValid } = deck ? calculateDeckFormatValidity(deck) : { coreValid: false, infinityValid: false };
 
   if (deckLoading) {
     return (
@@ -378,23 +508,49 @@ export function DeckBuilderPage() {
                   <ColorIcons colors={deck.colors} size="md" />
                 )}
               </div>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 text-gray-400">
-                  <CardStackIcon className="w-4 h-4" />
-                  <span>{totalCards} {t.decks.cards}</span>
+              <div className="space-y-2">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 text-gray-400">
+                    <CardStackIcon className="w-4 h-4" />
+                    <span>{totalCards} {t.decks.cards}</span>
+                  </div>
+
+                  {/* CORE format validity */}
+                  <span
+                    className={`px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1 ${
+                      coreValid
+                        ? 'bg-green-900/50 text-green-400'
+                        : 'bg-red-900/50 text-red-400'
+                    }`}
+                  >
+                    {coreValid ? '✓' : '✕'} CORE
+                  </span>
+
+                  {/* INFINITY format validity */}
+                  <span
+                    className={`px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1 ${
+                      infinityValid
+                        ? 'bg-green-900/50 text-green-400'
+                        : 'bg-red-900/50 text-red-400'
+                    }`}
+                  >
+                    {infinityValid ? '✓' : '✕'} INFINITY
+                  </span>
                 </div>
-                <span
-                  className={`px-3 py-1 rounded-lg text-sm font-semibold ${
-                    deck.isValid
-                      ? 'bg-green-900/50 text-green-400'
-                      : 'bg-red-900/50 text-red-400'
-                  }`}
-                >
-                  {deck.isValid ? t.decks.valid : t.decks.invalid}
-                </span>
-                <span className="px-3 py-1 bg-gray-700 text-gray-300 rounded-lg text-sm font-semibold">
-                  {deck.format}
-                </span>
+
+                {/* Archetypes */}
+                {deck.archetypes.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {deck.archetypes.map((archetype) => (
+                      <span
+                        key={archetype}
+                        className="px-2 py-1 bg-amber-900/30 text-amber-400 rounded text-xs font-medium border border-amber-700/50"
+                      >
+                        {archetype}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -426,8 +582,10 @@ export function DeckBuilderPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-4">
                   {allCards.map((card) => {
                     const deckCard = deck.deckCards.find((dc) => dc.cardId === card.id);
-                    const quantity = deckCard?.quantity ?? 0;
-                    const translation = card.translations[0];
+                    const serverQuantity = deckCard?.quantity ?? 0;
+                    // Use optimistic quantity if available, otherwise use server quantity
+                    const quantity = optimisticQuantities[card.id] ?? serverQuantity;
+                    const translation = card.translations.find(t => t.language === language) || card.translations[0];
                     const imageUrl = translation?.imageUrl || card.imageUrl;
                     const cardName = translation?.name ?? 'Card';
 
@@ -456,7 +614,7 @@ export function DeckBuilderPage() {
 
                 {!hasMore && allCards.length > 0 && (
                   <div className="text-center text-gray-400 py-4">
-                    {t.cardList.noMoreCards || 'No more cards to load'}
+                    {t.cardList.noMoreCards}
                   </div>
                 )}
               </>
@@ -466,7 +624,7 @@ export function DeckBuilderPage() {
           {/* Right: My Deck */}
           <div className="lg:sticky lg:top-4 lg:self-start">
             <DeckCardList
-              deckCards={deck.deckCards}
+              deckCards={optimisticDeckCards}
               onRemoveCard={handleRemoveCard}
               onAddCard={handleAddCardFromDeck}
             />
@@ -482,49 +640,28 @@ export function DeckBuilderPage() {
       />
 
       {/* Color confirmation modal */}
-      {colorConfirmCard && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
-          onClick={() => setColorConfirmCard(null)}
-        >
-          <div
-            className="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 border-2 border-yellow-500"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-2xl font-bold text-yellow-400 mb-4 flex items-center gap-2">
-              <span>⚠️</span>
-              {t.decks.colorWarningTitle || 'Color Warning'}
-            </h2>
-
-            <p className="text-white mb-4">
-              {t.decks.colorWarningMessage ||
-                'This card has colors that are not in your deck. Adding this card will update your deck colors.'}
+      <ConfirmDialog
+        isOpen={!!colorConfirmCard}
+        onClose={() => setColorConfirmCard(null)}
+        onConfirm={handleConfirmAddCardWithColors}
+        title={t.decks.colorWarningTitle || 'Color Warning'}
+        message={
+          t.decks.colorWarningMessage ||
+          'This card has colors that are not in your deck. Adding this card will update your deck colors.'
+        }
+        confirmLabel={t.common.confirm || 'Confirm'}
+        cancelLabel={t.common.cancel || 'Cancel'}
+        variant="warning"
+      >
+        {colorConfirmCard && (
+          <div>
+            <p className="text-gray-400 text-sm mb-2">
+              {t.decks.newColors || 'New deck colors:'}
             </p>
-
-            <div className="mb-4">
-              <p className="text-gray-400 text-sm mb-2">
-                {t.decks.newColors || 'New deck colors:'}
-              </p>
-              <ColorIcons colors={colorConfirmCard.newColors} size="md" />
-            </div>
-
-            <div className="flex gap-4">
-              <button
-                onClick={() => setColorConfirmCard(null)}
-                className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
-              >
-                {t.common.cancel || 'Cancel'}
-              </button>
-              <button
-                onClick={handleConfirmAddCardWithColors}
-                className="flex-1 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition"
-              >
-                {t.common.confirm || 'Confirm'}
-              </button>
-            </div>
+            <ColorIcons colors={colorConfirmCard.newColors} size="md" />
           </div>
-        </div>
-      )}
+        )}
+      </ConfirmDialog>
 
       {/* Edit deck modal */}
       {isEditModalOpen && (
@@ -573,6 +710,29 @@ export function DeckBuilderPage() {
                       }`}
                     >
                       <ColorIcon color={color} size="lg" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Archetype selection */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.selectArchetypes || 'Archetypes (Optional)'}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {DECK_ARCHETYPES.map((archetype) => (
+                    <button
+                      key={archetype}
+                      type="button"
+                      onClick={() => toggleEditArchetype(archetype)}
+                      className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                        editDeckArchetypes.includes(archetype)
+                          ? 'bg-amber-600 ring-2 ring-amber-400 text-white'
+                          : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                      }`}
+                    >
+                      {archetype}
                     </button>
                   ))}
                 </div>

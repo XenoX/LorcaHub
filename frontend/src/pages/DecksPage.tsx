@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
@@ -6,6 +6,8 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { DeckCard } from '../components/decks/DeckCard';
 import { CreateDeckModal } from '../components/decks/CreateDeckModal';
 import { DeckFormat } from '../types/deck.types';
+import { LORCANA_COLORS } from '../types/card.types';
+import { ColorIcon } from '../components/cards/ColorIcon';
 
 export function DecksPage() {
   const { t } = useLanguage();
@@ -13,12 +15,38 @@ export function DecksPage() {
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [formatFilter, setFormatFilter] = useState<DeckFormat | undefined>(undefined);
+  const [colorFilters, setColorFilters] = useState<string[]>([]);
 
   // Fetch user's decks
-  const { data: decks, isLoading } = useQuery({
+  const { data: allDecks, isLoading } = useQuery({
     queryKey: ['decks', formatFilter],
     queryFn: () => deckService.getAllDecks(formatFilter),
   });
+
+  // Filter decks by colors
+  const decks = useMemo(() => {
+    if (!allDecks) return [];
+    if (colorFilters.length === 0 || colorFilters.length === LORCANA_COLORS.length) return allDecks;
+    return allDecks.filter(deck =>
+      deck.colors.some(color => colorFilters.includes(color))
+    );
+  }, [allDecks, colorFilters]);
+
+  // Toggle color filter
+  const toggleColorFilter = (color: string) => {
+    setColorFilters(prev => {
+      const newFilters = prev.includes(color)
+        ? prev.filter(c => c !== color)
+        : [...prev, color];
+
+      // If all colors are selected, clear filters (equivalent to "All")
+      if (newFilters.length === LORCANA_COLORS.length) {
+        return [];
+      }
+
+      return newFilters;
+    });
+  };
 
   // Delete deck mutation
   const deleteMutation = useMutation({
@@ -48,38 +76,79 @@ export function DecksPage() {
           </button>
         </div>
 
-        {/* Format filter */}
-        <div className="flex gap-4 mb-6">
-          <button
-            onClick={() => setFormatFilter(undefined)}
-            className={`px-4 py-2 rounded-lg font-semibold transition ${
-              formatFilter === undefined
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            All
-          </button>
-          <button
-            onClick={() => setFormatFilter(DeckFormat.INFINITY)}
-            className={`px-4 py-2 rounded-lg font-semibold transition ${
-              formatFilter === DeckFormat.INFINITY
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            Infinity
-          </button>
-          <button
-            onClick={() => setFormatFilter(DeckFormat.CORE)}
-            className={`px-4 py-2 rounded-lg font-semibold transition ${
-              formatFilter === DeckFormat.CORE
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            Core
-          </button>
+        {/* Filters */}
+        <div className="flex gap-6 mb-6 items-start">
+          {/* Color filter */}
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-gray-300">
+              {t.filters.colors}
+            </label>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setColorFilters([])}
+                className={`px-3 py-2 rounded-lg font-semibold transition text-sm ${
+                  colorFilters.length === 0
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                {t.common.all}
+              </button>
+              {LORCANA_COLORS.map((color) => (
+                <button
+                  key={color}
+                  onClick={() => toggleColorFilter(color)}
+                  className={`p-2 rounded-lg transition ${
+                    colorFilters.includes(color)
+                      ? 'bg-purple-600 ring-2 ring-purple-400'
+                      : 'bg-gray-800 hover:bg-gray-700'
+                  }`}
+                  title={color}
+                >
+                  <ColorIcon color={color} size="md" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Format filter */}
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-gray-300">
+              {t.filters.format}
+            </label>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setFormatFilter(undefined)}
+                className={`px-4 py-3 rounded-lg font-semibold transition ${
+                  formatFilter === undefined
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                {t.common.all}
+              </button>
+              <button
+                onClick={() => setFormatFilter(DeckFormat.INFINITY)}
+                className={`px-4 py-3 rounded-lg font-semibold transition ${
+                  formatFilter === DeckFormat.INFINITY
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                Infinity
+              </button>
+              <button
+                onClick={() => setFormatFilter(DeckFormat.CORE)}
+                className={`px-4 py-3 rounded-lg font-semibold transition ${
+                  formatFilter === DeckFormat.CORE
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                Core
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Deck list */}

@@ -6,6 +6,7 @@ import { CardList } from './CardList';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import * as cardService from '@/services/cardService';
 import type { Card } from '@/types/card.types';
+import { CardType, CardRarity } from '@/types/card.types';
 
 // Mock card service
 vi.mock('@/services/cardService', () => ({
@@ -17,30 +18,38 @@ vi.mock('@/services/cardService', () => ({
 const mockCards: Card[] = [
   {
     id: '1',
-    name: 'Mickey Mouse',
+    globalId: 1,
     fullName: 'Mickey Mouse - Brave Little Tailor',
-    type: 'CHARACTER',
+    type: CardType.CHARACTER,
     colors: ['Amber'],
     cost: 3,
     inkwell: true,
     strength: 2,
     willpower: 3,
     lore: 1,
-    rarity: 'COMMON',
+    rarity: CardRarity.COMMON,
     setCode: 'TFC',
-    number: '1',
+    number: 1,
+    variant: null,
+    moveCost: null,
+    imageUrl: 'https://example.com/mickey.jpg',
+    imageFoilUrl: null,
     artists: ['Artist Name'],
     subtypes: ['Hero'],
     coreAllowed: true,
     infinityAllowed: true,
+    coreBannedSince: null,
+    infinityBannedSince: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
     translations: [
       {
         id: '1',
         cardId: '1',
         language: 'en',
         name: 'Mickey Mouse',
+        version: 'Brave Little Tailor',
         fullName: 'Mickey Mouse - Brave Little Tailor',
-        title: 'Brave Little Tailor',
         text: 'Card text',
         flavorText: 'Flavor text',
         imageUrl: 'https://example.com/mickey.jpg',
@@ -54,7 +63,7 @@ const createTestQueryClient = () =>
     defaultOptions: {
       queries: {
         retry: false,
-        cacheTime: 0,
+        gcTime: 0,
       },
     },
   });
@@ -334,30 +343,38 @@ describe('CardList', () => {
     // Create 80 mock cards
     const manyCards: Card[] = Array.from({ length: 80 }, (_, i) => ({
       id: `${i + 1}`,
-      name: `Card ${i + 1}`,
+      globalId: i + 1,
       fullName: `Card ${i + 1} - Title`,
-      type: 'CHARACTER',
+      type: CardType.CHARACTER,
       colors: ['Amber'],
       cost: 3,
       inkwell: true,
       strength: 2,
       willpower: 3,
       lore: 1,
-      rarity: 'COMMON',
+      rarity: CardRarity.COMMON,
       setCode: 'TFC',
-      number: `${i + 1}`,
+      number: i + 1,
+      variant: null,
+      moveCost: null,
+      imageUrl: `https://example.com/card${i + 1}.jpg`,
+      imageFoilUrl: null,
       artists: ['Artist Name'],
       subtypes: ['Hero'],
       coreAllowed: true,
       infinityAllowed: true,
+      coreBannedSince: null,
+      infinityBannedSince: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
       translations: [
         {
           id: `${i + 1}`,
           cardId: `${i + 1}`,
           language: 'en',
           name: `Card ${i + 1}`,
+          version: 'Title',
           fullName: `Card ${i + 1} - Title`,
-          title: 'Title',
           text: 'Card text',
           flavorText: 'Flavor text',
           imageUrl: `https://example.com/card${i + 1}.jpg`,
