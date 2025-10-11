@@ -14,6 +14,7 @@ const createDeckSchema = z.object({
   name: z.string().min(1).max(50),
   format: z.enum(['INFINITY', 'CORE']),
   colors: z.array(z.string()).optional().default([]),
+  archetypes: z.array(z.string()).optional().default([]),
 });
 
 const addCardSchema = z.object({
@@ -24,9 +25,9 @@ const addCardSchema = z.object({
 // Create deck
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { name, format, colors } = createDeckSchema.parse(req.body);
+    const { name, format, colors, archetypes } = createDeckSchema.parse(req.body);
 
-    const deck = await DeckService.createDeck(req.userId!, name, format, colors);
+    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes);
 
     res.status(201).json(deck);
   } catch (error: any) {
@@ -71,7 +72,7 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
 router.patch('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, colors } = req.body;
+    const { name, colors, archetypes } = req.body;
 
     // Verify ownership
     const existingDeck = await DeckService.getDeckById(id, req.userId);
@@ -79,7 +80,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Deck not found' });
     }
 
-    const deck = await DeckService.updateDeck(id, name, colors);
+    const deck = await DeckService.updateDeck(id, name, colors, archetypes);
 
     res.json(deck);
   } catch (error: any) {

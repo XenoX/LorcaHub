@@ -16,13 +16,14 @@ export class DeckService {
     const hasNonCoreCard = deckCards.some(dc => !dc.card.coreAllowed);
     return hasNonCoreCard ? 'INFINITY' : 'CORE';
   }
-  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = []) {
+  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = []) {
     const deck = await prisma.deck.create({
       data: {
         userId,
         name,
         format,
         colors,
+        archetypes,
         isValid: false,
       },
       include: {
@@ -223,10 +224,11 @@ export class DeckService {
     return true;
   }
 
-  static async updateDeck(deckId: string, name?: string, colors?: string[]) {
+  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[]) {
     const data: any = {};
     if (name !== undefined) data.name = name;
     if (colors !== undefined) data.colors = colors;
+    if (archetypes !== undefined) data.archetypes = archetypes;
 
     return prisma.deck.update({
       where: { id: deckId },

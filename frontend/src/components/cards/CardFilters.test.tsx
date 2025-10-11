@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CardFiltersComponent } from './CardFilters';
 import type { CardFilters } from '../../types/card.types';
+import { CardRarity } from '../../types/card.types';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 
 // Mock setService
@@ -79,7 +80,7 @@ describe('CardFilters', () => {
     const filtersWithMultipleActive: CardFilters = {
       ...defaultFilters,
       colors: ['Amber', 'Ruby'],
-      rarities: ['LEGENDARY', 'SUPER_RARE'],
+      rarities: [CardRarity.LEGENDARY, CardRarity.SUPER_RARE],
       inkwell: true,
       query: 'Mickey',
     };
@@ -546,7 +547,7 @@ describe('CardFilters', () => {
         setCodes: ['1', '2'],
       };
 
-      const { container } = renderWithLanguage(
+      renderWithLanguage(
         <CardFiltersComponent
           filters={filtersWithSets}
           onChange={handleChange}

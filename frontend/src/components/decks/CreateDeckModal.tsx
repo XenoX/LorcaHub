@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deckService } from '../../services/deckService';
-import { DeckFormat } from '../../types/deck.types';
+import { DeckFormat, DECK_ARCHETYPES } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LORCANA_COLORS } from '../../types/card.types';
 import { ColorIcon } from '../cards/ColorIcon';
@@ -17,6 +17,7 @@ export function CreateDeckModal({ isOpen, onClose }: CreateDeckModalProps) {
 
   const [name, setName] = useState('');
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [selectedArchetypes, setSelectedArchetypes] = useState<string[]>([]);
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -24,6 +25,7 @@ export function CreateDeckModal({ isOpen, onClose }: CreateDeckModalProps) {
         name,
         format: DeckFormat.CORE, // Format par défaut, sera recalculé automatiquement
         colors: selectedColors,
+        archetypes: selectedArchetypes,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['decks'] });
@@ -31,6 +33,7 @@ export function CreateDeckModal({ isOpen, onClose }: CreateDeckModalProps) {
       // Reset form
       setName('');
       setSelectedColors([]);
+      setSelectedArchetypes([]);
     },
   });
 
@@ -44,6 +47,12 @@ export function CreateDeckModal({ isOpen, onClose }: CreateDeckModalProps) {
   const toggleColor = (color: string) => {
     setSelectedColors((prev) =>
       prev.includes(color) ? prev.filter((c) => c !== color) : [...prev, color]
+    );
+  };
+
+  const toggleArchetype = (archetype: string) => {
+    setSelectedArchetypes((prev) =>
+      prev.includes(archetype) ? prev.filter((a) => a !== archetype) : [...prev, archetype]
     );
   };
 
@@ -101,6 +110,29 @@ export function CreateDeckModal({ isOpen, onClose }: CreateDeckModalProps) {
                   }`}
                 >
                   <ColorIcon color={color} size="lg" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Archetype selection */}
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              {t.decks.selectArchetypes || 'Archetypes (Optional)'}
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {DECK_ARCHETYPES.map((archetype) => (
+                <button
+                  key={archetype}
+                  type="button"
+                  onClick={() => toggleArchetype(archetype)}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                    selectedArchetypes.includes(archetype)
+                      ? 'bg-amber-600 ring-2 ring-amber-400 text-white'
+                      : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                  }`}
+                >
+                  {archetype}
                 </button>
               ))}
             </div>

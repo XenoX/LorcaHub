@@ -5,6 +5,19 @@ export enum DeckFormat {
   CORE = 'CORE',
 }
 
+export const DECK_ARCHETYPES = [
+  'Aggro',
+  'Control',
+  'Midrange',
+  'Combo',
+  'Budget',
+  'Fun',
+  'Multiplayer',
+  'Competitive',
+] as const;
+
+export type DeckArchetype = typeof DECK_ARCHETYPES[number];
+
 export interface DeckCard {
   id: string;
   deckId: string;
@@ -19,6 +32,7 @@ export interface Deck {
   name: string;
   format: DeckFormat;
   colors: string[];
+  archetypes: string[];
   isValid: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -36,11 +50,13 @@ export interface CreateDeckRequest {
   name: string;
   format: DeckFormat;
   colors?: string[];
+  archetypes?: string[];
 }
 
 export interface UpdateDeckRequest {
   name?: string;
   colors?: string[];
+  archetypes?: string[];
 }
 
 export interface AddCardToDeckRequest {

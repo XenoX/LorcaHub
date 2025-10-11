@@ -3,33 +3,42 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CardItem } from './CardItem';
 import type { Card } from '../../types/card.types';
+import { CardType, CardRarity } from '../../types/card.types';
 
 const mockCard: Card = {
   id: '1',
-  name: 'Mickey Mouse',
+  globalId: 1,
   fullName: 'Mickey Mouse - Brave Little Tailor',
-  type: 'CHARACTER',
+  type: CardType.CHARACTER,
   colors: ['Amber'],
   cost: 3,
   inkwell: true,
   strength: 2,
   willpower: 3,
   lore: 1,
-  rarity: 'COMMON',
+  rarity: CardRarity.COMMON,
   setCode: 'TFC',
-  number: '1',
+  number: 1,
+  variant: null,
+  moveCost: null,
+  imageUrl: 'https://example.com/image.jpg',
+  imageFoilUrl: null,
   artists: ['Artist Name'],
   subtypes: ['Hero', 'Prince'],
   coreAllowed: true,
   infinityAllowed: true,
+  coreBannedSince: null,
+  infinityBannedSince: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
   translations: [
     {
       id: '1',
       cardId: '1',
       language: 'en',
       name: 'Mickey Mouse',
+      version: 'Brave Little Tailor',
       fullName: 'Mickey Mouse - Brave Little Tailor',
-      title: 'Brave Little Tailor',
       text: 'Card text',
       flavorText: 'Flavor text',
       imageUrl: 'https://example.com/image.jpg',

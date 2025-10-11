@@ -204,7 +204,12 @@ describe('ProtectedRoute', () => {
   });
 
   it('transitions from loading to authenticated state', async () => {
-    let authState = {
+    let authState: {
+      isAuthenticated: boolean;
+      loading: boolean;
+      user: { id: string; displayName: string } | null;
+      token: string | null;
+    } = {
       isAuthenticated: false,
       loading: true,
       user: null,
@@ -234,12 +239,10 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('Loading...')).toBeInTheDocument();
 
     // Update auth state to authenticated
-    authState = {
-      isAuthenticated: true,
-      loading: false,
-      user: { id: '1', displayName: 'Test User' },
-      token: 'fake-token',
-    };
+    authState.isAuthenticated = true;
+    authState.loading = false;
+    authState.user = { id: '1', displayName: 'Test User' };
+    authState.token = 'fake-token';
 
     rerender(
       <MemoryRouter initialEntries={['/protected']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
