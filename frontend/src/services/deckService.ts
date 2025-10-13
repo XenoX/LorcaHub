@@ -19,6 +19,15 @@ export const deckService = {
   },
 
   /**
+   * Get all public decks
+   */
+  async getPublicDecks(format?: DeckFormat): Promise<DeckWithCards[]> {
+    const params = format ? { format } : {};
+    const response = await api.get<DeckWithCards[]>('/decks/public', { params });
+    return response.data;
+  },
+
+  /**
    * Get a specific deck by ID with all its cards
    */
   async getDeckById(deckId: string): Promise<DeckWithCards> {
@@ -77,6 +86,14 @@ export const deckService = {
    */
   async validateDeck(deckId: string): Promise<DeckValidationResult> {
     const response = await api.get<DeckValidationResult>(`/decks/${deckId}/validate`);
+    return response.data;
+  },
+
+  /**
+   * Duplicate a deck
+   */
+  async duplicateDeck(deckId: string): Promise<DeckWithCards> {
+    const response = await api.post<DeckWithCards>(`/decks/${deckId}/duplicate`);
     return response.data;
   },
 };

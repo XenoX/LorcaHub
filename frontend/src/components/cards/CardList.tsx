@@ -100,7 +100,7 @@ export function CardList() {
 
   return (
     <div className="p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="container mx-auto space-y-6">
         {/* Header */}
         <div className="text-center animate-fade-in">
           <h1 className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 mb-2 animate-pulse-subtle">
@@ -181,7 +181,7 @@ export function CardList() {
 
           {/* Grille de cartes */}
           {isLoading && allCards.length === 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4">
               {[...Array(10)].map((_, i) => (
                 <div
                   key={i}
@@ -192,7 +192,7 @@ export function CardList() {
             </div>
           ) : allCards.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4">
                 {allCards.map((card) => (
                   <div
                     key={card.id}

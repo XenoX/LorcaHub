@@ -169,25 +169,15 @@ export class CardService {
       where.lore = this.buildNumericFilter(loreOperator, loreValue);
     }
 
-    // Text search in translations
-    if (query) {
-      where.translations = {
-        some: {
-          language,
-          OR: [
-            { name: { contains: query, mode: 'insensitive' } },
-            { fullName: { contains: query, mode: 'insensitive' } },
-            { text: { contains: query, mode: 'insensitive' } },
-          ],
-        },
-      };
-    }
+    // Store query for post-filtering (will search in translations AND subtypes)
+    const searchQuery = query;
 
     const sortDirection = sortOrder.toLowerCase() as 'asc' | 'desc';
 
     // Note: Prisma doesn't support PostgreSQL array subset operator directly
     // So we need to post-filter. To compensate, we fetch more cards than needed
-    const fetchMultiplier = selectedColors.length > 0 ? 5 : 1;
+    // Also fetch more if we need to do text search post-filter
+    const fetchMultiplier = (selectedColors.length > 0 || searchQuery) ? 10 : 1;
     const actualLimit = limit * fetchMultiplier;
     const actualOffset = offset * fetchMultiplier;
 
@@ -219,9 +209,30 @@ export class CardService {
         // Every color of the card must be in selectedColors
         return card.colors.length > 0 && card.colors.every(cardColor => selectedColors.includes(cardColor));
       });
-      // Take only the requested limit after filtering
-      filteredCards = filteredCards.slice(0, limit);
     }
+
+    // Post-filter: text search in translations AND subtypes (partial match)
+    if (searchQuery) {
+      const queryLower = searchQuery.toLowerCase();
+      filteredCards = filteredCards.filter(card => {
+        // Check in translations
+        const matchesTranslation = card.translations.some(trans =>
+          trans.name.toLowerCase().includes(queryLower) ||
+          trans.fullName.toLowerCase().includes(queryLower) ||
+          trans.text.toLowerCase().includes(queryLower)
+        );
+
+        // Check in subtypes (partial match)
+        const matchesSubtype = card.subtypes?.some(subtype =>
+          subtype.toLowerCase().includes(queryLower)
+        ) || false;
+
+        return matchesTranslation || matchesSubtype;
+      });
+    }
+
+    // Take only the requested limit after filtering
+    filteredCards = filteredCards.slice(0, limit);
 
     // Count total with the same filter logic (approximate)
     const total = await prisma.card.count({ where });

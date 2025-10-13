@@ -245,7 +245,7 @@ describe('Header - Authentication', () => {
         const decksLink = screen.getByText('My decks').closest('a');
 
         expect(profileLink).toHaveAttribute('href', '/profile');
-        expect(decksLink).toHaveAttribute('href', '/decks');
+        expect(decksLink).toHaveAttribute('href', '/decks?tab=myDecks');
       });
     });
 

@@ -9,15 +9,17 @@ import { ColorIcon } from '../cards/ColorIcon';
 interface CreateDeckModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSuccess?: (deckId: string) => void;
 }
 
-export function CreateDeckModal({ isOpen, onClose }: CreateDeckModalProps) {
+export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalProps) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
 
   const [name, setName] = useState('');
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedArchetypes, setSelectedArchetypes] = useState<string[]>([]);
+  const [isPublic, setIsPublic] = useState(false);
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -26,14 +28,20 @@ export function CreateDeckModal({ isOpen, onClose }: CreateDeckModalProps) {
         format: DeckFormat.CORE, // Format par défaut, sera recalculé automatiquement
         colors: selectedColors,
         archetypes: selectedArchetypes,
+        isPublic,
       }),
-    onSuccess: () => {
+    onSuccess: (deck) => {
       queryClient.invalidateQueries({ queryKey: ['decks'] });
       onClose();
       // Reset form
       setName('');
       setSelectedColors([]);
       setSelectedArchetypes([]);
+      setIsPublic(false);
+      // Call the onSuccess callback with the deck ID
+      if (onSuccess && deck.id) {
+        onSuccess(deck.id);
+      }
     },
   });
 
@@ -136,6 +144,20 @@ export function CreateDeckModal({ isOpen, onClose }: CreateDeckModalProps) {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Public deck checkbox */}
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="isPublic"
+              checked={isPublic}
+              onChange={(e) => setIsPublic(e.target.checked)}
+              className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer"
+            />
+            <label htmlFor="isPublic" className="text-sm font-medium text-gray-300 cursor-pointer">
+              {t.decks.makePublic}
+            </label>
           </div>
 
           {/* Buttons */}
