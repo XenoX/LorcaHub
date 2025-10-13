@@ -107,22 +107,15 @@ describe('CardService', () => {
     });
 
     it('should search cards with query text', async () => {
+      // Query search is done as post-filter, so the where clause should be empty
+      // But fetch multiplier is 10x when query is present
       await CardService.searchCards({ query: 'Mickey' });
 
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            translations: {
-              some: {
-                language: 'en',
-                OR: [
-                  { name: { contains: 'Mickey', mode: 'insensitive' } },
-                  { fullName: { contains: 'Mickey', mode: 'insensitive' } },
-                  { text: { contains: 'Mickey', mode: 'insensitive' } },
-                ],
-              },
-            },
-          }),
+          where: {},
+          take: 500, // 50 * 10 (fetch multiplier for post-filtering)
+          skip: 0,
         })
       );
     });
@@ -588,15 +581,10 @@ describe('CardService', () => {
             inkwell: true,
             setCode: { in: ['TFC'] },
             strength: { gte: 5 },
-            translations: expect.objectContaining({
-              some: expect.objectContaining({
-                language: 'en',
-              }),
-            }),
           }),
-          // When color filters are present, limit and offset are multiplied by 5
-          take: 100, // 20 * 5
-          skip: 50,  // 10 * 5
+          // When color filters or query are present, limit and offset are multiplied by 10
+          take: 200, // 20 * 10
+          skip: 100,  // 10 * 10
         })
       );
     });

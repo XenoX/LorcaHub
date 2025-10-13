@@ -10,6 +10,7 @@ import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 interface DeckCardProps {
   deck: DeckWithCards;
   onDelete?: (deckId: string) => void;
+  showCreator?: boolean;
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -41,7 +42,7 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
-export function DeckCard({ deck, onDelete }: DeckCardProps) {
+export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps) {
   const { t } = useLanguage();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -145,6 +146,13 @@ export function DeckCard({ deck, onDelete }: DeckCardProps) {
           <CardStackIcon className="w-4 h-4" />
           <span>{totalCards}/60 {t.decks.cards}</span>
         </div>
+
+        {/* Creator (if showCreator is true) */}
+        {showCreator && deck.user && (
+          <div className="text-gray-400 text-sm mt-2">
+            {t.decks.createdBy}: <span className="text-purple-400">{deck.user.username || deck.user.discordUsername || 'Unknown'}</span>
+          </div>
+        )}
 
         {/* Last updated */}
         <div className="text-gray-500 text-xs mt-2">

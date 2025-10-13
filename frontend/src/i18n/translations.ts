@@ -25,7 +25,7 @@ export const translations = {
       title: 'LorcaHub',
       subtitle: 'Votre plateforme pour Disney Lorcana',
       exploreCards: 'Explorer les cartes',
-      myDecks: 'Mes decks',
+      exploreDecks: 'Explorer les decks',
     },
 
     // Authentication
@@ -168,7 +168,9 @@ export const translations = {
 
     // Decks
     decks: {
-      title: 'Mes decks',
+      title: 'Decks',
+      communityDecks: 'Decks communautaires',
+      myDecks: 'Mes decks',
       createDeck: 'Créer un deck',
       editDeck: 'Modifier le deck',
       deleteDeck: 'Supprimer le deck',
@@ -187,6 +189,14 @@ export const translations = {
       deckDeleted: 'Deck supprimé avec succès',
       deckCreated: 'Deck créé avec succès',
       deckUpdated: 'Deck mis à jour avec succès',
+      makePublic: 'Rendre ce deck public',
+      publicDeck: 'Deck public',
+      createdBy: 'Créé par',
+      loginToManageDecks: 'Connectez-vous pour gérer vos decks',
+      loginPromptMessage: 'Pour créer et gérer vos propres decks, vous devez vous connecter ou créer un compte.',
+      loginButton: 'Se connecter',
+      signupButton: 'S\'inscrire',
+      noCommunityDecks: 'Aucun deck communautaire pour le moment',
       // Deck builder
       availableCards: 'Cartes disponibles',
       myDeck: 'Mon Deck',
@@ -199,7 +209,7 @@ export const translations = {
       actions: 'Actions',
       items: 'Objets',
       locations: 'Lieux',
-      inkableCards: 'Cartes encrables',
+      inkableCards: 'Encrables',
       nonInkableCards: 'Non encrables',
       averageCost: 'Coût moyen',
       showAdvancedStats: 'Afficher plus de statistiques',
@@ -235,8 +245,19 @@ export const translations = {
         resist: 'Résistance',
         vanish: 'Dissipation',
       },
+      cardsByRarity: 'Cartes par rareté',
       cardsBySet: 'Cartes par chapitre',
       characterSubtypes: 'Sous-types des personnages',
+      // Tabs
+      viewTab: 'Vue',
+      editTab: 'Modification',
+      deckCards: 'Cartes du deck',
+      noDeckCards: 'Aucune carte dans ce deck',
+      statistics: 'Statistiques',
+      // Character stats abbreviations
+      str: 'FOR',
+      wil: 'VOL',
+      loreShort: 'LORE',
       // Character subtypes translations
       subtypes: {
         // Card versions
@@ -311,7 +332,7 @@ export const translations = {
       title: 'LorcanHub',
       subtitle: 'Your platform for Disney Lorcana',
       exploreCards: 'Explore cards',
-      myDecks: 'My decks',
+      exploreDecks: 'Explore decks',
     },
 
     // Authentication
@@ -454,7 +475,9 @@ export const translations = {
 
     // Decks
     decks: {
-      title: 'My decks',
+      title: 'Decks',
+      communityDecks: 'Community Decks',
+      myDecks: 'My decks',
       createDeck: 'Create deck',
       editDeck: 'Edit deck',
       deleteDeck: 'Delete deck',
@@ -473,6 +496,14 @@ export const translations = {
       deckDeleted: 'Deck deleted successfully',
       deckCreated: 'Deck created successfully',
       deckUpdated: 'Deck updated successfully',
+      makePublic: 'Make this deck public',
+      publicDeck: 'Public deck',
+      createdBy: 'Created by',
+      loginToManageDecks: 'Log in to manage your decks',
+      loginPromptMessage: 'To create and manage your own decks, you need to log in or create an account.',
+      loginButton: 'Log in',
+      signupButton: 'Sign up',
+      noCommunityDecks: 'No community decks at the moment',
       // Deck builder
       availableCards: 'Available cards',
       myDeck: 'My Deck',
@@ -485,7 +516,7 @@ export const translations = {
       actions: 'Actions',
       items: 'Items',
       locations: 'Locations',
-      inkableCards: 'Inkable cards',
+      inkableCards: 'Inkable',
       nonInkableCards: 'Non-inkable',
       averageCost: 'Average cost',
       showAdvancedStats: 'Show more statistics',
@@ -521,8 +552,19 @@ export const translations = {
         resist: 'Resist',
         vanish: 'Vanish',
       },
+      cardsByRarity: 'Cards by rarity',
       cardsBySet: 'Cards by chapter',
       characterSubtypes: 'Character subtypes',
+      // Tabs
+      viewTab: 'View',
+      editTab: 'Edit',
+      deckCards: 'Deck Cards',
+      noDeckCards: 'No cards in this deck',
+      statistics: 'Statistics',
+      // Character stats abbreviations
+      str: 'STR',
+      wil: 'WIL',
+      loreShort: 'LORE',
       // Character subtypes translations
       subtypes: {
         // Card versions
@@ -597,7 +639,7 @@ export const translations = {
       title: 'LorcanHub',
       subtitle: 'Ihre Plattform für Disney Lorcana',
       exploreCards: 'Karten erkunden',
-      myDecks: 'Meine Decks',
+      exploreDecks: 'Decks erkunden',
     },
 
     // Authentication
@@ -771,7 +813,7 @@ export const translations = {
       actions: 'Aktionen',
       items: 'Gegenstände',
       locations: 'Orte',
-      inkableCards: 'Tintenfähige Karten',
+      inkableCards: 'Tintenfähig',
       nonInkableCards: 'Nicht tintenfähig',
       averageCost: 'Durchschnittliche Kosten',
       showAdvancedStats: 'Mehr Statistiken anzeigen',
@@ -807,8 +849,19 @@ export const translations = {
         resist: 'Robust',
         vanish: 'Verschwinden',
       },
+      cardsByRarity: 'Karten nach Seltenheit',
       cardsBySet: 'Karten pro Kapitel',
       characterSubtypes: 'Charakter-Untertypen',
+      // Tabs
+      viewTab: 'Ansicht',
+      editTab: 'Bearbeiten',
+      deckCards: 'Deck-Karten',
+      noDeckCards: 'Keine Karten in diesem Deck',
+      statistics: 'Statistiken',
+      // Character stats abbreviations
+      str: 'STK',
+      wil: 'WLK',
+      loreShort: 'WIS',
       // Character subtypes translations
       subtypes: {
         // Card versions
@@ -883,7 +936,7 @@ export const translations = {
       title: 'LorcanHub',
       subtitle: 'La tua piattaforma per Disney Lorcana',
       exploreCards: 'Esplora le carte',
-      myDecks: 'I miei mazzi',
+      exploreDecks: 'Esplora i mazzi',
     },
 
     // Authentication
@@ -1057,7 +1110,7 @@ export const translations = {
       actions: 'Azioni',
       items: 'Oggetti',
       locations: 'Luoghi',
-      inkableCards: 'Carte inchiostabili',
+      inkableCards: 'Inchiostabili',
       nonInkableCards: 'Non inchiostabili',
       averageCost: 'Costo medio',
       showAdvancedStats: 'Mostra più statistiche',
@@ -1093,8 +1146,19 @@ export const translations = {
         resist: 'Resistere',
         vanish: 'Svanire',
       },
+      cardsByRarity: 'Carte per rarità',
       cardsBySet: 'Carte per capitolo',
       characterSubtypes: 'Sottotipi di personaggi',
+      // Tabs
+      viewTab: 'Vista',
+      editTab: 'Modifica',
+      deckCards: 'Carte del mazzo',
+      noDeckCards: 'Nessuna carta in questo mazzo',
+      statistics: 'Statistiche',
+      // Character stats abbreviations
+      str: 'FOR',
+      wil: 'VOL',
+      loreShort: 'SAP',
       // Character subtypes translations
       subtypes: {
         // Card versions

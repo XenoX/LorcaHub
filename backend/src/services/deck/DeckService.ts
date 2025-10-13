@@ -16,7 +16,7 @@ export class DeckService {
     const hasNonCoreCard = deckCards.some(dc => !dc.card.coreAllowed);
     return hasNonCoreCard ? 'INFINITY' : 'CORE';
   }
-  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = []) {
+  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false) {
     const deck = await prisma.deck.create({
       data: {
         userId,
@@ -25,6 +25,7 @@ export class DeckService {
         colors,
         archetypes,
         isValid: false,
+        isPublic,
       },
       include: {
         deckCards: {
@@ -224,11 +225,42 @@ export class DeckService {
     return true;
   }
 
-  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[]) {
+  static async getPublicDecks(format?: 'INFINITY' | 'CORE') {
+    const where: any = { isPublic: true };
+    if (format) {
+      where.format = format;
+    }
+
+    return prisma.deck.findMany({
+      where,
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
+  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean) {
     const data: any = {};
     if (name !== undefined) data.name = name;
     if (colors !== undefined) data.colors = colors;
     if (archetypes !== undefined) data.archetypes = archetypes;
+    if (isPublic !== undefined) data.isPublic = isPublic;
 
     return prisma.deck.update({
       where: { id: deckId },
@@ -261,5 +293,56 @@ export class DeckService {
     });
 
     return true;
+  }
+
+  static async duplicateDeck(deckId: string, userId: string) {
+    // Get the original deck with all its cards
+    const originalDeck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      include: {
+        deckCards: {
+          include: {
+            card: true,
+          },
+        },
+      },
+    });
+
+    if (!originalDeck) {
+      throw new Error('Deck not found');
+    }
+
+    // If the user is duplicating their own deck, add "Copy" to the name
+    let newDeckName = originalDeck.name;
+    if (originalDeck.userId === userId) {
+      newDeckName = `${originalDeck.name} (Copie)`;
+    }
+
+    // Create the new deck (always private by default)
+    const newDeck = await prisma.deck.create({
+      data: {
+        userId,
+        name: newDeckName,
+        format: originalDeck.format,
+        colors: originalDeck.colors,
+        archetypes: originalDeck.archetypes,
+        isValid: originalDeck.isValid,
+        isPublic: false, // Always private by default
+      },
+    });
+
+    // Copy all cards from the original deck
+    if (originalDeck.deckCards.length > 0) {
+      await prisma.deckCard.createMany({
+        data: originalDeck.deckCards.map(dc => ({
+          deckId: newDeck.id,
+          cardId: dc.cardId,
+          quantity: dc.quantity,
+        })),
+      });
+    }
+
+    // Return the new deck with all its cards
+    return this.getDeckById(newDeck.id, userId);
   }
 }

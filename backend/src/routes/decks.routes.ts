@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import { DeckService } from '../services/deck/DeckService';
 import { DeckValidator } from '../services/deck/DeckValidator';
@@ -6,16 +6,63 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-// All deck routes require authentication
-router.use(authenticate);
-
 // Validation schemas
 const createDeckSchema = z.object({
   name: z.string().min(1).max(50),
   format: z.enum(['INFINITY', 'CORE']),
   colors: z.array(z.string()).optional().default([]),
   archetypes: z.array(z.string()).optional().default([]),
+  isPublic: z.boolean().optional().default(false),
 });
+
+// Public route: Get public decks (no authentication required)
+router.get('/public', async (req: Request, res: Response) => {
+  try {
+    const { format } = req.query;
+
+    const decks = await DeckService.getPublicDecks(
+      format as 'INFINITY' | 'CORE'
+    );
+
+    res.json(decks);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Public route: Get deck by ID (no authentication required)
+router.get('/:id', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    // Try to get userId from token if present (optional authentication)
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    let userId: string | undefined;
+
+    if (token) {
+      try {
+        const jwt = require('jsonwebtoken');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string };
+        userId = decoded.userId;
+      } catch (e) {
+        // Token invalid or expired, continue without userId
+      }
+    }
+
+    const deck = await DeckService.getDeckById(id, userId);
+
+    if (!deck) {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
+
+    res.json(deck);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// All other deck routes require authentication
+router.use(authenticate);
 
 const addCardSchema = z.object({
   cardId: z.string(),
@@ -25,9 +72,9 @@ const addCardSchema = z.object({
 // Create deck
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { name, format, colors, archetypes } = createDeckSchema.parse(req.body);
+    const { name, format, colors, archetypes, isPublic } = createDeckSchema.parse(req.body);
 
-    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes);
+    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic);
 
     res.status(201).json(deck);
   } catch (error: any) {
@@ -51,28 +98,11 @@ router.get('/', async (req: AuthRequest, res: Response) => {
   }
 });
 
-// Get deck by ID
-router.get('/:id', async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-
-    const deck = await DeckService.getDeckById(id, req.userId);
-
-    if (!deck) {
-      return res.status(404).json({ error: 'Deck not found' });
-    }
-
-    res.json(deck);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
 // Update deck
 router.patch('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, colors, archetypes } = req.body;
+    const { name, colors, archetypes, isPublic } = req.body;
 
     // Verify ownership
     const existingDeck = await DeckService.getDeckById(id, req.userId);
@@ -80,7 +110,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Deck not found' });
     }
 
-    const deck = await DeckService.updateDeck(id, name, colors, archetypes);
+    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic);
 
     res.json(deck);
   } catch (error: any) {
@@ -146,6 +176,19 @@ router.delete('/:id/cards/:cardId', async (req: AuthRequest, res: Response) => {
     const updatedDeck = await DeckService.getDeckById(id, req.userId);
 
     res.json(updatedDeck);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Duplicate deck
+router.post('/:id/duplicate', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const newDeck = await DeckService.duplicateDeck(id, req.userId!);
+
+    res.status(201).json(newDeck);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }

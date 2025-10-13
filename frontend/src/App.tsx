@@ -47,7 +47,7 @@ function Home() {
               to="/decks"
               className="px-6 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg font-semibold transition"
             >
-              {t.home.myDecks}
+              {t.home.exploreDecks}
             </Link>
           </div>
         </div>
@@ -85,22 +85,8 @@ function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/decks"
-                element={
-                  <ProtectedRoute>
-                    <DecksPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/decks/:id"
-                element={
-                  <ProtectedRoute>
-                    <DeckBuilderPage />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/decks" element={<DecksPage />} />
+              <Route path="/decks/:id" element={<DeckBuilderPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             <ScrollToTop />

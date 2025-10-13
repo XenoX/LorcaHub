@@ -22,7 +22,7 @@ export function Header() {
 
   return (
     <header className="bg-gray-800 border-b border-gray-700">
-      <div className="max-w-7xl mx-auto px-6 py-4">
+      <div className="container mx-auto px-0 py-4">
         <div className="flex items-center justify-between">
           {/* Logo / Titre */}
           <Link to="/" className="flex items-center gap-3">
@@ -166,7 +166,7 @@ export function Header() {
                         {t.nav.profile}
                       </Link>
                       <Link
-                        to="/decks"
+                        to="/decks?tab=myDecks"
                         onClick={() => setShowUserMenu(false)}
                         className="block px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 transition"
                       >

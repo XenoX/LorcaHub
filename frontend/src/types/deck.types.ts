@@ -34,6 +34,7 @@ export interface Deck {
   colors: string[];
   archetypes: string[];
   isValid: boolean;
+  isPublic: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -51,12 +52,14 @@ export interface CreateDeckRequest {
   format: DeckFormat;
   colors?: string[];
   archetypes?: string[];
+  isPublic?: boolean;
 }
 
 export interface UpdateDeckRequest {
   name?: string;
   colors?: string[];
   archetypes?: string[];
+  isPublic?: boolean;
 }
 
 export interface AddCardToDeckRequest {

@@ -15,6 +15,7 @@ interface DeckCardListProps {
   deckCards: DeckCard[];
   onRemoveCard: (cardId: string, removeAll?: boolean) => void;
   onAddCard: (cardId: string) => void;
+  newlyAddedCards?: Set<string>;
 }
 
 // Map Lorcana colors to CSS colors
@@ -54,10 +55,11 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
-export function DeckCardList({ deckCards, onRemoveCard, onAddCard }: DeckCardListProps) {
+export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCards }: DeckCardListProps) {
   const { t, language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
   const [showAdvancedStats, setShowAdvancedStats] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
 
   // Calculate total cards
   const totalCards = deckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
@@ -194,6 +196,38 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard }: DeckCardLis
 
   return (
     <div className="bg-gray-800 rounded-lg p-6 border-2 border-gray-700">
+      <style>{`
+        @keyframes rotateBorder {
+          0% {
+            --angle: 0deg;
+          }
+          100% {
+            --angle: 360deg;
+          }
+        }
+
+        @property --angle {
+          syntax: '<angle>';
+          initial-value: 0deg;
+          inherits: false;
+        }
+
+        .newly-added-card {
+          position: relative;
+          border: 2px solid transparent !important;
+          background:
+            linear-gradient(#1F2937, #1F2937) padding-box,
+            conic-gradient(
+              from var(--angle, 0deg),
+              #FBBF24 0deg,
+              #A855F7 90deg,
+              #10B981 180deg,
+              #EF4444 270deg,
+              #FBBF24 360deg
+            ) border-box !important;
+          animation: rotateBorder 2s linear infinite;
+        }
+      `}</style>
       <h2 className="text-2xl font-bold text-white mb-4">{t.decks.myDeck}</h2>
 
       {/* Stats */}
@@ -492,21 +526,34 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard }: DeckCardLis
                   }
 
                   return true;
-                })
-                .sort((a, b) => {
-                  // Sort by cost first
-                  if (a.card.cost !== b.card.cost) {
-                    return a.card.cost - b.card.cost;
-                  }
-                  // Then sort alphabetically by name in current language
-                  const aTranslation = a.card.translations.find((t) => t.language === language) || a.card.translations[0];
-                  const bTranslation = b.card.translations.find((t) => t.language === language) || b.card.translations[0];
-                  const aName = aTranslation?.name ?? 'Unknown Card';
-                  const bName = bTranslation?.name ?? 'Unknown Card';
-                  return aName.localeCompare(bName);
                 });
 
-              if (cardsOfType.length === 0) return null;
+              // Group cards by fullName
+              const groupedCards = cardsOfType.reduce((acc, dc) => {
+                const translation = dc.card.translations.find((t) => t.language === language) || dc.card.translations[0];
+                const fullName = translation?.fullName ?? 'Unknown Card';
+                if (!acc[fullName]) {
+                  acc[fullName] = [];
+                }
+                acc[fullName].push(dc);
+                return acc;
+              }, {} as Record<string, typeof cardsOfType>);
+
+              // Sort grouped cards
+              const sortedGroups = Object.entries(groupedCards).sort(([, cardsA], [, cardsB]) => {
+                // Sort by cost of first card
+                if (cardsA[0].card.cost !== cardsB[0].card.cost) {
+                  return cardsA[0].card.cost - cardsB[0].card.cost;
+                }
+                // Then alphabetically by name
+                const translationA = cardsA[0].card.translations.find((t) => t.language === language) || cardsA[0].card.translations[0];
+                const translationB = cardsB[0].card.translations.find((t) => t.language === language) || cardsB[0].card.translations[0];
+                const nameA = translationA?.name ?? 'Unknown Card';
+                const nameB = translationB?.name ?? 'Unknown Card';
+                return nameA.localeCompare(nameB);
+              });
+
+              if (sortedGroups.length === 0) return null;
 
               return (
                 <div key={`${type}-${isSong}`}>
@@ -519,81 +566,222 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard }: DeckCardLis
 
                   {/* Cards of this type */}
                   <div className="space-y-2">
-                    {cardsOfType.map((deckCard) => {
-              const translation = deckCard.card.translations.find(
-                (t) => t.language === language
-              ) || deckCard.card.translations[0];
-              const cardName = translation?.name ?? 'Unknown Card';
-              const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+                    {sortedGroups.map(([fullName, versions]) => {
+                      const totalQuantity = versions.reduce((sum, v) => sum + v.quantity, 0);
+                      const firstCard = versions[0];
+                      const translation = firstCard.card.translations.find((t) => t.language === language) || firstCard.card.translations[0];
+                      const cardName = translation?.name ?? 'Unknown Card';
+                      const imageUrl = translation?.imageUrl || firstCard.card.imageUrl;
+                      const isExpanded = expandedCards.has(fullName);
+                      const hasMultipleVersions = versions.length > 1;
 
-              const handleMouseEnter = (e: React.MouseEvent) => {
-                setHoveredCard({
-                  imageUrl,
-                  x: e.clientX,
-                  y: e.clientY,
-                });
-              };
+                      const handleMouseEnter = (e: React.MouseEvent) => {
+                        setHoveredCard({
+                          imageUrl,
+                          x: e.clientX,
+                          y: e.clientY,
+                        });
+                      };
 
-              const handleMouseLeave = () => {
-                setHoveredCard(null);
-              };
+                      const handleMouseMove = (e: React.MouseEvent) => {
+                        if (hoveredCard && hoveredCard.imageUrl === imageUrl) {
+                          setHoveredCard({
+                            imageUrl,
+                            x: e.clientX,
+                            y: e.clientY,
+                          });
+                        }
+                      };
 
-              const borderStyle = getCardBorderStyle(deckCard.card.colors);
+                      const handleMouseLeave = () => {
+                        setHoveredCard(null);
+                      };
 
-              return (
-                <div
-                  key={deckCard.id}
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-850 transition"
-                  style={borderStyle}
-                >
-                  {/* Ink cost */}
-                  <div
-                    className="flex-shrink-0 cursor-pointer"
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    <InkCost cost={deckCard.card.cost} size="sm" inkwell={deckCard.card.inkwell} />
-                  </div>
+                      const borderStyle = getCardBorderStyle(firstCard.card.colors);
+                      const hasNewlyAdded = versions.some(v => newlyAddedCards?.has(v.cardId));
 
-                  {/* Card name */}
-                  <div
-                    className="flex-1 min-w-0 cursor-pointer"
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    <p className="text-white text-xs font-medium truncate">
-                      {cardName}
-                    </p>
-                    {translation?.version && (
-                      <p className="text-gray-400 text-[10px] truncate">
-                        {translation.version}
-                      </p>
-                    )}
-                  </div>
+                      // Toggle expansion
+                      const toggleExpand = () => {
+                        if (!hasMultipleVersions) return;
+                        setExpandedCards(prev => {
+                          const newSet = new Set(prev);
+                          if (newSet.has(fullName)) {
+                            newSet.delete(fullName);
+                          } else {
+                            newSet.add(fullName);
+                          }
+                          return newSet;
+                        });
+                      };
 
-                  {/* Quantity controls */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => onRemoveCard(deckCard.cardId)}
-                      className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
-                      aria-label={t.decks.removeCard}
-                    >
-                      −
-                    </button>
-                    <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
-                      {deckCard.quantity}
-                    </span>
-                    <button
-                      onClick={() => onAddCard(deckCard.cardId)}
-                      className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
-                      aria-label={t.decks.addCard}
-                      title={t.decks.addCard}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              );
+                      return (
+                        <div key={fullName}>
+                          {/* Main card row */}
+                          <div
+                            className={`flex items-center gap-2 p-2 rounded-lg hover:bg-gray-850 transition ${
+                              hasNewlyAdded ? 'newly-added-card' : ''
+                            }`}
+                            style={hasNewlyAdded ? undefined : borderStyle}
+                          >
+                            {/* Expand button (only for multiple versions) */}
+                            {hasMultipleVersions && (
+                              <button
+                                onClick={toggleExpand}
+                                className="flex-shrink-0 w-4 h-4 text-gray-400 hover:text-white transition"
+                                aria-label={isExpanded ? 'Collapse' : 'Expand'}
+                              >
+                                <svg
+                                  className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path d="M9 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                              </button>
+                            )}
+
+                            {/* Ink cost */}
+                            <div
+                              className="flex-shrink-0 cursor-pointer"
+                              onMouseEnter={handleMouseEnter}
+                              onMouseMove={handleMouseMove}
+                              onMouseLeave={handleMouseLeave}
+                            >
+                              <InkCost cost={firstCard.card.cost} size="sm" inkwell={firstCard.card.inkwell} />
+                            </div>
+
+                            {/* Card name */}
+                            <div
+                              className="flex-1 min-w-0 cursor-pointer"
+                              onMouseEnter={handleMouseEnter}
+                              onMouseMove={handleMouseMove}
+                              onMouseLeave={handleMouseLeave}
+                            >
+                              <p className="text-white text-xs font-medium truncate">
+                                {cardName}
+                              </p>
+                              {translation?.version && (
+                                <p className="text-gray-400 text-[10px] truncate">
+                                  {translation.version}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Quantity controls or total display */}
+                            {hasMultipleVersions ? (
+                              /* Show only total for multiple versions */
+                              <span className={`font-bold text-xs ${totalQuantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                {totalQuantity}
+                              </span>
+                            ) : (
+                              /* Show quantity controls for single version */
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  onClick={() => onRemoveCard(firstCard.cardId)}
+                                  className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
+                                  aria-label={t.decks.removeCard}
+                                >
+                                  −
+                                </button>
+                                <span className={`font-bold w-5 text-center text-xs ${totalQuantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                  {totalQuantity}
+                                </span>
+                                <button
+                                  onClick={() => onAddCard(firstCard.cardId)}
+                                  className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
+                                  aria-label={t.decks.addCard}
+                                  title={t.decks.addCard}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Expanded versions */}
+                          {isExpanded && hasMultipleVersions && (
+                            <div className="ml-8 mt-1 space-y-1">
+                              {versions.map((deckCard) => {
+                                const versionTranslation = deckCard.card.translations.find((t) => t.language === language) || deckCard.card.translations[0];
+                                const versionImageUrl = versionTranslation?.imageUrl || deckCard.card.imageUrl;
+                                const isNewlyAdded = newlyAddedCards?.has(deckCard.cardId);
+
+                                // Map set codes to acronyms
+                                const setAcronyms: Record<string, string> = {
+                                  '1': 'TFC', '2': 'ROF', '3': 'INK', '4': 'URS', '5': 'SSK',
+                                  '6': 'AZS', '7': 'ARI', '8': 'JAF', '9': 'FAB', '10': 'WHI',
+                                };
+
+                                const handleVersionMouseEnter = (e: React.MouseEvent) => {
+                                  setHoveredCard({
+                                    imageUrl: versionImageUrl,
+                                    x: e.clientX,
+                                    y: e.clientY,
+                                  });
+                                };
+
+                                const handleVersionMouseMove = (e: React.MouseEvent) => {
+                                  if (hoveredCard && hoveredCard.imageUrl === versionImageUrl) {
+                                    setHoveredCard({
+                                      imageUrl: versionImageUrl,
+                                      x: e.clientX,
+                                      y: e.clientY,
+                                    });
+                                  }
+                                };
+
+                                const versionBorderStyle = getCardBorderStyle(deckCard.card.colors);
+
+                                return (
+                                  <div
+                                    key={deckCard.id}
+                                    className={`flex items-center gap-2 p-2 rounded-lg bg-gray-850 hover:bg-gray-800 transition ${
+                                      isNewlyAdded ? 'newly-added-card' : ''
+                                    }`}
+                                    style={isNewlyAdded ? undefined : versionBorderStyle}
+                                  >
+                                    {/* Set code */}
+                                    <div
+                                      className="flex-shrink-0 text-[10px] text-gray-400 w-12 cursor-pointer"
+                                      onMouseEnter={handleVersionMouseEnter}
+                                      onMouseMove={handleVersionMouseMove}
+                                      onMouseLeave={handleMouseLeave}
+                                    >
+                                      {deckCard.card.setCode} {setAcronyms[deckCard.card.setCode] || ''}
+                                    </div>
+
+                                    {/* Spacer */}
+                                    <div className="flex-1"></div>
+
+                                    {/* Quantity controls */}
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        onClick={() => onRemoveCard(deckCard.cardId)}
+                                        className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
+                                        aria-label={t.decks.removeCard}
+                                      >
+                                        −
+                                      </button>
+                                      <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                        {deckCard.quantity}
+                                      </span>
+                                      <button
+                                        onClick={() => onAddCard(deckCard.cardId)}
+                                        className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
+                                        aria-label={t.decks.addCard}
+                                        title={t.decks.addCard}
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
                     })}
                   </div>
                 </div>

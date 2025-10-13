@@ -139,20 +139,41 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
       {isExpanded && (
         <div className="space-y-3">
           {/* Recherche texte */}
-          <div>
+          <div className="relative">
             <input
               type="text"
               value={filters.query || ''}
               onChange={(e) => onChange({ ...filters, query: e.target.value || undefined })}
               placeholder={t.filters.searchPlaceholder}
-              className="w-full px-4 py-3 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all placeholder-gray-400 shadow-inner"
+              className="w-full px-4 py-3 pr-10 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all placeholder-gray-400 shadow-inner"
             />
+            {filters.query && filters.query.trim() !== '' && (
+              <button
+                onClick={() => onChange({ ...filters, query: undefined })}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                title="Effacer"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="w-5 h-5"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            )}
           </div>
 
           {/* Couleurs et Raretés */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
             {/* Couleurs */}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 items-start content-start">
               {LORCANA_COLORS.map((color) => (
                 <button
                   key={color}
@@ -169,12 +190,12 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
             </div>
 
             {/* Raretés */}
-            <div className="flex flex-wrap gap-2 justify-end">
+            <div className="flex flex-wrap gap-2 justify-end items-start content-start">
               {['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY', 'EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].map((rarity) => (
                 <button
                   key={rarity}
                   onClick={() => handleRarityToggle(rarity as CardRarity)}
-                  className={`px-2 rounded transition ${
+                  className={`p-2 rounded transition ${
                     (filters.rarities || []).includes(rarity as CardRarity)
                       ? 'ring-2 ring-purple-400'
                       : 'hover:bg-gray-700'

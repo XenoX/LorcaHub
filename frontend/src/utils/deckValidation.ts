@@ -51,8 +51,9 @@ export function calculateDeckFormatValidity(deck: DeckWithCards): DeckFormatVali
   const coreValid = allCardsCoreLegal;
 
   // Check INFINITY format legality
+  // If deck is valid in CORE, it's automatically valid in INFINITY
   const allCardsInfinityLegal = deckCards.every((deckCard) => deckCard.card.infinityAllowed);
-  const infinityValid = allCardsInfinityLegal;
+  const infinityValid = coreValid || allCardsInfinityLegal;
 
   return {
     coreValid,
