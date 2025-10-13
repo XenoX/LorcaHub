@@ -141,13 +141,15 @@ VITE_SOCKET_URL=http://localhost:3000
 - `GET /api/cards/:id` - Get card by ID
 
 ### Decks
+- `GET /api/decks/public` - Get public decks (public)
+- `GET /api/decks/:id` - Get deck by ID (public, with optional authentication for owner features)
 - `POST /api/decks` - Create deck (authenticated)
 - `GET /api/decks` - Get user's decks (authenticated)
-- `GET /api/decks/:id` - Get deck by ID (authenticated)
 - `PATCH /api/decks/:id` - Update deck (authenticated)
 - `DELETE /api/decks/:id` - Delete deck (authenticated)
 - `POST /api/decks/:id/cards` - Add card to deck (authenticated)
 - `DELETE /api/decks/:id/cards/:cardId` - Remove card from deck (authenticated)
+- `POST /api/decks/:id/duplicate` - Duplicate deck (authenticated)
 - `GET /api/decks/:id/validate` - Validate deck (authenticated)
 
 ### Rankings
