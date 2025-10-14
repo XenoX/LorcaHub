@@ -4,7 +4,6 @@ import cookieParser from 'cookie-parser';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { env } from './config/env';
-import { prisma } from './config/database';
 import { connectRedis } from './config/redis';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -14,6 +13,7 @@ import cardsRoutes from './routes/cards.routes';
 import decksRoutes from './routes/decks.routes';
 import rankingsRoutes from './routes/rankings.routes';
 import setsRoutes from './routes/sets.routes';
+import proxyRoutes from './routes/proxy.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -47,6 +47,7 @@ app.use('/api/cards', cardsRoutes);
 app.use('/api/decks', decksRoutes);
 app.use('/api/rankings', rankingsRoutes);
 app.use('/api/sets', setsRoutes);
+app.use('/api/proxy', proxyRoutes);
 
 // Error handling
 app.use(errorHandler);

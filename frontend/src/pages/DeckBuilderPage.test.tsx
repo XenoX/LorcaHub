@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { HelmetProvider } from 'react-helmet-async';
 import { DeckBuilderPage } from './DeckBuilderPage';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,6 +29,10 @@ vi.mock('@/services/cardService', () => ({
   cardService: {
     searchCards: vi.fn().mockResolvedValue({ cards: [], total: 0 }),
   },
+}));
+
+vi.mock('@/components/decks/DeckImageExporter', () => ({
+  DeckImageExporter: () => null,
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -127,13 +132,15 @@ const createQueryClient = () =>
 const renderWithProviders = () => {
   const queryClient = createQueryClient();
   return render(
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <QueryClientProvider client={queryClient}>
-        <LanguageProvider defaultLanguage="en">
-          <DeckBuilderPage />
-        </LanguageProvider>
-      </QueryClientProvider>
-    </BrowserRouter>
+    <HelmetProvider>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <QueryClientProvider client={queryClient}>
+          <LanguageProvider defaultLanguage="en">
+            <DeckBuilderPage />
+          </LanguageProvider>
+        </QueryClientProvider>
+      </BrowserRouter>
+    </HelmetProvider>
   );
 };
 
@@ -375,9 +382,9 @@ describe('DeckBuilderPage - Actions Menu', () => {
     await user.click(actionsButton);
 
     await waitFor(() => {
-      expect(screen.getByText('Exporter')).toBeInTheDocument();
-      expect(screen.getByText('Partager')).toBeInTheDocument();
-      expect(screen.getByText('Dupliquer')).toBeInTheDocument();
+      expect(screen.getByText('Export')).toBeInTheDocument();
+      expect(screen.getByText('Share')).toBeInTheDocument();
+      expect(screen.getByText('Duplicate')).toBeInTheDocument();
     });
   });
 
@@ -393,8 +400,10 @@ describe('DeckBuilderPage - Actions Menu', () => {
     await user.click(actionsButton);
 
     await waitFor(() => {
-      expect(screen.getByText('Modifier')).toBeInTheDocument();
-      expect(screen.getByText('Supprimer')).toBeInTheDocument();
+      // Use getAllByText since "Edit" appears both in tabs and in actions menu
+      const editElements = screen.getAllByText('Edit');
+      expect(editElements.length).toBeGreaterThan(0);
+      expect(screen.getByText('Delete')).toBeInTheDocument();
     });
   });
 
@@ -417,8 +426,8 @@ describe('DeckBuilderPage - Actions Menu', () => {
     await user.click(actionsButton);
 
     await waitFor(() => {
-      expect(screen.queryByText('Modifier')).not.toBeInTheDocument();
-      expect(screen.queryByText('Supprimer')).not.toBeInTheDocument();
+      expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+      expect(screen.queryByText('Delete')).not.toBeInTheDocument();
     });
   });
 });
@@ -488,12 +497,12 @@ describe('DeckBuilderPage - Unauthenticated Access', () => {
 
     await waitFor(() => {
       // Should see public actions
-      expect(screen.getByText('Exporter')).toBeInTheDocument();
-      expect(screen.getByText('Partager')).toBeInTheDocument();
+      expect(screen.getByText('Export')).toBeInTheDocument();
+      expect(screen.getByText('Share')).toBeInTheDocument();
 
       // Should not see owner-only actions
-      expect(screen.queryByText('Modifier')).not.toBeInTheDocument();
-      expect(screen.queryByText('Supprimer')).not.toBeInTheDocument();
+      expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+      expect(screen.queryByText('Delete')).not.toBeInTheDocument();
     });
   });
 
@@ -518,11 +527,11 @@ describe('DeckBuilderPage - Unauthenticated Access', () => {
 
     await waitFor(() => {
       // Authenticated users should see duplicate action
-      expect(screen.getByText('Dupliquer')).toBeInTheDocument();
+      expect(screen.getByText('Duplicate')).toBeInTheDocument();
 
       // But not owner-only actions
-      expect(screen.queryByText('Modifier')).not.toBeInTheDocument();
-      expect(screen.queryByText('Supprimer')).not.toBeInTheDocument();
+      expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+      expect(screen.queryByText('Delete')).not.toBeInTheDocument();
     });
   });
 
@@ -539,7 +548,7 @@ describe('DeckBuilderPage - Unauthenticated Access', () => {
 
     await waitFor(() => {
       // Unauthenticated users should not see duplicate action
-      expect(screen.queryByText('Dupliquer')).not.toBeInTheDocument();
+      expect(screen.queryByText('Duplicate')).not.toBeInTheDocument();
     });
   });
 });

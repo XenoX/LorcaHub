@@ -16,11 +16,12 @@ export class DeckService {
     const hasNonCoreCard = deckCards.some(dc => !dc.card.coreAllowed);
     return hasNonCoreCard ? 'INFINITY' : 'CORE';
   }
-  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false) {
+  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false, description?: string) {
     const deck = await prisma.deck.create({
       data: {
         userId,
         name,
+        description,
         format,
         colors,
         archetypes,
@@ -91,13 +92,50 @@ export class DeckService {
     return deck;
   }
 
-  static async getUserDecks(userId: string, format?: 'INFINITY' | 'CORE') {
+  static async getUserDecks(
+    userId: string,
+    format?: 'INFINITY' | 'CORE',
+    colors?: string[],
+    archetypes?: string[],
+    offset: number = 0,
+    limit: number = 20
+  ) {
     const where: any = { userId };
     if (format) {
       where.format = format;
     }
 
-    return prisma.deck.findMany({
+    // Filter by colors - hybrid approach
+    if (colors && colors.length > 0) {
+      // Sort colors to match the canonical order: Amber, Amethyst, Emerald, Ruby, Sapphire, Steel
+      const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+      const sortedColors = colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+
+      if (colors.length <= 2) {
+        // Exclusive: exact match for 1-2 colors
+        where.colors = {
+          equals: sortedColors,
+        };
+      } else {
+        // Inclusive: at least one color matches for 3+ colors
+        where.colors = {
+          hasSome: sortedColors,
+        };
+      }
+    }
+
+    // Filter by archetypes (at least one archetype must match)
+    if (archetypes && archetypes.length > 0) {
+      where.archetypes = {
+        hasSome: archetypes,
+      };
+    }
+
+    // Get total count for pagination
+    const total = await prisma.deck.count({ where });
+
+    // Get paginated decks
+    const decks = await prisma.deck.findMany({
       where,
       include: {
         deckCards: {
@@ -124,7 +162,15 @@ export class DeckService {
         },
       },
       orderBy: { updatedAt: 'desc' },
+      skip: offset,
+      take: limit,
     });
+
+    return {
+      decks,
+      total,
+      hasMore: offset + decks.length < total,
+    };
   }
 
   static async addCardToDeck(deckId: string, cardId: string, quantity: number = 1) {
@@ -252,13 +298,60 @@ export class DeckService {
     return true;
   }
 
-  static async getPublicDecks(format?: 'INFINITY' | 'CORE', userId?: string) {
+  static async getPublicDecks(
+    format?: 'INFINITY' | 'CORE',
+    userId?: string,
+    colors?: string[],
+    archetypes?: string[],
+    showOnlyLiked?: boolean,
+    offset: number = 0,
+    limit: number = 20
+  ) {
     const where: any = { isPublic: true };
     if (format) {
       where.format = format;
     }
 
-    return prisma.deck.findMany({
+    // Filter by colors - hybrid approach
+    if (colors && colors.length > 0) {
+      // Sort colors to match the canonical order: Amber, Amethyst, Emerald, Ruby, Sapphire, Steel
+      const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+      const sortedColors = colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+
+      if (colors.length <= 2) {
+        // Exclusive: exact match for 1-2 colors
+        where.colors = {
+          equals: sortedColors,
+        };
+      } else {
+        // Inclusive: at least one color matches for 3+ colors
+        where.colors = {
+          hasSome: sortedColors,
+        };
+      }
+    }
+
+    // Filter by archetypes (at least one archetype must match)
+    if (archetypes && archetypes.length > 0) {
+      where.archetypes = {
+        hasSome: archetypes,
+      };
+    }
+
+    // Filter by liked decks (only if user is logged in)
+    if (showOnlyLiked && userId) {
+      where.likes = {
+        some: {
+          userId,
+        },
+      };
+    }
+
+    // Get total count for pagination
+    const total = await prisma.deck.count({ where });
+
+    // Get paginated decks
+    const decks = await prisma.deck.findMany({
       where,
       include: {
         deckCards: {
@@ -296,12 +389,21 @@ export class DeckService {
           _count: 'desc',
         },
       },
+      skip: offset,
+      take: limit,
     });
+
+    return {
+      decks,
+      total,
+      hasMore: offset + decks.length < total,
+    };
   }
 
-  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean) {
+  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string) {
     const data: any = {};
     if (name !== undefined) data.name = name;
+    if (description !== undefined) data.description = description;
     if (colors !== undefined) data.colors = colors;
     if (archetypes !== undefined) data.archetypes = archetypes;
     if (isPublic !== undefined) data.isPublic = isPublic;

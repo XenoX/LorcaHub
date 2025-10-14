@@ -8,22 +8,35 @@ import type {
   DeckFormat,
 } from '../types/deck.types';
 
+export interface DecksResponse {
+  decks: DeckWithCards[];
+  total: number;
+  hasMore: boolean;
+}
+
+export interface GetDecksParams {
+  format?: DeckFormat;
+  colors?: string[];
+  archetypes?: string[];
+  showOnlyLiked?: boolean;
+  offset?: number;
+  limit?: number;
+}
+
 export const deckService = {
   /**
    * Get all decks for the authenticated user
    */
-  async getAllDecks(format?: DeckFormat): Promise<DeckWithCards[]> {
-    const params = format ? { format } : {};
-    const response = await api.get<DeckWithCards[]>('/decks', { params });
+  async getAllDecks(params: GetDecksParams): Promise<DecksResponse> {
+    const response = await api.get<DecksResponse>('/decks', { params });
     return response.data;
   },
 
   /**
    * Get all public decks
    */
-  async getPublicDecks(format?: DeckFormat): Promise<DeckWithCards[]> {
-    const params = format ? { format } : {};
-    const response = await api.get<DeckWithCards[]>('/decks/public', { params });
+  async getPublicDecks(params: GetDecksParams): Promise<DecksResponse> {
+    const response = await api.get<DecksResponse>('/decks/public', { params });
     return response.data;
   },
 

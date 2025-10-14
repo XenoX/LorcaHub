@@ -1,0 +1,300 @@
+import html2canvas from 'html2canvas';
+import type { DeckWithCards } from '../../types/deck.types';
+import { getProxiedImageUrl } from '../../utils/imageProxy';
+import inkwellIcon from '../../assets/icons/inkwell.svg';
+import inkcostIcon from '../../assets/icons/inkcost.svg';
+import amberIcon from '../../assets/icons/colors/amber.svg';
+import amethystIcon from '../../assets/icons/colors/amethyst.svg';
+import emeraldIcon from '../../assets/icons/colors/emerald.svg';
+import rubyIcon from '../../assets/icons/colors/ruby.svg';
+import sapphireIcon from '../../assets/icons/colors/sapphire.svg';
+import steelIcon from '../../assets/icons/colors/steel.svg';
+
+export type ExportViewMode = 'stack' | 'badge' | 'list';
+
+interface DeckImageExporterProps {
+  deck: DeckWithCards;
+  language: string;
+  viewMode?: ExportViewMode;
+  onExportComplete?: () => void;
+}
+
+export function DeckImageExporter({ deck, language, viewMode = 'stack', onExportComplete }: DeckImageExporterProps) {
+  // Color icon mapping
+  const COLOR_ICONS: Record<string, string> = {
+    Amber: amberIcon,
+    Amethyst: amethystIcon,
+    Emerald: emeraldIcon,
+    Ruby: rubyIcon,
+    Sapphire: sapphireIcon,
+    Steel: steelIcon,
+  };
+
+  const handleExport = async () => {
+    const exportElement = document.getElementById('deck-export-preview');
+    if (!exportElement) return;
+
+    try {
+      // Wait for all images to load
+      const images = exportElement.querySelectorAll('img');
+      const imageLoadPromises = Array.from(images).map((img) => {
+        if (img.complete) {
+          return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+          img.onload = () => resolve(undefined);
+          img.onerror = () => reject(new Error(`Failed to load image: ${img.src}`));
+          // Add timeout to prevent infinite waiting
+          setTimeout(() => resolve(undefined), 10000);
+        });
+      });
+
+      // Wait for all images to load (with timeout)
+      await Promise.all(imageLoadPromises);
+
+      // Small delay to ensure rendering is complete
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      const canvas = await html2canvas(exportElement, {
+        backgroundColor: '#1F2937',
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+      });
+
+      // Convert to blob and download
+      canvas.toBlob((blob) => {
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewMode}_deck.png`;
+          link.click();
+          URL.revokeObjectURL(url);
+          onExportComplete?.();
+        }
+      });
+    } catch (error) {
+      console.error('Error exporting deck image:', error);
+    }
+  };
+
+  // Sort cards by cost (ascending), then by fullName alphabetically
+  const sortedCards = deck.deckCards
+    .slice()
+    .sort((a, b) => {
+      // 1. By cost (ascending)
+      if (a.card.cost !== b.card.cost) {
+        return a.card.cost - b.card.cost;
+      }
+      // 2. By fullName alphabetically
+      const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+      const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+      const aFullName = aTranslation?.fullName || '';
+      const bFullName = bTranslation?.fullName || '';
+      return aFullName.localeCompare(bFullName);
+    });
+
+  // Helper to render cards based on view mode
+  const renderCards = () => {
+    if (viewMode === 'list') {
+      // List view - 2 cards per row
+      return (
+        <div className="grid grid-cols-2 gap-3">
+          {sortedCards.map((deckCard) => {
+            const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
+            const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+            const imageUrl = getProxiedImageUrl(originalImageUrl);
+            const cardName = translation?.fullName || translation?.name || 'Card';
+            const quantity = deckCard.quantity;
+
+            // Calculate card border style based on colors
+            const COLOR_MAP: Record<string, string> = {
+              Amber: '#FBBF24',
+              Amethyst: '#A855F7',
+              Emerald: '#10B981',
+              Ruby: '#EF4444',
+              Sapphire: '#3B82F6',
+              Steel: '#6B7280',
+            };
+
+            const getBorderColor = (colors: string[]) => {
+              if (colors.length === 0) return '#4B5563';
+              if (colors.length === 1) return COLOR_MAP[colors[0]] || '#4B5563';
+              return null; // Gradient case
+            };
+
+            const borderColor = getBorderColor(deckCard.card.colors);
+            const hasGradient = deckCard.card.colors.length === 2;
+            const color1 = hasGradient ? COLOR_MAP[deckCard.card.colors[0]] || '#4B5563' : null;
+            const color2 = hasGradient ? COLOR_MAP[deckCard.card.colors[1]] || '#4B5563' : null;
+
+            return (
+              <div
+                key={deckCard.cardId}
+                className="rounded-lg"
+                style={hasGradient ? {
+                  background: `linear-gradient(135deg, ${color1}, ${color2})`,
+                  padding: '2px'
+                } : undefined}
+              >
+                <div
+                  className="flex items-start gap-3 px-3 py-2 rounded-lg"
+                  style={{
+                    backgroundColor: '#1F2937',
+                    border: borderColor ? `2px solid ${borderColor}` : undefined
+                  }}
+                >
+                {/* Ink cost */}
+                <div className="flex-shrink-0 relative">
+                  <img
+                    src={deckCard.card.inkwell ? inkwellIcon : inkcostIcon}
+                    alt="Cost"
+                    className="w-14 h-14"
+                    style={deckCard.card.inkwell ? { transform: 'translateY(13px)' } : undefined}
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center text-base font-bold text-white" style={{ marginTop: '-13px' }}>
+                    {deckCard.card.cost}
+                  </span>
+                </div>
+
+                {/* Card name */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-white text-base font-medium">
+                    {cardName}
+                  </p>
+                  {translation?.version && (
+                    <p className="text-gray-400 text-sm">
+                      {translation.version}
+                    </p>
+                  )}
+                </div>
+
+                {/* Quantity display */}
+                <span className={`font-bold text-lg ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                  {quantity}
+                </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    } else if (viewMode === 'badge') {
+      // Badge view
+      return (
+        <div className="grid grid-cols-6 gap-4">
+          {sortedCards.map((deckCard) => {
+            const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
+            const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+            const imageUrl = getProxiedImageUrl(originalImageUrl);
+            const cardName = translation?.fullName || translation?.name || 'Card';
+            const quantity = deckCard.quantity;
+
+            const getBadgeColor = (qty: number) => {
+              if (qty === 1) return 'bg-blue-600';
+              if (qty === 2) return 'bg-purple-600';
+              if (qty === 3) return 'bg-violet-600';
+              if (qty >= 4) return 'bg-amber-600';
+              return 'bg-purple-600';
+            };
+
+            return (
+              <div key={deckCard.cardId} className="relative">
+                <img
+                  src={imageUrl}
+                  alt={cardName}
+                  className="w-full rounded-lg shadow-lg"
+                />
+                <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-12 h-12 shadow-lg`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span className="font-bold text-xl" style={{ transform: 'translateY(-35%)' }}>
+                    {quantity}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    } else {
+      // Stack view (default)
+      return (
+        <div className="grid grid-cols-6 gap-4">
+          {sortedCards.map((deckCard) => {
+            const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
+            const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+            const imageUrl = getProxiedImageUrl(originalImageUrl);
+            const cardName = translation?.fullName || translation?.name || 'Card';
+            const stackOffset = 15;
+            const totalStackHeight = stackOffset * (deckCard.quantity - 1);
+
+            return (
+              <div
+                key={deckCard.cardId}
+                className="relative w-full"
+                style={{
+                  paddingTop: `calc(140% + ${totalStackHeight}px)`,
+                }}
+              >
+                {Array.from({ length: deckCard.quantity }).map((_, index) => (
+                  <img
+                    key={index}
+                    src={imageUrl}
+                    alt={`${cardName} ${index + 1}`}
+                    className="absolute top-0 left-0 w-full rounded-lg shadow-lg"
+                    style={{
+                      top: `${index * stackOffset}px`,
+                      zIndex: index + 1,
+                    }}
+                  />
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+  };
+
+  return (
+    <>
+      {/* Hidden preview element for export */}
+      <div id="deck-export-preview" className="fixed -left-[9999px] top-0 w-[1200px] bg-gray-800 p-8">
+        <div className="mb-6">
+          <div className="flex items-center gap-4 mb-2">
+            <h1 className="text-4xl font-bold text-white">{deck.name}</h1>
+            {deck.colors.length > 0 && (
+              <div className="flex items-center gap-2" style={{ transform: 'translateY(15px)' }}>
+                {deck.colors.map((color) => (
+                  <img
+                    key={color}
+                    src={COLOR_ICONS[color]}
+                    alt={color}
+                    className="w-10 h-10"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-4 text-gray-300">
+            <span>{deck.format}</span>
+            <span>•</span>
+            <span>{deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0)} cards</span>
+          </div>
+        </div>
+
+        {/* Cards display based on view mode */}
+        {renderCards()}
+
+        {/* Footer */}
+        <div className="mt-8 text-center text-gray-400 text-sm">
+          LorcaHub - {new Date().toLocaleDateString()}
+        </div>
+      </div>
+
+      {/* Export button - render nothing visible, just provide the function */}
+      <button onClick={handleExport} style={{ display: 'none' }} id="deck-export-trigger" />
+    </>
+  );
+}

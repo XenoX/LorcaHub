@@ -17,6 +17,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const queryClient = useQueryClient();
 
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedArchetypes, setSelectedArchetypes] = useState<string[]>([]);
   const [isPublic, setIsPublic] = useState(false);
@@ -25,6 +26,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     mutationFn: () =>
       deckService.createDeck({
         name,
+        description: description.trim() || undefined,
         format: DeckFormat.CORE, // Format par défaut, sera recalculé automatiquement
         colors: selectedColors,
         archetypes: selectedArchetypes,
@@ -35,6 +37,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
       onClose();
       // Reset form
       setName('');
+      setDescription('');
       setSelectedColors([]);
       setSelectedArchetypes([]);
       setIsPublic(false);
@@ -98,6 +101,25 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
               className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none"
               required
             />
+          </div>
+
+          {/* Deck description */}
+          <div>
+            <label htmlFor="deckDescription" className="block text-sm font-medium text-gray-300 mb-2">
+              {t.decks.deckDescription}
+            </label>
+            <textarea
+              id="deckDescription"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t.decks.deckDescriptionPlaceholder}
+              rows={3}
+              maxLength={500}
+              className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
+            />
+            <div className="text-xs text-gray-400 mt-1 text-right">
+              {description.length}/500
+            </div>
           </div>
 
           {/* Color selection */}

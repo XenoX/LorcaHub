@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Helmet } from 'react-helmet-async';
 import { deckService } from '../services/deckService';
 import { cardService } from '../services/cardService';
 import { Header } from '../components/layout/Header';
@@ -13,6 +14,8 @@ import { ColorIcons, ColorIcon } from '../components/cards/ColorIcon';
 import { CardStackIcon } from '../components/cards/CardStackIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckStatistics } from '../components/decks/DeckStatistics';
+import { ShareModal } from '../components/decks/ShareModal';
+import { DeckImageExporter } from '../components/decks/DeckImageExporter';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { LORCANA_COLORS } from '../types/card.types';
 import type { CardFilters, Card } from '../types/card.types';
@@ -121,6 +124,7 @@ export function DeckBuilderPage() {
   // Modal state for edit deck
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editDeckName, setEditDeckName] = useState('');
+  const [editDeckDescription, setEditDeckDescription] = useState('');
   const [editDeckColors, setEditDeckColors] = useState<string[]>([]);
   const [editDeckArchetypes, setEditDeckArchetypes] = useState<string[]>([]);
   const [editDeckIsPublic, setEditDeckIsPublic] = useState(false);
@@ -130,6 +134,19 @@ export function DeckBuilderPage() {
 
   // State for delete confirmation dialog
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // State for share modal
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  // State for export view mode (separate from viewMode, initialized from it)
+  const [exportViewMode, setExportViewMode] = useState<'stack' | 'badge' | 'list'>('stack');
+
+  // Synchronize export view mode with deck view mode when opening share modal
+  useEffect(() => {
+    if (isShareModalOpen) {
+      setExportViewMode(viewMode);
+    }
+  }, [isShareModalOpen, viewMode]);
 
   // Accumulated cards for infinite scroll
   const [allCards, setAllCards] = useState<Card[]>([]);
@@ -338,7 +355,7 @@ export function DeckBuilderPage() {
 
   // Update deck mutation
   const updateDeckMutation = useMutation({
-    mutationFn: (data: { name?: string; colors?: string[]; archetypes?: string[]; isPublic?: boolean }) =>
+    mutationFn: (data: { name?: string; description?: string; colors?: string[]; archetypes?: string[]; isPublic?: boolean }) =>
       deckService.updateDeck(id!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
@@ -672,6 +689,7 @@ export function DeckBuilderPage() {
   const handleOpenEditModal = () => {
     if (!deck) return;
     setEditDeckName(deck.name);
+    setEditDeckDescription(deck.description || '');
     setEditDeckColors([...deck.colors]);
     setEditDeckArchetypes([...deck.archetypes]);
     setEditDeckIsPublic(deck.isPublic);
@@ -683,6 +701,7 @@ export function DeckBuilderPage() {
     if (editDeckName.trim()) {
       updateDeckMutation.mutate({
         name: editDeckName,
+        description: editDeckDescription.trim() || undefined,
         colors: editDeckColors,
         archetypes: editDeckArchetypes,
         isPublic: editDeckIsPublic,
@@ -765,8 +784,36 @@ export function DeckBuilderPage() {
     );
   }
 
+  // Generate Open Graph meta tags
+  const deckUrl = `${window.location.origin}/decks/${deck.id}`;
+  const deckTitle = `${deck.name} - LorcaHub`;
+  const deckDescription = `${deck.format} deck with ${totalCards} cards${deck.colors.length > 0 ? ` (${deck.colors.join(', ')})` : ''}${deck.archetypes.length > 0 ? ` - ${deck.archetypes.join(', ')}` : ''}`;
+
+  // Get first card image for og:image (if available)
+  const firstCardImage = optimisticDeckCards.length > 0
+    ? (optimisticDeckCards[0].card.translations.find(t => t.language === language)?.imageUrl || optimisticDeckCards[0].card.imageUrl)
+    : undefined;
+
   return (
     <div className="min-h-screen bg-gray-900">
+      <Helmet>
+        <title>{deckTitle}</title>
+        <meta name="description" content={deckDescription} />
+
+        {/* Open Graph meta tags for Facebook */}
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={deckUrl} />
+        <meta property="og:title" content={deckTitle} />
+        <meta property="og:description" content={deckDescription} />
+        {firstCardImage && <meta property="og:image" content={firstCardImage} />}
+        <meta property="og:site_name" content="LorcaHub" />
+
+        {/* Twitter Card meta tags */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={deckTitle} />
+        <meta name="twitter:description" content={deckDescription} />
+        {firstCardImage && <meta name="twitter:image" content={firstCardImage} />}
+      </Helmet>
       <Header />
 
       <div className="container mx-auto px-0 py-8">
@@ -832,6 +879,15 @@ export function DeckBuilderPage() {
                     ))}
                   </div>
                 )}
+
+                {/* Description */}
+                {deck.description && (
+                  <div className="mt-3">
+                    <p className="text-gray-300 text-sm leading-relaxed">
+                      {deck.description}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -874,7 +930,7 @@ export function DeckBuilderPage() {
                   onClick={() => setIsActionsMenuOpen(!isActionsMenuOpen)}
                   className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
                 >
-                  Actions
+                  {t.decks.actionsMenu.title}
                   <svg
                     className={`w-4 h-4 transition-transform ${isActionsMenuOpen ? 'rotate-180' : ''}`}
                     fill="none"
@@ -901,22 +957,21 @@ export function DeckBuilderPage() {
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                       </svg>
-                      Exporter
+                      {t.decks.actionsMenu.export}
                     </button>
 
                     {/* Share - always visible */}
                     <button
                       onClick={() => {
                         setIsActionsMenuOpen(false);
-                        // TODO: Implement share functionality
-                        console.log('Share deck');
+                        setIsShareModalOpen(true);
                       }}
                       className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                       </svg>
-                      Partager
+                      {t.decks.actionsMenu.share}
                     </button>
 
                     {/* Duplicate - only if logged in */}
@@ -931,7 +986,7 @@ export function DeckBuilderPage() {
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                         </svg>
-                        Dupliquer
+                        {t.decks.actionsMenu.duplicate}
                       </button>
                     )}
 
@@ -949,7 +1004,7 @@ export function DeckBuilderPage() {
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
-                          Modifier
+                          {t.decks.actionsMenu.edit}
                         </button>
 
                         {/* Delete - only for owner */}
@@ -963,7 +1018,7 @@ export function DeckBuilderPage() {
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                           </svg>
-                          Supprimer
+                          {t.decks.actionsMenu.delete}
                         </button>
                       </>
                     )}
@@ -1617,6 +1672,25 @@ export function DeckBuilderPage() {
                 />
               </div>
 
+              {/* Deck description */}
+              <div>
+                <label htmlFor="editDeckDescription" className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.deckDescription}
+                </label>
+                <textarea
+                  id="editDeckDescription"
+                  value={editDeckDescription}
+                  onChange={(e) => setEditDeckDescription(e.target.value)}
+                  placeholder={t.decks.deckDescriptionPlaceholder}
+                  rows={3}
+                  maxLength={500}
+                  className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
+                />
+                <div className="text-xs text-gray-400 mt-1 text-right">
+                  {editDeckDescription.length}/500
+                </div>
+              </div>
+
               {/* Color selection */}
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -1718,6 +1792,23 @@ export function DeckBuilderPage() {
           variant="danger"
         />
       )}
+
+      {/* Share modal */}
+      <ShareModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        deck={deck}
+        onDownloadImage={() => {
+          const trigger = document.getElementById('deck-export-trigger');
+          trigger?.click();
+          setIsShareModalOpen(false);
+        }}
+        exportViewMode={exportViewMode}
+        onExportViewModeChange={setExportViewMode}
+      />
+
+      {/* Deck image exporter (hidden) */}
+      <DeckImageExporter deck={deck} language={language} viewMode={exportViewMode} />
     </div>
   );
 }

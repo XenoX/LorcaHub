@@ -30,6 +30,7 @@ export interface Deck {
   id: string;
   userId: string;
   name: string;
+  description?: string | null;
   format: DeckFormat;
   colors: string[];
   archetypes: string[];
@@ -54,6 +55,7 @@ export interface DeckWithCards extends Deck {
 
 export interface CreateDeckRequest {
   name: string;
+  description?: string;
   format: DeckFormat;
   colors?: string[];
   archetypes?: string[];
@@ -62,6 +64,7 @@ export interface CreateDeckRequest {
 
 export interface UpdateDeckRequest {
   name?: string;
+  description?: string;
   colors?: string[];
   archetypes?: string[];
   isPublic?: boolean;

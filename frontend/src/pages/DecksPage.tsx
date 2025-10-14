@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
@@ -35,52 +35,54 @@ export function DecksPage() {
     }
   }, [searchParams]);
 
-  // Fetch decks based on active tab
-  const { data: allDecks, isLoading } = useQuery({
-    queryKey: ['decks', activeTab, formatFilter],
-    queryFn: () => {
+  // Ref for infinite scroll observer
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  // Build query parameters based on filters
+  // Sort colors to match canonical order for exact matching
+  const sortedColorFilters = colorFilters.length > 0 && colorFilters.length < LORCANA_COLORS.length
+    ? [...colorFilters].sort((a, b) => LORCANA_COLORS.indexOf(a) - LORCANA_COLORS.indexOf(b))
+    : undefined;
+
+  const queryParams = {
+    format: formatFilter,
+    colors: sortedColorFilters,
+    archetypes: tagFilters.length > 0 ? tagFilters : undefined,
+    showOnlyLiked: activeTab === 'community' && showOnlyLiked ? true : undefined,
+    limit: 20,
+  };
+
+  // Fetch decks with pagination
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    isError,
+  } = useInfiniteQuery({
+    queryKey: ['decks', activeTab, queryParams],
+    queryFn: ({ pageParam = 0 }) => {
       if (activeTab === 'community') {
-        return deckService.getPublicDecks(formatFilter);
+        return deckService.getPublicDecks({ ...queryParams, offset: pageParam });
       } else {
         // Only fetch user decks if authenticated
         if (!user) {
-          return Promise.resolve([]);
+          return Promise.resolve({ decks: [], total: 0, hasMore: false });
         }
-        return deckService.getAllDecks(formatFilter);
+        return deckService.getAllDecks({ ...queryParams, offset: pageParam });
       }
     },
-    enabled: activeTab === 'community' || !!user, // Only enable query for myDecks if user is logged in
+    getNextPageParam: (lastPage, allPages) => {
+      if (!lastPage.hasMore) return undefined;
+      return allPages.reduce((acc, page) => acc + page.decks.length, 0);
+    },
+    enabled: activeTab === 'community' || !!user,
+    initialPageParam: 0,
   });
 
-  // Filter decks by colors, tags, and liked status
-  const decks = useMemo(() => {
-    if (!allDecks) return [];
-
-    let filteredDecks = allDecks;
-
-    // Filter by colors
-    if (colorFilters.length > 0 && colorFilters.length < LORCANA_COLORS.length) {
-      filteredDecks = filteredDecks.filter(deck =>
-        deck.colors.some(color => colorFilters.includes(color))
-      );
-    }
-
-    // Filter by tags
-    if (tagFilters.length > 0) {
-      filteredDecks = filteredDecks.filter(deck =>
-        deck.archetypes.some(archetype => tagFilters.includes(archetype))
-      );
-    }
-
-    // Filter by liked status (only in community tab and if user is logged in)
-    if (showOnlyLiked && user && activeTab === 'community') {
-      filteredDecks = filteredDecks.filter(deck =>
-        deck.likes && deck.likes.length > 0
-      );
-    }
-
-    return filteredDecks;
-  }, [allDecks, colorFilters, tagFilters, showOnlyLiked, user, activeTab]);
+  // Flatten all pages into a single array
+  const decks = data?.pages.flatMap(page => page.decks) ?? [];
 
   // Toggle color filter
   const toggleColorFilter = (color: string) => {
@@ -139,6 +141,24 @@ export function DecksPage() {
     // Navigate to the newly created deck with edit tab active
     navigate(`/decks/${deckId}?tab=edit`);
   };
+
+  // Infinite scroll: observe the loadMoreRef element
+  useEffect(() => {
+    if (!loadMoreRef.current || !hasNextPage || isFetchingNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(loadMoreRef.current);
+
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
@@ -325,16 +345,27 @@ export function DecksPage() {
         {isLoading ? (
           <div className="text-center text-white py-12">{t.cardList.loading}</div>
         ) : decks && decks.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {decks.map((deck) => (
-              <DeckCard
-                key={deck.id}
-                deck={deck}
-                onDelete={user && deck.userId === user.id ? handleDeleteDeck : undefined}
-                showCreator={activeTab === 'community'}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {decks.map((deck) => (
+                <DeckCard
+                  key={deck.id}
+                  deck={deck}
+                  onDelete={user && deck.userId === user.id ? handleDeleteDeck : undefined}
+                  showCreator={activeTab === 'community'}
+                />
+              ))}
+            </div>
+
+            {/* Infinite scroll trigger */}
+            {hasNextPage && (
+              <div ref={loadMoreRef} className="flex justify-center py-8">
+                {isFetchingNextPage && (
+                  <div className="text-gray-400">{t.cardList.loading}...</div>
+                )}
+              </div>
+            )}
+          </>
         ) : (
           <div className="text-center py-16">
             {/* Show login prompt if not authenticated and in "My Decks" tab */}

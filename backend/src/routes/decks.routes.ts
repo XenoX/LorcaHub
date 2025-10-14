@@ -9,6 +9,7 @@ const router = Router();
 // Validation schemas
 const createDeckSchema = z.object({
   name: z.string().min(1).max(50),
+  description: z.string().max(500).optional(),
   format: z.enum(['INFINITY', 'CORE']),
   colors: z.array(z.string()).optional().default([]),
   archetypes: z.array(z.string()).optional().default([]),
@@ -18,7 +19,7 @@ const createDeckSchema = z.object({
 // Public route: Get public decks (no authentication required, but optional)
 router.get('/public', async (req: Request, res: Response) => {
   try {
-    const { format } = req.query;
+    const { format, colors, archetypes, showOnlyLiked, offset, limit } = req.query;
 
     // Try to get userId from token if present (optional authentication)
     const token = req.headers.authorization?.replace('Bearer ', '');
@@ -34,12 +35,21 @@ router.get('/public', async (req: Request, res: Response) => {
       }
     }
 
-    const decks = await DeckService.getPublicDecks(
+    // Parse array parameters
+    const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
+    const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
+
+    const result = await DeckService.getPublicDecks(
       format as 'INFINITY' | 'CORE',
-      userId
+      userId,
+      colorArray,
+      archetypeArray,
+      showOnlyLiked === 'true',
+      offset ? parseInt(offset as string) : 0,
+      limit ? parseInt(limit as string) : 20
     );
 
-    res.json(decks);
+    res.json(result);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -87,9 +97,9 @@ const addCardSchema = z.object({
 // Create deck
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { name, format, colors, archetypes, isPublic } = createDeckSchema.parse(req.body);
+    const { name, description, format, colors, archetypes, isPublic } = createDeckSchema.parse(req.body);
 
-    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic);
+    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic, description);
 
     res.status(201).json(deck);
   } catch (error: any) {
@@ -100,14 +110,22 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 // Get user's decks
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { format } = req.query;
+    const { format, colors, archetypes, offset, limit } = req.query;
 
-    const decks = await DeckService.getUserDecks(
+    // Parse array parameters
+    const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
+    const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
+
+    const result = await DeckService.getUserDecks(
       req.userId!,
-      format as 'INFINITY' | 'CORE'
+      format as 'INFINITY' | 'CORE',
+      colorArray,
+      archetypeArray,
+      offset ? parseInt(offset as string) : 0,
+      limit ? parseInt(limit as string) : 20
     );
 
-    res.json(decks);
+    res.json(result);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -117,7 +135,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 router.patch('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, colors, archetypes, isPublic } = req.body;
+    const { name, description, colors, archetypes, isPublic } = req.body;
 
     // Verify ownership
     const existingDeck = await DeckService.getDeckById(id, req.userId);
@@ -125,7 +143,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Deck not found' });
     }
 
-    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic);
+    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic, description);
 
     res.json(deck);
   } catch (error: any) {
