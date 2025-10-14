@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom'
+import { HelmetProvider } from 'react-helmet-async'
 import { CardList } from './components/cards/CardList'
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { AuthProvider } from './contexts/AuthContext'
@@ -67,33 +68,35 @@ function CardsPage() {
 
 function App() {
   return (
-    <LanguageProvider defaultLanguage="fr">
-      <AuthProvider>
-        <LanguageSync />
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/cards" element={<CardsPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/auth/callback" element={<DiscordCallback />} />
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute>
-                    <ProfileSettings />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/decks" element={<DecksPage />} />
-              <Route path="/decks/:id" element={<DeckBuilderPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-            <ScrollToTop />
-          </BrowserRouter>
-        </QueryClientProvider>
-      </AuthProvider>
-    </LanguageProvider>
+    <HelmetProvider>
+      <LanguageProvider defaultLanguage="fr">
+        <AuthProvider>
+          <LanguageSync />
+          <QueryClientProvider client={queryClient}>
+            <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/cards" element={<CardsPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/auth/callback" element={<DiscordCallback />} />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <ProfileSettings />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="/decks" element={<DecksPage />} />
+                <Route path="/decks/:id" element={<DeckBuilderPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+              <ScrollToTop />
+            </BrowserRouter>
+          </QueryClientProvider>
+        </AuthProvider>
+      </LanguageProvider>
+    </HelmetProvider>
   )
 }
 

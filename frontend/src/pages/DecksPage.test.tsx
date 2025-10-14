@@ -14,6 +14,7 @@ vi.mock('../services/deckService', () => ({
     getAllDecks: vi.fn(),
     getPublicDecks: vi.fn(),
     deleteDeck: vi.fn(),
+    toggleLike: vi.fn(),
   },
 }));
 
@@ -103,6 +104,10 @@ const mockPublicDecks = [
       id: 'user2',
       username: 'player2',
     },
+    _count: {
+      likes: 5,
+    },
+    likes: [],
   },
   {
     id: '6',
@@ -120,6 +125,10 @@ const mockPublicDecks = [
       id: 'user3',
       username: 'player3',
     },
+    _count: {
+      likes: 3,
+    },
+    likes: [],
   },
 ];
 
@@ -147,19 +156,89 @@ describe('DecksPage - Tag Filters', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     const { deckService } = await import('../services/deckService');
-    // Mock getAllDecks to filter by format if provided
-    vi.mocked(deckService.getAllDecks).mockImplementation((format) => {
-      if (!format) {
-        return Promise.resolve(mockDecks);
+
+    // Mock getAllDecks with pagination and filtering
+    vi.mocked(deckService.getAllDecks).mockImplementation((params) => {
+      let filtered = mockDecks;
+
+      // Filter by format
+      if (params.format) {
+        filtered = filtered.filter(deck => deck.format === params.format);
       }
-      return Promise.resolve(mockDecks.filter(deck => deck.format === format));
+
+      // Filter by colors - hybrid approach
+      if (params.colors && params.colors.length > 0) {
+        const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+        const sortedParamsColors = [...params.colors].sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+
+        if (params.colors.length <= 2) {
+          // Exclusive: exact match for 1-2 colors
+          filtered = filtered.filter(deck => {
+            const sortedDeckColors = [...deck.colors].sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+            return JSON.stringify(sortedDeckColors) === JSON.stringify(sortedParamsColors);
+          });
+        } else {
+          // Inclusive: at least one color matches for 3+ colors
+          filtered = filtered.filter(deck =>
+            deck.colors.some(color => params.colors!.includes(color))
+          );
+        }
+      }
+
+      // Filter by archetypes
+      if (params.archetypes && params.archetypes.length > 0) {
+        filtered = filtered.filter(deck =>
+          deck.archetypes.some(archetype => params.archetypes!.includes(archetype))
+        );
+      }
+
+      return Promise.resolve({
+        decks: filtered,
+        total: filtered.length,
+        hasMore: false,
+      });
     });
-    // Mock getPublicDecks to filter by format if provided
-    vi.mocked(deckService.getPublicDecks).mockImplementation((format) => {
-      if (!format) {
-        return Promise.resolve(mockPublicDecks);
+
+    // Mock getPublicDecks with pagination and filtering
+    vi.mocked(deckService.getPublicDecks).mockImplementation((params) => {
+      let filtered = mockPublicDecks;
+
+      // Filter by format
+      if (params.format) {
+        filtered = filtered.filter(deck => deck.format === params.format);
       }
-      return Promise.resolve(mockPublicDecks.filter(deck => deck.format === format));
+
+      // Filter by colors - hybrid approach
+      if (params.colors && params.colors.length > 0) {
+        const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+        const sortedParamsColors = [...params.colors].sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+
+        if (params.colors.length <= 2) {
+          // Exclusive: exact match for 1-2 colors
+          filtered = filtered.filter(deck => {
+            const sortedDeckColors = [...deck.colors].sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+            return JSON.stringify(sortedDeckColors) === JSON.stringify(sortedParamsColors);
+          });
+        } else {
+          // Inclusive: at least one color matches for 3+ colors
+          filtered = filtered.filter(deck =>
+            deck.colors.some(color => params.colors!.includes(color))
+          );
+        }
+      }
+
+      // Filter by archetypes
+      if (params.archetypes && params.archetypes.length > 0) {
+        filtered = filtered.filter(deck =>
+          deck.archetypes.some(archetype => params.archetypes!.includes(archetype))
+        );
+      }
+
+      return Promise.resolve({
+        decks: filtered,
+        total: filtered.length,
+        hasMore: false,
+      });
     });
   });
 

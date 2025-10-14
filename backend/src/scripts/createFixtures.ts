@@ -19,6 +19,18 @@ const SAMPLE_USERS = [
   { username: 'SimbaKing', discordUsername: 'SimbaKing#2345', email: 'simba@example.com' },
   { username: 'ArielWaves', discordUsername: 'ArielWaves#6789', email: 'ariel@example.com' },
   { username: 'MulanWarrior', discordUsername: 'MulanWarrior#0123', email: 'mulan@example.com' },
+  { username: 'AliceWonder', discordUsername: 'AliceWonder#4567', email: 'alice@example.com' },
+  { username: 'PeterPanFly', discordUsername: 'PeterPanFly#8901', email: 'peter@example.com' },
+  { username: 'TinkerbellSpark', discordUsername: 'TinkerbellSpark#2468', email: 'tinker@example.com' },
+  { username: 'RapunzelTower', discordUsername: 'RapunzelTower#1357', email: 'rapunzel@example.com' },
+  { username: 'JasmineMagic', discordUsername: 'JasmineMagic#9753', email: 'jasmine@example.com' },
+  { username: 'AladdinGenie', discordUsername: 'AladdinGenie#8642', email: 'aladdin@example.com' },
+  { username: 'TarzanJungle', discordUsername: 'TarzanJungle#7531', email: 'tarzan@example.com' },
+  { username: 'PocahontasWind', discordUsername: 'PocahontasWind#6420', email: 'pocahontas@example.com' },
+  { username: 'HerculesPower', discordUsername: 'HerculesPower#5319', email: 'hercules@example.com' },
+  { username: 'MeridaBrave', discordUsername: 'MeridaBrave#4208', email: 'merida@example.com' },
+  { username: 'SnowWhiteDwarf', discordUsername: 'SnowWhiteDwarf#3197', email: 'snow@example.com' },
+  { username: 'CinderellaGlass', discordUsername: 'CinderellaGlass#2086', email: 'cinderella@example.com' },
 ];
 
 // Deck templates with themes
@@ -78,6 +90,160 @@ const DECK_TEMPLATES = [
     archetypes: ['Control'],
     format: DeckFormat.CORE,
     isPublic: false, // Private deck
+  },
+  {
+    name: 'Steel Aggro',
+    colors: ['Steel'],
+    archetypes: ['Aggro'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Emerald Ramp',
+    colors: ['Emerald'],
+    archetypes: ['Ramp', 'Competitive'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Amethyst Bounce',
+    colors: ['Amethyst'],
+    archetypes: ['Control', 'Fun'],
+    format: DeckFormat.CORE,
+    isPublic: true,
+  },
+  {
+    name: 'Amber Amethyst',
+    colors: ['Amber', 'Amethyst'],
+    archetypes: ['Control', 'Competitive'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Ruby Sapphire',
+    colors: ['Ruby', 'Sapphire'],
+    archetypes: ['Aggro', 'Competitive'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Emerald Sapphire',
+    colors: ['Emerald', 'Sapphire'],
+    archetypes: ['Midrange'],
+    format: DeckFormat.CORE,
+    isPublic: true,
+  },
+  {
+    name: 'Steel Ruby',
+    colors: ['Ruby', 'Steel'],
+    archetypes: ['Aggro', 'Competitive'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Amber Emerald',
+    colors: ['Amber', 'Emerald'],
+    archetypes: ['Ramp', 'Fun'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Amethyst Sapphire',
+    colors: ['Amethyst', 'Sapphire'],
+    archetypes: ['Control'],
+    format: DeckFormat.CORE,
+    isPublic: true,
+  },
+  {
+    name: 'Emerald Steel',
+    colors: ['Emerald', 'Steel'],
+    archetypes: ['Midrange', 'Competitive'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Amber Ruby',
+    colors: ['Amber', 'Ruby'],
+    archetypes: ['Aggro', 'Fun'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Amethyst Emerald',
+    colors: ['Amethyst', 'Emerald'],
+    archetypes: ['Combo', 'Fun'],
+    format: DeckFormat.CORE,
+    isPublic: true,
+  },
+  {
+    name: 'Sapphire Steel',
+    colors: ['Sapphire', 'Steel'],
+    archetypes: ['Control', 'Competitive'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Ruby Test Deck',
+    colors: ['Ruby'],
+    archetypes: ['Aggro'],
+    format: DeckFormat.CORE,
+    isPublic: false,
+  },
+  {
+    name: 'Amber Sapphire Songs',
+    colors: ['Amber', 'Sapphire'],
+    archetypes: ['Combo', 'Competitive'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Amethyst Ruby Burn',
+    colors: ['Amethyst', 'Ruby'],
+    archetypes: ['Aggro', 'Fun'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Emerald Budget',
+    colors: ['Emerald'],
+    archetypes: ['Budget', 'Fun'],
+    format: DeckFormat.CORE,
+    isPublic: true,
+  },
+  {
+    name: 'My Private Steel',
+    colors: ['Steel'],
+    archetypes: ['Midrange'],
+    format: DeckFormat.INFINITY,
+    isPublic: false,
+  },
+  {
+    name: 'Experimental Amber',
+    colors: ['Amber'],
+    archetypes: ['Fun'],
+    format: DeckFormat.CORE,
+    isPublic: false,
+  },
+  {
+    name: 'Tournament Winner',
+    colors: ['Amber', 'Steel'],
+    archetypes: ['Control', 'Competitive'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
+  },
+  {
+    name: 'Sapphire Songs',
+    colors: ['Sapphire'],
+    archetypes: ['Combo', 'Competitive'],
+    format: DeckFormat.CORE,
+    isPublic: true,
+  },
+  {
+    name: 'Steel Defense',
+    colors: ['Steel'],
+    archetypes: ['Control'],
+    format: DeckFormat.INFINITY,
+    isPublic: true,
   },
 ];
 
@@ -179,64 +345,70 @@ async function createDecks(users: any[]) {
 
   const createdDecks = [];
 
-  for (let i = 0; i < users.length; i++) {
-    const user = users[i];
-    const template = DECK_TEMPLATES[i % DECK_TEMPLATES.length];
+  for (const user of users) {
+    // Each user gets 2-4 decks
+    const numberOfDecks = Math.floor(Math.random() * 3) + 2; // 2, 3, or 4 decks
 
-    try {
-      // Check if deck already exists for this user with this name
-      const existing = await prisma.deck.findFirst({
-        where: {
-          userId: user.id,
-          name: template.name,
-        },
-      });
+    // Get random templates for this user
+    const shuffledTemplates = [...DECK_TEMPLATES].sort(() => Math.random() - 0.5);
+    const userTemplates = shuffledTemplates.slice(0, numberOfDecks);
 
-      if (existing) {
-        console.log(`  ⏭️  Deck "${template.name}" already exists for ${user.username}`);
-        createdDecks.push(existing);
-        continue;
-      }
-
-      // Get random cards for the deck
-      const cardsForDeck = await getRandomCards(template.colors, 15, template.format);
-
-      if (cardsForDeck.length === 0) {
-        console.log(`  ⚠️  No cards found for deck "${template.name}" with colors ${template.colors.join(', ')}`);
-        continue;
-      }
-
-      // Create deck with cards
-      const deck = await prisma.deck.create({
-        data: {
-          userId: user.id,
-          name: template.name,
-          format: template.format,
-          colors: template.colors,
-          archetypes: template.archetypes,
-          isPublic: template.isPublic,
-          isValid: false, // Will be validated later
-          deckCards: {
-            create: cardsForDeck.map((card, index) => ({
-              cardId: card.id,
-              // Distribute quantities: 4x for first few cards, then 3x, 2x, 1x
-              quantity: index < 5 ? 4 : index < 10 ? 3 : index < 13 ? 2 : 1,
-            })),
+    for (const template of userTemplates) {
+      try {
+        // Check if deck already exists for this user with this name
+        const existing = await prisma.deck.findFirst({
+          where: {
+            userId: user.id,
+            name: template.name,
           },
-        },
-        include: {
-          deckCards: {
-            include: {
-              card: true,
+        });
+
+        if (existing) {
+          console.log(`  ⏭️  Deck "${template.name}" already exists for ${user.username}`);
+          createdDecks.push(existing);
+          continue;
+        }
+
+        // Get random cards for the deck
+        const cardsForDeck = await getRandomCards(template.colors, 15, template.format);
+
+        if (cardsForDeck.length === 0) {
+          console.log(`  ⚠️  No cards found for deck "${template.name}" with colors ${template.colors.join(', ')}`);
+          continue;
+        }
+
+        // Create deck with cards
+        const deck = await prisma.deck.create({
+          data: {
+            userId: user.id,
+            name: template.name,
+            format: template.format,
+            colors: template.colors,
+            archetypes: template.archetypes,
+            isPublic: template.isPublic,
+            isValid: false, // Will be validated later
+            deckCards: {
+              create: cardsForDeck.map((card, index) => ({
+                cardId: card.id,
+                // Distribute quantities: 4x for first few cards, then 3x, 2x, 1x
+                quantity: index < 5 ? 4 : index < 10 ? 3 : index < 13 ? 2 : 1,
+              })),
             },
           },
-        },
-      });
+          include: {
+            deckCards: {
+              include: {
+                card: true,
+              },
+            },
+          },
+        });
 
-      createdDecks.push(deck);
-      console.log(`  ✅ Created deck: "${deck.name}" for ${user.username} (${deck.deckCards.length} unique cards)`);
-    } catch (error) {
-      console.error(`  ❌ Error creating deck for ${user.username}:`, error);
+        createdDecks.push(deck);
+        console.log(`  ✅ Created deck: "${deck.name}" for ${user.username} (${deck.deckCards.length} unique cards)`);
+      } catch (error) {
+        console.error(`  ❌ Error creating deck "${template.name}" for ${user.username}:`, error);
+      }
     }
   }
 
@@ -253,8 +425,8 @@ async function createLikes(users: any[], decks: any[]) {
   const publicDecks = decks.filter(d => d.isPublic);
 
   for (const deck of publicDecks) {
-    // Get random users to like this deck (between 1 and 5 users)
-    const numberOfLikes = Math.floor(Math.random() * 5) + 1;
+    // Get random users to like this deck (between 3 and 12 users for more variety)
+    const numberOfLikes = Math.floor(Math.random() * 10) + 3;
     const shuffledUsers = [...users].sort(() => Math.random() - 0.5);
     const likingUsers = shuffledUsers.slice(0, numberOfLikes);
 

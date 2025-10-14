@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeckWithCards } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { ColorIcon } from '../cards/ColorIcon';
 import { CardStackIcon } from '../cards/CardStackIcon';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
+import { deckService } from '../../services/deckService';
+import { formatRelativeTime } from '../../utils/dateUtils';
 
 interface DeckCardProps {
   deck: DeckWithCards;
@@ -44,7 +48,28 @@ function getCardBorderStyle(colors: string[]) {
 
 export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps) {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // Local state for optimistic UI updates
+  const [optimisticLiked, setOptimisticLiked] = useState<boolean | null>(null);
+  const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
+
+  // Calculate total cards from deckCards
+  const totalCards = deck.deckCards?.reduce((sum, dc) => sum + dc.quantity, 0) ?? 0;
+
+  // Get border style based on deck colors
+  const borderStyle = getCardBorderStyle(deck.colors);
+
+  // Calculate validity in both formats
+  const { coreValid, infinityValid } = calculateDeckFormatValidity(deck);
+
+  // Check if user has liked this deck (use optimistic state if available)
+  const hasLiked = optimisticLiked !== null ? optimisticLiked : (deck.likes && deck.likes.length > 0);
+
+  // Get likes count (use optimistic count if available)
+  const likesCount = optimisticCount !== null ? optimisticCount : (deck._count?.likes ?? 0);
 
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -58,17 +83,58 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
     setShowDeleteConfirm(false);
   };
 
-  // Calculate total cards from deckCards
-  const totalCards = deck.deckCards?.reduce((sum, dc) => sum + dc.quantity, 0) ?? 0;
+  // Like mutation
+  const likeMutation = useMutation({
+    mutationFn: () => deckService.toggleLike(deck.id),
+    onMutate: async () => {
+      // Cancel any outgoing refetches to avoid overwriting our optimistic update
+      await queryClient.cancelQueries({ queryKey: ['decks'] });
 
-  // Get border style based on deck colors
-  const borderStyle = getCardBorderStyle(deck.colors);
+      // Snapshot the previous value
+      const previousDecks = queryClient.getQueryData(['decks']);
 
-  // Calculate validity in both formats
-  const { coreValid, infinityValid } = calculateDeckFormatValidity(deck);
+      // Optimistic update
+      const currentLiked = deck.likes && deck.likes.length > 0;
+      const currentCount = deck._count?.likes ?? 0;
 
-  // Check if user has liked this deck
-  const hasLiked = deck.likes && deck.likes.length > 0;
+      setOptimisticLiked(!currentLiked);
+      setOptimisticCount(currentLiked ? currentCount - 1 : currentCount + 1);
+
+      // Return context with the snapshot value
+      return { previousDecks };
+    },
+    onSuccess: async () => {
+      // Wait for the queries to be invalidated and refetched
+      await queryClient.invalidateQueries({ queryKey: ['decks'] });
+    },
+    onError: (err, variables, context) => {
+      // Rollback to the previous value on error
+      if (context?.previousDecks) {
+        queryClient.setQueryData(['decks'], context.previousDecks);
+      }
+      // Reset optimistic state
+      setOptimisticLiked(null);
+      setOptimisticCount(null);
+    },
+    onSettled: () => {
+      // Reset optimistic state after everything is settled
+      setOptimisticLiked(null);
+      setOptimisticCount(null);
+    },
+  });
+
+  const handleLikeClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!user) {
+      // Redirect to login if not authenticated
+      window.location.href = '/login';
+      return;
+    }
+
+    likeMutation.mutate();
+  };
 
   return (
     <>
@@ -161,15 +227,25 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
         <div className="flex items-center justify-between mt-2">
           {/* Last updated */}
           <div className="text-gray-500 text-xs">
-            {new Date(deck.updatedAt).toLocaleDateString()}
+            {formatRelativeTime(deck.updatedAt, t)}
           </div>
 
           {/* Likes count - only show for public decks */}
-          {deck.isPublic && deck._count && (
-            <div className={`flex items-center gap-1 text-xs ${hasLiked ? 'text-red-500' : 'text-gray-400'}`}>
+          {deck.isPublic && (
+            <button
+              onClick={handleLikeClick}
+              disabled={likeMutation.isPending}
+              className={`flex items-center gap-1 text-xs transition-all hover:scale-110 ${
+                user ? 'cursor-pointer' : 'cursor-default'
+              } ${hasLiked ? 'text-red-500' : 'text-gray-400'} ${
+                likeMutation.isPending ? 'opacity-50' : ''
+              }`}
+              title={user ? (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck) : t.decks.loginButton}
+            >
               <svg
-                className="w-3 h-3"
-                fill="currentColor"
+                className="w-4 h-4"
+                fill={hasLiked ? 'currentColor' : 'none'}
+                stroke="currentColor"
                 viewBox="0 0 24 24"
               >
                 <path
@@ -179,8 +255,8 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
                   d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
                 />
               </svg>
-              <span>{deck._count.likes}</span>
-            </div>
+              <span>{likesCount}</span>
+            </button>
           )}
         </div>
       </Link>

@@ -176,6 +176,8 @@ export const translations = {
       deleteDeck: 'Supprimer le deck',
       deckName: 'Nom du deck',
       deckNamePlaceholder: 'Mon deck Amber/Steel',
+      deckDescription: 'Description',
+      deckDescriptionPlaceholder: 'Décrivez votre deck...',
       selectColors: 'Sélectionner les couleurs',
       selectArchetypes: 'Archétypes (Optionnel)',
       selectFormat: 'Format',
@@ -296,6 +298,27 @@ export const translations = {
       colorWarningMessage: 'Cette carte a des couleurs qui ne sont pas dans votre deck. Ajouter cette carte va mettre à jour les couleurs de votre deck.',
       newColors: 'Nouvelles couleurs du deck :',
       formatAutoInfo: 'Le format du deck sera déterminé automatiquement en fonction des cartes ajoutées (CORE si toutes les cartes sont autorisées en CORE, sinon INFINITY).',
+      // Share modal
+      share: {
+        title: 'Partager le deck',
+        linkLabel: 'Lien du deck',
+        copy: 'Copier',
+        copied: 'Copié!',
+        socialMedia: 'Partager sur les réseaux sociaux',
+        downloadImage: 'Télécharger l\'image du deck',
+        close: 'Fermer',
+        twitterMessage: 'Découvrez mon deck {name} sur LorcaHub !',
+        discordMessage: 'Découvrez mon deck **{name}** sur LorcaHub !',
+      },
+      // Actions menu
+      actionsMenu: {
+        title: 'Actions',
+        export: 'Exporter',
+        share: 'Partager',
+        duplicate: 'Dupliquer',
+        edit: 'Modifier',
+        delete: 'Supprimer',
+      },
     },
 
     // Common
@@ -306,6 +329,23 @@ export const translations = {
       cancel: 'Annuler',
       confirm: 'Confirmer',
       all: 'Tout',
+    },
+
+    // Time
+    time: {
+      justNow: 'À l\'instant',
+      minuteAgo: 'Il y a {count} minute',
+      minutesAgo: 'Il y a {count} minutes',
+      hourAgo: 'Il y a {count} heure',
+      hoursAgo: 'Il y a {count} heures',
+      today: 'Aujourd\'hui',
+      yesterday: 'Hier',
+      dayAgo: 'Il y a {count} jour',
+      daysAgo: 'Il y a {count} jours',
+      monthAgo: 'Il y a {count} mois',
+      monthsAgo: 'Il y a {count} mois',
+      yearAgo: 'Il y a {count} an',
+      yearsAgo: 'Il y a {count} ans',
     },
   },
 
@@ -486,6 +526,8 @@ export const translations = {
       deleteDeck: 'Delete deck',
       deckName: 'Deck name',
       deckNamePlaceholder: 'My Amber/Steel deck',
+      deckDescription: 'Description',
+      deckDescriptionPlaceholder: 'Describe your deck...',
       selectColors: 'Select colors',
       selectArchetypes: 'Archetypes (Optional)',
       selectFormat: 'Format',
@@ -606,6 +648,27 @@ export const translations = {
       colorWarningMessage: 'This card has colors that are not in your deck. Adding this card will update your deck colors.',
       newColors: 'New deck colors:',
       formatAutoInfo: 'The deck format will be determined automatically based on the cards added (CORE if all cards are CORE-allowed, otherwise INFINITY).',
+      // Share modal
+      share: {
+        title: 'Share deck',
+        linkLabel: 'Deck link',
+        copy: 'Copy',
+        copied: 'Copied!',
+        socialMedia: 'Share on social media',
+        downloadImage: 'Download deck image',
+        close: 'Close',
+        twitterMessage: 'Check out my {name} deck on LorcaHub!',
+        discordMessage: 'Check out my **{name}** deck on LorcaHub!',
+      },
+      // Actions menu
+      actionsMenu: {
+        title: 'Actions',
+        export: 'Export',
+        share: 'Share',
+        duplicate: 'Duplicate',
+        edit: 'Edit',
+        delete: 'Delete',
+      },
     },
 
     // Common
@@ -616,6 +679,23 @@ export const translations = {
       cancel: 'Cancel',
       confirm: 'Confirm',
       all: 'All',
+    },
+
+    // Time
+    time: {
+      justNow: 'Just now',
+      minuteAgo: '{count} minute ago',
+      minutesAgo: '{count} minutes ago',
+      hourAgo: '{count} hour ago',
+      hoursAgo: '{count} hours ago',
+      today: 'Today',
+      yesterday: 'Yesterday',
+      dayAgo: '{count} day ago',
+      daysAgo: '{count} days ago',
+      monthAgo: '{count} month ago',
+      monthsAgo: '{count} months ago',
+      yearAgo: '{count} year ago',
+      yearsAgo: '{count} years ago',
     },
   },
 
@@ -794,6 +874,8 @@ export const translations = {
       deleteDeck: 'Deck löschen',
       deckName: 'Deck-Name',
       deckNamePlaceholder: 'Mein Bernstein/Stahl-Deck',
+      deckDescription: 'Beschreibung',
+      deckDescriptionPlaceholder: 'Beschreiben Sie Ihr Deck...',
       selectColors: 'Farben auswählen',
       selectArchetypes: 'Archetypen (Optional)',
       selectFormat: 'Format',
@@ -903,6 +985,27 @@ export const translations = {
       colorWarningMessage: 'Diese Karte hat Farben, die nicht in Ihrem Deck sind. Das Hinzufügen dieser Karte aktualisiert die Farben Ihres Decks.',
       newColors: 'Neue Deck-Farben:',
       formatAutoInfo: 'Das Deck-Format wird automatisch basierend auf den hinzugefügten Karten bestimmt (CORE, wenn alle Karten CORE-erlaubt sind, sonst INFINITY).',
+      // Share modal
+      share: {
+        title: 'Deck teilen',
+        linkLabel: 'Deck-Link',
+        copy: 'Kopieren',
+        copied: 'Kopiert!',
+        socialMedia: 'In sozialen Medien teilen',
+        downloadImage: 'Deck-Bild herunterladen',
+        close: 'Schließen',
+        twitterMessage: 'Schaut euch mein {name} Deck auf LorcaHub an!',
+        discordMessage: 'Schaut euch mein **{name}** Deck auf LorcaHub an!',
+      },
+      // Actions menu
+      actionsMenu: {
+        title: 'Aktionen',
+        export: 'Exportieren',
+        share: 'Teilen',
+        duplicate: 'Duplizieren',
+        edit: 'Bearbeiten',
+        delete: 'Löschen',
+      },
     },
 
     // Common
@@ -913,6 +1016,23 @@ export const translations = {
       cancel: 'Abbrechen',
       confirm: 'Bestätigen',
       all: 'Alle',
+    },
+
+    // Time
+    time: {
+      justNow: 'Gerade eben',
+      minuteAgo: 'Vor {count} Minute',
+      minutesAgo: 'Vor {count} Minuten',
+      hourAgo: 'Vor {count} Stunde',
+      hoursAgo: 'Vor {count} Stunden',
+      today: 'Heute',
+      yesterday: 'Gestern',
+      dayAgo: 'Vor {count} Tag',
+      daysAgo: 'Vor {count} Tagen',
+      monthAgo: 'Vor {count} Monat',
+      monthsAgo: 'Vor {count} Monaten',
+      yearAgo: 'Vor {count} Jahr',
+      yearsAgo: 'Vor {count} Jahren',
     },
   },
 
@@ -1091,6 +1211,8 @@ export const translations = {
       deleteDeck: 'Elimina mazzo',
       deckName: 'Nome del mazzo',
       deckNamePlaceholder: 'Il mio mazzo Ambra/Acciaio',
+      deckDescription: 'Descrizione',
+      deckDescriptionPlaceholder: 'Descrivi il tuo mazzo...',
       selectColors: 'Seleziona colori',
       selectArchetypes: 'Archetipi (Opzionale)',
       selectFormat: 'Formato',
@@ -1200,6 +1322,27 @@ export const translations = {
       colorWarningMessage: 'Questa carta ha colori che non sono nel tuo mazzo. Aggiungere questa carta aggiornerà i colori del tuo mazzo.',
       newColors: 'Nuovi colori del mazzo:',
       formatAutoInfo: 'Il formato del mazzo sarà determinato automaticamente in base alle carte aggiunte (CORE se tutte le carte sono consentite in CORE, altrimenti INFINITY).',
+      // Share modal
+      share: {
+        title: 'Condividi mazzo',
+        linkLabel: 'Link del mazzo',
+        copy: 'Copia',
+        copied: 'Copiato!',
+        socialMedia: 'Condividi sui social media',
+        downloadImage: 'Scarica immagine del mazzo',
+        close: 'Chiudi',
+        twitterMessage: 'Dai un\'occhiata al mio mazzo {name} su LorcaHub!',
+        discordMessage: 'Dai un\'occhiata al mio mazzo **{name}** su LorcaHub!',
+      },
+      // Actions menu
+      actionsMenu: {
+        title: 'Azioni',
+        export: 'Esporta',
+        share: 'Condividi',
+        duplicate: 'Duplica',
+        edit: 'Modifica',
+        delete: 'Elimina',
+      },
     },
 
     // Common
@@ -1210,6 +1353,23 @@ export const translations = {
       cancel: 'Annulla',
       confirm: 'Conferma',
       all: 'Tutto',
+    },
+
+    // Time
+    time: {
+      justNow: 'Proprio ora',
+      minuteAgo: '{count} minuto fa',
+      minutesAgo: '{count} minuti fa',
+      hourAgo: '{count} ora fa',
+      hoursAgo: '{count} ore fa',
+      today: 'Oggi',
+      yesterday: 'Ieri',
+      dayAgo: '{count} giorno fa',
+      daysAgo: '{count} giorni fa',
+      monthAgo: '{count} mese fa',
+      monthsAgo: '{count} mesi fa',
+      yearAgo: '{count} anno fa',
+      yearsAgo: '{count} anni fa',
     },
   },
 };
