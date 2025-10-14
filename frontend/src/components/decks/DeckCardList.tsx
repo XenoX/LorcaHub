@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import type { DeckCard } from '../../types/deck.types';
+import type { DeckCard } from '@/types/deck.types.ts';
 import { InkCost } from '../cards/InkCost';
-import { CardType } from '../../types/card.types';
+import { CardType } from '@/types/card.types.ts';
 import { CardStackIcon } from '../cards/CardStackIcon';
+import { DeckStatistics } from './DeckStatistics';
 import inkwellIcon from '../../assets/icons/inkwell.svg';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
 import inkIcon from '../../assets/icons/ink.svg';
-import strengthIcon from '../../assets/icons/strength.png';
-import willpowerIcon from '../../assets/icons/willpower.png';
-import loreIcon from '../../assets/icons/lore.png';
 
 interface DeckCardListProps {
   deckCards: DeckCard[];
@@ -83,116 +81,14 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
       .reduce((sum, dc) => sum + dc.quantity, 0),
   };
 
-  // Calculate advanced stats
-  const advancedStats = {
-    inkableCards: deckCards
-      .filter((dc) => dc.card.inkwell)
-      .reduce((sum, dc) => sum + dc.quantity, 0),
-    averageCost:
-      totalCards > 0
-        ? (deckCards.reduce((sum, dc) => sum + dc.card.cost * dc.quantity, 0) / totalCards).toFixed(1)
-        : '0.0',
-    // Cost curve (0-7+)
-    costCurve: Array.from({ length: 8 }, (_, i) => {
-      const cost = i === 7 ? '7+' : i.toString();
-      const count = deckCards
-        .filter((dc) => (i === 7 ? dc.card.cost >= 7 : dc.card.cost === i))
-        .reduce((sum, dc) => sum + dc.quantity, 0);
-      return { cost, count };
-    }),
-    // Average stats for characters
-    averageStrength:
-      stats.characters > 0
-        ? (
-            deckCards
-              .filter((dc) => dc.card.type === CardType.CHARACTER && dc.card.strength !== null)
-              .reduce((sum, dc) => sum + (dc.card.strength || 0) * dc.quantity, 0) / stats.characters
-          ).toFixed(1)
-        : '0.0',
-    averageWillpower:
-      stats.characters > 0
-        ? (
-            deckCards
-              .filter((dc) => dc.card.type === CardType.CHARACTER && dc.card.willpower !== null)
-              .reduce((sum, dc) => sum + (dc.card.willpower || 0) * dc.quantity, 0) / stats.characters
-          ).toFixed(1)
-        : '0.0',
-    averageLore:
-      stats.characters > 0
-        ? (
-            deckCards
-              .filter((dc) => dc.card.type === CardType.CHARACTER && dc.card.lore !== null)
-              .reduce((sum, dc) => sum + (dc.card.lore || 0) * dc.quantity, 0) / stats.characters
-          ).toFixed(1)
-        : '0.0',
-    // Keywords
-    keywords: {
-      rush: 0,
-      ward: 0,
-      evasive: 0,
-      shift: 0,
-      reckless: 0,
-      support: 0,
-      challenger: 0,
-      singer: 0,
-      bodyguard: 0,
-      resist: 0,
-      vanish: 0,
-    },
-    // Cards by set
-    bySet: {} as Record<string, number>,
-    // Character subtypes
-    subtypes: {} as Record<string, number>,
-  };
+  // Calculate inkable cards and average cost
+  const inkableCards = deckCards
+    .filter((dc) => dc.card.inkwell)
+    .reduce((sum, dc) => sum + dc.quantity, 0);
 
-  // Helper function to check if keyword appears at the start of a line
-  const hasKeywordAtLineStart = (text: string, keyword: string): boolean => {
-    // Check if keyword appears at the start of the text or after a newline
-    const pattern = new RegExp(`(^|\\n)${keyword}(?:\\s|$)`, 'm');
-    return pattern.test(text);
-  };
-
-  // Helper function for keywords with numeric values (Challenger, Shift, Resist, Singer, Support)
-  const hasKeywordWithValue = (text: string, keyword: string): boolean => {
-    // Check if keyword appears at the start of a line and is followed by a number or +number
-    const pattern = new RegExp(`(^|\\n)${keyword}\\s*[+]?\\d`, 'm');
-    return pattern.test(text);
-  };
-
-  // Calculate keywords and sets
-  deckCards.forEach((dc) => {
-    const translation = dc.card.translations.find((t) => t.language === language) || dc.card.translations[0];
-    const text = translation?.text || '';
-
-    // Count keywords (check if keyword appears at the beginning of a line)
-    // Use translated keyword search terms from the current language
-
-    // Keywords without numeric values (standalone)
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.rush)) advancedStats.keywords.rush += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.ward)) advancedStats.keywords.ward += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.evasive)) advancedStats.keywords.evasive += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.reckless)) advancedStats.keywords.reckless += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.bodyguard)) advancedStats.keywords.bodyguard += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.vanish)) advancedStats.keywords.vanish += dc.quantity;
-
-    // Keywords with numeric values (must be followed by a number)
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.shift)) advancedStats.keywords.shift += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.challenger)) advancedStats.keywords.challenger += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.support)) advancedStats.keywords.support += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.singer)) advancedStats.keywords.singer += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.resist)) advancedStats.keywords.resist += dc.quantity;
-
-    // Count by set
-    const setCode = dc.card.setCode;
-    advancedStats.bySet[setCode] = (advancedStats.bySet[setCode] || 0) + dc.quantity;
-
-    // Count character subtypes
-    if (dc.card.type === CardType.CHARACTER && dc.card.subtypes && dc.card.subtypes.length > 0) {
-      dc.card.subtypes.forEach((subtype) => {
-        advancedStats.subtypes[subtype] = (advancedStats.subtypes[subtype] || 0) + dc.quantity;
-      });
-    }
-  });
+  const averageCost = totalCards > 0
+    ? (deckCards.reduce((sum, dc) => sum + dc.card.cost * dc.quantity, 0) / totalCards).toFixed(1)
+    : '0.0';
 
   return (
     <div className="bg-gray-800 rounded-lg p-6 border-2 border-gray-700">
@@ -332,7 +228,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
                   <img src={inkwellIcon} alt="Inkable" className="w-4 h-4" />
                   <span className="text-gray-400">{t.decks.inkableCards}</span>
                 </div>
-                <span className="text-white font-semibold">{advancedStats.inkableCards}</span>
+                <span className="text-white font-semibold">{inkableCards}</span>
               </div>
 
               <div className="flex items-center justify-between">
@@ -340,162 +236,12 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
                   <img src={inkIcon} alt="Average cost" className="w-4 h-4" />
                   <span className="text-gray-400">{t.decks.averageCost}</span>
                 </div>
-                <span className="text-white font-semibold">{advancedStats.averageCost}</span>
+                <span className="text-white font-semibold">{averageCost}</span>
               </div>
             </div>
 
-            {/* Cost curve */}
-            <div>
-              <h4 className="text-sm font-semibold text-gray-300 mb-2">{t.decks.costCurve}</h4>
-              <div className="grid grid-cols-8 gap-1">
-                {advancedStats.costCurve.map((item) => {
-                  const maxCount = Math.max(...advancedStats.costCurve.map(c => c.count));
-                  const heightPercent = maxCount > 0 ? (item.count / maxCount) * 100 : 0;
-                  return (
-                    <div key={item.cost} className="flex flex-col items-center">
-                      <div className="w-full h-[60px] bg-gray-700 rounded-sm flex items-end">
-                        <div
-                          className="bg-purple-500 w-full rounded-sm transition-all"
-                          style={{
-                            height: `${heightPercent}%`,
-                          }}
-                        ></div>
-                      </div>
-                      <span className="text-xs text-gray-400 mt-1">{item.cost}</span>
-                      <span className="text-xs text-white font-semibold">{item.count}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Character averages */}
-            {stats.characters > 0 && (
-              <div>
-                <h4 className="text-sm font-semibold text-gray-300 mb-2">{t.decks.characterAverages}</h4>
-                <div className="grid grid-cols-3 gap-3 text-sm">
-                  <div className="flex items-center justify-center gap-1">
-                    <img src={strengthIcon} alt="Strength" className="w-5 h-5" />
-                    <span className="text-white font-semibold">{advancedStats.averageStrength}</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1">
-                    <img src={willpowerIcon} alt="Willpower" className="w-5 h-5" />
-                    <span className="text-white font-semibold">{advancedStats.averageWillpower}</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1">
-                    <img src={loreIcon} alt="Lore" className="w-5 h-5" />
-                    <span className="text-white font-semibold">{advancedStats.averageLore}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Keywords */}
-            {Object.values(advancedStats.keywords).some((count) => count > 0) && (
-              <div>
-                <h4 className="text-sm font-semibold text-gray-300 mb-2">{t.decks.keywords}</h4>
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  {advancedStats.keywords.rush > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordRush}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.rush}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.ward > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordWard}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.ward}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.evasive > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordEvasive}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.evasive}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.shift > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordShift}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.shift}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.challenger > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordChallenger}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.challenger}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.support > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordSupport}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.support}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.reckless > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordReckless}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.reckless}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.singer > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordSinger}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.singer}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.bodyguard > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordBodyguard}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.bodyguard}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.resist > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordResist}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.resist}</span>
-                    </div>
-                  )}
-                  {advancedStats.keywords.vanish > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">{t.decks.keywordVanish}</span>
-                      <span className="text-white font-semibold">{advancedStats.keywords.vanish}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Character subtypes */}
-            {Object.keys(advancedStats.subtypes).length > 0 && (
-              <div>
-                <h4 className="text-sm font-semibold text-gray-300 mb-2">{t.decks.characterSubtypes}</h4>
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  {Object.entries(advancedStats.subtypes)
-                    .sort(([a], [b]) => a.localeCompare(b))
-                    .map(([subtype, count]) => (
-                      <div key={subtype} className="flex justify-between">
-                        <span className="text-gray-400">{t.decks.subtypes[subtype] || subtype}</span>
-                        <span className="text-white font-semibold">{count}</span>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            {/* Cards by set */}
-            <div>
-              <h4 className="text-sm font-semibold text-gray-300 mb-2">{t.decks.cardsBySet}</h4>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                {Object.entries(advancedStats.bySet)
-                  .sort(([a], [b]) => a.localeCompare(b))
-                  .map(([setCode, count]) => (
-                    <div key={setCode} className="flex justify-between">
-                      <span className="text-gray-400">{setCode}</span>
-                      <span className="text-white font-semibold">{count}</span>
-                    </div>
-                  ))}
-              </div>
-            </div>
+            {/* Shared statistics component */}
+            <DeckStatistics deckCards={deckCards} />
           </div>
         )}
       </div>

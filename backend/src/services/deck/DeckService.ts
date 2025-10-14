@@ -60,8 +60,22 @@ export class DeckService {
           select: {
             id: true,
             username: true,
+            discordUsername: true,
           },
         },
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        likes: userId ? {
+          where: {
+            userId,
+          },
+          select: {
+            id: true,
+          },
+        } : false,
       },
     });
 
@@ -70,7 +84,7 @@ export class DeckService {
     }
 
     // Check ownership if userId provided
-    if (userId && deck.userId !== userId) {
+    if (userId && deck.userId !== userId && !deck.isPublic) {
       return null;
     }
 
@@ -93,6 +107,19 @@ export class DeckService {
                 translations: true,
               },
             },
+          },
+        },
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        likes: {
+          where: {
+            userId,
+          },
+          select: {
+            id: true,
           },
         },
       },
@@ -225,7 +252,7 @@ export class DeckService {
     return true;
   }
 
-  static async getPublicDecks(format?: 'INFINITY' | 'CORE') {
+  static async getPublicDecks(format?: 'INFINITY' | 'CORE', userId?: string) {
     const where: any = { isPublic: true };
     if (format) {
       where.format = format;
@@ -250,8 +277,25 @@ export class DeckService {
             discordUsername: true,
           },
         },
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        likes: userId ? {
+          where: {
+            userId,
+          },
+          select: {
+            id: true,
+          },
+        } : false,
       },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: {
+        likes: {
+          _count: 'desc',
+        },
+      },
     });
   }
 
@@ -344,5 +388,66 @@ export class DeckService {
 
     // Return the new deck with all its cards
     return this.getDeckById(newDeck.id, userId);
+  }
+
+  static async toggleLike(deckId: string, userId: string) {
+    // Check if the deck exists and is public
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    if (!deck.isPublic) {
+      throw new Error('Cannot like a private deck');
+    }
+
+    // Check if user already liked this deck
+    const existingLike = await prisma.deckLike.findUnique({
+      where: {
+        deckId_userId: {
+          deckId,
+          userId,
+        },
+      },
+    });
+
+    if (existingLike) {
+      // Unlike: delete the like
+      await prisma.deckLike.delete({
+        where: { id: existingLike.id },
+      });
+      return { liked: false };
+    } else {
+      // Like: create a new like
+      await prisma.deckLike.create({
+        data: {
+          deckId,
+          userId,
+        },
+      });
+      return { liked: true };
+    }
+  }
+
+  static async getLikesCount(deckId: string) {
+    const count = await prisma.deckLike.count({
+      where: { deckId },
+    });
+    return count;
+  }
+
+  static async isLikedByUser(deckId: string, userId: string) {
+    const like = await prisma.deckLike.findUnique({
+      where: {
+        deckId_userId: {
+          deckId,
+          userId,
+        },
+      },
+    });
+    return !!like;
   }
 }

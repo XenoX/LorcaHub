@@ -25,6 +25,7 @@ export function DecksPage() {
   const [formatFilter, setFormatFilter] = useState<DeckFormat | undefined>(undefined);
   const [colorFilters, setColorFilters] = useState<string[]>([]);
   const [tagFilters, setTagFilters] = useState<string[]>([]);
+  const [showOnlyLiked, setShowOnlyLiked] = useState(false);
 
   // Read tab from URL parameter on mount
   useEffect(() => {
@@ -51,7 +52,7 @@ export function DecksPage() {
     enabled: activeTab === 'community' || !!user, // Only enable query for myDecks if user is logged in
   });
 
-  // Filter decks by colors and tags
+  // Filter decks by colors, tags, and liked status
   const decks = useMemo(() => {
     if (!allDecks) return [];
 
@@ -71,8 +72,15 @@ export function DecksPage() {
       );
     }
 
+    // Filter by liked status (only in community tab and if user is logged in)
+    if (showOnlyLiked && user && activeTab === 'community') {
+      filteredDecks = filteredDecks.filter(deck =>
+        deck.likes && deck.likes.length > 0
+      );
+    }
+
     return filteredDecks;
-  }, [allDecks, colorFilters, tagFilters]);
+  }, [allDecks, colorFilters, tagFilters, showOnlyLiked, user, activeTab]);
 
   // Toggle color filter
   const toggleColorFilter = (color: string) => {
@@ -128,8 +136,8 @@ export function DecksPage() {
   };
 
   const handleDeckCreated = (deckId: string) => {
-    // Navigate to the newly created deck
-    navigate(`/decks/${deckId}`);
+    // Navigate to the newly created deck with edit tab active
+    navigate(`/decks/${deckId}?tab=edit`);
   };
 
   return (
@@ -246,6 +254,38 @@ export function DecksPage() {
                 </button>
               </div>
             </div>
+
+            {/* Liked filter - only visible in community tab when logged in */}
+            {activeTab === 'community' && user && (
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-gray-300">
+                  {t.decks.myLikes || 'Mes Likes'}
+                </label>
+                <button
+                  onClick={() => setShowOnlyLiked(!showOnlyLiked)}
+                  className={`px-4 py-3 rounded-lg font-semibold transition flex items-center gap-2 ${
+                    showOnlyLiked
+                      ? 'bg-red-600 text-white ring-2 ring-red-400'
+                      : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                  }`}
+                >
+                  <svg
+                    className="w-5 h-5"
+                    fill={showOnlyLiked ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                    />
+                  </svg>
+                  {showOnlyLiked ? (t.decks.showAll || 'Tous') : (t.decks.showLiked || 'Mes Likes')}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Tags filter */}

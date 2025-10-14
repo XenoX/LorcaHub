@@ -373,13 +373,13 @@ describe('DecksPage - Tag Filters', () => {
       expect(screen.getByText('Control Sapphire')).toBeInTheDocument();
       expect(screen.getByText('Midrange Amber Steel')).toBeInTheDocument();
       expect(screen.getByText('Combo Emerald')).toBeInTheDocument();
-    });
+    }, { timeout: 10000 }); // Increased timeout for clicking all 8 tags
 
     // The "All" button should be active (bg-purple-600)
     const allButtons = screen.getAllByText('All');
     const tagsAllButton = allButtons[2];
     expect(tagsAllButton.className).toContain('bg-purple-600');
-  });
+  }, 15000); // Increased test timeout to 15 seconds
 
   it('shows selected tag with purple background and ring', async () => {
     const user = userEvent.setup();

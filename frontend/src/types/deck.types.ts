@@ -44,7 +44,12 @@ export interface DeckWithCards extends Deck {
   user?: {
     id: string;
     username: string | null;
+    discordUsername?: string | null;
   };
+  _count?: {
+    likes: number;
+  };
+  likes?: Array<{ id: string }>;
 }
 
 export interface CreateDeckRequest {

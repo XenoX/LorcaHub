@@ -14,7 +14,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "import:cards": "tsx src/scripts/importCards.ts"
+    "import:cards": "tsx src/scripts/importCards.ts",
+    "fixtures": "tsx src/scripts/createFixtures.ts"
   },
   "keywords": [
     "lorcana",

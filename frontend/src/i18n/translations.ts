@@ -197,6 +197,9 @@ export const translations = {
       loginButton: 'Se connecter',
       signupButton: 'S\'inscrire',
       noCommunityDecks: 'Aucun deck communautaire pour le moment',
+      likeDeck: 'J\'aime',
+      unlikeDeck: 'Je n\'aime plus',
+      likes: 'J\'aime',
       // Deck builder
       availableCards: 'Cartes disponibles',
       myDeck: 'Mon Deck',
@@ -504,6 +507,9 @@ export const translations = {
       loginButton: 'Log in',
       signupButton: 'Sign up',
       noCommunityDecks: 'No community decks at the moment',
+      likeDeck: 'Like',
+      unlikeDeck: 'Unlike',
+      likes: 'Likes',
       // Deck builder
       availableCards: 'Available cards',
       myDeck: 'My Deck',
