@@ -1,6 +1,6 @@
 # Makefile for Lorcana Game Project
 
-.PHONY: help start stop test fresh install backend frontend docker-up docker-down clean
+.PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures
 
 # Default target
 help:
@@ -23,6 +23,7 @@ help:
 	@echo "🔄 Database:"
 	@echo "  make fresh        - Reset DB, run migrations, import cards"
 	@echo "  make import-cards - Import cards from LorcanaJSON"
+	@echo "  make fixtures     - Create test data (users, decks, likes)"
 	@echo ""
 	@echo "🧹 Cleanup:"
 	@echo "  make clean        - Remove node_modules and build artifacts"
@@ -114,6 +115,12 @@ import-cards: docker-up
 	@echo "📥 Importing cards from LorcanaJSON..."
 	cd backend && npm run import:cards
 	@echo "✅ Cards imported!"
+
+# Create test fixtures
+fixtures: docker-up
+	@echo "🎲 Creating test fixtures..."
+	cd backend && npm run fixtures
+	@echo "✅ Fixtures created!"
 
 # Clean build artifacts and dependencies
 clean:

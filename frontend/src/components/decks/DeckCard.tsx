@@ -67,6 +67,9 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
   // Calculate validity in both formats
   const { coreValid, infinityValid } = calculateDeckFormatValidity(deck);
 
+  // Check if user has liked this deck
+  const hasLiked = deck.likes && deck.likes.length > 0;
+
   return (
     <>
       <Link
@@ -154,9 +157,31 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
           </div>
         )}
 
-        {/* Last updated */}
-        <div className="text-gray-500 text-xs mt-2">
-          {new Date(deck.updatedAt).toLocaleDateString()}
+        {/* Bottom row: Last updated + Likes */}
+        <div className="flex items-center justify-between mt-2">
+          {/* Last updated */}
+          <div className="text-gray-500 text-xs">
+            {new Date(deck.updatedAt).toLocaleDateString()}
+          </div>
+
+          {/* Likes count - only show for public decks */}
+          {deck.isPublic && deck._count && (
+            <div className={`flex items-center gap-1 text-xs ${hasLiked ? 'text-red-500' : 'text-gray-400'}`}>
+              <svg
+                className="w-3 h-3"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                />
+              </svg>
+              <span>{deck._count.likes}</span>
+            </div>
+          )}
         </div>
       </Link>
 

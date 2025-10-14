@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { deckService } from '../services/deckService';
 import { cardService } from '../services/cardService';
@@ -11,8 +11,8 @@ import { DeckCardList } from '../components/decks/DeckCardList';
 import { CardModal } from '../components/cards/CardModal';
 import { ColorIcons, ColorIcon } from '../components/cards/ColorIcon';
 import { CardStackIcon } from '../components/cards/CardStackIcon';
-import { RarityIcon } from '../components/cards/RarityIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { DeckStatistics } from '../components/decks/DeckStatistics';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { LORCANA_COLORS } from '../types/card.types';
 import type { CardFilters, Card } from '../types/card.types';
@@ -21,9 +21,6 @@ import { DECK_ARCHETYPES } from '../types/deck.types';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
-import strengthIcon from '../assets/icons/strength.png';
-import willpowerIcon from '../assets/icons/willpower.png';
-import loreIcon from '../assets/icons/lore.png';
 
 // Component to handle card image loading
 interface CardWithLoaderProps {
@@ -94,9 +91,13 @@ export function DeckBuilderPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  // Tab state
-  const [activeTab, setActiveTab] = useState<TabType>('view');
+  // Tab state - default to 'edit' if tab=edit in URL, otherwise 'view'
+  const [activeTab, setActiveTab] = useState<TabType>(() => {
+    const tabParam = searchParams.get('tab');
+    return (tabParam === 'edit' ? 'edit' : 'view');
+  });
 
   // Collapsed sections in view tab
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
@@ -122,6 +123,7 @@ export function DeckBuilderPage() {
   const [editDeckName, setEditDeckName] = useState('');
   const [editDeckColors, setEditDeckColors] = useState<string[]>([]);
   const [editDeckArchetypes, setEditDeckArchetypes] = useState<string[]>([]);
+  const [editDeckIsPublic, setEditDeckIsPublic] = useState(false);
 
   // State for actions dropdown menu
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
@@ -336,7 +338,7 @@ export function DeckBuilderPage() {
 
   // Update deck mutation
   const updateDeckMutation = useMutation({
-    mutationFn: (data: { name?: string; colors?: string[]; archetypes?: string[] }) =>
+    mutationFn: (data: { name?: string; colors?: string[]; archetypes?: string[]; isPublic?: boolean }) =>
       deckService.updateDeck(id!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
@@ -672,6 +674,7 @@ export function DeckBuilderPage() {
     setEditDeckName(deck.name);
     setEditDeckColors([...deck.colors]);
     setEditDeckArchetypes([...deck.archetypes]);
+    setEditDeckIsPublic(deck.isPublic);
     setIsEditModalOpen(true);
   };
 
@@ -682,6 +685,7 @@ export function DeckBuilderPage() {
         name: editDeckName,
         colors: editDeckColors,
         archetypes: editDeckArchetypes,
+        isPublic: editDeckIsPublic,
       });
     }
   };
@@ -715,6 +719,29 @@ export function DeckBuilderPage() {
 
   // Check if user is the owner of the deck
   const isOwner = user && deck && deck.userId === user.id;
+
+  // Calculate likes count and whether current user has liked
+  const likesCount = deck?._count?.likes ?? 0;
+  const hasLiked = deck?.likes && deck.likes.length > 0;
+
+  // Toggle like mutation
+  const toggleLikeMutation = useMutation({
+    mutationFn: () => deckService.toggleLike(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+    },
+  });
+
+  const handleToggleLike = async () => {
+    if (!user) {
+      // Redirect to login if not authenticated
+      navigate('/login');
+      return;
+    }
+
+    toggleLikeMutation.mutate();
+  };
 
   if (deckLoading) {
     return (
@@ -808,27 +835,60 @@ export function DeckBuilderPage() {
               </div>
             </div>
 
-            {/* Actions dropdown menu */}
-            <div className="relative actions-menu-container">
-              <button
-                onClick={() => setIsActionsMenuOpen(!isActionsMenuOpen)}
-                className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-              >
-                Actions
-                <svg
-                  className={`w-4 h-4 transition-transform ${isActionsMenuOpen ? 'rotate-180' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+            {/* Actions and Like buttons */}
+            <div className="flex items-center gap-3">
+              {/* Like button - shown for public decks */}
+              {deck.isPublic && (
+                <button
+                  onClick={isOwner ? undefined : handleToggleLike}
+                  disabled={isOwner || toggleLikeMutation.isPending}
+                  className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
+                    hasLiked
+                      ? 'bg-red-600 hover:bg-red-700 text-white'
+                      : isOwner
+                      ? 'bg-gray-700 text-white cursor-default'
+                      : 'bg-gray-700 hover:bg-gray-600 text-white'
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+                  title={isOwner ? t.decks.likes : (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck)}
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
+                  <svg
+                    className="w-5 h-5"
+                    fill={hasLiked ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                    />
+                  </svg>
+                  <span>{likesCount}</span>
+                </button>
+              )}
 
-              {/* Dropdown menu */}
-              {isActionsMenuOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-lg border border-gray-700 z-50">
-                  <div className="py-1">
+              {/* Actions dropdown menu */}
+              <div className="relative actions-menu-container">
+                <button
+                  onClick={() => setIsActionsMenuOpen(!isActionsMenuOpen)}
+                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                >
+                  Actions
+                  <svg
+                    className={`w-4 h-4 transition-transform ${isActionsMenuOpen ? 'rotate-180' : ''}`}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+
+                {/* Dropdown menu */}
+                {isActionsMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-lg border border-gray-700 z-50">
+                    <div className="py-1">
                     {/* Export - always visible */}
                     <button
                       onClick={() => {
@@ -913,6 +973,7 @@ export function DeckBuilderPage() {
             </div>
           </div>
         </div>
+      </div>
 
         {/* Tabs - only show if user is owner */}
         {isOwner && (
@@ -1398,304 +1459,8 @@ export function DeckBuilderPage() {
                   </div>
                 </div>
 
-                {/* Cost curve */}
-                <div>
-                  <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.costCurve}</div>
-                  <div className="grid grid-cols-8 gap-1">
-                    {[0, 1, 2, 3, 4, 5, 6, 7].map((cost) => {
-                      const count = optimisticDeckCards.reduce((sum, dc) => {
-                        const cardCost = dc.card.cost;
-                        if (cost === 7) {
-                          return cardCost >= 7 ? sum + dc.quantity : sum;
-                        }
-                        return cardCost === cost ? sum + dc.quantity : sum;
-                      }, 0);
-
-                      const maxCount = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map(c =>
-                        optimisticDeckCards.reduce((sum, dc) => {
-                          const cardCost = dc.card.cost;
-                          if (c === 7) return cardCost >= 7 ? sum + dc.quantity : sum;
-                          return cardCost === c ? sum + dc.quantity : sum;
-                        }, 0)
-                      ));
-
-                      const heightPercent = maxCount > 0 ? (count / maxCount) * 100 : 0;
-
-                      return (
-                        <div key={cost} className="flex flex-col items-center">
-                          <div className="w-full h-[50px] bg-gray-700 rounded-sm flex items-end">
-                            <div
-                              className="bg-purple-500 w-full rounded-sm transition-all"
-                              style={{ height: `${heightPercent}%` }}
-                            ></div>
-                          </div>
-                          <span className="text-[10px] text-gray-400 mt-1">{cost === 7 ? '7+' : cost}</span>
-                          <span className="text-[10px] text-white font-semibold">{count}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Character averages */}
-                {(() => {
-                  const charactersCount = optimisticDeckCards.filter(dc => dc.card.type === 'CHARACTER').reduce((sum, dc) => sum + dc.quantity, 0);
-                  if (charactersCount === 0) return null;
-
-                  const avgStrength = (optimisticDeckCards
-                    .filter(dc => dc.card.type === 'CHARACTER' && dc.card.strength !== null)
-                    .reduce((sum, dc) => sum + (dc.card.strength || 0) * dc.quantity, 0) / charactersCount).toFixed(1);
-
-                  const avgWillpower = (optimisticDeckCards
-                    .filter(dc => dc.card.type === 'CHARACTER' && dc.card.willpower !== null)
-                    .reduce((sum, dc) => sum + (dc.card.willpower || 0) * dc.quantity, 0) / charactersCount).toFixed(1);
-
-                  const avgLore = (optimisticDeckCards
-                    .filter(dc => dc.card.type === 'CHARACTER' && dc.card.lore !== null)
-                    .reduce((sum, dc) => sum + (dc.card.lore || 0) * dc.quantity, 0) / charactersCount).toFixed(1);
-
-                  return (
-                    <div>
-                      <hr className="mx-auto w-3/4 border-gray-700 mb-4" />
-                      <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.characterAverages}</div>
-                      <div className="grid grid-cols-3 gap-3 text-sm">
-                        <div className="flex items-center justify-center gap-1">
-                          <img src={strengthIcon} alt="Strength" className="w-5 h-5" />
-                          <span className="text-white font-semibold">{avgStrength}</span>
-                        </div>
-                        <div className="flex items-center justify-center gap-1">
-                          <img src={willpowerIcon} alt="Willpower" className="w-5 h-5" />
-                          <span className="text-white font-semibold">{avgWillpower}</span>
-                        </div>
-                        <div className="flex items-center justify-center gap-1">
-                          <img src={loreIcon} alt="Lore" className="w-5 h-5" />
-                          <span className="text-white font-semibold">{avgLore}</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Keywords */}
-                {(() => {
-                  const keywords: Record<string, number> = {
-                    rush: 0, ward: 0, evasive: 0, shift: 0, reckless: 0,
-                    support: 0, challenger: 0, singer: 0, bodyguard: 0, resist: 0, vanish: 0
-                  };
-
-                  const hasKeywordAtLineStart = (text: string, keyword: string): boolean => {
-                    const pattern = new RegExp(`(^|\\n)${keyword}(?:\\s|$)`, 'm');
-                    return pattern.test(text);
-                  };
-
-                  const hasKeywordWithValue = (text: string, keyword: string): boolean => {
-                    const pattern = new RegExp(`(^|\\n)${keyword}\\s*[+]?\\d`, 'm');
-                    return pattern.test(text);
-                  };
-
-                  optimisticDeckCards.forEach((dc) => {
-                    const translation = dc.card.translations.find(t => t.language === language) || dc.card.translations[0];
-                    const text = translation?.text || '';
-
-                    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.rush)) keywords.rush += dc.quantity;
-                    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.ward)) keywords.ward += dc.quantity;
-                    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.evasive)) keywords.evasive += dc.quantity;
-                    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.reckless)) keywords.reckless += dc.quantity;
-                    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.bodyguard)) keywords.bodyguard += dc.quantity;
-                    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.vanish)) keywords.vanish += dc.quantity;
-                    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.shift)) keywords.shift += dc.quantity;
-                    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.challenger)) keywords.challenger += dc.quantity;
-                    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.support)) keywords.support += dc.quantity;
-                    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.singer)) keywords.singer += dc.quantity;
-                    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.resist)) keywords.resist += dc.quantity;
-                  });
-
-                  const hasKeywords = Object.values(keywords).some(count => count > 0);
-                  if (!hasKeywords) return null;
-
-                  return (
-                    <div>
-                      <hr className="mx-auto w-3/4 border-gray-700 mb-4" />
-                      <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.keywords}</div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        {keywords.rush > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordRush}</span>
-                            <span className="text-white font-semibold">{keywords.rush}</span>
-                          </div>
-                        )}
-                        {keywords.ward > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordWard}</span>
-                            <span className="text-white font-semibold">{keywords.ward}</span>
-                          </div>
-                        )}
-                        {keywords.evasive > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordEvasive}</span>
-                            <span className="text-white font-semibold">{keywords.evasive}</span>
-                          </div>
-                        )}
-                        {keywords.shift > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordShift}</span>
-                            <span className="text-white font-semibold">{keywords.shift}</span>
-                          </div>
-                        )}
-                        {keywords.challenger > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordChallenger}</span>
-                            <span className="text-white font-semibold">{keywords.challenger}</span>
-                          </div>
-                        )}
-                        {keywords.support > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordSupport}</span>
-                            <span className="text-white font-semibold">{keywords.support}</span>
-                          </div>
-                        )}
-                        {keywords.reckless > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordReckless}</span>
-                            <span className="text-white font-semibold">{keywords.reckless}</span>
-                          </div>
-                        )}
-                        {keywords.singer > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordSinger}</span>
-                            <span className="text-white font-semibold">{keywords.singer}</span>
-                          </div>
-                        )}
-                        {keywords.bodyguard > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordBodyguard}</span>
-                            <span className="text-white font-semibold">{keywords.bodyguard}</span>
-                          </div>
-                        )}
-                        {keywords.resist > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordResist}</span>
-                            <span className="text-white font-semibold">{keywords.resist}</span>
-                          </div>
-                        )}
-                        {keywords.vanish > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-400">{t.decks.keywordVanish}</span>
-                            <span className="text-white font-semibold">{keywords.vanish}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Character subtypes */}
-                {(() => {
-                  const subtypes: Record<string, number> = {};
-                  optimisticDeckCards.forEach((dc) => {
-                    if (dc.card.type === 'CHARACTER' && dc.card.subtypes && dc.card.subtypes.length > 0) {
-                      dc.card.subtypes.forEach((subtype) => {
-                        subtypes[subtype] = (subtypes[subtype] || 0) + dc.quantity;
-                      });
-                    }
-                  });
-
-                  if (Object.keys(subtypes).length === 0) return null;
-
-                  return (
-                    <div>
-                      <hr className="mx-auto w-3/4 border-gray-700 mb-4" />
-                      <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.characterSubtypes}</div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        {Object.entries(subtypes)
-                          .sort(([a], [b]) => a.localeCompare(b))
-                          .map(([subtype, count]) => (
-                            <div key={subtype} className="flex justify-between">
-                              <span className="text-gray-400 truncate">{t.decks.subtypes[subtype] || subtype}</span>
-                              <span className="text-white font-semibold">{count}</span>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Cards by rarity */}
-                {(() => {
-                  const byRarity: Record<string, number> = {};
-                  optimisticDeckCards.forEach((dc) => {
-                    const rarity = dc.card.rarity;
-                    byRarity[rarity] = (byRarity[rarity] || 0) + dc.quantity;
-                  });
-
-                  if (Object.keys(byRarity).length === 0) return null;
-
-                  return (
-                    <div>
-                      <hr className="mx-auto w-3/4 border-gray-700 mb-4" />
-                      <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.cardsByRarity}</div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        {Object.entries(byRarity)
-                          .sort(([a], [b]) => {
-                            // Sort by rarity order: COMMON, UNCOMMON, RARE, SUPER_RARE, LEGENDARY, EPIC, ENCHANTED, ICONIC, SPECIAL
-                            const rarityOrder = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY', 'EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'];
-                            return rarityOrder.indexOf(a) - rarityOrder.indexOf(b);
-                          })
-                          .map(([rarity, count]) => (
-                            <div key={rarity} className="flex items-center justify-between">
-                              <div className="flex items-center gap-1">
-                                <RarityIcon rarity={rarity} size="sm" className="!w-3 !h-3" />
-                                <span className="text-gray-400">{t.rarity[rarity as keyof typeof t.rarity] || rarity}</span>
-                              </div>
-                              <span className="text-white font-semibold">{count}</span>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Cards by set */}
-                {(() => {
-                  const bySet: Record<string, number> = {};
-                  optimisticDeckCards.forEach((dc) => {
-                    const setCode = dc.card.setCode;
-                    bySet[setCode] = (bySet[setCode] || 0) + dc.quantity;
-                  });
-
-                  // Map set codes to their English acronyms
-                  const setAcronyms: Record<string, string> = {
-                    '1': 'TFC',  // The First Chapter
-                    '2': 'ROF',  // Rise of the Floodborn
-                    '3': 'INK',  // Into the Inklands
-                    '4': 'URS',  // Ursula's Return
-                    '5': 'SSK',  // Shimmering Skies
-                    '6': 'AZS',  // Azurite Sea
-                    '7': 'ARI',  // Archazia's Island
-                    '8': 'JAF',  // Journey at the Floodborn
-                    '9': 'FAB',  // Fractured Abyss
-                    '10': 'WHI', // Whispering Hollow
-                  };
-
-                  return (
-                    <div>
-                      <hr className="mx-auto w-3/4 border-gray-700 mb-4" />
-                      <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.cardsBySet}</div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        {Object.entries(bySet)
-                          .sort(([a], [b]) => a.localeCompare(b))
-                          .map(([setCode, count]) => (
-                            <div key={setCode} className="flex justify-between">
-                              <span className="text-gray-400">
-                                {setCode} {setAcronyms[setCode] || ''}
-                              </span>
-                              <span className="text-white font-semibold">{count}</span>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  );
-                })()}
+                {/* Shared statistics component */}
+                <DeckStatistics deckCards={optimisticDeckCards} />
               </div>
             </div>
 
@@ -1800,27 +1565,27 @@ export function DeckBuilderPage() {
       {/* Color confirmation modal - only for owners */}
       {isOwner && (
         <ConfirmDialog
-        isOpen={!!colorConfirmCard}
-        onClose={() => setColorConfirmCard(null)}
-        onConfirm={handleConfirmAddCardWithColors}
-        title={t.decks.colorWarningTitle || 'Color Warning'}
-        message={
-          t.decks.colorWarningMessage ||
-          'This card has colors that are not in your deck. Adding this card will update your deck colors.'
-        }
-        confirmLabel={t.common.confirm || 'Confirm'}
-        cancelLabel={t.common.cancel || 'Cancel'}
-        variant="warning"
-      >
-        {colorConfirmCard && (
-          <div>
-            <p className="text-gray-400 text-sm mb-2">
-              {t.decks.newColors || 'New deck colors:'}
-            </p>
-            <ColorIcons colors={colorConfirmCard.newColors} size="md" />
-          </div>
-        )}
-      </ConfirmDialog>
+          isOpen={!!colorConfirmCard}
+          onClose={() => setColorConfirmCard(null)}
+          onConfirm={handleConfirmAddCardWithColors}
+          title={t.decks.colorWarningTitle || 'Color Warning'}
+          message={
+            t.decks.colorWarningMessage ||
+            'This card has colors that are not in your deck. Adding this card will update your deck colors.'
+          }
+          confirmLabel={t.common.confirm || 'Confirm'}
+          cancelLabel={t.common.cancel || 'Cancel'}
+          variant="warning"
+        >
+          {colorConfirmCard && (
+            <div>
+              <p className="text-gray-400 text-sm mb-2">
+                {t.decks.newColors || 'New deck colors:'}
+              </p>
+              <ColorIcons colors={colorConfirmCard.newColors} size="md" />
+            </div>
+          )}
+        </ConfirmDialog>
       )}
 
       {/* Edit deck modal - only for owners */}
@@ -1896,6 +1661,26 @@ export function DeckBuilderPage() {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Public/Private toggle */}
+              <div>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editDeckIsPublic}
+                    onChange={(e) => setEditDeckIsPublic(e.target.checked)}
+                    className="w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800"
+                  />
+                  <div>
+                    <span className="text-sm font-medium text-gray-300">
+                      {t.decks.makePublic || 'Make deck public'}
+                    </span>
+                    <p className="text-xs text-gray-400">
+                      {t.decks.publicDeckDescription || 'Public decks can be liked and viewed by other users'}
+                    </p>
+                  </div>
+                </label>
               </div>
 
               {/* Buttons */}

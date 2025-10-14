@@ -15,13 +15,28 @@ const createDeckSchema = z.object({
   isPublic: z.boolean().optional().default(false),
 });
 
-// Public route: Get public decks (no authentication required)
+// Public route: Get public decks (no authentication required, but optional)
 router.get('/public', async (req: Request, res: Response) => {
   try {
     const { format } = req.query;
 
+    // Try to get userId from token if present (optional authentication)
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    let userId: string | undefined;
+
+    if (token) {
+      try {
+        const jwt = require('jsonwebtoken');
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string };
+        userId = decoded.userId;
+      } catch (e) {
+        // Token invalid or expired, continue without userId
+      }
+    }
+
     const decks = await DeckService.getPublicDecks(
-      format as 'INFINITY' | 'CORE'
+      format as 'INFINITY' | 'CORE',
+      userId
     );
 
     res.json(decks);
@@ -209,6 +224,32 @@ router.get('/:id/validate', async (req: AuthRequest, res: Response) => {
     const errors = DeckValidator.getDeckValidationErrors(deck);
 
     res.json({ isValid, errors });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Toggle like on deck
+router.post('/:id/like', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const result = await DeckService.toggleLike(id, req.userId!);
+
+    res.json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Get likes count for a deck
+router.get('/:id/likes/count', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const count = await DeckService.getLikesCount(id);
+
+    res.json({ count });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

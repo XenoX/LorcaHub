@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { deckService } from '../../services/deckService';
-import { DeckFormat, DECK_ARCHETYPES } from '../../types/deck.types';
+import { deckService } from '@/services/deckService.ts';
+import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types.ts';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { LORCANA_COLORS } from '../../types/card.types';
+import { LORCANA_COLORS } from '@/types/card.types.ts';
 import { ColorIcon } from '../cards/ColorIcon';
 
 interface CreateDeckModalProps {

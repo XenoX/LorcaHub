@@ -96,4 +96,20 @@ export const deckService = {
     const response = await api.post<DeckWithCards>(`/decks/${deckId}/duplicate`);
     return response.data;
   },
+
+  /**
+   * Toggle like on a deck (like if not liked, unlike if already liked)
+   */
+  async toggleLike(deckId: string): Promise<{ liked: boolean }> {
+    const response = await api.post<{ liked: boolean }>(`/decks/${deckId}/like`);
+    return response.data;
+  },
+
+  /**
+   * Get the number of likes for a deck
+   */
+  async getLikesCount(deckId: string): Promise<number> {
+    const response = await api.get<{ count: number }>(`/decks/${deckId}/likes/count`);
+    return response.data.count;
+  },
 };
