@@ -174,71 +174,94 @@ export class CardService {
 
     const sortDirection = sortOrder.toLowerCase() as 'asc' | 'desc';
 
-    // Note: Prisma doesn't support PostgreSQL array subset operator directly
-    // So we need to post-filter. To compensate, we fetch more cards than needed
-    // Also fetch more if we need to do text search post-filter
-    const fetchMultiplier = (selectedColors.length > 0 || searchQuery) ? 10 : 1;
-    const actualLimit = limit * fetchMultiplier;
-    const actualOffset = offset * fetchMultiplier;
+    // Determine if we need post-filtering (Prisma doesn't support these filters natively)
+    const needsPostFiltering = selectedColors.length > 0 || searchQuery;
 
-    const cards = await prisma.card.findMany({
-      where,
-      include: {
-        translations: {
-          where: {
-            OR: [
-              { language },
-              { language: 'en' }, // Fallback to English
-            ],
-          },
-          orderBy: {
-            language: language === 'en' ? 'asc' : 'desc', // Prioritize requested language
+    let filteredCards: any[];
+    let total: number;
+
+    if (needsPostFiltering) {
+      // When we need post-filtering, we MUST fetch ALL cards that match the base filters
+      // because the cards we're looking for might be anywhere in the database
+      // (they're sorted by setCode/number, not by search relevance)
+      const allCards = await prisma.card.findMany({
+        where,
+        include: {
+          translations: {
+            where: {
+              OR: [
+                { language },
+                { language: 'en' },
+              ],
+            },
+            orderBy: {
+              language: language === 'en' ? 'asc' : 'desc',
+            },
           },
         },
-      },
-      take: actualLimit,
-      skip: actualOffset,
-      orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
-    });
-
-    // Post-filter: keep only cards where ALL colors are in selectedColors
-    // (Prisma doesn't support array subset operator directly)
-    let filteredCards = cards;
-    if (selectedColors.length > 0) {
-      filteredCards = cards.filter(card => {
-        // Every color of the card must be in selectedColors
-        return card.colors.length > 0 && card.colors.every(cardColor => selectedColors.includes(cardColor));
+        orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
       });
+
+      // Apply post-filters
+      filteredCards = allCards;
+
+      // Post-filter: keep only cards where ALL colors are in selectedColors
+      if (selectedColors.length > 0) {
+        filteredCards = filteredCards.filter(card => {
+          return card.colors.length > 0 && card.colors.every(cardColor => selectedColors.includes(cardColor));
+        });
+      }
+
+      // Post-filter: text search in translations AND subtypes
+      if (searchQuery) {
+        const queryLower = searchQuery.toLowerCase();
+        filteredCards = filteredCards.filter(card => {
+          const matchesTranslation = card.translations.some(trans =>
+            trans.name.toLowerCase().includes(queryLower) ||
+            trans.fullName.toLowerCase().includes(queryLower) ||
+            trans.text.toLowerCase().includes(queryLower)
+          );
+          const matchesSubtype = card.subtypes?.some(subtype =>
+            subtype.toLowerCase().includes(queryLower)
+          ) || false;
+          return matchesTranslation || matchesSubtype;
+        });
+      }
+
+      total = filteredCards.length;
+    } else {
+      // No post-filtering needed: use efficient database pagination
+      const cards = await prisma.card.findMany({
+        where,
+        include: {
+          translations: {
+            where: {
+              OR: [
+                { language },
+                { language: 'en' },
+              ],
+            },
+            orderBy: {
+              language: language === 'en' ? 'asc' : 'desc',
+            },
+          },
+        },
+        take: limit,
+        skip: offset,
+        orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
+      });
+
+      filteredCards = cards;
+
+      // Get total count from database
+      total = await prisma.card.count({ where });
     }
 
-    // Post-filter: text search in translations AND subtypes (partial match)
-    if (searchQuery) {
-      const queryLower = searchQuery.toLowerCase();
-      filteredCards = filteredCards.filter(card => {
-        // Check in translations
-        const matchesTranslation = card.translations.some(trans =>
-          trans.name.toLowerCase().includes(queryLower) ||
-          trans.fullName.toLowerCase().includes(queryLower) ||
-          trans.text.toLowerCase().includes(queryLower)
-        );
-
-        // Check in subtypes (partial match)
-        const matchesSubtype = card.subtypes?.some(subtype =>
-          subtype.toLowerCase().includes(queryLower)
-        ) || false;
-
-        return matchesTranslation || matchesSubtype;
-      });
-    }
-
-    // Take only the requested limit after filtering
-    filteredCards = filteredCards.slice(0, limit);
-
-    // Count total with the same filter logic (approximate)
-    const total = await prisma.card.count({ where });
+    // Apply pagination AFTER filtering
+    const paginatedCards = filteredCards.slice(offset, offset + limit);
 
     // Post-process to ensure requested language comes first, fallback to English if not available
-    const processedCards = filteredCards.map(card => {
+    const processedCards = paginatedCards.map(card => {
       const requestedLangTranslation = card.translations.find(t => t.language === language);
       const englishTranslation = card.translations.find(t => t.language === 'en');
 

@@ -143,26 +143,42 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
         className="block bg-gray-800 rounded-lg p-6 hover:bg-gray-750 transition-colors"
         style={borderStyle}
       >
-        <div className="flex justify-between items-start mb-4">
+        <div className="flex justify-between items-start mb-3">
           <div className="flex-1">
-            <h3 className="text-xl font-bold text-white mb-2">{deck.name}</h3>
+            {/* Title and Colors on same line */}
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <h3 className="text-xl font-bold text-white">{deck.name}</h3>
+                {/* YouTube icon if URL exists */}
+                {deck.youtubeUrl && (
+                  <svg
+                    className="w-5 h-5 text-red-600"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                  </svg>
+                )}
+              </div>
 
-            {/* Colors */}
-            <div className="flex gap-2 mb-2">
-              {deck.colors.length > 0 ? (
-                deck.colors.map((color) => (
-                  <ColorIcon key={color} color={color} size="md" />
-                ))
-              ) : (
-                <span className="text-sm text-gray-400">{t.decks.selectColors}</span>
-              )}
+              {/* Colors on the right */}
+              <div className="flex gap-1.5">
+                {deck.colors.length > 0 ? (
+                  deck.colors.map((color) => (
+                    <ColorIcon key={color} color={color} size="sm" />
+                  ))
+                ) : (
+                  <span className="text-xs text-gray-400">{t.decks.selectColors}</span>
+                )}
+              </div>
             </div>
 
-            {/* Format validity badges */}
+            {/* Format validity badges - smaller */}
             <div className="flex items-center gap-2 mb-2">
               {/* CORE format */}
               <span
-                className={`px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded text-xs font-semibold flex items-center gap-1 ${
                   coreValid
                     ? 'bg-green-900/50 text-green-400'
                     : 'bg-red-900/50 text-red-400'
@@ -173,7 +189,7 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
 
               {/* INFINITY format */}
               <span
-                className={`px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded text-xs font-semibold flex items-center gap-1 ${
                   infinityValid
                     ? 'bg-green-900/50 text-green-400'
                     : 'bg-red-900/50 text-red-400'
@@ -189,7 +205,7 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
                 {deck.archetypes.map((archetype) => (
                   <span
                     key={archetype}
-                    className="px-2 py-1 bg-amber-900/30 text-amber-400 rounded text-xs font-medium border border-amber-700/50"
+                    className="px-2 py-0.5 bg-amber-900/30 text-amber-400 rounded text-xs font-medium border border-amber-700/50"
                   >
                     {archetype}
                   </span>
@@ -210,54 +226,57 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
           )}
         </div>
 
-        {/* Card count */}
-        <div className="flex items-center gap-2 text-gray-400 text-sm">
-          <CardStackIcon className="w-4 h-4" />
-          <span>{totalCards}/60 {t.decks.cards}</span>
-        </div>
-
         {/* Creator (if showCreator is true) */}
         {showCreator && deck.user && (
-          <div className="text-gray-400 text-sm mt-2">
+          <div className="text-gray-400 text-xs mb-2">
             {t.decks.createdBy}: <span className="text-purple-400">{deck.user.username || deck.user.discordUsername || 'Unknown'}</span>
           </div>
         )}
 
-        {/* Bottom row: Last updated + Likes */}
-        <div className="flex items-center justify-between mt-2">
+        {/* Bottom row: Last updated + Card count + Likes */}
+        <div className="flex items-center justify-between">
           {/* Last updated */}
           <div className="text-gray-500 text-xs">
             {formatRelativeTime(deck.updatedAt, t)}
           </div>
 
-          {/* Likes count - only show for public decks */}
-          {deck.isPublic && (
-            <button
-              onClick={handleLikeClick}
-              disabled={likeMutation.isPending}
-              className={`flex items-center gap-1 text-xs transition-all hover:scale-110 ${
-                user ? 'cursor-pointer' : 'cursor-default'
-              } ${hasLiked ? 'text-red-500' : 'text-gray-400'} ${
-                likeMutation.isPending ? 'opacity-50' : ''
-              }`}
-              title={user ? (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck) : t.decks.loginButton}
-            >
-              <svg
-                className="w-4 h-4"
-                fill={hasLiked ? 'currentColor' : 'none'}
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+          {/* Card count and Likes */}
+          <div className="flex items-center gap-3">
+            {/* Card count */}
+            <div className="flex items-center gap-1 text-gray-400 text-xs">
+              <CardStackIcon className="w-4 h-4" />
+              <span>{totalCards}</span>
+            </div>
+
+            {/* Likes count - only show for public decks */}
+            {deck.isPublic && (
+              <button
+                onClick={handleLikeClick}
+                disabled={likeMutation.isPending}
+                className={`flex items-center gap-1 text-xs transition-all hover:scale-110 ${
+                  user ? 'cursor-pointer' : 'cursor-default'
+                } ${hasLiked ? 'text-red-500' : 'text-gray-400'} ${
+                  likeMutation.isPending ? 'opacity-50' : ''
+                }`}
+                title={user ? (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck) : t.decks.loginButton}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                />
-              </svg>
-              <span>{likesCount}</span>
-            </button>
-          )}
+                <svg
+                  className="w-4 h-4"
+                  fill={hasLiked ? 'currentColor' : 'none'}
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                  />
+                </svg>
+                <span>{likesCount}</span>
+              </button>
+            )}
+          </div>
         </div>
       </Link>
 

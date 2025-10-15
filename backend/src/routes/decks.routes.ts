@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { DeckService } from '../services/deck/DeckService';
 import { DeckValidator } from '../services/deck/DeckValidator';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { isValidYoutubeUrl } from '../utils/youtubeValidator';
 
 const router = Router();
 
@@ -10,6 +11,10 @@ const router = Router();
 const createDeckSchema = z.object({
   name: z.string().min(1).max(50),
   description: z.string().max(500).optional(),
+  youtubeUrl: z.string().optional().refine(
+    (url) => !url || isValidYoutubeUrl(url),
+    { message: 'Invalid YouTube URL' }
+  ),
   format: z.enum(['INFINITY', 'CORE']),
   colors: z.array(z.string()).optional().default([]),
   archetypes: z.array(z.string()).optional().default([]),
@@ -97,9 +102,9 @@ const addCardSchema = z.object({
 // Create deck
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { name, description, format, colors, archetypes, isPublic } = createDeckSchema.parse(req.body);
+    const { name, description, youtubeUrl, format, colors, archetypes, isPublic } = createDeckSchema.parse(req.body);
 
-    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic, description);
+    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic, description, youtubeUrl);
 
     res.status(201).json(deck);
   } catch (error: any) {
@@ -135,7 +140,12 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 router.patch('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, description, colors, archetypes, isPublic } = req.body;
+    const { name, description, youtubeUrl, colors, archetypes, isPublic } = req.body;
+
+    // Validate YouTube URL if provided
+    if (youtubeUrl && !isValidYoutubeUrl(youtubeUrl)) {
+      return res.status(400).json({ error: 'Invalid YouTube URL' });
+    }
 
     // Verify ownership
     const existingDeck = await DeckService.getDeckById(id, req.userId);
@@ -143,7 +153,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Deck not found' });
     }
 
-    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic, description);
+    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic, description, youtubeUrl);
 
     res.json(deck);
   } catch (error: any) {

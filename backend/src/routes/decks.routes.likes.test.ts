@@ -303,7 +303,15 @@ describe('Decks Routes - Likes Functionality', () => {
         vi.fn()
       );
 
-      expect(mockGetPublicDecks).toHaveBeenCalledWith(undefined, undefined);
+      expect(mockGetPublicDecks).toHaveBeenCalledWith(
+        undefined, // format
+        undefined, // userId
+        undefined, // colors
+        undefined, // archetypes
+        false,     // showOnlyLiked
+        0,         // offset
+        20         // limit
+      );
       expect(jsonMock).toHaveBeenCalledWith(mockDecks);
     });
 
@@ -372,7 +380,15 @@ describe('Decks Routes - Likes Functionality', () => {
       );
 
       // Should continue without userId
-      expect(mockGetPublicDecks).toHaveBeenCalledWith(undefined, undefined);
+      expect(mockGetPublicDecks).toHaveBeenCalledWith(
+        undefined, // format
+        undefined, // userId
+        undefined, // colors
+        undefined, // archetypes
+        false,     // showOnlyLiked
+        0,         // offset
+        20         // limit
+      );
       expect(jsonMock).toHaveBeenCalledWith(mockDecks);
     });
 
@@ -404,7 +420,15 @@ describe('Decks Routes - Likes Functionality', () => {
         vi.fn()
       );
 
-      expect(mockGetPublicDecks).toHaveBeenCalledWith('CORE', undefined);
+      expect(mockGetPublicDecks).toHaveBeenCalledWith(
+        'CORE',    // format
+        undefined, // userId
+        undefined, // colors
+        undefined, // archetypes
+        false,     // showOnlyLiked
+        0,         // offset
+        20         // limit
+      );
       expect(jsonMock).toHaveBeenCalledWith(mockDecks);
     });
 
