@@ -15,6 +15,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "import:cards": "tsx src/scripts/importCards.ts",
+    "import:decks": "tsx src/scripts/importOfficialDecks.ts",
     "fixtures": "tsx src/scripts/createFixtures.ts"
   },
   "keywords": [

@@ -140,7 +140,7 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
     <>
       <Link
         to={`/decks/${deck.id}`}
-        className="block bg-gray-800 rounded-lg p-6 hover:bg-gray-750 transition-colors"
+        className="block bg-gray-800 rounded-lg p-6 hover:bg-gray-750 transition-colors flex flex-col min-h-[200px]"
         style={borderStyle}
       >
         <div className="flex justify-between items-start mb-3">
@@ -163,15 +163,13 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
               </div>
 
               {/* Colors on the right */}
-              <div className="flex gap-1.5">
-                {deck.colors.length > 0 ? (
-                  deck.colors.map((color) => (
+              {deck.colors.length > 0 && (
+                <div className="flex gap-1.5">
+                  {deck.colors.map((color) => (
                     <ColorIcon key={color} color={color} size="sm" />
-                  ))
-                ) : (
-                  <span className="text-xs text-gray-400">{t.decks.selectColors}</span>
-                )}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Format validity badges - smaller */}
@@ -233,8 +231,11 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
           </div>
         )}
 
+        {/* Spacer to push bottom content down */}
+        <div className="flex-1"></div>
+
         {/* Bottom row: Last updated + Card count + Likes */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between mt-3">
           {/* Last updated */}
           <div className="text-gray-500 text-xs">
             {formatRelativeTime(deck.updatedAt, t)}

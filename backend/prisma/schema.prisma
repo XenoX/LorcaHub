@@ -182,6 +182,7 @@ model Deck {
   // Validation
   isValid Boolean @default(false) // Validé selon règles du format
   isPublic Boolean @default(false) // Deck visible par la communauté
+  isOfficial Boolean @default(false) // Deck officiel (importé depuis LorcanaJSON)
 
   // Relations
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -194,6 +195,7 @@ model Deck {
   @@index([userId])
   @@index([format])
   @@index([isPublic])
+  @@index([isOfficial])
 }
 
 model DeckLike {

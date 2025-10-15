@@ -7,11 +7,13 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { DeckCard } from '../components/decks/DeckCard';
 import { CreateDeckModal } from '../components/decks/CreateDeckModal';
+import { ImportDecksModal } from '../components/decks/ImportDecksModal';
 import { DeckFormat, DECK_ARCHETYPES } from '../types/deck.types';
 import { LORCANA_COLORS } from '../types/card.types';
 import { ColorIcon } from '../components/cards/ColorIcon';
+import { exportDecksAsJSON, downloadJSON } from '../utils/deckExport';
 
-type TabType = 'community' | 'myDecks';
+type TabType = 'community' | 'official' | 'myDecks';
 
 export function DecksPage() {
   const { t } = useLanguage();
@@ -21,6 +23,7 @@ export function DecksPage() {
   const [searchParams] = useSearchParams();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('community');
   const [formatFilter, setFormatFilter] = useState<DeckFormat | undefined>(undefined);
   const [colorFilters, setColorFilters] = useState<string[]>([]);
@@ -30,7 +33,7 @@ export function DecksPage() {
   // Read tab from URL parameter on mount
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam === 'myDecks' || tabParam === 'community') {
+    if (tabParam === 'myDecks' || tabParam === 'community' || tabParam === 'official') {
       setActiveTab(tabParam as TabType);
     }
   }, [searchParams]);
@@ -49,6 +52,7 @@ export function DecksPage() {
     colors: sortedColorFilters,
     archetypes: tagFilters.length > 0 ? tagFilters : undefined,
     showOnlyLiked: activeTab === 'community' && showOnlyLiked ? true : undefined,
+    showOnlyOfficial: activeTab === 'official' ? true : activeTab === 'community' ? false : undefined,
     limit: 20,
   };
 
@@ -63,7 +67,7 @@ export function DecksPage() {
   } = useInfiniteQuery({
     queryKey: ['decks', activeTab, queryParams],
     queryFn: ({ pageParam = 0 }) => {
-      if (activeTab === 'community') {
+      if (activeTab === 'community' || activeTab === 'official') {
         return deckService.getPublicDecks({ ...queryParams, offset: pageParam });
       } else {
         // Only fetch user decks if authenticated
@@ -77,7 +81,7 @@ export function DecksPage() {
       if (!lastPage.hasMore) return undefined;
       return allPages.reduce((acc, page) => acc + page.decks.length, 0);
     },
-    enabled: activeTab === 'community' || !!user,
+    enabled: activeTab === 'community' || activeTab === 'official' || !!user,
     initialPageParam: 0,
   });
 
@@ -142,6 +146,14 @@ export function DecksPage() {
     navigate(`/decks/${deckId}?tab=edit`);
   };
 
+  const handleExportAllDecks = () => {
+    if (!decks || decks.length === 0) return;
+
+    const jsonContent = exportDecksAsJSON(decks);
+    const filename = `my_lorcahub_decks_${new Date().toISOString().split('T')[0]}.json`;
+    downloadJSON(jsonContent, filename);
+  };
+
   // Infinite scroll: observe the loadMoreRef element
   useEffect(() => {
     if (!loadMoreRef.current || !hasNextPage || isFetchingNextPage) return;
@@ -168,12 +180,38 @@ export function DecksPage() {
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold text-white">{t.decks.title}</h1>
-          <button
-            onClick={handleCreateDeckClick}
-            className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
-          >
-            + {t.decks.createDeck}
-          </button>
+          <div className="flex gap-3">
+            {/* Import decks button - only visible in "My Decks" tab */}
+            {activeTab === 'myDecks' && user && (
+              <button
+                onClick={() => setIsImportModalOpen(true)}
+                className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg flex items-center gap-2"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                {t.decks.importAllDecks}
+              </button>
+            )}
+            {/* Export all decks button - only visible in "My Decks" tab */}
+            {activeTab === 'myDecks' && user && decks && decks.length > 0 && (
+              <button
+                onClick={handleExportAllDecks}
+                className="px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg flex items-center gap-2"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                {t.decks.exportAllDecks}
+              </button>
+            )}
+            <button
+              onClick={handleCreateDeckClick}
+              className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+            >
+              + {t.decks.createDeck}
+            </button>
+          </div>
         </div>
 
         {/* Tabs */}
@@ -187,6 +225,16 @@ export function DecksPage() {
             }`}
           >
             {t.decks.communityDecks}
+          </button>
+          <button
+            onClick={() => setActiveTab('official')}
+            className={`px-6 py-3 rounded-lg font-semibold transition ${
+              activeTab === 'official'
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+            }`}
+          >
+            {t.decks.officialDecks}
           </button>
           <button
             onClick={() => setActiveTab('myDecks')}
@@ -352,7 +400,7 @@ export function DecksPage() {
                   key={deck.id}
                   deck={deck}
                   onDelete={user && deck.userId === user.id ? handleDeleteDeck : undefined}
-                  showCreator={activeTab === 'community'}
+                  showCreator={activeTab === 'community' || activeTab === 'official'}
                 />
               ))}
             </div>
@@ -382,6 +430,10 @@ export function DecksPage() {
                   </a>
                 </div>
               </div>
+            ) : activeTab === 'official' ? (
+              <div>
+                <div className="text-gray-400 text-xl mb-4">{t.decks.noOfficialDecks}</div>
+              </div>
             ) : activeTab === 'community' ? (
               <div>
                 <div className="text-gray-400 text-xl mb-4">{t.decks.noCommunityDecks}</div>
@@ -408,6 +460,15 @@ export function DecksPage() {
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={handleDeckCreated}
+      />
+
+      {/* Import decks modal */}
+      <ImportDecksModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['decks'] });
+        }}
       />
     </div>
   );

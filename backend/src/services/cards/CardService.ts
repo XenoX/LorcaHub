@@ -39,6 +39,8 @@ export class CardService {
     limit?: number;
     offset?: number;
     sortOrder?: 'ASC' | 'DESC';
+    // Search mode: 'name' to search only in card names, 'full' to search in all fields
+    searchMode?: 'name' | 'full';
   }) {
     const {
       query,
@@ -61,6 +63,7 @@ export class CardService {
       limit = 50,
       offset = 0,
       sortOrder = 'ASC',
+      searchMode = 'full',
     } = params;
 
     const where: any = {};
@@ -215,19 +218,48 @@ export class CardService {
       // Post-filter: text search in translations AND subtypes
       if (searchQuery) {
         const queryLower = searchQuery.toLowerCase();
+        // Split query into words for better matching
+        const queryWords = queryLower.split(/\s+/).filter(word => word.length > 0);
+
         filteredCards = filteredCards.filter(card => {
-          const matchesTranslation = card.translations.some(trans =>
-            trans.name.toLowerCase().includes(queryLower) ||
-            trans.fullName.toLowerCase().includes(queryLower) ||
-            trans.text.toLowerCase().includes(queryLower)
-          );
-          const matchesSubtype = card.subtypes?.some(subtype =>
-            subtype.toLowerCase().includes(queryLower)
-          ) || false;
-          return matchesTranslation || matchesSubtype;
+          if (searchMode === 'name') {
+            // Search only in card names - all query words must be present
+            return card.translations.some(trans => {
+              const nameText = `${trans.name} ${trans.fullName}`.toLowerCase();
+              return queryWords.every(word => nameText.includes(word));
+            });
+          } else {
+            // Full search: search in name, fullName, text, and subtypes
+            const matchesTranslation = card.translations.some(trans => {
+              const fullText = `${trans.name} ${trans.fullName} ${trans.text}`.toLowerCase();
+              return queryWords.every(word => fullText.includes(word));
+            });
+            const subtypesText = card.subtypes?.join(' ').toLowerCase() || '';
+            const matchesSubtype = queryWords.every(word => subtypesText.includes(word));
+            return matchesTranslation || matchesSubtype;
+          }
         });
       }
 
+      total = filteredCards.length;
+
+      // Remove duplicates: keep only the card with the highest setCode for each fullName
+      // Use lowercase comparison to handle case-insensitive duplicates
+      const uniqueCards = new Map<string, any>();
+      filteredCards.forEach((card: any) => {
+        const translation = card.translations.find((t: any) => t.language === language) || card.translations[0];
+        if (translation) {
+          const fullNameKey = translation.fullName.toLowerCase();
+          const existing = uniqueCards.get(fullNameKey);
+
+          // Keep the card with the highest setCode (most recent)
+          if (!existing || card.setCode > existing.setCode) {
+            uniqueCards.set(fullNameKey, card);
+          }
+        }
+      });
+
+      filteredCards = Array.from(uniqueCards.values());
       total = filteredCards.length;
     } else {
       // No post-filtering needed: use efficient database pagination
@@ -295,7 +327,15 @@ export class CardService {
       where: { id: cardId },
       include: {
         translations: {
-          where: { language },
+          where: {
+            OR: [
+              { language },
+              { language: 'en' },
+            ],
+          },
+          orderBy: {
+            language: language === 'en' ? 'asc' : 'desc',
+          },
         },
       },
     });

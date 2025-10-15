@@ -18,6 +18,8 @@ export function ShareModal({ isOpen, onClose, deck, onDownloadImage, exportViewM
   const [copied, setCopied] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
+  const [isCopyingImage, setIsCopyingImage] = useState(false);
+  const [imageCopied, setImageCopied] = useState(false);
 
   // Generate preview image when modal opens
   useEffect(() => {
@@ -124,6 +126,60 @@ export function ShareModal({ isOpen, onClose, deck, onDownloadImage, exportViewM
       setTimeout(() => setCopied(false), 2000);
     } catch (error) {
       console.error('Failed to copy:', error);
+    }
+  };
+
+  const handleCopyImageToClipboard = async () => {
+    setIsCopyingImage(true);
+    setImageCopied(false);
+    try {
+      const exportElement = document.getElementById('deck-export-preview');
+      if (!exportElement) {
+        setIsCopyingImage(false);
+        return;
+      }
+
+      // Wait for all images to load
+      const images = exportElement.querySelectorAll('img');
+      const imageLoadPromises = Array.from(images).map((img) => {
+        if (img.complete) {
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          img.onload = () => resolve(undefined);
+          img.onerror = () => resolve(undefined);
+          setTimeout(() => resolve(undefined), 10000);
+        });
+      });
+
+      await Promise.all(imageLoadPromises);
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      const canvas = await html2canvas(exportElement, {
+        backgroundColor: '#1F2937',
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+      });
+
+      canvas.toBlob(async (blob) => {
+        if (blob) {
+          try {
+            await navigator.clipboard.write([
+              new ClipboardItem({ 'image/png': blob })
+            ]);
+            setImageCopied(true);
+            setTimeout(() => setImageCopied(false), 3000);
+          } catch (err) {
+            console.error('Failed to copy image to clipboard:', err);
+          }
+        }
+        setIsCopyingImage(false);
+      }, 'image/png');
+    } catch (error) {
+      console.error('Error copying image to clipboard:', error);
+      setIsCopyingImage(false);
     }
   };
 
@@ -323,17 +379,37 @@ export function ShareModal({ isOpen, onClose, deck, onDownloadImage, exportViewM
           </div>
         </div>
 
-        {/* Download deck image button */}
+        {/* Copy deck image to clipboard button */}
         <div className="mb-4">
           <button
-            onClick={onDownloadImage}
-            disabled={isGeneratingPreview}
-            className="w-full px-4 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleCopyImageToClipboard}
+            disabled={isGeneratingPreview || isCopyingImage}
+            className={`w-full px-4 py-3 rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+              imageCopied
+                ? 'bg-green-600 text-white'
+                : 'bg-amber-600 hover:bg-amber-700 text-white'
+            }`}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            {t.decks.share.downloadImage}
+            {isCopyingImage ? (
+              <>
+                <div className="inline-block animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <span>{t.decks.share.copyingImage || 'Copie en cours...'}</span>
+              </>
+            ) : imageCopied ? (
+              <>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                <span>{t.decks.share.imageCopied || 'Image copiée !'}</span>
+              </>
+            ) : (
+              <>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>{t.decks.share.copyImageToClipboard || 'Copier l\'image dans le presse-papier'}</span>
+              </>
+            )}
           </button>
         </div>
 

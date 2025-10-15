@@ -16,6 +16,9 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckStatistics } from '../components/decks/DeckStatistics';
 import { ShareModal } from '../components/decks/ShareModal';
 import { DeckImageExporter } from '../components/decks/DeckImageExporter';
+import { ExportDeckModal } from '../components/decks/ExportDeckModal';
+import { CardMentionInput } from '../components/decks/CardMentionInput';
+import { CardReferencedText } from '../components/decks/CardReferencedText';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
 import { LORCANA_COLORS } from '../types/card.types';
@@ -103,6 +106,12 @@ export function DeckBuilderPage() {
     return (tabParam === 'edit' ? 'edit' : 'view');
   });
 
+  // Update activeTab when URL search params change
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    setActiveTab(tabParam === 'edit' ? 'edit' : 'view');
+  }, [searchParams]);
+
   // Collapsed sections in view tab
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
 
@@ -138,8 +147,14 @@ export function DeckBuilderPage() {
   // State for delete confirmation dialog
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  // State for duplicate confirmation dialog
+  const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
+
   // State for share modal
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  // State for export modal
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // State for export view mode (separate from viewMode, initialized from it)
   const [exportViewMode, setExportViewMode] = useState<'stack' | 'badge' | 'list'>('stack');
@@ -401,12 +416,15 @@ export function DeckBuilderPage() {
   const handleDuplicateDeck = async () => {
     if (!id) return;
 
+    // Close the confirmation dialog
+    setShowDuplicateConfirm(false);
+
     try {
       const newDeck = await deckService.duplicateDeck(id);
       // Invalidate decks list cache to refresh it
       queryClient.invalidateQueries({ queryKey: ['decks'] });
-      // Navigate to the newly created deck
-      navigate(`/decks/${newDeck.id}`);
+      // Navigate to the newly created deck in edit mode
+      navigate(`/decks/${newDeck.id}?tab=edit`);
     } catch (error) {
       console.error('Error duplicating deck:', error);
     }
@@ -932,9 +950,10 @@ export function DeckBuilderPage() {
                 {/* Description */}
                 {deck.description && (
                   <div className="mt-3">
-                    <p className="text-gray-300 text-sm leading-relaxed">
-                      {deck.description}
-                    </p>
+                    <CardReferencedText
+                      text={deck.description}
+                      className="text-gray-300 text-sm leading-relaxed"
+                    />
                   </div>
                 )}
               </div>
@@ -998,8 +1017,7 @@ export function DeckBuilderPage() {
                     <button
                       onClick={() => {
                         setIsActionsMenuOpen(false);
-                        // TODO: Implement export functionality
-                        console.log('Export deck');
+                        setIsExportModalOpen(true);
                       }}
                       className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
                     >
@@ -1028,7 +1046,7 @@ export function DeckBuilderPage() {
                       <button
                         onClick={() => {
                           setIsActionsMenuOpen(false);
-                          handleDuplicateDeck();
+                          setShowDuplicateConfirm(true);
                         }}
                         className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
                       >
@@ -1744,17 +1762,19 @@ export function DeckBuilderPage() {
                 <label htmlFor="editDeckDescription" className="block text-sm font-medium text-gray-300 mb-2">
                   {t.decks.deckDescription}
                 </label>
-                <textarea
-                  id="editDeckDescription"
+                <p className="text-xs text-gray-400 mb-2">
+                  {t.decks.cardMentionHint}
+                </p>
+                <CardMentionInput
                   value={editDeckDescription}
-                  onChange={(e) => setEditDeckDescription(e.target.value)}
+                  onChange={setEditDeckDescription}
                   placeholder={t.decks.deckDescriptionPlaceholder}
                   rows={3}
-                  maxLength={500}
+                  maxLength={1000}
                   className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
                 />
                 <div className="text-xs text-gray-400 mt-1 text-right">
-                  {editDeckDescription.length}/500
+                  {editDeckDescription.length}/1000
                 </div>
               </div>
 
@@ -1886,6 +1906,20 @@ export function DeckBuilderPage() {
         />
       )}
 
+      {/* Duplicate confirmation dialog */}
+      {user && (
+        <ConfirmDialog
+          isOpen={showDuplicateConfirm}
+          onClose={() => setShowDuplicateConfirm(false)}
+          onConfirm={handleDuplicateDeck}
+          title={t.decks.duplicateDeck || 'Duplicate Deck'}
+          message={t.decks.confirmDuplicate || 'Are you sure you want to duplicate this deck?'}
+          confirmLabel={t.common.confirm}
+          cancelLabel={t.common.cancel}
+          variant="warning"
+        />
+      )}
+
       {/* Share modal */}
       <ShareModal
         isOpen={isShareModalOpen}
@@ -1902,6 +1936,15 @@ export function DeckBuilderPage() {
 
       {/* Deck image exporter (hidden) */}
       <DeckImageExporter deck={deck} language={language} viewMode={exportViewMode} />
+
+      {/* Export modal */}
+      <ExportDeckModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        deck={deck}
+        exportViewMode={exportViewMode}
+        onExportViewModeChange={setExportViewMode}
+      />
     </div>
   );
 }
