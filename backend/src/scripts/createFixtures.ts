@@ -33,14 +33,38 @@ const SAMPLE_USERS = [
   { username: 'CinderellaGlass', discordUsername: 'CinderellaGlass#2086', email: 'cinderella@example.com' },
 ];
 
-// Deck templates with themes
-const DECK_TEMPLATES = [
+// YouTube URLs for sample decks
+const YOUTUBE_URLS = [
+  'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  'https://www.youtube.com/watch?v=9bZkp7q19f0',
+  'https://www.youtube.com/watch?v=kJQP7kiw5Fk',
+  'https://youtu.be/dQw4w9WgXcQ',
+  'https://www.youtube.com/watch?v=ZZ5LpwO-An4',
+  'https://www.youtube.com/watch?v=CevxZvSJLk8',
+];
+
+interface DeckTemplate {
+  name: string;
+  colors: string[];
+  archetypes: string[];
+  format: DeckFormat;
+  isPublic: boolean;
+  targetCards: number;
+  youtubeUrl?: string;
+  description?: string;
+}
+
+// Deck templates with themes and target card counts
+const DECK_TEMPLATES: DeckTemplate[] = [
   {
     name: 'Amber Control',
     colors: ['Amber'],
     archetypes: ['Control'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    youtubeUrl: YOUTUBE_URLS[0],
+    description: 'A powerful control deck that focuses on board control and card advantage.',
   },
   {
     name: 'Ruby Aggro',
@@ -48,6 +72,9 @@ const DECK_TEMPLATES = [
     archetypes: ['Aggro', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    youtubeUrl: YOUTUBE_URLS[1],
+    description: 'Fast and aggressive deck that aims to win quickly.',
   },
   {
     name: 'Sapphire Midrange',
@@ -55,6 +82,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Midrange'],
     format: DeckFormat.CORE,
     isPublic: true,
+    targetCards: 20, // Work in progress
+    description: 'A balanced deck still under construction.',
   },
   {
     name: 'Amber Steel',
@@ -62,6 +91,9 @@ const DECK_TEMPLATES = [
     archetypes: ['Control', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    youtubeUrl: YOUTUBE_URLS[2],
+    description: 'Tournament-ready control deck with great synergy.',
   },
   {
     name: 'Emerald Ruby Songs',
@@ -69,6 +101,9 @@ const DECK_TEMPLATES = [
     archetypes: ['Combo', 'Fun'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 65, // Overcapped for testing
+    youtubeUrl: YOUTUBE_URLS[3],
+    description: 'Fun combo deck focusing on song synergies. Needs trimming!',
   },
   {
     name: 'Amethyst Steel',
@@ -76,6 +111,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Midrange', 'Competitive'],
     format: DeckFormat.CORE,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Solid midrange strategy for competitive play.',
   },
   {
     name: 'Budget Starter',
@@ -83,6 +120,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Budget', 'Fun'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 10, // Just started
+    description: 'Beginner-friendly budget deck, just getting started!',
   },
   {
     name: 'Sapphire Control',
@@ -90,6 +129,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Control'],
     format: DeckFormat.CORE,
     isPublic: false, // Private deck
+    targetCards: 0, // Empty deck
+    description: 'Planning stage - no cards added yet.',
   },
   {
     name: 'Steel Aggro',
@@ -97,6 +138,9 @@ const DECK_TEMPLATES = [
     archetypes: ['Aggro'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    youtubeUrl: YOUTUBE_URLS[4],
+    description: 'Aggressive steel deck with strong board presence.',
   },
   {
     name: 'Emerald Ramp',
@@ -104,6 +148,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Ramp', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Ramp up to big threats quickly.',
   },
   {
     name: 'Amethyst Bounce',
@@ -111,6 +157,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Control', 'Fun'],
     format: DeckFormat.CORE,
     isPublic: true,
+    targetCards: 20, // Work in progress
+    description: 'Bouncing cards back to hand for value.',
   },
   {
     name: 'Amber Amethyst',
@@ -118,6 +166,9 @@ const DECK_TEMPLATES = [
     archetypes: ['Control', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    youtubeUrl: YOUTUBE_URLS[5],
+    description: 'Control deck with great card draw and removal.',
   },
   {
     name: 'Ruby Sapphire',
@@ -125,6 +176,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Aggro', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 65, // Overcapped
+    description: 'Aggressive tempo deck - needs to cut 5 cards.',
   },
   {
     name: 'Emerald Sapphire',
@@ -132,6 +185,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Midrange'],
     format: DeckFormat.CORE,
     isPublic: true,
+    targetCards: 10, // Just started
+    description: 'Testing card combinations.',
   },
   {
     name: 'Steel Ruby',
@@ -139,6 +194,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Aggro', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Fast and furious aggro deck.',
   },
   {
     name: 'Amber Emerald',
@@ -146,6 +203,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Ramp', 'Fun'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 20, // Work in progress
+    description: 'Ramping into big creatures.',
   },
   {
     name: 'Amethyst Sapphire',
@@ -153,6 +212,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Control'],
     format: DeckFormat.CORE,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Pure control with card advantage.',
   },
   {
     name: 'Emerald Steel',
@@ -160,6 +221,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Midrange', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Balanced midrange deck.',
   },
   {
     name: 'Amber Ruby',
@@ -167,6 +230,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Aggro', 'Fun'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 10, // Just started
+    description: 'Experimenting with aggro strategies.',
   },
   {
     name: 'Amethyst Emerald',
@@ -174,6 +239,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Combo', 'Fun'],
     format: DeckFormat.CORE,
     isPublic: true,
+    targetCards: 0, // Empty
+    description: 'Brainstorming combo ideas.',
   },
   {
     name: 'Sapphire Steel',
@@ -181,6 +248,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Control', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Strong control deck with defensive synergies.',
   },
   {
     name: 'Ruby Test Deck',
@@ -188,6 +257,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Aggro'],
     format: DeckFormat.CORE,
     isPublic: false,
+    targetCards: 20, // Testing
+    description: 'Private testing grounds.',
   },
   {
     name: 'Amber Sapphire Songs',
@@ -195,6 +266,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Combo', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Song-focused combo deck.',
   },
   {
     name: 'Amethyst Ruby Burn',
@@ -202,6 +275,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Aggro', 'Fun'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 65, // Overcapped
+    description: 'Burn everything! Too many cards right now.',
   },
   {
     name: 'Emerald Budget',
@@ -209,6 +284,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Budget', 'Fun'],
     format: DeckFormat.CORE,
     isPublic: true,
+    targetCards: 10, // Starting out
+    description: 'Budget-friendly deck for new players.',
   },
   {
     name: 'My Private Steel',
@@ -216,6 +293,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Midrange'],
     format: DeckFormat.INFINITY,
     isPublic: false,
+    targetCards: 0, // Empty
+    description: 'Secret project in the works.',
   },
   {
     name: 'Experimental Amber',
@@ -223,6 +302,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Fun'],
     format: DeckFormat.CORE,
     isPublic: false,
+    targetCards: 20, // Testing
+    description: 'Trying new card combinations.',
   },
   {
     name: 'Tournament Winner',
@@ -230,6 +311,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Control', 'Competitive'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Won last tournament with this list!',
   },
   {
     name: 'Sapphire Songs',
@@ -237,6 +320,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Combo', 'Competitive'],
     format: DeckFormat.CORE,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Singing our way to victory.',
   },
   {
     name: 'Steel Defense',
@@ -244,6 +329,8 @@ const DECK_TEMPLATES = [
     archetypes: ['Control'],
     format: DeckFormat.INFINITY,
     isPublic: true,
+    targetCards: 60, // Complete deck
+    description: 'Impenetrable defense strategy.',
   },
 ];
 
@@ -369,12 +456,85 @@ async function createDecks(users: any[]) {
           continue;
         }
 
+        // Skip deck creation if targetCards is 0
+        if (template.targetCards === 0) {
+          // Create empty deck
+          const deck = await prisma.deck.create({
+            data: {
+              userId: user.id,
+              name: template.name,
+              description: template.description,
+              youtubeUrl: template.youtubeUrl,
+              format: template.format,
+              colors: template.colors,
+              archetypes: template.archetypes,
+              isPublic: template.isPublic,
+              isValid: false,
+            },
+          });
+
+          createdDecks.push(deck);
+          console.log(`  ✅ Created empty deck: "${deck.name}" for ${user.username} (0 cards)`);
+          continue;
+        }
+
+        // Calculate how many unique cards we need
+        // We need enough unique cards to reach the target with varying quantities
+        const uniqueCardsNeeded = Math.max(1, Math.ceil(template.targetCards / 3.5));
+
         // Get random cards for the deck
-        const cardsForDeck = await getRandomCards(template.colors, 15, template.format);
+        const cardsForDeck = await getRandomCards(template.colors, uniqueCardsNeeded, template.format);
 
         if (cardsForDeck.length === 0) {
           console.log(`  ⚠️  No cards found for deck "${template.name}" with colors ${template.colors.join(', ')}`);
           continue;
+        }
+
+        // Calculate card quantities to reach target exactly
+        let remainingCards = template.targetCards;
+        const cardQuantities: { cardId: string; quantity: number }[] = [];
+
+        // Strategy: fill with 4x, then 3x, then 2x, then 1x until we reach target
+        let cardIndex = 0;
+
+        // Phase 1: Add 4x cards
+        while (remainingCards >= 4 && cardIndex < cardsForDeck.length) {
+          cardQuantities.push({
+            cardId: cardsForDeck[cardIndex].id,
+            quantity: 4,
+          });
+          remainingCards -= 4;
+          cardIndex++;
+        }
+
+        // Phase 2: Add 3x cards
+        while (remainingCards >= 3 && cardIndex < cardsForDeck.length) {
+          cardQuantities.push({
+            cardId: cardsForDeck[cardIndex].id,
+            quantity: 3,
+          });
+          remainingCards -= 3;
+          cardIndex++;
+        }
+
+        // Phase 3: Add 2x cards
+        while (remainingCards >= 2 && cardIndex < cardsForDeck.length) {
+          cardQuantities.push({
+            cardId: cardsForDeck[cardIndex].id,
+            quantity: 2,
+          });
+          remainingCards -= 2;
+          cardIndex++;
+        }
+
+        // Phase 4: Add 1x cards for remaining
+        while (remainingCards > 0 && cardIndex < cardsForDeck.length) {
+          cardQuantities.push({
+            cardId: cardsForDeck[cardIndex].id,
+            quantity: 1,
+          });
+          remainingCards -= 1;
+          cardIndex++;
         }
 
         // Create deck with cards
@@ -382,17 +542,15 @@ async function createDecks(users: any[]) {
           data: {
             userId: user.id,
             name: template.name,
+            description: template.description,
+            youtubeUrl: template.youtubeUrl,
             format: template.format,
             colors: template.colors,
             archetypes: template.archetypes,
             isPublic: template.isPublic,
             isValid: false, // Will be validated later
             deckCards: {
-              create: cardsForDeck.map((card, index) => ({
-                cardId: card.id,
-                // Distribute quantities: 4x for first few cards, then 3x, 2x, 1x
-                quantity: index < 5 ? 4 : index < 10 ? 3 : index < 13 ? 2 : 1,
-              })),
+              create: cardQuantities,
             },
           },
           include: {
@@ -404,8 +562,11 @@ async function createDecks(users: any[]) {
           },
         });
 
+        // Calculate actual card count
+        const actualCardCount = deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+
         createdDecks.push(deck);
-        console.log(`  ✅ Created deck: "${deck.name}" for ${user.username} (${deck.deckCards.length} unique cards)`);
+        console.log(`  ✅ Created deck: "${deck.name}" for ${user.username} (${actualCardCount} cards, ${deck.deckCards.length} unique)`);
       } catch (error) {
         console.error(`  ❌ Error creating deck "${template.name}" for ${user.username}:`, error);
       }

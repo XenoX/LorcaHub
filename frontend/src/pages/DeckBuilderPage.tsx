@@ -17,6 +17,7 @@ import { DeckStatistics } from '../components/decks/DeckStatistics';
 import { ShareModal } from '../components/decks/ShareModal';
 import { DeckImageExporter } from '../components/decks/DeckImageExporter';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
+import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
 import { LORCANA_COLORS } from '../types/card.types';
 import type { CardFilters, Card } from '../types/card.types';
 import { CardRarity } from '../types/card.types';
@@ -125,6 +126,8 @@ export function DeckBuilderPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editDeckName, setEditDeckName] = useState('');
   const [editDeckDescription, setEditDeckDescription] = useState('');
+  const [editDeckYoutubeUrl, setEditDeckYoutubeUrl] = useState('');
+  const [youtubeUrlError, setYoutubeUrlError] = useState('');
   const [editDeckColors, setEditDeckColors] = useState<string[]>([]);
   const [editDeckArchetypes, setEditDeckArchetypes] = useState<string[]>([]);
   const [editDeckIsPublic, setEditDeckIsPublic] = useState(false);
@@ -155,6 +158,10 @@ export function DeckBuilderPage() {
 
   // Sentinel ref for infinite scroll
   const sentinelRef = useRef<HTMLDivElement>(null);
+  // Ref to prevent multiple simultaneous loads
+  const isLoadingRef = useRef(false);
+  // Ref to track current cards count (to avoid stale closures)
+  const allCardsLengthRef = useRef(0);
 
   // Debounce timer for deck modifications from deck list
   const deckListDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -196,6 +203,7 @@ export function DeckBuilderPage() {
       currentDeckId.current = id;
       // Also reset the cards list immediately
       setAllCards([]);
+      allCardsLengthRef.current = 0;
       setHasMore(true);
       // Remove all cards queries from cache to force a fresh fetch
       queryClient.removeQueries({ queryKey: ['cards'] });
@@ -207,6 +215,7 @@ export function DeckBuilderPage() {
     if (deck && !filtersInitialized.current) {
       // Reset the card list and pagination
       setAllCards([]);
+      allCardsLengthRef.current = 0;
       setHasMore(true);
 
       // Initialize filters with deck's colors and format
@@ -241,7 +250,10 @@ export function DeckBuilderPage() {
       offset: 0,
     }));
     setAllCards([]);
+    allCardsLengthRef.current = 0;
     setHasMore(true);
+    setIsLoadingMore(false);
+    isLoadingRef.current = false;
   }, [language]);
 
   // Fetch available cards
@@ -256,12 +268,24 @@ export function DeckBuilderPage() {
       if (filters.offset === 0) {
         // Reset: new search or filter change
         setAllCards(cardsData.cards);
-        setHasMore(cardsData.cards.length === filters.limit);
+        allCardsLengthRef.current = cardsData.cards.length;
+        // Check if there are more cards using the total count from backend
+        const hasMoreCards = cardsData.cards.length < cardsData.total;
+        setHasMore(hasMoreCards);
+        isLoadingRef.current = false;
       } else {
         // Append: loading more cards
-        setAllCards(prev => [...prev, ...cardsData.cards]);
-        setHasMore(cardsData.cards.length === filters.limit);
+        setAllCards(prev => {
+          const newCards = [...prev, ...cardsData.cards];
+          allCardsLengthRef.current = newCards.length;
+          return newCards;
+        });
+        // Check if we've loaded all cards by comparing with total
+        const totalLoaded = (filters.offset ?? 0) + cardsData.cards.length;
+        const hasMoreCards = totalLoaded < cardsData.total;
+        setHasMore(hasMoreCards);
         setIsLoadingMore(false);
+        isLoadingRef.current = false;
       }
     }
   }, [cardsData, filters.offset, filters.limit]);
@@ -271,7 +295,12 @@ export function DeckBuilderPage() {
     // Reset pagination when filters change
     setFilters({ ...newFilters, offset: 0 });
     setAllCards([]);
+    allCardsLengthRef.current = 0;
     setHasMore(true);
+    setIsLoadingMore(false);
+    isLoadingRef.current = false;
+    // Remove all cards queries from cache to force a fresh fetch
+    queryClient.removeQueries({ queryKey: ['cards'] });
   };
 
   // Infinite scroll with IntersectionObserver
@@ -281,11 +310,15 @@ export function DeckBuilderPage() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
+        // Use ref to prevent multiple simultaneous loads
+        if (entries[0].isIntersecting && hasMore && !isLoadingMore && !isLoadingRef.current) {
+          isLoadingRef.current = true;
           setIsLoadingMore(true);
+          // Use allCardsLengthRef.current as offset to get the current value
+          const newOffset = allCardsLengthRef.current;
           setFilters(prev => ({
             ...prev,
-            offset: (prev.offset ?? 0) + (prev.limit ?? 40),
+            offset: newOffset,
           }));
         }
       },
@@ -297,7 +330,7 @@ export function DeckBuilderPage() {
     return () => {
       observer.disconnect();
     };
-  }, [hasMore, isLoadingMore, cardsLoading]);
+  }, [hasMore, isLoadingMore, cardsLoading, activeTab]);
 
   // Cleanup deck list modifications on unmount
   useEffect(() => {
@@ -355,11 +388,12 @@ export function DeckBuilderPage() {
 
   // Update deck mutation
   const updateDeckMutation = useMutation({
-    mutationFn: (data: { name?: string; description?: string; colors?: string[]; archetypes?: string[]; isPublic?: boolean }) =>
+    mutationFn: (data: { name?: string; description?: string; youtubeUrl?: string; colors?: string[]; archetypes?: string[]; isPublic?: boolean }) =>
       deckService.updateDeck(id!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
       setIsEditModalOpen(false);
+      setYoutubeUrlError('');
     },
   });
 
@@ -669,7 +703,10 @@ export function DeckBuilderPage() {
 
   const handleResetFilters = () => {
     setAllCards([]);
+    allCardsLengthRef.current = 0;
     setHasMore(true);
+    setIsLoadingMore(false);
+    isLoadingRef.current = false;
     setFilters({
       language,
       limit: 40,
@@ -690,6 +727,8 @@ export function DeckBuilderPage() {
     if (!deck) return;
     setEditDeckName(deck.name);
     setEditDeckDescription(deck.description || '');
+    setEditDeckYoutubeUrl(deck.youtubeUrl || '');
+    setYoutubeUrlError('');
     setEditDeckColors([...deck.colors]);
     setEditDeckArchetypes([...deck.archetypes]);
     setEditDeckIsPublic(deck.isPublic);
@@ -698,10 +737,20 @@ export function DeckBuilderPage() {
 
   const handleSubmitEditDeck = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Validate YouTube URL if provided
+    if (editDeckYoutubeUrl.trim() && !isValidYoutubeUrl(editDeckYoutubeUrl.trim())) {
+      setYoutubeUrlError('URL YouTube invalide');
+      return;
+    }
+
+    setYoutubeUrlError('');
+
     if (editDeckName.trim()) {
       updateDeckMutation.mutate({
         name: editDeckName,
         description: editDeckDescription.trim() || undefined,
+        youtubeUrl: editDeckYoutubeUrl.trim() || undefined,
         colors: editDeckColors,
         archetypes: editDeckArchetypes,
         isPublic: editDeckIsPublic,
@@ -1415,7 +1464,25 @@ export function DeckBuilderPage() {
             </div>
 
             {/* Right: Advanced statistics (25%) */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1 space-y-4">
+              {/* YouTube Video - show if URL exists */}
+              {deck.youtubeUrl && getYoutubeEmbedUrl(deck.youtubeUrl) && (
+                <div className="bg-gray-800 rounded-lg p-6">
+                  <h2 className="text-xl font-bold text-white mb-4">Vidéo</h2>
+                  <div className="aspect-video w-full rounded-lg overflow-hidden">
+                    <iframe
+                      className="w-full h-full"
+                      src={getYoutubeEmbedUrl(deck.youtubeUrl) || ''}
+                      title="YouTube video player"
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Statistics */}
               <div className="bg-gray-800 rounded-lg p-6 space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto">
                 <h2 className="text-xl font-bold text-white sticky top-0 bg-gray-800 pb-2 z-10">{t.decks.statistics}</h2>
 
@@ -1689,6 +1756,32 @@ export function DeckBuilderPage() {
                 <div className="text-xs text-gray-400 mt-1 text-right">
                   {editDeckDescription.length}/500
                 </div>
+              </div>
+
+              {/* YouTube URL */}
+              <div>
+                <label htmlFor="editDeckYoutubeUrl" className="block text-sm font-medium text-gray-300 mb-2">
+                  Lien YouTube (optionnel)
+                </label>
+                <input
+                  type="text"
+                  id="editDeckYoutubeUrl"
+                  value={editDeckYoutubeUrl}
+                  onChange={(e) => {
+                    setEditDeckYoutubeUrl(e.target.value);
+                    if (youtubeUrlError) setYoutubeUrlError('');
+                  }}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border ${
+                    youtubeUrlError ? 'border-red-500' : 'border-gray-600'
+                  } focus:border-purple-500 focus:outline-none`}
+                />
+                {youtubeUrlError && (
+                  <p className="text-red-500 text-xs mt-1">{youtubeUrlError}</p>
+                )}
+                <p className="text-xs text-gray-400 mt-1">
+                  Ajoutez un lien vers une vidéo YouTube qui explique votre deck
+                </p>
               </div>
 
               {/* Color selection */}

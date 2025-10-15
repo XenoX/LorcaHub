@@ -108,16 +108,20 @@ describe('CardService', () => {
 
     it('should search cards with query text', async () => {
       // Query search is done as post-filter, so the where clause should be empty
-      // But fetch multiplier is 10x when query is present
+      // With post-filtering, we fetch ALL cards (no take/skip)
       await CardService.searchCards({ query: 'Mickey' });
 
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {},
-          take: 500, // 50 * 10 (fetch multiplier for post-filtering)
-          skip: 0,
+          // No take/skip when post-filtering is needed
         })
       );
+
+      // Should NOT have take or skip properties
+      const call = mockPrisma.card.findMany.mock.calls[0][0];
+      expect(call).not.toHaveProperty('take');
+      expect(call).not.toHaveProperty('skip');
     });
 
     it('should filter by single color', async () => {
@@ -582,11 +586,13 @@ describe('CardService', () => {
             setCode: { in: ['TFC'] },
             strength: { gte: 5 },
           }),
-          // When color filters or query are present, limit and offset are multiplied by 10
-          take: 200, // 20 * 10
-          skip: 100,  // 10 * 10
         })
       );
+
+      // When color filters or query are present, we fetch ALL cards (no take/skip)
+      const call = mockPrisma.card.findMany.mock.calls[0][0];
+      expect(call).not.toHaveProperty('take');
+      expect(call).not.toHaveProperty('skip');
     });
   });
 

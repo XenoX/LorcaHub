@@ -16,12 +16,13 @@ export class DeckService {
     const hasNonCoreCard = deckCards.some(dc => !dc.card.coreAllowed);
     return hasNonCoreCard ? 'INFINITY' : 'CORE';
   }
-  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false, description?: string) {
+  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false, description?: string, youtubeUrl?: string) {
     const deck = await prisma.deck.create({
       data: {
         userId,
         name,
         description,
+        youtubeUrl,
         format,
         colors,
         archetypes,
@@ -307,7 +308,13 @@ export class DeckService {
     offset: number = 0,
     limit: number = 20
   ) {
-    const where: any = { isPublic: true };
+    const where: any = {
+      isPublic: true,
+      // Only show decks that have at least one card
+      deckCards: {
+        some: {},
+      },
+    };
     if (format) {
       where.format = format;
     }
@@ -384,11 +391,16 @@ export class DeckService {
           },
         } : false,
       },
-      orderBy: {
-        likes: {
-          _count: 'desc',
+      orderBy: [
+        {
+          likes: {
+            _count: 'desc',
+          },
         },
-      },
+        {
+          createdAt: 'desc',
+        },
+      ],
       skip: offset,
       take: limit,
     });
@@ -400,10 +412,11 @@ export class DeckService {
     };
   }
 
-  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string) {
+  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string, youtubeUrl?: string) {
     const data: any = {};
     if (name !== undefined) data.name = name;
     if (description !== undefined) data.description = description;
+    if (youtubeUrl !== undefined) data.youtubeUrl = youtubeUrl;
     if (colors !== undefined) data.colors = colors;
     if (archetypes !== undefined) data.archetypes = archetypes;
     if (isPublic !== undefined) data.isPublic = isPublic;
