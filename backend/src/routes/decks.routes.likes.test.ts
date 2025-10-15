@@ -309,6 +309,7 @@ describe('Decks Routes - Likes Functionality', () => {
         undefined, // colors
         undefined, // archetypes
         false,     // showOnlyLiked
+        undefined, // showOnlyOfficial
         0,         // offset
         20         // limit
       );
@@ -386,6 +387,7 @@ describe('Decks Routes - Likes Functionality', () => {
         undefined, // colors
         undefined, // archetypes
         false,     // showOnlyLiked
+        undefined, // showOnlyOfficial
         0,         // offset
         20         // limit
       );
@@ -426,6 +428,7 @@ describe('Decks Routes - Likes Functionality', () => {
         undefined, // colors
         undefined, // archetypes
         false,     // showOnlyLiked
+        undefined, // showOnlyOfficial
         0,         // offset
         20         // limit
       );

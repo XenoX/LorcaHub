@@ -63,13 +63,20 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
         logging: false,
       });
 
+      // Map view mode to filename
+      const viewModeNames: Record<ExportViewMode, string> = {
+        stack: 'empilee',
+        badge: 'badge',
+        list: 'liste',
+      };
+
       // Convert to blob and download
       canvas.toBlob((blob) => {
         if (blob) {
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewMode}_deck.png`;
+          link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[viewMode]}_deck.png`;
           link.click();
           URL.revokeObjectURL(url);
           onExportComplete?.();

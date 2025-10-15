@@ -631,7 +631,12 @@ describe('CardService', () => {
         where: { id: '1' },
         include: {
           translations: {
-            where: { language: 'en' },
+            where: {
+              OR: [{ language: 'en' }, { language: 'en' }],
+            },
+            orderBy: {
+              language: 'asc',
+            },
           },
         },
       });
@@ -672,7 +677,12 @@ describe('CardService', () => {
         where: { id: '1' },
         include: {
           translations: {
-            where: { language: 'fr' },
+            where: {
+              OR: [{ language: 'fr' }, { language: 'en' }],
+            },
+            orderBy: {
+              language: 'desc',
+            },
           },
         },
       });
@@ -689,7 +699,12 @@ describe('CardService', () => {
         where: { id: '1' },
         include: {
           translations: {
-            where: { language: 'en' },
+            where: {
+              OR: [{ language: 'en' }, { language: 'en' }],
+            },
+            orderBy: {
+              language: 'asc',
+            },
           },
         },
       });

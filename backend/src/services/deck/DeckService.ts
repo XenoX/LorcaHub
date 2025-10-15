@@ -305,6 +305,7 @@ export class DeckService {
     colors?: string[],
     archetypes?: string[],
     showOnlyLiked?: boolean,
+    showOnlyOfficial?: boolean,
     offset: number = 0,
     limit: number = 20
   ) {
@@ -317,6 +318,11 @@ export class DeckService {
     };
     if (format) {
       where.format = format;
+    }
+
+    // Filter official/community decks
+    if (showOnlyOfficial !== undefined) {
+      where.isOfficial = showOnlyOfficial;
     }
 
     // Filter by colors - hybrid approach

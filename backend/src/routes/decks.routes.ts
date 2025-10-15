@@ -24,7 +24,7 @@ const createDeckSchema = z.object({
 // Public route: Get public decks (no authentication required, but optional)
 router.get('/public', async (req: Request, res: Response) => {
   try {
-    const { format, colors, archetypes, showOnlyLiked, offset, limit } = req.query;
+    const { format, colors, archetypes, showOnlyLiked, showOnlyOfficial, offset, limit } = req.query;
 
     // Try to get userId from token if present (optional authentication)
     const token = req.headers.authorization?.replace('Bearer ', '');
@@ -50,6 +50,7 @@ router.get('/public', async (req: Request, res: Response) => {
       colorArray,
       archetypeArray,
       showOnlyLiked === 'true',
+      showOnlyOfficial === 'true' ? true : showOnlyOfficial === 'false' ? false : undefined,
       offset ? parseInt(offset as string) : 0,
       limit ? parseInt(limit as string) : 20
     );

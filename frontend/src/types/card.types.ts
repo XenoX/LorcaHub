@@ -107,6 +107,7 @@ export interface CardFilters {
   // Recherche texte
   query?: string;
   language?: string;
+  searchMode?: 'name' | 'full';
 
   // Pagination
   limit?: number;

@@ -87,9 +87,16 @@ La fonctionnalité **Decks** permet aux utilisateurs de créer, gérer et partag
   - Distribution par type
   - Validité par format
 
+#### Description du deck
+- **Champ de description** optionnel
+- **Markdown support** (gras, italique, listes, liens)
+- **Lien YouTube** optionnel pour présenter le deck en vidéo
+- **Affichage** dans la page de détail du deck
+- **Modification** réservée au propriétaire
+
 #### Actions disponibles
-- 📤 **Exporter** (format texte, DreamBorn, etc.)
-- 🔗 **Partager** (lien public)
+- 📤 **Exporter** (format texte, JSON, image, liens)
+- 🔗 **Partager** (lien public, réseaux sociaux, image)
 - 📋 **Dupliquer** (copie pour utilisateur authentifié)
 - ✏️ **Modifier** (propriétaire uniquement)
 - 🗑️ **Supprimer** (propriétaire uniquement)
