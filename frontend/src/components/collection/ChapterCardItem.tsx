@@ -1,0 +1,204 @@
+import { useState, useEffect, useRef } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CardWithCollectionInfo } from '@/types/collection.types';
+import { collectionService } from '@/services/collectionService';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { RarityIcon } from '@/components/cards/RarityIcon';
+
+interface ChapterCardItemProps {
+  cardInfo: CardWithCollectionInfo;
+}
+
+// Color to border color mapping
+const COLOR_BORDERS: Record<string, string> = {
+  'Amber': 'border-amber-500',
+  'Amethyst': 'border-purple-500',
+  'Emerald': 'border-emerald-500',
+  'Ruby': 'border-red-500',
+  'Sapphire': 'border-blue-500',
+  'Steel': 'border-gray-400',
+};
+
+export function ChapterCardItem({ cardInfo }: ChapterCardItemProps) {
+  const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity } = cardInfo;
+  const { language } = useLanguage();
+  const queryClient = useQueryClient();
+
+  const [quantity, setQuantity] = useState(initialQuantity);
+  const [foilQuantity, setFoilQuantity] = useState(initialFoilQuantity);
+  const [showPreview, setShowPreview] = useState(false);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const debounceTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {
+      return collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
+      queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
+    },
+  });
+
+  // Debounced update effect
+  useEffect(() => {
+    // Clear previous timeout
+    if (debounceTimeout.current) {
+      clearTimeout(debounceTimeout.current);
+    }
+
+    // Only trigger update if quantities have changed from initial values
+    if (quantity !== initialQuantity || foilQuantity !== initialFoilQuantity) {
+      debounceTimeout.current = setTimeout(() => {
+        updateMutation.mutate({ newQuantity: quantity, newFoilQuantity: foilQuantity });
+      }, 1000);
+    }
+
+    // Cleanup timeout on unmount
+    return () => {
+      if (debounceTimeout.current) {
+        clearTimeout(debounceTimeout.current);
+      }
+    };
+  }, [quantity, foilQuantity]);
+
+  const handleQuantityChange = (newQuantity: number) => {
+    if (newQuantity < 0) return;
+    setQuantity(newQuantity);
+  };
+
+  const handleFoilQuantityChange = (newFoilQuantity: number) => {
+    if (newFoilQuantity < 0) return;
+    setFoilQuantity(newFoilQuantity);
+  };
+
+  const handleMouseEnter = () => {
+    setShowPreview(true);
+  };
+
+  const handleMouseLeave = () => {
+    setShowPreview(false);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    setMousePosition({ x: e.clientX, y: e.clientY });
+  };
+
+  const translation = card.translations.find(t => t.language === language) || card.translations[0];
+  const cardName = translation?.name || card.name;
+  const cardVersion = translation?.version || card.version;
+  const fullName = cardVersion ? `${cardName} - ${cardVersion}` : cardName;
+
+  // Get card image URL in current language
+  const cardImageUrl = translation?.imageUrl || card.imageUrl;
+
+  // Check if foil version exists (standard rarities can have foil versions)
+  const standardRarities = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY'];
+  const hasFoilVersion = standardRarities.includes(card.rarity);
+
+  // Build border classes based on card colors
+  let borderClasses = 'border';
+  if (card.colors.length === 0) {
+    borderClasses += ' border-gray-700';
+  } else if (card.colors.length === 1) {
+    borderClasses += ` ${COLOR_BORDERS[card.colors[0]] || 'border-gray-700'}`;
+  } else if (card.colors.length === 2) {
+    // For bi-color cards, use left and right borders with different colors
+    const color1 = COLOR_BORDERS[card.colors[0]] || 'border-gray-700';
+    const color2 = COLOR_BORDERS[card.colors[1]] || 'border-gray-700';
+    borderClasses = `border-y border-gray-700 border-l-2 ${color1.replace('border-', 'border-l-')} border-r-2 ${color2.replace('border-', 'border-r-')}`;
+  }
+
+  return (
+    <>
+      <div className={`bg-gray-800 hover:bg-gray-750 transition ${borderClasses}`}>
+        <div className="flex items-stretch gap-2 px-2 py-1">
+          {/* Rarity icon */}
+          <div className="flex items-center flex-shrink-0">
+            <RarityIcon rarity={card.rarity} size="sm" className="!w-4 !h-4" />
+          </div>
+
+          {/* Number */}
+          <div className="flex items-center flex-shrink-0">
+            <span className="text-xs font-bold text-gray-400">{card.number}.</span>
+          </div>
+
+          {/* Card name */}
+          <div
+            className="flex items-center flex-1 min-w-0 overflow-hidden whitespace-nowrap text-ellipsis cursor-pointer"
+            title={fullName}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            onMouseMove={handleMouseMove}
+          >
+            <div>
+              <span className="text-xs font-semibold text-white">{cardName}</span>
+              {cardVersion && cardVersion.trim() !== '' && (
+                <span className="text-[10px] font-normal text-gray-400"> - {cardVersion}</span>
+              )}
+            </div>
+          </div>
+
+        {/* Normal quantity counter */}
+        <div className="flex items-stretch gap-1 flex-shrink-0 ml-auto">
+          <button
+            onClick={() => handleQuantityChange(quantity - 1)}
+            className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
+            disabled={quantity === 0}
+          >
+            −
+          </button>
+          <div className="flex items-center w-4 justify-center">
+            <span className="text-xs font-bold text-white text-center">{quantity}</span>
+          </div>
+          <button
+            onClick={() => handleQuantityChange(quantity + 1)}
+            className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
+          >
+            +
+          </button>
+        </div>
+
+        {/* Foil quantity counter (only for special rarities) */}
+        {hasFoilVersion && (
+          <div className="flex items-stretch gap-1 flex-shrink-0">
+            <button
+              onClick={() => handleFoilQuantityChange(foilQuantity - 1)}
+              className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"
+              disabled={foilQuantity === 0}
+            >
+              −
+            </button>
+            <div className="flex items-center w-4 justify-center">
+              <span className="text-xs font-bold text-white text-center">{foilQuantity}</span>
+            </div>
+            <button
+              onClick={() => handleFoilQuantityChange(foilQuantity + 1)}
+              className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"
+            >
+              +
+            </button>
+          </div>
+        )}
+        </div>
+      </div>
+
+      {/* Card preview that follows cursor */}
+      {showPreview && (
+        <div
+          className="fixed pointer-events-none z-50"
+          style={{
+            left: `${mousePosition.x + 20}px`,
+            top: `${mousePosition.y - 150}px`,
+          }}
+        >
+          <img
+            src={cardImageUrl}
+            alt={fullName}
+            className="w-64 rounded-lg shadow-2xl border-2 border-gray-700"
+          />
+        </div>
+      )}
+    </>
+  );
+}

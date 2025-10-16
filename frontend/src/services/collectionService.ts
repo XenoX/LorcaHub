@@ -1,0 +1,89 @@
+import { api } from './api';
+import {
+  UserCardCollection,
+  SetCollectionStats,
+  CollectionFilters,
+  CardWithCollectionInfo,
+  ChapterCardsResponse,
+} from '../types/collection.types';
+
+class CollectionService {
+  /**
+   * Get user's collection
+   */
+  async getUserCollection(): Promise<UserCardCollection[]> {
+    const response = await api.get<UserCardCollection[]>('/collection');
+    return response.data;
+  }
+
+  /**
+   * Get collection statistics by set with filters
+   */
+  async getCollectionStats(
+    filters: CollectionFilters,
+    language: string = 'fr'
+  ): Promise<SetCollectionStats[]> {
+    const params: Record<string, string> = {
+      foilMode: filters.foilMode,
+      collectionMode: filters.collectionMode,
+      playsetQuantity: filters.playsetQuantity.toString(),
+      language,
+    };
+
+    if (filters.query) {
+      params.query = filters.query;
+    }
+
+    if (filters.colors && filters.colors.length > 0) {
+      params.colors = filters.colors.join(',');
+    }
+
+    if (filters.rarities && filters.rarities.length > 0) {
+      params.rarities = filters.rarities.join(',');
+    }
+
+    if (filters.types && filters.types.length > 0) {
+      params.types = filters.types.join(',');
+    }
+
+    if (filters.costs && filters.costs.length > 0) {
+      params.costs = filters.costs.join(',');
+    }
+
+    const response = await api.get<SetCollectionStats[]>('/collection/stats', { params });
+    return response.data;
+  }
+
+  /**
+   * Update card quantity in collection
+   */
+  async updateCardQuantity(
+    cardId: string,
+    quantity: number,
+    foilQuantity: number
+  ): Promise<UserCardCollection | null> {
+    const response = await api.put<UserCardCollection | null>(
+      `/collection/${cardId}`,
+      { quantity, foilQuantity }
+    );
+    return response.data;
+  }
+
+  /**
+   * Get card with user's collection info
+   */
+  async getCardWithCollectionInfo(cardId: string): Promise<CardWithCollectionInfo> {
+    const response = await api.get<CardWithCollectionInfo>(`/collection/card/${cardId}`);
+    return response.data;
+  }
+
+  /**
+   * Get all cards from a chapter with user's collection quantities
+   */
+  async getChapterCards(setCode: string): Promise<ChapterCardsResponse> {
+    const response = await api.get<ChapterCardsResponse>(`/collection/chapter/${setCode}`);
+    return response.data;
+  }
+}
+
+export const collectionService = new CollectionService();

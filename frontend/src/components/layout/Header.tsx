@@ -63,6 +63,16 @@ export function Header() {
             >
               {t.nav.decks}
             </Link>
+            <Link
+              to="/collection"
+              className={`text-sm font-medium transition ${
+                isActive('/collection')
+                  ? 'text-amber-400'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              {t.nav.collection}
+            </Link>
           </nav>
 
           {/* Sélecteur de langue + Authentification */}

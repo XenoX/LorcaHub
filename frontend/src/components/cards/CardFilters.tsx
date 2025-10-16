@@ -211,24 +211,27 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-start">
             {/* Coûts */}
             <div className="flex flex-wrap gap-2">
-              {[...Array(11)].map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => handleCostToggle(i)}
-                  className={`p-1 rounded transition relative ${
-                    (filters.costs || []).includes(i)
-                      ? 'ring-2 ring-blue-400'
-                      : 'hover:bg-gray-700'
-                  }`}
-                >
-                  <InkCost cost={i === 10 ? 10 : i} size="sm" />
-                  {i === 10 && (
-                    <span className="absolute -top-1 -right-1 text-xs text-white bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center">
-                      +
-                    </span>
-                  )}
-                </button>
-              ))}
+              {[...Array(10)].map((_, i) => {
+                const cost = i + 1;
+                return (
+                  <button
+                    key={cost}
+                    onClick={() => handleCostToggle(cost)}
+                    className={`p-1 rounded transition relative ${
+                      (filters.costs || []).includes(cost)
+                        ? 'ring-2 ring-blue-400'
+                        : 'hover:bg-gray-700'
+                    }`}
+                  >
+                    <InkCost cost={cost === 10 ? 10 : cost} size="sm" />
+                    {cost === 10 && (
+                      <span className="absolute -top-1 -right-1 text-xs text-white bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center">
+                        +
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Encrable */}

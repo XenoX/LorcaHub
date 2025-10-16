@@ -27,9 +27,9 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
     return pattern.test(text);
   };
 
-  // Calculate cost curve
-  const costCurve = Array.from({ length: 8 }, (_, i) => {
-    const cost = i;
+  // Calculate cost curve (from 1 to 7+)
+  const costCurve = Array.from({ length: 7 }, (_, i) => {
+    const cost = i + 1; // Start from 1 instead of 0
     const count = deckCards.reduce((sum, dc) => {
       const cardCost = dc.card.cost;
       if (cost === 7) {
@@ -133,7 +133,7 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
       {/* Cost curve */}
       <div>
         <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.costCurve}</div>
-        <div className="grid grid-cols-8 gap-1">
+        <div className="grid grid-cols-7 gap-1">
           {costCurve.map((item) => {
             const heightPercent = maxCostCount > 0 ? (item.count / maxCostCount) * 100 : 0;
             return (

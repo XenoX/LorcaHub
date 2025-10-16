@@ -13,6 +13,8 @@ import { DiscordCallback } from './pages/DiscordCallback'
 import { ProfileSettings } from './pages/ProfileSettings'
 import { DecksPage } from './pages/DecksPage'
 import { DeckBuilderPage } from './pages/DeckBuilderPage'
+import { CollectionPage } from './pages/CollectionPage'
+import { ChapterCardsPage } from './pages/ChapterCardsPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -89,6 +91,22 @@ function App() {
                 />
                 <Route path="/decks" element={<DecksPage />} />
                 <Route path="/decks/:id" element={<DeckBuilderPage />} />
+                <Route
+                  path="/collection"
+                  element={
+                    <ProtectedRoute>
+                      <CollectionPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/collection/chapter/:setCode"
+                  element={
+                    <ProtectedRoute>
+                      <ChapterCardsPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <ScrollToTop />
