@@ -82,6 +82,7 @@ model Card {
   // Relations
   translations CardTranslation[]
   deckCards    DeckCard[]
+  collections  UserCardCollection[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -156,6 +157,7 @@ model User {
   matchHistory MatchHistory[] @relation("UserMatches")
   matchesAsP1  Match[] @relation("Player1")
   matchesAsP2  Match[] @relation("Player2")
+  collection   UserCardCollection[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -229,6 +231,30 @@ model DeckCard {
 enum DeckFormat {
   INFINITY
   CORE
+}
+
+// ============================================
+// COLLECTION
+// ============================================
+
+model UserCardCollection {
+  id       String @id @default(cuid())
+  userId   String
+  cardId   String
+
+  // Quantités
+  quantity     Int @default(0) // Nombre de cartes non-foil
+  foilQuantity Int @default(0) // Nombre de cartes foil
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, cardId])
+  @@index([userId])
+  @@index([cardId])
 }
 
 // ============================================

@@ -14,6 +14,7 @@ import decksRoutes from './routes/decks.routes';
 import rankingsRoutes from './routes/rankings.routes';
 import setsRoutes from './routes/sets.routes';
 import proxyRoutes from './routes/proxy.routes';
+import collectionRoutes from './routes/collection.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -48,6 +49,7 @@ app.use('/api/decks', decksRoutes);
 app.use('/api/rankings', rankingsRoutes);
 app.use('/api/sets', setsRoutes);
 app.use('/api/proxy', proxyRoutes);
+app.use('/api/collection', collectionRoutes);
 
 // Error handling
 app.use(errorHandler);

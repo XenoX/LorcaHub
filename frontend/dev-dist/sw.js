@@ -82,7 +82,7 @@ define(['./workbox-47da91e0'], (function (workbox) { 'use strict';
     "revision": "3ca0b8505b4bec776b69afdba2768812"
   }, {
     "url": "index.html",
-    "revision": "0.k1egca69a68"
+    "revision": "0.65f8l8gp5j"
   }], {
     "ignoreURLParametersMatching": [/^utm_/, /^fbclid$/]
   });

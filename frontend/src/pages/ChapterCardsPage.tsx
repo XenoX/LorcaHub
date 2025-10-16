@@ -1,0 +1,224 @@
+import { useState, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Header } from '@/components/layout/Header';
+import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
+import { ChapterFilters, ChapterFiltersType } from '@/components/collection/ChapterFilters';
+import { collectionService } from '@/services/collectionService';
+import { useLanguage } from '@/i18n/LanguageContext';
+
+const DEFAULT_FILTERS: ChapterFiltersType = {
+  foilMode: 'all',
+  collectionMode: 'master',
+  playsetQuantity: 4,
+  showMode: 'owned',
+};
+
+export function ChapterCardsPage() {
+  const { setCode } = useParams<{ setCode: string }>();
+  const navigate = useNavigate();
+  const { t, language } = useLanguage();
+  const [filters, setFilters] = useState<ChapterFiltersType>(DEFAULT_FILTERS);
+
+  // Load all cards once
+  const { data: chapterData, isLoading, isError, refetch } = useQuery({
+    queryKey: ['chapterCards', setCode],
+    queryFn: () => collectionService.getChapterCards(setCode!),
+    enabled: !!setCode,
+  });
+
+  const allCards = chapterData?.cards;
+  const set = chapterData?.set;
+
+  // Filter cards client-side
+  const filteredCards = useMemo(() => {
+    if (!allCards) return [];
+
+    return allCards.filter((cardInfo) => {
+      const { card, quantity, foilQuantity } = cardInfo;
+
+      // Search filter
+      if (filters.query && filters.query.trim() !== '') {
+        const translation = card.translations.find(t => t.language === language) || card.translations[0];
+        const fullName = translation?.fullName || card.name;
+        if (!fullName.toLowerCase().includes(filters.query.toLowerCase())) {
+          return false;
+        }
+      }
+
+      // Colors filter
+      if (filters.colors && filters.colors.length > 0) {
+        if (!filters.colors.some(color => card.colors.includes(color))) {
+          return false;
+        }
+      }
+
+      // Rarities filter
+      if (filters.rarities && filters.rarities.length > 0) {
+        if (!filters.rarities.includes(card.rarity)) {
+          return false;
+        }
+      }
+
+      // Types filter
+      if (filters.types && filters.types.length > 0) {
+        if (!filters.types.includes(card.type)) {
+          return false;
+        }
+      }
+
+      // Costs filter
+      if (filters.costs && filters.costs.length > 0) {
+        const costMatches = filters.costs.some(cost => {
+          if (cost === 10) {
+            return card.cost >= 10;
+          }
+          return card.cost === cost;
+        });
+        if (!costMatches) {
+          return false;
+        }
+      }
+
+      // Collection filters (foilMode, collectionMode, showMode)
+      const foilMode = filters.foilMode || 'all';
+      const collectionMode = filters.collectionMode || 'master';
+      const playsetQuantity = filters.playsetQuantity || 4;
+      const showMode = filters.showMode || 'owned';
+
+      // Calculate owned quantity based on foilMode
+      let ownedQuantity = 0;
+      if (foilMode === 'all') {
+        ownedQuantity = quantity + foilQuantity;
+      } else if (foilMode === 'foil') {
+        ownedQuantity = foilQuantity;
+      } else { // 'non-foil'
+        ownedQuantity = quantity;
+      }
+
+      // Calculate required quantity based on collectionMode
+      const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
+
+      // Check if card is owned according to criteria
+      const isOwned = ownedQuantity >= requiredQuantity;
+
+      // Filter based on showMode
+      if (showMode === 'owned') {
+        return isOwned;
+      } else { // 'missing'
+        return !isOwned;
+      }
+    });
+  }, [allCards, filters, language]);
+
+  const handleResetFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+  };
+
+  if (!setCode) {
+    return null;
+  }
+
+  // Get set name from set translations (or use setCode as fallback)
+  const setTranslation = set?.translations.find(t => t.language === language) || set?.translations[0];
+  const setName = setTranslation?.name || setCode;
+
+  // Calculate collection percentage for this chapter
+  const ownedCards = allCards?.filter(cardInfo =>
+    cardInfo.quantity > 0 || cardInfo.foilQuantity > 0
+  ).length || 0;
+  const totalCards = allCards?.length || 0;
+  const chapterPercentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+      <Header />
+
+      <div className="container mx-auto py-8">
+        {/* Back button and title */}
+        <div className="mb-8">
+          <button
+            onClick={() => navigate('/collection')}
+            className="mb-4 flex items-center gap-2 text-gray-400 hover:text-white transition"
+          >
+            <span className="text-xl">←</span>
+            <span>{t.collection?.backToCollection || 'Retour à la collection'}</span>
+          </button>
+
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-2">
+                {setName} - {t.collection?.cardsList || 'Liste des cartes'}
+              </h1>
+
+              {allCards && (
+                <p className="text-xl text-gray-400">
+                  {filteredCards.length} / {allCards.length} {allCards.length === 1 ? t.collection?.card || 'carte' : t.collection?.cards || 'cartes'}
+                </p>
+              )}
+            </div>
+
+            {allCards && (
+              <div className="text-right">
+                <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+                  {chapterPercentage}%
+                </div>
+                <p className="text-gray-400 text-sm">
+                  {ownedCards} / {totalCards} {t.collection?.cards || 'cartes'}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="mb-6">
+          <ChapterFilters
+            filters={filters}
+            onChange={setFilters}
+            onReset={handleResetFilters}
+          />
+        </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="text-center text-white py-12">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-500"></div>
+            <p className="mt-4">{t.cardList.loading}</p>
+          </div>
+        )}
+
+        {/* Error State */}
+        {isError && (
+          <div className="text-center py-12">
+            <div className="text-red-400 text-xl mb-4">{t.cardList.error}</div>
+            <button
+              onClick={() => refetch()}
+              className="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold transition"
+            >
+              {t.cardList.refresh}
+            </button>
+          </div>
+        )}
+
+        {/* Cards Grid */}
+        {filteredCards.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-0.5">
+            {filteredCards.map((cardInfo) => (
+              <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} />
+            ))}
+          </div>
+        )}
+
+        {/* Empty State */}
+        {allCards && filteredCards.length === 0 && (
+          <div className="text-center py-16">
+            <div className="text-gray-400 text-xl mb-4">
+              {t.collection?.noCardsInChapter || 'Aucune carte dans ce chapitre'}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

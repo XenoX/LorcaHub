@@ -1,0 +1,77 @@
+import { Card, CardRarity, CardType } from './card.types';
+
+export interface SetTranslation {
+  id: string;
+  setId: string;
+  language: string;
+  name: string;
+}
+
+export interface Set {
+  id: string;
+  number: number;
+  setCode: string;
+  type: string;
+  releaseDate: Date | null;
+  prereleaseDate: Date | null;
+  hasAllCards: boolean;
+  coreAllowed: boolean;
+  infinityAllowed: boolean;
+  translations: SetTranslation[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface UserCardCollection {
+  id: string;
+  userId: string;
+  cardId: string;
+  quantity: number;
+  foilQuantity: number;
+  card: Card;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SetCollectionStats {
+  setCode: string;
+  setNumber: number;
+  setName: string;
+  releaseDate: string | null;
+
+  // Progress bar 1: Non-foil standard cards (COMMON, UNCOMMON, RARE, SUPER_RARE, LEGENDARY)
+  standardOwned: number;
+  standardTotal: number;
+
+  // Progress bar 2: Foil + special cards (EPIC, ENCHANTED, ICONIC, SPECIAL)
+  specialOwned: number;
+  specialTotal: number;
+
+  // Flag if this set matches search/filters
+  isActive: boolean;
+}
+
+export type FoilMode = 'all' | 'foil' | 'non-foil';
+export type CollectionMode = 'master' | 'play';
+
+export interface CollectionFilters {
+  foilMode: FoilMode;
+  collectionMode: CollectionMode;
+  playsetQuantity: number;
+  query?: string;
+  colors?: string[];
+  rarities?: CardRarity[];
+  types?: CardType[];
+  costs?: number[];
+}
+
+export interface CardWithCollectionInfo {
+  card: Card;
+  quantity: number;
+  foilQuantity: number;
+}
+
+export interface ChapterCardsResponse {
+  set: Set | null;
+  cards: CardWithCollectionInfo[];
+}
