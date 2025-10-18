@@ -27,6 +27,10 @@ const updateLanguageSchema = z.object({
   language: z.enum(['en', 'fr', 'de', 'it']),
 });
 
+const toggleCollectionVisibilitySchema = z.object({
+  isPublic: z.boolean(),
+});
+
 // Register
 router.post('/register', async (req: Request, res: Response) => {
   try {
@@ -99,6 +103,23 @@ router.patch('/language', authenticate, async (req: AuthRequest, res: Response) 
     const { language } = updateLanguageSchema.parse(req.body);
 
     const user = await AuthService.updatePreferredLanguage(req.userId, language);
+
+    res.json(user);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Toggle collection visibility
+router.patch('/collection-visibility', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { isPublic } = toggleCollectionVisibilitySchema.parse(req.body);
+
+    const user = await AuthService.toggleCollectionVisibility(req.userId, isPublic);
 
     res.json(user);
   } catch (error: any) {

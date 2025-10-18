@@ -11,7 +11,7 @@ const DEFAULT_FILTERS: ChapterFiltersType = {
   foilMode: 'all',
   collectionMode: 'master',
   playsetQuantity: 4,
-  showMode: 'owned',
+  showMode: 'all',
 };
 
 export function ChapterCardsPage() {
@@ -30,17 +30,18 @@ export function ChapterCardsPage() {
   const allCards = chapterData?.cards;
   const set = chapterData?.set;
 
-  // Filter cards client-side
-  const filteredCards = useMemo(() => {
+  // Calculate available cards (all cards matching filters except showMode)
+  // This is used for the total count
+  const availableCards = useMemo(() => {
     if (!allCards) return [];
 
     return allCards.filter((cardInfo) => {
-      const { card, quantity, foilQuantity } = cardInfo;
+      const { card } = cardInfo;
 
       // Search filter
       if (filters.query && filters.query.trim() !== '') {
         const translation = card.translations.find(t => t.language === language) || card.translations[0];
-        const fullName = translation?.fullName || card.name;
+        const fullName = translation?.fullName || '';
         if (!fullName.toLowerCase().includes(filters.query.toLowerCase())) {
           return false;
         }
@@ -80,36 +81,69 @@ export function ChapterCardsPage() {
         }
       }
 
+      // FoilMode filter
+      const foilMode = filters.foilMode || 'all';
+      const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(card.rarity);
+
+      if (foilMode === 'non-foil') {
+        // In non-foil mode, exclude special rarities (they are always foil)
+        if (isSpecialRarity) {
+          return false;
+        }
+      }
+      // For 'all' and 'foil' modes, include all cards
+
+      return true;
+    });
+  }, [allCards, filters, language]);
+
+  // Filter cards client-side (includes showMode filter)
+  const filteredCards = useMemo(() => {
+    return availableCards.filter((cardInfo) => {
+      const { card, quantity, foilQuantity } = cardInfo;
+
       // Collection filters (foilMode, collectionMode, showMode)
       const foilMode = filters.foilMode || 'all';
       const collectionMode = filters.collectionMode || 'master';
       const playsetQuantity = filters.playsetQuantity || 4;
       const showMode = filters.showMode || 'owned';
 
-      // Calculate owned quantity based on foilMode
+      const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(card.rarity);
+
+      // Calculate owned quantity based on foilMode and rarity
       let ownedQuantity = 0;
-      if (foilMode === 'all') {
-        ownedQuantity = quantity + foilQuantity;
-      } else if (foilMode === 'foil') {
+      if (isSpecialRarity) {
+        // Special rarities only have foil versions
         ownedQuantity = foilQuantity;
-      } else { // 'non-foil'
-        ownedQuantity = quantity;
+      } else {
+        // Standard rarities have both normal and foil versions
+        if (foilMode === 'all') {
+          ownedQuantity = quantity + foilQuantity;
+        } else if (foilMode === 'foil') {
+          ownedQuantity = foilQuantity;
+        } else { // 'non-foil'
+          ownedQuantity = quantity;
+        }
+      }
+
+      // Filter based on showMode
+      if (showMode === 'all') {
+        // In 'all' mode, show all cards regardless of quantity
+        return true;
       }
 
       // Calculate required quantity based on collectionMode
       const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
 
-      // Check if card is owned according to criteria
-      const isOwned = ownedQuantity >= requiredQuantity;
-
-      // Filter based on showMode
       if (showMode === 'owned') {
-        return isOwned;
+        // In 'owned' mode, show cards with enough quantity
+        return ownedQuantity >= requiredQuantity;
       } else { // 'missing'
-        return !isOwned;
+        // In 'missing' mode, show cards with insufficient quantity
+        return ownedQuantity < requiredQuantity;
       }
     });
-  }, [allCards, filters, language]);
+  }, [availableCards, filters]);
 
   const handleResetFilters = () => {
     setFilters(DEFAULT_FILTERS);
@@ -153,7 +187,7 @@ export function ChapterCardsPage() {
 
               {allCards && (
                 <p className="text-xl text-gray-400">
-                  {filteredCards.length} / {allCards.length} {allCards.length === 1 ? t.collection?.card || 'carte' : t.collection?.cards || 'cartes'}
+                  {filteredCards.length} / {availableCards.length} {availableCards.length === 1 ? t.collection?.card || 'carte' : t.collection?.cards || 'cartes'}
                 </p>
               )}
             </div>
@@ -214,7 +248,7 @@ export function ChapterCardsPage() {
         {allCards && filteredCards.length === 0 && (
           <div className="text-center py-16">
             <div className="text-gray-400 text-xl mb-4">
-              {t.collection?.noCardsInChapter || 'Aucune carte dans ce chapitre'}
+              {t.collection?.noCardsMatchCriteria || 'Aucune carte ne correspond aux critères'}
             </div>
           </div>
         )}

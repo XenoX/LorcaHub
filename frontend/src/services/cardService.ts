@@ -86,6 +86,16 @@ export const cardService = {
       params.append('sortOrder', filters.sortOrder);
     }
 
+    // Search mode
+    if (filters.searchMode) {
+      params.append('searchMode', filters.searchMode);
+    }
+
+    // Deduplication
+    if (filters.deduplicate) {
+      params.append('deduplicate', 'true');
+    }
+
     const response = await api.get<CardSearchResponse>('/cards/search', { params });
     return response.data;
   },
@@ -105,6 +115,16 @@ export const cardService = {
    */
   async getCardById(id: string, language = 'en'): Promise<Card> {
     const response = await api.get<Card>(`/cards/${id}`, {
+      params: { language },
+    });
+    return response.data;
+  },
+
+  /**
+   * Get card by globalId (stable identifier from LorcanaJSON)
+   */
+  async getCardByGlobalId(globalId: number, language = 'en'): Promise<Card> {
+    const response = await api.get<Card>(`/cards/global/${globalId}`, {
       params: { language },
     });
     return response.data;

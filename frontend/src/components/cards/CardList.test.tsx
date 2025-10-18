@@ -19,7 +19,6 @@ const mockCards: Card[] = [
   {
     id: '1',
     globalId: 1,
-    fullName: 'Mickey Mouse - Brave Little Tailor',
     type: CardType.CHARACTER,
     colors: ['Amber'],
     cost: 3,
@@ -344,7 +343,6 @@ describe('CardList', () => {
     const manyCards: Card[] = Array.from({ length: 80 }, (_, i) => ({
       id: `${i + 1}`,
       globalId: i + 1,
-      fullName: `Card ${i + 1} - Title`,
       type: CardType.CHARACTER,
       colors: ['Amber'],
       cost: 3,

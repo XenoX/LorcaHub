@@ -59,13 +59,17 @@ function CardReference({ cardId }: CardReferenceProps) {
   const { language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
 
-  // Fetch card details
+  // Fetch card details by globalId
   const { data: card } = useQuery<Card>({
-    queryKey: ['card', cardId, language],
+    queryKey: ['card', 'global', cardId, language],
     queryFn: async () => {
-      // Try to get card by ID with current language
+      // Try to get card by globalId with current language
       try {
-        return await cardService.getCardById(cardId, language);
+        const globalId = parseInt(cardId, 10);
+        if (isNaN(globalId)) {
+          throw new Error('Invalid globalId');
+        }
+        return await cardService.getCardByGlobalId(globalId, language);
       } catch (error) {
         console.error('Error fetching card:', error);
         throw error;
@@ -143,7 +147,7 @@ export function CardReferencedText({ text, className = '' }: CardReferencedTextP
   const segments = parseText(text);
 
   return (
-    <p className={className}>
+    <div className={className}>
       {segments.map((segment, index) => (
         <Fragment key={index}>
           {segment.type === 'text' ? (
@@ -153,6 +157,6 @@ export function CardReferencedText({ text, className = '' }: CardReferencedTextP
           ) : null}
         </Fragment>
       ))}
-    </p>
+    </div>
   );
 }

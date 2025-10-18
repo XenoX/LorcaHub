@@ -1,0 +1,364 @@
+import { cardService } from '@/services/cardService';
+import type { Card } from '@/types/card.types';
+
+export interface CollectionImportData {
+  globalId: number;
+  quantity: number;
+  foilQuantity: number;
+}
+
+export interface CollectionImportResultItem {
+  cardId: string | null;
+  cardName: string;
+  quantity: number;
+  foilQuantity: number;
+  found: boolean;
+  error?: string;
+}
+
+export interface CollectionImportResult {
+  items: CollectionImportResultItem[];
+  totalSuccess: number;
+  totalFailed: number;
+}
+
+/**
+ * Parse collection from JSON format
+ * Format: [{ globalId, quantity, foilQuantity }, ...]
+ */
+export async function parseCollectionFromJSON(jsonContent: string): Promise<CollectionImportData[]> {
+  try {
+    const data = JSON.parse(jsonContent);
+
+    // Validate that it's an array
+    if (!Array.isArray(data)) {
+      throw new Error('Invalid JSON: must be an array');
+    }
+
+    // Validate each item
+    const collection: CollectionImportData[] = [];
+    for (let i = 0; i < data.length; i++) {
+      const item = data[i];
+
+      if (typeof item.globalId !== 'number') {
+        throw new Error(`Invalid JSON: item ${i} missing or invalid "globalId" field (must be a number)`);
+      }
+
+      if (typeof item.quantity !== 'number' || item.quantity < 0) {
+        throw new Error(`Invalid JSON: item ${i} missing or invalid "quantity" field (must be a number >= 0)`);
+      }
+
+      if (typeof item.foilQuantity !== 'number' || item.foilQuantity < 0) {
+        throw new Error(`Invalid JSON: item ${i} missing or invalid "foilQuantity" field (must be a number >= 0)`);
+      }
+
+      collection.push({
+        globalId: item.globalId,
+        quantity: item.quantity,
+        foilQuantity: item.foilQuantity,
+      });
+    }
+
+    return collection;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error('Invalid JSON format');
+    }
+    throw error;
+  }
+}
+
+/**
+ * Parse CSV line taking into account quoted values
+ */
+export function parseCSVLine(line: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    const nextChar = line[i + 1];
+
+    if (char === '"') {
+      if (inQuotes && nextChar === '"') {
+        // Escaped quote
+        current += '"';
+        i++; // Skip next quote
+      } else {
+        // Toggle quote mode
+        inQuotes = !inQuotes;
+      }
+    } else if (char === ',' && !inQuotes) {
+      // End of field
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+
+  // Add last field
+  result.push(current.trim());
+
+  return result;
+}
+
+/**
+ * Parse CSV to import data format (without API calls)
+ * Format: Normal,Foil,Name,Set,Card Number,Color,Rarity
+ * Returns data ready to send to backend API
+ * Note: name is not included in the output as backend searches by setCode + number only
+ */
+export function parseCSVToImportData(csvContent: string): Array<{
+  setCode: string;
+  number: number | undefined;
+  quantity: number;
+  foilQuantity: number;
+}> {
+  const lines = csvContent.split('\n').filter((line) => line.trim());
+
+  if (lines.length === 0) {
+    throw new Error('CSV is empty');
+  }
+
+  // Skip header (first line)
+  const dataLines = lines.slice(1);
+
+  const items: Array<{
+    setCode: string;
+    number: number | undefined;
+    quantity: number;
+    foilQuantity: number;
+  }> = [];
+
+  for (let i = 0; i < dataLines.length; i++) {
+    const line = dataLines[i];
+    const fields = parseCSVLine(line);
+
+    if (fields.length < 7) {
+      throw new Error(`Invalid CSV format at line ${i + 2}: not enough columns`);
+    }
+
+    const [normalStr, foilStr, , setCode, cardNumberStr, , ] = fields;
+
+    const quantity = parseInt(normalStr, 10);
+    const foilQuantity = parseInt(foilStr, 10);
+    const cardNumber = parseInt(cardNumberStr, 10);
+
+    if (isNaN(quantity) || isNaN(foilQuantity)) {
+      throw new Error(`Invalid quantity values at line ${i + 2}`);
+    }
+
+    // Skip if both quantities are 0
+    if (quantity === 0 && foilQuantity === 0) {
+      continue;
+    }
+
+    items.push({
+      setCode,
+      number: isNaN(cardNumber) ? undefined : cardNumber,
+      quantity,
+      foilQuantity,
+    });
+  }
+
+  return items;
+}
+
+/**
+ * Search for a card by name in all languages, with optional set code and card number
+ */
+async function searchCardByNameAndSet(
+  name: string,
+  setCode?: string,
+  cardNumber?: number
+): Promise<Card | null> {
+  // Try to search in all languages
+  const languages = ['en', 'fr', 'de', 'it'];
+
+  for (const language of languages) {
+    try {
+      const result = await cardService.searchCards({
+        query: name,
+        language,
+        limit: 50, // Get more results to find exact match
+      });
+
+      if (result.cards.length > 0) {
+        // Find all exact matches (case insensitive)
+        let exactMatches = result.cards.filter((card) => {
+          const translation = card.translations.find((t) => t.language === language);
+          return translation?.fullName.toLowerCase() === name.toLowerCase();
+        });
+
+        // If we have set code and card number, use them to filter further
+        if (setCode && cardNumber !== undefined && exactMatches.length > 1) {
+          const setMatches = exactMatches.filter(
+            (card) => card.setCode === setCode && card.number === cardNumber
+          );
+          if (setMatches.length > 0) {
+            exactMatches = setMatches;
+          }
+        }
+
+        if (exactMatches.length > 0) {
+          // Return the first exact match (or the one matching set/number)
+          return exactMatches[0];
+        }
+
+        // If no exact match, try partial match as fallback
+        const partialMatches = result.cards.filter((card) => {
+          const translation = card.translations.find((t) => t.language === language);
+          return translation?.fullName.toLowerCase().includes(name.toLowerCase());
+        });
+
+        if (partialMatches.length > 0) {
+          // If we have set code and card number, use them to filter
+          if (setCode && cardNumber !== undefined) {
+            const setMatches = partialMatches.filter(
+              (card) => card.setCode === setCode && card.number === cardNumber
+            );
+            if (setMatches.length > 0) {
+              return setMatches[0];
+            }
+          }
+
+          return partialMatches[0];
+        }
+      }
+    } catch (error) {
+      // Continue to next language
+      console.warn(`Failed to search card "${name}" in ${language}:`, error);
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Parse collection from CSV format
+ * Format: Normal,Foil,Name,Set,Card Number,Color,Rarity
+ */
+export async function parseCollectionFromCSV(csvContent: string): Promise<CollectionImportResult> {
+  const lines = csvContent.split('\n').filter((line) => line.trim());
+
+  if (lines.length === 0) {
+    throw new Error('CSV is empty');
+  }
+
+  // Skip header (first line)
+  const dataLines = lines.slice(1);
+
+  const items: CollectionImportResultItem[] = [];
+  let totalSuccess = 0;
+  let totalFailed = 0;
+
+  for (let i = 0; i < dataLines.length; i++) {
+    const line = dataLines[i];
+    const fields = parseCSVLine(line);
+
+    if (fields.length < 7) {
+      items.push({
+        cardId: null,
+        cardName: `Line ${i + 2}`,
+        quantity: 0,
+        foilQuantity: 0,
+        found: false,
+        error: 'Invalid CSV format: not enough columns',
+      });
+      totalFailed++;
+      continue;
+    }
+
+    const [normalStr, foilStr, name, setCode, cardNumberStr, , ] = fields;
+
+    const quantity = parseInt(normalStr, 10);
+    const foilQuantity = parseInt(foilStr, 10);
+    const cardNumber = parseInt(cardNumberStr, 10);
+
+    if (isNaN(quantity) || isNaN(foilQuantity)) {
+      items.push({
+        cardId: null,
+        cardName: name || `Line ${i + 2}`,
+        quantity: 0,
+        foilQuantity: 0,
+        found: false,
+        error: 'Invalid quantity values',
+      });
+      totalFailed++;
+      continue;
+    }
+
+    // Skip if both quantities are 0
+    if (quantity === 0 && foilQuantity === 0) {
+      continue;
+    }
+
+    try {
+      const card = await searchCardByNameAndSet(name, setCode, cardNumber);
+
+      if (card) {
+        items.push({
+          cardId: card.id,
+          cardName: name,
+          quantity,
+          foilQuantity,
+          found: true,
+        });
+        totalSuccess++;
+      } else {
+        items.push({
+          cardId: null,
+          cardName: name,
+          quantity,
+          foilQuantity,
+          found: false,
+          error: 'Card not found',
+        });
+        totalFailed++;
+      }
+    } catch (error) {
+      items.push({
+        cardId: null,
+        cardName: name,
+        quantity,
+        foilQuantity,
+        found: false,
+        error: 'Error searching card',
+      });
+      totalFailed++;
+    }
+  }
+
+  return {
+    items,
+    totalSuccess,
+    totalFailed,
+  };
+}
+
+/**
+ * Convert collection import data to a format that can be used with collectionService
+ */
+export async function convertImportDataToCollection(
+  data: CollectionImportData[]
+): Promise<Array<{ cardId: string; quantity: number; foilQuantity: number }>> {
+  const result: Array<{ cardId: string; quantity: number; foilQuantity: number }> = [];
+
+  for (const item of data) {
+    try {
+      const card = await cardService.getCardByGlobalId(item.globalId);
+      result.push({
+        cardId: card.id,
+        quantity: item.quantity,
+        foilQuantity: item.foilQuantity,
+      });
+    } catch (error) {
+      console.error(`Failed to find card with globalId ${item.globalId}:`, error);
+      // Skip this card
+    }
+  }
+
+  return result;
+}

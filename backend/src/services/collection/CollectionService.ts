@@ -6,6 +6,7 @@ export interface CollectionFilters {
   foilMode?: 'all' | 'foil' | 'non-foil';
   collectionMode?: 'master' | 'play';
   playsetQuantity?: number;
+  showMode?: 'all' | 'owned' | 'missing';
   query?: string;
   colors?: string[];
   rarities?: CardRarity[];
@@ -104,6 +105,7 @@ export class CollectionService {
       foilMode = 'all',
       collectionMode = 'master',
       playsetQuantity = 4,
+      showMode = 'all',
       query,
       colors,
       rarities,
@@ -295,7 +297,20 @@ export class CollectionService {
       });
     }
 
-    return stats;
+    // Filter sets based on showMode
+    if (showMode === 'owned') {
+      // Show only sets where we own at least one card
+      return stats.filter(stat => stat.standardOwned > 0 || stat.specialOwned > 0);
+    } else if (showMode === 'missing') {
+      // Show only sets where we're missing at least one card
+      return stats.filter(stat =>
+        (stat.standardOwned < stat.standardTotal) ||
+        (stat.specialOwned < stat.specialTotal)
+      );
+    } else {
+      // 'all' or undefined: show all sets
+      return stats;
+    }
   }
 
   /**
@@ -390,6 +405,224 @@ export class CollectionService {
           foilQuantity: collectionItem?.foilQuantity || 0,
         };
       }),
+    };
+  }
+
+  /**
+   * Check if a user's collection is public
+   */
+  async isCollectionPublic(userId: string): Promise<boolean> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { isPublicCollection: true },
+    });
+    return user?.isPublicCollection || false;
+  }
+
+  /**
+   * Get public collection stats (only if collection is public)
+   */
+  async getPublicCollectionStats(userId: string, filters: CollectionFilters, language: string = 'fr') {
+    const isPublic = await this.isCollectionPublic(userId);
+    if (!isPublic) {
+      throw new Error('Collection is not public');
+    }
+    return this.getCollectionStats(userId, filters, language);
+  }
+
+  /**
+   * Get public chapter cards (only if collection is public)
+   */
+  async getPublicChapterCards(userId: string, setCode: string) {
+    const isPublic = await this.isCollectionPublic(userId);
+    if (!isPublic) {
+      throw new Error('Collection is not public');
+    }
+    return this.getChapterCards(userId, setCode);
+  }
+
+  /**
+   * Preview collection import
+   * Counts how many cards would be imported
+   */
+  async previewImport(userId: string, format: string, data: any[]) {
+    let totalSuccess = 0;
+    let totalFailed = 0;
+
+    if (format === 'json') {
+      // JSON format: [{ globalId, quantity, foilQuantity }, ...]
+      for (const item of data) {
+        const { globalId, quantity, foilQuantity } = item;
+
+        // Skip if both quantities are 0
+        if (quantity === 0 && foilQuantity === 0) {
+          continue;
+        }
+
+        // Find card by globalId
+        const card = await prisma.card.findUnique({
+          where: { globalId },
+          select: { id: true }, // Only select id for performance
+        });
+
+        if (card) {
+          totalSuccess++;
+        } else {
+          totalFailed++;
+        }
+      }
+    } else if (format === 'csv') {
+      // CSV format: [{ setCode, number, quantity, foilQuantity }, ...]
+      for (const item of data) {
+        const { setCode, number, quantity, foilQuantity } = item;
+
+        // Skip if both quantities are 0
+        if (quantity === 0 && foilQuantity === 0) {
+          continue;
+        }
+
+        // Validate that we have setCode and number
+        if (!setCode || number === undefined || number === null) {
+          totalFailed++;
+          continue;
+        }
+
+        // Normalize setCode: remove leading zeros (009 -> 9) but keep Q prefixes (Q1 stays Q1)
+        let normalizedSetCode = setCode.toString();
+        if (/^\d+$/.test(normalizedSetCode)) {
+          // If it's a pure number (like "009"), convert to number and back to string to remove leading zeros
+          normalizedSetCode = parseInt(normalizedSetCode, 10).toString();
+        }
+
+        // Search card by setCode and number (unique combination)
+        const card = await prisma.card.findFirst({
+          where: {
+            setCode: normalizedSetCode,
+            number: parseInt(number.toString(), 10),
+          },
+          select: { id: true }, // Only select id for performance
+        });
+
+        if (card) {
+          totalSuccess++;
+        } else {
+          totalFailed++;
+        }
+      }
+    } else {
+      throw new Error('Invalid format. Must be "json" or "csv"');
+    }
+
+    return {
+      totalSuccess,
+      totalFailed,
+    };
+  }
+
+  /**
+   * Confirm and execute collection import
+   * Searches for cards again and imports them
+   */
+  async confirmImport(userId: string, mode: 'merge' | 'replace', format: string, data: any[]) {
+    // If replace mode, clear the collection first
+    if (mode === 'replace') {
+      await prisma.userCardCollection.deleteMany({
+        where: { userId },
+      });
+    }
+
+    const updates: Array<{ userId: string; cardId: string; quantity: number; foilQuantity: number }> = [];
+
+    if (format === 'json') {
+      // JSON format: [{ globalId, quantity, foilQuantity }, ...]
+      for (const item of data) {
+        const { globalId, quantity, foilQuantity } = item;
+
+        // Skip if both quantities are 0
+        if (quantity === 0 && foilQuantity === 0) {
+          continue;
+        }
+
+        // Find card by globalId
+        const card = await prisma.card.findUnique({
+          where: { globalId },
+          select: { id: true },
+        });
+
+        if (card) {
+          updates.push({
+            userId,
+            cardId: card.id,
+            quantity: quantity || 0,
+            foilQuantity: foilQuantity || 0,
+          });
+        }
+      }
+    } else if (format === 'csv') {
+      // CSV format: [{ setCode, number, quantity, foilQuantity }, ...]
+      for (const item of data) {
+        const { setCode, number, quantity, foilQuantity } = item;
+
+        // Skip if both quantities are 0
+        if (quantity === 0 && foilQuantity === 0) {
+          continue;
+        }
+
+        // Validate that we have setCode and number
+        if (!setCode || number === undefined || number === null) {
+          continue;
+        }
+
+        // Normalize setCode: remove leading zeros (009 -> 9) but keep Q prefixes (Q1 stays Q1)
+        let normalizedSetCode = setCode.toString();
+        if (/^\d+$/.test(normalizedSetCode)) {
+          normalizedSetCode = parseInt(normalizedSetCode, 10).toString();
+        }
+
+        // Search card by setCode and number (unique combination)
+        const card = await prisma.card.findFirst({
+          where: {
+            setCode: normalizedSetCode,
+            number: parseInt(number.toString(), 10),
+          },
+          select: { id: true },
+        });
+
+        if (card) {
+          updates.push({
+            userId,
+            cardId: card.id,
+            quantity: quantity || 0,
+            foilQuantity: foilQuantity || 0,
+          });
+        }
+      }
+    } else {
+      throw new Error('Invalid format. Must be "json" or "csv"');
+    }
+
+    // Use transaction for better performance
+    await prisma.$transaction(
+      updates.map(update =>
+        prisma.userCardCollection.upsert({
+          where: {
+            userId_cardId: {
+              userId: update.userId,
+              cardId: update.cardId,
+            },
+          },
+          update: {
+            quantity: update.quantity,
+            foilQuantity: update.foilQuantity,
+          },
+          create: update,
+        })
+      )
+    );
+
+    return {
+      success: true,
+      imported: updates.length,
     };
   }
 }

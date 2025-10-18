@@ -6,6 +6,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 interface SetCollectionBlockProps {
   stats: SetCollectionStats;
   foilMode: FoilMode;
+  userId?: string; // For public collection view
 }
 
 // Mapping des setNumber vers les codes de sets
@@ -23,7 +24,7 @@ const SET_CODE_MAP: Record<number, string> = {
   11: 'W',
 };
 
-export function SetCollectionBlock({ stats, foilMode }: SetCollectionBlockProps) {
+export function SetCollectionBlock({ stats, foilMode, userId }: SetCollectionBlockProps) {
   const { t, language } = useLanguage();
   const { setName, setNumber, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive } =
     stats;
@@ -46,9 +47,14 @@ export function SetCollectionBlock({ stats, foilMode }: SetCollectionBlockProps)
   const showStandardOnly = foilMode === 'non-foil' || showBothBars;
   const showSpecialOnly = foilMode === 'foil' || showBothBars;
 
+  // Determine the link URL based on whether this is a public view or not
+  const linkTo = userId
+    ? `/collection/public/${userId}/chapter/${setCode}`
+    : `/collection/chapter/${setCode}`;
+
   return (
     <Link
-      to={`/collection/chapter/${setCode}`}
+      to={linkTo}
       className={`block bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-6 shadow-xl border border-gray-700 transition-all hover:scale-105 hover:border-gray-600 flex flex-col ${
         isActive ? 'opacity-100' : 'opacity-50'
       }`}

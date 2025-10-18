@@ -6,6 +6,7 @@ import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types.ts';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LORCANA_COLORS } from '@/types/card.types.ts';
 import { ColorIcon } from '../cards/ColorIcon';
+import { CardMentionInput } from '../decks/CardMentionInput';
 import {
   parseDeckFromJSON,
   parseDeckFromText,
@@ -14,7 +15,6 @@ import {
   type DeckImportData,
   type CardSearchResult,
 } from '@/utils/deckImport';
-import type { Card } from '@/types/card.types';
 
 interface CreateDeckModalProps {
   isOpen: boolean;
@@ -70,10 +70,20 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
 
   const importMutation = useMutation({
     mutationFn: async (data: DeckImportData) => {
+      // If format is not provided, calculate it from cards
+      let format = data.format as DeckFormat | undefined;
+
+      if (!format) {
+        // Fetch all cards to calculate format
+        const cardPromises = data.cards.map((c) => cardService.getCardById(c.cardId));
+        const cardsData = await Promise.all(cardPromises);
+        format = detectDeckFormat(cardsData) as DeckFormat;
+      }
+
       const deck = await deckService.createDeck({
         name: data.name,
         description: data.description,
-        format: data.format,
+        format,
         colors: data.colors,
         archetypes: data.archetypes || [],
         isPublic: false,
@@ -320,61 +330,66 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 >
                   {t.decks.deckDescription}
                 </label>
-                <textarea
-                  id="deckDescription"
+                <p className="text-xs text-gray-400 mb-2">
+                  {t.decks.cardMentionHint}
+                </p>
+                <CardMentionInput
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={setDescription}
                   placeholder={t.decks.deckDescriptionPlaceholder}
-                  rows={3}
-                  maxLength={500}
+                  rows={5}
+                  maxLength={1000}
                   className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
                 />
-                <div className="text-xs text-gray-400 mt-1 text-right">{description.length}/500</div>
+                <div className="text-xs text-gray-400 mt-1 text-right">{description.length}/1000</div>
               </div>
 
-              {/* Color selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.selectColors}
-                </label>
-                <div className="grid grid-cols-3 gap-3">
-                  {LORCANA_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => toggleColor(color)}
-                      className={`flex items-center justify-center p-3 rounded-lg transition ${
-                        selectedColors.includes(color)
-                          ? 'bg-purple-600 ring-2 ring-purple-400'
-                          : 'bg-gray-700 hover:bg-gray-600'
-                      }`}
-                    >
-                      <ColorIcon color={color} size="lg" />
-                    </button>
-                  ))}
+              {/* Color and Archetype selection - side by side */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Color selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.decks.selectColors}
+                  </label>
+                  <div className="grid grid-cols-3 gap-3">
+                    {LORCANA_COLORS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => toggleColor(color)}
+                        className={`flex items-center justify-center p-3 rounded-lg transition ${
+                          selectedColors.includes(color)
+                            ? 'bg-purple-600 ring-2 ring-purple-400'
+                            : 'bg-gray-700 hover:bg-gray-600'
+                        }`}
+                      >
+                        <ColorIcon color={color} size="lg" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Archetype selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.selectArchetypes || 'Archetypes (Optional)'}
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {DECK_ARCHETYPES.map((archetype) => (
-                    <button
-                      key={archetype}
-                      type="button"
-                      onClick={() => toggleArchetype(archetype)}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
-                        selectedArchetypes.includes(archetype)
-                          ? 'bg-amber-600 ring-2 ring-amber-400 text-white'
-                          : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                      }`}
-                    >
-                      {archetype}
-                    </button>
-                  ))}
+                {/* Archetype selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.decks.selectArchetypes || 'Archetypes (Optional)'}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {DECK_ARCHETYPES.map((archetype) => (
+                      <button
+                        key={archetype}
+                        type="button"
+                        onClick={() => toggleArchetype(archetype)}
+                        className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                          selectedArchetypes.includes(archetype)
+                            ? 'bg-amber-600 ring-2 ring-amber-400 text-white'
+                            : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                        }`}
+                      >
+                        {archetype}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 

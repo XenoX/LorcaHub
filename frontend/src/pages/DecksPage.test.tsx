@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { LanguageProvider } from '../i18n/LanguageContext';
 import { AuthProvider } from '../contexts/AuthContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DECK_ARCHETYPES } from '../types/deck.types';
+import { DECK_ARCHETYPES, DeckFormat } from '../types/deck.types';
 
 // Mock deckService
 vi.mock('../services/deckService', () => ({
@@ -37,7 +37,7 @@ const mockDecks = [
     id: '1',
     userId: 'user1',
     name: 'Aggro Ruby',
-    format: 'INFINITY' as const,
+    format: DeckFormat.INFINITY,
     colors: ['Ruby'],
     archetypes: ['Aggro'],
     isValid: true,
@@ -50,7 +50,7 @@ const mockDecks = [
     id: '2',
     userId: 'user1',
     name: 'Control Sapphire',
-    format: 'CORE' as const,
+    format: DeckFormat.CORE,
     colors: ['Sapphire'],
     archetypes: ['Control'],
     isValid: true,
@@ -63,7 +63,7 @@ const mockDecks = [
     id: '3',
     userId: 'user1',
     name: 'Midrange Amber Steel',
-    format: 'INFINITY' as const,
+    format: DeckFormat.INFINITY,
     colors: ['Amber', 'Steel'],
     archetypes: ['Midrange', 'Competitive'],
     isValid: true,
@@ -76,7 +76,7 @@ const mockDecks = [
     id: '4',
     userId: 'user1',
     name: 'Combo Emerald',
-    format: 'CORE' as const,
+    format: DeckFormat.CORE,
     colors: ['Emerald'],
     archetypes: ['Combo', 'Fun'],
     isValid: true,
@@ -92,7 +92,7 @@ const mockPublicDecks = [
     id: '5',
     userId: 'user2',
     name: 'Public Aggro Deck',
-    format: 'INFINITY' as const,
+    format: DeckFormat.INFINITY,
     colors: ['Ruby', 'Amber'],
     archetypes: ['Aggro', 'Budget'],
     isValid: true,
@@ -113,7 +113,7 @@ const mockPublicDecks = [
     id: '6',
     userId: 'user3',
     name: 'Public Control Deck',
-    format: 'CORE' as const,
+    format: DeckFormat.CORE,
     colors: ['Sapphire', 'Steel'],
     archetypes: ['Control', 'Competitive'],
     isValid: true,
@@ -462,7 +462,7 @@ describe('DecksPage - Tag Filters', () => {
 
   it('shows selected tag with purple background and ring', async () => {
     const user = userEvent.setup();
-    const { container } = renderWithProviders(<DecksPage />);
+    renderWithProviders(<DecksPage />);
 
     // Switch to "My decks" tab
     const myDecksTab = screen.getByRole('button', { name: 'My decks' });

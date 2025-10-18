@@ -5,7 +5,11 @@ import axios from 'axios';
 
 // Mock axios
 vi.mock('axios');
-const mockedAxios = vi.mocked(axios);
+const mockedAxios = axios as typeof axios & {
+  get: ReturnType<typeof vi.fn>;
+  patch: ReturnType<typeof vi.fn>;
+  defaults: typeof axios.defaults;
+};
 
 // Mock localStorage
 const localStorageMock = (() => {

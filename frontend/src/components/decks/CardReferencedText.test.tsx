@@ -11,6 +11,7 @@ import type { Card } from '@/types/card.types';
 vi.mock('@/services/cardService', () => ({
   cardService: {
     getCardById: vi.fn(),
+    getCardByGlobalId: vi.fn(),
   },
 }));
 
@@ -82,7 +83,7 @@ const mockCardFrench: Card = {
   ],
 };
 
-const createWrapper = (language = 'en') => {
+const createWrapper = (language: 'en' | 'fr' | 'de' | 'it' = 'en') => {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -113,10 +114,10 @@ describe('CardReferencedText', () => {
 
   it('renders text with single card reference', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
     render(
-      <CardReferencedText text="This deck includes {#card-1} as a key card." />,
+      <CardReferencedText text="This deck includes {#1} as a key card." />,
       { wrapper: createWrapper() }
     );
 
@@ -127,10 +128,10 @@ describe('CardReferencedText', () => {
 
   it('renders text with multiple card references', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
     render(
-      <CardReferencedText text="This deck uses {#card-1} and {#card-1} together." />,
+      <CardReferencedText text="This deck uses {#1} and {#1} together." />,
       { wrapper: createWrapper() }
     );
 
@@ -140,24 +141,24 @@ describe('CardReferencedText', () => {
     });
   });
 
-  it('fetches card by ID with current language', async () => {
+  it('fetches card by globalId with current language', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
-    render(<CardReferencedText text="Check out {#card-1}!" />, {
+    render(<CardReferencedText text="Check out {#1}!" />, {
       wrapper: createWrapper('en'),
     });
 
     await waitFor(() => {
-      expect(cardService.getCardById).toHaveBeenCalledWith('card-1', 'en');
+      expect(cardService.getCardByGlobalId).toHaveBeenCalledWith(1, 'en');
     });
   });
 
   it('displays card name in French when language is French', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCardFrench);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCardFrench);
 
-    render(<CardReferencedText text="Ce deck utilise {#card-1} comme carte clé." />, {
+    render(<CardReferencedText text="Ce deck utilise {#1} comme carte clé." />, {
       wrapper: createWrapper('fr'),
     });
 
@@ -168,9 +169,9 @@ describe('CardReferencedText', () => {
 
   it('falls back to English translation if current language not available', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
-    render(<CardReferencedText text="Ce deck utilise {#card-1}." />, {
+    render(<CardReferencedText text="Ce deck utilise {#1}." />, {
       wrapper: createWrapper('de'),
     });
 
@@ -181,15 +182,15 @@ describe('CardReferencedText', () => {
 
   it('shows loading state for card reference', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockImplementation(
+    vi.mocked(cardService.getCardByGlobalId).mockImplementation(
       () => new Promise(() => {}) // Never resolves
     );
 
-    render(<CardReferencedText text="Loading {#card-1}..." />, {
+    render(<CardReferencedText text="Loading {#1}..." />, {
       wrapper: createWrapper(),
     });
 
-    expect(screen.getByText('{#card-1}')).toBeInTheDocument();
+    expect(screen.getByText('{#1}')).toBeInTheDocument();
   });
 
   it('applies custom className to text', () => {
@@ -204,9 +205,9 @@ describe('CardReferencedText', () => {
 
   it('renders card name with special styling', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
-    render(<CardReferencedText text="Use {#card-1} wisely." />, {
+    render(<CardReferencedText text="Use {#1} wisely." />, {
       wrapper: createWrapper(),
     });
 
@@ -220,12 +221,12 @@ describe('CardReferencedText', () => {
 
   it('shows card image on hover', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
     const user = userEvent.setup();
 
     const { container } = render(
-      <CardReferencedText text="Hover over {#card-1} to see the card." />,
+      <CardReferencedText text="Hover over {#1} to see the card." />,
       { wrapper: createWrapper() }
     );
 
@@ -245,12 +246,12 @@ describe('CardReferencedText', () => {
 
   it('hides card image when mouse leaves', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
     const user = userEvent.setup();
 
     const { container } = render(
-      <CardReferencedText text="Hover over {#card-1} to see the card." />,
+      <CardReferencedText text="Hover over {#1} to see the card." />,
       { wrapper: createWrapper() }
     );
 
@@ -279,12 +280,12 @@ describe('CardReferencedText', () => {
 
   it('displays French card image on hover when language is French', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCardFrench);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCardFrench);
 
     const user = userEvent.setup();
 
     const { container } = render(
-      <CardReferencedText text="Survolez {#card-1} pour voir la carte." />,
+      <CardReferencedText text="Survolez {#1} pour voir la carte." />,
       { wrapper: createWrapper('fr') }
     );
 
@@ -304,12 +305,12 @@ describe('CardReferencedText', () => {
 
   it('positions card image relative to cursor', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
     const user = userEvent.setup();
 
     const { container } = render(
-      <CardReferencedText text="Hover over {#card-1}." />,
+      <CardReferencedText text="Hover over {#1}." />,
       { wrapper: createWrapper() }
     );
 
@@ -329,10 +330,10 @@ describe('CardReferencedText', () => {
 
   it('parses complex text with multiple references and regular text', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
     render(
-      <CardReferencedText text="This deck combines {#card-1} with other cards. {#card-1} is very powerful!" />,
+      <CardReferencedText text="This deck combines {#1} with other cards. {#1} is very powerful!" />,
       { wrapper: createWrapper() }
     );
 
@@ -347,32 +348,32 @@ describe('CardReferencedText', () => {
 
   it('handles invalid card ID gracefully', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockRejectedValue(new Error('Card not found'));
+    vi.mocked(cardService.getCardByGlobalId).mockRejectedValue(new Error('Card not found'));
 
-    render(<CardReferencedText text="Invalid card: {#invalid-id}" />, {
+    render(<CardReferencedText text="Invalid card: {#999999}" />, {
       wrapper: createWrapper(),
     });
 
     // Should show the raw reference when card fails to load
     await waitFor(() => {
-      expect(screen.getByText('{#invalid-id}')).toBeInTheDocument();
+      expect(screen.getByText('{#999999}')).toBeInTheDocument();
     });
   });
 
   it('handles empty text', () => {
-    render(<CardReferencedText text="" />, {
+    const { container } = render(<CardReferencedText text="" />, {
       wrapper: createWrapper(),
     });
 
-    const paragraph = screen.getByRole('paragraph');
-    expect(paragraph).toBeEmptyDOMElement();
+    const textContainer = container.firstChild;
+    expect(textContainer).toBeEmptyDOMElement();
   });
 
   it('handles text with only card references', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
-    render(<CardReferencedText text="{#card-1}" />, {
+    render(<CardReferencedText text="{#1}" />, {
       wrapper: createWrapper(),
     });
 
@@ -383,10 +384,10 @@ describe('CardReferencedText', () => {
 
   it('parses text with card references and additional text', async () => {
     const { cardService } = await import('@/services/cardService');
-    vi.mocked(cardService.getCardById).mockResolvedValue(mockCard);
+    vi.mocked(cardService.getCardByGlobalId).mockResolvedValue(mockCard);
 
     render(
-      <CardReferencedText text="Multiple spaces before {#card-1} and after" />,
+      <CardReferencedText text="Multiple spaces before {#1} and after" />,
       { wrapper: createWrapper() }
     );
 

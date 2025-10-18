@@ -27,6 +27,8 @@ router.get('/search', async (req: Request, res: Response) => {
       limit,
       offset,
       sortOrder,
+      searchMode,
+      deduplicate,
     } = req.query;
 
     const result = await CardService.searchCards({
@@ -50,6 +52,8 @@ router.get('/search', async (req: Request, res: Response) => {
       limit: limit ? parseInt(limit as string) : undefined,
       offset: offset ? parseInt(offset as string) : undefined,
       sortOrder: sortOrder as 'ASC' | 'DESC',
+      searchMode: searchMode as 'name' | 'full',
+      deduplicate: deduplicate === 'true',
     });
 
     res.json(result);
@@ -64,6 +68,24 @@ router.get('/', async (req: Request, res: Response) => {
     const { language } = req.query;
     const cards = await CardService.getAllCards(language as string);
     res.json(cards);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get card by globalId
+router.get('/global/:globalId', async (req: Request, res: Response) => {
+  try {
+    const { globalId } = req.params;
+    const { language } = req.query;
+
+    const card = await CardService.getCardByGlobalId(parseInt(globalId), language as string);
+
+    if (!card) {
+      return res.status(404).json({ error: 'Card not found' });
+    }
+
+    res.json(card);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

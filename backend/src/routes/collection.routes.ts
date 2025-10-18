@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, Request, Response } from 'express';
 import { collectionService } from '../services/collection/CollectionService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 
@@ -38,6 +38,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
       foilMode,
       collectionMode,
       playsetQuantity,
+      showMode,
       query,
       colors,
       rarities,
@@ -50,6 +51,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
       foilMode: foilMode as 'all' | 'foil' | 'non-foil' | undefined,
       collectionMode: collectionMode as 'master' | 'play' | undefined,
       playsetQuantity: playsetQuantity ? parseInt(playsetQuantity as string) : undefined,
+      showMode: showMode as 'all' | 'owned' | 'missing' | undefined,
       query: query as string | undefined,
       colors: colors ? (colors as string).split(',') : undefined,
       rarities: rarities ? (rarities as string).split(',') as any[] : undefined,
@@ -146,6 +148,131 @@ router.get('/chapter/:setCode', authenticate, async (req: AuthRequest, res: Resp
   } catch (error) {
     console.error('Error fetching chapter cards:', error);
     res.status(500).json({ error: 'Failed to fetch chapter cards' });
+  }
+});
+
+/**
+ * POST /api/collection/import/preview
+ * Preview collection import - validates and searches for cards
+ * Body can be either:
+ * - JSON format: [{ globalId, quantity, foilQuantity }, ...]
+ * - CSV format: { format: 'csv', data: [{ name, setCode, number, quantity, foilQuantity }, ...] }
+ */
+router.post('/import/preview', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { format, data } = req.body;
+
+    if (!data || !Array.isArray(data)) {
+      return res.status(400).json({ error: 'Invalid import data' });
+    }
+
+    const result = await collectionService.previewImport(userId, format || 'json', data);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Error previewing import:', error);
+    res.status(400).json({ error: error.message || 'Failed to preview import' });
+  }
+});
+
+/**
+ * POST /api/collection/import/confirm
+ * Confirm and execute collection import
+ * Body: { mode: 'merge' | 'replace', format: 'json' | 'csv', data: [...] }
+ */
+router.post('/import/confirm', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { mode, format, data } = req.body;
+
+    if (!mode || !format || !data || !Array.isArray(data)) {
+      return res.status(400).json({ error: 'Invalid import data' });
+    }
+
+    if (mode !== 'merge' && mode !== 'replace') {
+      return res.status(400).json({ error: 'Invalid import mode' });
+    }
+
+    const result = await collectionService.confirmImport(userId, mode, format, data);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Error confirming import:', error);
+    res.status(500).json({ error: error.message || 'Failed to confirm import' });
+  }
+});
+
+// ============================================
+// PUBLIC COLLECTION ROUTES (NO AUTHENTICATION)
+// ============================================
+
+/**
+ * GET /api/collection/public/:userId/stats
+ * Get public collection statistics by set with filters
+ */
+router.get('/public/:userId/stats', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const {
+      foilMode,
+      collectionMode,
+      playsetQuantity,
+      showMode,
+      query,
+      colors,
+      rarities,
+      types,
+      costs,
+      language = 'fr',
+    } = req.query;
+
+    const filters = {
+      foilMode: foilMode as 'all' | 'foil' | 'non-foil' | undefined,
+      collectionMode: collectionMode as 'master' | 'play' | undefined,
+      playsetQuantity: playsetQuantity ? parseInt(playsetQuantity as string) : undefined,
+      showMode: showMode as 'all' | 'owned' | 'missing' | undefined,
+      query: query as string | undefined,
+      colors: colors ? (colors as string).split(',') : undefined,
+      rarities: rarities ? (rarities as string).split(',') as any[] : undefined,
+      types: types ? (types as string).split(',') : undefined,
+      costs: costs ? (costs as string).split(',').map(Number) : undefined,
+    };
+
+    const stats = await collectionService.getPublicCollectionStats(userId, filters, language as string);
+    res.json(stats);
+  } catch (error: any) {
+    console.error('Error fetching public collection stats:', error);
+    if (error.message === 'Collection is not public') {
+      return res.status(403).json({ error: 'Collection is not public' });
+    }
+    res.status(500).json({ error: 'Failed to fetch public collection stats' });
+  }
+});
+
+/**
+ * GET /api/collection/public/:userId/chapter/:setCode
+ * Get all cards from a chapter with user's public collection quantities
+ */
+router.get('/public/:userId/chapter/:setCode', async (req: Request, res: Response) => {
+  try {
+    const { userId, setCode } = req.params;
+
+    const cards = await collectionService.getPublicChapterCards(userId, setCode);
+
+    res.json(cards);
+  } catch (error: any) {
+    console.error('Error fetching public chapter cards:', error);
+    if (error.message === 'Collection is not public') {
+      return res.status(403).json({ error: 'Collection is not public' });
+    }
+    res.status(500).json({ error: 'Failed to fetch public chapter cards' });
   }
 });
 

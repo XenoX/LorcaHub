@@ -92,6 +92,7 @@ export function CardMentionInput({
           CardRarity.LEGENDARY,
         ],
         searchMode: 'name',
+        deduplicate: true, // Deduplicate for card mentions to avoid showing multiple versions
       });
 
       return results.cards.map((card) => {
@@ -120,19 +121,20 @@ export function CardMentionInput({
     handleCursorChange();
   };
 
-  const insertMention = (cardId: string, displayName: string) => {
+  const insertMention = (globalId: number, _displayName: string) => {
     const textBeforeCursor = value.substring(0, cursorPosition);
     const textAfterCursor = value.substring(cursorPosition);
     const lastHashIndex = textBeforeCursor.lastIndexOf('#');
 
     if (lastHashIndex !== -1) {
-      // Replace #query with {#cardId}
+      // Replace #query with {#globalId}
       const beforeHash = value.substring(0, lastHashIndex);
-      const newValue = `${beforeHash}{#${cardId}} ${textAfterCursor}`;
+      const globalIdStr = globalId.toString();
+      const newValue = `${beforeHash}{#${globalIdStr}} ${textAfterCursor}`;
       onChange(newValue);
 
       // Move cursor after the inserted mention
-      const newCursorPosition = lastHashIndex + cardId.length + 4; // {#...} + space
+      const newCursorPosition = lastHashIndex + globalIdStr.length + 4; // {#...} + space
       setTimeout(() => {
         if (textareaRef.current) {
           textareaRef.current.selectionStart = newCursorPosition;
@@ -163,7 +165,7 @@ export function CardMentionInput({
           e.preventDefault();
           const selected = suggestions[selectedIndex];
           if (selected) {
-            insertMention(selected.card.id, selected.displayName);
+            insertMention(selected.card.globalId, selected.displayName);
           }
         }
         break;
@@ -200,7 +202,7 @@ export function CardMentionInput({
             <button
               key={suggestion.card.id}
               type="button"
-              onClick={() => insertMention(suggestion.card.id, suggestion.displayName)}
+              onClick={() => insertMention(suggestion.card.globalId, suggestion.displayName)}
               className={`w-full px-4 py-2 text-left hover:bg-gray-600 transition flex items-center gap-3 ${
                 index === selectedIndex ? 'bg-gray-600' : ''
               }`}

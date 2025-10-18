@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { deckService } from '../services/deckService';
@@ -44,7 +44,7 @@ export function DecksPage() {
   // Build query parameters based on filters
   // Sort colors to match canonical order for exact matching
   const sortedColorFilters = colorFilters.length > 0 && colorFilters.length < LORCANA_COLORS.length
-    ? [...colorFilters].sort((a, b) => LORCANA_COLORS.indexOf(a) - LORCANA_COLORS.indexOf(b))
+    ? [...colorFilters].sort((a, b) => LORCANA_COLORS.indexOf(a as typeof LORCANA_COLORS[number]) - LORCANA_COLORS.indexOf(b as typeof LORCANA_COLORS[number]))
     : undefined;
 
   const queryParams = {
@@ -63,7 +63,6 @@ export function DecksPage() {
     hasNextPage,
     isFetchingNextPage,
     isLoading,
-    isError,
   } = useInfiniteQuery({
     queryKey: ['decks', activeTab, queryParams],
     queryFn: ({ pageParam = 0 }) => {
@@ -179,7 +178,7 @@ export function DecksPage() {
       <div className="container mx-auto px-0 py-8">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold text-white">{t.decks.title}</h1>
+          <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">{t.decks.title}</h1>
           <div className="flex gap-3">
             {/* Import decks button - only visible in "My Decks" tab */}
             {activeTab === 'myDecks' && user && (
@@ -215,37 +214,39 @@ export function DecksPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-4 mb-6">
-          <button
-            onClick={() => setActiveTab('community')}
-            className={`px-6 py-3 rounded-lg font-semibold transition ${
-              activeTab === 'community'
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            {t.decks.communityDecks}
-          </button>
-          <button
-            onClick={() => setActiveTab('official')}
-            className={`px-6 py-3 rounded-lg font-semibold transition ${
-              activeTab === 'official'
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            {t.decks.officialDecks}
-          </button>
-          <button
-            onClick={() => setActiveTab('myDecks')}
-            className={`px-6 py-3 rounded-lg font-semibold transition ${
-              activeTab === 'myDecks'
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            {t.decks.myDecks}
-          </button>
+        <div className="mb-6">
+          <div className="flex bg-gray-700 rounded-lg p-1 inline-flex">
+            <button
+              onClick={() => setActiveTab('community')}
+              className={`px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+                activeTab === 'community'
+                  ? 'bg-purple-600 text-white shadow-lg'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              {t.decks.communityDecks}
+            </button>
+            <button
+              onClick={() => setActiveTab('official')}
+              className={`px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+                activeTab === 'official'
+                  ? 'bg-purple-600 text-white shadow-lg'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              {t.decks.officialDecks}
+            </button>
+            <button
+              onClick={() => setActiveTab('myDecks')}
+              className={`px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+                activeTab === 'myDecks'
+                  ? 'bg-purple-600 text-white shadow-lg'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              {t.decks.myDecks}
+            </button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -289,33 +290,33 @@ export function DecksPage() {
               <label className="text-sm font-medium text-gray-300">
                 {t.filters.format}
               </label>
-              <div className="flex gap-2">
+              <div className="flex bg-gray-700 rounded-lg p-1">
                 <button
                   onClick={() => setFormatFilter(undefined)}
-                  className={`px-4 py-3 rounded-lg font-semibold transition ${
+                  className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
                     formatFilter === undefined
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                      ? 'bg-purple-600 text-white shadow-lg'
+                      : 'text-gray-300 hover:text-white'
                   }`}
                 >
                   {t.common.all}
                 </button>
                 <button
                   onClick={() => setFormatFilter(DeckFormat.INFINITY)}
-                  className={`px-4 py-3 rounded-lg font-semibold transition ${
+                  className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
                     formatFilter === DeckFormat.INFINITY
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                      ? 'bg-purple-600 text-white shadow-lg'
+                      : 'text-gray-300 hover:text-white'
                   }`}
                 >
                   Infinity
                 </button>
                 <button
                   onClick={() => setFormatFilter(DeckFormat.CORE)}
-                  className={`px-4 py-3 rounded-lg font-semibold transition ${
+                  className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
                     formatFilter === DeckFormat.CORE
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                      ? 'bg-purple-600 text-white shadow-lg'
+                      : 'text-gray-300 hover:text-white'
                   }`}
                 >
                   Core

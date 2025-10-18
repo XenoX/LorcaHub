@@ -15,6 +15,7 @@ import rankingsRoutes from './routes/rankings.routes';
 import setsRoutes from './routes/sets.routes';
 import proxyRoutes from './routes/proxy.routes';
 import collectionRoutes from './routes/collection.routes';
+import usersRoutes from './routes/users.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -34,7 +35,9 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+// Increase body size limit for collection import (up to 10MB)
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 
 // Health check
@@ -50,6 +53,7 @@ app.use('/api/rankings', rankingsRoutes);
 app.use('/api/sets', setsRoutes);
 app.use('/api/proxy', proxyRoutes);
 app.use('/api/collection', collectionRoutes);
+app.use('/api/users', usersRoutes);
 
 // Error handling
 app.use(errorHandler);

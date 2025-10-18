@@ -53,11 +53,13 @@ export interface SetCollectionStats {
 
 export type FoilMode = 'all' | 'foil' | 'non-foil';
 export type CollectionMode = 'master' | 'play';
+export type ShowMode = 'all' | 'owned' | 'missing';
 
 export interface CollectionFilters {
   foilMode: FoilMode;
   collectionMode: CollectionMode;
   playsetQuantity: number;
+  showMode?: ShowMode;
   query?: string;
   colors?: string[];
   rarities?: CardRarity[];

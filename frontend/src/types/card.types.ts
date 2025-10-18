@@ -115,6 +115,9 @@ export interface CardFilters {
 
   // Tri
   sortOrder?: SortOrder;
+
+  // Deduplication: remove duplicate card names, keeping only most recent version
+  deduplicate?: boolean;
 }
 
 export interface CardSearchResponse {

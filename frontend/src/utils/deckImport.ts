@@ -4,10 +4,10 @@ import type { Card } from '@/types/card.types';
 export interface DeckImportData {
   name: string;
   description?: string;
-  format: 'CORE' | 'INFINITY';
+  format?: 'CORE' | 'INFINITY'; // Optional, will be calculated if not provided
   colors: string[];
   archetypes?: string[];
-  cards: { cardId: string; quantity: number }[];
+  cards: { cardId: string; quantity: number }[]; // cardId can be internal ID or globalId
 }
 
 export interface CardSearchResult {
@@ -19,6 +19,8 @@ export interface CardSearchResult {
 
 /**
  * Parse a JSON file for deck import
+ * Supports both old format (cardId: internal ID) and new format (globalId)
+ * Format field is optional and will be calculated from cards if not provided
  */
 export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImportData> {
   try {
@@ -29,8 +31,9 @@ export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImport
       throw new Error('Invalid JSON: missing or invalid "name" field');
     }
 
-    if (!data.format || !['CORE', 'INFINITY'].includes(data.format)) {
-      throw new Error('Invalid JSON: missing or invalid "format" field (must be CORE or INFINITY)');
+    // Format is now optional, but if provided, validate it
+    if (data.format !== undefined && !['CORE', 'INFINITY'].includes(data.format)) {
+      throw new Error('Invalid JSON: invalid "format" field (must be CORE or INFINITY)');
     }
 
     if (!Array.isArray(data.colors)) {
@@ -41,29 +44,65 @@ export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImport
       throw new Error('Invalid JSON: missing or invalid "cards" field (must be an array)');
     }
 
-    // Validate cards array
-    for (const card of data.cards) {
-      if (!card.cardId || typeof card.cardId !== 'string') {
-        throw new Error('Invalid JSON: each card must have a valid "cardId" field');
-      }
-      if (!card.quantity || typeof card.quantity !== 'number' || card.quantity < 1) {
-        throw new Error('Invalid JSON: each card must have a valid "quantity" field (number >= 1)');
-      }
-    }
+    // Convert cards array - support both cardId (old) and globalId (new) formats
+    const cards = await Promise.all(
+      data.cards.map(async (card: any) => {
+        // Validate card data
+        if (!card.quantity || typeof card.quantity !== 'number' || card.quantity < 1) {
+          throw new Error('Invalid JSON: each card must have a valid "quantity" field (number >= 1)');
+        }
+
+        // New format: globalId
+        if (card.globalId !== undefined) {
+          if (typeof card.globalId !== 'number') {
+            throw new Error('Invalid JSON: globalId must be a number');
+          }
+          // Convert globalId to cardId (internal ID)
+          const cardId = await convertGlobalIdToCardId(card.globalId);
+          if (!cardId) {
+            throw new Error(`Card with globalId ${card.globalId} not found`);
+          }
+          return { cardId, quantity: card.quantity };
+        }
+
+        // Old format: cardId (internal ID)
+        if (card.cardId !== undefined) {
+          if (typeof card.cardId !== 'string') {
+            throw new Error('Invalid JSON: cardId must be a string');
+          }
+          return { cardId: card.cardId, quantity: card.quantity };
+        }
+
+        throw new Error('Invalid JSON: each card must have either "cardId" or "globalId" field');
+      })
+    );
 
     return {
       name: data.name,
       description: data.description,
-      format: data.format,
+      format: data.format, // Optional, will be calculated later if undefined
       colors: data.colors,
       archetypes: data.archetypes || [],
-      cards: data.cards,
+      cards,
     };
   } catch (error) {
     if (error instanceof SyntaxError) {
       throw new Error('Invalid JSON format');
     }
     throw error;
+  }
+}
+
+/**
+ * Convert globalId to internal cardId by searching for the card
+ */
+async function convertGlobalIdToCardId(globalId: number): Promise<string | null> {
+  try {
+    const card = await cardService.getCardByGlobalId(globalId);
+    return card.id;
+  } catch (error) {
+    console.error(`Failed to find card with globalId ${globalId}:`, error);
+    return null;
   }
 }
 

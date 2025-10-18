@@ -889,7 +889,7 @@ export function DeckBuilderPage() {
           <div className="flex items-center gap-4 mb-4">
             <Link
               to="/decks"
-              className="text-purple-400 hover:text-purple-300 transition"
+              className="text-gray-400 hover:text-white transition"
             >
               ← {t.nav.decks}
             </Link>
@@ -898,7 +898,7 @@ export function DeckBuilderPage() {
           <div className="flex justify-between items-center">
             <div>
               <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-3xl font-bold text-white">{deck.name}</h1>
+                <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">{deck.name}</h1>
                 {deck.colors.length > 0 && (
                   <ColorIcons colors={deck.colors} size="md" />
                 )}
@@ -1540,7 +1540,18 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.actions}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.type === 'ACTION').reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {(() => {
+                        const totalActions = optimisticDeckCards.filter(dc => dc.card.type === 'ACTION').reduce((sum, dc) => sum + dc.quantity, 0);
+                        const songsCount = optimisticDeckCards.filter(dc => dc.card.type === 'ACTION' && dc.card.subtypes?.some(s => s.toLowerCase() === 'song')).reduce((sum, dc) => sum + dc.quantity, 0);
+                        return songsCount > 0 ? (
+                          <>
+                            {totalActions}{' '}
+                            <span className="text-purple-400">
+                              (♪ {songsCount})
+                            </span>
+                          </>
+                        ) : totalActions;
+                      })()}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1735,7 +1746,7 @@ export function DeckBuilderPage() {
           onClick={() => setIsEditModalOpen(false)}
         >
           <div
-            className="bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4"
+            className="bg-gray-800 rounded-lg p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-2xl font-bold text-white mb-6">{t.decks.editDeck}</h2>
@@ -1769,7 +1780,7 @@ export function DeckBuilderPage() {
                   value={editDeckDescription}
                   onChange={setEditDeckDescription}
                   placeholder={t.decks.deckDescriptionPlaceholder}
-                  rows={3}
+                  rows={5}
                   maxLength={1000}
                   className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
                 />
@@ -1804,49 +1815,52 @@ export function DeckBuilderPage() {
                 </p>
               </div>
 
-              {/* Color selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.selectColors}
-                </label>
-                <div className="grid grid-cols-3 gap-3">
-                  {LORCANA_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => toggleEditColor(color)}
-                      className={`flex items-center justify-center p-3 rounded-lg transition ${
-                        editDeckColors.includes(color)
-                          ? 'bg-purple-600 ring-2 ring-purple-400'
-                          : 'bg-gray-700 hover:bg-gray-600'
-                      }`}
-                    >
-                      <ColorIcon color={color} size="lg" />
-                    </button>
-                  ))}
+              {/* Color and Archetype selection - side by side */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Color selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.decks.selectColors}
+                  </label>
+                  <div className="grid grid-cols-3 gap-3">
+                    {LORCANA_COLORS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => toggleEditColor(color)}
+                        className={`flex items-center justify-center p-3 rounded-lg transition ${
+                          editDeckColors.includes(color)
+                            ? 'bg-purple-600 ring-2 ring-purple-400'
+                            : 'bg-gray-700 hover:bg-gray-600'
+                        }`}
+                      >
+                        <ColorIcon color={color} size="lg" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Archetype selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.selectArchetypes || 'Archetypes (Optional)'}
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {DECK_ARCHETYPES.map((archetype) => (
-                    <button
-                      key={archetype}
-                      type="button"
-                      onClick={() => toggleEditArchetype(archetype)}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
-                        editDeckArchetypes.includes(archetype)
-                          ? 'bg-amber-600 ring-2 ring-amber-400 text-white'
-                          : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
-                      }`}
-                    >
-                      {archetype}
-                    </button>
-                  ))}
+                {/* Archetype selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.decks.selectArchetypes || 'Archetypes (Optional)'}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {DECK_ARCHETYPES.map((archetype) => (
+                      <button
+                        key={archetype}
+                        type="button"
+                        onClick={() => toggleEditArchetype(archetype)}
+                        className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                          editDeckArchetypes.includes(archetype)
+                            ? 'bg-amber-600 ring-2 ring-amber-400 text-white'
+                            : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                        }`}
+                      >
+                        {archetype}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 

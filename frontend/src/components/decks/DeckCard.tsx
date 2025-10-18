@@ -107,7 +107,7 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
       // Wait for the queries to be invalidated and refetched
       await queryClient.invalidateQueries({ queryKey: ['decks'] });
     },
-    onError: (err, variables, context) => {
+    onError: (_err, _variables, context) => {
       // Rollback to the previous value on error
       if (context?.previousDecks) {
         queryClient.setQueryData(['decks'], context.previousDecks);
@@ -216,7 +216,7 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
           {onDelete && (
             <button
               onClick={handleDeleteClick}
-              className="ml-4 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm transition"
+              className="ml-4 px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs transition"
               aria-label={t.decks.deleteDeck}
             >
               ✕

@@ -16,7 +16,7 @@ interface CollectionFiltersProps {
 
 export function CollectionFilters({ filters, onChange, onReset }: CollectionFiltersProps) {
   const { t } = useLanguage();
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   return (
     <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-4 space-y-4 shadow-xl border border-gray-700">

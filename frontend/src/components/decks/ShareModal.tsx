@@ -13,7 +13,7 @@ interface ShareModalProps {
   onExportViewModeChange: (mode: ExportViewMode) => void;
 }
 
-export function ShareModal({ isOpen, onClose, deck, onDownloadImage, exportViewMode, onExportViewModeChange }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange }: ShareModalProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
@@ -54,8 +54,7 @@ export function ShareModal({ isOpen, onClose, deck, onDownloadImage, exportViewM
         await new Promise(resolve => setTimeout(resolve, 500));
 
         const canvas = await html2canvas(exportElement, {
-          backgroundColor: '#1F2937',
-          scale: 1, // Lower scale for preview (faster)
+          background: '#1F2937',
           useCORS: true,
           allowTaint: true,
           logging: false,
@@ -156,8 +155,7 @@ export function ShareModal({ isOpen, onClose, deck, onDownloadImage, exportViewM
       await new Promise(resolve => setTimeout(resolve, 500));
 
       const canvas = await html2canvas(exportElement, {
-        backgroundColor: '#1F2937',
-        scale: 2,
+        background: '#1F2937',
         useCORS: true,
         allowTaint: true,
         logging: false,
