@@ -10,6 +10,8 @@ import {
   copyToClipboard,
 } from './deckExport';
 import type { DeckWithCards } from '../types/deck.types';
+import { DeckFormat } from '../types/deck.types';
+import { CardType, CardRarity } from '../types/card.types';
 
 describe('deckExport', () => {
   const mockDeck: DeckWithCards = {
@@ -17,7 +19,7 @@ describe('deckExport', () => {
     userId: 'user-1',
     name: 'Test Deck',
     description: 'A test deck',
-    format: 'CORE',
+    format: DeckFormat.CORE,
     colors: ['Amber', 'Steel'],
     archetypes: ['Aggro'],
     isValid: true,
@@ -36,7 +38,7 @@ describe('deckExport', () => {
           setCode: '1',
           number: 1,
           variant: null,
-          type: 'CHARACTER',
+          type: CardType.CHARACTER,
           cost: 3,
           inkwell: true,
           colors: ['Amber'],
@@ -44,7 +46,7 @@ describe('deckExport', () => {
           willpower: 3,
           lore: 1,
           moveCost: null,
-          rarity: 'COMMON',
+          rarity: CardRarity.COMMON,
           imageUrl: 'http://example.com/card1.jpg',
           imageFoilUrl: null,
           coreAllowed: true,
@@ -65,6 +67,7 @@ describe('deckExport', () => {
               fullName: 'Mickey Mouse - Brave Little Tailor',
               text: 'Some ability text',
               flavorText: 'Some flavor text',
+              imageUrl: 'http://example.com/card1.jpg',
             },
             {
               id: 'trans-2',
@@ -75,6 +78,7 @@ describe('deckExport', () => {
               fullName: 'Mickey Mouse - Brave Petit Tailleur',
               text: 'Texte de capacité',
               flavorText: 'Texte d\'ambiance',
+              imageUrl: 'http://example.com/card1-fr.jpg',
             },
           ],
         },
@@ -90,7 +94,7 @@ describe('deckExport', () => {
           setCode: '1',
           number: 2,
           variant: null,
-          type: 'ACTION',
+          type: CardType.ACTION,
           cost: 1,
           inkwell: false,
           colors: ['Steel'],
@@ -98,7 +102,7 @@ describe('deckExport', () => {
           willpower: null,
           lore: null,
           moveCost: null,
-          rarity: 'UNCOMMON',
+          rarity: CardRarity.UNCOMMON,
           imageUrl: 'http://example.com/card2.jpg',
           imageFoilUrl: null,
           coreAllowed: true,
@@ -119,6 +123,7 @@ describe('deckExport', () => {
               fullName: 'Smash',
               text: 'Deal damage',
               flavorText: null,
+              imageUrl: 'http://example.com/card2.jpg',
             },
             {
               id: 'trans-4',
@@ -129,6 +134,7 @@ describe('deckExport', () => {
               fullName: 'Fracas',
               text: 'Inflige des dégâts',
               flavorText: null,
+              imageUrl: 'http://example.com/card2-fr.jpg',
             },
           ],
         },
@@ -167,6 +173,7 @@ describe('deckExport', () => {
                   fullName: 'Mickey Mouse - Brave Little Tailor',
                   text: 'Some ability text',
                   flavorText: 'Some flavor text',
+                  imageUrl: 'http://example.com/card1.jpg',
                 },
               ],
             },
@@ -238,6 +245,7 @@ describe('deckExport', () => {
                   fullName: 'Mickey Mouse - Brave Petit Tailleur',
                   text: 'Texte',
                   flavorText: null,
+                  imageUrl: 'http://example.com/card1-fr.jpg',
                 },
               ],
             },
@@ -312,15 +320,21 @@ describe('deckExport', () => {
 
       expect(parsed).toEqual({
         name: 'Test Deck',
-        format: 'CORE',
         colors: ['Amber', 'Steel'],
         archetypes: ['Aggro'],
         description: 'A test deck',
         cards: [
-          { cardId: 'card-1', quantity: 2 },
-          { cardId: 'card-2', quantity: 4 },
+          { globalId: 1, quantity: 2 },
+          { globalId: 2, quantity: 4 },
         ],
       });
+    });
+
+    it('should not export format field', () => {
+      const result = exportDeckAsJSON(mockDeck);
+      const parsed = JSON.parse(result);
+
+      expect(parsed.format).toBeUndefined();
     });
 
     it('should omit description if undefined', () => {
@@ -378,11 +392,11 @@ describe('deckExport', () => {
 
     beforeEach(() => {
       // Mock URL methods if they don't exist
-      if (!global.URL.createObjectURL) {
-        global.URL.createObjectURL = vi.fn();
+      if (!globalThis.URL.createObjectURL) {
+        globalThis.URL.createObjectURL = vi.fn();
       }
-      if (!global.URL.revokeObjectURL) {
-        global.URL.revokeObjectURL = vi.fn();
+      if (!globalThis.URL.revokeObjectURL) {
+        globalThis.URL.revokeObjectURL = vi.fn();
       }
 
       clickSpy = vi.fn();
@@ -446,10 +460,13 @@ describe('deckExport', () => {
 
     it('should return false on clipboard error', async () => {
       vi.mocked(navigator.clipboard.writeText).mockRejectedValue(new Error('Permission denied'));
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       const result = await copyToClipboard('test text');
 
       expect(result).toBe(false);
+      expect(consoleErrorSpy).toHaveBeenCalled();
+      consoleErrorSpy.mockRestore();
     });
 
     it('should handle empty string', async () => {

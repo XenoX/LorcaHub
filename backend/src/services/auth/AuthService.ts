@@ -209,6 +209,35 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        isPublicCollection: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      ...user,
+      displayName: this.getDisplayName(user),
+    };
+  }
+
+  /**
+   * Toggle la visibilité publique de la collection utilisateur
+   * @param userId - ID de l'utilisateur
+   * @param isPublic - Nouvelle valeur de visibilité
+   */
+  static async toggleCollectionVisibility(userId: string, isPublic: boolean) {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { isPublicCollection: isPublic },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        discordId: true,
+        discordUsername: true,
+        avatar: true,
+        preferredLanguage: true,
+        isPublicCollection: true,
         createdAt: true,
       },
     });

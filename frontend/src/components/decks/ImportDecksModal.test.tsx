@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ImportDecksModal } from './ImportDecksModal';
 import { LanguageProvider } from '../../i18n/LanguageContext';
 import { deckService } from '../../services/deckService';
+import { DeckFormat } from '../../types/deck.types';
 
 const renderWithProviders = (
   component: React.ReactElement,
@@ -38,7 +39,7 @@ describe('ImportDecksModal', () => {
   const validDecksJSON = JSON.stringify([
     {
       name: 'Test Deck 1',
-      format: 'CORE',
+      format: 'CORE', // This will be validated by the importing logic
       colors: ['Amber', 'Steel'],
       archetypes: ['Aggro'],
       description: 'First test deck',
@@ -65,13 +66,14 @@ describe('ImportDecksModal', () => {
       id: 'new-deck-id',
       userId: 'user-1',
       name: 'Test Deck',
-      format: 'CORE',
+      format: DeckFormat.CORE,
       colors: ['Amber'],
       archetypes: [],
       isValid: true,
       isPublic: false,
       createdAt: new Date(),
       updatedAt: new Date(),
+      deckCards: [],
     });
     vi.mocked(deckService.addCardToDeck).mockResolvedValue({} as any);
   });

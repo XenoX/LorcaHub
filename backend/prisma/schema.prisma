@@ -149,6 +149,7 @@ model User {
 
   // Préférences
   preferredLanguage String @default("en")
+  isPublicCollection Boolean @default(false) // Collection partageable publiquement
 
   // Relations
   decks        Deck[]

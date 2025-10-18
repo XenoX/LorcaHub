@@ -69,17 +69,17 @@ export function generateLorcanitoUrl(deck: DeckWithCards): string {
 
 /**
  * Export deck as JSON format (for import)
- * Format: { name, format, colors, archetypes, cards: [{ cardId, quantity }] }
+ * Format: { name, colors, archetypes, cards: [{ globalId, quantity }] }
+ * Note: format is not exported as it must be calculated dynamically
  */
 export function exportDeckAsJSON(deck: DeckWithCards): string {
   const deckExport = {
     name: deck.name,
-    format: deck.format,
     colors: deck.colors,
     archetypes: deck.archetypes,
     description: deck.description || undefined,
     cards: deck.deckCards.map((deckCard) => ({
-      cardId: deckCard.cardId,
+      globalId: deckCard.card.globalId,
       quantity: deckCard.quantity,
     })),
   };
@@ -89,17 +89,17 @@ export function exportDeckAsJSON(deck: DeckWithCards): string {
 
 /**
  * Export multiple decks as JSON array
- * Format: [{ name, format, colors, archetypes, cards: [{ cardId, quantity }] }, ...]
+ * Format: [{ name, colors, archetypes, cards: [{ globalId, quantity }] }, ...]
+ * Note: format is not exported as it must be calculated dynamically
  */
 export function exportDecksAsJSON(decks: DeckWithCards[]): string {
   const decksExport = decks.map((deck) => ({
     name: deck.name,
-    format: deck.format,
     colors: deck.colors,
     archetypes: deck.archetypes,
     description: deck.description || undefined,
     cards: deck.deckCards.map((deckCard) => ({
-      cardId: deckCard.cardId,
+      globalId: deckCard.card.globalId,
       quantity: deckCard.quantity,
     })),
   }));

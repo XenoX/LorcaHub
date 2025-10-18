@@ -84,6 +84,85 @@ class CollectionService {
     const response = await api.get<ChapterCardsResponse>(`/collection/chapter/${setCode}`);
     return response.data;
   }
+
+  /**
+   * Get public collection statistics by set with filters
+   */
+  async getPublicCollectionStats(
+    userId: string,
+    filters: CollectionFilters,
+    language: string = 'fr'
+  ): Promise<SetCollectionStats[]> {
+    const params: Record<string, string> = {
+      foilMode: filters.foilMode,
+      collectionMode: filters.collectionMode,
+      playsetQuantity: filters.playsetQuantity.toString(),
+      language,
+    };
+
+    if (filters.query) {
+      params.query = filters.query;
+    }
+
+    if (filters.colors && filters.colors.length > 0) {
+      params.colors = filters.colors.join(',');
+    }
+
+    if (filters.rarities && filters.rarities.length > 0) {
+      params.rarities = filters.rarities.join(',');
+    }
+
+    if (filters.types && filters.types.length > 0) {
+      params.types = filters.types.join(',');
+    }
+
+    if (filters.costs && filters.costs.length > 0) {
+      params.costs = filters.costs.join(',');
+    }
+
+    const response = await api.get<SetCollectionStats[]>(`/collection/public/${userId}/stats`, { params });
+    return response.data;
+  }
+
+  /**
+   * Get all cards from a public chapter with user's collection quantities
+   */
+  async getPublicChapterCards(userId: string, setCode: string): Promise<ChapterCardsResponse> {
+    const response = await api.get<ChapterCardsResponse>(`/collection/public/${userId}/chapter/${setCode}`);
+    return response.data;
+  }
+
+  /**
+   * Preview collection import
+   * Sends data to backend for validation and card search
+   * Returns only the totals (no detailed items)
+   */
+  async previewImport(format: 'json' | 'csv', data: any[]): Promise<{
+    totalSuccess: number;
+    totalFailed: number;
+  }> {
+    const response = await api.post('/collection/import/preview', {
+      format,
+      data,
+    });
+    return response.data;
+  }
+
+  /**
+   * Confirm and execute collection import
+   * Sends the raw data again for the backend to search and import
+   */
+  async confirmImport(mode: 'merge' | 'replace', format: 'json' | 'csv', data: any[]): Promise<{
+    success: boolean;
+    imported: number;
+  }> {
+    const response = await api.post('/collection/import/confirm', {
+      mode,
+      format,
+      data,
+    });
+    return response.data;
+  }
 }
 
 export const collectionService = new CollectionService();

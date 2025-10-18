@@ -7,6 +7,7 @@ import { RarityIcon } from '@/components/cards/RarityIcon';
 
 interface ChapterCardItemProps {
   cardInfo: CardWithCollectionInfo;
+  readOnly?: boolean;
 }
 
 // Color to border color mapping
@@ -19,7 +20,7 @@ const COLOR_BORDERS: Record<string, string> = {
   'Steel': 'border-gray-400',
 };
 
-export function ChapterCardItem({ cardInfo }: ChapterCardItemProps) {
+export function ChapterCardItem({ cardInfo, readOnly = false }: ChapterCardItemProps) {
   const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity } = cardInfo;
   const { language } = useLanguage();
   const queryClient = useQueryClient();
@@ -28,7 +29,7 @@ export function ChapterCardItem({ cardInfo }: ChapterCardItemProps) {
   const [foilQuantity, setFoilQuantity] = useState(initialFoilQuantity);
   const [showPreview, setShowPreview] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const debounceTimeout = useRef<NodeJS.Timeout | null>(null);
+  const debounceTimeout = useRef<number | null>(null);
 
   const updateMutation = useMutation({
     mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {
@@ -40,8 +41,10 @@ export function ChapterCardItem({ cardInfo }: ChapterCardItemProps) {
     },
   });
 
-  // Debounced update effect
+  // Debounced update effect (only if not read-only)
   useEffect(() => {
+    if (readOnly) return;
+
     // Clear previous timeout
     if (debounceTimeout.current) {
       clearTimeout(debounceTimeout.current);
@@ -60,15 +63,15 @@ export function ChapterCardItem({ cardInfo }: ChapterCardItemProps) {
         clearTimeout(debounceTimeout.current);
       }
     };
-  }, [quantity, foilQuantity]);
+  }, [quantity, foilQuantity, readOnly]);
 
   const handleQuantityChange = (newQuantity: number) => {
-    if (newQuantity < 0) return;
+    if (readOnly || newQuantity < 0) return;
     setQuantity(newQuantity);
   };
 
   const handleFoilQuantityChange = (newFoilQuantity: number) => {
-    if (newFoilQuantity < 0) return;
+    if (readOnly || newFoilQuantity < 0) return;
     setFoilQuantity(newFoilQuantity);
   };
 
@@ -85,16 +88,16 @@ export function ChapterCardItem({ cardInfo }: ChapterCardItemProps) {
   };
 
   const translation = card.translations.find(t => t.language === language) || card.translations[0];
-  const cardName = translation?.name || card.name;
-  const cardVersion = translation?.version || card.version;
+  const cardName = translation?.name || '';
+  const cardVersion = translation?.version || '';
   const fullName = cardVersion ? `${cardName} - ${cardVersion}` : cardName;
 
   // Get card image URL in current language
   const cardImageUrl = translation?.imageUrl || card.imageUrl;
 
-  // Check if foil version exists (standard rarities can have foil versions)
-  const standardRarities = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY'];
-  const hasFoilVersion = standardRarities.includes(card.rarity);
+  // Determine card type: standard rarities have both normal and foil versions
+  // Special rarities are always foil only
+  const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(card.rarity);
 
   // Build border classes based on card colors
   let borderClasses = 'border';
@@ -139,29 +142,43 @@ export function ChapterCardItem({ cardInfo }: ChapterCardItemProps) {
             </div>
           </div>
 
-        {/* Normal quantity counter */}
-        <div className="flex items-stretch gap-1 flex-shrink-0 ml-auto">
-          <button
-            onClick={() => handleQuantityChange(quantity - 1)}
-            className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
-            disabled={quantity === 0}
-          >
-            −
-          </button>
-          <div className="flex items-center w-4 justify-center">
-            <span className="text-xs font-bold text-white text-center">{quantity}</span>
-          </div>
-          <button
-            onClick={() => handleQuantityChange(quantity + 1)}
-            className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
-          >
-            +
-          </button>
-        </div>
+        {/* Normal quantity counter (only for standard rarities) */}
+        {!isSpecialRarity && (
+          readOnly ? (
+            <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
+              <span className="text-xs font-bold text-white text-center px-2">{quantity}</span>
+            </div>
+          ) : (
+            <div className="flex items-stretch gap-1 flex-shrink-0 ml-auto">
+              <button
+                onClick={() => handleQuantityChange(quantity - 1)}
+                className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
+                disabled={quantity === 0}
+              >
+                −
+              </button>
+              <div className="flex items-center w-4 justify-center">
+                <span className="text-xs font-bold text-white text-center">{quantity}</span>
+              </div>
+              <button
+                onClick={() => handleQuantityChange(quantity + 1)}
+                className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
+              >
+                +
+              </button>
+            </div>
+          )
+        )}
 
-        {/* Foil quantity counter (only for special rarities) */}
-        {hasFoilVersion && (
-          <div className="flex items-stretch gap-1 flex-shrink-0">
+        {/* Foil quantity counter (for all cards) */}
+        {readOnly ? (
+          <div className={`flex items-center gap-1 flex-shrink-0 ${isSpecialRarity ? 'ml-auto' : ''}`}>
+            <span className="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400 text-center px-2">
+              {foilQuantity}
+            </span>
+          </div>
+        ) : (
+          <div className={`flex items-stretch gap-1 flex-shrink-0 ${isSpecialRarity ? 'ml-auto' : ''}`}>
             <button
               onClick={() => handleFoilQuantityChange(foilQuantity - 1)}
               className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"

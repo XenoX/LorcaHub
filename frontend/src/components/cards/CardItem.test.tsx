@@ -8,7 +8,6 @@ import { CardType, CardRarity } from '../../types/card.types';
 const mockCard: Card = {
   id: '1',
   globalId: 1,
-  fullName: 'Mickey Mouse - Brave Little Tailor',
   type: CardType.CHARACTER,
   colors: ['Amber'],
   cost: 3,

@@ -1,0 +1,241 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Header } from '@/components/layout/Header';
+import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
+import { SetCollectionBlock } from '@/components/collection/SetCollectionBlock';
+import { collectionService } from '@/services/collectionService';
+import { userService } from '@/services/userService';
+import { CollectionFilters } from '@/types/collection.types';
+import { useLanguage } from '@/i18n/LanguageContext';
+
+const DEFAULT_FILTERS: CollectionFilters = {
+  foilMode: 'all',
+  collectionMode: 'master',
+  playsetQuantity: 4,
+};
+
+export function PublicCollectionPage() {
+  const { userId } = useParams<{ userId: string }>();
+  const navigate = useNavigate();
+  const { t, language } = useLanguage();
+  const [filters, setFilters] = useState<CollectionFilters>(DEFAULT_FILTERS);
+
+  // Fetch public user profile
+  const { data: userProfile } = useQuery({
+    queryKey: ['publicUserProfile', userId],
+    queryFn: () => {
+      if (!userId) throw new Error('User ID is required');
+      return userService.getPublicProfile(userId);
+    },
+    enabled: !!userId,
+    retry: false,
+  });
+
+  // Fetch public collection stats
+  const { data: stats, isLoading, isError, error } = useQuery({
+    queryKey: ['publicCollectionStats', userId, filters, language],
+    queryFn: () => {
+      if (!userId) throw new Error('User ID is required');
+      return collectionService.getPublicCollectionStats(userId, filters, language);
+    },
+    staleTime: 30000, // 30 seconds
+    enabled: !!userId,
+    retry: false, // Don't retry if collection is not public
+  });
+
+  const handleResetFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+  };
+
+  // Check if error is because collection is not public
+  const isNotPublicError = error &&
+    (error as any)?.response?.status === 403 &&
+    (error as any)?.response?.data?.error === 'Collection is not public';
+
+  // Redirect to error page if collection is not public or not found
+  if (isError && isNotPublicError) {
+    navigate('/collection/not-found', { replace: true });
+    return null;
+  }
+
+  // Calculate overall stats
+  const totalOwned = stats?.reduce(
+    (acc, set) => acc + set.standardOwned + set.specialOwned,
+    0
+  ) || 0;
+
+  const totalCards = stats?.reduce(
+    (acc, set) => acc + set.standardTotal + set.specialTotal,
+    0
+  ) || 0;
+
+  const overallPercentage = totalCards > 0 ? Math.round((totalOwned / totalCards) * 100) : 0;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+      <Header />
+
+      <div className="container mx-auto px-0 py-8">
+        {/* Public Collection Badge */}
+        <div className="mb-4 flex items-center gap-2">
+          <span className="inline-flex items-center gap-2 px-3 py-1 bg-purple-600 bg-opacity-30 border border-purple-500 rounded-lg text-purple-200 text-sm font-semibold">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            {userProfile?.displayName
+              ? `${t.collection?.publicViewOf || 'Public Collection of'} ${userProfile.displayName} (${t.collection?.readOnly || 'Read-Only'})`
+              : (t.collection?.publicView || 'Public Collection (Read-Only)')}
+          </span>
+        </div>
+
+        {/* Title and Overall Stats */}
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+              {t.collection?.publicTitle || 'Public Collection'}
+            </h1>
+            <div className="text-right">
+              <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+                {overallPercentage}%
+              </div>
+              <p className="text-gray-400 text-sm">
+                {totalOwned} / {totalCards} {t.collection?.cards || 'cards'}
+              </p>
+            </div>
+          </div>
+          <p className="text-xl text-gray-400">
+            {t.collection?.publicSubtitle || 'View this user\'s collection progress'}
+          </p>
+        </div>
+
+        {/* Filters */}
+        <div className="mb-6">
+          <CollectionFiltersComponent
+            filters={filters}
+            onChange={setFilters}
+            onReset={handleResetFilters}
+          />
+        </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="text-center text-white py-12">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-500"></div>
+            <p className="mt-4">{t.cardList.loading}</p>
+          </div>
+        )}
+
+        {/* Error State (generic errors, not "not public") */}
+        {isError && !isNotPublicError && (
+          <div className="text-center py-12">
+            <div className="text-red-400 text-xl mb-4">{t.cardList.error}</div>
+            <button
+              onClick={() => navigate('/collection')}
+              className="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold transition"
+            >
+              {t.collection?.backToMyCollection || 'Back to My Collection'}
+            </button>
+          </div>
+        )}
+
+        {/* Collection Blocks */}
+        {stats && stats.length > 0 && (
+          <>
+            {/* Regular Sets (non-Quest) */}
+            {stats.filter(s => !s.setCode.startsWith('Q')).length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+                {stats
+                  .filter(s => !s.setCode.startsWith('Q'))
+                  .map((setStats) => (
+                    <SetCollectionBlock
+                      key={setStats.setCode}
+                      stats={setStats}
+                      foilMode={filters.foilMode}
+                      userId={userId}
+                    />
+                  ))}
+              </div>
+            )}
+
+            {/* Separator between regular sets and quests */}
+            {stats.filter(s => !s.setCode.startsWith('Q')).length > 0 &&
+             stats.filter(s => s.setCode.startsWith('Q')).length > 0 && (
+              <div className="my-8">
+                <hr className="border-gray-700" />
+                <div className="text-center -mt-4">
+                  <span className="bg-gray-900 px-4 py-2 text-gray-400 text-sm font-semibold">
+                    {t.collection?.quests || 'Quests'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Quest Sets */}
+            {stats.filter(s => s.setCode.startsWith('Q')).length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+                {stats
+                  .filter(s => s.setCode.startsWith('Q'))
+                  .map((setStats) => (
+                    <SetCollectionBlock
+                      key={setStats.setCode}
+                      stats={setStats}
+                      foilMode={filters.foilMode}
+                      userId={userId}
+                    />
+                  ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Empty State */}
+        {stats && stats.length === 0 && (
+          <div className="text-center py-16">
+            <div className="text-gray-400 text-xl mb-4">
+              {t.collection?.noSets || 'No chapters found'}
+            </div>
+          </div>
+        )}
+
+        {/* Help Text */}
+        <div className="mt-12 bg-gray-800 rounded-xl p-6 border border-gray-700">
+          <h3 className="text-lg font-bold text-white mb-3">
+            {t.collection?.helpTitle || 'How does it work?'}
+          </h3>
+          <ul className="space-y-2 text-gray-300">
+            <li className="flex items-start gap-2">
+              <span className="text-amber-500 font-bold">•</span>
+              <span>
+                {t.collection?.helpMaster ||
+                  'Master Set Mode: One card is needed to "validate" it'}
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-amber-500 font-bold">•</span>
+              <span>
+                {t.collection?.helpPlay ||
+                  'Play Set Mode: 4 cards (or a custom number) are needed to "validate" it'}
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-amber-500 font-bold">•</span>
+              <span>
+                {t.collection?.helpStandard ||
+                  'Standard cards: Common, Uncommon, Rare, Super Rare, Legendary'}
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-amber-500 font-bold">•</span>
+              <span>
+                {t.collection?.helpSpecial ||
+                  'Special cards: Epic, Enchanted, Iconic, Special (includes foil versions)'}
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}

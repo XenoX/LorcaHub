@@ -50,3 +50,5 @@ export function useLanguage() {
   }
   return context;
 }
+
+export type { TranslationKeys };

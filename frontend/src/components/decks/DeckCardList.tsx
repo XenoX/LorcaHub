@@ -70,6 +70,9 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
     actions: deckCards
       .filter((dc) => dc.card.type === CardType.ACTION)
       .reduce((sum, dc) => sum + dc.quantity, 0),
+    songs: deckCards
+      .filter((dc) => dc.card.type === CardType.ACTION && dc.card.subtypes?.some(s => s.toLowerCase() === 'song'))
+      .reduce((sum, dc) => sum + dc.quantity, 0),
     items: deckCards
       .filter((dc) => dc.card.type === CardType.ITEM)
       .reduce((sum, dc) => sum + dc.quantity, 0),
@@ -175,7 +178,18 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
               </svg>
               <span className="text-gray-400">{t.decks.actions}</span>
             </div>
-            <span className="text-white font-semibold">{stats.actions}</span>
+            <span className="text-white font-semibold">
+              {stats.songs > 0 ? (
+                <>
+                  {stats.actions}{' '}
+                  <span className="text-purple-400">
+                    (♪ {stats.songs})
+                  </span>
+                </>
+              ) : (
+                stats.actions
+              )}
+            </span>
           </div>
 
           {/* Items */}

@@ -10,6 +10,7 @@ interface User {
   discordUsername: string | null;
   avatar: string | null;
   preferredLanguage: string;
+  isPublicCollection: boolean;
   displayName: string;
   createdAt: string;
 }
@@ -22,6 +23,7 @@ interface AuthContextType {
   logout: () => void;
   updateUsername: (username: string | null) => Promise<void>;
   updateLanguage: (language: string) => Promise<void>;
+  toggleCollectionVisibility: (isPublic: boolean) => Promise<void>;
   isAuthenticated: boolean;
 }
 
@@ -122,6 +124,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  // Toggle collection visibility
+  const toggleCollectionVisibility = async (isPublic: boolean) => {
+    try {
+      const response = await axios.patch<User>(`${API_URL}/api/auth/collection-visibility`, {
+        isPublic,
+      });
+
+      setUser(response.data);
+    } catch (error) {
+      console.error('Error toggling collection visibility:', error);
+      throw error;
+    }
+  };
+
   const value: AuthContextType = {
     user,
     token,
@@ -130,6 +146,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     logout,
     updateUsername,
     updateLanguage,
+    toggleCollectionVisibility,
     isAuthenticated: !!user && !!token,
   };
 

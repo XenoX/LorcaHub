@@ -56,8 +56,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
       await new Promise(resolve => setTimeout(resolve, 500));
 
       const canvas = await html2canvas(exportElement, {
-        backgroundColor: '#1F2937',
-        scale: 2,
+        background: '#1F2937',
         useCORS: true,
         allowTaint: true,
         logging: false,
@@ -111,8 +110,6 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
         <div className="grid grid-cols-2 gap-3">
           {sortedCards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
-            const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
-            const imageUrl = getProxiedImageUrl(originalImageUrl);
             const cardName = translation?.fullName || translation?.name || 'Card';
             const quantity = deckCard.quantity;
 

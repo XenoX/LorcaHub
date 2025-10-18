@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { CollectionMode } from '@/types/collection.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 
@@ -17,6 +18,28 @@ export function CollectionModeFilter({
   className = ''
 }: CollectionModeFilterProps) {
   const { t } = useLanguage();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-focus and select input when switching to 'play' mode
+  useEffect(() => {
+    if (value === 'play' && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [value]);
+
+  const handleModeClick = (mode: CollectionMode) => {
+    onChange(mode);
+    // If clicking on 'play' (even if already selected), focus and select the input
+    if (mode === 'play') {
+      setTimeout(() => {
+        if (inputRef.current) {
+          inputRef.current.focus();
+          inputRef.current.select();
+        }
+      }, 0);
+    }
+  };
 
   return (
     <div className={className}>
@@ -28,7 +51,7 @@ export function CollectionModeFilter({
           {(['master', 'play'] as CollectionMode[]).map((mode) => (
             <button
               key={mode}
-              onClick={() => onChange(mode)}
+              onClick={() => handleModeClick(mode)}
               className={`flex-1 px-3 py-2 rounded-md text-sm font-semibold transition-all duration-200 ${
                 value === mode
                   ? 'bg-amber-600 text-white shadow-lg'
@@ -42,6 +65,7 @@ export function CollectionModeFilter({
         {/* Playset Quantity */}
         {value === 'play' && (
           <input
+            ref={inputRef}
             type="text"
             value={playsetQuantity}
             onKeyDown={(e) => {

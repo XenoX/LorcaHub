@@ -552,3 +552,550 @@ describe('DeckBuilderPage - Unauthenticated Access', () => {
     });
   });
 });
+
+describe('DeckBuilderPage - Song Counter', () => {
+  beforeEach(() => {
+    localStorage.clear();
+
+    (useAuth as any).mockReturnValue({
+      user: mockUser,
+      isAuthenticated: true,
+      loading: false,
+      token: 'fake-token',
+    });
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it('should display song count when deck contains songs in view tab', async () => {
+    const deckWithSongs = {
+      ...mockDeck,
+      deckCards: [
+        {
+          id: 'deck-card-1',
+          deckId: 'test-deck-id',
+          cardId: 'card-1',
+          quantity: 3,
+          card: {
+            id: 'card-1',
+            globalId: 1,
+            setCode: '1',
+            number: 1,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 2,
+            inkwell: true,
+            colors: ['Ruby'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'COMMON' as const,
+            imageUrl: 'https://example.com/song1.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: ['song'],
+            artists: ['Artist 1'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-1',
+                cardId: 'card-1',
+                language: 'en',
+                name: 'A Whole New World',
+                version: null,
+                fullName: 'A Whole New World',
+                text: 'Song text',
+                flavorText: null,
+                imageUrl: 'https://example.com/song1.jpg',
+              },
+            ],
+          },
+        },
+        {
+          id: 'deck-card-2',
+          deckId: 'test-deck-id',
+          cardId: 'card-2',
+          quantity: 2,
+          card: {
+            id: 'card-2',
+            globalId: 2,
+            setCode: '1',
+            number: 2,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 1,
+            inkwell: false,
+            colors: ['Amber'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'UNCOMMON' as const,
+            imageUrl: 'https://example.com/action1.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: [],
+            artists: ['Artist 2'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-2',
+                cardId: 'card-2',
+                language: 'en',
+                name: 'Fan the Flames',
+                version: null,
+                fullName: 'Fan the Flames',
+                text: 'Deal damage',
+                flavorText: null,
+                imageUrl: 'https://example.com/action1.jpg',
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    (deckService.getDeckById as any).mockResolvedValue(deckWithSongs);
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText('Test Deck')).toBeInTheDocument();
+    });
+
+    // Check that song count is displayed in view tab
+    // Total actions: 5 (3 songs + 2 regular actions)
+    // Songs: 3
+    await waitFor(() => {
+      const bodyText = document.body.textContent || '';
+      expect(bodyText).toContain('♪');
+      expect(bodyText).toContain('3'); // Song count
+      expect(bodyText).toContain('5'); // Total actions
+    });
+  });
+
+  it('should not display song count when deck has no songs in view tab', async () => {
+    const deckWithoutSongs = {
+      ...mockDeck,
+      deckCards: [
+        {
+          id: 'deck-card-1',
+          deckId: 'test-deck-id',
+          cardId: 'card-1',
+          quantity: 4,
+          card: {
+            id: 'card-1',
+            globalId: 1,
+            setCode: '1',
+            number: 1,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 1,
+            inkwell: false,
+            colors: ['Amber'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'COMMON' as const,
+            imageUrl: 'https://example.com/action1.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: [],
+            artists: ['Artist 1'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-1',
+                cardId: 'card-1',
+                language: 'en',
+                name: 'Fan the Flames',
+                version: null,
+                fullName: 'Fan the Flames',
+                text: 'Deal damage',
+                flavorText: null,
+                imageUrl: 'https://example.com/action1.jpg',
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    (deckService.getDeckById as any).mockResolvedValue(deckWithoutSongs);
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText('Test Deck')).toBeInTheDocument();
+    });
+
+    // Song count should not be displayed (no ♪ symbol)
+    const bodyText = document.body.textContent || '';
+    expect(bodyText).not.toContain('♪');
+  });
+
+  it('should display correct song count in edit tab', async () => {
+    const deckWithSongs = {
+      ...mockDeck,
+      deckCards: [
+        {
+          id: 'deck-card-1',
+          deckId: 'test-deck-id',
+          cardId: 'card-1',
+          quantity: 2,
+          card: {
+            id: 'card-1',
+            globalId: 1,
+            setCode: '1',
+            number: 1,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 2,
+            inkwell: true,
+            colors: ['Ruby'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'RARE' as const,
+            imageUrl: 'https://example.com/song1.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: ['Song'],
+            artists: ['Artist 1'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-1',
+                cardId: 'card-1',
+                language: 'en',
+                name: 'Let It Go',
+                version: null,
+                fullName: 'Let It Go',
+                text: 'Song text',
+                flavorText: null,
+                imageUrl: 'https://example.com/song1.jpg',
+              },
+            ],
+          },
+        },
+        {
+          id: 'deck-card-2',
+          deckId: 'test-deck-id',
+          cardId: 'card-2',
+          quantity: 4,
+          card: {
+            id: 'card-2',
+            globalId: 2,
+            setCode: '1',
+            number: 2,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 3,
+            inkwell: true,
+            colors: ['Sapphire'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'UNCOMMON' as const,
+            imageUrl: 'https://example.com/song2.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: ['SONG'],
+            artists: ['Artist 2'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-2',
+                cardId: 'card-2',
+                language: 'en',
+                name: 'Part of Your World',
+                version: null,
+                fullName: 'Part of Your World',
+                text: 'Song text',
+                flavorText: null,
+                imageUrl: 'https://example.com/song2.jpg',
+              },
+            ],
+          },
+        },
+        {
+          id: 'deck-card-3',
+          deckId: 'test-deck-id',
+          cardId: 'card-3',
+          quantity: 3,
+          card: {
+            id: 'card-3',
+            globalId: 3,
+            setCode: '1',
+            number: 3,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 1,
+            inkwell: false,
+            colors: ['Steel'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'COMMON' as const,
+            imageUrl: 'https://example.com/action1.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: [],
+            artists: ['Artist 3'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-3',
+                cardId: 'card-3',
+                language: 'en',
+                name: 'Smash',
+                version: null,
+                fullName: 'Smash',
+                text: 'Deal damage',
+                flavorText: null,
+                imageUrl: 'https://example.com/action1.jpg',
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    (deckService.getDeckById as any).mockResolvedValue(deckWithSongs);
+
+    const user = userEvent.setup();
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText('Test Deck')).toBeInTheDocument();
+    });
+
+    // Switch to edit tab
+    const editTab = screen.getByText('Edit');
+    await user.click(editTab);
+
+    // Check that song count is displayed in edit tab
+    // Total actions: 9 (2 + 4 + 3)
+    // Songs: 6 (2 + 4)
+    await waitFor(() => {
+      const bodyText = document.body.textContent || '';
+      expect(bodyText).toContain('♪');
+      expect(bodyText).toContain('6'); // Song count
+      expect(bodyText).toContain('9'); // Total actions
+    });
+  });
+
+  it('should handle case-insensitive song subtype detection', async () => {
+    const deckWithMixedCaseSongs = {
+      ...mockDeck,
+      deckCards: [
+        {
+          id: 'deck-card-1',
+          deckId: 'test-deck-id',
+          cardId: 'card-1',
+          quantity: 1,
+          card: {
+            id: 'card-1',
+            globalId: 1,
+            setCode: '1',
+            number: 1,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 2,
+            inkwell: true,
+            colors: ['Ruby'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'COMMON' as const,
+            imageUrl: 'https://example.com/song1.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: ['SoNg'], // Mixed case
+            artists: ['Artist 1'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-1',
+                cardId: 'card-1',
+                language: 'en',
+                name: 'Test Song',
+                version: null,
+                fullName: 'Test Song',
+                text: 'Song text',
+                flavorText: null,
+                imageUrl: 'https://example.com/song1.jpg',
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    (deckService.getDeckById as any).mockResolvedValue(deckWithMixedCaseSongs);
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText('Test Deck')).toBeInTheDocument();
+    });
+
+    // Should still detect the song despite mixed case
+    await waitFor(() => {
+      const bodyText = document.body.textContent || '';
+      expect(bodyText).toContain('♪');
+      expect(bodyText).toContain('1'); // Song count
+    });
+  });
+
+  it('should calculate correct song count with multiple song cards', async () => {
+    const deckWithMultipleSongs = {
+      ...mockDeck,
+      deckCards: [
+        {
+          id: 'deck-card-1',
+          deckId: 'test-deck-id',
+          cardId: 'card-1',
+          quantity: 4,
+          card: {
+            id: 'card-1',
+            globalId: 1,
+            setCode: '1',
+            number: 1,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 2,
+            inkwell: true,
+            colors: ['Ruby'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'RARE' as const,
+            imageUrl: 'https://example.com/song1.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: ['song'],
+            artists: ['Artist 1'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-1',
+                cardId: 'card-1',
+                language: 'en',
+                name: 'Song 1',
+                version: null,
+                fullName: 'Song 1',
+                text: 'Song text',
+                flavorText: null,
+                imageUrl: 'https://example.com/song1.jpg',
+              },
+            ],
+          },
+        },
+        {
+          id: 'deck-card-2',
+          deckId: 'test-deck-id',
+          cardId: 'card-2',
+          quantity: 3,
+          card: {
+            id: 'card-2',
+            globalId: 2,
+            setCode: '1',
+            number: 2,
+            variant: null,
+            type: 'ACTION' as const,
+            cost: 3,
+            inkwell: true,
+            colors: ['Sapphire'],
+            strength: null,
+            willpower: null,
+            lore: null,
+            moveCost: null,
+            rarity: 'UNCOMMON' as const,
+            imageUrl: 'https://example.com/song2.jpg',
+            imageFoilUrl: null,
+            coreAllowed: true,
+            coreBannedSince: null,
+            infinityAllowed: true,
+            infinityBannedSince: null,
+            subtypes: ['song'],
+            artists: ['Artist 2'],
+            createdAt: '2024-01-01T00:00:00.000Z',
+            updatedAt: '2024-01-01T00:00:00.000Z',
+            translations: [
+              {
+                id: 'trans-2',
+                cardId: 'card-2',
+                language: 'en',
+                name: 'Song 2',
+                version: null,
+                fullName: 'Song 2',
+                text: 'Song text',
+                flavorText: null,
+                imageUrl: 'https://example.com/song2.jpg',
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    (deckService.getDeckById as any).mockResolvedValue(deckWithMultipleSongs);
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText('Test Deck')).toBeInTheDocument();
+    });
+
+    // Total actions: 7 (4 + 3)
+    // All are songs: 7
+    await waitFor(() => {
+      const bodyText = document.body.textContent || '';
+      expect(bodyText).toContain('♪');
+      expect(bodyText).toContain('7'); // Both total actions and song count are 7
+    });
+  });
+});

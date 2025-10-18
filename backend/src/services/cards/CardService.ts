@@ -41,6 +41,8 @@ export class CardService {
     sortOrder?: 'ASC' | 'DESC';
     // Search mode: 'name' to search only in card names, 'full' to search in all fields
     searchMode?: 'name' | 'full';
+    // Deduplicate: remove duplicate card names, keeping only the most recent version (highest setCode)
+    deduplicate?: boolean;
   }) {
     const {
       query,
@@ -64,6 +66,7 @@ export class CardService {
       offset = 0,
       sortOrder = 'ASC',
       searchMode = 'full',
+      deduplicate = false,
     } = params;
 
     const where: any = {};
@@ -244,23 +247,26 @@ export class CardService {
       total = filteredCards.length;
 
       // Remove duplicates: keep only the card with the highest setCode for each fullName
-      // Use lowercase comparison to handle case-insensitive duplicates
-      const uniqueCards = new Map<string, any>();
-      filteredCards.forEach((card: any) => {
-        const translation = card.translations.find((t: any) => t.language === language) || card.translations[0];
-        if (translation) {
-          const fullNameKey = translation.fullName.toLowerCase();
-          const existing = uniqueCards.get(fullNameKey);
+      // Only if deduplicate is explicitly requested (e.g., for card mention suggestions)
+      if (deduplicate) {
+        // Use lowercase comparison to handle case-insensitive duplicates
+        const uniqueCards = new Map<string, any>();
+        filteredCards.forEach((card: any) => {
+          const translation = card.translations.find((t: any) => t.language === language) || card.translations[0];
+          if (translation) {
+            const fullNameKey = translation.fullName.toLowerCase();
+            const existing = uniqueCards.get(fullNameKey);
 
-          // Keep the card with the highest setCode (most recent)
-          if (!existing || card.setCode > existing.setCode) {
-            uniqueCards.set(fullNameKey, card);
+            // Keep the card with the highest setCode (most recent)
+            if (!existing || card.setCode > existing.setCode) {
+              uniqueCards.set(fullNameKey, card);
+            }
           }
-        }
-      });
+        });
 
-      filteredCards = Array.from(uniqueCards.values());
-      total = filteredCards.length;
+        filteredCards = Array.from(uniqueCards.values());
+        total = filteredCards.length;
+      }
     } else {
       // No post-filtering needed: use efficient database pagination
       const cards = await prisma.card.findMany({
@@ -325,6 +331,43 @@ export class CardService {
     // Fetch from database
     const card = await prisma.card.findUnique({
       where: { id: cardId },
+      include: {
+        translations: {
+          where: {
+            OR: [
+              { language },
+              { language: 'en' },
+            ],
+          },
+          orderBy: {
+            language: language === 'en' ? 'asc' : 'desc',
+          },
+        },
+      },
+    });
+
+    if (!card) {
+      return null;
+    }
+
+    // Cache result
+    await redisClient.setEx(cacheKey, this.CACHE_TTL, JSON.stringify(card));
+
+    return card;
+  }
+
+  static async getCardByGlobalId(globalId: number, language = 'en') {
+    // Try cache first
+    const cacheKey = `card:global:${globalId}:${language}`;
+    const cached = await redisClient.get(cacheKey);
+
+    if (cached) {
+      return JSON.parse(cached);
+    }
+
+    // Fetch from database
+    const card = await prisma.card.findUnique({
+      where: { globalId },
       include: {
         translations: {
           where: {

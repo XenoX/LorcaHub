@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { deckService } from '@/services/deckService';
+import { cardService } from '@/services/cardService';
+import { DeckFormat } from '@/types/deck.types';
 import type { DeckImportData } from '@/utils/deckImport';
+import { detectDeckFormat } from '@/utils/deckImport';
 
 interface ImportDecksModalProps {
   isOpen: boolean;
@@ -42,10 +45,20 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
   // Create deck mutation
   const createDeckMutation = useMutation({
     mutationFn: async (deckData: DeckImportData) => {
+      // If format is not provided, calculate it from cards
+      let format = deckData.format as DeckFormat | undefined;
+
+      if (!format) {
+        // Fetch all cards to calculate format
+        const cardPromises = deckData.cards.map((c) => cardService.getCardById(c.cardId));
+        const cardsData = await Promise.all(cardPromises);
+        format = detectDeckFormat(cardsData) as DeckFormat;
+      }
+
       const deck = await deckService.createDeck({
         name: deckData.name,
         description: deckData.description,
-        format: deckData.format,
+        format,
         colors: deckData.colors,
         archetypes: deckData.archetypes || [],
         isPublic: false,
@@ -146,8 +159,8 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
 
     for (const deckData of decksData) {
       try {
-        // Validate deck data
-        if (!deckData.name || !deckData.format || !deckData.colors || !deckData.cards) {
+        // Validate deck data (format is now optional)
+        if (!deckData.name || !deckData.colors || !deckData.cards) {
           result.failed++;
           result.errors.push({
             deckName: deckData.name || 'Unknown',

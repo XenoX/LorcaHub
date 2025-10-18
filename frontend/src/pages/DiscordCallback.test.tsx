@@ -3,12 +3,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { DiscordCallback } from './DiscordCallback';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LanguageProvider } from '../i18n/LanguageContext';
-import { AuthProvider, useAuth } from '../contexts/AuthContext';
-import axios from 'axios';
+import { useAuth } from '../contexts/AuthContext';
 
 // Mock axios
 vi.mock('axios');
-const mockedAxios = vi.mocked(axios);
 
 // Mock useAuth
 vi.mock('../contexts/AuthContext', async () => {
@@ -27,18 +25,6 @@ vi.mock('react-router-dom', async () => {
     useNavigate: () => mockNavigate,
   };
 });
-
-const mockUser = {
-  id: '1',
-  username: 'testuser',
-  email: 'test@example.com',
-  discordId: 'discord123',
-  discordUsername: 'discordUser',
-  avatar: 'https://example.com/avatar.png',
-  preferredLanguage: 'en',
-  displayName: 'testuser',
-  createdAt: '2024-01-01T00:00:00.000Z',
-};
 
 const renderWithProviders = (initialRoute: string) => {
   return render(

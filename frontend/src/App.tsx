@@ -15,6 +15,9 @@ import { DecksPage } from './pages/DecksPage'
 import { DeckBuilderPage } from './pages/DeckBuilderPage'
 import { CollectionPage } from './pages/CollectionPage'
 import { ChapterCardsPage } from './pages/ChapterCardsPage'
+import { PublicCollectionPage } from './pages/PublicCollectionPage'
+import { PublicChapterCardsPage } from './pages/PublicChapterCardsPage'
+import { CollectionNotFoundPage } from './pages/CollectionNotFoundPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -106,6 +109,19 @@ function App() {
                       <ChapterCardsPage />
                     </ProtectedRoute>
                   }
+                />
+                {/* Public collection routes (no authentication required) */}
+                <Route
+                  path="/collection/public/:userId"
+                  element={<PublicCollectionPage />}
+                />
+                <Route
+                  path="/collection/public/:userId/chapter/:setCode"
+                  element={<PublicChapterCardsPage />}
+                />
+                <Route
+                  path="/collection/not-found"
+                  element={<CollectionNotFoundPage />}
                 />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

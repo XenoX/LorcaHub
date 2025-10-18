@@ -5,13 +5,15 @@ import { LanguageProvider } from '../../i18n/LanguageContext';
 import * as deckExport from '../../utils/deckExport';
 import * as deckImageExport from '../../utils/deckImageExport';
 import type { DeckWithCards } from '../../types/deck.types';
+import { DeckFormat } from '../../types/deck.types';
+import { CardType, CardRarity } from '../../types/card.types';
 
 const mockDeck: DeckWithCards = {
   id: 'deck-1',
   userId: 'user-1',
   name: 'Test Deck',
   description: 'A test deck',
-  format: 'CORE',
+  format: DeckFormat.CORE,
   colors: ['Amber', 'Steel'],
   archetypes: ['Aggro'],
   isValid: true,
@@ -30,7 +32,7 @@ const mockDeck: DeckWithCards = {
         setCode: '1',
         number: 1,
         variant: null,
-        type: 'CHARACTER',
+        type: CardType.CHARACTER,
         cost: 3,
         inkwell: true,
         colors: ['Amber'],
@@ -38,7 +40,7 @@ const mockDeck: DeckWithCards = {
         willpower: 3,
         lore: 1,
         moveCost: null,
-        rarity: 'COMMON',
+        rarity: CardRarity.COMMON,
         imageUrl: 'http://example.com/card1.jpg',
         imageFoilUrl: null,
         coreAllowed: true,
@@ -59,6 +61,7 @@ const mockDeck: DeckWithCards = {
             fullName: 'Mickey Mouse - Brave Little Tailor',
             text: 'Some ability text',
             flavorText: 'Some flavor text',
+            imageUrl: 'http://example.com/card1.jpg',
           },
         ],
       },

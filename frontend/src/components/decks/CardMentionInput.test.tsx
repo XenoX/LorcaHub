@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LanguageProvider } from '@/i18n/LanguageContext';
@@ -14,6 +14,7 @@ vi.mock('@/services/cardService', () => ({
   },
 }));
 
+// Mock cards data (currently unused but kept for future test expansion)
 const mockCards: Card[] = [
   {
     id: 'card-1',
@@ -55,6 +56,9 @@ const mockCards: Card[] = [
     ],
   },
 ];
+
+// Use mockCards in future tests
+void mockCards;
 
 const createWrapper = () => {
   const queryClient = new QueryClient({

@@ -7,10 +7,11 @@ import { CardTypesFilter } from './filters/CardTypesFilter';
 import { ColorsFilter } from './filters/ColorsFilter';
 import { RaritiesFilter } from './filters/RaritiesFilter';
 import { InkCostsFilter } from './filters/InkCostsFilter';
+import { ShowModeFilter } from './filters/ShowModeFilter';
 
 export type FoilMode = 'all' | 'foil' | 'non-foil';
 export type CollectionMode = 'master' | 'play';
-export type ShowMode = 'owned' | 'missing';
+export type ShowMode = 'all' | 'owned' | 'missing';
 
 export interface ChapterFiltersType {
   query?: string;
@@ -76,27 +77,21 @@ export function ChapterFilters({ filters, onChange, onReset }: ChapterFiltersPro
             />
 
             {/* Show Mode */}
-            <div>
-              <label className="sr-only">
-                Affichage
-              </label>
-              <div className="flex bg-gray-700 rounded-lg p-1">
-                {(['owned', 'missing'] as ShowMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    onClick={() => onChange({ ...filters, showMode: mode })}
-                    className={`flex-1 px-3 py-2 rounded-md text-sm font-semibold transition-all duration-200 ${
-                      (filters.showMode || 'owned') === mode
-                        ? 'bg-green-600 text-white shadow-lg'
-                        : 'text-gray-300 hover:text-white'
-                    }`}
-                  >
-                    {mode === 'owned' ? 'Possédées' : 'Manquantes'}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <ShowModeFilter
+              value={filters.showMode || 'all'}
+              onChange={(value) => onChange({ ...filters, showMode: value })}
+            />
           </div>
+
+          {/* Info message when showMode is 'all' */}
+          {(filters.showMode === 'all' || !filters.showMode) && (
+            <div className="flex items-start gap-2 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+              <span className="text-blue-400 text-lg flex-shrink-0">💡</span>
+              <p className="text-sm text-blue-300 pt-0.5">
+                {t.collection?.collectionModeHint || 'Sélectionnez "Possédées" ou "Manquantes" pour voir l\'effet du mode de collection'}
+              </p>
+            </div>
+          )}
 
           {/* Search and Types */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
