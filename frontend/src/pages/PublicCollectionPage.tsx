@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
 import { SetCollectionBlock } from '@/components/collection/SetCollectionBlock';
+import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { collectionService } from '@/services/collectionService';
 import { userService } from '@/services/userService';
 import { CollectionFilters } from '@/types/collection.types';
@@ -20,6 +21,7 @@ export function PublicCollectionPage() {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const [filters, setFilters] = useState<CollectionFilters>(DEFAULT_FILTERS);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // Fetch public user profile
   const { data: userProfile } = useQuery({
@@ -92,17 +94,35 @@ export function PublicCollectionPage() {
 
         {/* Title and Overall Stats */}
         <div className="mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
-              {t.collection?.publicTitle || 'Public Collection'}
-            </h1>
-            <div className="text-right">
-              <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
-                {overallPercentage}%
+          <div className="flex justify-between items-start mb-4">
+            <div className="flex-1">
+              <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+                {t.collection?.publicTitle || 'Public Collection'}
+              </h1>
+            </div>
+
+            {/* Stats and Actions */}
+            <div className="flex items-start gap-6">
+              {/* Export button */}
+              <button
+                onClick={() => setIsExportModalOpen(true)}
+                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg flex items-center gap-2"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                {t.collection?.exportButton || 'Export'}
+              </button>
+
+              {/* Overall stats */}
+              <div className="text-right">
+                <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+                  {overallPercentage}%
+                </div>
+                <p className="text-gray-400 text-sm">
+                  {totalOwned} / {totalCards} {t.collection?.cards || 'cards'}
+                </p>
               </div>
-              <p className="text-gray-400 text-sm">
-                {totalOwned} / {totalCards} {t.collection?.cards || 'cards'}
-              </p>
             </div>
           </div>
           <p className="text-xl text-gray-400">
@@ -236,6 +256,14 @@ export function PublicCollectionPage() {
           </ul>
         </div>
       </div>
+
+      {/* Export Collection Modal */}
+      <ExportCollectionModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        userId={userId}
+        userDisplayName={userProfile?.displayName}
+      />
     </div>
   );
 }

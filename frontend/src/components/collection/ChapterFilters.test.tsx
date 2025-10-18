@@ -247,4 +247,50 @@ describe('ChapterFilters', () => {
     const searchInput = screen.getByPlaceholderText('Name, card text...');
     expect(searchInput).toHaveValue('Mickey');
   });
+
+  it('does not show clear button when search input is empty', () => {
+    renderWithLanguage(
+      <ChapterFilters filters={defaultFilters} onChange={vi.fn()} onReset={vi.fn()} />
+    );
+
+    // Clear button should not be present
+    expect(screen.queryByLabelText('Vider la recherche')).not.toBeInTheDocument();
+  });
+
+  it('shows clear button when search input has text', () => {
+    const filtersWithQuery: ChapterFiltersType = {
+      ...defaultFilters,
+      query: 'Mickey',
+    };
+
+    renderWithLanguage(
+      <ChapterFilters filters={filtersWithQuery} onChange={vi.fn()} onReset={vi.fn()} />
+    );
+
+    // Clear button should be present
+    expect(screen.getByLabelText('Vider la recherche')).toBeInTheDocument();
+  });
+
+  it('clears search input when clear button is clicked', async () => {
+    const handleChange = vi.fn();
+    const filtersWithQuery: ChapterFiltersType = {
+      ...defaultFilters,
+      query: 'Mickey',
+    };
+    const user = userEvent.setup();
+
+    renderWithLanguage(
+      <ChapterFilters filters={filtersWithQuery} onChange={handleChange} onReset={vi.fn()} />
+    );
+
+    // Click clear button
+    const clearButton = screen.getByLabelText('Vider la recherche');
+    await user.click(clearButton);
+
+    // onChange should be called with query set to undefined
+    expect(handleChange).toHaveBeenCalledWith({
+      ...defaultFilters,
+      query: undefined,
+    });
+  });
 });

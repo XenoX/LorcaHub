@@ -52,13 +52,24 @@ export function CollectionFilters({ filters, onChange, onReset }: CollectionFilt
               <label className="sr-only">
                 {t.filters.search}
               </label>
-              <input
-                type="text"
-                value={filters.query || ''}
-                onChange={(e) => onChange({ ...filters, query: e.target.value || undefined })}
-                placeholder={t.filters.searchPlaceholder}
-                className="w-full px-4 py-3 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all placeholder-gray-400"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={filters.query || ''}
+                  onChange={(e) => onChange({ ...filters, query: e.target.value || undefined })}
+                  placeholder={t.filters.searchPlaceholder}
+                  className="w-full px-4 py-3 pr-10 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all placeholder-gray-400"
+                />
+                {filters.query && (
+                  <button
+                    onClick={() => onChange({ ...filters, query: undefined })}
+                    className="absolute right-3 inset-y-0 my-auto text-gray-400 hover:text-white transition-colors flex items-center justify-center w-6 h-6"
+                    aria-label="Vider la recherche"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Foil Mode */}

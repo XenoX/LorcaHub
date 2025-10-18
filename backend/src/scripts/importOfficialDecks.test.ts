@@ -52,7 +52,7 @@ describe('importOfficialDecks script', () => {
 
       // Simulate the renaming logic
       let deckName = deckData.name;
-      if (deckData.deckGroup?.startsWith('S')) {
+      if (deckData.deckGroup && typeof deckData.deckGroup === 'string' && deckData.deckGroup.startsWith('S')) {
         deckName = `${deckData.deckGroup} Starter Deck`;
       }
 
@@ -69,7 +69,7 @@ describe('importOfficialDecks script', () => {
       };
 
       let deckName = deckData.name;
-      if (deckData.deckGroup?.startsWith('S')) {
+      if (deckData.deckGroup && typeof deckData.deckGroup === 'string' && deckData.deckGroup.startsWith('S')) {
         deckName = `${deckData.deckGroup} Starter Deck`;
       }
 
@@ -77,7 +77,13 @@ describe('importOfficialDecks script', () => {
     });
 
     it('should not rename deck without deckGroup', () => {
-      const deckData = {
+      const deckData: {
+        name: string;
+        deckGroup: string | undefined;
+        colors: string[];
+        type: string;
+        cards: any[];
+      } = {
         name: 'Gateway Deck',
         deckGroup: undefined,
         colors: ['Amber', 'Steel'],
@@ -86,7 +92,7 @@ describe('importOfficialDecks script', () => {
       };
 
       let deckName = deckData.name;
-      if (deckData.deckGroup?.startsWith('S')) {
+      if (deckData.deckGroup && typeof deckData.deckGroup === 'string' && deckData.deckGroup.startsWith('S')) {
         deckName = `${deckData.deckGroup} Starter Deck`;
       }
 
@@ -103,7 +109,7 @@ describe('importOfficialDecks script', () => {
       };
 
       let deckName = deckData.name;
-      if (deckData.deckGroup?.startsWith('S')) {
+      if (deckData.deckGroup && typeof deckData.deckGroup === 'string' && deckData.deckGroup.startsWith('S')) {
         deckName = `${deckData.deckGroup} Starter Deck`;
       }
 
@@ -120,7 +126,7 @@ describe('importOfficialDecks script', () => {
       };
 
       let deckName = deckData.name;
-      if (deckData.deckGroup?.startsWith('S')) {
+      if (deckData.deckGroup && typeof deckData.deckGroup === 'string' && deckData.deckGroup.startsWith('S')) {
         deckName = `${deckData.deckGroup} Starter Deck`;
       }
 

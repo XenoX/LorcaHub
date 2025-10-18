@@ -214,7 +214,7 @@ export class CardService {
       // Post-filter: keep only cards where ALL colors are in selectedColors
       if (selectedColors.length > 0) {
         filteredCards = filteredCards.filter(card => {
-          return card.colors.length > 0 && card.colors.every(cardColor => selectedColors.includes(cardColor));
+          return card.colors.length > 0 && card.colors.every((cardColor: string) => selectedColors.includes(cardColor));
         });
       }
 
@@ -227,13 +227,13 @@ export class CardService {
         filteredCards = filteredCards.filter(card => {
           if (searchMode === 'name') {
             // Search only in card names - all query words must be present
-            return card.translations.some(trans => {
+            return card.translations.some((trans: any) => {
               const nameText = `${trans.name} ${trans.fullName}`.toLowerCase();
               return queryWords.every(word => nameText.includes(word));
             });
           } else {
             // Full search: search in name, fullName, text, and subtypes
-            const matchesTranslation = card.translations.some(trans => {
+            const matchesTranslation = card.translations.some((trans: any) => {
               const fullText = `${trans.name} ${trans.fullName} ${trans.text}`.toLowerCase();
               return queryWords.every(word => fullText.includes(word));
             });
@@ -300,8 +300,8 @@ export class CardService {
 
     // Post-process to ensure requested language comes first, fallback to English if not available
     const processedCards = paginatedCards.map(card => {
-      const requestedLangTranslation = card.translations.find(t => t.language === language);
-      const englishTranslation = card.translations.find(t => t.language === 'en');
+      const requestedLangTranslation = card.translations.find((t: any) => t.language === language);
+      const englishTranslation = card.translations.find((t: any) => t.language === 'en');
 
       // Prioritize requested language, fallback to English
       const orderedTranslations = requestedLangTranslation

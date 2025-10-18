@@ -37,6 +37,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        isPublicCollection: true,
         createdAt: true,
       },
     });
@@ -86,6 +87,7 @@ export class AuthService {
         discordUsername: user.discordUsername,
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
+        isPublicCollection: user.isPublicCollection,
         createdAt: user.createdAt,
         displayName: this.getDisplayName(user),
       },
@@ -147,6 +149,7 @@ export class AuthService {
         discordUsername: user.discordUsername,
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
+        isPublicCollection: user.isPublicCollection,
         createdAt: user.createdAt,
         displayName: this.getDisplayName(user),
       },
@@ -182,6 +185,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        isPublicCollection: true,
         createdAt: true,
       },
     });
@@ -260,9 +264,18 @@ export class AuthService {
   }
 
   private static generateToken(userId: string, displayName: string): string {
-    return jwt.sign({ userId, displayName }, env.JWT_SECRET as string, {
-      expiresIn: env.JWT_EXPIRES_IN as string,
-    });
+    const secret = env.JWT_SECRET;
+    const expiresIn = env.JWT_EXPIRES_IN;
+
+    if (!secret || !expiresIn) {
+      throw new Error('JWT_SECRET and JWT_EXPIRES_IN must be defined');
+    }
+
+    return jwt.sign(
+      { userId, displayName },
+      secret as jwt.Secret,
+      { expiresIn } as jwt.SignOptions
+    );
   }
 
   static async getUserById(userId: string) {
@@ -276,6 +289,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        isPublicCollection: true,
         createdAt: true,
       },
     });

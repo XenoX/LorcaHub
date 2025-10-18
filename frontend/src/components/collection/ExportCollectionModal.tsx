@@ -7,6 +7,8 @@ import { exportCollectionAsJSON, exportCollectionAsCSV, downloadJSON, downloadCS
 interface ExportCollectionModalProps {
   isOpen: boolean;
   onClose: () => void;
+  userId?: string; // Optional: if provided, export public collection of this user
+  userDisplayName?: string; // Optional: display name of the user whose collection is being exported
 }
 
 type ExportFormat = 'json' | 'csv';
@@ -18,17 +20,19 @@ const AVAILABLE_LANGUAGES = [
   { code: 'it', label: '🇮🇹 Italiano' },
 ];
 
-export function ExportCollectionModal({ isOpen, onClose }: ExportCollectionModalProps) {
+export function ExportCollectionModal({ isOpen, onClose, userId, userDisplayName }: ExportCollectionModalProps) {
   const { t, language: currentLanguage } = useLanguage();
   const [exportFormat, setExportFormat] = useState<ExportFormat>('json');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLanguage);
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
 
-  // Fetch user collection
+  // Fetch user collection (own or public)
   const { data: collection, isLoading } = useQuery({
-    queryKey: ['userCollection'],
-    queryFn: () => collectionService.getUserCollection(),
+    queryKey: userId ? ['publicUserCollection', userId] : ['userCollection'],
+    queryFn: () => userId
+      ? collectionService.getPublicUserCollection(userId)
+      : collectionService.getUserCollection(),
     enabled: isOpen,
   });
 
@@ -73,8 +77,14 @@ export function ExportCollectionModal({ isOpen, onClose }: ExportCollectionModal
   const cardsCount = collection?.filter((c) => c.quantity > 0 || c.foilQuantity > 0).length || 0;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+      onClick={handleClose}
+    >
+      <div
+        className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="p-6">
           {/* Header */}
           <div className="flex justify-between items-center mb-6">
@@ -105,7 +115,10 @@ export function ExportCollectionModal({ isOpen, onClose }: ExportCollectionModal
               {/* Info */}
               <div className="p-4 bg-blue-900/30 border border-blue-500/50 rounded-lg">
                 <p className="text-blue-300 text-sm">
-                  {(t.collection?.exportInfo || `Ready to export ${cardsCount} card(s) from your collection.`).replace('{count}', cardsCount.toString())}
+                  {userId && userDisplayName
+                    ? (t.collection?.exportPublicInfo || `Ready to export ${cardsCount} card(s) from ${userDisplayName}'s collection.`).replace('{count}', cardsCount.toString()).replace('{user}', userDisplayName)
+                    : (t.collection?.exportInfo || `Ready to export ${cardsCount} card(s) from your collection.`).replace('{count}', cardsCount.toString())
+                  }
                 </p>
               </div>
 

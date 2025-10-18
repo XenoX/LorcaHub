@@ -514,7 +514,7 @@ describe('importCards script', () => {
 
     it('should keep integer number as is', () => {
       const intNumber = 456;
-      const result = typeof intNumber === 'number' ? intNumber : parseInt(intNumber.toString(), 10);
+      const result = typeof intNumber === 'number' ? intNumber : parseInt(String(intNumber), 10);
       expect(result).toBe(456);
       expect(typeof result).toBe('number');
     });
