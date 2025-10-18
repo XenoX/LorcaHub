@@ -133,13 +133,21 @@ class CollectionService {
   }
 
   /**
+   * Get public user's collection
+   */
+  async getPublicUserCollection(userId: string): Promise<UserCardCollection[]> {
+    const response = await api.get<UserCardCollection[]>(`/collection/public/${userId}`);
+    return response.data;
+  }
+
+  /**
    * Preview collection import
    * Sends data to backend for validation and card search
-   * Returns only the totals (no detailed items)
+   * Returns success count and IDs of failed cards
    */
   async previewImport(format: 'json' | 'csv', data: any[]): Promise<{
     totalSuccess: number;
-    totalFailed: number;
+    failedIds: string[];
   }> {
     const response = await api.post('/collection/import/preview', {
       format,

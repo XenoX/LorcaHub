@@ -226,4 +226,62 @@ describe('CollectionFilters', () => {
     const searchInput = screen.getByPlaceholderText('Name, card text...');
     expect(searchInput).toHaveValue('Mickey');
   });
+
+  it('does not show clear button when search input is empty', async () => {
+    const user = userEvent.setup();
+
+    renderWithLanguage(
+      <CollectionFilters filters={defaultFilters} onChange={vi.fn()} onReset={vi.fn()} />
+    );
+
+    // Expand filters
+    await user.click(screen.getByText('▼'));
+
+    // Clear button should not be present
+    expect(screen.queryByLabelText('Vider la recherche')).not.toBeInTheDocument();
+  });
+
+  it('shows clear button when search input has text', async () => {
+    const filtersWithQuery: CollectionFiltersType = {
+      ...defaultFilters,
+      query: 'Mickey',
+    };
+    const user = userEvent.setup();
+
+    renderWithLanguage(
+      <CollectionFilters filters={filtersWithQuery} onChange={vi.fn()} onReset={vi.fn()} />
+    );
+
+    // Expand filters
+    await user.click(screen.getByText('▼'));
+
+    // Clear button should be present
+    expect(screen.getByLabelText('Vider la recherche')).toBeInTheDocument();
+  });
+
+  it('clears search input when clear button is clicked', async () => {
+    const handleChange = vi.fn();
+    const filtersWithQuery: CollectionFiltersType = {
+      ...defaultFilters,
+      query: 'Mickey',
+    };
+    const user = userEvent.setup();
+
+    renderWithLanguage(
+      <CollectionFilters filters={filtersWithQuery} onChange={handleChange} onReset={vi.fn()} />
+    );
+
+    // Expand filters
+    await user.click(screen.getByText('▼'));
+
+    // Click clear button
+    const clearButton = screen.getByLabelText('Vider la recherche');
+    await user.click(clearButton);
+
+    // onChange should be called with query set to undefined
+    expect(handleChange).toHaveBeenCalledWith({
+      ...defaultFilters,
+      query: undefined,
+    });
+  });
 });

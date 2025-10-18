@@ -276,4 +276,24 @@ router.get('/public/:userId/chapter/:setCode', async (req: Request, res: Respons
   }
 });
 
+/**
+ * GET /api/collection/public/:userId
+ * Get user's public collection
+ */
+router.get('/public/:userId', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+
+    const collection = await collectionService.getPublicUserCollection(userId);
+
+    res.json(collection);
+  } catch (error: any) {
+    console.error('Error fetching public collection:', error);
+    if (error.message === 'Collection is not public') {
+      return res.status(403).json({ error: 'Collection is not public' });
+    }
+    res.status(500).json({ error: 'Failed to fetch public collection' });
+  }
+});
+
 export default router;

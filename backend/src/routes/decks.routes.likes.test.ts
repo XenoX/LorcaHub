@@ -71,6 +71,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = likeRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -98,6 +99,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = likeRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -125,6 +127,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = likeRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -152,6 +155,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = likeRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -188,6 +192,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = countRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -210,6 +215,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = countRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -232,6 +238,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = countRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -257,6 +264,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = countRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -297,6 +305,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = publicRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -374,6 +383,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = publicRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -416,6 +426,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = publicRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -463,6 +474,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = publicRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -528,6 +540,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = deckRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,
@@ -577,6 +590,7 @@ describe('Decks Routes - Likes Functionality', () => {
       );
       const routeHandler = publicRoute?.route?.stack[0]?.handle;
 
+      if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
         mockRequest as AuthRequest,
         mockResponse as Response,

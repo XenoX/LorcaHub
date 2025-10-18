@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DeckCardList } from './DeckCardList';
 import { LanguageProvider } from '@/i18n/LanguageContext';
-import { CardType } from '@/types/card.types';
+import { CardType, CardRarity } from '@/types/card.types';
 import type { DeckCard } from '@/types/deck.types';
 
 const renderWithProviders = (component: React.ReactElement) => {
@@ -32,7 +32,7 @@ const createMockDeckCard = (
     setCode: '1',
     number: 1,
     variant: null,
-    type,
+    type: type as CardType,
     cost: 2,
     inkwell: true,
     colors: ['Amber'],
@@ -40,7 +40,7 @@ const createMockDeckCard = (
     willpower: type === 'CHARACTER' ? 3 : null,
     lore: type === 'CHARACTER' ? 1 : null,
     moveCost: null,
-    rarity: 'COMMON' as const,
+    rarity: CardRarity.COMMON,
     imageUrl: 'https://example.com/card.jpg',
     imageFoilUrl: null,
     coreAllowed: true,
@@ -49,8 +49,8 @@ const createMockDeckCard = (
     infinityBannedSince: null,
     subtypes,
     artists: ['Artist 1'],
-    createdAt: '2024-01-01T00:00:00.000Z',
-    updatedAt: '2024-01-01T00:00:00.000Z',
+    createdAt: new Date('2024-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2024-01-01T00:00:00.000Z'),
     translations: [
       {
         id: 'trans-1',

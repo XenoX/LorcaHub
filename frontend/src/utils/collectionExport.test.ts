@@ -4,85 +4,128 @@ import {
   exportCollectionAsCSV,
 } from './collectionExport';
 import type { UserCardCollection } from '../types/collection.types';
+import { CardRarity, CardType, type CardTranslation, type Card } from '../types/card.types';
+
+const createTranslation = (partial: Partial<CardTranslation>): CardTranslation => ({
+  id: partial.id || 'trans-1',
+  cardId: partial.cardId || 'card1',
+  language: partial.language || 'en',
+  name: partial.name || '',
+  version: partial.version || null,
+  fullName: partial.fullName || '',
+  text: partial.text || '',
+  flavorText: partial.flavorText || null,
+  imageUrl: partial.imageUrl || '',
+});
+
+const createMockCard = (partial: Partial<Card>): Card => ({
+  id: partial.id || 'card-1',
+  globalId: partial.globalId || 1,
+  setCode: partial.setCode || '001',
+  number: partial.number || 1,
+  variant: partial.variant || null,
+  type: partial.type || CardType.CHARACTER,
+  cost: partial.cost || 2,
+  inkwell: partial.inkwell ?? true,
+  colors: partial.colors || ['Amber'],
+  strength: partial.strength ?? null,
+  willpower: partial.willpower ?? null,
+  lore: partial.lore ?? null,
+  moveCost: partial.moveCost ?? null,
+  rarity: partial.rarity || CardRarity.COMMON,
+  imageUrl: partial.imageUrl || 'https://example.com/card.jpg',
+  imageFoilUrl: partial.imageFoilUrl || null,
+  coreAllowed: partial.coreAllowed ?? true,
+  coreBannedSince: partial.coreBannedSince || null,
+  infinityAllowed: partial.infinityAllowed ?? true,
+  infinityBannedSince: partial.infinityBannedSince || null,
+  subtypes: partial.subtypes || [],
+  artists: partial.artists || ['Artist 1'],
+  translations: partial.translations || [],
+  createdAt: partial.createdAt || new Date('2024-01-01T00:00:00.000Z'),
+  updatedAt: partial.updatedAt || new Date('2024-01-01T00:00:00.000Z'),
+});
 
 describe('collectionExport', () => {
-  const mockCollection: UserCardCollection[] = [
+  const mockCollection = [
     {
       cardId: 'card1',
       quantity: 4,
       foilQuantity: 1,
-      card: {
+      card: createMockCard({
         id: 'card1',
         globalId: 1,
         setCode: '001',
         number: 1,
-        rarity: 'RARE',
+        rarity: CardRarity.RARE,
         colors: ['Amber'],
         translations: [
-          {
+          createTranslation({
+            id: 'trans-en-1',
+            cardId: 'card1',
             language: 'en',
             fullName: 'Mickey Mouse - Brave Little Tailor',
             name: 'Mickey Mouse',
-            title: 'Brave Little Tailor',
-          },
-          {
+            version: 'Brave Little Tailor',
+          }),
+          createTranslation({
             language: 'fr',
             fullName: 'Mickey Mouse - Le Brave Petit Tailleur',
             name: 'Mickey Mouse',
-            title: 'Le Brave Petit Tailleur',
-          },
+            version: 'Le Brave Petit Tailleur',
+          }),
         ],
-      },
+      }),
     },
     {
       cardId: 'card2',
       quantity: 0,
       foilQuantity: 2,
-      card: {
+      card: createMockCard({
         id: 'card2',
         globalId: 2,
         setCode: '001',
         number: 5,
-        rarity: 'LEGENDARY',
+        rarity: CardRarity.LEGENDARY,
         colors: ['Ruby', 'Steel'],
         translations: [
-          {
+          createTranslation({
             language: 'en',
             fullName: 'Elsa - Ice Queen',
             name: 'Elsa',
-            title: 'Ice Queen',
-          },
-          {
+            version: 'Ice Queen',
+          }),
+          createTranslation({
             language: 'fr',
             fullName: 'Elsa - Reine des Neiges',
             name: 'Elsa',
-            title: 'Reine des Neiges',
-          },
+            version: 'Reine des Neiges',
+          }),
         ],
-      },
+      }),
     },
     {
       cardId: 'card3',
       quantity: 0,
       foilQuantity: 0,
-      card: {
+      card: createMockCard({
         id: 'card3',
         globalId: 3,
         setCode: '002',
         number: 10,
-        rarity: 'COMMON',
+        rarity: CardRarity.COMMON,
         colors: ['Sapphire'],
         translations: [
-          {
+          createTranslation({
             language: 'en',
             fullName: 'Test Card',
             name: 'Test Card',
-            title: '',
-          },
+            version: '',
+          }),
         ],
-      },
+      }),
     },
-  ];
+  ] as UserCardCollection[];
 
   describe('exportCollectionAsJSON', () => {
     it('should export collection as JSON with globalId, quantity, and foilQuantity', () => {
@@ -155,71 +198,71 @@ describe('collectionExport', () => {
     });
 
     it('should sort cards by setCode then by card number', () => {
-      const unsortedCollection: UserCardCollection[] = [
+      const unsortedCollection = [
         {
           cardId: 'card2',
           quantity: 1,
           foilQuantity: 0,
-          card: {
+          card: createMockCard({
             id: 'card2',
             globalId: 2,
             setCode: '002',
             number: 5,
-            rarity: 'RARE',
+            rarity: CardRarity.RARE,
             colors: ['Amber'],
             translations: [
-              {
+              createTranslation({
                 language: 'en',
                 fullName: 'Card B',
                 name: 'Card B',
-                title: '',
-              },
+                version: '',
+              }),
             ],
-          },
+          }),
         },
         {
           cardId: 'card1',
           quantity: 1,
           foilQuantity: 0,
-          card: {
+          card: createMockCard({
             id: 'card1',
             globalId: 1,
             setCode: '001',
             number: 10,
-            rarity: 'RARE',
+            rarity: CardRarity.RARE,
             colors: ['Amber'],
             translations: [
-              {
+              createTranslation({
                 language: 'en',
                 fullName: 'Card A',
                 name: 'Card A',
-                title: '',
-              },
+                version: '',
+              }),
             ],
-          },
+          }),
         },
         {
           cardId: 'card3',
           quantity: 1,
           foilQuantity: 0,
-          card: {
+          card: createMockCard({
             id: 'card3',
             globalId: 3,
             setCode: '001',
             number: 1,
-            rarity: 'RARE',
+            rarity: CardRarity.RARE,
             colors: ['Amber'],
             translations: [
-              {
+              createTranslation({
                 language: 'en',
                 fullName: 'Card C',
                 name: 'Card C',
-                title: '',
-              },
+                version: '',
+              }),
             ],
-          },
+          }),
         },
-      ];
+      ] as UserCardCollection[];
 
       const result = exportCollectionAsCSV(unsortedCollection, 'en');
       const lines = result.split('\n');
@@ -230,29 +273,29 @@ describe('collectionExport', () => {
     });
 
     it('should escape CSV values with commas', () => {
-      const collectionWithCommas: UserCardCollection[] = [
+      const collectionWithCommas = [
         {
           cardId: 'card1',
           quantity: 1,
           foilQuantity: 0,
-          card: {
+          card: createMockCard({
             id: 'card1',
             globalId: 1,
             setCode: '001',
             number: 1,
-            rarity: 'RARE',
+            rarity: CardRarity.RARE,
             colors: ['Ruby', 'Steel'],
             translations: [
-              {
+              createTranslation({
                 language: 'en',
                 fullName: 'Test, Card',
                 name: 'Test, Card',
-                title: '',
-              },
+                version: '',
+              }),
             ],
-          },
+          }),
         },
-      ];
+      ] as UserCardCollection[];
 
       const result = exportCollectionAsCSV(collectionWithCommas, 'en');
       const lines = result.split('\n');
@@ -261,29 +304,29 @@ describe('collectionExport', () => {
     });
 
     it('should escape CSV values with quotes', () => {
-      const collectionWithQuotes: UserCardCollection[] = [
+      const collectionWithQuotes = [
         {
           cardId: 'card1',
           quantity: 1,
           foilQuantity: 0,
-          card: {
+          card: createMockCard({
             id: 'card1',
             globalId: 1,
             setCode: '001',
             number: 1,
-            rarity: 'RARE',
+            rarity: CardRarity.RARE,
             colors: ['Amber'],
             translations: [
-              {
+              createTranslation({
                 language: 'en',
                 fullName: 'Card "The Best"',
                 name: 'Card "The Best"',
-                title: '',
-              },
+                version: '',
+              }),
             ],
-          },
+          }),
         },
-      ];
+      ] as UserCardCollection[];
 
       const result = exportCollectionAsCSV(collectionWithQuotes, 'en');
       const lines = result.split('\n');
@@ -306,29 +349,29 @@ describe('collectionExport', () => {
     });
 
     it('should use fallback name if translation not found', () => {
-      const collectionWithMissingTranslation: UserCardCollection[] = [
+      const collectionWithMissingTranslation = [
         {
           cardId: 'card1',
           quantity: 1,
           foilQuantity: 0,
-          card: {
+          card: createMockCard({
             id: 'card1',
             globalId: 1,
             setCode: '001',
             number: 1,
-            rarity: 'RARE',
+            rarity: CardRarity.RARE,
             colors: ['Amber'],
             translations: [
-              {
+              createTranslation({
                 language: 'en',
                 fullName: 'English Name',
                 name: 'English Name',
-                title: '',
-              },
+                version: '',
+              }),
             ],
-          },
+          }),
         },
-      ];
+      ] as UserCardCollection[];
 
       const result = exportCollectionAsCSV(collectionWithMissingTranslation, 'de');
       const lines = result.split('\n');

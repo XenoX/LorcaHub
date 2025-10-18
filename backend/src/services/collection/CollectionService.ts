@@ -442,12 +442,23 @@ export class CollectionService {
   }
 
   /**
+   * Get public user collection (only if collection is public)
+   */
+  async getPublicUserCollection(userId: string) {
+    const isPublic = await this.isCollectionPublic(userId);
+    if (!isPublic) {
+      throw new Error('Collection is not public');
+    }
+    return this.getUserCollection(userId);
+  }
+
+  /**
    * Preview collection import
-   * Counts how many cards would be imported
+   * Counts how many cards would be imported and returns IDs of failed cards
    */
   async previewImport(userId: string, format: string, data: any[]) {
     let totalSuccess = 0;
-    let totalFailed = 0;
+    const failedIds: string[] = [];
 
     if (format === 'json') {
       // JSON format: [{ globalId, quantity, foilQuantity }, ...]
@@ -468,7 +479,7 @@ export class CollectionService {
         if (card) {
           totalSuccess++;
         } else {
-          totalFailed++;
+          failedIds.push(globalId.toString());
         }
       }
     } else if (format === 'csv') {
@@ -483,7 +494,7 @@ export class CollectionService {
 
         // Validate that we have setCode and number
         if (!setCode || number === undefined || number === null) {
-          totalFailed++;
+          failedIds.push(`${setCode || 'unknown'}-${number !== undefined ? number : 'unknown'}`);
           continue;
         }
 
@@ -506,7 +517,7 @@ export class CollectionService {
         if (card) {
           totalSuccess++;
         } else {
-          totalFailed++;
+          failedIds.push(`${normalizedSetCode}-${number}`);
         }
       }
     } else {
@@ -515,7 +526,7 @@ export class CollectionService {
 
     return {
       totalSuccess,
-      totalFailed,
+      failedIds,
     };
   }
 
