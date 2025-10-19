@@ -6,6 +6,7 @@ import type {
   AddCardToDeckRequest,
   DeckValidationResult,
   DeckFormat,
+  DeckCollectionStats,
 } from '../types/deck.types';
 
 export interface DecksResponse {
@@ -124,5 +125,14 @@ export const deckService = {
   async getLikesCount(deckId: string): Promise<number> {
     const response = await api.get<{ count: number }>(`/decks/${deckId}/likes/count`);
     return response.data.count;
+  },
+
+  /**
+   * Get collection stats for a specific deck
+   * Shows how many cards the user owns vs how many the deck requires
+   */
+  async getDeckCollectionStats(deckId: string): Promise<DeckCollectionStats> {
+    const response = await api.get<DeckCollectionStats>(`/decks/${deckId}/collection-stats`);
+    return response.data;
   },
 };

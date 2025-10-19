@@ -29,6 +29,7 @@ export function DecksPage() {
   const [colorFilters, setColorFilters] = useState<string[]>([]);
   const [tagFilters, setTagFilters] = useState<string[]>([]);
   const [showOnlyLiked, setShowOnlyLiked] = useState(false);
+  const [collectionPercentageRange, setCollectionPercentageRange] = useState<[number, number]>([0, 100]);
 
   // Read tab from URL parameter on mount
   useEffect(() => {
@@ -85,7 +86,16 @@ export function DecksPage() {
   });
 
   // Flatten all pages into a single array
-  const decks = data?.pages.flatMap(page => page.decks) ?? [];
+  const allDecks = data?.pages.flatMap(page => page.decks) ?? [];
+
+  // Filter by collection percentage (frontend only)
+  const decks = user && (collectionPercentageRange[0] > 0 || collectionPercentageRange[1] < 100)
+    ? allDecks.filter(deck => {
+        if (deck.collectionPercentage === undefined) return true; // Show decks without collection data
+        return deck.collectionPercentage >= collectionPercentageRange[0] &&
+               deck.collectionPercentage <= collectionPercentageRange[1];
+      })
+    : allDecks;
 
   // Toggle color filter
   const toggleColorFilter = (color: string) => {
@@ -355,38 +365,106 @@ export function DecksPage() {
                 </button>
               </div>
             )}
+
           </div>
 
-          {/* Tags filter */}
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-300">
-              Tags
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setTagFilters([])}
-                className={`px-3 py-2 rounded-lg font-semibold transition text-sm ${
-                  tagFilters.length === 0
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-                }`}
-              >
-                {t.common.all}
-              </button>
-              {DECK_ARCHETYPES.map((tag) => (
+          {/* Tags and collection percentage filters */}
+          <div className="flex items-start justify-between gap-6">
+            {/* Tags filter */}
+            <div className="flex flex-col gap-2 flex-1">
+              <label className="text-sm font-medium text-gray-300">
+                Tags
+              </label>
+              <div className="flex flex-wrap gap-2">
                 <button
-                  key={tag}
-                  onClick={() => toggleTagFilter(tag)}
+                  onClick={() => setTagFilters([])}
                   className={`px-3 py-2 rounded-lg font-semibold transition text-sm ${
-                    tagFilters.includes(tag)
-                      ? 'bg-purple-600 text-white ring-2 ring-purple-400'
+                    tagFilters.length === 0
+                      ? 'bg-purple-600 text-white'
                       : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
                   }`}
                 >
-                  {tag}
+                  {t.common.all}
                 </button>
-              ))}
+                {DECK_ARCHETYPES.map((tag) => (
+                  <button
+                    key={tag}
+                    onClick={() => toggleTagFilter(tag)}
+                    className={`px-3 py-2 rounded-lg font-semibold transition text-sm ${
+                      tagFilters.includes(tag)
+                        ? 'bg-purple-600 text-white ring-2 ring-purple-400'
+                        : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {/* Collection percentage filter - only visible when logged in */}
+            {user && (
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-gray-300">
+                  {t.decks.collectionPercentage || 'Pourcentage de possession'}
+                </label>
+                <div className="flex flex-col gap-2 bg-gray-800 p-3 rounded-lg min-w-[240px]">
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-300 text-xs">{collectionPercentageRange[0]}%</span>
+                    <span className="text-gray-400 text-xs">→</span>
+                    <span className="text-gray-300 text-xs">{collectionPercentageRange[1]}%</span>
+                  </div>
+                  <div className="relative h-1.5">
+                    <div className="absolute w-full h-1.5 bg-gray-700 rounded"></div>
+                    <div
+                      className="absolute h-1.5 bg-purple-600 rounded"
+                      style={{
+                        left: `${collectionPercentageRange[0]}%`,
+                        width: `${collectionPercentageRange[1] - collectionPercentageRange[0]}%`,
+                      }}
+                    ></div>
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="5"
+                      value={collectionPercentageRange[0]}
+                      onChange={(e) => {
+                        const newMin = Number(e.target.value);
+                        if (newMin <= collectionPercentageRange[1]) {
+                          setCollectionPercentageRange([newMin, collectionPercentageRange[1]]);
+                        }
+                      }}
+                      className="flex-1 h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-purple-600 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:bg-purple-600 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+                    />
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="5"
+                      value={collectionPercentageRange[1]}
+                      onChange={(e) => {
+                        const newMax = Number(e.target.value);
+                        if (newMax >= collectionPercentageRange[0]) {
+                          setCollectionPercentageRange([collectionPercentageRange[0], newMax]);
+                        }
+                      }}
+                      className="flex-1 h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-purple-600 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:bg-purple-600 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+                    />
+                  </div>
+                  {(collectionPercentageRange[0] > 0 || collectionPercentageRange[1] < 100) && (
+                    <button
+                      onClick={() => setCollectionPercentageRange([0, 100])}
+                      className="text-[10px] text-purple-400 hover:text-purple-300 transition"
+                    >
+                      {t.common.reset || 'Réinitialiser'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

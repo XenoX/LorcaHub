@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import html2canvas from 'html2canvas';
-import type { DeckWithCards } from '../../types/deck.types';
+import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { ExportViewMode } from './DeckImageExporter';
 
@@ -11,9 +11,12 @@ interface ShareModalProps {
   onDownloadImage: () => void;
   exportViewMode: ExportViewMode;
   onExportViewModeChange: (mode: ExportViewMode) => void;
+  collectionStats?: DeckCollectionStats;
+  exportOnlyMissing?: boolean;
+  onExportOnlyMissingChange?: (value: boolean) => void;
 }
 
-export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange }: ShareModalProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
@@ -84,7 +87,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         return null;
       });
     };
-  }, [isOpen, exportViewMode]);
+  }, [isOpen, exportViewMode, exportOnlyMissing]);
 
   if (!isOpen) return null;
 
@@ -349,6 +352,28 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
             </button>
           </div>
         </div>
+
+        {/* Export only missing cards option - only show if user has collection stats and is between 1-99% */}
+        {collectionStats && onExportOnlyMissingChange && collectionStats.percentage > 0 && collectionStats.percentage < 100 && (
+          <div className="mb-6">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={exportOnlyMissing}
+                onChange={(e) => onExportOnlyMissingChange(e.target.checked)}
+                className="w-5 h-5 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500 focus:ring-2"
+              />
+              <div>
+                <span className="text-sm font-medium text-gray-300">
+                  {t.decks.share.exportOnlyMissing || 'Exporter uniquement les cartes manquantes'}
+                </span>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  {t.decks.share.exportOnlyMissingHint || 'Parfait pour partager votre liste de recherche sur les réseaux sociaux'}
+                </p>
+              </div>
+            </label>
+          </div>
+        )}
 
         {/* Deck image preview */}
         <div className="mb-6">

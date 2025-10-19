@@ -1,5 +1,5 @@
 import html2canvas from 'html2canvas';
-import type { DeckWithCards } from '../../types/deck.types';
+import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import inkwellIcon from '../../assets/icons/inkwell.svg';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
@@ -17,9 +17,11 @@ interface DeckImageExporterProps {
   language: string;
   viewMode?: ExportViewMode;
   onExportComplete?: () => void;
+  collectionStats?: DeckCollectionStats;
+  exportOnlyMissing?: boolean;
 }
 
-export function DeckImageExporter({ deck, language, viewMode = 'stack', onExportComplete }: DeckImageExporterProps) {
+export function DeckImageExporter({ deck, language, viewMode = 'stack', onExportComplete, collectionStats, exportOnlyMissing = false }: DeckImageExporterProps) {
   // Color icon mapping
   const COLOR_ICONS: Record<string, string> = {
     Amber: amberIcon,
@@ -86,8 +88,41 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
     }
   };
 
+  // Filter cards based on exportOnlyMissing option
+  let cardsToExport = deck.deckCards;
+
+  if (exportOnlyMissing && collectionStats) {
+    // Create a map for quick lookup of collection stats
+    const collectionMap = new Map(
+      collectionStats.cards.map((c) => [c.cardId, c])
+    );
+
+    // Filter to keep only cards that are missing (partially or fully)
+    cardsToExport = deck.deckCards.map((deckCard) => {
+      const cardCollectionInfo = collectionMap.get(deckCard.cardId);
+      if (!cardCollectionInfo) {
+        // No collection info = all cards are missing
+        return deckCard;
+      }
+
+      const totalOwned = cardCollectionInfo.quantityOwned + cardCollectionInfo.foilQuantityOwned;
+      const required = cardCollectionInfo.quantityInDeck;
+      const missingQuantity = Math.max(0, required - totalOwned);
+
+      if (missingQuantity > 0) {
+        // Return a copy of the deckCard with adjusted quantity (only the missing ones)
+        return {
+          ...deckCard,
+          quantity: missingQuantity,
+        };
+      }
+
+      return null;
+    }).filter((card): card is NonNullable<typeof card> => card !== null);
+  }
+
   // Sort cards by cost (ascending), then by fullName alphabetically
-  const sortedCards = deck.deckCards
+  const sortedCards = cardsToExport
     .slice()
     .sort((a, b) => {
       // 1. By cost (ascending)

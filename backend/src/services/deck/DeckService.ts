@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database';
 import { DeckValidator } from './DeckValidator';
+import { DeckCollectionService } from './DeckCollectionService';
 
 export class DeckService {
   /**
@@ -167,8 +168,17 @@ export class DeckService {
       take: limit,
     });
 
+    // Add collection percentage for each deck
+    const deckIds = decks.map((d) => d.id);
+    const percentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
+
+    const decksWithPercentage = decks.map((deck) => ({
+      ...deck,
+      collectionPercentage: percentages.get(deck.id) ?? 0,
+    }));
+
     return {
-      decks,
+      decks: decksWithPercentage,
       total,
       hasMore: offset + decks.length < total,
     };
@@ -410,6 +420,23 @@ export class DeckService {
       skip: offset,
       take: limit,
     });
+
+    // Add collection percentage for each deck if user is logged in
+    if (userId) {
+      const deckIds = decks.map((d) => d.id);
+      const percentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
+
+      const decksWithPercentage = decks.map((deck) => ({
+        ...deck,
+        collectionPercentage: percentages.get(deck.id) ?? 0,
+      }));
+
+      return {
+        decks: decksWithPercentage,
+        total,
+        hasMore: offset + decks.length < total,
+      };
+    }
 
     return {
       decks,

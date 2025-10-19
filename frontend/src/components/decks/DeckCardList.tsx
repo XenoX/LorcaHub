@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import type { DeckCard } from '@/types/deck.types.ts';
+import type { DeckCard, DeckCollectionStats } from '@/types/deck.types.ts';
 import { InkCost } from '../cards/InkCost';
 import { CardType } from '@/types/card.types.ts';
 import { CardStackIcon } from '../cards/CardStackIcon';
@@ -14,6 +14,7 @@ interface DeckCardListProps {
   onRemoveCard: (cardId: string, removeAll?: boolean) => void;
   onAddCard: (cardId: string) => void;
   newlyAddedCards?: Set<string>;
+  collectionStats?: DeckCollectionStats;
 }
 
 // Map Lorcana colors to CSS colors
@@ -53,11 +54,16 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
-export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCards }: DeckCardListProps) {
+export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCards, collectionStats }: DeckCardListProps) {
   const { t, language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
   const [showAdvancedStats, setShowAdvancedStats] = useState(false);
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+
+  // Create a map for quick lookup of collection stats by cardId
+  const collectionMap = new Map(
+    collectionStats?.cards.map((c) => [c.cardId, c]) || []
+  );
 
   // Calculate total cards
   const totalCards = deckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
@@ -428,6 +434,50 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
                               )}
                             </div>
 
+                            {/* Collection status (if available) */}
+                            {collectionStats && (() => {
+                              // Calculate total owned and required across ALL versions of this card
+                              let totalOwned = 0;
+                              let totalRequired = 0;
+
+                              for (const version of versions) {
+                                const cardCollectionInfo = collectionMap.get(version.cardId);
+                                if (cardCollectionInfo) {
+                                  totalOwned += cardCollectionInfo.quantityOwned + cardCollectionInfo.foilQuantityOwned;
+                                  totalRequired += cardCollectionInfo.quantityInDeck;
+                                }
+                              }
+
+                              if (totalRequired === 0) return null;
+
+                              const isFullyOwned = totalOwned >= totalRequired;
+                              const isPartiallyOwned = totalOwned > 0 && totalOwned < totalRequired;
+
+                              return (
+                                <div className="flex items-center gap-1.5 flex-shrink-0">
+                                  {/* Visual indicator */}
+                                  <div
+                                    className={`w-5 h-5 flex items-center justify-center text-xs font-bold ${
+                                      isFullyOwned
+                                        ? 'text-green-400'
+                                        : isPartiallyOwned
+                                        ? 'text-orange-400'
+                                        : 'text-red-400'
+                                    }`}
+                                    title={`${totalOwned} ${t.decks.owned} / ${totalRequired} ${t.decks.required}`}
+                                  >
+                                    {isFullyOwned ? '✓' : isPartiallyOwned ? '⚠' : '✕'}
+                                  </div>
+                                  {/* Quantity owned/required */}
+                                  <span className={`text-[10px] font-semibold ${
+                                    isFullyOwned ? 'text-green-400' : isPartiallyOwned ? 'text-orange-400' : 'text-red-400'
+                                  }`}>
+                                    {totalOwned}/{totalRequired}
+                                  </span>
+                                </div>
+                              );
+                            })()}
+
                             {/* Quantity controls or total display */}
                             {hasMultipleVersions ? (
                               /* Show only total for multiple versions */
@@ -513,6 +563,41 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
 
                                     {/* Spacer */}
                                     <div className="flex-1"></div>
+
+                                    {/* Collection status for this version (if available) */}
+                                    {collectionStats && (() => {
+                                      const cardCollectionInfo = collectionMap.get(deckCard.cardId);
+                                      if (!cardCollectionInfo) return null;
+
+                                      const totalOwned = cardCollectionInfo.quantityOwned + cardCollectionInfo.foilQuantityOwned;
+                                      const required = cardCollectionInfo.quantityInDeck;
+                                      const isFullyOwned = totalOwned >= required;
+                                      const isPartiallyOwned = totalOwned > 0 && totalOwned < required;
+
+                                      return (
+                                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                                          {/* Visual indicator */}
+                                          <div
+                                            className={`w-5 h-5 flex items-center justify-center text-xs font-bold ${
+                                              isFullyOwned
+                                                ? 'text-green-400'
+                                                : isPartiallyOwned
+                                                ? 'text-orange-400'
+                                                : 'text-red-400'
+                                            }`}
+                                            title={`${totalOwned} ${t.decks.owned} / ${required} ${t.decks.required}`}
+                                          >
+                                            {isFullyOwned ? '✓' : isPartiallyOwned ? '⚠' : '✕'}
+                                          </div>
+                                          {/* Quantity owned/required */}
+                                          <span className={`text-[10px] font-semibold ${
+                                            isFullyOwned ? 'text-green-400' : isPartiallyOwned ? 'text-orange-400' : 'text-red-400'
+                                          }`}>
+                                            {totalOwned}/{required}
+                                          </span>
+                                        </div>
+                                      );
+                                    })()}
 
                                     {/* Quantity controls */}
                                     <div className="flex items-center gap-1.5">
