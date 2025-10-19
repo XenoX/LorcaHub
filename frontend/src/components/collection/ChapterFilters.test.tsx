@@ -61,8 +61,8 @@ describe('ChapterFilters', () => {
       <ChapterFilters filters={defaultFilters} onChange={vi.fn()} onReset={vi.fn()} />
     );
 
-    // Click collapse button (▲)
-    await user.click(screen.getByText('▲'));
+    // Click collapse button
+    await user.click(screen.getByLabelText('Collapse'));
 
     // Search input should no longer be visible
     expect(screen.queryByPlaceholderText('Name, card text...')).not.toBeInTheDocument();
@@ -76,9 +76,9 @@ describe('ChapterFilters', () => {
     );
 
     // Collapse first
-    await user.click(screen.getByText('▲'));
-    // Then expand (▼)
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Collapse'));
+    // Then expand
+    await user.click(screen.getByLabelText('Expand'));
 
     // Search input should be visible again
     expect(screen.getByPlaceholderText('Name, card text...')).toBeInTheDocument();

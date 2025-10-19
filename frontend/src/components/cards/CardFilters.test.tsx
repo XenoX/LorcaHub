@@ -112,7 +112,7 @@ describe('CardFilters', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Reset/i)).toBeInTheDocument();
-      expect(screen.getByText('▲')).toBeInTheDocument();
+      expect(screen.getByLabelText('Collapse')).toBeInTheDocument();
     });
   });
 
@@ -146,13 +146,13 @@ describe('CardFilters', () => {
     );
 
     // Initially expanded, showing ▲
-    expect(screen.getByText('▲')).toBeInTheDocument();
+    expect(screen.getByLabelText('Collapse')).toBeInTheDocument();
 
     // Click to collapse
-    await user.click(screen.getByText('▲'));
+    await user.click(screen.getByLabelText('Collapse'));
 
     // Should now show ▼
-    expect(screen.getByText('▼')).toBeInTheDocument();
+    expect(screen.getByLabelText('Expand')).toBeInTheDocument();
   });
 
   it('renders search input with correct placeholder', async () => {

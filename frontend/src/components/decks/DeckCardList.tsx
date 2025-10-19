@@ -59,6 +59,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
   const [showAdvancedStats, setShowAdvancedStats] = useState(false);
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Create a map for quick lookup of collection stats by cardId
   const collectionMap = new Map(
@@ -133,8 +134,25 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
           animation: rotateBorder 2s linear infinite;
         }
       `}</style>
-      <h2 className="text-2xl font-bold text-white mb-4">{t.decks.myDeck}</h2>
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-2xl font-bold text-white">{t.decks.myDeck}</h2>
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="lg:hidden p-2 text-gray-400 hover:text-white transition"
+          aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+        >
+          <svg
+            className={`w-5 h-5 transition-transform ${isCollapsed ? '' : 'rotate-180'}`}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path d="M19 9l-7 7-7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+      </div>
 
+      <div className={`${isCollapsed ? 'hidden lg:block' : 'block'}`}>
       {/* Stats */}
       <div className="mb-6 p-4 bg-gray-900 rounded-lg">
         <h3 className="text-lg font-semibold text-white mb-3">{t.decks.deckStats}</h3>
@@ -652,6 +670,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
           />
         </div>
       )}
+      </div>
     </div>
   );
 }

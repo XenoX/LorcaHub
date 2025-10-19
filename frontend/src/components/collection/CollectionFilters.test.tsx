@@ -60,8 +60,8 @@ describe('CollectionFilters', () => {
       <CollectionFilters filters={defaultFilters} onChange={vi.fn()} onReset={vi.fn()} />
     );
 
-    // Click expand button (▼)
-    await user.click(screen.getByText('▼'));
+    // Click expand button
+    await user.click(screen.getByLabelText('Expand'));
 
     // Search input should be visible
     expect(screen.getByPlaceholderText('Name, card text...')).toBeInTheDocument();
@@ -75,11 +75,11 @@ describe('CollectionFilters', () => {
     );
 
     // Expand first
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
     expect(screen.getByPlaceholderText('Name, card text...')).toBeInTheDocument();
 
     // Then collapse
-    await user.click(screen.getByText('▲'));
+    await user.click(screen.getByLabelText('Collapse'));
     expect(screen.queryByPlaceholderText('Name, card text...')).not.toBeInTheDocument();
   });
 
@@ -90,7 +90,7 @@ describe('CollectionFilters', () => {
       <CollectionFilters filters={defaultFilters} onChange={vi.fn()} onReset={vi.fn()} />
     );
 
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     const allButtons = screen.getAllByText('All');
     expect(allButtons.length).toBeGreaterThan(0);
@@ -107,7 +107,7 @@ describe('CollectionFilters', () => {
       <CollectionFilters filters={defaultFilters} onChange={vi.fn()} onReset={vi.fn()} />
     );
 
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     const masterButtons = screen.getAllByText('Master Set');
     expect(masterButtons.length).toBeGreaterThan(0);
@@ -122,7 +122,7 @@ describe('CollectionFilters', () => {
       <CollectionFilters filters={defaultFilters} onChange={vi.fn()} onReset={vi.fn()} />
     );
 
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     // Card types (may have multiple elements with same text)
     const characterButtons = screen.getAllByText('Character');
@@ -144,7 +144,7 @@ describe('CollectionFilters', () => {
     );
 
     // Expand filters first
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     const searchInput = screen.getByPlaceholderText('Name, card text...');
     await user.type(searchInput, 'M');
@@ -163,7 +163,7 @@ describe('CollectionFilters', () => {
     );
 
     // Expand filters first
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     const foilButtons = screen.getAllByText('Foil');
     await user.click(foilButtons[0]);
@@ -183,7 +183,7 @@ describe('CollectionFilters', () => {
     );
 
     // Expand filters first
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     const playSetButtons = screen.getAllByText('Play Set');
     await user.click(playSetButtons[0]);
@@ -202,7 +202,7 @@ describe('CollectionFilters', () => {
     );
 
     // Expand filters
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     // Show mode buttons should not be present
     expect(screen.queryByText('Owned')).not.toBeInTheDocument();
@@ -221,7 +221,7 @@ describe('CollectionFilters', () => {
     );
 
     // Expand filters
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     const searchInput = screen.getByPlaceholderText('Name, card text...');
     expect(searchInput).toHaveValue('Mickey');
@@ -235,7 +235,7 @@ describe('CollectionFilters', () => {
     );
 
     // Expand filters
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     // Clear button should not be present
     expect(screen.queryByLabelText('Vider la recherche')).not.toBeInTheDocument();
@@ -253,7 +253,7 @@ describe('CollectionFilters', () => {
     );
 
     // Expand filters
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     // Clear button should be present
     expect(screen.getByLabelText('Vider la recherche')).toBeInTheDocument();
@@ -272,7 +272,7 @@ describe('CollectionFilters', () => {
     );
 
     // Expand filters
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     // Click clear button
     const clearButton = screen.getByLabelText('Vider la recherche');
