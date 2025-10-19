@@ -107,9 +107,49 @@ export function ChapterCardItem({ cardInfo, readOnly = false }: ChapterCardItemP
     borderClasses += ` ${COLOR_BORDERS[card.colors[0]] || 'border-gray-700'}`;
   } else if (card.colors.length === 2) {
     // For bi-color cards, use left and right borders with different colors
-    const color1 = COLOR_BORDERS[card.colors[0]] || 'border-gray-700';
-    const color2 = COLOR_BORDERS[card.colors[1]] || 'border-gray-700';
-    borderClasses = `border-y border-gray-700 border-l-2 ${color1.replace('border-', 'border-l-')} border-r-2 ${color2.replace('border-', 'border-r-')}`;
+    const color1 = card.colors[0];
+    const color2 = card.colors[1];
+    const borderLeft = COLOR_BORDERS[color1] || 'border-gray-700';
+    const borderRight = COLOR_BORDERS[color2] || 'border-gray-700';
+
+    // Map border color classes to their directional equivalents
+    const leftBorderMap: Record<string, string> = {
+      'border-amber-500': 'border-l-amber-500',
+      'border-purple-500': 'border-l-purple-500',
+      'border-emerald-500': 'border-l-emerald-500',
+      'border-red-500': 'border-l-red-500',
+      'border-blue-500': 'border-l-blue-500',
+      'border-gray-400': 'border-l-gray-400',
+    };
+
+    const rightBorderMap: Record<string, string> = {
+      'border-amber-500': 'border-r-amber-500',
+      'border-purple-500': 'border-r-purple-500',
+      'border-emerald-500': 'border-r-emerald-500',
+      'border-red-500': 'border-r-red-500',
+      'border-blue-500': 'border-r-blue-500',
+      'border-gray-400': 'border-r-gray-400',
+    };
+
+    const topBorderMap: Record<string, string> = {
+      'border-amber-500': 'border-t-amber-500',
+      'border-purple-500': 'border-t-purple-500',
+      'border-emerald-500': 'border-t-emerald-500',
+      'border-red-500': 'border-t-red-500',
+      'border-blue-500': 'border-t-blue-500',
+      'border-gray-400': 'border-t-gray-400',
+    };
+
+    const bottomBorderMap: Record<string, string> = {
+      'border-amber-500': 'border-b-amber-500',
+      'border-purple-500': 'border-b-purple-500',
+      'border-emerald-500': 'border-b-emerald-500',
+      'border-red-500': 'border-b-red-500',
+      'border-blue-500': 'border-b-blue-500',
+      'border-gray-400': 'border-b-gray-400',
+    };
+
+    borderClasses = `border-t ${topBorderMap[borderLeft] || 'border-t-gray-700'} border-b ${bottomBorderMap[borderRight] || 'border-b-gray-700'} border-l-2 ${leftBorderMap[borderLeft] || 'border-l-gray-700'} border-r-2 ${rightBorderMap[borderRight] || 'border-r-gray-700'}`;
   }
 
   return (

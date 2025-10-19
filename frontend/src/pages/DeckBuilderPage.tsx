@@ -1132,61 +1132,63 @@ export function DeckBuilderPage() {
 
         {/* Tabs - only show if user is owner */}
         {isOwner && (
-          <div className="flex gap-4 mb-6">
-            <button
-              onClick={() => setActiveTab('view')}
-              className={`px-6 py-3 rounded-lg font-semibold transition flex items-center gap-2 ${
-                activeTab === 'view'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-              }`}
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
+          <div className="mb-6 max-w-md">
+            <div className="flex bg-gray-700 rounded-lg p-1">
+              <button
+                onClick={() => setActiveTab('view')}
+                className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                  activeTab === 'view'
+                    ? 'bg-purple-600 text-white shadow-lg'
+                    : 'text-gray-300 hover:text-white'
+                }`}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                />
-              </svg>
-              {t.decks.viewTab}
-            </button>
-            <button
-              onClick={() => setActiveTab('edit')}
-              className={`px-6 py-3 rounded-lg font-semibold transition flex items-center gap-2 ${
-                activeTab === 'edit'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-              }`}
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  />
+                </svg>
+                {t.decks.viewTab}
+              </button>
+              <button
+                onClick={() => setActiveTab('edit')}
+                className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                  activeTab === 'edit'
+                    ? 'bg-purple-600 text-white shadow-lg'
+                    : 'text-gray-300 hover:text-white'
+                }`}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                />
-              </svg>
-              {t.decks.editTab}
-            </button>
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                  />
+                </svg>
+                {t.decks.editTab}
+              </button>
+            </div>
           </div>
         )}
 
@@ -1657,7 +1659,7 @@ export function DeckBuilderPage() {
                 </div>
 
                 {/* Basic stats */}
-                <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="grid grid-cols-2 md:grid-cols-1 gap-2 text-sm">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1775,7 +1777,7 @@ export function DeckBuilderPage() {
         {activeTab === 'edit' && isOwner && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left: Available cards */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-6 order-2 lg:order-1">
             {/* Filters */}
             <CardFiltersComponent
               filters={filters}
@@ -1831,7 +1833,7 @@ export function DeckBuilderPage() {
           </div>
 
           {/* Right: My Deck */}
-          <div className="lg:sticky lg:top-4 lg:self-start">
+          <div className="lg:sticky lg:top-4 lg:self-start order-1 lg:order-2">
             <DeckCardList
               deckCards={optimisticDeckCards}
               onRemoveCard={handleRemoveCard}

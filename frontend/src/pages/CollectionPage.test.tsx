@@ -215,7 +215,7 @@ describe('CollectionPage', () => {
     });
 
     // Expand filters
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
 
     // Change foil mode
     const foilButtons = screen.getAllByText('Foil');
@@ -269,7 +269,7 @@ describe('CollectionPage', () => {
     );
 
     // Expand filters and change foil mode
-    await user.click(screen.getByText('▼'));
+    await user.click(screen.getByLabelText('Expand'));
     const foilButtons = screen.getAllByText('Foil');
     await user.click(foilButtons[0]);
 
