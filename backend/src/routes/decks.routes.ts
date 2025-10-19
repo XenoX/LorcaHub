@@ -2,6 +2,7 @@ import { Router, Response, Request } from 'express';
 import { z } from 'zod';
 import { DeckService } from '../services/deck/DeckService';
 import { DeckValidator } from '../services/deck/DeckValidator';
+import { DeckCollectionService } from '../services/deck/DeckCollectionService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { isValidYoutubeUrl } from '../utils/youtubeValidator';
 
@@ -280,6 +281,30 @@ router.get('/:id/likes/count', async (req: Request, res: Response) => {
 
     res.json({ count });
   } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * GET /api/decks/:id/collection-stats
+ * Get collection stats for a specific deck
+ * Shows how many cards the user owns vs how many the deck requires
+ */
+router.get('/:id/collection-stats', async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { id } = req.params;
+
+    const stats = await DeckCollectionService.getDeckCollectionStats(req.userId, id);
+
+    res.json(stats);
+  } catch (error: any) {
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
     res.status(500).json({ error: error.message });
   }
 });

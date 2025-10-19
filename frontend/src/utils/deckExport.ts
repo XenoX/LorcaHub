@@ -1,16 +1,44 @@
-import type { DeckWithCards } from '../types/deck.types';
+import type { DeckWithCards, DeckCollectionStats } from '../types/deck.types';
 
 /**
  * Export deck as text format (for clipboard)
  * Format: Quantity FullName (one card per line)
  */
-export function exportDeckAsText(deck: DeckWithCards, language: string = 'en'): string {
+export function exportDeckAsText(
+  deck: DeckWithCards,
+  language: string = 'en',
+  collectionStats?: DeckCollectionStats,
+  exportOnlyMissing: boolean = false
+): string {
   const lines: string[] = [];
+
+  // Create collection map if filtering
+  const collectionMap = exportOnlyMissing && collectionStats
+    ? new Map(collectionStats.cards.map((c) => [c.cardId, c]))
+    : null;
 
   deck.deckCards.forEach((deckCard) => {
     const translation = deckCard.card.translations.find((t) => t.language === language);
     const fullName = translation?.fullName || deckCard.card.translations[0]?.fullName || 'Unknown Card';
-    lines.push(`${deckCard.quantity} ${fullName}`);
+
+    let quantity = deckCard.quantity;
+
+    // If exporting only missing cards, adjust quantity
+    if (exportOnlyMissing && collectionMap) {
+      const cardCollectionInfo = collectionMap.get(deckCard.cardId);
+      if (cardCollectionInfo) {
+        const totalOwned = cardCollectionInfo.quantityOwned + cardCollectionInfo.foilQuantityOwned;
+        const required = cardCollectionInfo.quantityInDeck;
+        const missingQuantity = Math.max(0, required - totalOwned);
+
+        if (missingQuantity === 0) {
+          return; // Skip this card, we have all we need
+        }
+        quantity = missingQuantity;
+      }
+    }
+
+    lines.push(`${quantity} ${fullName}`);
   });
 
   return lines.join('\n');

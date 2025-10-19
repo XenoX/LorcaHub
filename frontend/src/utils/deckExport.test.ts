@@ -205,6 +205,146 @@ describe('deckExport', () => {
 
       expect(result).toBe('2 Unknown Card');
     });
+
+    it('should export only missing cards when exportOnlyMissing is true', () => {
+      const collectionStats = {
+        deckId: 'deck-1',
+        totalRequired: 6,
+        totalOwned: 4,
+        percentage: 67,
+        cards: [
+          {
+            cardId: 'card-1',
+            quantityInDeck: 2,
+            quantityOwned: 2,
+            foilQuantityOwned: 0,
+          },
+          {
+            cardId: 'card-2',
+            quantityInDeck: 4,
+            quantityOwned: 2,
+            foilQuantityOwned: 0,
+          },
+        ],
+      };
+
+      const result = exportDeckAsText(mockDeck, 'en', collectionStats, true);
+
+      // Should only include card-2 with missing quantity (4 required - 2 owned = 2 missing)
+      expect(result).toBe('2 Smash');
+    });
+
+    it('should skip fully owned cards when exportOnlyMissing is true', () => {
+      const collectionStats = {
+        deckId: 'deck-1',
+        totalRequired: 6,
+        totalOwned: 6,
+        percentage: 100,
+        cards: [
+          {
+            cardId: 'card-1',
+            quantityInDeck: 2,
+            quantityOwned: 2,
+            foilQuantityOwned: 0,
+          },
+          {
+            cardId: 'card-2',
+            quantityInDeck: 4,
+            quantityOwned: 4,
+            foilQuantityOwned: 0,
+          },
+        ],
+      };
+
+      const result = exportDeckAsText(mockDeck, 'en', collectionStats, true);
+
+      // Should return empty string as all cards are owned
+      expect(result).toBe('');
+    });
+
+    it('should export all cards when exportOnlyMissing is false', () => {
+      const collectionStats = {
+        deckId: 'deck-1',
+        totalRequired: 6,
+        totalOwned: 4,
+        percentage: 67,
+        cards: [
+          {
+            cardId: 'card-1',
+            quantityInDeck: 2,
+            quantityOwned: 2,
+            foilQuantityOwned: 0,
+          },
+          {
+            cardId: 'card-2',
+            quantityInDeck: 4,
+            quantityOwned: 2,
+            foilQuantityOwned: 0,
+          },
+        ],
+      };
+
+      const result = exportDeckAsText(mockDeck, 'en', collectionStats, false);
+
+      // Should include all cards with full quantities
+      expect(result).toBe('2 Mickey Mouse - Brave Little Tailor\n4 Smash');
+    });
+
+    it('should count foil cards when calculating missing cards', () => {
+      const collectionStats = {
+        deckId: 'deck-1',
+        totalRequired: 6,
+        totalOwned: 6,
+        percentage: 100,
+        cards: [
+          {
+            cardId: 'card-1',
+            quantityInDeck: 2,
+            quantityOwned: 1,
+            foilQuantityOwned: 1,
+          },
+          {
+            cardId: 'card-2',
+            quantityInDeck: 4,
+            quantityOwned: 2,
+            foilQuantityOwned: 2,
+          },
+        ],
+      };
+
+      const result = exportDeckAsText(mockDeck, 'en', collectionStats, true);
+
+      // Should return empty as foil + regular = total required
+      expect(result).toBe('');
+    });
+
+    it('should export with adjusted quantities for partially owned cards', () => {
+      const collectionStats = {
+        deckId: 'deck-1',
+        totalRequired: 6,
+        totalOwned: 3,
+        percentage: 50,
+        cards: [
+          {
+            cardId: 'card-1',
+            quantityInDeck: 2,
+            quantityOwned: 1,
+            foilQuantityOwned: 0,
+          },
+          {
+            cardId: 'card-2',
+            quantityInDeck: 4,
+            quantityOwned: 2,
+            foilQuantityOwned: 0,
+          },
+        ],
+      };
+
+      const result = exportDeckAsText(mockDeck, 'en', collectionStats, true);
+
+      // Should show 1 missing Mickey (2 req - 1 owned) and 2 missing Smash (4 req - 2 owned)
+      expect(result).toBe('1 Mickey Mouse - Brave Little Tailor\n2 Smash');
+    });
   });
 
   describe('exportDeckToDreambornFormat', () => {

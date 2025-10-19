@@ -363,6 +363,14 @@ export const translations = {
       cardsByRarity: 'Cartes par rareté',
       cardsBySet: 'Cartes par chapitre',
       characterSubtypes: 'Sous-types des personnages',
+      // Collection integration
+      collectionPercentage: 'Pourcentage de collection',
+      possessed: 'possédées',
+      owned: 'possédé',
+      required: 'requis',
+      ownedRequired: '{owned} possédé / {required} requis',
+      showCollectionIndicators: 'Afficher les indicateurs de collection',
+      hideCollectionIndicators: 'Masquer les indicateurs de collection',
       // Tabs
       viewTab: 'Vue',
       editTab: 'Modification',
@@ -422,6 +430,8 @@ export const translations = {
         close: 'Fermer',
         twitterMessage: 'Découvrez mon deck {name} sur LorcaHub !',
         discordMessage: 'Découvrez mon deck **{name}** sur LorcaHub !',
+        exportOnlyMissing: 'Exporter uniquement les cartes manquantes',
+        exportOnlyMissingHint: 'Parfait pour partager votre liste de recherche sur les réseaux sociaux',
       },
       // Actions menu
       actionsMenu: {
@@ -440,6 +450,8 @@ export const translations = {
       copyToClipboardDesc: 'Liste de cartes (quantité + nom)',
       exportAsImage: 'Exporter en image',
       exportAsImageDesc: 'Image partageable du deck',
+      exportOnlyMissing: 'Exporter uniquement les cartes manquantes',
+      exportOnlyMissingHint: 'Parfait pour partager votre liste de recherche',
       exportAsJSON: 'Exporter en JSON',
       exportAsJSONDesc: 'Fichier JSON pour importer le deck',
       exportAllDecks: 'Exporter tous mes decks',
@@ -492,6 +504,7 @@ export const translations = {
       cancel: 'Annuler',
       confirm: 'Confirmer',
       all: 'Tout',
+      reset: 'Réinitialiser',
     },
 
     // Time
@@ -876,6 +889,14 @@ export const translations = {
       cardsByRarity: 'Cards by rarity',
       cardsBySet: 'Cards by chapter',
       characterSubtypes: 'Character subtypes',
+      // Collection integration
+      collectionPercentage: 'Collection percentage',
+      possessed: 'possessed',
+      owned: 'owned',
+      required: 'required',
+      ownedRequired: '{owned} owned / {required} required',
+      showCollectionIndicators: 'Show collection indicators',
+      hideCollectionIndicators: 'Hide collection indicators',
       // Tabs
       viewTab: 'View',
       editTab: 'Edit',
@@ -935,6 +956,8 @@ export const translations = {
         close: 'Close',
         twitterMessage: 'Check out my {name} deck on LorcaHub!',
         discordMessage: 'Check out my **{name}** deck on LorcaHub!',
+        exportOnlyMissing: 'Export only missing cards',
+        exportOnlyMissingHint: 'Perfect for sharing your want list on social media',
       },
       // Actions menu
       actionsMenu: {
@@ -953,6 +976,8 @@ export const translations = {
       copyToClipboardDesc: 'Card list (quantity + name)',
       exportAsImage: 'Export as image',
       exportAsImageDesc: 'Shareable deck image',
+      exportOnlyMissing: 'Export only missing cards',
+      exportOnlyMissingHint: 'Perfect for sharing your want list',
       exportAsJSON: 'Export as JSON',
       exportAsJSONDesc: 'JSON file to import deck',
       exportAllDecks: 'Export all my decks',
@@ -1005,6 +1030,7 @@ export const translations = {
       cancel: 'Cancel',
       confirm: 'Confirm',
       all: 'All',
+      reset: 'Reset',
     },
 
     // Time
@@ -1389,6 +1415,14 @@ export const translations = {
       cardsByRarity: 'Karten nach Seltenheit',
       cardsBySet: 'Karten pro Kapitel',
       characterSubtypes: 'Charakter-Untertypen',
+      // Collection integration
+      collectionPercentage: 'Sammlungsprozentsatz',
+      possessed: 'im Besitz',
+      owned: 'im Besitz',
+      required: 'benötigt',
+      ownedRequired: '{owned} im Besitz / {required} benötigt',
+      showCollectionIndicators: 'Sammlungsindikatoren anzeigen',
+      hideCollectionIndicators: 'Sammlungsindikatoren ausblenden',
       // Tabs
       viewTab: 'Ansicht',
       editTab: 'Bearbeiten',
@@ -1448,6 +1482,8 @@ export const translations = {
         close: 'Schließen',
         twitterMessage: 'Schaut euch mein {name} Deck auf LorcaHub an!',
         discordMessage: 'Schaut euch mein **{name}** Deck auf LorcaHub an!',
+        exportOnlyMissing: 'Nur fehlende Karten exportieren',
+        exportOnlyMissingHint: 'Perfekt zum Teilen Ihrer Wunschliste in sozialen Medien',
       },
       // Actions menu
       actionsMenu: {
@@ -1466,6 +1502,8 @@ export const translations = {
       copyToClipboardDesc: 'Kartenliste (Anzahl + Name)',
       exportAsImage: 'Als Bild exportieren',
       exportAsImageDesc: 'Teilbares Deck-Bild',
+      exportOnlyMissing: 'Nur fehlende Karten exportieren',
+      exportOnlyMissingHint: 'Perfekt zum Teilen Ihrer Wunschliste',
       exportAsJSON: 'Als JSON exportieren',
       exportAsJSONDesc: 'JSON-Datei zum Importieren des Decks',
       exportAllDecks: 'Alle meine Decks exportieren',
@@ -1518,6 +1556,7 @@ export const translations = {
       cancel: 'Abbrechen',
       confirm: 'Bestätigen',
       all: 'Alle',
+      reset: 'Zurücksetzen',
     },
 
     // Time
@@ -1902,6 +1941,14 @@ export const translations = {
       cardsByRarity: 'Carte per rarità',
       cardsBySet: 'Carte per capitolo',
       characterSubtypes: 'Sottotipi di personaggi',
+      // Collection integration
+      collectionPercentage: 'Percentuale di collezione',
+      possessed: 'possedute',
+      owned: 'posseduto',
+      required: 'richiesto',
+      ownedRequired: '{owned} posseduto / {required} richiesto',
+      showCollectionIndicators: 'Mostra indicatori di collezione',
+      hideCollectionIndicators: 'Nascondi indicatori di collezione',
       // Tabs
       viewTab: 'Vista',
       editTab: 'Modifica',
@@ -1961,6 +2008,8 @@ export const translations = {
         close: 'Chiudi',
         twitterMessage: 'Dai un\'occhiata al mio mazzo {name} su LorcaHub!',
         discordMessage: 'Dai un\'occhiata al mio mazzo **{name}** su LorcaHub!',
+        exportOnlyMissing: 'Esporta solo carte mancanti',
+        exportOnlyMissingHint: 'Perfetto per condividere la tua lista desideri sui social media',
       },
       // Actions menu
       actionsMenu: {
@@ -1979,6 +2028,8 @@ export const translations = {
       copyToClipboardDesc: 'Elenco carte (quantità + nome)',
       exportAsImage: 'Esporta come immagine',
       exportAsImageDesc: 'Immagine condivisibile del mazzo',
+      exportOnlyMissing: 'Esporta solo carte mancanti',
+      exportOnlyMissingHint: 'Perfetto per condividere la tua lista desideri',
       exportAsJSON: 'Esporta come JSON',
       exportAsJSONDesc: 'File JSON per importare il mazzo',
       exportAllDecks: 'Esporta tutti i miei mazzi',
@@ -2031,6 +2082,7 @@ export const translations = {
       cancel: 'Annulla',
       confirm: 'Conferma',
       all: 'Tutto',
+      reset: 'Reimposta',
     },
 
     // Time

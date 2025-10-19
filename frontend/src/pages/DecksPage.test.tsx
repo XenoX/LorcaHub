@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DecksPage } from './DecksPage';
 import { MemoryRouter } from 'react-router-dom';
@@ -551,6 +551,158 @@ describe('DecksPage - Tag Filters', () => {
     await waitFor(() => {
       // No deck should match (Combo deck is CORE format)
       expect(screen.queryByText('Combo Emerald')).not.toBeInTheDocument();
+    });
+  });
+
+  it('should filter decks by collection percentage (frontend)', async () => {
+    const { deckService } = await import('../services/deckService');
+    const decksWithCollection = mockDecks.map((deck, index) => ({
+      ...deck,
+      collectionPercentage: index * 25, // 0%, 25%, 50%, 75%
+    }));
+
+    vi.mocked(deckService.getAllDecks).mockResolvedValue({
+      decks: decksWithCollection,
+      total: decksWithCollection.length,
+      hasMore: false,
+    });
+
+    const user = userEvent.setup();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/?tab=myDecks']}>
+          <LanguageProvider>
+            <DecksPage />
+          </LanguageProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    // Wait for decks to load
+    await waitFor(() => {
+      expect(screen.getByText('Aggro Ruby')).toBeInTheDocument();
+    });
+
+    // All decks should be visible initially
+    expect(screen.getByText('Aggro Ruby')).toBeInTheDocument(); // 0%
+    expect(screen.getByText('Control Sapphire')).toBeInTheDocument(); // 25%
+    expect(screen.getByText('Midrange Amber Steel')).toBeInTheDocument(); // 50%
+    expect(screen.getByText('Combo Emerald')).toBeInTheDocument(); // 75%
+
+    // Find and adjust the min range slider to 30%
+    const rangeSliders = screen.getAllByRole('slider');
+    const minSlider = rangeSliders[0];
+
+    // Simulate changing the min slider to 30 (step of 5)
+    fireEvent.change(minSlider, { target: { value: '30' } });
+
+    await waitFor(() => {
+      // Only decks with collectionPercentage >= 30% should be visible
+      expect(screen.queryByText('Aggro Ruby')).not.toBeInTheDocument(); // 0%
+      expect(screen.queryByText('Control Sapphire')).not.toBeInTheDocument(); // 25%
+      expect(screen.getByText('Midrange Amber Steel')).toBeInTheDocument(); // 50%
+      expect(screen.getByText('Combo Emerald')).toBeInTheDocument(); // 75%
+    });
+  });
+
+  it('should filter decks by max collection percentage (frontend)', async () => {
+    const { deckService } = await import('../services/deckService');
+    const decksWithCollection = mockDecks.map((deck, index) => ({
+      ...deck,
+      collectionPercentage: index * 25, // 0%, 25%, 50%, 75%
+    }));
+
+    vi.mocked(deckService.getAllDecks).mockResolvedValue({
+      decks: decksWithCollection,
+      total: decksWithCollection.length,
+      hasMore: false,
+    });
+
+    const user = userEvent.setup();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/?tab=myDecks']}>
+          <LanguageProvider>
+            <DecksPage />
+          </LanguageProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    // Wait for decks to load
+    await waitFor(() => {
+      expect(screen.getByText('Aggro Ruby')).toBeInTheDocument();
+    });
+
+    // Find and adjust the max range slider to 50%
+    const rangeSliders = screen.getAllByRole('slider');
+    const maxSlider = rangeSliders[1];
+
+    // Simulate changing the max slider to 50
+    fireEvent.change(maxSlider, { target: { value: '50' } });
+
+    await waitFor(() => {
+      // Only decks with collectionPercentage <= 50% should be visible
+      expect(screen.getByText('Aggro Ruby')).toBeInTheDocument(); // 0%
+      expect(screen.getByText('Control Sapphire')).toBeInTheDocument(); // 25%
+      expect(screen.getByText('Midrange Amber Steel')).toBeInTheDocument(); // 50%
+      expect(screen.queryByText('Combo Emerald')).not.toBeInTheDocument(); // 75%
+    });
+  });
+
+  it('should show all decks when collectionPercentage is undefined', async () => {
+    const { deckService } = await import('../services/deckService');
+    const decksWithMixedCollection = [
+      { ...mockDecks[0], collectionPercentage: 10 },
+      { ...mockDecks[1], collectionPercentage: undefined }, // No collection data
+      { ...mockDecks[2], collectionPercentage: 90 },
+    ];
+
+    vi.mocked(deckService.getAllDecks).mockResolvedValue({
+      decks: decksWithMixedCollection,
+      total: decksWithMixedCollection.length,
+      hasMore: false,
+    });
+
+    const user = userEvent.setup();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/?tab=myDecks']}>
+          <LanguageProvider>
+            <DecksPage />
+          </LanguageProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    // Wait for decks to load
+    await waitFor(() => {
+      expect(screen.getByText('Aggro Ruby')).toBeInTheDocument();
+    });
+
+    // Find and adjust the min range slider to 50%
+    const rangeSliders = screen.getAllByRole('slider');
+    const minSlider = rangeSliders[0];
+
+    fireEvent.change(minSlider, { target: { value: '50' } });
+
+    await waitFor(() => {
+      // Decks without collection data should still be visible
+      expect(screen.queryByText('Aggro Ruby')).not.toBeInTheDocument(); // 10%
+      expect(screen.getByText('Control Sapphire')).toBeInTheDocument(); // undefined - always shown
+      expect(screen.getByText('Midrange Amber Steel')).toBeInTheDocument(); // 90%
     });
   });
 });

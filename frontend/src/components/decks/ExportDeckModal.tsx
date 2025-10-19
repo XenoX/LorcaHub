@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DeckWithCards } from '../../types/deck.types';
+import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
   exportDeckAsText,
@@ -17,9 +17,12 @@ interface ExportDeckModalProps {
   deck: DeckWithCards;
   exportViewMode: ExportViewMode;
   onExportViewModeChange: (mode: ExportViewMode) => void;
+  collectionStats?: DeckCollectionStats;
+  exportOnlyMissing?: boolean;
+  onExportOnlyMissingChange?: (value: boolean) => void;
 }
 
-export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange }: ExportDeckModalProps) {
+export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange }: ExportDeckModalProps) {
   const { t, language } = useLanguage();
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
   const [showLanguageChoice, setShowLanguageChoice] = useState(false);
@@ -38,7 +41,7 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
   };
 
   const copyTextToClipboard = async (lang: string) => {
-    const text = exportDeckAsText(deck, lang);
+    const text = exportDeckAsText(deck, lang, collectionStats, exportOnlyMissing);
     const success = await copyToClipboard(text);
 
     if (success) {
@@ -237,6 +240,28 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
             >
               {t.common.cancel || 'Annuler'}
             </button>
+          </div>
+        )}
+
+        {/* Export only missing cards option - only show if user has collection stats and is between 1-99% */}
+        {collectionStats && onExportOnlyMissingChange && collectionStats.percentage > 0 && collectionStats.percentage < 100 && (
+          <div className="mb-6 p-4 bg-gray-700 rounded-lg">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={exportOnlyMissing}
+                onChange={(e) => onExportOnlyMissingChange(e.target.checked)}
+                className="w-5 h-5 text-purple-600 bg-gray-600 border-gray-500 rounded focus:ring-purple-500 focus:ring-2"
+              />
+              <div>
+                <span className="text-sm font-medium text-gray-200">
+                  {t.decks.exportOnlyMissing || 'Exporter uniquement les cartes manquantes'}
+                </span>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  {t.decks.exportOnlyMissingHint || 'Parfait pour partager votre liste de recherche'}
+                </p>
+              </div>
+            </label>
           </div>
         )}
 

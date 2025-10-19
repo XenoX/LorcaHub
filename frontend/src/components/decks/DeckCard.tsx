@@ -234,11 +234,30 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
         {/* Spacer to push bottom content down */}
         <div className="flex-1"></div>
 
-        {/* Bottom row: Last updated + Card count + Likes */}
+        {/* Bottom row: Last updated/Collection % + Card count + Likes */}
         <div className="flex items-center justify-between mt-3">
-          {/* Last updated */}
-          <div className="text-gray-500 text-xs">
-            {formatRelativeTime(deck.updatedAt, t)}
+          {/* Left side: Last updated or Collection percentage */}
+          <div className="flex items-center gap-2">
+            {/* Collection percentage badge (if available) */}
+            {deck.collectionPercentage !== undefined && user && (
+              <div
+                className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                  deck.collectionPercentage === 100
+                    ? 'bg-green-900/50 text-green-400'
+                    : deck.collectionPercentage >= 50
+                    ? 'bg-orange-900/50 text-orange-400'
+                    : 'bg-red-900/50 text-red-400'
+                }`}
+                title={t.decks.collectionPercentage}
+              >
+                {deck.collectionPercentage}%
+              </div>
+            )}
+
+            {/* Last updated */}
+            <div className="text-gray-500 text-xs">
+              {formatRelativeTime(deck.updatedAt, t)}
+            </div>
           </div>
 
           {/* Card count and Likes */}

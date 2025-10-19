@@ -52,6 +52,7 @@ export interface DeckWithCards extends Deck {
     likes: number;
   };
   likes?: Array<{ id: string }>;
+  collectionPercentage?: number;
 }
 
 export interface CreateDeckRequest {
@@ -91,4 +92,18 @@ export interface DeckStats {
   locations: number;
   inkableCards: number;
   averageCost: number;
+}
+
+export interface DeckCardCollectionInfo {
+  cardId: string;
+  quantityInDeck: number;
+  quantityOwned: number;
+  foilQuantityOwned: number;
+}
+
+export interface DeckCollectionStats {
+  cards: DeckCardCollectionInfo[];
+  totalOwned: number;
+  totalRequired: number;
+  percentage: number;
 }

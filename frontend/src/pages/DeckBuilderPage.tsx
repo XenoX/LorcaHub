@@ -122,6 +122,16 @@ export function DeckBuilderPage() {
     return (savedViewMode as 'stack' | 'badge' | 'list') || 'stack';
   });
 
+  // Show collection indicators toggle
+  // Load from localStorage or default to true
+  const [showCollectionIndicators, setShowCollectionIndicators] = useState<boolean>(() => {
+    const saved = localStorage.getItem('showCollectionIndicators');
+    return saved !== null ? saved === 'true' : true;
+  });
+
+  // Track if this is the initial load for collection indicators
+  const isInitialCollectionLoad = useRef(true);
+
   // Hover state for card preview in list view
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
 
@@ -152,6 +162,7 @@ export function DeckBuilderPage() {
 
   // State for share modal
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [exportOnlyMissing, setExportOnlyMissing] = useState(false);
 
   // State for export modal
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -195,6 +206,13 @@ export function DeckBuilderPage() {
     enabled: !!id,
   });
 
+  // Fetch collection stats for the deck (only if user is logged in)
+  const { data: collectionStats } = useQuery({
+    queryKey: ['deckCollectionStats', id],
+    queryFn: () => deckService.getDeckCollectionStats(id!),
+    enabled: !!id && !!user,
+  });
+
   // Filters for available cards (based on deck colors and format)
   const [filters, setFilters] = useState<CardFilters>({
     language,
@@ -210,6 +228,21 @@ export function DeckBuilderPage() {
   useEffect(() => {
     localStorage.setItem('deckViewMode', viewMode);
   }, [viewMode]);
+
+  // Save showCollectionIndicators preference to localStorage
+  useEffect(() => {
+    localStorage.setItem('showCollectionIndicators', showCollectionIndicators.toString());
+  }, [showCollectionIndicators]);
+
+  // Force hide collection indicators if percentage is 0% or 100% on initial load
+  useEffect(() => {
+    if (isInitialCollectionLoad.current && collectionStats) {
+      if (collectionStats.percentage === 0 || collectionStats.percentage === 100) {
+        setShowCollectionIndicators(false);
+      }
+      isInitialCollectionLoad.current = false;
+    }
+  }, [collectionStats]);
 
   // Reset filtersInitialized when deck ID changes
   useEffect(() => {
@@ -1164,7 +1197,45 @@ export function DeckBuilderPage() {
             <div className="lg:col-span-3">
               <div className="bg-gray-800 rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-bold text-white">{t.decks.deckCards}</h2>
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-xl font-bold text-white">{t.decks.deckCards}</h2>
+                    {/* Collection percentage badge (if available) */}
+                    {collectionStats && user && (
+                      <>
+                        <div
+                          className={`px-3 py-1 rounded text-sm font-semibold ${
+                            collectionStats.percentage === 100
+                              ? 'bg-green-900/50 text-green-400'
+                              : collectionStats.percentage >= 50
+                              ? 'bg-orange-900/50 text-orange-400'
+                              : 'bg-red-900/50 text-red-400'
+                          }`}
+                          title={`${collectionStats.totalOwned} / ${collectionStats.totalRequired} cards`}
+                        >
+                          {collectionStats.percentage}% {t.decks.possessed}
+                        </div>
+                        {/* Collection indicators toggle - eye icon */}
+                        <button
+                          onClick={() => setShowCollectionIndicators(!showCollectionIndicators)}
+                          className="p-1.5 rounded transition text-gray-400 hover:text-white hover:bg-gray-700"
+                          title={showCollectionIndicators ? t.decks.hideCollectionIndicators : t.decks.showCollectionIndicators}
+                        >
+                          {showCollectionIndicators ? (
+                            // Eye open icon
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                          ) : (
+                            // Eye closed icon (eye with slash)
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                            </svg>
+                          )}
+                        </button>
+                      </>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2">
                     {/* Stack view button */}
                     <button
@@ -1304,6 +1375,13 @@ export function DeckBuilderPage() {
                                     const cardName = translation?.name ?? 'Card';
                                     const quantity = deckCard.quantity;
 
+                                    // Get collection info for this card
+                                    const cardCollectionInfo = collectionStats?.cards.find(c => c.cardId === deckCard.cardId);
+                                    const totalOwned = cardCollectionInfo ? cardCollectionInfo.quantityOwned + cardCollectionInfo.foilQuantityOwned : 0;
+                                    const required = cardCollectionInfo ? cardCollectionInfo.quantityInDeck : quantity;
+                                    const isFullyOwned = totalOwned >= required;
+                                    const isPartiallyOwned = totalOwned > 0 && totalOwned < required;
+
                                     // Calculate card border style based on colors
                                     const COLOR_MAP: Record<string, string> = {
                                       Amber: '#FBBF24',
@@ -1398,6 +1476,28 @@ export function DeckBuilderPage() {
                                           )}
                                         </div>
 
+                                        {/* Collection status (if available) */}
+                                        {showCollectionIndicators && collectionStats && user && cardCollectionInfo && (
+                                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                                            <div
+                                              className={`w-4 h-4 flex items-center justify-center text-xs font-bold ${
+                                                isFullyOwned
+                                                  ? 'text-green-400'
+                                                  : isPartiallyOwned
+                                                  ? 'text-orange-400'
+                                                  : 'text-red-400'
+                                              }`}
+                                            >
+                                              {isFullyOwned ? '✓' : isPartiallyOwned ? '⚠' : '✕'}
+                                            </div>
+                                            <span className={`text-[10px] font-semibold ${
+                                              isFullyOwned ? 'text-green-400' : isPartiallyOwned ? 'text-orange-400' : 'text-red-400'
+                                            }`}>
+                                              {totalOwned}/{required}
+                                            </span>
+                                          </div>
+                                        )}
+
                                         {/* Quantity display (read-only) */}
                                         <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
                                           {quantity}
@@ -1415,6 +1515,13 @@ export function DeckBuilderPage() {
                                     const cardName = translation?.name ?? 'Card';
                                     const quantity = deckCard.quantity;
 
+                                    // Get collection info for this card
+                                    const cardCollectionInfo = collectionStats?.cards.find(c => c.cardId === deckCard.cardId);
+                                    const totalOwned = cardCollectionInfo ? cardCollectionInfo.quantityOwned + cardCollectionInfo.foilQuantityOwned : 0;
+                                    const required = cardCollectionInfo ? cardCollectionInfo.quantityInDeck : quantity;
+                                    const isFullyOwned = totalOwned >= required;
+                                    const isPartiallyOwned = totalOwned > 0 && totalOwned < required;
+
                                     // Calculate badge color based on quantity
                                     const getBadgeColor = (qty: number) => {
                                       if (qty === 1) return 'bg-blue-600';
@@ -1426,6 +1533,7 @@ export function DeckBuilderPage() {
 
                                     if (viewMode === 'stack') {
                                       // Stack view: show multiple images stacked vertically
+                                      // Apply grayscale to missing cards (from bottom to top)
                                       const stackOffset = 20;
                                       const totalStackHeight = stackOffset * (quantity - 1);
 
@@ -1437,19 +1545,26 @@ export function DeckBuilderPage() {
                                             paddingTop: `calc(140% + ${totalStackHeight}px)`,
                                           }}
                                         >
-                                          {Array.from({ length: quantity }).map((_, index) => (
-                                            <img
-                                              key={index}
-                                              src={imageUrl}
-                                              alt={`${cardName} ${index + 1}`}
-                                              className="absolute top-0 left-0 w-full rounded-lg shadow-lg transition-transform hover:scale-105 cursor-pointer"
-                                              style={{
-                                                top: `${index * stackOffset}px`,
-                                                zIndex: index + 1,
-                                              }}
-                                              onClick={() => setSelectedCard(deckCard.card)}
-                                            />
-                                          ))}
+                                          {Array.from({ length: quantity }).map((_, index) => {
+                                            // Bottom cards (lower indices) should be grayscale if missing
+                                            // If we own 2 out of 4, indices 0 and 1 should be grayscale
+                                            const shouldBeGrayscale = showCollectionIndicators && collectionStats && user && (index < (required - totalOwned));
+
+                                            return (
+                                              <img
+                                                key={index}
+                                                src={imageUrl}
+                                                alt={`${cardName} ${index + 1}`}
+                                                className="absolute top-0 left-0 w-full rounded-lg shadow-lg transition-transform hover:scale-105 cursor-pointer"
+                                                style={{
+                                                  top: `${index * stackOffset}px`,
+                                                  zIndex: index + 1,
+                                                  filter: shouldBeGrayscale ? 'grayscale(100%)' : 'none',
+                                                }}
+                                                onClick={() => setSelectedCard(deckCard.card)}
+                                              />
+                                            );
+                                          })}
                                         </div>
                                       );
                                     } else {
@@ -1465,6 +1580,28 @@ export function DeckBuilderPage() {
                                           <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg`}>
                                             {quantity}
                                           </div>
+
+                                          {/* Collection info badge (bottom right) */}
+                                          {showCollectionIndicators && collectionStats && user && cardCollectionInfo && (
+                                            <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-gray-900/80 backdrop-blur-sm px-2 py-1 rounded-lg z-20">
+                                              <div
+                                                className={`w-4 h-4 flex items-center justify-center text-xs font-bold ${
+                                                  isFullyOwned
+                                                    ? 'text-green-400'
+                                                    : isPartiallyOwned
+                                                    ? 'text-orange-400'
+                                                    : 'text-red-400'
+                                                }`}
+                                              >
+                                                {isFullyOwned ? '✓' : isPartiallyOwned ? '⚠' : '✕'}
+                                              </div>
+                                              <span className={`text-xs font-semibold ${
+                                                isFullyOwned ? 'text-green-400' : isPartiallyOwned ? 'text-orange-400' : 'text-red-400'
+                                              }`}>
+                                                {totalOwned}/{required}
+                                              </span>
+                                            </div>
+                                          )}
                                         </div>
                                       );
                                     }
@@ -1700,6 +1837,7 @@ export function DeckBuilderPage() {
               onRemoveCard={handleRemoveCard}
               onAddCard={handleAddCardFromDeck}
               newlyAddedCards={newlyAddedCards}
+              collectionStats={collectionStats}
             />
           </div>
           </div>
@@ -1946,10 +2084,19 @@ export function DeckBuilderPage() {
         }}
         exportViewMode={exportViewMode}
         onExportViewModeChange={setExportViewMode}
+        collectionStats={collectionStats}
+        exportOnlyMissing={exportOnlyMissing}
+        onExportOnlyMissingChange={setExportOnlyMissing}
       />
 
       {/* Deck image exporter (hidden) */}
-      <DeckImageExporter deck={deck} language={language} viewMode={exportViewMode} />
+      <DeckImageExporter
+        deck={deck}
+        language={language}
+        viewMode={exportViewMode}
+        collectionStats={collectionStats}
+        exportOnlyMissing={exportOnlyMissing}
+      />
 
       {/* Export modal */}
       <ExportDeckModal
@@ -1958,6 +2105,9 @@ export function DeckBuilderPage() {
         deck={deck}
         exportViewMode={exportViewMode}
         onExportViewModeChange={setExportViewMode}
+        collectionStats={collectionStats}
+        exportOnlyMissing={exportOnlyMissing}
+        onExportOnlyMissingChange={setExportOnlyMissing}
       />
     </div>
   );
