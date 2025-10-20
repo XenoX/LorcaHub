@@ -1,0 +1,274 @@
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Helmet } from 'react-helmet-async';
+import { DndContext, DragEndEvent, DragStartEvent, DragOverlay } from '@dnd-kit/core';
+import { deckService } from '../services/deckService';
+import { Header } from '../components/layout/Header';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useGameSimulator } from '../hooks/useGameSimulator';
+import { isActionCard } from '../utils/gameSimulatorUtils';
+import { SimulatorHeader } from '../components/simulator/SimulatorHeader';
+import { SimulatorHand } from '../components/simulator/SimulatorHand';
+import { SimulatorPlayArea } from '../components/simulator/SimulatorPlayArea';
+import { SimulatorSidebar } from '../components/simulator/SimulatorSidebar';
+import { StartingHandModal } from '../components/simulator/StartingHandModal';
+import { MulliganModal } from '../components/simulator/MulliganModal';
+import { ActionCardAnimation } from '../components/simulator/ActionCardAnimation';
+import { SimulatorScryPanel } from '../components/simulator/SimulatorScryPanel';
+import type { CardInGame, DragDropZone, ScryDestination } from '../types/simulator.types';
+
+export function DeckSimulatorPage() {
+  const { id } = useParams<{ id: string }>();
+  const { t, language } = useLanguage();
+  const navigate = useNavigate();
+
+  // State for action card animation
+  const [animatingCard, setAnimatingCard] = useState<CardInGame | null>(null);
+
+  // State for drag overlay
+  const [draggingCard, setDraggingCard] = useState<CardInGame | null>(null);
+
+  // Fetch deck details
+  const { data: deck, isLoading: deckLoading } = useQuery({
+    queryKey: ['deck', id, language],
+    queryFn: () => deckService.getDeckById(id!),
+    enabled: !!id,
+  });
+
+  // Initialize game simulator
+  const { state, actions } = useGameSimulator(deck, language);
+
+  // Handle back button
+  const handleBack = () => {
+    navigate(`/decks/${id}`);
+  };
+
+  // Find card from drag event
+  const findCard = (dragId: string): CardInGame | null => {
+    // Remove prefix (hand-, board-, scry-{zone}-, etc.) and find card
+    const instanceId = dragId.replace(/^(hand|board|inkZone|discard|scry-[a-z]+)-/, '');
+
+    // Search in all zones
+    const allCards = [
+      ...state.hand,
+      ...state.board,
+      ...state.inkZone,
+      ...state.discard,
+    ];
+
+    // Also search in scry state if active
+    if (state.scryState) {
+      allCards.push(
+        ...state.scryState.viewedCards,
+        ...state.scryState.toHand,
+        ...state.scryState.toTop,
+        ...state.scryState.toBottom
+      );
+    }
+
+    return allCards.find((c) => c.instanceId === instanceId) || null;
+  };
+
+  // Handle drag start
+  const handleDragStart = (event: DragStartEvent) => {
+    const card = findCard(event.active.id as string);
+    if (card) {
+      setDraggingCard(card);
+    }
+  };
+
+  // Handle drag end
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    // Reset dragging state
+    setDraggingCard(null);
+
+    if (!over) return;
+
+    const card = findCard(active.id as string);
+    if (!card) return;
+
+    const sourceZone = active.data.current?.source as string;
+    const targetZone = over.id as DragDropZone;
+
+    // Handle drag to board (play card)
+    if (targetZone === 'board' && sourceZone === 'hand') {
+      if (isActionCard(card)) {
+        // ACTION card: show animation then discard
+        actions.playCard(card);
+        setAnimatingCard(card);
+      } else {
+        // CHARACTER/ITEM/LOCATION: goes to board
+        actions.playCard(card);
+      }
+      return;
+    }
+
+    // Handle drag to ink zone
+    if (targetZone === 'inkZone') {
+      if (sourceZone === 'hand') {
+        actions.inkCard(card);
+      } else if (sourceZone === 'board') {
+        actions.inkFromBoard(card);
+      }
+      return;
+    }
+
+    // Handle drag to discard
+    if (targetZone === 'discard') {
+      if (sourceZone === 'hand') {
+        actions.discard(card);
+      } else if (sourceZone === 'board') {
+        actions.discardFromBoard(card);
+      }
+      return;
+    }
+
+    // Handle drag to deck (from hand or board)
+    if (targetZone.startsWith('deck_')) {
+      const position = targetZone === 'deck_top' ? 'top'
+                    : targetZone === 'deck_bottom' ? 'bottom'
+                    : 'random';
+
+      if (sourceZone === 'hand') {
+        actions.returnFromHandToDeck(card, position);
+      } else if (sourceZone === 'board') {
+        actions.returnFromBoardToDeck(card, position);
+      }
+      return;
+    }
+
+    // Handle drag within scry panel
+    if (targetZone.startsWith('scry_')) {
+      const destination = targetZone.replace('scry_', '') as ScryDestination;
+      actions.moveScryCard(card, destination);
+      return;
+    }
+  };
+
+  // Handle action card animation complete
+  const handleActionCardComplete = () => {
+    if (animatingCard) {
+      actions.completeActionCard(animatingCard);
+      setAnimatingCard(null);
+    }
+  };
+
+  // Handle discard card click (from sidebar)
+  const handleDiscardCardClick = (card: CardInGame) => {
+    // For now, just return to hand
+    actions.returnToHand(card);
+  };
+
+  // Loading state
+  if (deckLoading || !deck) {
+    return (
+      <div className="min-h-screen bg-gray-900">
+        <Header />
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex items-center justify-center min-h-[60vh]">
+            <div className="text-white text-xl">Loading...</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Helmet>
+        <title>{`${deck.name} - ${t.simulator?.gameSimulator || 'Game Simulator'} - LorcaHub`}</title>
+      </Helmet>
+
+      <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="min-h-screen bg-gray-900 overflow-x-hidden">
+          <Header />
+
+          <div className="container mx-auto px-4 py-8 max-w-full">
+            <SimulatorHeader
+              deckName={deck.name}
+              turnCounter={state.turnCounter}
+              onReset={actions.reset}
+              onBack={handleBack}
+            />
+
+            <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+              {/* Main game area (3/4 width) */}
+              <div className="xl:col-span-3 space-y-6">
+                {/* Play Area - Board + Ink Zone + Deck + Discard */}
+                <SimulatorPlayArea
+                  board={state.board}
+                  inkZone={state.inkZone}
+                  deckCount={state.deck.length}
+                  discard={state.discard}
+                  canDraw={state.deck.length > 0}
+                  onDraw={actions.draw}
+                  onShuffle={actions.shuffle}
+                  onNextTurn={actions.nextTurn}
+                  onStartScry={actions.startScry}
+                />
+
+                {/* Hand */}
+                <SimulatorHand hand={state.hand} />
+              </div>
+
+              {/* Right sidebar (1/4 width) */}
+              <div className="space-y-6">
+                <SimulatorSidebar
+                  deck={state.deck}
+                  discard={state.discard}
+                  history={state.history}
+                  onDiscardCardClick={handleDiscardCardClick}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Starting Hand Modal */}
+          <StartingHandModal
+            isOpen={state.phase === 'starting'}
+            allCards={state.deck}
+            onComplete={actions.completeStartingHand}
+          />
+
+          {/* Mulligan Modal */}
+          <MulliganModal
+            isOpen={state.phase === 'mulligan'}
+            hand={state.hand}
+            onComplete={actions.completeMulligan}
+          />
+
+          {/* Action Card Animation */}
+          <ActionCardAnimation
+            card={animatingCard}
+            onComplete={handleActionCardComplete}
+          />
+
+          {/* Scry Panel */}
+          {state.scryState && (
+            <SimulatorScryPanel
+              scryState={state.scryState}
+              onComplete={actions.completeScry}
+              onCancel={actions.cancelScry}
+            />
+          )}
+        </div>
+
+        {/* Drag Overlay */}
+        <DragOverlay>
+          {draggingCard ? (
+            <div className="opacity-60 cursor-grabbing">
+              <img
+                src={draggingCard.card.imageUrl}
+                alt="Dragging card"
+                className="w-32 h-auto rounded-lg shadow-2xl"
+              />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+    </>
+  );
+}

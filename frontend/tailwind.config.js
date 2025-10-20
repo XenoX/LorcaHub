@@ -52,11 +52,16 @@ export default {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.8' },
         },
+        'fadeInScale': {
+          '0%': { opacity: '0', transform: 'scale(0.8)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 0.3s ease-out',
         'scale-in': 'scale-in 0.3s ease-out forwards',
         'pulse-subtle': 'pulse-subtle 3s ease-in-out infinite',
+        'fadeInScale': 'fadeInScale 0.5s ease-out',
       },
     },
   },

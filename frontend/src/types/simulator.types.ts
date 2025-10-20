@@ -1,0 +1,153 @@
+import { Card } from './card.types';
+
+/**
+ * Represents a card instance in the game simulator
+ * Each physical card in the deck gets a unique instance
+ */
+export interface CardInGame {
+  /** Unique ID for this card instance in the game */
+  instanceId: string;
+  /** Reference to the DeckCard ID */
+  deckCardId: string;
+  /** Full card data */
+  card: Card;
+  /** Whether this card was seen (placed on top of deck manually) */
+  isSeen?: boolean;
+  /** Whether this card was placed at the bottom of deck manually */
+  isSeenBottom?: boolean;
+}
+
+/**
+ * Game phases
+ */
+export type GamePhase = 'starting' | 'mulligan' | 'playing';
+
+/**
+ * Action types that can be performed in the game
+ */
+export type GameActionType =
+  | 'draw'
+  | 'discard'
+  | 'mulligan_keep'
+  | 'mulligan_partial'
+  | 'mulligan_all'
+  | 'shuffle'
+  | 'return_to_deck_top'
+  | 'return_to_deck_bottom'
+  | 'return_to_deck_random'
+  | 'return_to_hand'
+  | 'next_turn'
+  | 'play_card'
+  | 'play_action_card'
+  | 'ink_card'
+  | 'return_from_board'
+  | 'return_from_ink'
+  | 'scry_start'
+  | 'scry_complete';
+
+/**
+ * Represents a single action in the game history
+ */
+export interface GameAction {
+  /** Type of action */
+  type: GameActionType;
+  /** When the action occurred */
+  timestamp: Date;
+  /** Turn number when action occurred */
+  turn: number;
+  /** Translation key in t.simulator */
+  translationKey: string;
+  /** Optional parameters for translation placeholders */
+  params?: {
+    count?: number;
+    cardName?: string; // Nom de la carte dans la langue actuelle
+    position?: 'top' | 'bottom' | 'random';
+  };
+}
+
+/**
+ * Scry destination zones
+ */
+export type ScryDestination = 'viewed' | 'hand' | 'top' | 'bottom';
+
+/**
+ * State for the "scry" mechanic (look at top X cards)
+ */
+export interface ScryState {
+  /** Whether scry is currently active */
+  isActive: boolean;
+  /** Cards that haven't been sorted yet */
+  viewedCards: CardInGame[];
+  /** Cards to be added to hand */
+  toHand: CardInGame[];
+  /** Cards to be placed on top of deck (ordered) */
+  toTop: CardInGame[];
+  /** Cards to be placed on bottom of deck (ordered) */
+  toBottom: CardInGame[];
+}
+
+/**
+ * Complete state of the game simulator
+ */
+export interface GameSimulatorState {
+  /** Cards remaining in the deck (order matters) */
+  deck: CardInGame[];
+  /** Cards in player's hand */
+  hand: CardInGame[];
+  /** Cards in the discard pile */
+  discard: CardInGame[];
+  /** Cards on the board (played CHARACTER, ITEM, LOCATION) */
+  board: CardInGame[];
+  /** Cards in the ink zone (used for ink) */
+  inkZone: CardInGame[];
+  /** Current turn number */
+  turnCounter: number;
+  /** History of all actions */
+  history: GameAction[];
+  /** Current game phase */
+  phase: GamePhase;
+  /** Scry state (null when not active) */
+  scryState: ScryState | null;
+}
+
+/**
+ * Mulligan decision options
+ */
+export type MulliganDecision = 'keep' | 'partial' | 'all';
+
+/**
+ * Where to place a card when returning to deck
+ */
+export type DeckPosition = 'top' | 'bottom' | 'random';
+
+/**
+ * Card probability info for display
+ */
+export interface CardProbability {
+  /** Unique card (by globalId) */
+  card: Card;
+  /** How many copies are in the deck */
+  count: number;
+  /** Probability of drawing this card (0-100) */
+  probability: number;
+  /** If this card is at the top of the deck, the turn number when it will be drawn (1, 2, 3...) */
+  nextDrawPosition?: number;
+  /** How many copies are at the bottom of the deck (isSeenBottom: true) */
+  bottomCount?: number;
+}
+
+/**
+ * Drag & Drop zone identifiers
+ */
+export type DragDropZone =
+  | 'hand'
+  | 'board'
+  | 'inkZone'
+  | 'discard'
+  | 'deck_top'
+  | 'deck_middle'
+  | 'deck_bottom'
+  | 'scry_viewed'
+  | 'scry_hand'
+  | 'scry_top'
+  | 'scry_bottom';

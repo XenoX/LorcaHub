@@ -1,0 +1,340 @@
+import { useDroppable, useDraggable } from '@dnd-kit/core';
+import { useState } from 'react';
+import type { CardInGame } from '@/types/simulator.types';
+import { useLanguage } from '@/i18n/LanguageContext';
+
+interface SimulatorPlayAreaProps {
+  board: CardInGame[];
+  inkZone: CardInGame[];
+  deckCount: number;
+  discard: CardInGame[];
+  canDraw: boolean;
+  onDraw: () => void;
+  onShuffle: () => void;
+  onNextTurn: () => void;
+  onStartScry: (count: number) => void;
+}
+
+function DraggableBoardCard({ card }: { card: CardInGame }) {
+  const { language } = useLanguage();
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `board-${card.instanceId}`,
+    data: { card, source: 'board' },
+  });
+
+  const translation = card.card.translations.find((t) => t.language === language);
+  const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      className={`transition-all cursor-move ${
+        isDragging ? 'opacity-50 scale-95' : 'hover:scale-105'
+      }`}
+    >
+      <img
+        src={card.card.imageUrl}
+        alt={cardName}
+        className="w-32 h-auto rounded-lg shadow-lg"
+      />
+    </div>
+  );
+}
+
+export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry }: SimulatorPlayAreaProps) {
+  const { t, language } = useLanguage();
+  const [showAllInk, setShowAllInk] = useState(false);
+  const [showScryMenu, setShowScryMenu] = useState(false);
+
+  // Droppables
+  const { setNodeRef: setBoardRef, isOver: isBoardOver } = useDroppable({ id: 'board' });
+  const { setNodeRef: setInkRef, isOver: isInkOver } = useDroppable({ id: 'inkZone' });
+  const { setNodeRef: setDiscardRef, isOver: isDiscardOver } = useDroppable({ id: 'discard' });
+  const { setNodeRef: setDeckTopRef, isOver: isDeckTopOver } = useDroppable({ id: 'deck_top' });
+  const { setNodeRef: setDeckMiddleRef, isOver: isDeckMiddleOver } = useDroppable({ id: 'deck_middle' });
+  const { setNodeRef: setDeckBottomRef, isOver: isDeckBottomOver } = useDroppable({ id: 'deck_bottom' });
+
+  const topDiscardCard = discard[discard.length - 1];
+  const topDiscardTranslation = topDiscardCard?.card.translations.find((t) => t.language === language);
+  const topDiscardName = topDiscardTranslation?.fullName || topDiscardCard?.card.translations[0]?.fullName;
+
+  return (
+    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
+        <h3 className="text-xl font-bold text-white">
+          {t.simulator?.board || 'Board'}
+        </h3>
+
+        {/* Control buttons */}
+        <div className="flex flex-wrap gap-2 sm:gap-3">
+          <button
+            onClick={onDraw}
+            disabled={!canDraw}
+            className={`px-4 py-2 rounded-lg font-semibold transition-all text-sm ${
+              canDraw
+                ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-xl'
+                : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+            }`}
+          >
+            {t.simulator?.draw || 'Draw'}
+          </button>
+
+          <button
+            onClick={onShuffle}
+            className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl text-sm"
+          >
+            {t.simulator?.shuffle || 'Shuffle Deck'}
+          </button>
+
+          {/* Scry button with dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setShowScryMenu(!showScryMenu)}
+              disabled={deckCount === 0}
+              className={`px-4 py-2 rounded-lg font-semibold transition-all text-sm ${
+                deckCount > 0
+                  ? 'bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 text-white shadow-lg hover:shadow-xl'
+                  : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+              }`}
+            >
+              {t.simulator?.scry || 'Regarder X cartes'}
+            </button>
+
+            {showScryMenu && deckCount > 0 && (
+              <div className="absolute right-0 bottom-full mb-2 w-48 bg-gray-900 rounded-lg shadow-xl border border-gray-700 z-10">
+                <div className="p-2 text-xs text-gray-400 border-b border-gray-700">
+                  {t.simulator?.scryChooseCount || 'Combien de cartes ?'}
+                </div>
+                {[2, 3, 4, 5, 7, 10].map((count) => (
+                  <button
+                    key={count}
+                    onClick={() => {
+                      onStartScry(Math.min(count, deckCount));
+                      setShowScryMenu(false);
+                    }}
+                    disabled={deckCount < count}
+                    className={`w-full text-left px-4 py-2 text-sm transition-colors ${
+                      deckCount >= count
+                        ? 'text-white hover:bg-gray-800'
+                        : 'text-gray-600 cursor-not-allowed'
+                    }`}
+                  >
+                    {count} {count > 1 ? t.simulator?.cards || 'cartes' : t.simulator?.card || 'carte'}
+                    {deckCount < count && ` (${deckCount} max)`}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            onClick={onNextTurn}
+            className="px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl text-sm"
+          >
+            {t.simulator?.nextTurn || 'Next Turn'}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Zone principale de jeu + Zone d'encre (gauche, 9 colonnes) */}
+        <div className="lg:col-span-9 space-y-4">
+          {/* Board - Zone de jeu principale */}
+          <div
+            ref={setBoardRef}
+            className={`min-h-[400px] rounded-lg border-2 border-dashed p-4 transition-all ${
+              isBoardOver ? 'border-green-400 bg-green-400/10' : 'border-gray-600 bg-gray-900/50'
+            }`}
+          >
+            {board.length === 0 ? (
+              <div className="flex items-center justify-center h-full text-gray-400 text-center">
+                <div>
+                  <p className="text-lg mb-2">{t.simulator?.emptyBoard || 'No cards on board'}</p>
+                  <p className="text-sm">{t.simulator?.dropCardHere || 'Drop a card here to play it'}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-4">
+                {board.map((card) => (
+                  <DraggableBoardCard key={card.instanceId} card={card} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Ink Zone - Zone d'encre */}
+          <div
+            ref={setInkRef}
+            className={`min-h-[150px] rounded-lg border-2 border-dashed p-4 transition-all ${
+              isInkOver ? 'border-blue-400 bg-blue-400/10' : 'border-gray-600 bg-gray-900/50'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-md font-semibold text-white">
+                {t.simulator?.inkZone || 'Ink Zone'}
+              </h4>
+              {inkZone.length > 0 && (
+                <button
+                  onClick={() => setShowAllInk(!showAllInk)}
+                  className="text-xs text-purple-400 hover:text-purple-300 transition-colors"
+                >
+                  {showAllInk ? t.simulator?.hide || 'Hide' : t.simulator?.viewInkedCards || 'View all'}
+                </button>
+              )}
+            </div>
+
+            {inkZone.length === 0 ? (
+              <div className="flex items-center justify-center h-full text-gray-400 text-center py-8">
+                <div>
+                  <p className="text-2xl">⚡ 0</p>
+                  <p className="text-xs mt-2">{t.simulator?.dropToInk || 'Drop a card here to ink it'}</p>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="flex items-center justify-center mb-3">
+                  <div className="text-3xl font-bold text-purple-400">⚡ {inkZone.length}</div>
+                </div>
+
+                {showAllInk ? (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-48 overflow-y-auto">
+                    {inkZone.map((cardInstance) => {
+                      const translation = cardInstance.card.translations.find((t) => t.language === language);
+                      const cardName = translation?.fullName || cardInstance.card.translations[0]?.fullName;
+                      return (
+                        <div key={cardInstance.instanceId} className="relative group" title={cardName}>
+                          <img
+                            src={cardInstance.card.imageUrl}
+                            alt={cardName}
+                            className="w-full h-auto rounded opacity-70 group-hover:opacity-100 transition-opacity"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex justify-center -space-x-6">
+                    {inkZone.slice(0, 8).map((cardInstance, index) => (
+                      <img
+                        key={cardInstance.instanceId}
+                        src="/card-back.png"
+                        alt="Inked card"
+                        className="w-12 h-auto rounded shadow-lg"
+                        style={{ zIndex: index }}
+                      />
+                    ))}
+                    {inkZone.length > 8 && (
+                      <div className="w-12 h-16 rounded bg-gray-700/80 flex items-center justify-center text-white text-xs font-bold">
+                        +{inkZone.length - 8}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Colonne de droite - Deck et Défausse (3 colonnes) */}
+        <div className="lg:col-span-3 space-y-4">
+          {/* Deck Pile */}
+          <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700">
+            <h4 className="text-sm font-semibold text-white mb-3 text-center">
+              {t.simulator?.deck || 'Deck'} ({deckCount})
+            </h4>
+
+            <div
+              className="relative w-full h-64 rounded-lg overflow-hidden border-2 border-dashed border-gray-600"
+              style={{
+                backgroundImage: deckCount > 0 ? 'url(/card-back.png)' : 'none',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                backgroundColor: deckCount === 0 ? '#1a1a1a' : 'transparent',
+              }}
+            >
+              {/* Empty deck display */}
+              {deckCount === 0 && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                  <div className="text-xs text-gray-400">{t.simulator?.emptyDeck || 'Empty'}</div>
+                </div>
+              )}
+
+              {/* Top drop zone (1/3 height) */}
+              <div
+                ref={setDeckTopRef}
+                className={`absolute top-0 left-0 right-0 h-1/3 border-2 border-dashed rounded-t-lg transition-colors z-10 ${
+                  isDeckTopOver ? 'border-blue-400 bg-blue-400/20' : 'border-transparent'
+                }`}
+              >
+                {isDeckTopOver && (
+                  <div className="text-xs text-blue-400 font-semibold text-center mt-2" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
+                    {t.simulator?.deckTop || 'Top'}
+                  </div>
+                )}
+              </div>
+
+              {/* Middle drop zone (1/3 height) */}
+              <div
+                ref={setDeckMiddleRef}
+                className={`absolute top-1/3 left-0 right-0 h-1/3 border-x-2 border-dashed transition-colors z-10 ${
+                  isDeckMiddleOver ? 'border-green-400 bg-green-400/20 shadow-lg' : 'border-transparent'
+                }`}
+              >
+                {isDeckMiddleOver && (
+                  <div className="absolute inset-0 flex items-center justify-center text-xs text-green-400 font-semibold z-10" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
+                    {t.simulator?.deckRandom || 'Random'}
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom drop zone (1/3 height) */}
+              <div
+                ref={setDeckBottomRef}
+                className={`absolute bottom-0 left-0 right-0 h-1/3 border-2 border-dashed rounded-b-lg transition-colors z-10 ${
+                  isDeckBottomOver ? 'border-orange-400 bg-orange-400/20' : 'border-transparent'
+                }`}
+              >
+                {isDeckBottomOver && (
+                  <div className="absolute bottom-2 left-0 right-0 text-xs text-orange-400 font-semibold text-center" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
+                    {t.simulator?.deckBottom || 'Bottom'}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Discard Pile */}
+          <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700">
+            <h4 className="text-sm font-semibold text-white mb-3 text-center">
+              {t.simulator?.discard || 'Discard'} ({discard.length})
+            </h4>
+
+            <div
+              ref={setDiscardRef}
+              className={`relative w-full h-64 mx-auto rounded-lg transition-all ${
+                isDiscardOver ? 'border-2 border-red-400 shadow-lg shadow-red-400/50' : 'border-2 border-dashed border-gray-600'
+              }`}
+            >
+              {topDiscardCard ? (
+                <img
+                  src={topDiscardCard.card.imageUrl}
+                  alt={topDiscardName}
+                  className="w-full h-full object-cover rounded-lg"
+                />
+              ) : (
+                <div className="flex items-center justify-center h-full bg-gray-900 rounded-lg">
+                  <div className="text-xs text-gray-500 text-center">
+                    {t.simulator?.emptyDiscard || 'Empty'}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
