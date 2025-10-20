@@ -19,6 +19,8 @@ export interface SetCollectionStats {
   setNumber: number;
   setName: string;
   releaseDate: string | null;
+  prereleaseDate: string | null;
+  coreAllowed: boolean;
 
   // Progress bar 1: Non-foil standard cards (COMMON, UNCOMMON, RARE, SUPER_RARE, LEGENDARY)
   standardOwned: number;
@@ -289,6 +291,8 @@ export class CollectionService {
         setNumber: set.number,
         setName: setTranslation.name,
         releaseDate: set.releaseDate?.toISOString() || null,
+        prereleaseDate: set.prereleaseDate?.toISOString() || null,
+        coreAllowed: set.coreAllowed,
         standardOwned,
         standardTotal,
         specialOwned,
