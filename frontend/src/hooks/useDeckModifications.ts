@@ -1,0 +1,178 @@
+import { useState, useRef } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { deckService } from '../services/deckService';
+
+interface UseDeckModificationsProps {
+  deckId: string;
+  language: string;
+}
+
+export function useDeckModifications({ deckId, language }: UseDeckModificationsProps) {
+  const queryClient = useQueryClient();
+
+  // Optimistic updates for instant UI feedback
+  const [optimisticQuantities, setOptimisticQuantities] = useState<Record<string, number>>({});
+
+  // Track newly added cards for animation
+  const [newlyAddedCards, setNewlyAddedCards] = useState<Set<string>>(new Set());
+
+  // Debounce timer for deck modifications from deck list
+  const deckListDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deckListPendingModificationsRef = useRef<Array<{ type: 'add' | 'remove'; cardId: string; quantity?: number }>>([]);
+
+  // Timer to clear optimistic updates after mutations settle
+  const clearOptimisticTimerRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  // Add card mutation
+  const addCardMutation = useMutation({
+    mutationFn: ({ cardId, quantity = 1 }: { cardId: string; quantity?: number }) =>
+      deckService.addCardToDeck(deckId, { cardId, quantity }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['deck', deckId, language] });
+      queryClient.invalidateQueries({ queryKey: ['deckCollectionStats', deckId] });
+    },
+    onSettled: (_data, _error, { cardId }) => {
+      // Clear any existing timer for this card
+      if (clearOptimisticTimerRef.current[cardId]) {
+        clearTimeout(clearOptimisticTimerRef.current[cardId]);
+      }
+
+      // Wait 500ms before clearing optimistic state (in case user keeps clicking)
+      clearOptimisticTimerRef.current[cardId] = setTimeout(() => {
+        setOptimisticQuantities(prev => {
+          const next = { ...prev };
+          delete next[cardId];
+          return next;
+        });
+        delete clearOptimisticTimerRef.current[cardId];
+      }, 500);
+    },
+  });
+
+  // Remove card mutation
+  const removeCardMutation = useMutation({
+    mutationFn: ({ cardId, quantity = 1 }: { cardId: string; quantity?: number }) =>
+      deckService.removeCardFromDeck(deckId, cardId, quantity),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['deck', deckId, language] });
+      queryClient.invalidateQueries({ queryKey: ['deckCollectionStats', deckId] });
+    },
+    onSettled: (_data, _error, { cardId }) => {
+      // Clear any existing timer for this card
+      if (clearOptimisticTimerRef.current[cardId]) {
+        clearTimeout(clearOptimisticTimerRef.current[cardId]);
+      }
+
+      // Wait 500ms before clearing optimistic state (in case user keeps clicking)
+      clearOptimisticTimerRef.current[cardId] = setTimeout(() => {
+        setOptimisticQuantities(prev => {
+          const next = { ...prev };
+          delete next[cardId];
+          return next;
+        });
+        delete clearOptimisticTimerRef.current[cardId];
+      }, 500);
+    },
+  });
+
+  const handleAddCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false) => {
+    if (!skipOptimisticUpdate) {
+      // Only do optimistic update if not already done
+      setOptimisticQuantities(prev => ({
+        ...prev,
+        [cardId]: (prev[cardId] || 0) + quantity,
+      }));
+
+      // Track as newly added for animation
+      setNewlyAddedCards(prev => new Set(prev).add(cardId));
+      setTimeout(() => {
+        setNewlyAddedCards(prev => {
+          const next = new Set(prev);
+          next.delete(cardId);
+          return next;
+        });
+      }, 2000);
+    }
+    addCardMutation.mutate({ cardId, quantity });
+  };
+
+  const handleRemoveCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false) => {
+    if (!skipOptimisticUpdate) {
+      // Only do optimistic update if not already done
+      setOptimisticQuantities(prev => ({
+        ...prev,
+        [cardId]: Math.max(0, (prev[cardId] || 0) - quantity),
+      }));
+    }
+    removeCardMutation.mutate({ cardId, quantity });
+  };
+
+  // Debounced modifications from deck list
+  const handleDeckListModification = (type: 'add' | 'remove', cardId: string, quantity?: number, currentServerQuantity?: number) => {
+    const qty = quantity || 1;
+
+    // Cancel any pending cleanup for this card (user is still interacting)
+    if (clearOptimisticTimerRef.current[cardId]) {
+      clearTimeout(clearOptimisticTimerRef.current[cardId]);
+      delete clearOptimisticTimerRef.current[cardId];
+    }
+
+    // Update UI immediately (optimistic update)
+    setOptimisticQuantities(prev => {
+      // Use current optimistic value, or fall back to server quantity if provided, or 0
+      const currentQty = prev[cardId] ?? currentServerQuantity ?? 0;
+      if (type === 'add') {
+        return { ...prev, [cardId]: currentQty + qty };
+      } else {
+        return { ...prev, [cardId]: Math.max(0, currentQty - qty) };
+      }
+    });
+
+    // Add to pending modifications
+    deckListPendingModificationsRef.current.push({ type, cardId, quantity });
+
+    // Clear existing timer
+    if (deckListDebounceTimerRef.current) {
+      clearTimeout(deckListDebounceTimerRef.current);
+    }
+
+    // Set new timer
+    deckListDebounceTimerRef.current = setTimeout(() => {
+      // Process all pending modifications
+      const modifications = deckListPendingModificationsRef.current;
+      deckListPendingModificationsRef.current = [];
+
+      // Group by card and type, sum quantities
+      const grouped: Record<string, { add: number; remove: number }> = {};
+      modifications.forEach(mod => {
+        if (!grouped[mod.cardId]) {
+          grouped[mod.cardId] = { add: 0, remove: 0 };
+        }
+        if (mod.type === 'add') {
+          grouped[mod.cardId].add += mod.quantity || 1;
+        } else {
+          grouped[mod.cardId].remove += mod.quantity || 1;
+        }
+      });
+
+      // Execute mutations (skip optimistic updates since we already did them)
+      Object.entries(grouped).forEach(([cardId, counts]) => {
+        const netChange = counts.add - counts.remove;
+        if (netChange > 0) {
+          handleAddCard(cardId, netChange, true);
+        } else if (netChange < 0) {
+          handleRemoveCard(cardId, Math.abs(netChange), true);
+        }
+      });
+    }, 300);
+  };
+
+  return {
+    optimisticQuantities,
+    newlyAddedCards,
+    handleAddCard,
+    handleRemoveCard,
+    handleDeckListModification,
+    isModifying: addCardMutation.isPending || removeCardMutation.isPending,
+  };
+}

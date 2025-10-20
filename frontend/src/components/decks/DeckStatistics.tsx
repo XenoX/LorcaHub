@@ -273,7 +273,7 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
         <div>
           <hr className="mx-auto w-3/4 border-gray-700 mb-4" />
           <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.cardsByRarity}</div>
-          <div className="grid grid-cols-2 md:grid-cols-1 gap-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             {Object.entries(byRarity)
               .sort(([a], [b]) => {
                 // Sort by rarity order: COMMON, UNCOMMON, RARE, SUPER_RARE, LEGENDARY, EPIC, ENCHANTED, ICONIC, SPECIAL

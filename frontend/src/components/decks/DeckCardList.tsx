@@ -158,7 +158,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
         <h3 className="text-lg font-semibold text-white mb-3">{t.decks.deckStats}</h3>
 
         {/* Basic stats */}
-        <div className="grid grid-cols-2 gap-3 text-sm">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-1 2xl:grid-cols-2 gap-3 text-sm">
           {/* Total cards */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-gray-400">
@@ -260,7 +260,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
         {showAdvancedStats && (
           <div className="mt-4 pt-4 border-t border-gray-700 space-y-4">
             {/* Inkable & Average cost */}
-            <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-1 2xl:grid-cols-2 gap-3 text-sm">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <img src={inkwellIcon} alt="Inkable" className="w-4 h-4" />
