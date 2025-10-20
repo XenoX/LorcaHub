@@ -172,7 +172,6 @@ export function PublicCollectionPage() {
                     <SetCollectionBlock
                       key={setStats.setCode}
                       stats={setStats}
-                      foilMode={filters.foilMode}
                       userId={userId}
                     />
                   ))}
@@ -201,7 +200,6 @@ export function PublicCollectionPage() {
                     <SetCollectionBlock
                       key={setStats.setCode}
                       stats={setStats}
-                      foilMode={filters.foilMode}
                       userId={userId}
                     />
                   ))}

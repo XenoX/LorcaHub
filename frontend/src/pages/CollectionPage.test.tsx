@@ -44,6 +44,8 @@ const mockStats: SetCollectionStats[] = [
     setNumber: 1,
     setCode: 'TFC',
     releaseDate: new Date().toISOString(),
+    prereleaseDate: new Date('2023-01-01').toISOString(), // Past date
+    coreAllowed: true,
     standardOwned: 50,
     standardTotal: 100,
     specialOwned: 5,
@@ -55,6 +57,8 @@ const mockStats: SetCollectionStats[] = [
     setNumber: 2,
     setCode: 'ROF',
     releaseDate: new Date().toISOString(),
+    prereleaseDate: new Date('2023-06-01').toISOString(), // Past date
+    coreAllowed: true,
     standardOwned: 30,
     standardTotal: 100,
     specialOwned: 2,
@@ -165,6 +169,8 @@ describe('CollectionPage', () => {
         setNumber: 99,
         setCode: 'Q1',
         releaseDate: new Date().toISOString(),
+        prereleaseDate: new Date('2023-03-01').toISOString(), // Past date
+        coreAllowed: false,
         standardOwned: 10,
         standardTotal: 20,
         specialOwned: 0,
@@ -179,6 +185,67 @@ describe('CollectionPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Quests')).toBeInTheDocument();
+    });
+  });
+
+  it('hides sets without prereleaseDate', async () => {
+    const statsWithoutPrerelease: SetCollectionStats[] = [
+      {
+        setName: 'Set Without Prerelease',
+        setNumber: 3,
+        setCode: 'SWP',
+        releaseDate: new Date().toISOString(),
+        prereleaseDate: null, // No prerelease date
+        coreAllowed: true,
+        standardOwned: 20,
+        standardTotal: 100,
+        specialOwned: 0,
+        specialTotal: 20,
+        isActive: true,
+      },
+    ];
+
+    vi.mocked(collectionService.collectionService.getCollectionStats).mockResolvedValue(statsWithoutPrerelease);
+
+    renderWithProviders(<CollectionPage />);
+
+    await waitFor(() => {
+      // Set should not be displayed
+      expect(screen.queryByText(/SWP - Set Without Prerelease/)).not.toBeInTheDocument();
+      // But the page should still render (with filters, help text, etc.)
+      expect(screen.getByText('How does it work?')).toBeInTheDocument();
+    });
+  });
+
+  it('hides sets with future prereleaseDate', async () => {
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + 30); // 30 days in the future
+
+    const statsWithFutureRelease: SetCollectionStats[] = [
+      {
+        setName: 'Future Set',
+        setNumber: 4,
+        setCode: 'FS',
+        releaseDate: futureDate.toISOString(),
+        prereleaseDate: futureDate.toISOString(), // Future date
+        coreAllowed: true,
+        standardOwned: 0,
+        standardTotal: 100,
+        specialOwned: 0,
+        specialTotal: 20,
+        isActive: true,
+      },
+    ];
+
+    vi.mocked(collectionService.collectionService.getCollectionStats).mockResolvedValue(statsWithFutureRelease);
+
+    renderWithProviders(<CollectionPage />);
+
+    await waitFor(() => {
+      // Set should not be displayed
+      expect(screen.queryByText(/FS - Future Set/)).not.toBeInTheDocument();
+      // But the page should still render (with filters, help text, etc.)
+      expect(screen.getByText('How does it work?')).toBeInTheDocument();
     });
   });
 
@@ -229,7 +296,7 @@ describe('CollectionPage', () => {
     expect(allButtons.length).toBeGreaterThan(0);
   });
 
-  it('passes correct foilMode to SetCollectionBlocks', async () => {
+  it('displays both standard and special progress bars', async () => {
     vi.mocked(collectionService.collectionService.getCollectionStats).mockResolvedValue(mockStats);
 
     renderWithProviders(<CollectionPage />);
@@ -239,8 +306,8 @@ describe('CollectionPage', () => {
       expect(screen.getByText(/TFC - The First Chapter/)).toBeInTheDocument();
     });
 
-    // The default foilMode should be 'all', which means both standard and special progress bars
-    // should be visible (there will be multiple - one for each set)
+    // Both standard and special progress bars should always be visible
+    // (there will be multiple - one for each set)
     const standardCards = screen.getAllByText('Standard cards');
     expect(standardCards.length).toBeGreaterThan(0);
     const specialCards = screen.getAllByText('Special cards');

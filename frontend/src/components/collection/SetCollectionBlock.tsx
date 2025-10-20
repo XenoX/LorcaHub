@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
-import { SetCollectionStats, FoilMode } from '@/types/collection.types';
+import { SetCollectionStats } from '@/types/collection.types';
 import { CollectionProgressBar } from './CollectionProgressBar';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface SetCollectionBlockProps {
   stats: SetCollectionStats;
-  foilMode: FoilMode;
   userId?: string; // For public collection view
 }
 
@@ -24,9 +23,9 @@ const SET_CODE_MAP: Record<number, string> = {
   11: 'W',
 };
 
-export function SetCollectionBlock({ stats, foilMode, userId }: SetCollectionBlockProps) {
+export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   const { t, language } = useLanguage();
-  const { setName, setNumber, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive } =
+  const { setName, setNumber, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed } =
     stats;
 
   // Construire le chemin du logo (ne pas afficher pour Q1 et Q2)
@@ -42,10 +41,9 @@ export function SetCollectionBlock({ stats, foilMode, userId }: SetCollectionBlo
   const totalCards = standardTotal + specialTotal;
   const completionPercentage = totalCards > 0 ? Math.round((totalOwned / totalCards) * 100) : 0;
 
-  // Show only one progress bar if foil mode is set
-  const showBothBars = foilMode === 'all';
-  const showStandardOnly = foilMode === 'non-foil' || showBothBars;
-  const showSpecialOnly = foilMode === 'foil' || showBothBars;
+  // Always show both bars if they have cards (foilMode filtering is handled by backend counts)
+  const showStandardBar = standardTotal > 0;
+  const showSpecialBar = specialTotal > 0;
 
   // Determine the link URL based on whether this is a public view or not
   const linkTo = userId
@@ -76,7 +74,14 @@ export function SetCollectionBlock({ stats, foilMode, userId }: SetCollectionBlo
       {/* Header */}
       <div className="flex justify-between items-start mb-4">
         <div>
-          <h3 className="text-xl font-bold text-white">{setCode} - {setName}</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="text-xl font-bold text-white">{setCode} - {setName}</h3>
+            {coreAllowed && (
+              <span className="px-2 py-0.5 text-xs font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/50 rounded">
+                CORE
+              </span>
+            )}
+          </div>
           <p className="text-sm text-gray-400 mt-1">
             {totalOwned}/{totalCards} {t.collection?.cards || 'cartes'}
           </p>
@@ -93,7 +98,7 @@ export function SetCollectionBlock({ stats, foilMode, userId }: SetCollectionBlo
 
       {/* Progress bars */}
       <div className="space-y-3 mt-4">
-        {showStandardOnly && (
+        {showStandardBar && (
           <CollectionProgressBar
             owned={standardOwned}
             total={standardTotal}
@@ -102,7 +107,7 @@ export function SetCollectionBlock({ stats, foilMode, userId }: SetCollectionBlo
           />
         )}
 
-        {showSpecialOnly && (
+        {showSpecialBar && (
           <CollectionProgressBar
             owned={specialOwned}
             total={specialTotal}
