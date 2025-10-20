@@ -1,0 +1,79 @@
+import { useState, useRef, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { cardService } from '../services/cardService';
+import type { CardFilters, Card } from '../types/card.types';
+
+interface UseInfiniteCardScrollProps {
+  filters: CardFilters;
+  enabled: boolean;
+}
+
+export function useInfiniteCardScroll({ filters, enabled }: UseInfiniteCardScrollProps) {
+  const [allCards, setAllCards] = useState<Card[]>([]);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const isLoadingRef = useRef(false);
+  const allCardsLengthRef = useRef(0);
+
+  // Fetch available cards
+  const { data: cardsData, isLoading: cardsLoading } = useQuery({
+    queryKey: ['cards', filters],
+    queryFn: () => cardService.searchCards(filters),
+    enabled: enabled && !!filters.language,
+  });
+
+  // Reset allCards when filters change (except offset)
+  useEffect(() => {
+    setAllCards([]);
+    allCardsLengthRef.current = 0;
+    setHasMore(true);
+  }, [JSON.stringify({ ...filters, offset: 0 })]);
+
+  // Update allCards when cardsData changes
+  useEffect(() => {
+    if (cardsData?.cards) {
+      setAllCards(prev => {
+        // If offset is 0, replace all cards
+        if (filters.offset === 0) {
+          allCardsLengthRef.current = cardsData.cards.length;
+          return cardsData.cards;
+        }
+
+        // Otherwise, append new cards (avoid duplicates)
+        const existingIds = new Set(prev.map(c => c.id));
+        const newCards = cardsData.cards.filter(c => !existingIds.has(c.id));
+        const updated = [...prev, ...newCards];
+        allCardsLengthRef.current = updated.length;
+        return updated;
+      });
+
+      // Update hasMore based on whether we received a full page
+      setHasMore(cardsData.cards.length === (filters.limit || 40));
+      setIsLoadingMore(false);
+      isLoadingRef.current = false;
+    }
+  }, [cardsData, filters.offset, filters.limit]);
+
+  const loadMoreCards = () => {
+    if (isLoadingRef.current || !hasMore || cardsLoading) {
+      return;
+    }
+
+    isLoadingRef.current = true;
+    setIsLoadingMore(true);
+  };
+
+  return {
+    allCards,
+    hasMore,
+    isLoadingMore,
+    cardsLoading,
+    sentinelRef,
+    allCardsLengthRef,
+    loadMoreCards,
+    setAllCards,
+    setHasMore,
+  };
+}

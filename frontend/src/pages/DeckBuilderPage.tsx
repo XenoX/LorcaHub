@@ -3,7 +3,6 @@ import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { deckService } from '../services/deckService';
-import { cardService } from '../services/cardService';
 import { Header } from '../components/layout/Header';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,76 +18,19 @@ import { DeckImageExporter } from '../components/decks/DeckImageExporter';
 import { ExportDeckModal } from '../components/decks/ExportDeckModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
+import { CardWithLoader } from '../components/decks/CardWithLoader';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
+import { useDeckFilters } from '../hooks/useDeckFilters';
+import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
+import { useDeckModifications } from '../hooks/useDeckModifications';
 import { LORCANA_COLORS } from '../types/card.types';
-import type { CardFilters, Card } from '../types/card.types';
+import type { Card, CardFilters } from '../types/card.types';
 import { CardRarity } from '../types/card.types';
 import { DECK_ARCHETYPES } from '../types/deck.types';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
-
-// Component to handle card image loading
-interface CardWithLoaderProps {
-  card: Card;
-  imageUrl: string;
-  cardName: string;
-  quantity: number;
-  onAddCard: () => void;
-  onViewCard: () => void;
-}
-
-function CardWithLoader({
-  imageUrl,
-  cardName,
-  quantity,
-  onAddCard,
-  onViewCard
-}: CardWithLoaderProps) {
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  return (
-    <div className="relative">
-      <img
-        src={imageUrl}
-        alt={cardName}
-        className="w-full rounded-lg shadow-lg hover:scale-105 transition-transform cursor-pointer"
-        onClick={onAddCard}
-        onLoad={() => setIsLoaded(true)}
-      />
-      {quantity > 0 && (
-        <div className="absolute top-2 right-2 bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-lg">
-          {quantity}
-        </div>
-      )}
-      {isLoaded && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onViewCard();
-          }}
-          className="absolute bottom-2 right-2 bg-gray-800/90 hover:bg-gray-700 text-white rounded-full w-8 h-8 flex items-center justify-center shadow-lg transition"
-          title="Voir la carte"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-5 h-5"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.35-4.35" />
-          </svg>
-        </button>
-      )}
-    </div>
-  );
-}
 
 type TabType = 'edit' | 'view';
 
@@ -177,28 +119,6 @@ export function DeckBuilderPage() {
     }
   }, [isShareModalOpen, viewMode]);
 
-  // Accumulated cards for infinite scroll
-  const [allCards, setAllCards] = useState<Card[]>([]);
-  const [hasMore, setHasMore] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-
-  // Sentinel ref for infinite scroll
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  // Ref to prevent multiple simultaneous loads
-  const isLoadingRef = useRef(false);
-  // Ref to track current cards count (to avoid stale closures)
-  const allCardsLengthRef = useRef(0);
-
-  // Debounce timer for deck modifications from deck list
-  const deckListDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const deckListPendingModificationsRef = useRef<Array<{ type: 'add' | 'remove'; cardId: string; quantity?: number }>>([]);
-
-  // Optimistic updates for instant UI feedback
-  const [optimisticQuantities, setOptimisticQuantities] = useState<Record<string, number>>({});
-
-  // Track newly added cards for animation
-  const [newlyAddedCards, setNewlyAddedCards] = useState<Set<string>>(new Set());
-
   // Fetch deck details
   const { data: deck, isLoading: deckLoading } = useQuery({
     queryKey: ['deck', id, language],
@@ -213,16 +133,26 @@ export function DeckBuilderPage() {
     enabled: !!id && !!user,
   });
 
-  // Filters for available cards (based on deck colors and format)
-  const [filters, setFilters] = useState<CardFilters>({
-    language,
-    limit: 40,
-    offset: 0,
-  });
+  // Use custom hooks for deck management
+  const { filters, setFilters } = useDeckFilters({ deck, language, deckId: id });
 
-  // Track if filters have been initialized to prevent reset on deck updates
-  const filtersInitialized = useRef(false);
-  const currentDeckId = useRef<string | undefined>(undefined);
+  const {
+    allCards,
+    hasMore,
+    isLoadingMore,
+    cardsLoading,
+    sentinelRef,
+    allCardsLengthRef,
+    setAllCards,
+    setHasMore,
+  } = useInfiniteCardScroll({ filters, enabled: !!id });
+
+  const {
+    optimisticQuantities,
+    newlyAddedCards,
+    handleAddCard: handleAddCardDirect,
+    handleDeckListModification,
+  } = useDeckModifications({ deckId: id!, language });
 
   // Save viewMode preference to localStorage
   useEffect(() => {
@@ -244,111 +174,12 @@ export function DeckBuilderPage() {
     }
   }, [collectionStats]);
 
-  // Reset filtersInitialized when deck ID changes
-  useEffect(() => {
-    if (id !== currentDeckId.current) {
-      filtersInitialized.current = false;
-      currentDeckId.current = id;
-      // Also reset the cards list immediately
-      setAllCards([]);
-      allCardsLengthRef.current = 0;
-      setHasMore(true);
-      // Remove all cards queries from cache to force a fresh fetch
-      queryClient.removeQueries({ queryKey: ['cards'] });
-    }
-  }, [id, queryClient]);
-
-  // Update filters when deck is loaded (only once per deck)
-  useEffect(() => {
-    if (deck && !filtersInitialized.current) {
-      // Reset the card list and pagination
-      setAllCards([]);
-      allCardsLengthRef.current = 0;
-      setHasMore(true);
-
-      // Initialize filters with deck's colors and format
-      const newFilters: CardFilters = {
-        language,
-        limit: 40,
-        offset: 0,
-        colors: deck.colors.length > 0 ? deck.colors : undefined,
-        format: deck.format,
-        rarities: [
-          CardRarity.COMMON,
-          CardRarity.UNCOMMON,
-          CardRarity.RARE,
-          CardRarity.SUPER_RARE,
-          CardRarity.LEGENDARY,
-        ],
-      };
-
-      setFilters(newFilters);
-      filtersInitialized.current = true;
-
-      // Force query client to refetch cards with new filters
-      queryClient.invalidateQueries({ queryKey: ['cards'] });
-    }
-  }, [deck, language, queryClient]);
-
-  // Update language in filters when language changes
-  useEffect(() => {
-    setFilters(prev => ({
-      ...prev,
-      language,
-      offset: 0,
-    }));
-    setAllCards([]);
-    allCardsLengthRef.current = 0;
-    setHasMore(true);
-    setIsLoadingMore(false);
-    isLoadingRef.current = false;
-  }, [language]);
-
-  // Fetch available cards
-  const { data: cardsData, isLoading: cardsLoading } = useQuery({
-    queryKey: ['cards', filters],
-    queryFn: () => cardService.searchCards(filters),
-  });
-
-  // Update accumulated cards when new data arrives
-  useEffect(() => {
-    if (cardsData) {
-      if (filters.offset === 0) {
-        // Reset: new search or filter change
-        setAllCards(cardsData.cards);
-        allCardsLengthRef.current = cardsData.cards.length;
-        // Check if there are more cards using the total count from backend
-        const hasMoreCards = cardsData.cards.length < cardsData.total;
-        setHasMore(hasMoreCards);
-        isLoadingRef.current = false;
-      } else {
-        // Append: loading more cards
-        setAllCards(prev => {
-          const newCards = [...prev, ...cardsData.cards];
-          allCardsLengthRef.current = newCards.length;
-          return newCards;
-        });
-        // Check if we've loaded all cards by comparing with total
-        const totalLoaded = (filters.offset ?? 0) + cardsData.cards.length;
-        const hasMoreCards = totalLoaded < cardsData.total;
-        setHasMore(hasMoreCards);
-        setIsLoadingMore(false);
-        isLoadingRef.current = false;
-      }
-    }
-  }, [cardsData, filters.offset, filters.limit]);
-
   // Handle filter changes and reset pagination
   const handleFiltersChange = (newFilters: CardFilters) => {
     // Reset pagination when filters change
     setFilters({ ...newFilters, offset: 0 });
     setAllCards([]);
-    allCardsLengthRef.current = 0;
     setHasMore(true);
-    setIsLoadingMore(false);
-    isLoadingRef.current = false;
-    // Remove all cards queries from cache to force a fresh fetch
-    queryClient.removeQueries({ queryKey: ['cards'] });
   };
 
   // Infinite scroll with IntersectionObserver
@@ -358,11 +189,8 @@ export function DeckBuilderPage() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        // Use ref to prevent multiple simultaneous loads
-        if (entries[0].isIntersecting && hasMore && !isLoadingMore && !isLoadingRef.current) {
-          isLoadingRef.current = true;
-          setIsLoadingMore(true);
-          // Use allCardsLengthRef.current as offset to get the current value
+        if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
+          // Update filters offset to trigger loading more cards
           const newOffset = allCardsLengthRef.current;
           setFilters(prev => ({
             ...prev,
@@ -378,44 +206,7 @@ export function DeckBuilderPage() {
     return () => {
       observer.disconnect();
     };
-  }, [hasMore, isLoadingMore, cardsLoading, activeTab]);
-
-  // Cleanup deck list modifications on unmount
-  useEffect(() => {
-    return () => {
-      if (deckListDebounceTimerRef.current) {
-        clearTimeout(deckListDebounceTimerRef.current);
-      }
-      // Process remaining modifications immediately on unmount
-      if (deckListPendingModificationsRef.current.length > 0) {
-        const modifications = [...deckListPendingModificationsRef.current];
-        deckListPendingModificationsRef.current = [];
-
-        // Group modifications by card and calculate net change
-        const netChanges = modifications.reduce((acc, mod) => {
-          if (!acc[mod.cardId]) {
-            acc[mod.cardId] = { add: 0, remove: 0 };
-          }
-          if (mod.type === 'add') {
-            acc[mod.cardId].add += mod.quantity || 1;
-          } else {
-            acc[mod.cardId].remove += mod.quantity || 1;
-          }
-          return acc;
-        }, {} as Record<string, { add: number; remove: number }>);
-
-        // Execute net changes synchronously
-        for (const [cardId, changes] of Object.entries(netChanges)) {
-          const netChange = changes.add - changes.remove;
-          if (netChange > 0) {
-            deckService.addCardToDeck(id!, { cardId, quantity: netChange });
-          } else if (netChange < 0) {
-            deckService.removeCardFromDeck(id!, cardId, Math.abs(netChange));
-          }
-        }
-      }
-    };
-  }, [id]);
+  }, [hasMore, isLoadingMore, cardsLoading, activeTab, setFilters, allCardsLengthRef]);
 
   // Close actions menu when clicking outside
   useEffect(() => {
@@ -478,7 +269,7 @@ export function DeckBuilderPage() {
     }
   };
 
-  const handleAddCard = async (cardId: string) => {
+  const handleAddCard = (cardId: string) => {
     if (!deck) return;
 
     // Find the card to add
@@ -493,72 +284,8 @@ export function DeckBuilderPage() {
       const updatedColors = [...new Set([...deck.colors, ...newColors])].sort();
       setColorConfirmCard({ card, newColors: updatedColors });
     } else {
-      // Check if card already exists in deck
-      const existingCard = deck.deckCards.find(dc => dc.cardId === cardId);
-      const currentOptimisticQty = optimisticQuantities[cardId];
-
-      // Card is considered "new" if:
-      // 1. It doesn't exist in the deck at all, OR
-      // 2. Its optimistic quantity is exactly 0 (was just removed visually)
-      const cardAlreadyInDeck = (existingCard && existingCard.quantity > 0) || (currentOptimisticQty !== undefined && currentOptimisticQty > 0);
-      const wasJustRemoved = currentOptimisticQty === 0;
-
-      if (cardAlreadyInDeck && !wasJustRemoved) {
-        // Card already exists in deck - use debounce
-        // Update UI immediately
-        setOptimisticQuantities((prev) => {
-          const currentQty = prev[cardId] ?? (deck?.deckCards.find(dc => dc.cardId === cardId)?.quantity ?? 0);
-          return { ...prev, [cardId]: currentQty + 1 };
-        });
-
-        // Add modification to queue
-        deckListPendingModificationsRef.current.push({ type: 'add', cardId, quantity: 1 });
-
-        // Clear existing timer
-        if (deckListDebounceTimerRef.current) {
-          clearTimeout(deckListDebounceTimerRef.current);
-        }
-
-        // Set new timer for 1 second
-        deckListDebounceTimerRef.current = setTimeout(() => {
-          processDeckListModifications();
-        }, 1000);
-      } else {
-        // Card doesn't exist in deck yet - add immediately without debounce
-        // Update UI immediately
-        setOptimisticQuantities((prev) => {
-          return { ...prev, [cardId]: 1 };
-        });
-
-        // Mark card as newly added for animation
-        setNewlyAddedCards((prev) => new Set(prev).add(cardId));
-
-        // Remove from newly added set after 2 seconds
-        setTimeout(() => {
-          setNewlyAddedCards((prev) => {
-            const newSet = new Set(prev);
-            newSet.delete(cardId);
-            return newSet;
-          });
-        }, 2000);
-
-        // Send update to server immediately
-        try {
-          await deckService.addCardToDeck(id!, { cardId, quantity: 1 });
-          await queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
-          setOptimisticQuantities((prev) => {
-            const { [cardId]: _, ...rest } = prev;
-            return rest;
-          });
-        } catch (error) {
-          console.error('Error adding card:', error);
-          // Revert on error
-          setOptimisticQuantities((prev) => {
-            const { [cardId]: _, ...rest } = prev;
-            return rest;
-          });
-        }
-      }
+      // Delegate to hook for adding card
+      handleAddCardDirect(cardId);
     }
   };
 
@@ -566,25 +293,9 @@ export function DeckBuilderPage() {
     if (!colorConfirmCard || !deck) return;
 
     const cardId = colorConfirmCard.card.id;
-
-    // Check if card already exists in deck
-    const existingCard = deck.deckCards.find(dc => dc.cardId === cardId);
-    const currentOptimisticQty = optimisticQuantities[cardId];
-
-    // Card is considered "new" if:
-    // 1. It doesn't exist in the deck at all, OR
-    // 2. Its optimistic quantity is exactly 0 (was just removed visually)
-    const cardAlreadyInDeck = (existingCard && existingCard.quantity > 0) || (currentOptimisticQty !== undefined && currentOptimisticQty > 0);
-    const wasJustRemoved = currentOptimisticQty === 0;
-
-    // Update UI immediately
-    setOptimisticQuantities((prev) => {
-      const currentQty = prev[cardId] ?? (deck?.deckCards.find(dc => dc.cardId === cardId)?.quantity ?? 0);
-      return { ...prev, [cardId]: currentQty + 1 };
-    });
+    const newColors = colorConfirmCard.newColors;
 
     // Close modal
-    const newColors = colorConfirmCard.newColors;
     setColorConfirmCard(null);
 
     try {
@@ -594,170 +305,36 @@ export function DeckBuilderPage() {
       // Refresh deck to update colors
       await queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
 
-      if (cardAlreadyInDeck && !wasJustRemoved) {
-        // Card already exists - use debounce
-        deckListPendingModificationsRef.current.push({ type: 'add', cardId, quantity: 1 });
-
-        if (deckListDebounceTimerRef.current) {
-          clearTimeout(deckListDebounceTimerRef.current);
-        }
-
-        deckListDebounceTimerRef.current = setTimeout(() => {
-          processDeckListModifications();
-        }, 1300);
-      } else {
-        // Card doesn't exist yet - add immediately
-        // Mark card as newly added for animation
-        setNewlyAddedCards((prev) => new Set(prev).add(cardId));
-
-        // Remove from newly added set after 2 seconds
-        setTimeout(() => {
-          setNewlyAddedCards((prev) => {
-            const newSet = new Set(prev);
-            newSet.delete(cardId);
-            return newSet;
-          });
-        }, 2000);
-
-        await deckService.addCardToDeck(id!, { cardId, quantity: 1 });
-        await queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
-        setOptimisticQuantities((prev) => {
-          const { [cardId]: _, ...rest } = prev;
-          return rest;
-        });
-      }
+      // Add card using the hook
+      handleAddCardDirect(cardId);
     } catch (error) {
       console.error('Error adding card with new colors:', error);
-      // Revert on error
-      setOptimisticQuantities((prev) => {
-        const { [cardId]: _, ...rest } = prev;
-        return rest;
-      });
-    }
-  };
-
-  // Process pending modifications for deck list operations
-  const processDeckListModifications = async () => {
-    const modifications = [...deckListPendingModificationsRef.current];
-    deckListPendingModificationsRef.current = [];
-
-    if (modifications.length === 0) return;
-
-    try {
-      // Group modifications by card and calculate net change
-      const netChanges = modifications.reduce((acc, mod) => {
-        if (!acc[mod.cardId]) {
-          acc[mod.cardId] = { add: 0, remove: 0 };
-        }
-        if (mod.type === 'add') {
-          acc[mod.cardId].add += mod.quantity || 1;
-        } else {
-          acc[mod.cardId].remove += mod.quantity || 1;
-        }
-        return acc;
-      }, {} as Record<string, { add: number; remove: number }>);
-
-      // Execute net changes
-      for (const [cardId, changes] of Object.entries(netChanges)) {
-        const netChange = changes.add - changes.remove;
-        if (netChange > 0) {
-          await deckService.addCardToDeck(id!, { cardId, quantity: netChange });
-        } else if (netChange < 0) {
-          await deckService.removeCardFromDeck(id!, cardId, Math.abs(netChange));
-        }
-      }
-
-      // Refresh deck data once after all changes
-      await queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
-
-      // After server sync, clean up newly added cards that are no longer in the deck
-      const updatedDeck = await deckService.getDeckById(id!);
-      setNewlyAddedCards((prev) => {
-        const newSet = new Set(prev);
-        // Remove cards from the set if they're not in the deck anymore
-        newSet.forEach((cardId) => {
-          const cardInDeck = updatedDeck.deckCards.find(dc => dc.cardId === cardId);
-          if (!cardInDeck || cardInDeck.quantity === 0) {
-            newSet.delete(cardId);
-          }
-        });
-        return newSet;
-      });
-
-      // Clear optimistic updates after server sync
-      setOptimisticQuantities({});
-    } catch (error) {
-      console.error('Error processing pending modifications:', error);
-      // On error, refresh to show real state
-      await queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
-      setOptimisticQuantities({});
     }
   };
 
   const handleAddCardFromDeck = (cardId: string) => {
-    // When adding from deck list, card is already in the deck
-    // Update UI immediately
-    setOptimisticQuantities((prev) => {
-      const currentQty = prev[cardId] ?? (deck?.deckCards.find(dc => dc.cardId === cardId)?.quantity ?? 0);
-      return { ...prev, [cardId]: currentQty + 1 };
-    });
+    const deckCard = deck?.deckCards.find(dc => dc.cardId === cardId);
+    const serverQuantity = deckCard?.quantity ?? 0;
 
-    // Add modification to queue
-    deckListPendingModificationsRef.current.push({ type: 'add', cardId, quantity: 1 });
-
-    // Clear existing timer
-    if (deckListDebounceTimerRef.current) {
-      clearTimeout(deckListDebounceTimerRef.current);
-    }
-
-    // Set new timer for 1 second
-    deckListDebounceTimerRef.current = setTimeout(() => {
-      processDeckListModifications();
-    }, 1000);
+    // Delegate to hook's debounced modification handler
+    handleDeckListModification('add', cardId, 1, serverQuantity);
   };
 
   const handleRemoveCard = (cardId: string, removeAll: boolean = false) => {
     const deckCard = deck?.deckCards.find(dc => dc.cardId === cardId);
     if (!deckCard) return;
 
-    const currentQuantity = optimisticQuantities[cardId] ?? deckCard.quantity;
+    const serverQuantity = deckCard.quantity;
+    const currentQuantity = optimisticQuantities[cardId] ?? serverQuantity;
     const quantityToRemove = removeAll ? currentQuantity : 1;
-    const newQty = Math.max(0, currentQuantity - quantityToRemove);
 
-    // Update UI immediately
-    setOptimisticQuantities((prev) => {
-      return { ...prev, [cardId]: newQty };
-    });
-
-    // If quantity reaches 0, remove from newly added cards set
-    if (newQty === 0) {
-      setNewlyAddedCards((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(cardId);
-        return newSet;
-      });
-    }
-
-    // Add modification to queue
-    deckListPendingModificationsRef.current.push({ type: 'remove', cardId, quantity: quantityToRemove });
-
-    // Clear existing timer
-    if (deckListDebounceTimerRef.current) {
-      clearTimeout(deckListDebounceTimerRef.current);
-    }
-
-    // Set new timer for 1 second
-    deckListDebounceTimerRef.current = setTimeout(() => {
-      processDeckListModifications();
-    }, 1000);
+    // Delegate to hook's debounced modification handler
+    handleDeckListModification('remove', cardId, quantityToRemove, serverQuantity);
   };
 
   const handleResetFilters = () => {
     setAllCards([]);
-    allCardsLengthRef.current = 0;
     setHasMore(true);
-    setIsLoadingMore(false);
-    isLoadingRef.current = false;
     setFilters({
       language,
       limit: 40,
@@ -1659,7 +1236,7 @@ export function DeckBuilderPage() {
                 </div>
 
                 {/* Basic stats */}
-                <div className="grid grid-cols-2 md:grid-cols-1 gap-2 text-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-1 2xl:grid-cols-2 gap-2 text-sm">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

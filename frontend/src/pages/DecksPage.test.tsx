@@ -567,7 +567,6 @@ describe('DecksPage - Tag Filters', () => {
       hasMore: false,
     });
 
-    const user = userEvent.setup();
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -622,7 +621,6 @@ describe('DecksPage - Tag Filters', () => {
       hasMore: false,
     });
 
-    const user = userEvent.setup();
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -672,7 +670,6 @@ describe('DecksPage - Tag Filters', () => {
       hasMore: false,
     });
 
-    const user = userEvent.setup();
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
