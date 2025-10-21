@@ -12,6 +12,7 @@ import { collectionService } from '@/services/collectionService';
 import { CollectionFilters } from '@/types/collection.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 
 const DEFAULT_FILTERS: CollectionFilters = {
   foilMode: 'all',
@@ -151,9 +152,8 @@ export function CollectionPage() {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="text-center text-white py-12">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-500"></div>
-            <p className="mt-4">{t.cardList.loading}</p>
+          <div className="text-center py-12">
+            <LoadingSpinner size="lg" text={t.cardList.loading} />
           </div>
         )}
 

@@ -65,6 +65,10 @@ jobs:
           npx prisma generate
           npx prisma migrate deploy
 
+      - name: 🔍 Check TypeScript compilation
+        working-directory: ./backend
+        run: npx tsc --project tsconfig.build.json --noEmit
+
       - name: 🧪 Run backend tests
         working-directory: ./backend
         env:
@@ -96,6 +100,10 @@ jobs:
       - name: 📦 Install frontend dependencies
         working-directory: ./frontend
         run: npm ci
+
+      - name: 🔍 Check TypeScript compilation
+        working-directory: ./frontend
+        run: npx tsc --project tsconfig.build.json --noEmit
 
       - name: 🧪 Run frontend tests
         working-directory: ./frontend

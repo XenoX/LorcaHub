@@ -13,6 +13,7 @@ import { DeckFormat, DECK_ARCHETYPES } from '../types/deck.types';
 import { LORCANA_COLORS } from '../types/card.types';
 import { ColorIcon } from '../components/cards/ColorIcon';
 import { exportDecksAsJSON, downloadJSON } from '../utils/deckExport';
+import { LoadingSpinner } from '../components/common/LoadingSpinner';
 
 type TabType = 'community' | 'official' | 'myDecks';
 
@@ -471,7 +472,9 @@ export function DecksPage() {
 
         {/* Deck list */}
         {isLoading ? (
-          <div className="text-center text-white py-12">{t.cardList.loading}</div>
+          <div className="text-center py-12">
+            <LoadingSpinner size="lg" text={t.cardList.loading} />
+          </div>
         ) : decks && decks.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -489,7 +492,7 @@ export function DecksPage() {
             {hasNextPage && (
               <div ref={loadMoreRef} className="flex justify-center py-8">
                 {isFetchingNextPage && (
-                  <div className="text-gray-400">{t.cardList.loading}...</div>
+                  <LoadingSpinner size="md" />
                 )}
               </div>
             )}
