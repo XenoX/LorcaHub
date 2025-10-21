@@ -24,6 +24,7 @@ interface AuthContextType {
   updateUsername: (username: string | null) => Promise<void>;
   updateLanguage: (language: string) => Promise<void>;
   toggleCollectionVisibility: (isPublic: boolean) => Promise<void>;
+  deleteAccount: () => Promise<void>;
   isAuthenticated: boolean;
 }
 
@@ -138,6 +139,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  // Delete account (GDPR - Right to erasure)
+  const deleteAccount = async () => {
+    try {
+      await axios.delete(`${API_URL}/api/users/me`);
+      // Logout after successful deletion
+      logout();
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      throw error;
+    }
+  };
+
   const value: AuthContextType = {
     user,
     token,
@@ -147,6 +160,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     updateUsername,
     updateLanguage,
     toggleCollectionVisibility,
+    deleteAccount,
     isAuthenticated: !!user && !!token,
   };
 

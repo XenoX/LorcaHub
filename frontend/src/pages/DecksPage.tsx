@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { DeckCard } from '../components/decks/DeckCard';
@@ -182,7 +183,7 @@ export function DecksPage() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
       <div className="container mx-auto px-0 py-8">
@@ -549,6 +550,8 @@ export function DecksPage() {
           queryClient.invalidateQueries({ queryKey: ['decks'] });
         }}
       />
+
+      <Footer />
     </div>
   );
 }

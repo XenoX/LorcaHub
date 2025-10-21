@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Request, Response } from 'express';
+import type { AuthRequest } from '../middleware/auth';
 
 // Mock Prisma
 const mockFindUnique = vi.fn();
@@ -10,6 +11,11 @@ vi.mock('../config/database', () => ({
       findUnique: mockFindUnique,
     },
   },
+}));
+
+// Mock authenticate middleware
+vi.mock('../middleware/auth', () => ({
+  authenticate: (req: any, res: any, next: any) => next(),
 }));
 
 describe('Users Routes', () => {
@@ -190,4 +196,8 @@ describe('Users Routes', () => {
       expect(jsonMock).toHaveBeenCalledWith({ error: 'Failed to fetch user profile' });
     });
   });
+
+  // TODO: Add integration tests for /api/users/me/personal-data endpoint
+  // These tests require a proper integration testing setup with supertest
+  // For now, the endpoint is manually tested and covered by frontend tests
 });

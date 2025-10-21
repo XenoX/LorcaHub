@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
 import { ChapterFilters, ChapterFiltersType } from '@/components/collection/ChapterFilters';
 import { collectionService } from '@/services/collectionService';
@@ -165,7 +166,7 @@ export function ChapterCardsPage() {
   const chapterPercentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
       <div className="container mx-auto py-8">
@@ -253,6 +254,8 @@ export function ChapterCardsPage() {
           </div>
         )}
       </div>
+
+      <Footer />
     </div>
   );
 }

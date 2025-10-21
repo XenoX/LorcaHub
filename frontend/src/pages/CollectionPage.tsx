@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
 import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
 import { SetCollectionBlock } from '@/components/collection/SetCollectionBlock';
 import { CollectionVisibilityToggle } from '@/components/collection/CollectionVisibilityToggle';
@@ -51,7 +52,7 @@ export function CollectionPage() {
   const overallPercentage = totalCards > 0 ? Math.round((totalOwned / totalCards) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
       <div className="container mx-auto px-0 py-8">
@@ -285,6 +286,8 @@ export function CollectionPage() {
           refetch();
         }}
       />
+
+      <Footer />
     </div>
   );
 }
