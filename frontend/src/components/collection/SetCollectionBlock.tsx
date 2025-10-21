@@ -33,7 +33,7 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   let logoSrc: string | null = null;
 
   if (setCodeShort && setCode !== 'Q1' && setCode !== 'Q2') {
-    logoSrc = `/src/assets/logo/sets/${String(setNumber).padStart(2, '0')}_${setCodeShort}_${language}.png`;
+    logoSrc = `/logo/sets/${String(setNumber).padStart(2, '0')}_${setCodeShort}_${language}.png`;
   }
 
   // Calculate completion percentage

@@ -38,9 +38,18 @@ function Home() {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex flex-col">
+    <div className="min-h-screen bg-gray-900 text-white flex flex-col relative overflow-hidden">
+      {/* Logo en arrière-plan */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <img
+          src="/lorcahub_logo.png"
+          alt=""
+          className="w-[600px] h-[600px] opacity-5 select-none"
+        />
+      </div>
+
       <Header />
-      <div className="flex items-center justify-center flex-1">
+      <div className="flex items-center justify-center flex-1 relative z-10">
         <div className="text-center space-y-8">
           <h1 className="text-6xl font-bold bg-gradient-to-r from-amber-400 to-purple-600 bg-clip-text text-transparent">
             {t.home.title}

@@ -528,5 +528,180 @@ describe('ImportDecksModal', () => {
         expect(screen.getByText(/Type de fichier invalide/)).toBeInTheDocument();
       });
     });
+
+
+    it('should show error when no text is provided for text import', async () => {
+      renderWithProviders(
+        <ImportDecksModal isOpen={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />
+      );
+
+      // Switch to text method
+      const textButton = screen.getByText('Coller le contenu JSON');
+      fireEvent.click(textButton);
+
+      // Import button should be disabled
+      const importButton = screen.getByText('Créer le(s) deck(s)');
+      expect(importButton).toBeDisabled();
+    });
+
+    it('should handle file read errors', async () => {
+      renderWithProviders(
+        <ImportDecksModal isOpen={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />
+      );
+
+      const fileInput = screen.getByLabelText('Sélectionner un fichier JSON') as HTMLInputElement;
+
+      // Create a mock file that will fail to read
+      const file = new File(['content'], 'decks.json', { type: 'application/json' });
+
+      // Mock the text() method to throw an error
+      file.text = vi.fn().mockRejectedValue(new Error('Read error'));
+
+      Object.defineProperty(fileInput, 'files', {
+        value: [file],
+        writable: false,
+      });
+
+      fireEvent.change(fileInput);
+
+      // Click import button
+      const importButton = screen.getByText('Créer le(s) deck(s)');
+      fireEvent.click(importButton);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Failed to read file/)).toBeInTheDocument();
+      });
+    });
+
+    it('should not call onSuccess when all decks fail to import', async () => {
+      vi.mocked(deckService.createDeck).mockRejectedValue(new Error('API Error'));
+
+      renderWithProviders(
+        <ImportDecksModal isOpen={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />
+      );
+
+      // Switch to text method
+      const textButton = screen.getByText('Coller le contenu JSON');
+      fireEvent.click(textButton);
+
+      // Input valid JSON
+      const textarea = screen.getByPlaceholderText(/Collez votre/);
+      fireEvent.change(textarea, { target: { value: validDecksJSON } });
+
+      // Click import button
+      const importButton = screen.getByText('Créer le(s) deck(s)');
+      fireEvent.click(importButton);
+
+      await waitFor(() => {
+        expect(mockOnClose).toHaveBeenCalled();
+      });
+
+      // onSuccess should not be called when all fail
+      await waitFor(() => {
+        expect(mockOnSuccess).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('Import result display', () => {
+    it('should clear import result when switching to text method', async () => {
+      renderWithProviders(
+        <ImportDecksModal isOpen={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />
+      );
+
+      // Switch to text method first
+      const textButton = screen.getByText('Coller le contenu JSON');
+      fireEvent.click(textButton);
+
+      // Enter invalid JSON
+      const textarea = screen.getByPlaceholderText(/Collez votre/);
+      fireEvent.change(textarea, { target: { value: 'invalid json' } });
+
+      // Click import to trigger error
+      const importButton = screen.getByText('Créer le(s) deck(s)');
+      fireEvent.click(importButton);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Invalid JSON format/)).toBeInTheDocument();
+      });
+
+      // Switch to file method
+      const fileButton = screen.getAllByText('Sélectionner un fichier JSON')[0];
+      fireEvent.click(fileButton);
+
+      // Error should still be visible (switching methods doesn't clear error)
+      expect(screen.getByText(/Invalid JSON format/)).toBeInTheDocument();
+
+      // Select a new file - this should clear the error
+      const fileInput = screen.getByLabelText('Sélectionner un fichier JSON') as HTMLInputElement;
+      const newFile = new File([validDecksJSON], 'decks.json', { type: 'application/json' });
+      Object.defineProperty(fileInput, 'files', {
+        value: [newFile],
+        writable: false,
+      });
+      fireEvent.change(fileInput);
+
+      // Error should be cleared
+      await waitFor(() => {
+        expect(screen.queryByText(/Invalid JSON format/)).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('Format detection', () => {
+    it('should handle deck without format by detecting it from cards', async () => {
+      const deckWithoutFormat = JSON.stringify([
+        {
+          name: 'Test Deck No Format',
+          colors: ['Amber'],
+          cards: [
+            { cardId: 'card-1', quantity: 2 },
+          ],
+        },
+      ]);
+
+      // Mock cardService for format detection
+      const mockCardService = await import('../../services/cardService');
+      vi.spyOn(mockCardService.cardService, 'getCardById').mockResolvedValue({
+        globalId: 1,
+        imageUrl: 'url',
+        cost: 3,
+        inkwell: true,
+        type: 'CHARACTER',
+        rarity: 'COMMON',
+        colors: ['Amber'],
+        setCode: 'TFC',
+        setNumber: '001',
+        translations: [],
+      } as any);
+
+      // Mock detectDeckFormat
+      const mockDeckImport = await import('../../utils/deckImport');
+      vi.spyOn(mockDeckImport, 'detectDeckFormat').mockReturnValue('CORE');
+
+      renderWithProviders(
+        <ImportDecksModal isOpen={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />
+      );
+
+      // Switch to text method
+      const textButton = screen.getByText('Coller le contenu JSON');
+      fireEvent.click(textButton);
+
+      // Input deck without format
+      const textarea = screen.getByPlaceholderText(/Collez votre/);
+      fireEvent.change(textarea, { target: { value: deckWithoutFormat } });
+
+      // Click import button
+      const importButton = screen.getByText('Créer le(s) deck(s)');
+      fireEvent.click(importButton);
+
+      await waitFor(() => {
+        expect(mockCardService.cardService.getCardById).toHaveBeenCalled();
+      });
+
+      await waitFor(() => {
+        expect(mockDeckImport.detectDeckFormat).toHaveBeenCalled();
+      });
+    });
   });
 });

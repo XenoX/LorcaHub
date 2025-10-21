@@ -26,6 +26,11 @@ export function Header() {
         <div className="flex items-center justify-between">
           {/* Logo / Titre */}
           <Link to="/" className="flex items-center gap-3">
+            <img
+              src="/lorcahub_gold_logo.png"
+              alt="LorcaHub Logo"
+              className="w-10 h-10"
+            />
             <h1 className="text-2xl font-bold bg-gradient-to-r from-amber-400 to-purple-600 bg-clip-text text-transparent">
               LorcaHub
             </h1>
