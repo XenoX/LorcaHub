@@ -15,7 +15,7 @@ jobs:
     name: Backend Tests
     runs-on: ubuntu-latest
 
-    # Service PostgreSQL pour les tests
+    # Services PostgreSQL et Redis pour les tests
     services:
       postgres:
         image: postgres:15
@@ -27,6 +27,16 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -50,14 +60,20 @@ jobs:
         working-directory: ./backend
         env:
           DATABASE_URL: postgresql://lorcahub_test:test_password@localhost:5432/lorcahub_test
+          REDIS_URL: redis://localhost:6379
         run: |
           npx prisma generate
           npx prisma migrate deploy
+
+      - name: 🔍 Check TypeScript compilation
+        working-directory: ./backend
+        run: npx tsc --project tsconfig.build.json --noEmit
 
       - name: 🧪 Run backend tests
         working-directory: ./backend
         env:
           DATABASE_URL: postgresql://lorcahub_test:test_password@localhost:5432/lorcahub_test
+          REDIS_URL: redis://localhost:6379
           NODE_ENV: test
           JWT_SECRET: test-jwt-secret-for-ci
           DISCORD_CLIENT_ID: test-discord-client-id
@@ -84,6 +100,10 @@ jobs:
       - name: 📦 Install frontend dependencies
         working-directory: ./frontend
         run: npm ci
+
+      - name: 🔍 Check TypeScript compilation
+        working-directory: ./frontend
+        run: npx tsc --project tsconfig.build.json --noEmit
 
       - name: 🧪 Run frontend tests
         working-directory: ./frontend

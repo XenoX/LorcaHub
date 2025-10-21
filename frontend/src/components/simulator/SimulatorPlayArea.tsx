@@ -322,7 +322,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                 <img
                   src={topDiscardCard.card.imageUrl}
                   alt={topDiscardName}
-                  className="w-full h-full object-cover rounded-lg"
+                  className="w-full h-full object-contain rounded-lg"
                 />
               ) : (
                 <div className="flex items-center justify-center h-full bg-gray-900 rounded-lg">

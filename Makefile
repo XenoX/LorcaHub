@@ -1,6 +1,7 @@
 # Makefile for LorcaHub Project
 
 .PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures import-decks decks
+.PHONY: deploy deploy-staging setup setup-staging rollback audit build pm2-start pm2-stop pm2-logs
 
 # Default target
 help:
@@ -8,6 +9,8 @@ help:
 	@echo ""
 	@echo "📦 Setup:"
 	@echo "  make install      - Install all dependencies (backend + frontend)"
+	@echo "  make setup        - Initial setup for production"
+	@echo "  make setup-staging- Initial setup for staging"
 	@echo ""
 	@echo "🚀 Development:"
 	@echo "  make start        - Start Docker + Backend + Frontend"
@@ -26,6 +29,22 @@ help:
 	@echo "  make import-decks - Import official decks from LorcanaJSON"
 	@echo "  make decks        - Alias for import-decks"
 	@echo "  make fixtures     - Create test data (users, decks, likes)"
+	@echo ""
+	@echo "🚢 Deployment:"
+	@echo "  make build        - Build backend and frontend"
+	@echo "  make deploy       - Deploy to production"
+	@echo "  make deploy-staging- Deploy to staging"
+	@echo "  make rollback     - Show available backups"
+	@echo ""
+	@echo "🔧 Production Services (PM2):"
+	@echo "  make pm2-start    - Start services with PM2"
+	@echo "  make pm2-stop     - Stop PM2 services"
+	@echo "  make pm2-logs     - View PM2 logs"
+	@echo "  make pm2-monit    - Monitor PM2 services"
+	@echo ""
+	@echo "🔒 Security:"
+	@echo "  make audit        - Run npm audit"
+	@echo "  make audit-fix    - Fix npm vulnerabilities"
 	@echo ""
 	@echo "🧹 Cleanup:"
 	@echo "  make clean        - Remove node_modules and build artifacts"
@@ -142,3 +161,109 @@ clean:
 	rm -rf frontend/node_modules
 	rm -rf frontend/dist
 	@echo "✅ Cleanup completed!"
+
+# =============================================================================
+# DEPLOYMENT COMMANDS
+# =============================================================================
+
+# Build for production
+build:
+	@echo "🏗️  Building backend..."
+	cd backend && npm run build
+	@echo "🏗️  Building frontend..."
+	cd frontend && npm run build
+	@echo "✅ Build completed!"
+
+# Initial setup
+setup:
+	@echo "🚀 Running initial setup for production..."
+	chmod +x setup.sh
+	./setup.sh production
+
+setup-staging:
+	@echo "🚀 Running initial setup for staging..."
+	chmod +x setup.sh
+	./setup.sh staging
+
+# Deploy
+deploy:
+	@echo "🚢 Deploying to production..."
+	chmod +x deploy.sh
+	./deploy.sh production
+
+deploy-staging:
+	@echo "🚢 Deploying to staging..."
+	chmod +x deploy.sh
+	./deploy.sh staging
+
+# Rollback
+rollback:
+	@echo "⏮️  Available backups:"
+	chmod +x rollback.sh
+	./rollback.sh
+
+# =============================================================================
+# PM2 COMMANDS
+# =============================================================================
+
+pm2-start:
+	@echo "▶️  Starting services with PM2..."
+	pm2 start ecosystem.config.js --env production
+
+pm2-start-staging:
+	@echo "▶️  Starting services with PM2 (staging)..."
+	pm2 start ecosystem.config.js --env staging
+
+pm2-stop:
+	@echo "⏹️  Stopping PM2 services..."
+	pm2 stop all
+
+pm2-restart:
+	@echo "🔄 Restarting PM2 services..."
+	pm2 restart all
+
+pm2-logs:
+	@echo "📋 Viewing PM2 logs..."
+	pm2 logs
+
+pm2-monit:
+	@echo "📊 Opening PM2 monitor..."
+	pm2 monit
+
+pm2-status:
+	@echo "📊 PM2 status:"
+	pm2 list
+
+# =============================================================================
+# SECURITY
+# =============================================================================
+
+audit:
+	@echo "🔍 Running security audit..."
+	@echo "📦 Backend:"
+	cd backend && npm audit
+	@echo ""
+	@echo "📦 Frontend:"
+	cd frontend && npm audit
+
+audit-fix:
+	@echo "🔧 Fixing security vulnerabilities..."
+	cd backend && npm audit fix
+	cd frontend && npm audit fix
+	@echo "✅ Vulnerabilities fixed!"
+
+# =============================================================================
+# UTILITIES
+# =============================================================================
+
+health:
+	@echo "🏥 Checking application health..."
+	@curl -f http://localhost:3000/health || echo "❌ Backend not responding"
+
+version:
+	@echo "📌 Versions:"
+	@echo "  Node.js: $$(node -v)"
+	@echo "  npm: $$(npm -v)"
+	@echo "  PM2: $$(pm2 -v 2>/dev/null || echo 'not installed')"
+	@echo "  PostgreSQL: $$(psql --version 2>/dev/null || echo 'not installed')"
+	@echo "  Redis: $$(redis-cli --version 2>/dev/null || echo 'not installed')"

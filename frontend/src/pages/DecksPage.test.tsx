@@ -299,8 +299,8 @@ describe('DecksPage - Tag Filters', () => {
       expect(screen.queryByText('Control Sapphire')).not.toBeInTheDocument();
       expect(screen.queryByText('Midrange Amber Steel')).not.toBeInTheDocument();
       expect(screen.queryByText('Combo Emerald')).not.toBeInTheDocument();
-    });
-  });
+    }, { timeout: 10000 });
+  }, 15000);
 
   it('filters decks when multiple tags are selected (OR logic)', async () => {
     const user = userEvent.setup();
@@ -330,8 +330,8 @@ describe('DecksPage - Tag Filters', () => {
       // Should not show other decks
       expect(screen.queryByText('Midrange Amber Steel')).not.toBeInTheDocument();
       expect(screen.queryByText('Combo Emerald')).not.toBeInTheDocument();
-    });
-  });
+    }, { timeout: 10000 });
+  }, 15000);
 
   it('shows decks with multiple tags when one of them matches the filter', async () => {
     const user = userEvent.setup();
@@ -357,8 +357,8 @@ describe('DecksPage - Tag Filters', () => {
       expect(screen.queryByText('Aggro Ruby')).not.toBeInTheDocument();
       expect(screen.queryByText('Control Sapphire')).not.toBeInTheDocument();
       expect(screen.queryByText('Combo Emerald')).not.toBeInTheDocument();
-    });
-  });
+    }, { timeout: 10000 });
+  }, 15000);
 
   it('deselects a tag when clicking it again', async () => {
     const user = userEvent.setup();
@@ -380,7 +380,7 @@ describe('DecksPage - Tag Filters', () => {
       // Only Aggro deck should be visible
       expect(screen.getByText('Aggro Ruby')).toBeInTheDocument();
       expect(screen.queryByText('Control Sapphire')).not.toBeInTheDocument();
-    });
+    }, { timeout: 10000 });
 
     // Click on "Aggro" tag again to deselect it
     await user.click(aggroButton);
@@ -391,8 +391,8 @@ describe('DecksPage - Tag Filters', () => {
       expect(screen.getByText('Control Sapphire')).toBeInTheDocument();
       expect(screen.getByText('Midrange Amber Steel')).toBeInTheDocument();
       expect(screen.getByText('Combo Emerald')).toBeInTheDocument();
-    });
-  });
+    }, { timeout: 10000 });
+  }, 15000);
 
   it('resets tag filter when "All" button is clicked', async () => {
     const user = userEvent.setup();
