@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { ProfileSettings } from './ProfileSettings';
 import { BrowserRouter } from 'react-router-dom';
 import { LanguageProvider } from '../i18n/LanguageContext';
+import { ToastProvider } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 
 // Mock useAuth
@@ -49,7 +50,9 @@ const mockUser = {
 const renderWithProviders = (component: React.ReactElement, language = 'en') => {
   return render(
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <LanguageProvider defaultLanguage={language as any}>{component}</LanguageProvider>
+      <LanguageProvider defaultLanguage={language as any}>
+        <ToastProvider>{component}</ToastProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 };
@@ -57,6 +60,7 @@ const renderWithProviders = (component: React.ReactElement, language = 'en') => 
 describe('ProfileSettings', () => {
   const mockUpdateUsername = vi.fn();
   const mockLogout = vi.fn();
+  const mockDeleteAccount = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -65,6 +69,7 @@ describe('ProfileSettings', () => {
       user: mockUser,
       updateUsername: mockUpdateUsername,
       logout: mockLogout,
+      deleteAccount: mockDeleteAccount,
       isAuthenticated: true,
       loading: false,
       token: 'fake-token',
