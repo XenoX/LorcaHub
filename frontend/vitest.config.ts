@@ -8,6 +8,18 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.ts',
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'json'],
+      exclude: [
+        'node_modules/**',
+        'src/test/**',
+        '**/*.test.{ts,tsx}',
+        '**/*.config.{ts,js}',
+        '**/vite-env.d.ts',
+        'src/main.tsx',
+      ],
+    },
   },
   resolve: {
     alias: {

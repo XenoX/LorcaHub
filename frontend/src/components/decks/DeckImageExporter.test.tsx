@@ -1,196 +1,186 @@
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { DeckWithCards } from '../../types/deck.types';
-import { DeckFormat } from '../../types/deck.types';
-import { CardType, CardRarity } from '../../types/card.types';
+import { DeckImageExporter } from './DeckImageExporter';
+import type { DeckWithCards, DeckCollectionStats } from '@/types/deck.types';
 
-const mockDeck: DeckWithCards = {
-  id: 'deck-1',
-  userId: 'user-1',
-  name: 'Test Deck',
-  description: 'A test deck',
-  format: DeckFormat.CORE,
-  colors: ['Amber', 'Steel'],
-  archetypes: ['Aggro'],
-  isValid: true,
-  isPublic: false,
-  createdAt: new Date('2024-01-01'),
-  updatedAt: new Date('2024-01-01'),
-  deckCards: [
-    {
-      id: 'dc-1',
-      deckId: 'deck-1',
-      cardId: 'card-1',
-      quantity: 2,
-      card: {
-        id: 'card-1',
-        globalId: 1,
-        setCode: '1',
-        number: 1,
-        variant: null,
-        type: CardType.CHARACTER,
-        cost: 3,
-        inkwell: true,
-        colors: ['Amber'],
-        strength: 2,
-        willpower: 3,
-        lore: 1,
-        moveCost: null,
-        rarity: CardRarity.COMMON,
-        imageUrl: 'http://example.com/card1.jpg',
-        imageFoilUrl: null,
-        coreAllowed: true,
-        coreBannedSince: null,
-        infinityAllowed: true,
-        infinityBannedSince: null,
-        subtypes: ['Hero'],
-        artists: ['Artist 1'],
-        createdAt: new Date('2024-01-01'),
-        updatedAt: new Date('2024-01-01'),
-        translations: [
-          {
-            id: 'trans-1',
-            cardId: 'card-1',
-            language: 'en',
-            name: 'Mickey Mouse',
-            version: 'Brave Little Tailor',
-            fullName: 'Mickey Mouse - Brave Little Tailor',
-            text: 'Some ability text',
-            flavorText: 'Some flavor text',
-            imageUrl: 'http://example.com/card1.jpg',
-          },
-        ],
-      },
-    },
-  ],
-};
+// Mock html2canvas
+vi.mock('html2canvas', () => ({
+  default: vi.fn(() => {
+    const canvas = document.createElement('canvas');
+    canvas.toBlob = vi.fn((callback) => {
+      const blob = new Blob(['fake-image'], { type: 'image/png' });
+      callback(blob);
+    });
+    return Promise.resolve(canvas);
+  }),
+}));
+
+// Mock image proxy
+vi.mock('@/utils/imageProxy', () => ({
+  getProxiedImageUrl: (url: string) => url,
+}));
 
 describe('DeckImageExporter', () => {
+  const mockDeck: DeckWithCards = {
+    id: 1,
+    userId: 'user-1',
+    name: 'Test Deck',
+    description: 'Test description',
+    format: 'Standard',
+    colors: ['Amber', 'Amethyst'],
+    isPublic: true,
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+    deckCards: [
+      {
+        cardId: 1,
+        quantity: 2,
+        card: {
+          globalId: 1,
+          imageUrl: 'https://example.com/card1.jpg',
+          cost: 3,
+          inkwell: true,
+          type: 'CHARACTER',
+          rarity: 'COMMON',
+          colors: ['Amber'],
+          translations: [
+            {
+              language: 'en',
+              name: 'Card One',
+              fullName: 'Card One - Hero',
+              version: 'Hero',
+              imageUrl: 'https://example.com/card1.jpg',
+            },
+          ],
+        },
+      },
+      {
+        cardId: 2,
+        quantity: 3,
+        card: {
+          globalId: 2,
+          imageUrl: 'https://example.com/card2.jpg',
+          cost: 1,
+          inkwell: false,
+          type: 'ACTION',
+          rarity: 'RARE',
+          colors: ['Amethyst'],
+          translations: [
+            {
+              language: 'en',
+              name: 'Card Two',
+              fullName: 'Card Two - Action',
+              version: 'Action',
+              imageUrl: 'https://example.com/card2.jpg',
+            },
+          ],
+        },
+      },
+    ],
+  };
+
   beforeEach(() => {
-    vi.clearAllMocks();
+    // Mock URL methods
+    global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+    global.URL.revokeObjectURL = vi.fn();
   });
 
-  describe('View mode filename mapping', () => {
-    it('should map stack view to empilee', () => {
-      const viewModeNames: Record<'stack' | 'badge' | 'list', string> = {
-        stack: 'empilee',
-        badge: 'badge',
-        list: 'liste',
-      };
+  it('renders hidden preview element', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" />);
 
-      expect(viewModeNames.stack).toBe('empilee');
-    });
-
-    it('should map badge view to badge', () => {
-      const viewModeNames: Record<'stack' | 'badge' | 'list', string> = {
-        stack: 'empilee',
-        badge: 'badge',
-        list: 'liste',
-      };
-
-      expect(viewModeNames.badge).toBe('badge');
-    });
-
-    it('should map list view to liste', () => {
-      const viewModeNames: Record<'stack' | 'badge' | 'list', string> = {
-        stack: 'empilee',
-        badge: 'badge',
-        list: 'liste',
-      };
-
-      expect(viewModeNames.list).toBe('liste');
-    });
+    const preview = document.getElementById('deck-export-preview');
+    expect(preview).toBeInTheDocument();
   });
 
-  describe('Deck name sanitization', () => {
-    it('should sanitize special characters in deck name', () => {
-      const deckName = 'Test & Deck #1!';
-      const sanitized = deckName.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  it('renders deck name in preview', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" />);
 
-      expect(sanitized).toBe('test___deck__1_');
-    });
-
-    it('should convert deck name to lowercase', () => {
-      const deckName = 'TEST DECK';
-      const sanitized = deckName.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-
-      expect(sanitized).toBe('test_deck');
-    });
-
-    it('should handle deck name with multiple spaces', () => {
-      const deckName = 'Test   Deck';
-      const sanitized = deckName.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-
-      expect(sanitized).toBe('test___deck');
-    });
+    expect(screen.getByText('Test Deck')).toBeInTheDocument();
   });
 
-  describe('Deck information', () => {
-    it('should have correct deck properties', () => {
-      expect(mockDeck.name).toBe('Test Deck');
-      expect(mockDeck.format).toBe('CORE');
-      expect(mockDeck.colors).toEqual(['Amber', 'Steel']);
-      expect(mockDeck.deckCards).toHaveLength(1);
-    });
+  it('renders deck format and card count', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" />);
 
-    it('should calculate total cards correctly', () => {
-      const totalCards = mockDeck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0);
-      expect(totalCards).toBe(2);
-    });
+    expect(screen.getByText('Standard')).toBeInTheDocument();
+    expect(screen.getByText('5 cards')).toBeInTheDocument();
   });
 
-  describe('Card sorting logic', () => {
-    it('should sort cards by cost ascending', () => {
-      const cards = [
-        { cost: 5, name: 'Card A' },
-        { cost: 1, name: 'Card B' },
-        { cost: 3, name: 'Card C' },
-      ];
+  it('renders color icons for deck colors', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" />);
 
-      const sorted = cards.sort((a, b) => a.cost - b.cost);
-
-      expect(sorted[0].cost).toBe(1);
-      expect(sorted[1].cost).toBe(3);
-      expect(sorted[2].cost).toBe(5);
-    });
-
-    it('should sort by name when costs are equal', () => {
-      const cards = [
-        { cost: 3, name: 'Zebra' },
-        { cost: 3, name: 'Apple' },
-        { cost: 3, name: 'Banana' },
-      ];
-
-      const sorted = cards.sort((a, b) => {
-        if (a.cost !== b.cost) {
-          return a.cost - b.cost;
-        }
-        return a.name.localeCompare(b.name);
-      });
-
-      expect(sorted[0].name).toBe('Apple');
-      expect(sorted[1].name).toBe('Banana');
-      expect(sorted[2].name).toBe('Zebra');
-    });
+    const colorIcons = screen.getAllByAltText(/Amber|Amethyst/);
+    expect(colorIcons).toHaveLength(2);
   });
 
-  describe('Translation selection', () => {
-    it('should find translation by language', () => {
-      const translation = mockDeck.deckCards[0].card.translations.find(
-        (t) => t.language === 'en'
-      );
+  it('renders cards in stack view mode by default', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" />);
 
-      expect(translation).toBeDefined();
-      expect(translation?.fullName).toBe('Mickey Mouse - Brave Little Tailor');
-    });
+    const card1Images = screen.getAllByAltText(/Card One - Hero/);
+    const card2Images = screen.getAllByAltText(/Card Two - Action/);
 
-    it('should fallback to first translation when language not found', () => {
-      const translation = mockDeck.deckCards[0].card.translations.find(
-        (t) => t.language === 'de'
-      );
+    expect(card1Images.length).toBeGreaterThanOrEqual(2);
+    expect(card2Images.length).toBeGreaterThanOrEqual(3);
+  });
 
-      const fallback = translation || mockDeck.deckCards[0].card.translations[0];
+  it('renders cards in badge view mode', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" viewMode="badge" />);
 
-      expect(fallback.language).toBe('en');
-    });
+    const card1Images = screen.getAllByAltText('Card One - Hero');
+    const card2Images = screen.getAllByAltText('Card Two - Action');
+
+    expect(card1Images).toHaveLength(1);
+    expect(card2Images).toHaveLength(1);
+  });
+
+  it('renders cards in list view mode', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" viewMode="list" />);
+
+    expect(screen.getByText('Card One - Hero')).toBeInTheDocument();
+    expect(screen.getByText('Card Two - Action')).toBeInTheDocument();
+  });
+
+  it('filters cards when exportOnlyMissing is true', () => {
+    const collectionStats: DeckCollectionStats = {
+      totalCards: 2,
+      ownedCards: 1,
+      missingCards: 1,
+      collectionPercentage: 50,
+      totalCost: 0,
+      cards: [
+        {
+          cardId: 1,
+          quantityInDeck: 2,
+          quantityOwned: 2,
+          foilQuantityOwned: 0,
+          isMissing: false,
+        },
+        {
+          cardId: 2,
+          quantityInDeck: 3,
+          quantityOwned: 1,
+          foilQuantityOwned: 0,
+          isMissing: true,
+        },
+      ],
+    };
+
+    render(
+      <DeckImageExporter
+        deck={mockDeck}
+        language="en"
+        viewMode="list"
+        collectionStats={collectionStats}
+        exportOnlyMissing={true}
+      />
+    );
+
+    expect(screen.queryByText('Card One - Hero')).not.toBeInTheDocument();
+    expect(screen.getByText('Card Two - Action')).toBeInTheDocument();
+  });
+
+  it('renders footer with LorcaHub branding', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" />);
+
+    expect(screen.getByText(/LorcaHub/)).toBeInTheDocument();
   });
 });
