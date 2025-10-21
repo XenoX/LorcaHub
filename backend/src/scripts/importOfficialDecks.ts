@@ -90,30 +90,21 @@ async function getOrCreateLorcaHubUser(): Promise<string> {
 }
 
 /**
- * Check if a deck already exists
+ * Get existing deck by name and user
  */
-async function deckExists(userId: string, name: string, colors: string[]): Promise<boolean> {
-  // Sort colors to match canonical order
-  const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
-  const sortedColors = colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
-
-  const existingDeck = await prisma.deck.findFirst({
+async function getExistingDeck(userId: string, name: string) {
+  return await prisma.deck.findFirst({
     where: {
       userId,
       name,
-      colors: {
-        equals: sortedColors,
-      },
     },
   });
-
-  return !!existingDeck;
 }
 
 /**
  * Import a single deck
  */
-async function importDeck(userId: string, deckData: DeckData): Promise<void> {
+async function importDeck(userId: string, deckData: DeckData): Promise<'created' | 'updated'> {
   // Determine deck name (rename Starter Decks to SX format)
   let deckName = deckData.name;
 
@@ -122,34 +113,51 @@ async function importDeck(userId: string, deckData: DeckData): Promise<void> {
     deckName = `${deckData.deckGroup} Starter Deck`;
   }
 
-  // Check if deck already exists (with the new name)
-  if (await deckExists(userId, deckName, deckData.colors)) {
-    console.log(`⏭️  Deck "${deckName}" already exists, skipping...`);
-    return;
-  }
-
   console.log(`📦 Importing deck: ${deckName}`);
 
   // Sort colors to match canonical order
   const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
   const sortedColors = deckData.colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
 
+  // Check if deck already exists
+  const existingDeck = await getExistingDeck(userId, deckName);
+  const action: 'created' | 'updated' = existingDeck ? 'updated' : 'created';
+
   // Determine format based on card IDs (we'll calculate this after adding cards)
   const format = 'INFINITY'; // Default to INFINITY, will be recalculated
 
-  // Create the deck
-  const deck = await prisma.deck.create({
-    data: {
-      userId,
-      name: deckName,
-      format,
-      colors: sortedColors,
-      archetypes: [deckData.type], // Use the deck type as archetype
-      isValid: false, // Will be validated after cards are added
-      isPublic: true, // Official decks are public
-      isOfficial: true, // Mark as official deck
-    },
-  });
+  // Upsert the deck
+  const deck = existingDeck
+    ? await prisma.deck.update({
+        where: { id: existingDeck.id },
+        data: {
+          format,
+          colors: sortedColors,
+          archetypes: [deckData.type],
+          isValid: false,
+          isPublic: true,
+          isOfficial: true,
+        },
+      })
+    : await prisma.deck.create({
+        data: {
+          userId,
+          name: deckName,
+          format,
+          colors: sortedColors,
+          archetypes: [deckData.type],
+          isValid: false,
+          isPublic: true,
+          isOfficial: true,
+        },
+      });
+
+  // If updating, delete existing cards first
+  if (existingDeck) {
+    await prisma.deckCard.deleteMany({
+      where: { deckId: deck.id },
+    });
+  }
 
   // Add cards to the deck
   let cardsAdded = 0;
@@ -209,8 +217,11 @@ async function importDeck(userId: string, deckData: DeckData): Promise<void> {
       },
     });
 
-    console.log(`✅ Imported "${deckName}" with ${cardsAdded} different cards (${totalCards} total cards) - ${newFormat} - ${isValid ? 'Valid' : 'Invalid'}`);
+    const actionText = action === 'created' ? 'Imported' : 'Updated';
+    console.log(`✅ ${actionText} "${deckName}" with ${cardsAdded} different cards (${totalCards} total cards) - ${newFormat} - ${isValid ? 'Valid' : 'Invalid'}`);
   }
+
+  return action;
 }
 
 /**
@@ -244,8 +255,8 @@ async function main() {
     console.log(`📚 Found ${files.length} deck files\n`);
 
     // Step 5: Import each deck
-    let imported = 0;
-    let skipped = 0;
+    let created = 0;
+    let updated = 0;
     let failed = 0;
 
     for (const file of files) {
@@ -254,12 +265,11 @@ async function main() {
         const content = fs.readFileSync(filePath, 'utf-8');
         const deckData: DeckData = JSON.parse(content);
 
-        const exists = await deckExists(lorcaHubUserId, deckData.name, deckData.colors);
-        if (exists) {
-          skipped++;
+        const action = await importDeck(lorcaHubUserId, deckData);
+        if (action === 'created') {
+          created++;
         } else {
-          await importDeck(lorcaHubUserId, deckData);
-          imported++;
+          updated++;
         }
       } catch (error) {
         console.error(`❌ Error importing ${file}:`, error);
@@ -270,8 +280,8 @@ async function main() {
     // Summary
     console.log('\n' + '='.repeat(50));
     console.log('📊 Import Summary:');
-    console.log(`   ✅ Imported: ${imported}`);
-    console.log(`   ⏭️  Skipped (already exists): ${skipped}`);
+    console.log(`   ✅ Created: ${created}`);
+    console.log(`   🔄 Updated: ${updated}`);
     console.log(`   ❌ Failed: ${failed}`);
     console.log(`   📚 Total: ${files.length}`);
     console.log('='.repeat(50));

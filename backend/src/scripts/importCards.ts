@@ -128,27 +128,26 @@ async function importSets() {
   // Use English as base
   const enSets = setsData['en'];
   let importedCount = 0;
-  let skippedCount = 0;
 
   for (const [setCode, setInfo] of Object.entries(enSets)) {
     try {
-      // Check if set already exists
-      const existing = await prisma.set.findUnique({
-        where: { setCode },
-      });
-
-      if (existing) {
-        skippedCount++;
-        continue;
-      }
-
       // Parse dates
       const releaseDate = setInfo.releaseDate ? new Date(setInfo.releaseDate) : null;
       const prereleaseDate = setInfo.prereleaseDate ? new Date(setInfo.prereleaseDate) : null;
 
-      // Create set with all translations
-      await prisma.set.create({
-        data: {
+      // Upsert set (update if exists, create if not)
+      const upsertedSet = await prisma.set.upsert({
+        where: { setCode },
+        update: {
+          number: setInfo.number,
+          type: setInfo.type,
+          releaseDate,
+          prereleaseDate,
+          hasAllCards: setInfo.hasAllCards,
+          coreAllowed: setInfo.allowedInFormats?.Core?.allowed ?? true,
+          infinityAllowed: setInfo.allowedInFormats?.Infinity?.allowed ?? true,
+        },
+        create: {
           number: setInfo.number,
           setCode,
           type: setInfo.type,
@@ -157,17 +156,29 @@ async function importSets() {
           hasAllCards: setInfo.hasAllCards,
           coreAllowed: setInfo.allowedInFormats?.Core?.allowed ?? true,
           infinityAllowed: setInfo.allowedInFormats?.Infinity?.allowed ?? true,
-          translations: {
-            create: languages.map((lang) => {
-              const langSetInfo = setsData[lang]?.[setCode];
-              return {
-                language: lang,
-                name: langSetInfo?.name || setInfo.name,
-              };
-            }),
-          },
         },
       });
+
+      // Upsert translations for each language
+      for (const lang of languages) {
+        const langSetInfo = setsData[lang]?.[setCode];
+        await prisma.setTranslation.upsert({
+          where: {
+            setId_language: {
+              setId: upsertedSet.id,
+              language: lang,
+            },
+          },
+          update: {
+            name: langSetInfo?.name || setInfo.name,
+          },
+          create: {
+            setId: upsertedSet.id,
+            language: lang,
+            name: langSetInfo?.name || setInfo.name,
+          },
+        });
+      }
 
       importedCount++;
     } catch (error) {
@@ -175,8 +186,7 @@ async function importSets() {
     }
   }
 
-  console.log(`✅ Imported ${importedCount} new sets`);
-  console.log(`⏭️  Skipped ${skippedCount} existing sets`);
+  console.log(`✅ Upserted ${importedCount} sets (inserted or updated)`);
 }
 
 async function importCards() {
@@ -192,23 +202,33 @@ async function importCards() {
 
     // Import cards and English translations
     let importedCount = 0;
-    let skippedCount = 0;
 
     for (const card of enCards) {
       try {
-        // Check if card already exists
-        const existing = await prisma.card.findUnique({
+        // Upsert card (update if exists, create if not)
+        const upsertedCard = await prisma.card.upsert({
           where: { globalId: card.id },
-        });
-
-        if (existing) {
-          skippedCount++;
-          continue;
-        }
-
-        // Create card with English translation
-        await prisma.card.create({
-          data: {
+          update: {
+            setCode: card.setCode,
+            number: typeof card.number === 'number' ? card.number : parseInt(card.number, 10),
+            variant: card.variant || null,
+            type: cardTypeMap[card.type] || 'CHARACTER',
+            cost: card.cost,
+            inkwell: card.inkwell,
+            colors: normalizeColors(card.color),
+            strength: card.strength || null,
+            willpower: card.willpower || null,
+            lore: card.lore || null,
+            moveCost: card.moveCost || null,
+            rarity: cardRarityMap[card.rarity] || 'COMMON',
+            imageUrl: card.images.full,
+            imageFoilUrl: card.images.foil || null,
+            coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
+            infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
+            subtypes: card.subtypes || [],
+            artists: card.artists || [],
+          },
+          create: {
             globalId: card.id,
             setCode: card.setCode,
             number: typeof card.number === 'number' ? card.number : parseInt(card.number, 10),
@@ -228,32 +248,48 @@ async function importCards() {
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
             subtypes: card.subtypes || [],
             artists: card.artists || [],
-            translations: {
-              create: {
-                language: 'en',
-                name: card.name,
-                version: card.version || null,
-                fullName: card.fullName,
-                text: card.fullText || '',
-                flavorText: card.flavorText || null,
-                imageUrl: card.images.full,
-              },
+          },
+        });
+
+        // Upsert English translation
+        await prisma.cardTranslation.upsert({
+          where: {
+            cardId_language: {
+              cardId: upsertedCard.id,
+              language: 'en',
             },
+          },
+          update: {
+            name: card.name,
+            version: card.version || null,
+            fullName: card.fullName,
+            text: card.fullText || '',
+            flavorText: card.flavorText || null,
+            imageUrl: card.images.full,
+          },
+          create: {
+            cardId: upsertedCard.id,
+            language: 'en',
+            name: card.name,
+            version: card.version || null,
+            fullName: card.fullName,
+            text: card.fullText || '',
+            flavorText: card.flavorText || null,
+            imageUrl: card.images.full,
           },
         });
 
         importedCount++;
 
         if (importedCount % 100 === 0) {
-          console.log(`⏳ Imported ${importedCount} cards...`);
+          console.log(`⏳ Upserted ${importedCount} cards...`);
         }
       } catch (error) {
         console.error(`❌ Error importing card ${card.id}:`, error);
       }
     }
 
-    console.log(`✅ Imported ${importedCount} new cards`);
-    console.log(`⏭️  Skipped ${skippedCount} existing cards`);
+    console.log(`✅ Upserted ${importedCount} cards (inserted or updated)`);
 
     // Import French translations
     console.log('\n📥 Importing French translations...');
@@ -281,18 +317,12 @@ async function importTranslations(language: string) {
   console.log(`✅ Fetched ${cards.length} ${language.toUpperCase()} cards`);
 
   let importedCount = 0;
-  let skippedCount = 0;
 
   for (const card of cards) {
     try {
       // Find card by globalId
       const dbCard = await prisma.card.findUnique({
         where: { globalId: card.id },
-        include: {
-          translations: {
-            where: { language },
-          },
-        },
       });
 
       if (!dbCard) {
@@ -300,15 +330,23 @@ async function importTranslations(language: string) {
         continue;
       }
 
-      // Check if translation already exists
-      if (dbCard.translations.length > 0) {
-        skippedCount++;
-        continue;
-      }
-
-      // Create translation
-      await prisma.cardTranslation.create({
-        data: {
+      // Upsert translation (update if exists, create if not)
+      await prisma.cardTranslation.upsert({
+        where: {
+          cardId_language: {
+            cardId: dbCard.id,
+            language,
+          },
+        },
+        update: {
+          name: card.name,
+          version: card.version || null,
+          fullName: card.fullName,
+          text: card.fullText || '',
+          flavorText: card.flavorText || null,
+          imageUrl: card.images.full,
+        },
+        create: {
           cardId: dbCard.id,
           language,
           name: card.name,
@@ -323,15 +361,14 @@ async function importTranslations(language: string) {
       importedCount++;
 
       if (importedCount % 100 === 0) {
-        console.log(`⏳ Imported ${importedCount} ${language.toUpperCase()} translations...`);
+        console.log(`⏳ Upserted ${importedCount} ${language.toUpperCase()} translations...`);
       }
     } catch (error) {
       console.error(`❌ Error importing ${language} translation for card ${card.id}:`, error);
     }
   }
 
-  console.log(`✅ Imported ${importedCount} new ${language.toUpperCase()} translations`);
-  console.log(`⏭️  Skipped ${skippedCount} existing translations`);
+  console.log(`✅ Upserted ${importedCount} ${language.toUpperCase()} translations (inserted or updated)`);
 }
 
 // Run import
