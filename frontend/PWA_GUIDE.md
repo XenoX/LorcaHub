@@ -161,28 +161,4 @@ Remplacer la popup par une bannière :
 
 ---
 
-## 🎨 Personnalisation des icônes
-
-Les icônes actuelles sont des placeholders. Pour créer vos propres icônes :
-
-1. Créer une image 512x512 px de votre logo
-2. Utiliser [realfavicongenerator.net](https://realfavicongenerator.net/) ou [favicon.io](https://favicon.io/)
-3. Remplacer les fichiers dans `public/` :
-   - `pwa-192x192.png`
-   - `pwa-512x512.png`
-   - `apple-touch-icon.png`
-   - `favicon.ico`
-
----
-
-## ✅ Prochaines étapes
-
-1. ✅ Tester en développement (localhost)
-2. ⬜ Tester en production (avec HTTPS)
-3. ⬜ Mesurer les gains de performance
-4. ⬜ Créer des icônes personnalisées
-5. ⬜ Ajouter des fonctionnalités bonus (préchargement, indicateurs)
-
----
-
 **Bon test ! 🚀**
