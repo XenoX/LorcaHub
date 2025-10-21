@@ -5,6 +5,7 @@ import { DeckValidator } from '../services/deck/DeckValidator';
 import { DeckCollectionService } from '../services/deck/DeckCollectionService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { isValidYoutubeUrl } from '../utils/youtubeValidator';
+import { env } from '../config/env';
 
 const router = Router();
 
@@ -34,7 +35,7 @@ router.get('/public', async (req: Request, res: Response) => {
     if (token) {
       try {
         const jwt = require('jsonwebtoken');
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string };
+        const decoded = jwt.verify(token, env.JWT_SECRET) as { userId: string };
         userId = decoded.userId;
       } catch (e) {
         // Token invalid or expired, continue without userId
@@ -74,7 +75,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     if (token) {
       try {
         const jwt = require('jsonwebtoken');
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { userId: string };
+        const decoded = jwt.verify(token, env.JWT_SECRET) as { userId: string };
         userId = decoded.userId;
       } catch (e) {
         // Token invalid or expired, continue without userId
