@@ -38,6 +38,8 @@ export function ChapterCardItem({ cardInfo, readOnly = false }: ChapterCardItemP
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
+      // Invalidate decks to refresh collection percentage
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
     },
   });
 

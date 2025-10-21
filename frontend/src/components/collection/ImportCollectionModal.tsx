@@ -185,6 +185,9 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
       queryClient.invalidateQueries({ queryKey: ['userCollection'] });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
 
+      // Invalidate decks to refresh collection percentage
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+
       if (onSuccess) {
         onSuccess();
       }
