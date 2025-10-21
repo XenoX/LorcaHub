@@ -1,10 +1,10 @@
-# Makefile for Lorcana Game Project
+# Makefile for LorcaHub Project
 
 .PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures import-decks decks
 
 # Default target
 help:
-	@echo "🎮 Lorcana Game - Makefile Commands"
+	@echo "🎮 LorcaHub - Makefile Commands"
 	@echo ""
 	@echo "📦 Setup:"
 	@echo "  make install      - Install all dependencies (backend + frontend)"
