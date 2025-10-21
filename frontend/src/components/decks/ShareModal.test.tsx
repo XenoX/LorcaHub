@@ -1,0 +1,488 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ShareModal } from './ShareModal';
+import type { DeckWithCards, DeckCollectionStats } from '@/types/deck.types';
+import { LanguageProvider } from '@/i18n/LanguageContext';
+import userEvent from '@testing-library/user-event';
+
+const renderWithProviders = (component: React.ReactElement, language: 'fr' | 'en' | 'de' | 'it' = 'fr') => {
+  return render(
+    <LanguageProvider defaultLanguage={language}>{component}</LanguageProvider>
+  );
+};
+
+// Mock html2canvas
+vi.mock('html2canvas', () => ({
+  default: vi.fn(() => {
+    const canvas = document.createElement('canvas');
+    canvas.toBlob = vi.fn((callback) => {
+      const blob = new Blob(['fake-image'], { type: 'image/png' });
+      callback(blob);
+    });
+    return Promise.resolve(canvas);
+  }),
+}));
+
+// Mock URL.createObjectURL and URL.revokeObjectURL
+global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+global.URL.revokeObjectURL = vi.fn();
+
+// Mock window.open
+global.window.open = vi.fn();
+
+// Mock navigator.clipboard
+const mockWriteText = vi.fn(() => Promise.resolve());
+const mockWrite = vi.fn(() => Promise.resolve());
+Object.assign(navigator, {
+  clipboard: {
+    writeText: mockWriteText,
+    write: mockWrite,
+  },
+});
+
+describe('ShareModal', () => {
+  const mockDeck: DeckWithCards = {
+    id: 123,
+    userId: 'user-1',
+    name: 'Test Deck',
+    description: 'Test description',
+    format: 'Standard',
+    colors: ['Amber', 'Amethyst'],
+    isPublic: true,
+    createdAt: '2024-01-01',
+    updatedAt: '2024-01-01',
+    deckCards: [
+      {
+        cardId: 1,
+        quantity: 2,
+        card: {
+          globalId: 1,
+          imageUrl: 'https://example.com/card1.jpg',
+          cost: 3,
+          inkwell: true,
+          type: 'CHARACTER',
+          rarity: 'COMMON',
+          colors: ['Amber'],
+          translations: [
+            {
+              language: 'en',
+              name: 'Card One',
+              fullName: 'Card One - Hero',
+              version: 'Hero',
+              imageUrl: 'https://example.com/card1.jpg',
+            },
+          ],
+        },
+      },
+    ],
+  };
+
+  const mockCollectionStats: DeckCollectionStats = {
+    totalCards: 2,
+    ownedCards: 1,
+    missingCards: 1,
+    percentage: 50,
+    totalCost: 0,
+    cards: [
+      {
+        cardId: 1,
+        quantityInDeck: 2,
+        quantityOwned: 1,
+        foilQuantityOwned: 0,
+        isMissing: true,
+      },
+    ],
+  };
+
+  const mockOnClose = vi.fn();
+  const mockOnDownloadImage = vi.fn();
+  const mockOnExportViewModeChange = vi.fn();
+  const mockOnExportOnlyMissingChange = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockWriteText.mockClear();
+    mockWrite.mockClear();
+    // Mock deck-export-preview element
+    document.body.innerHTML = '<div id="deck-export-preview"><img src="test.jpg" /></div>';
+  });
+
+  describe('Modal rendering', () => {
+    it('should not render when isOpen is false', () => {
+      const { container } = renderWithProviders(
+        <ShareModal
+          isOpen={false}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      expect(container.firstChild).toBeNull();
+    });
+
+    it('should render when isOpen is true', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      expect(screen.getByText('Partager le deck')).toBeInTheDocument();
+    });
+
+    it('should display deck URL', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const urlInput = screen.getByDisplayValue(/\/decks\/123/);
+      expect(urlInput).toBeInTheDocument();
+    });
+
+    it('should render in English', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />,
+        'en'
+      );
+
+      expect(screen.getByText('Share deck')).toBeInTheDocument();
+    });
+  });
+
+  describe('Copy link functionality', () => {
+    it('should copy link to clipboard when copy button is clicked', async () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      // Find the copy button by its content
+      const buttons = screen.getAllByRole('button');
+      const copyButton = buttons.find(btn => btn.textContent?.includes('Copier'));
+
+      if (copyButton) {
+        fireEvent.click(copyButton);
+        await waitFor(() => {
+          expect(mockWriteText).toHaveBeenCalled();
+        });
+      }
+    });
+  });
+
+  describe('Social media sharing', () => {
+    it('should render social media sharing buttons', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      expect(screen.getByText('X')).toBeInTheDocument();
+      expect(screen.getByText('Facebook')).toBeInTheDocument();
+      expect(screen.getByText('Reddit')).toBeInTheDocument();
+      expect(screen.getByText('Discord')).toBeInTheDocument();
+    });
+  });
+
+  describe('View mode selection', () => {
+    it('should call onExportViewModeChange when stack view is selected', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="badge"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const stackButton = screen.getByTitle('Vue empilée');
+      await user.click(stackButton);
+
+      expect(mockOnExportViewModeChange).toHaveBeenCalledWith('stack');
+    });
+
+    it('should call onExportViewModeChange when badge view is selected', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const badgeButton = screen.getByTitle('Vue avec badge');
+      await user.click(badgeButton);
+
+      expect(mockOnExportViewModeChange).toHaveBeenCalledWith('badge');
+    });
+
+    it('should call onExportViewModeChange when list view is selected', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const listButton = screen.getByTitle('Vue liste');
+      await user.click(listButton);
+
+      expect(mockOnExportViewModeChange).toHaveBeenCalledWith('list');
+    });
+
+    it('should highlight the selected view mode', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="badge"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const badgeButton = screen.getByTitle('Vue avec badge');
+      expect(badgeButton).toHaveClass('bg-purple-600');
+    });
+  });
+
+  describe('Export only missing cards', () => {
+    it('should show export only missing checkbox when collection stats provided and percentage is between 1-99%', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          collectionStats={mockCollectionStats}
+          exportOnlyMissing={false}
+          onExportOnlyMissingChange={mockOnExportOnlyMissingChange}
+        />
+      );
+
+      expect(screen.getByText(/Exporter uniquement les cartes manquantes/i)).toBeInTheDocument();
+    });
+
+    it('should not show export only missing checkbox when collection stats is not provided', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      expect(screen.queryByText(/Exporter uniquement les cartes manquantes/i)).not.toBeInTheDocument();
+    });
+
+    it('should not show export only missing checkbox when collection is at 0%', () => {
+      const statsAt0 = { ...mockCollectionStats, percentage: 0 };
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          collectionStats={statsAt0}
+          exportOnlyMissing={false}
+          onExportOnlyMissingChange={mockOnExportOnlyMissingChange}
+        />
+      );
+
+      expect(screen.queryByText(/Exporter uniquement les cartes manquantes/i)).not.toBeInTheDocument();
+    });
+
+    it('should not show export only missing checkbox when collection is at 100%', () => {
+      const statsAt100 = { ...mockCollectionStats, percentage: 100 };
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          collectionStats={statsAt100}
+          exportOnlyMissing={false}
+          onExportOnlyMissingChange={mockOnExportOnlyMissingChange}
+        />
+      );
+
+      expect(screen.queryByText(/Exporter uniquement les cartes manquantes/i)).not.toBeInTheDocument();
+    });
+
+    it('should call onExportOnlyMissingChange when checkbox is toggled', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          collectionStats={mockCollectionStats}
+          exportOnlyMissing={false}
+          onExportOnlyMissingChange={mockOnExportOnlyMissingChange}
+        />
+      );
+
+      const checkbox = screen.getByRole('checkbox');
+      await user.click(checkbox);
+
+      expect(mockOnExportOnlyMissingChange).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe('Modal closing', () => {
+    it('should call onClose when close button is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const closeButton = screen.getByText('Fermer');
+      await user.click(closeButton);
+
+      expect(mockOnClose).toHaveBeenCalled();
+    });
+
+    it('should call onClose when X button is clicked', async () => {
+      const user = userEvent.setup();
+      const { container } = renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const xButton = container.querySelector('button svg[viewBox="0 0 24 24"]')?.parentElement;
+      if (xButton) {
+        await user.click(xButton);
+      }
+
+      expect(mockOnClose).toHaveBeenCalled();
+    });
+
+    it('should call onClose when clicking on backdrop', async () => {
+      const user = userEvent.setup();
+      const { container } = renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const backdrop = container.querySelector('.fixed.inset-0');
+      if (backdrop) {
+        await user.click(backdrop);
+      }
+
+      expect(mockOnClose).toHaveBeenCalled();
+    });
+
+    it('should not call onClose when clicking inside modal content', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      const modalTitle = screen.getByText('Partager le deck');
+      await user.click(modalTitle);
+
+      expect(mockOnClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Preview image generation', () => {
+    it('should show loading state while generating preview', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+        />
+      );
+
+      expect(screen.getByText(/Génération de l'aperçu/i)).toBeInTheDocument();
+    });
+  });
+});

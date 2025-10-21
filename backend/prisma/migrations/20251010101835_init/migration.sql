@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Deck" ALTER COLUMN "colors" DROP DEFAULT;

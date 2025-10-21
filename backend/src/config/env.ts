@@ -1,6 +1,14 @@
 import dotenv from 'dotenv';
+import path from 'path';
 
-dotenv.config();
+// Load environment-specific .env file
+const envFile = process.env.NODE_ENV === 'production'
+  ? '.env.production'
+  : process.env.NODE_ENV === 'staging'
+  ? '.env.staging'
+  : '.env';
+
+dotenv.config({ path: path.resolve(process.cwd(), envFile) });
 
 export const env = {
   NODE_ENV: process.env.NODE_ENV || 'development',

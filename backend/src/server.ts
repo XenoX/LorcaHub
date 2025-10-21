@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { env } from './config/env';
@@ -28,6 +30,50 @@ const io = new Server(httpServer, {
   },
 });
 
+// Security Middleware - Helmet
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
+      imgSrc: [
+        "'self'",
+        "data:",
+        "https://cdn.ravensburger.com",
+        "https://www.disneylorcana.com",
+        "https://api.lorcana.ravensburger.com"
+      ],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      mediaSrc: ["'self'"],
+      frameSrc: ["'none'"],
+    },
+  },
+  hsts: {
+    maxAge: 31536000,
+    includeSubDomains: true,
+    preload: true
+  },
+  // Disable COOP and CORP to allow OAuth redirects to external domains
+  crossOriginOpenerPolicy: false,
+  crossOriginResourcePolicy: false,
+}));
+
+// Rate limiting for authentication endpoints
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // Max 5 requests per windowMs
+  message: 'Too many authentication attempts, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Trust proxy - Required when behind Nginx reverse proxy
+// This allows Express to trust X-Forwarded-* headers from Nginx
+app.set('trust proxy', 1);
+
 // Middleware
 app.use(
   cors({
@@ -46,7 +92,7 @@ app.get('/health', (req, res) => {
 });
 
 // API Routes
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/cards', cardsRoutes);
 app.use('/api/decks', decksRoutes);
 app.use('/api/rankings', rankingsRoutes);

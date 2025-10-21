@@ -1,0 +1,443 @@
+export declare class DeckService {
+    /**
+     * Calculate deck format based on cards
+     * If all cards are core-allowed, return CORE, otherwise INFINITY
+     */
+    private static calculateDeckFormat;
+    static createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string, youtubeUrl?: string): Promise<{
+        deckCards: ({
+            card: {
+                translations: {
+                    id: string;
+                    name: string;
+                    language: string;
+                    imageUrl: string;
+                    cardId: string;
+                    text: string;
+                    version: string | null;
+                    fullName: string;
+                    flavorText: string | null;
+                }[];
+            } & {
+                number: number;
+                type: import(".prisma/client").$Enums.CardType;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                rarity: import(".prisma/client").$Enums.CardRarity;
+                cost: number;
+                inkwell: boolean;
+                setCode: string;
+                subtypes: string[];
+                globalId: number;
+                variant: string | null;
+                colors: string[];
+                strength: number | null;
+                willpower: number | null;
+                lore: number | null;
+                moveCost: number | null;
+                imageUrl: string;
+                imageFoilUrl: string | null;
+                coreAllowed: boolean;
+                coreBannedSince: Date | null;
+                infinityAllowed: boolean;
+                infinityBannedSince: Date | null;
+                artists: string[];
+            };
+        } & {
+            id: string;
+            cardId: string;
+            quantity: number;
+            deckId: string;
+        })[];
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        userId: string;
+        isPublic: boolean;
+        format: import(".prisma/client").$Enums.DeckFormat;
+        colors: string[];
+        description: string | null;
+        youtubeUrl: string | null;
+        archetypes: string[];
+        isValid: boolean;
+        isOfficial: boolean;
+    }>;
+    static getDeckById(deckId: string, userId?: string): Promise<({
+        user: {
+            discordUsername: string | null;
+            id: string;
+            username: string | null;
+        };
+        _count: {
+            likes: number;
+        };
+        deckCards: ({
+            card: {
+                translations: {
+                    id: string;
+                    name: string;
+                    language: string;
+                    imageUrl: string;
+                    cardId: string;
+                    text: string;
+                    version: string | null;
+                    fullName: string;
+                    flavorText: string | null;
+                }[];
+            } & {
+                number: number;
+                type: import(".prisma/client").$Enums.CardType;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                rarity: import(".prisma/client").$Enums.CardRarity;
+                cost: number;
+                inkwell: boolean;
+                setCode: string;
+                subtypes: string[];
+                globalId: number;
+                variant: string | null;
+                colors: string[];
+                strength: number | null;
+                willpower: number | null;
+                lore: number | null;
+                moveCost: number | null;
+                imageUrl: string;
+                imageFoilUrl: string | null;
+                coreAllowed: boolean;
+                coreBannedSince: Date | null;
+                infinityAllowed: boolean;
+                infinityBannedSince: Date | null;
+                artists: string[];
+            };
+        } & {
+            id: string;
+            cardId: string;
+            quantity: number;
+            deckId: string;
+        })[];
+        likes: {
+            id: string;
+            createdAt: Date;
+            userId: string;
+            deckId: string;
+        }[];
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        userId: string;
+        isPublic: boolean;
+        format: import(".prisma/client").$Enums.DeckFormat;
+        colors: string[];
+        description: string | null;
+        youtubeUrl: string | null;
+        archetypes: string[];
+        isValid: boolean;
+        isOfficial: boolean;
+    }) | null>;
+    static getUserDecks(userId: string, format?: 'INFINITY' | 'CORE', colors?: string[], archetypes?: string[], offset?: number, limit?: number): Promise<{
+        decks: {
+            collectionPercentage: number;
+            _count: {
+                likes: number;
+            };
+            deckCards: ({
+                card: {
+                    translations: {
+                        id: string;
+                        name: string;
+                        language: string;
+                        imageUrl: string;
+                        cardId: string;
+                        text: string;
+                        version: string | null;
+                        fullName: string;
+                        flavorText: string | null;
+                    }[];
+                } & {
+                    number: number;
+                    type: import(".prisma/client").$Enums.CardType;
+                    id: string;
+                    createdAt: Date;
+                    updatedAt: Date;
+                    rarity: import(".prisma/client").$Enums.CardRarity;
+                    cost: number;
+                    inkwell: boolean;
+                    setCode: string;
+                    subtypes: string[];
+                    globalId: number;
+                    variant: string | null;
+                    colors: string[];
+                    strength: number | null;
+                    willpower: number | null;
+                    lore: number | null;
+                    moveCost: number | null;
+                    imageUrl: string;
+                    imageFoilUrl: string | null;
+                    coreAllowed: boolean;
+                    coreBannedSince: Date | null;
+                    infinityAllowed: boolean;
+                    infinityBannedSince: Date | null;
+                    artists: string[];
+                };
+            } & {
+                id: string;
+                cardId: string;
+                quantity: number;
+                deckId: string;
+            })[];
+            likes: {
+                id: string;
+            }[];
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            userId: string;
+            isPublic: boolean;
+            format: import(".prisma/client").$Enums.DeckFormat;
+            colors: string[];
+            description: string | null;
+            youtubeUrl: string | null;
+            archetypes: string[];
+            isValid: boolean;
+            isOfficial: boolean;
+        }[];
+        total: number;
+        hasMore: boolean;
+    }>;
+    static addCardToDeck(deckId: string, cardId: string, quantity?: number): Promise<{
+        id: string;
+        cardId: string;
+        quantity: number;
+        deckId: string;
+    }>;
+    static removeCardFromDeck(deckId: string, cardId: string, quantity?: number): Promise<boolean>;
+    static getPublicDecks(format?: 'INFINITY' | 'CORE', userId?: string, colors?: string[], archetypes?: string[], showOnlyLiked?: boolean, showOnlyOfficial?: boolean, offset?: number, limit?: number): Promise<{
+        decks: ({
+            user: {
+                discordUsername: string | null;
+                id: string;
+                username: string | null;
+            };
+            _count: {
+                likes: number;
+            };
+            deckCards: ({
+                card: {
+                    translations: {
+                        id: string;
+                        name: string;
+                        language: string;
+                        imageUrl: string;
+                        cardId: string;
+                        text: string;
+                        version: string | null;
+                        fullName: string;
+                        flavorText: string | null;
+                    }[];
+                } & {
+                    number: number;
+                    type: import(".prisma/client").$Enums.CardType;
+                    id: string;
+                    createdAt: Date;
+                    updatedAt: Date;
+                    rarity: import(".prisma/client").$Enums.CardRarity;
+                    cost: number;
+                    inkwell: boolean;
+                    setCode: string;
+                    subtypes: string[];
+                    globalId: number;
+                    variant: string | null;
+                    colors: string[];
+                    strength: number | null;
+                    willpower: number | null;
+                    lore: number | null;
+                    moveCost: number | null;
+                    imageUrl: string;
+                    imageFoilUrl: string | null;
+                    coreAllowed: boolean;
+                    coreBannedSince: Date | null;
+                    infinityAllowed: boolean;
+                    infinityBannedSince: Date | null;
+                    artists: string[];
+                };
+            } & {
+                id: string;
+                cardId: string;
+                quantity: number;
+                deckId: string;
+            })[];
+            likes: {
+                id: string;
+                createdAt: Date;
+                userId: string;
+                deckId: string;
+            }[];
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            name: string;
+            userId: string;
+            isPublic: boolean;
+            format: import(".prisma/client").$Enums.DeckFormat;
+            colors: string[];
+            description: string | null;
+            youtubeUrl: string | null;
+            archetypes: string[];
+            isValid: boolean;
+            isOfficial: boolean;
+        })[];
+        total: number;
+        hasMore: boolean;
+    }>;
+    static updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string, youtubeUrl?: string): Promise<{
+        deckCards: ({
+            card: {
+                translations: {
+                    id: string;
+                    name: string;
+                    language: string;
+                    imageUrl: string;
+                    cardId: string;
+                    text: string;
+                    version: string | null;
+                    fullName: string;
+                    flavorText: string | null;
+                }[];
+            } & {
+                number: number;
+                type: import(".prisma/client").$Enums.CardType;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                rarity: import(".prisma/client").$Enums.CardRarity;
+                cost: number;
+                inkwell: boolean;
+                setCode: string;
+                subtypes: string[];
+                globalId: number;
+                variant: string | null;
+                colors: string[];
+                strength: number | null;
+                willpower: number | null;
+                lore: number | null;
+                moveCost: number | null;
+                imageUrl: string;
+                imageFoilUrl: string | null;
+                coreAllowed: boolean;
+                coreBannedSince: Date | null;
+                infinityAllowed: boolean;
+                infinityBannedSince: Date | null;
+                artists: string[];
+            };
+        } & {
+            id: string;
+            cardId: string;
+            quantity: number;
+            deckId: string;
+        })[];
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        userId: string;
+        isPublic: boolean;
+        format: import(".prisma/client").$Enums.DeckFormat;
+        colors: string[];
+        description: string | null;
+        youtubeUrl: string | null;
+        archetypes: string[];
+        isValid: boolean;
+        isOfficial: boolean;
+    }>;
+    static deleteDeck(deckId: string, userId: string): Promise<boolean>;
+    static duplicateDeck(deckId: string, userId: string): Promise<({
+        user: {
+            discordUsername: string | null;
+            id: string;
+            username: string | null;
+        };
+        _count: {
+            likes: number;
+        };
+        deckCards: ({
+            card: {
+                translations: {
+                    id: string;
+                    name: string;
+                    language: string;
+                    imageUrl: string;
+                    cardId: string;
+                    text: string;
+                    version: string | null;
+                    fullName: string;
+                    flavorText: string | null;
+                }[];
+            } & {
+                number: number;
+                type: import(".prisma/client").$Enums.CardType;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                rarity: import(".prisma/client").$Enums.CardRarity;
+                cost: number;
+                inkwell: boolean;
+                setCode: string;
+                subtypes: string[];
+                globalId: number;
+                variant: string | null;
+                colors: string[];
+                strength: number | null;
+                willpower: number | null;
+                lore: number | null;
+                moveCost: number | null;
+                imageUrl: string;
+                imageFoilUrl: string | null;
+                coreAllowed: boolean;
+                coreBannedSince: Date | null;
+                infinityAllowed: boolean;
+                infinityBannedSince: Date | null;
+                artists: string[];
+            };
+        } & {
+            id: string;
+            cardId: string;
+            quantity: number;
+            deckId: string;
+        })[];
+        likes: {
+            id: string;
+            createdAt: Date;
+            userId: string;
+            deckId: string;
+        }[];
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        userId: string;
+        isPublic: boolean;
+        format: import(".prisma/client").$Enums.DeckFormat;
+        colors: string[];
+        description: string | null;
+        youtubeUrl: string | null;
+        archetypes: string[];
+        isValid: boolean;
+        isOfficial: boolean;
+    }) | null>;
+    static toggleLike(deckId: string, userId: string): Promise<{
+        liked: boolean;
+    }>;
+    static getLikesCount(deckId: string): Promise<number>;
+    static isLikedByUser(deckId: string, userId: string): Promise<boolean>;
+}
+//# sourceMappingURL=DeckService.d.ts.map

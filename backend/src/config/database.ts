@@ -1,4 +1,15 @@
 import { PrismaClient } from '@prisma/client';
+import dotenv from 'dotenv';
+import path from 'path';
+
+// Load environment variables
+const envFile = process.env.NODE_ENV === 'production'
+  ? '.env.production'
+  : process.env.NODE_ENV === 'staging'
+  ? '.env.staging'
+  : '.env';
+
+dotenv.config({ path: path.resolve(process.cwd(), envFile) });
 
 const prismaClientSingleton = () => {
   return new PrismaClient({

@@ -4,6 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 
 export default defineConfig({
+  build: {
+    assetsInlineLimit: 0, // Désactive l'inline des assets - tous les fichiers sont copiés
+  },
   plugins: [
     react(),
     VitePWA({
@@ -32,6 +35,12 @@ export default defineConfig({
       workbox: {
         // Cache des assets statiques (JS, CSS, fonts)
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+
+        // Augmente la limite de taille des fichiers pour les logos de sets
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024, // 6 MB (pour les gros logos)
+
+        // Ne jamais mettre en cache les routes d'authentification
+        navigateFallbackDenylist: [/^\/api\/auth/],
 
         // Configuration du cache runtime pour les images externes
         runtimeCaching: [
@@ -67,7 +76,10 @@ export default defineConfig({
           },
           {
             // Cache des appels API avec stratégie Network First
-            urlPattern: /^http:\/\/localhost:3000\/api\/.*/i,
+            // Exclut explicitement les routes d'authentification
+            urlPattern: ({url}) => {
+              return (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth'));
+            },
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-cache',

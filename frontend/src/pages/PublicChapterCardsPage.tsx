@@ -8,6 +8,7 @@ import { ChapterFilters, ChapterFiltersType } from '@/components/collection/Chap
 import { collectionService } from '@/services/collectionService';
 import { userService } from '@/services/userService';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 
 const DEFAULT_FILTERS: ChapterFiltersType = {
   foilMode: 'all',
@@ -256,9 +257,8 @@ export function PublicChapterCardsPage() {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="text-center text-white py-12">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-500"></div>
-            <p className="mt-4">{t.cardList.loading}</p>
+          <div className="text-center py-12">
+            <LoadingSpinner size="lg" text={t.cardList.loading} />
           </div>
         )}
 

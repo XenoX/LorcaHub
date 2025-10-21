@@ -1,0 +1,389 @@
+import { CardRarity } from '@prisma/client';
+export interface CollectionFilters {
+    foilMode?: 'all' | 'foil' | 'non-foil';
+    collectionMode?: 'master' | 'play';
+    playsetQuantity?: number;
+    showMode?: 'all' | 'owned' | 'missing';
+    query?: string;
+    colors?: string[];
+    rarities?: CardRarity[];
+    types?: string[];
+    costs?: number[];
+}
+export interface SetCollectionStats {
+    setCode: string;
+    setNumber: number;
+    setName: string;
+    releaseDate: string | null;
+    prereleaseDate: string | null;
+    coreAllowed: boolean;
+    standardOwned: number;
+    standardTotal: number;
+    specialOwned: number;
+    specialTotal: number;
+    isActive: boolean;
+}
+export declare class CollectionService {
+    /**
+     * Get user's collection
+     */
+    getUserCollection(userId: string): Promise<({
+        card: {
+            translations: {
+                id: string;
+                name: string;
+                language: string;
+                imageUrl: string;
+                cardId: string;
+                text: string;
+                version: string | null;
+                fullName: string;
+                flavorText: string | null;
+            }[];
+        } & {
+            number: number;
+            type: import(".prisma/client").$Enums.CardType;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            rarity: import(".prisma/client").$Enums.CardRarity;
+            cost: number;
+            inkwell: boolean;
+            setCode: string;
+            subtypes: string[];
+            globalId: number;
+            variant: string | null;
+            colors: string[];
+            strength: number | null;
+            willpower: number | null;
+            lore: number | null;
+            moveCost: number | null;
+            imageUrl: string;
+            imageFoilUrl: string | null;
+            coreAllowed: boolean;
+            coreBannedSince: Date | null;
+            infinityAllowed: boolean;
+            infinityBannedSince: Date | null;
+            artists: string[];
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        cardId: string;
+        quantity: number;
+        foilQuantity: number;
+    })[]>;
+    /**
+     * Update card quantity in user's collection
+     */
+    updateCardQuantity(userId: string, cardId: string, quantity: number, foilQuantity: number): Promise<({
+        card: {
+            translations: {
+                id: string;
+                name: string;
+                language: string;
+                imageUrl: string;
+                cardId: string;
+                text: string;
+                version: string | null;
+                fullName: string;
+                flavorText: string | null;
+            }[];
+        } & {
+            number: number;
+            type: import(".prisma/client").$Enums.CardType;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            rarity: import(".prisma/client").$Enums.CardRarity;
+            cost: number;
+            inkwell: boolean;
+            setCode: string;
+            subtypes: string[];
+            globalId: number;
+            variant: string | null;
+            colors: string[];
+            strength: number | null;
+            willpower: number | null;
+            lore: number | null;
+            moveCost: number | null;
+            imageUrl: string;
+            imageFoilUrl: string | null;
+            coreAllowed: boolean;
+            coreBannedSince: Date | null;
+            infinityAllowed: boolean;
+            infinityBannedSince: Date | null;
+            artists: string[];
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        cardId: string;
+        quantity: number;
+        foilQuantity: number;
+    }) | null>;
+    /**
+     * Get collection statistics by set with filters
+     */
+    getCollectionStats(userId: string, filters: CollectionFilters, language?: string): Promise<SetCollectionStats[]>;
+    /**
+     * Get card with user's collection info
+     */
+    getCardWithCollectionInfo(userId: string, cardId: string): Promise<{
+        card: {
+            translations: {
+                id: string;
+                name: string;
+                language: string;
+                imageUrl: string;
+                cardId: string;
+                text: string;
+                version: string | null;
+                fullName: string;
+                flavorText: string | null;
+            }[];
+        } & {
+            number: number;
+            type: import(".prisma/client").$Enums.CardType;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            rarity: import(".prisma/client").$Enums.CardRarity;
+            cost: number;
+            inkwell: boolean;
+            setCode: string;
+            subtypes: string[];
+            globalId: number;
+            variant: string | null;
+            colors: string[];
+            strength: number | null;
+            willpower: number | null;
+            lore: number | null;
+            moveCost: number | null;
+            imageUrl: string;
+            imageFoilUrl: string | null;
+            coreAllowed: boolean;
+            coreBannedSince: Date | null;
+            infinityAllowed: boolean;
+            infinityBannedSince: Date | null;
+            artists: string[];
+        };
+        quantity: number;
+        foilQuantity: number;
+    } | null>;
+    /**
+     * Get all cards from a chapter with user's collection quantities
+     */
+    getChapterCards(userId: string, setCode: string): Promise<{
+        set: ({
+            translations: {
+                id: string;
+                name: string;
+                language: string;
+                setId: string;
+            }[];
+        } & {
+            number: number;
+            type: string;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            setCode: string;
+            coreAllowed: boolean;
+            infinityAllowed: boolean;
+            releaseDate: Date | null;
+            prereleaseDate: Date | null;
+            hasAllCards: boolean;
+        }) | null;
+        cards: {
+            card: {
+                translations: {
+                    id: string;
+                    name: string;
+                    language: string;
+                    imageUrl: string;
+                    cardId: string;
+                    text: string;
+                    version: string | null;
+                    fullName: string;
+                    flavorText: string | null;
+                }[];
+            } & {
+                number: number;
+                type: import(".prisma/client").$Enums.CardType;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                rarity: import(".prisma/client").$Enums.CardRarity;
+                cost: number;
+                inkwell: boolean;
+                setCode: string;
+                subtypes: string[];
+                globalId: number;
+                variant: string | null;
+                colors: string[];
+                strength: number | null;
+                willpower: number | null;
+                lore: number | null;
+                moveCost: number | null;
+                imageUrl: string;
+                imageFoilUrl: string | null;
+                coreAllowed: boolean;
+                coreBannedSince: Date | null;
+                infinityAllowed: boolean;
+                infinityBannedSince: Date | null;
+                artists: string[];
+            };
+            quantity: number;
+            foilQuantity: number;
+        }[];
+    }>;
+    /**
+     * Check if a user's collection is public
+     */
+    isCollectionPublic(userId: string): Promise<boolean>;
+    /**
+     * Get public collection stats (only if collection is public)
+     */
+    getPublicCollectionStats(userId: string, filters: CollectionFilters, language?: string): Promise<SetCollectionStats[]>;
+    /**
+     * Get public chapter cards (only if collection is public)
+     */
+    getPublicChapterCards(userId: string, setCode: string): Promise<{
+        set: ({
+            translations: {
+                id: string;
+                name: string;
+                language: string;
+                setId: string;
+            }[];
+        } & {
+            number: number;
+            type: string;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            setCode: string;
+            coreAllowed: boolean;
+            infinityAllowed: boolean;
+            releaseDate: Date | null;
+            prereleaseDate: Date | null;
+            hasAllCards: boolean;
+        }) | null;
+        cards: {
+            card: {
+                translations: {
+                    id: string;
+                    name: string;
+                    language: string;
+                    imageUrl: string;
+                    cardId: string;
+                    text: string;
+                    version: string | null;
+                    fullName: string;
+                    flavorText: string | null;
+                }[];
+            } & {
+                number: number;
+                type: import(".prisma/client").$Enums.CardType;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                rarity: import(".prisma/client").$Enums.CardRarity;
+                cost: number;
+                inkwell: boolean;
+                setCode: string;
+                subtypes: string[];
+                globalId: number;
+                variant: string | null;
+                colors: string[];
+                strength: number | null;
+                willpower: number | null;
+                lore: number | null;
+                moveCost: number | null;
+                imageUrl: string;
+                imageFoilUrl: string | null;
+                coreAllowed: boolean;
+                coreBannedSince: Date | null;
+                infinityAllowed: boolean;
+                infinityBannedSince: Date | null;
+                artists: string[];
+            };
+            quantity: number;
+            foilQuantity: number;
+        }[];
+    }>;
+    /**
+     * Get public user collection (only if collection is public)
+     */
+    getPublicUserCollection(userId: string): Promise<({
+        card: {
+            translations: {
+                id: string;
+                name: string;
+                language: string;
+                imageUrl: string;
+                cardId: string;
+                text: string;
+                version: string | null;
+                fullName: string;
+                flavorText: string | null;
+            }[];
+        } & {
+            number: number;
+            type: import(".prisma/client").$Enums.CardType;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            rarity: import(".prisma/client").$Enums.CardRarity;
+            cost: number;
+            inkwell: boolean;
+            setCode: string;
+            subtypes: string[];
+            globalId: number;
+            variant: string | null;
+            colors: string[];
+            strength: number | null;
+            willpower: number | null;
+            lore: number | null;
+            moveCost: number | null;
+            imageUrl: string;
+            imageFoilUrl: string | null;
+            coreAllowed: boolean;
+            coreBannedSince: Date | null;
+            infinityAllowed: boolean;
+            infinityBannedSince: Date | null;
+            artists: string[];
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        cardId: string;
+        quantity: number;
+        foilQuantity: number;
+    })[]>;
+    /**
+     * Preview collection import
+     * Counts how many cards would be imported and returns IDs of failed cards
+     */
+    previewImport(userId: string, format: string, data: any[]): Promise<{
+        totalSuccess: number;
+        failedIds: string[];
+    }>;
+    /**
+     * Confirm and execute collection import
+     * Searches for cards again and imports them
+     */
+    confirmImport(userId: string, mode: 'merge' | 'replace', format: string, data: any[]): Promise<{
+        success: boolean;
+        imported: number;
+    }>;
+}
+export declare const collectionService: CollectionService;
+//# sourceMappingURL=CollectionService.d.ts.map

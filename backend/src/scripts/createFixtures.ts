@@ -2,6 +2,17 @@ import { PrismaClient, DeckFormat } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { exec } from 'child_process';
 import { promisify } from 'util';
+import dotenv from 'dotenv';
+import path from 'path';
+
+// Load environment variables
+const envFile = process.env.NODE_ENV === 'production'
+  ? '.env.production'
+  : process.env.NODE_ENV === 'staging'
+  ? '.env.staging'
+  : '.env';
+
+dotenv.config({ path: path.resolve(process.cwd(), envFile) });
 
 const execAsync = promisify(exec);
 
