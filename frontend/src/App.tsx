@@ -4,8 +4,10 @@ import { HelmetProvider } from 'react-helmet-async'
 import { CardList } from './components/cards/CardList'
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { AuthProvider } from './contexts/AuthContext'
+import { ToastProvider } from './contexts/ToastContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { Header } from './components/layout/Header'
+import { Footer } from './components/layout/Footer'
 import { ScrollToTop } from './components/common/ScrollToTop'
 import { LanguageSync } from './components/common/LanguageSync'
 import { LoginPage } from './pages/LoginPage'
@@ -19,6 +21,9 @@ import { ChapterCardsPage } from './pages/ChapterCardsPage'
 import { PublicCollectionPage } from './pages/PublicCollectionPage'
 import { PublicChapterCardsPage } from './pages/PublicChapterCardsPage'
 import { CollectionNotFoundPage } from './pages/CollectionNotFoundPage'
+import { LegalNoticePage } from './pages/LegalNoticePage'
+import { TermsOfServicePage } from './pages/TermsOfServicePage'
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,9 +38,9 @@ function Home() {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div className="min-h-screen bg-gray-900 text-white flex flex-col">
       <Header />
-      <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 73px)' }}>
+      <div className="flex items-center justify-center flex-1">
         <div className="text-center space-y-8">
           <h1 className="text-6xl font-bold bg-gradient-to-r from-amber-400 to-purple-600 bg-clip-text text-transparent">
             {t.home.title}
@@ -59,15 +64,17 @@ function Home() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   )
 }
 
 function CardsPage() {
   return (
-    <div className="min-h-screen bg-gray-900">
+    <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
       <CardList />
+      <Footer />
     </div>
   );
 }
@@ -77,9 +84,10 @@ function App() {
     <HelmetProvider>
       <LanguageProvider defaultLanguage="fr">
         <AuthProvider>
-          <LanguageSync />
-          <QueryClientProvider client={queryClient}>
-            <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <ToastProvider>
+            <LanguageSync />
+            <QueryClientProvider client={queryClient}>
+              <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/cards" element={<CardsPage />} />
@@ -125,11 +133,16 @@ function App() {
                   path="/collection/not-found"
                   element={<CollectionNotFoundPage />}
                 />
+                {/* Legal pages */}
+                <Route path="/legal-notice" element={<LegalNoticePage />} />
+                <Route path="/terms-of-service" element={<TermsOfServicePage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <ScrollToTop />
             </BrowserRouter>
           </QueryClientProvider>
+          </ToastProvider>
         </AuthProvider>
       </LanguageProvider>
     </HelmetProvider>

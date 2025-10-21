@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { CardFiltersComponent } from '../components/cards/CardFilters';
@@ -472,7 +473,7 @@ export function DeckBuilderPage() {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-gray-900">
+    <div className="min-h-screen bg-gray-900 flex flex-col">
       <Helmet>
         <title>{deckTitle}</title>
         <meta name="description" content={deckDescription} />
@@ -1703,6 +1704,8 @@ export function DeckBuilderPage() {
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}
       />
+
+      <Footer />
     </div>
   );
 }

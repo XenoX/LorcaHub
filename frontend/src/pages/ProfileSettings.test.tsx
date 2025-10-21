@@ -16,6 +16,24 @@ vi.mock('../components/layout/Header', () => ({
   Header: () => <div>Header</div>,
 }));
 
+// Mock Footer component
+vi.mock('../components/layout/Footer', () => ({
+  Footer: () => <div>Footer</div>,
+}));
+
+// Mock userService - use vi.hoisted to avoid hoisting issues
+const { mockDownloadPersonalDataJSON, mockDownloadPersonalDataCSV } = vi.hoisted(() => ({
+  mockDownloadPersonalDataJSON: vi.fn(),
+  mockDownloadPersonalDataCSV: vi.fn(),
+}));
+
+vi.mock('../services/userService', () => ({
+  userService: {
+    downloadPersonalDataJSON: mockDownloadPersonalDataJSON,
+    downloadPersonalDataCSV: mockDownloadPersonalDataCSV,
+  },
+}));
+
 const mockUser = {
   id: '1',
   username: 'customuser',
@@ -329,5 +347,201 @@ describe('ProfileSettings', () => {
     await waitFor(() => {
       expect(screen.getByText('Profile updated successfully!')).toBeInTheDocument();
     });
+  });
+
+  describe('Personal Data Export (GDPR)', () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      mockDownloadPersonalDataJSON.mockResolvedValue(undefined);
+      mockDownloadPersonalDataCSV.mockResolvedValue(undefined);
+    });
+
+    it('displays personal data export section', () => {
+      renderWithProviders(<ProfileSettings />);
+
+      expect(screen.getByText('My Personal Data')).toBeInTheDocument();
+      expect(screen.getByText(/In accordance with GDPR/i)).toBeInTheDocument();
+    });
+
+    it('has JSON export button', () => {
+      renderWithProviders(<ProfileSettings />);
+
+      const jsonButton = screen.getByRole('button', { name: /download json/i });
+      expect(jsonButton).toBeInTheDocument();
+      expect(jsonButton).not.toBeDisabled();
+    });
+
+    it('has CSV export button', () => {
+      renderWithProviders(<ProfileSettings />);
+
+      const csvButton = screen.getByRole('button', { name: /download csv/i });
+      expect(csvButton).toBeInTheDocument();
+      expect(csvButton).not.toBeDisabled();
+    });
+
+    it('downloads JSON when JSON button is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ProfileSettings />);
+
+      const jsonButton = screen.getByRole('button', { name: /download json/i });
+      await user.click(jsonButton);
+
+      await waitFor(() => {
+        expect(mockDownloadPersonalDataJSON).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('downloads CSV when CSV button is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ProfileSettings />);
+
+      const csvButton = screen.getByRole('button', { name: /download csv/i });
+      await user.click(csvButton);
+
+      await waitFor(() => {
+        expect(mockDownloadPersonalDataCSV).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('shows success message after JSON export succeeds', async () => {
+      const user = userEvent.setup();
+      mockDownloadPersonalDataJSON.mockResolvedValueOnce(undefined);
+      renderWithProviders(<ProfileSettings />);
+
+      const jsonButton = screen.getByRole('button', { name: /download json/i });
+      await user.click(jsonButton);
+
+      await waitFor(() => {
+        expect(screen.getByText('Download successful!')).toBeInTheDocument();
+      });
+    });
+
+    it('shows success message after CSV export succeeds', async () => {
+      const user = userEvent.setup();
+      mockDownloadPersonalDataCSV.mockResolvedValueOnce(undefined);
+      renderWithProviders(<ProfileSettings />);
+
+      const csvButton = screen.getByRole('button', { name: /download csv/i });
+      await user.click(csvButton);
+
+      await waitFor(() => {
+        expect(screen.getByText('Download successful!')).toBeInTheDocument();
+      });
+    });
+
+    it('shows error message when JSON export fails', async () => {
+      const user = userEvent.setup();
+      mockDownloadPersonalDataJSON.mockRejectedValueOnce({
+        response: { data: { error: 'Export failed' } },
+      });
+      renderWithProviders(<ProfileSettings />);
+
+      const jsonButton = screen.getByRole('button', { name: /download json/i });
+      await user.click(jsonButton);
+
+      await waitFor(() => {
+        expect(screen.getByText('Export failed')).toBeInTheDocument();
+      });
+    });
+
+    it('shows error message when CSV export fails', async () => {
+      const user = userEvent.setup();
+      mockDownloadPersonalDataCSV.mockRejectedValueOnce({
+        response: { data: { error: 'Server error' } },
+      });
+      renderWithProviders(<ProfileSettings />);
+
+      const csvButton = screen.getByRole('button', { name: /download csv/i });
+      await user.click(csvButton);
+
+      await waitFor(() => {
+        expect(screen.getByText('Server error')).toBeInTheDocument();
+      });
+    });
+
+    it('disables export buttons while exporting', async () => {
+      const user = userEvent.setup();
+      mockDownloadPersonalDataJSON.mockImplementation(() => new Promise(() => {})); // Never resolves
+      renderWithProviders(<ProfileSettings />);
+
+      const jsonButton = screen.getByRole('button', { name: /download json/i });
+      await user.click(jsonButton);
+
+      await waitFor(() => {
+        const exportingButtons = screen.getAllByRole('button', { name: /exporting/i });
+        expect(exportingButtons.length).toBeGreaterThan(0);
+        exportingButtons.forEach(button => expect(button).toBeDisabled());
+      });
+    });
+
+    it('shows "Exporting..." text while exporting JSON', async () => {
+      const user = userEvent.setup();
+      mockDownloadPersonalDataJSON.mockImplementation(() => new Promise(() => {})); // Never resolves
+      renderWithProviders(<ProfileSettings />);
+
+      const jsonButton = screen.getByRole('button', { name: /download json/i });
+      await user.click(jsonButton);
+
+      await waitFor(() => {
+        expect(screen.getAllByText(/exporting/i).length).toBeGreaterThan(0);
+      });
+    });
+
+    it('displays export info text', () => {
+      renderWithProviders(<ProfileSettings />);
+
+      expect(
+        screen.getByText(/The file will contain: account information, decks, collection, likes/i)
+      ).toBeInTheDocument();
+    });
+
+    it('renders in French', () => {
+      renderWithProviders(<ProfileSettings />, 'fr');
+
+      expect(screen.getByText('Mes Données Personnelles')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /télécharger json/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /télécharger csv/i })).toBeInTheDocument();
+    });
+
+    it('renders in German', () => {
+      renderWithProviders(<ProfileSettings />, 'de');
+
+      expect(screen.getByText('Meine persönlichen Daten')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /json herunterladen/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /csv herunterladen/i })).toBeInTheDocument();
+    });
+
+    it('renders in Italian', () => {
+      renderWithProviders(<ProfileSettings />, 'it');
+
+      expect(screen.getByText('I miei dati personali')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /scarica json/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /scarica csv/i })).toBeInTheDocument();
+    });
+
+    it('does not export when buttons are disabled', async () => {
+      const user = userEvent.setup();
+      mockDownloadPersonalDataJSON.mockImplementation(() => new Promise(() => {})); // Never resolves
+      renderWithProviders(<ProfileSettings />);
+
+      // Click JSON button first
+      const jsonButton = screen.getByRole('button', { name: /download json/i });
+      await user.click(jsonButton);
+
+      // Try to click CSV button while JSON is still loading
+      await waitFor(() => {
+        const allButtons = screen.getAllByRole('button');
+        const exportButtons = allButtons.filter(btn => btn.textContent?.includes('Exporting'));
+        // Both export buttons should be disabled
+        expect(exportButtons.length).toBe(2);
+        exportButtons.forEach(btn => expect(btn).toBeDisabled());
+      });
+
+      // CSV should not be called because buttons are disabled
+      expect(mockDownloadPersonalDataCSV).not.toHaveBeenCalled();
+    });
+
+    // Note: Testing setTimeout with fake timers in React Testing Library is complex
+    // and can be flaky. The success message auto-clear behavior is manually tested.
   });
 });

@@ -172,6 +172,36 @@ export const en = {
     memberSince: 'Member since',
     preferredLanguage: 'Preferred language',
     logout: 'Logout',
+    // GDPR - Personal Data
+    personalData: 'My Personal Data',
+    personalDataDescription: 'In accordance with GDPR, you can download all your personal data in JSON or CSV format.',
+    exportJSON: 'Download JSON',
+    exportCSV: 'Download CSV',
+    exporting: 'Exporting...',
+    exportSuccess: 'Download successful!',
+    exportError: 'Export error',
+    personalDataInfo: 'The file will contain: account information, decks, collection, likes',
+    // Delete Account
+    deleteAccount: {
+      dangerZone: 'Danger Zone',
+      dangerZoneDescription: 'Deleting your account is irreversible. All your data will be permanently deleted.',
+      title: 'Delete Account',
+      warning: 'Are you absolutely sure you want to delete your account? This action is irreversible.',
+      whatWillBeDeleted: 'What will be deleted:',
+      deleteDecks: 'All your decks',
+      deleteCollection: 'Your entire collection',
+      deleteLikes: 'All your likes',
+      deleteAccount: 'Your account and all your data',
+      recommendation: 'Recommendation',
+      exportBeforeDelete: 'We strongly recommend exporting your decks and collection before deleting your account.',
+      typeToConfirm: 'To confirm, type',
+      textMismatch: 'Text does not match',
+      cancel: 'Cancel',
+      confirmDelete: 'Delete Permanently',
+      deleting: 'Deleting...',
+      deleteButton: 'Delete My Account',
+      accountDeleted: 'Your account has been successfully deleted',
+    },
   },
 
   // Card types
@@ -653,6 +683,39 @@ export const en = {
     monthsAgo: '{count} months ago',
     yearAgo: '{count} year ago',
     yearsAgo: '{count} years ago',
+  },
+
+  // Footer
+  footer: {
+    disclaimer: {
+      title: 'Legal Disclaimer',
+      text: 'LorcaHub is an unofficial fan-made community website for Disney Lorcana fans. This site is not affiliated with, endorsed by, or sponsored by Disney or Ravensburger.',
+      trademark: 'Disney Lorcana, all card names, images, and associated content are the property of Disney and Ravensburger. All rights reserved.',
+    },
+    links: {
+      officialSite: 'Official Disney Lorcana Website',
+      legalNotice: 'Legal Notice',
+      terms: 'Terms of Service',
+      privacy: 'Privacy Policy',
+    },
+    community: 'Unofficial fan-made community website',
+  },
+
+  // Legal Pages (English version - simplified for now)
+  legal: {
+    notice: {
+      title: 'Legal Notice',
+      lastUpdate: 'Last updated',
+      // Copy other keys from FR and translate as needed
+    },
+    terms: {
+      title: 'Terms of Service',
+      lastUpdate: 'Last updated',
+    },
+    privacy: {
+      title: 'Privacy Policy',
+      lastUpdate: 'Last updated',
+    },
   },
 };
 

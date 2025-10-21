@@ -43,16 +43,16 @@ make fixtures
 
 **Données créées:**
 
-| Utilisateur | Deck | Couleurs | Format | Archétypes | Public |
-|------------|------|----------|--------|------------|--------|
-| LoraPlayer | Amber Control | Amber | Infinity | Control | ✅ |
-| MickeyFan | Ruby Aggro | Ruby | Infinity | Aggro, Competitive | ✅ |
-| ElsaQueen | Sapphire Midrange | Sapphire | Core | Midrange | ✅ |
-| StitchLover | Amber Steel | Amber, Steel | Infinity | Control, Competitive | ✅ |
-| BelleDreamer | Emerald Ruby Songs | Emerald, Ruby | Infinity | Combo, Fun | ✅ |
-| SimbaKing | Amethyst Steel | Amethyst, Steel | Core | Midrange, Competitive | ✅ |
-| ArielWaves | Budget Starter | Amber | Infinity | Budget, Fun | ✅ |
-| MulanWarrior | Sapphire Control | Sapphire | Core | Control | ❌ (privé) |
+| Utilisateur  | Deck               | Couleurs        | Format   | Archétypes            | Public    |
+|--------------|--------------------|-----------------|----------|-----------------------|-----------|
+| LoraPlayer   | Amber Control      | Amber           | Infinity | Control               | ✅         |
+| MickeyFan    | Ruby Aggro         | Ruby            | Infinity | Aggro, Competitive    | ✅         |
+| ElsaQueen    | Sapphire Midrange  | Sapphire        | Core     | Midrange              | ✅         |
+| StitchLover  | Amber Steel        | Amber, Steel    | Infinity | Control, Competitive  | ✅         |
+| BelleDreamer | Emerald Ruby Songs | Emerald, Ruby   | Infinity | Combo, Fun            | ✅         |
+| SimbaKing    | Amethyst Steel     | Amethyst, Steel | Core     | Midrange, Competitive | ✅         |
+| ArielWaves   | Budget Starter     | Amber           | Infinity | Budget, Fun           | ✅         |
+| MulanWarrior | Sapphire Control   | Sapphire        | Core     | Control               | ❌ (privé) |
 
 **Identifiants de test:**
 ```

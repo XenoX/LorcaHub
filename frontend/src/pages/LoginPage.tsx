@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useEffect } from 'react';
 import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -40,9 +41,9 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900">
+    <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
-      <div className="flex items-center justify-center" style={{ minHeight: 'calc(100vh - 73px)' }}>
+      <div className="flex items-center justify-center flex-1">
         <div className="bg-gray-800 rounded-xl p-8 shadow-2xl max-w-md w-full mx-4 border border-gray-700">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mb-2">
@@ -111,6 +112,8 @@ export function LoginPage() {
           </div>
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

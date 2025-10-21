@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 export function CollectionNotFoundPage() {
@@ -7,7 +8,7 @@ export function CollectionNotFoundPage() {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
       <div className="container mx-auto px-4 py-16">
@@ -68,6 +69,8 @@ export function CollectionNotFoundPage() {
           </div>
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

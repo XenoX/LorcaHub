@@ -172,6 +172,36 @@ export const it = {
     memberSince: 'Membro dal',
     preferredLanguage: 'Lingua preferita',
     logout: 'Esci',
+    // GDPR - Personal Data
+    personalData: 'I miei dati personali',
+    personalDataDescription: 'Conformemente al GDPR, puoi scaricare tutti i tuoi dati personali in formato JSON o CSV.',
+    exportJSON: 'Scarica JSON',
+    exportCSV: 'Scarica CSV',
+    exporting: 'Esportazione...',
+    exportSuccess: 'Download riuscito!',
+    exportError: 'Errore di esportazione',
+    personalDataInfo: 'Il file conterrà: informazioni account, deck, collezione, mi piace',
+    // Delete Account
+    deleteAccount: {
+      dangerZone: 'Zona di pericolo',
+      dangerZoneDescription: 'L\'eliminazione del tuo account è irreversibile. Tutti i tuoi dati verranno eliminati definitivamente.',
+      title: 'Elimina Account',
+      warning: 'Sei assolutamente sicuro di voler eliminare il tuo account? Questa azione è irreversibile.',
+      whatWillBeDeleted: 'Cosa verrà eliminato:',
+      deleteDecks: 'Tutti i tuoi deck',
+      deleteCollection: 'La tua intera collezione',
+      deleteLikes: 'Tutti i tuoi mi piace',
+      deleteAccount: 'Il tuo account e tutti i tuoi dati',
+      recommendation: 'Raccomandazione',
+      exportBeforeDelete: 'Consigliamo vivamente di esportare i tuoi deck e la tua collezione prima di eliminare il tuo account.',
+      typeToConfirm: 'Per confermare, digita',
+      textMismatch: 'Il testo non corrisponde',
+      cancel: 'Annulla',
+      confirmDelete: 'Elimina Definitivamente',
+      deleting: 'Eliminazione...',
+      deleteButton: 'Elimina il mio account',
+      accountDeleted: 'Il tuo account è stato eliminato con successo',
+    },
   },
 
   // Card types
@@ -653,5 +683,27 @@ export const it = {
     monthsAgo: '{count} mesi fa',
     yearAgo: '{count} anno fa',
     yearsAgo: '{count} anni fa',
+  },
+
+  // Footer
+  footer: {
+    disclaimer: {
+      title: 'Avviso Legale',
+      text: 'LorcaHub è un sito web non ufficiale creato da fan per i fan di Disney Lorcana. Questo sito non è affiliato, approvato o sponsorizzato da Disney o Ravensburger.',
+      trademark: 'Disney Lorcana, tutti i nomi delle carte, le immagini e i contenuti associati sono proprietà di Disney e Ravensburger. Tutti i diritti riservati.',
+    },
+    links: {
+      officialSite: 'Sito Ufficiale Disney Lorcana',
+      legalNotice: 'Note Legali',
+      terms: 'Termini di Servizio',
+      privacy: 'Informativa sulla Privacy',
+    },
+    community: 'Sito web non ufficiale creato da fan',
+  },
+
+  legal: {
+    notice: { title: 'Note Legali', lastUpdate: 'Ultimo aggiornamento' },
+    terms: { title: 'Termini di Servizio', lastUpdate: 'Ultimo aggiornamento' },
+    privacy: { title: 'Informativa sulla Privacy', lastUpdate: 'Ultimo aggiornamento' },
   },
 };
