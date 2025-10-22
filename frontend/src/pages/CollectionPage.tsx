@@ -56,18 +56,18 @@ export function CollectionPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto px-0 py-8">
+      <div className="container mx-auto px-4 md:px-0 py-8">
         {/* Title and Overall Stats */}
         <div className="mb-8">
-          <div className="flex justify-between items-start mb-4">
-            <div className="flex-1">
-              <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+          <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
+            <div className="flex-1 w-full md:w-auto">
+              <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
                 {t.collection?.title || 'Ma Collection'}
               </h1>
             </div>
 
             {/* Stats and Actions */}
-            <div className="flex items-start gap-6">
+            <div className="flex items-start gap-6 w-full md:w-auto justify-between md:justify-start">
               {/* Import/Export buttons - only for authenticated users */}
               {user && (
                 <div className="flex gap-3">

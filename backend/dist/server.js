@@ -64,9 +64,10 @@ app.use((0, helmet_1.default)({
     crossOriginResourcePolicy: false,
 }));
 // Rate limiting for authentication endpoints
+// More permissive in development, stricter in production
 const authLimiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 5, // Max 5 requests per windowMs
+    max: env_1.env.NODE_ENV === 'production' ? 5 : 100, // 5 in prod, 100 in dev
     message: 'Too many authentication attempts, please try again later.',
     standardHeaders: true,
     legacyHeaders: false,

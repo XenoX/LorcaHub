@@ -82,13 +82,14 @@ define(['./workbox-47da91e0'], (function (workbox) { 'use strict';
     "revision": "3ca0b8505b4bec776b69afdba2768812"
   }, {
     "url": "index.html",
-    "revision": "0.olmam6tbnvg"
+    "revision": "0.3m2gsa9kc"
   }], {
     "ignoreURLParametersMatching": [/^utm_/, /^fbclid$/]
   });
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
-    allowlist: [/^\/$/]
+    allowlist: [/^\/$/],
+    denylist: [/^\/api\/auth/]
   }));
   workbox.registerRoute(/^https:\/\/api\.lorcana\.ravensburger\.com\/images\/.*/i, new workbox.CacheFirst({
     "cacheName": "lorcana-card-images",
@@ -108,7 +109,11 @@ define(['./workbox-47da91e0'], (function (workbox) { 'use strict';
       statuses: [0, 200]
     })]
   }), 'GET');
-  workbox.registerRoute(/^http:\/\/localhost:3000\/api\/.*/i, new workbox.NetworkFirst({
+  workbox.registerRoute(({
+    url
+  }) => {
+    return url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/auth");
+  }, new workbox.NetworkFirst({
     "cacheName": "api-cache",
     "networkTimeoutSeconds": 10,
     plugins: [new workbox.ExpirationPlugin({
