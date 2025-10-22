@@ -7,16 +7,20 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "NODE_ENV=production node dist/server.js",
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:migrate:deploy": "NODE_ENV=production prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "import:cards": "tsx src/scripts/importCards.ts",
     "import:decks": "tsx src/scripts/importOfficialDecks.ts",
     "import:all": "tsx src/scripts/importAll.ts",
+    "import:cards:prod": "NODE_ENV=production tsx src/scripts/importCards.ts",
+    "import:decks:prod": "NODE_ENV=production tsx src/scripts/importOfficialDecks.ts",
+    "import:all:prod": "NODE_ENV=production tsx src/scripts/importAll.ts",
     "fixtures": "tsx src/scripts/createFixtures.ts"
   },
   "keywords": [
