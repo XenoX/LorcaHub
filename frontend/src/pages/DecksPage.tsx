@@ -187,11 +187,11 @@ export function DecksPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto px-0 py-8">
+      <div className="container mx-auto px-4 md:px-0 py-8">
         {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">{t.decks.title}</h1>
-          <div className="flex gap-3">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+          <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">{t.decks.title}</h1>
+          <div className="flex flex-wrap gap-3">
             {/* Import decks button - only visible in "My Decks" tab */}
             {activeTab === 'myDecks' && user && (
               <button
@@ -227,10 +227,10 @@ export function DecksPage() {
 
         {/* Tabs */}
         <div className="mb-6">
-          <div className="flex bg-gray-700 rounded-lg p-1 inline-flex">
+          <div className="flex bg-gray-700 rounded-lg p-1 w-full md:inline-flex md:w-auto">
             <button
               onClick={() => setActiveTab('community')}
-              className={`px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+              className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
                 activeTab === 'community'
                   ? 'bg-purple-600 text-white shadow-lg'
                   : 'text-gray-300 hover:text-white'
@@ -240,7 +240,7 @@ export function DecksPage() {
             </button>
             <button
               onClick={() => setActiveTab('official')}
-              className={`px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+              className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
                 activeTab === 'official'
                   ? 'bg-purple-600 text-white shadow-lg'
                   : 'text-gray-300 hover:text-white'
@@ -250,7 +250,7 @@ export function DecksPage() {
             </button>
             <button
               onClick={() => setActiveTab('myDecks')}
-              className={`px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+              className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
                 activeTab === 'myDecks'
                   ? 'bg-purple-600 text-white shadow-lg'
                   : 'text-gray-300 hover:text-white'
@@ -263,9 +263,9 @@ export function DecksPage() {
 
         {/* Filters */}
         <div className="flex flex-col gap-6 mb-6">
-          <div className="flex gap-6 items-start">
+          <div className="flex flex-col md:flex-row gap-6 items-start">
             {/* Color filter */}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 w-full md:w-auto">
               <label className="text-sm font-medium text-gray-300">
                 {t.filters.colors}
               </label>
@@ -298,7 +298,7 @@ export function DecksPage() {
             </div>
 
             {/* Format filter */}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 w-full md:w-auto">
               <label className="text-sm font-medium text-gray-300">
                 {t.filters.format}
               </label>
@@ -338,7 +338,7 @@ export function DecksPage() {
 
             {/* Liked filter - only visible in community tab when logged in */}
             {activeTab === 'community' && user && (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 w-full md:w-auto">
                 <label className="text-sm font-medium text-gray-300">
                   {t.decks.myLikes || 'Mes Likes'}
                 </label>
@@ -371,9 +371,9 @@ export function DecksPage() {
           </div>
 
           {/* Tags and collection percentage filters */}
-          <div className="flex items-start justify-between gap-6">
+          <div className="flex flex-col md:flex-row items-start justify-between gap-6">
             {/* Tags filter */}
-            <div className="flex flex-col gap-2 flex-1">
+            <div className="flex flex-col gap-2 w-full md:flex-1">
               <label className="text-sm font-medium text-gray-300">
                 Tags
               </label>
@@ -406,11 +406,11 @@ export function DecksPage() {
 
             {/* Collection percentage filter - only visible when logged in */}
             {user && (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 w-full md:w-auto">
                 <label className="text-sm font-medium text-gray-300">
                   {t.decks.collectionPercentage || 'Pourcentage de possession'}
                 </label>
-                <div className="flex flex-col gap-2 bg-gray-800 p-3 rounded-lg min-w-[240px]">
+                <div className="flex flex-col gap-2 bg-gray-800 p-3 rounded-lg w-full md:min-w-[240px]">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-300 text-xs">{collectionPercentageRange[0]}%</span>
                     <span className="text-gray-400 text-xs">→</span>

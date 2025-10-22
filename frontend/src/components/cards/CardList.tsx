@@ -121,7 +121,7 @@ export function CardList() {
         {/* Résultats */}
         <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-6 shadow-2xl border border-gray-700">
           {/* Info */}
-          <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="mb-4 flex flex-col md:flex-row items-start justify-between gap-4">
             <div className="space-y-2 flex-1">
               <p className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 font-semibold text-lg">
                 {isLoading && allCards.length === 0 ? (
@@ -146,7 +146,7 @@ export function CardList() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
               <label htmlFor="cards-per-page" className="text-gray-400 text-sm whitespace-nowrap">
                 {t.cardList.cardsPerPage} :
               </label>

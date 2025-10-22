@@ -179,7 +179,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
           </div>
 
           {/* Couleurs et Raretés */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-[2fr_3fr] lg:grid-cols-2 gap-3 items-start">
             {/* Couleurs */}
             <div className="flex flex-wrap gap-2 items-start content-start">
               {LORCANA_COLORS.map((color) => (
@@ -198,7 +198,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
             </div>
 
             {/* Raretés */}
-            <div className="flex flex-wrap gap-2 justify-end items-start content-start">
+            <div className="flex flex-wrap gap-2 justify-start md:justify-end items-start content-start">
               {['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY', 'EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].map((rarity) => (
                 <button
                   key={rarity}
@@ -395,7 +395,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
             </div>
 
             {/* Willpower */}
-            <div className="flex justify-center">
+            <div className="flex justify-start md:justify-center">
               <div className="flex gap-2 items-center">
                 <img src={willpowerIcon} alt="Willpower" className="h-6 w-auto" />
                 <div className="flex gap-1">
@@ -460,7 +460,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
             </div>
 
             {/* Lore */}
-            <div className="flex justify-end">
+            <div className="flex justify-start md:justify-end">
               <div className="flex gap-2 items-center">
                 <img src={loreIcon} alt="Lore" className="h-6 w-auto" />
                 <div className="flex gap-1">
