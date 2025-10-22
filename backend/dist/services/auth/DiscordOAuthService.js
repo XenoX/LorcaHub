@@ -30,12 +30,6 @@ class DiscordOAuthService {
      */
     static async exchangeCodeForToken(code) {
         try {
-            // Debug logs (masking sensitive data)
-            console.log('Discord OAuth exchange attempt:');
-            console.log('  - CLIENT_ID:', env_1.env.DISCORD_CLIENT_ID ? `${env_1.env.DISCORD_CLIENT_ID.slice(0, 8)}...` : 'MISSING');
-            console.log('  - CLIENT_SECRET:', env_1.env.DISCORD_CLIENT_SECRET ? 'SET (length: ' + env_1.env.DISCORD_CLIENT_SECRET.length + ')' : 'MISSING');
-            console.log('  - REDIRECT_URI:', env_1.env.DISCORD_REDIRECT_URI);
-            console.log('  - CODE:', code ? `${code.slice(0, 10)}...` : 'MISSING');
             const response = await axios_1.default.post(this.DISCORD_TOKEN_URL, new URLSearchParams({
                 client_id: env_1.env.DISCORD_CLIENT_ID,
                 client_secret: env_1.env.DISCORD_CLIENT_SECRET,

@@ -168,11 +168,15 @@ clean:
 
 # Build for production
 build:
-	@echo "🏗️  Building backend..."
-	cd backend && npm run build
-	@echo "🏗️  Building frontend..."
-	cd frontend && npm run build
-	@echo "✅ Build completed!"
+	@echo "🏗️  Building backend for production..."
+	cd backend && NODE_ENV=production npm run build
+	@echo ""
+	@echo "🏗️  Building frontend for production..."
+	cd frontend && NODE_ENV=production npm run build
+	@echo ""
+	@echo "✅ Production build completed!"
+	@echo "📦 Backend dist: backend/dist/"
+	@echo "📦 Frontend dist: frontend/dist/"
 
 # Initial setup
 setup:
