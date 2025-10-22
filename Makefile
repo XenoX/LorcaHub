@@ -168,6 +168,14 @@ clean:
 
 # Build for production
 build:
+	@echo "🔍 Checking TypeScript errors in backend..."
+	cd backend && npx tsc --noEmit
+	@echo "✅ Backend TypeScript check passed!"
+	@echo ""
+	@echo "🔍 Checking TypeScript errors in frontend..."
+	cd frontend && npx tsc --noEmit
+	@echo "✅ Frontend TypeScript check passed!"
+	@echo ""
 	@echo "🏗️  Building backend for production..."
 	cd backend && NODE_ENV=production npm run build
 	@echo ""
