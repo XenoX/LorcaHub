@@ -17,12 +17,13 @@ export function Header() {
   const location = useLocation();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
 
   return (
     <header className="bg-gray-800 border-b border-gray-700">
-      <div className="container mx-auto px-0 py-4">
+      <div className="container mx-auto px-4 md:px-0 py-4">
         <div className="flex items-center justify-between">
           {/* Logo / Titre */}
           <Link to="/" className="flex items-center gap-3">
@@ -31,13 +32,13 @@ export function Header() {
               alt="LorcaHub Logo"
               className="w-10 h-10"
             />
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-amber-400 to-purple-600 bg-clip-text text-transparent">
+            <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-amber-400 to-purple-600 bg-clip-text text-transparent">
               LorcaHub
             </h1>
           </Link>
 
-          {/* Navigation */}
-          <nav className="flex items-center gap-6">
+          {/* Navigation Desktop */}
+          <nav className="hidden md:flex items-center gap-6">
             <Link
               to="/"
               className={`text-sm font-medium transition ${
@@ -80,10 +81,10 @@ export function Header() {
             </Link>
           </nav>
 
-          {/* Sélecteur de langue + Authentification */}
+          {/* Actions Desktop + Mobile */}
           <div className="flex items-center gap-4">
             {/* Sélecteur de langue */}
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button
                 onClick={() => setShowLanguageMenu(!showLanguageMenu)}
                 className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition"
@@ -133,9 +134,9 @@ export function Header() {
               )}
             </div>
 
-            {/* Menu utilisateur ou bouton de connexion */}
+            {/* Menu utilisateur ou bouton de connexion (Desktop) */}
             {isAuthenticated && user ? (
-              <div className="relative">
+              <div className="relative hidden md:block">
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
                   className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition"
@@ -211,13 +212,182 @@ export function Header() {
             ) : (
               <Link
                 to="/login"
-                className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-lg transition-all transform hover:scale-105"
+                className="hidden md:block px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-lg transition-all transform hover:scale-105"
               >
                 {t.nav.login}
               </Link>
             )}
+
+            {/* Bouton Hamburger (Mobile) */}
+            <button
+              onClick={() => setShowMobileMenu(!showMobileMenu)}
+              className="md:hidden p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition"
+              aria-label="Menu"
+            >
+              {showMobileMenu ? (
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              )}
+            </button>
           </div>
         </div>
+
+        {/* Menu Mobile */}
+        {showMobileMenu && (
+          <>
+            {/* Overlay */}
+            <div
+              className="fixed inset-0 bg-black/50 z-30 md:hidden"
+              onClick={() => setShowMobileMenu(false)}
+            ></div>
+
+            {/* Panneau Mobile */}
+            <div className="fixed top-[73px] right-0 bottom-0 w-64 bg-gray-800 shadow-xl z-40 md:hidden overflow-y-auto border-l border-gray-700">
+              <div className="flex flex-col p-4">
+                {/* Navigation Links */}
+                <nav className="flex flex-col gap-2 mb-6">
+                  <Link
+                    to="/"
+                    onClick={() => setShowMobileMenu(false)}
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                      isActive('/')
+                        ? 'bg-amber-600 text-white'
+                        : 'text-gray-300 hover:bg-gray-700'
+                    }`}
+                  >
+                    {t.nav.home}
+                  </Link>
+                  <Link
+                    to="/cards"
+                    onClick={() => setShowMobileMenu(false)}
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                      isActive('/cards')
+                        ? 'bg-amber-600 text-white'
+                        : 'text-gray-300 hover:bg-gray-700'
+                    }`}
+                  >
+                    {t.nav.cards}
+                  </Link>
+                  <Link
+                    to="/decks"
+                    onClick={() => setShowMobileMenu(false)}
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                      isActive('/decks')
+                        ? 'bg-amber-600 text-white'
+                        : 'text-gray-300 hover:bg-gray-700'
+                    }`}
+                  >
+                    {t.nav.decks}
+                  </Link>
+                  <Link
+                    to="/collection"
+                    onClick={() => setShowMobileMenu(false)}
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                      isActive('/collection')
+                        ? 'bg-amber-600 text-white'
+                        : 'text-gray-300 hover:bg-gray-700'
+                    }`}
+                  >
+                    {t.nav.collection}
+                  </Link>
+                </nav>
+
+                {/* Sélecteur de langue */}
+                <div className="mb-6">
+                  <p className="text-xs text-gray-400 uppercase mb-2">{t.nav.language || 'Langue'}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
+                      <button
+                        key={lang}
+                        onClick={() => {
+                          setLanguage(lang);
+                          setShowMobileMenu(false);
+                        }}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition ${
+                          language === lang
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                        }`}
+                      >
+                        <span className="text-xl">{languageFlags[lang]}</span>
+                        <span>{t.languages[lang]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* User Menu ou Login */}
+                {isAuthenticated && user ? (
+                  <div className="border-t border-gray-700 pt-4">
+                    {/* User Info */}
+                    <div className="flex items-center gap-3 px-4 py-3 mb-2">
+                      {user.avatar ? (
+                        <img
+                          src={user.avatar}
+                          alt={user.displayName}
+                          className="w-10 h-10 rounded-full border-2 border-purple-500"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-sm font-bold text-white">
+                          {user.displayName.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-white truncate">{user.displayName}</p>
+                        <p className="text-xs text-gray-400 truncate">{user.email}</p>
+                      </div>
+                    </div>
+
+                    {/* User Actions */}
+                    <div className="flex flex-col gap-2">
+                      <Link
+                        to="/profile"
+                        onClick={() => setShowMobileMenu(false)}
+                        className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
+                      >
+                        {t.nav.profile}
+                      </Link>
+                      <Link
+                        to="/decks?tab=myDecks"
+                        onClick={() => setShowMobileMenu(false)}
+                        className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
+                      >
+                        {t.nav.myDecks}
+                      </Link>
+                      <button
+                        onClick={() => {
+                          logout();
+                          setShowMobileMenu(false);
+                        }}
+                        className="px-4 py-3 text-sm text-red-400 hover:bg-gray-700 rounded-lg transition flex items-center gap-2"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        {t.nav.logout}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="border-t border-gray-700 pt-4">
+                    <Link
+                      to="/login"
+                      onClick={() => setShowMobileMenu(false)}
+                      className="block w-full px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-lg transition text-center"
+                    >
+                      {t.nav.login}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </header>
   );
