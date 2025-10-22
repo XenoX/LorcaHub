@@ -299,7 +299,7 @@ export function Header() {
 
                 {/* Sélecteur de langue */}
                 <div className="mb-6">
-                  <p className="text-xs text-gray-400 uppercase mb-2">{t.nav.language || 'Langue'}</p>
+                  <p className="text-xs text-gray-400 uppercase mb-2">Langue</p>
                   <div className="grid grid-cols-2 gap-2">
                     {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
                       <button

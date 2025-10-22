@@ -1233,8 +1233,8 @@ export function DeckBuilderPage() {
               )}
 
               {/* Statistics */}
-              <div className="bg-gray-800 rounded-lg p-6 space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto">
-                <h2 className="text-xl font-bold text-white sticky top-0 bg-gray-800 pb-2 z-10">{t.decks.statistics}</h2>
+              <div className="bg-gray-800 rounded-lg p-6 space-y-4">
+                <h2 className="text-xl font-bold text-white pb-2">{t.decks.statistics}</h2>
 
                 {/* Total cards */}
                 <div>
