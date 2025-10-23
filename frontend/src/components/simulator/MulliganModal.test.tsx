@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { MulliganModal } from './MulliganModal';
 import type { CardInGame } from '@/types/simulator.types';
 import userEvent from '@testing-library/user-event';
+import { createMockCard, createMockCardTranslation } from '@/test/mockHelpers';
+import { CardType, CardRarity } from '@/types/card.types';
 
 // Mock LanguageContext
 vi.mock('@/i18n/LanguageContext', () => ({
@@ -26,46 +28,48 @@ vi.mock('@/i18n/LanguageContext', () => ({
 describe('MulliganModal', () => {
   const mockCard1: CardInGame = {
     instanceId: 'card-1',
-    card: {
+    deckCardId: 'deck-card-1',
+    card: createMockCard({
       globalId: 1,
       imageUrl: 'https://example.com/card1.jpg',
       cost: 3,
       inkwell: true,
-      type: 'CHARACTER',
-      rarity: 'COMMON',
+      type: CardType.CHARACTER,
+      rarity: CardRarity.COMMON,
       colors: ['Amber'],
       translations: [
-        {
+        createMockCardTranslation({
           language: 'en',
           name: 'Card One',
           fullName: 'Card One - Hero',
           version: 'Hero',
           imageUrl: 'https://example.com/card1.jpg',
-        },
+        }),
       ],
-    },
+    }),
   };
 
   const mockCard2: CardInGame = {
     instanceId: 'card-2',
-    card: {
+    deckCardId: 'deck-card-2',
+    card: createMockCard({
       globalId: 2,
       imageUrl: 'https://example.com/card2.jpg',
       cost: 5,
       inkwell: false,
-      type: 'ACTION',
-      rarity: 'RARE',
+      type: CardType.ACTION,
+      rarity: CardRarity.RARE,
       colors: ['Ruby'],
       translations: [
-        {
+        createMockCardTranslation({
           language: 'en',
           name: 'Card Two',
           fullName: 'Card Two - Action',
           version: 'Action',
           imageUrl: 'https://example.com/card2.jpg',
-        },
+        }),
       ],
-    },
+    }),
   };
 
   it('returns null when isOpen is false', () => {
