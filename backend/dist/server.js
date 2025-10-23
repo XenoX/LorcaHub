@@ -8,7 +8,6 @@ const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const helmet_1 = __importDefault(require("helmet"));
-const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const http_1 = require("http");
 const socket_io_1 = require("socket.io");
 const env_1 = require("./config/env");
@@ -63,15 +62,6 @@ app.use((0, helmet_1.default)({
     crossOriginOpenerPolicy: false,
     crossOriginResourcePolicy: false,
 }));
-// Rate limiting for authentication endpoints
-// More permissive in development, stricter in production
-const authLimiter = (0, express_rate_limit_1.default)({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: env_1.env.NODE_ENV === 'production' ? 5 : 100, // 5 in prod, 100 in dev
-    message: 'Too many authentication attempts, please try again later.',
-    standardHeaders: true,
-    legacyHeaders: false,
-});
 // Trust proxy - Required when behind Nginx reverse proxy
 // This allows Express to trust X-Forwarded-* headers from Nginx
 app.set('trust proxy', 1);
@@ -89,7 +79,7 @@ app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 // API Routes
-app.use('/api/auth', authLimiter, auth_routes_1.default);
+app.use('/api/auth', auth_routes_1.default);
 app.use('/api/cards', cards_routes_1.default);
 app.use('/api/decks', decks_routes_1.default);
 app.use('/api/rankings', rankings_routes_1.default);

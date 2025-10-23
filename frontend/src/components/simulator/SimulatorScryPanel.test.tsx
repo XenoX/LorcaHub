@@ -4,6 +4,8 @@ import { SimulatorScryPanel } from './SimulatorScryPanel';
 import type { ScryState, CardInGame } from '@/types/simulator.types';
 import { DndContext } from '@dnd-kit/core';
 import userEvent from '@testing-library/user-event';
+import { createMockCard, createMockCardTranslation } from '@/test/mockHelpers';
+import { CardType, CardRarity } from '@/types/card.types';
 
 // Mock LanguageContext
 vi.mock('@/i18n/LanguageContext', () => ({
@@ -31,24 +33,25 @@ vi.mock('@/i18n/LanguageContext', () => ({
 describe('SimulatorScryPanel', () => {
   const mockCard: CardInGame = {
     instanceId: 'card-1',
-    card: {
+    deckCardId: 'deck-card-1',
+    card: createMockCard({
       globalId: 1,
       imageUrl: 'https://example.com/card1.jpg',
       cost: 3,
       inkwell: true,
-      type: 'CHARACTER',
-      rarity: 'COMMON',
+      type: CardType.CHARACTER,
+      rarity: CardRarity.COMMON,
       colors: ['Amber'],
       translations: [
-        {
+        createMockCardTranslation({
           language: 'en',
           name: 'Card One',
           fullName: 'Card One - Hero',
           version: 'Hero',
           imageUrl: 'https://example.com/card1.jpg',
-        },
+        }),
       ],
-    },
+    }),
   };
 
   const mockScryState: ScryState = {
@@ -56,6 +59,7 @@ describe('SimulatorScryPanel', () => {
     toHand: [],
     toTop: [],
     toBottom: [],
+    isActive: false,
   };
 
   it('renders scry panel with title', () => {
@@ -101,6 +105,7 @@ describe('SimulatorScryPanel', () => {
       toHand: [],
       toTop: [],
       toBottom: [],
+      isActive: false,
     };
 
     render(
@@ -135,8 +140,9 @@ describe('SimulatorScryPanel', () => {
     const scryStateWithMultipleZones: ScryState = {
       viewedCards: [],
       toHand: [mockCard],
-      toTop: [{ ...mockCard, instanceId: 'card-2' }],
-      toBottom: [{ ...mockCard, instanceId: 'card-3' }],
+      toTop: [{ ...mockCard, instanceId: 'card-2', deckCardId: 'deck-card-2' }],
+      toBottom: [{ ...mockCard, instanceId: 'card-3', deckCardId: 'deck-card-3' }],
+      isActive: false,
     };
 
     render(

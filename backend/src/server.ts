@@ -2,7 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { env } from './config/env';
@@ -61,15 +60,6 @@ app.use(helmet({
   crossOriginResourcePolicy: false,
 }));
 
-// Rate limiting for authentication endpoints
-// More permissive in development, stricter in production
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: env.NODE_ENV === 'production' ? 5 : 100, // 5 in prod, 100 in dev
-  message: 'Too many authentication attempts, please try again later.',
-  standardHeaders: true,
-  legacyHeaders: false,
-});
 
 // Trust proxy - Required when behind Nginx reverse proxy
 // This allows Express to trust X-Forwarded-* headers from Nginx
@@ -93,7 +83,7 @@ app.get('/health', (req, res) => {
 });
 
 // API Routes
-app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/cards', cardsRoutes);
 app.use('/api/decks', decksRoutes);
 app.use('/api/rankings', rankingsRoutes);
