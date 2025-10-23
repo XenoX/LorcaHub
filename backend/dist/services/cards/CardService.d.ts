@@ -70,5 +70,13 @@ export declare class CardService {
         infinityBannedSince: Date | null;
         artists: string[];
     })[]>;
+    /**
+     * Get all reprints of a card (cards with the same fullName)
+     * Returns array of {setCode, number} for each reprint
+     */
+    static getCardReprints(cardId: string, language?: string): Promise<{
+        setCode: string;
+        number: number;
+    }[]>;
 }
 //# sourceMappingURL=CardService.d.ts.map

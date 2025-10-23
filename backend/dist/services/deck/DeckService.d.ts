@@ -46,8 +46,8 @@ export declare class DeckService {
             };
         } & {
             id: string;
-            deckId: string;
             cardId: string;
+            deckId: string;
             quantity: number;
         })[];
     } & {
@@ -115,8 +115,8 @@ export declare class DeckService {
             };
         } & {
             id: string;
-            deckId: string;
             cardId: string;
+            deckId: string;
             quantity: number;
         })[];
         likes: {
@@ -187,8 +187,8 @@ export declare class DeckService {
                 };
             } & {
                 id: string;
-                deckId: string;
                 cardId: string;
+                deckId: string;
                 quantity: number;
             })[];
             likes: {
@@ -213,8 +213,8 @@ export declare class DeckService {
     }>;
     static addCardToDeck(deckId: string, cardId: string, quantity?: number): Promise<{
         id: string;
-        deckId: string;
         cardId: string;
+        deckId: string;
         quantity: number;
     }>;
     static removeCardFromDeck(deckId: string, cardId: string, quantity?: number): Promise<boolean>;
@@ -269,8 +269,8 @@ export declare class DeckService {
                 };
             } & {
                 id: string;
-                deckId: string;
                 cardId: string;
+                deckId: string;
                 quantity: number;
             })[];
             likes: {
@@ -339,8 +339,8 @@ export declare class DeckService {
             };
         } & {
             id: string;
-            deckId: string;
             cardId: string;
+            deckId: string;
             quantity: number;
         })[];
     } & {
@@ -409,8 +409,8 @@ export declare class DeckService {
             };
         } & {
             id: string;
-            deckId: string;
             cardId: string;
+            deckId: string;
             quantity: number;
         })[];
         likes: {

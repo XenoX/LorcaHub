@@ -312,6 +312,50 @@ class CardService {
             orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
         });
     }
+    /**
+     * Get all reprints of a card (cards with the same fullName)
+     * Returns array of {setCode, number} for each reprint
+     */
+    static async getCardReprints(cardId, language = 'en') {
+        // Get the card and its fullName
+        const card = await database_1.prisma.card.findUnique({
+            where: { id: cardId },
+            include: {
+                translations: {
+                    where: { language },
+                },
+            },
+        });
+        if (!card || !card.translations[0]) {
+            return [];
+        }
+        const fullName = card.translations[0].fullName;
+        // Find all cards with the same fullName
+        const reprints = await database_1.prisma.cardTranslation.findMany({
+            where: {
+                fullName,
+                language,
+            },
+            include: {
+                card: {
+                    select: {
+                        setCode: true,
+                        number: true,
+                    },
+                },
+            },
+            orderBy: {
+                card: {
+                    setCode: 'asc',
+                },
+            },
+        });
+        // Return unique set/number combinations
+        return reprints.map((r) => ({
+            setCode: r.card.setCode,
+            number: r.card.number,
+        }));
+    }
 }
 exports.CardService = CardService;
 //# sourceMappingURL=CardService.js.map

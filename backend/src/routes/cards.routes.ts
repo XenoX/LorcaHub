@@ -109,4 +109,18 @@ router.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
+// Get card reprints (all cards with same fullName)
+router.get('/:id/reprints', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { language = 'en' } = req.query;
+
+    const reprints = await CardService.getCardReprints(id, language as string);
+
+    res.json(reprints);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default router;

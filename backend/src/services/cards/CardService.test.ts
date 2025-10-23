@@ -774,4 +774,182 @@ describe('CardService', () => {
       );
     });
   });
+
+  describe('getCardReprints', () => {
+    const mockCard = {
+      id: 'card-1',
+      setCode: '1',
+      number: 12,
+      translations: [
+        {
+          id: 'trans-1',
+          cardId: 'card-1',
+          language: 'en',
+          fullName: 'Mickey Mouse - Brave Little Tailor',
+        },
+      ],
+    };
+
+    const mockReprintTranslations = [
+      {
+        id: 'trans-1',
+        cardId: 'card-1',
+        fullName: 'Mickey Mouse - Brave Little Tailor',
+        card: { setCode: '1', number: 12 },
+      },
+      {
+        id: 'trans-2',
+        cardId: 'card-2',
+        fullName: 'Mickey Mouse - Brave Little Tailor',
+        card: { setCode: '4', number: 156 },
+      },
+      {
+        id: 'trans-3',
+        cardId: 'card-3',
+        fullName: 'Mickey Mouse - Brave Little Tailor',
+        card: { setCode: '9', number: 13 },
+      },
+    ];
+
+    beforeEach(() => {
+      // Mock the cardTranslation table
+      (mockPrisma as any).cardTranslation = {
+        findMany: vi.fn(),
+      };
+    });
+
+    it('should return all reprints for a card', async () => {
+      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+      (mockPrisma as any).cardTranslation.findMany.mockResolvedValue(mockReprintTranslations);
+
+      const result = await CardService.getCardReprints('card-1', 'en');
+
+      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
+        where: { id: 'card-1' },
+        include: {
+          translations: {
+            where: { language: 'en' },
+          },
+        },
+      });
+
+      expect((mockPrisma as any).cardTranslation.findMany).toHaveBeenCalledWith({
+        where: {
+          fullName: 'Mickey Mouse - Brave Little Tailor',
+          language: 'en',
+        },
+        include: {
+          card: {
+            select: {
+              setCode: true,
+              number: true,
+            },
+          },
+        },
+        orderBy: {
+          card: {
+            setCode: 'asc',
+          },
+        },
+      });
+
+      expect(result).toEqual([
+        { setCode: '1', number: 12 },
+        { setCode: '4', number: 156 },
+        { setCode: '9', number: 13 },
+      ]);
+      expect(result).toHaveLength(3);
+    });
+
+    it('should return empty array if card not found', async () => {
+      mockPrisma.card.findUnique.mockResolvedValue(null);
+
+      const result = await CardService.getCardReprints('nonexistent-card', 'en');
+
+      expect(result).toEqual([]);
+      expect((mockPrisma as any).cardTranslation.findMany).not.toHaveBeenCalled();
+    });
+
+    it('should return empty array if card has no translations', async () => {
+      mockPrisma.card.findUnique.mockResolvedValue({
+        id: 'card-1',
+        translations: [],
+      });
+
+      const result = await CardService.getCardReprints('card-1', 'en');
+
+      expect(result).toEqual([]);
+      expect((mockPrisma as any).cardTranslation.findMany).not.toHaveBeenCalled();
+    });
+
+    it('should use specified language for reprints', async () => {
+      const frenchCard = {
+        ...mockCard,
+        translations: [
+          {
+            id: 'trans-1-fr',
+            cardId: 'card-1',
+            language: 'fr',
+            fullName: 'Mickey Mouse - Petit Tailleur Courageux',
+          },
+        ],
+      };
+
+      mockPrisma.card.findUnique.mockResolvedValue(frenchCard);
+      (mockPrisma as any).cardTranslation.findMany.mockResolvedValue([]);
+
+      await CardService.getCardReprints('card-1', 'fr');
+
+      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
+        where: { id: 'card-1' },
+        include: {
+          translations: {
+            where: { language: 'fr' },
+          },
+        },
+      });
+
+      expect((mockPrisma as any).cardTranslation.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            fullName: 'Mickey Mouse - Petit Tailleur Courageux',
+            language: 'fr',
+          }),
+        })
+      );
+    });
+
+    it('should return only unique set/number combinations', async () => {
+      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+      (mockPrisma as any).cardTranslation.findMany.mockResolvedValue(mockReprintTranslations);
+
+      const result = await CardService.getCardReprints('card-1', 'en');
+
+      // Each reprint should have unique setCode/number combination
+      const uniqueCombinations = new Set(result.map(r => `${r.setCode}-${r.number}`));
+      expect(uniqueCombinations.size).toBe(result.length);
+    });
+
+    it('should order reprints by setCode ascending', async () => {
+      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+      (mockPrisma as any).cardTranslation.findMany.mockResolvedValue(mockReprintTranslations);
+
+      const result = await CardService.getCardReprints('card-1', 'en');
+
+      expect((mockPrisma as any).cardTranslation.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: {
+            card: {
+              setCode: 'asc',
+            },
+          },
+        })
+      );
+
+      // Verify results are ordered
+      expect(result[0].setCode).toBe('1');
+      expect(result[1].setCode).toBe('4');
+      expect(result[2].setCode).toBe('9');
+    });
+  });
 });
