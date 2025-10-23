@@ -18,15 +18,20 @@ export class DeckCollectionService {
   /**
    * Get collection stats for a specific deck
    * Returns how many cards the user owns vs how many the deck requires
+   * Takes into account reprints (same fullName, different sets)
    */
   static async getDeckCollectionStats(userId: string, deckId: string): Promise<DeckCollectionStats> {
-    // Get the deck with all its cards
+    // Get the deck with all its cards and their translations
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
       include: {
         deckCards: {
           include: {
-            card: true,
+            card: {
+              include: {
+                translations: true,
+              },
+            },
           },
         },
       },
@@ -36,28 +41,79 @@ export class DeckCollectionService {
       throw new Error('Deck not found');
     }
 
-    // Get user's collection
+    // Build a map of cardId -> fullName (using English translation as reference)
+    const cardFullNames = new Map<string, string>();
+    for (const deckCard of deck.deckCards) {
+      const enTranslation = deckCard.card.translations.find(t => t.language === 'en') || deckCard.card.translations[0];
+      if (enTranslation) {
+        cardFullNames.set(deckCard.cardId, enTranslation.fullName);
+      }
+    }
+
+    // Get all reprints for each card in the deck
+    // Find all cards that have the same fullName as any card in the deck
+    const fullNamesToFind = Array.from(new Set(cardFullNames.values()));
+    const allReprintTranslations = await prisma.cardTranslation.findMany({
+      where: {
+        fullName: {
+          in: fullNamesToFind,
+        },
+        language: 'en', // Use English as reference
+      },
+      select: {
+        cardId: true,
+        fullName: true,
+      },
+    });
+
+    // Build a map of fullName -> array of cardIds (original + reprints)
+    const fullNameToCardIds = new Map<string, string[]>();
+    for (const translation of allReprintTranslations) {
+      const existing = fullNameToCardIds.get(translation.fullName) || [];
+      existing.push(translation.cardId);
+      fullNameToCardIds.set(translation.fullName, existing);
+    }
+
+    // Get all possible cardIds (including reprints)
+    const allCardIds = new Set<string>();
+    for (const cardIds of fullNameToCardIds.values()) {
+      cardIds.forEach(id => allCardIds.add(id));
+    }
+
+    // Get user's collection for all these cards (original + reprints)
     const userCollection = await prisma.userCardCollection.findMany({
       where: {
         userId,
         cardId: {
-          in: deck.deckCards.map((dc) => dc.cardId),
+          in: Array.from(allCardIds),
         },
       },
     });
 
-    // Create a map for quick lookup
-    const collectionMap = new Map(
-      userCollection.map((uc) => [uc.cardId, { quantity: uc.quantity, foilQuantity: uc.foilQuantity }])
-    );
+    // Create a map of fullName -> total quantities owned (summing reprints)
+    const fullNameQuantities = new Map<string, { quantity: number; foilQuantity: number }>();
+    for (const uc of userCollection) {
+      // Find which fullName this cardId belongs to
+      for (const [fullName, cardIds] of fullNameToCardIds.entries()) {
+        if (cardIds.includes(uc.cardId)) {
+          const existing = fullNameQuantities.get(fullName) || { quantity: 0, foilQuantity: 0 };
+          existing.quantity += uc.quantity;
+          existing.foilQuantity += uc.foilQuantity;
+          fullNameQuantities.set(fullName, existing);
+          break;
+        }
+      }
+    }
 
-    // Calculate stats for each card
+    // Calculate stats for each card in the deck
     const cards: DeckCardCollectionInfo[] = [];
     let totalOwned = 0;
     let totalRequired = 0;
 
     for (const deckCard of deck.deckCards) {
-      const collection = collectionMap.get(deckCard.cardId);
+      const fullName = cardFullNames.get(deckCard.cardId);
+      const collection = fullName ? fullNameQuantities.get(fullName) : undefined;
+
       const quantityOwned = collection ? collection.quantity : 0;
       const foilQuantityOwned = collection ? collection.foilQuantity : 0;
       const totalPossessed = quantityOwned + foilQuantityOwned;
@@ -97,6 +153,7 @@ export class DeckCollectionService {
   /**
    * Calculate collection percentage for multiple decks
    * Returns a map of deckId -> percentage
+   * Takes into account reprints (same fullName, different sets)
    */
   static async calculateMultipleDeckPercentages(
     userId: string,
@@ -106,23 +163,67 @@ export class DeckCollectionService {
       return new Map();
     }
 
-    // Get all decks with their cards
+    // Get all decks with their cards and translations
     const decks = await prisma.deck.findMany({
       where: {
         id: { in: deckIds },
       },
       include: {
-        deckCards: true,
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
       },
     });
 
-    // Get all unique card IDs from all decks
-    const allCardIds = new Set<string>();
-    decks.forEach((deck) => {
-      deck.deckCards.forEach((dc) => allCardIds.add(dc.cardId));
+    // Build a map of cardId -> fullName for all cards in all decks
+    const cardFullNames = new Map<string, string>();
+    for (const deck of decks) {
+      for (const deckCard of deck.deckCards) {
+        if (!cardFullNames.has(deckCard.cardId)) {
+          const enTranslation = deckCard.card.translations.find(t => t.language === 'en') || deckCard.card.translations[0];
+          if (enTranslation) {
+            cardFullNames.set(deckCard.cardId, enTranslation.fullName);
+          }
+        }
+      }
+    }
+
+    // Get all reprints for all cards in all decks
+    const fullNamesToFind = Array.from(new Set(cardFullNames.values()));
+    const allReprintTranslations = await prisma.cardTranslation.findMany({
+      where: {
+        fullName: {
+          in: fullNamesToFind,
+        },
+        language: 'en',
+      },
+      select: {
+        cardId: true,
+        fullName: true,
+      },
     });
 
-    // Get user's collection for all these cards in one query
+    // Build a map of fullName -> array of cardIds (original + reprints)
+    const fullNameToCardIds = new Map<string, string[]>();
+    for (const translation of allReprintTranslations) {
+      const existing = fullNameToCardIds.get(translation.fullName) || [];
+      existing.push(translation.cardId);
+      fullNameToCardIds.set(translation.fullName, existing);
+    }
+
+    // Get all possible cardIds (including reprints)
+    const allCardIds = new Set<string>();
+    for (const cardIds of fullNameToCardIds.values()) {
+      cardIds.forEach(id => allCardIds.add(id));
+    }
+
+    // Get user's collection for all these cards (original + reprints)
     const userCollection = await prisma.userCardCollection.findMany({
       where: {
         userId,
@@ -130,13 +231,20 @@ export class DeckCollectionService {
       },
     });
 
-    // Create a map for quick lookup
-    const collectionMap = new Map(
-      userCollection.map((uc) => [
-        uc.cardId,
-        { quantity: uc.quantity, foilQuantity: uc.foilQuantity },
-      ])
-    );
+    // Create a map of fullName -> total quantities owned (summing reprints)
+    const fullNameQuantities = new Map<string, { quantity: number; foilQuantity: number }>();
+    for (const uc of userCollection) {
+      // Find which fullName this cardId belongs to
+      for (const [fullName, cardIds] of fullNameToCardIds.entries()) {
+        if (cardIds.includes(uc.cardId)) {
+          const existing = fullNameQuantities.get(fullName) || { quantity: 0, foilQuantity: 0 };
+          existing.quantity += uc.quantity;
+          existing.foilQuantity += uc.foilQuantity;
+          fullNameQuantities.set(fullName, existing);
+          break;
+        }
+      }
+    }
 
     // Calculate percentage for each deck
     const percentages = new Map<string, number>();
@@ -146,7 +254,9 @@ export class DeckCollectionService {
       let totalRequired = 0;
 
       for (const deckCard of deck.deckCards) {
-        const collection = collectionMap.get(deckCard.cardId);
+        const fullName = cardFullNames.get(deckCard.cardId);
+        const collection = fullName ? fullNameQuantities.get(fullName) : undefined;
+
         const totalPossessed = collection
           ? collection.quantity + collection.foilQuantity
           : 0;

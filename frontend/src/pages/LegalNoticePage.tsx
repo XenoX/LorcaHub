@@ -50,10 +50,27 @@ export function LegalNoticePage() {
               <h2 className="text-2xl font-bold text-white mb-4">
                 {t.legal?.notice?.hostingTitle || '2. Hébergement'}
               </h2>
-              <p className="text-gray-400 italic">
-                {t.legal?.notice?.hostingNotDeployed ||
-                  'Le site est actuellement en phase de développement et n\'est pas encore déployé en production. Les informations d\'hébergement seront ajoutées lors de la mise en ligne.'}
-              </p>
+              <div className="space-y-2">
+                <p>
+                  <strong className="text-amber-400">{t.legal?.notice?.hostingProvider || 'Hébergeur'}:</strong>{' '}
+                  {t.legal?.notice?.hostingName || 'Hostinger International Ltd.'}
+                </p>
+                <p>
+                  <strong className="text-amber-400">Adresse:</strong>{' '}
+                  {t.legal?.notice?.hostingAddress || '61 Lordou Vironos Street, 6023 Larnaca, Chypre'}
+                </p>
+                <p>
+                  <strong className="text-amber-400">Site web:</strong>{' '}
+                  <a
+                    href={`https://${t.legal?.notice?.hostingWebsite || 'www.hostinger.com'}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-purple-400 hover:text-purple-300 transition"
+                  >
+                    {t.legal?.notice?.hostingWebsite || 'www.hostinger.com'}
+                  </a>
+                </p>
+              </div>
             </section>
 
             {/* Intellectual Property */}
