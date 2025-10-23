@@ -122,7 +122,7 @@ export const it = {
 
   // Home page
   home: {
-    title: 'LorcanHub',
+    title: 'LorcaHub',
     subtitle: 'La tua piattaforma per Disney Lorcana',
     exploreCards: 'Esplora le carte',
     exploreDecks: 'Esplora i mazzi',
@@ -713,7 +713,10 @@ export const it = {
       contact: 'Contatto',
       contactEmail: 'Tramite il modulo di contatto del sito',
       hostingTitle: '2. Hosting',
-      hostingNotDeployed: 'Il sito è attualmente in fase di sviluppo e non ancora distribuito in produzione. Le informazioni sull\'hosting saranno aggiunte al lancio.',
+      hostingProvider: 'Provider di Hosting',
+      hostingName: 'Hostinger International Ltd.',
+      hostingAddress: '61 Lordou Vironos Street, 6023 Larnaca, Cipro',
+      hostingWebsite: 'www.hostinger.it',
       ipTitle: '3. Proprietà Intellettuale',
       ipWebsite: 'Il sito web LorcaHub, la sua struttura generale, così come i testi, le grafiche, le immagini, i suoni e i video che lo compongono, sono di proprietà dell\'editore o dei suoi partner.',
       ipLorcana: 'Disney Lorcana',
