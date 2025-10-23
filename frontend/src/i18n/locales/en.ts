@@ -293,7 +293,7 @@ export const en = {
     text: 'Text',
     flavorText: 'Flavor Text',
     rarity: 'Rarity',
-    set: 'Set',
+    set: 'Set(s)',
     subtypes: 'Subtypes',
     artists: 'Artists',
   },

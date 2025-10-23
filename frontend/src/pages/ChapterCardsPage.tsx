@@ -5,9 +5,11 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
 import { ChapterFilters, ChapterFiltersType } from '@/components/collection/ChapterFilters';
+import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import type { Card } from '@/types/card.types';
 
 const DEFAULT_FILTERS: ChapterFiltersType = {
   foilMode: 'all',
@@ -21,6 +23,7 @@ export function ChapterCardsPage() {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const [filters, setFilters] = useState<ChapterFiltersType>(DEFAULT_FILTERS);
+  const [selectedCard, setSelectedCard] = useState<Card | null>(null);
 
   // Load all cards once
   const { data: chapterData, isLoading, isError, refetch } = useQuery({
@@ -151,6 +154,14 @@ export function ChapterCardsPage() {
     setFilters(DEFAULT_FILTERS);
   };
 
+  const handleCardClick = (card: Card) => {
+    setSelectedCard(card);
+  };
+
+  const handleCloseModal = () => {
+    setSelectedCard(null);
+  };
+
   if (!setCode) {
     return null;
   }
@@ -240,7 +251,7 @@ export function ChapterCardsPage() {
         {filteredCards.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-0.5">
             {filteredCards.map((cardInfo) => (
-              <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} />
+              <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
             ))}
           </div>
         )}
@@ -256,6 +267,9 @@ export function ChapterCardsPage() {
       </div>
 
       <Footer />
+
+      {/* Card Details Modal */}
+      <CardDetailsModal card={selectedCard} onClose={handleCloseModal} />
     </div>
   );
 }

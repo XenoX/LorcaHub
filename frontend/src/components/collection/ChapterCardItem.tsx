@@ -4,10 +4,12 @@ import { CardWithCollectionInfo } from '@/types/collection.types';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { RarityIcon } from '@/components/cards/RarityIcon';
+import type { Card } from '@/types/card.types';
 
 interface ChapterCardItemProps {
   cardInfo: CardWithCollectionInfo;
   readOnly?: boolean;
+  onCardClick?: (card: Card) => void;
 }
 
 // Color to border color mapping
@@ -20,7 +22,7 @@ const COLOR_BORDERS: Record<string, string> = {
   'Steel': 'border-gray-400',
 };
 
-export function ChapterCardItem({ cardInfo, readOnly = false }: ChapterCardItemProps) {
+export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: ChapterCardItemProps) {
   const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity } = cardInfo;
   const { language } = useLanguage();
   const queryClient = useQueryClient();
@@ -172,6 +174,7 @@ export function ChapterCardItem({ cardInfo, readOnly = false }: ChapterCardItemP
           <div
             className="flex items-center flex-1 min-w-0 overflow-hidden whitespace-nowrap text-ellipsis cursor-pointer"
             title={fullName}
+            onClick={() => onCardClick?.(card)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
             onMouseMove={handleMouseMove}
