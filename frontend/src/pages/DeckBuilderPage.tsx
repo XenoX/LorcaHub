@@ -9,7 +9,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { CardFiltersComponent } from '../components/cards/CardFilters';
 import { DeckCardList } from '../components/decks/DeckCardList';
-import { CardModal } from '../components/cards/CardModal';
+import { CardDetailsModal } from '../components/cards/CardDetailsModal';
 import { ColorIcons, ColorIcon } from '../components/cards/ColorIcon';
 import { CardStackIcon } from '../components/cards/CardStackIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
@@ -1440,10 +1440,9 @@ export function DeckBuilderPage() {
       </div>
 
       {/* Card preview modal */}
-      <CardModal
+      <CardDetailsModal
         card={selectedCard}
         onClose={() => setSelectedCard(null)}
-        onAddCard={isOwner && activeTab === 'edit' ? () => selectedCard && handleAddCard(selectedCard.id) : undefined}
       />
 
       {/* Color confirmation modal - only for owners */}

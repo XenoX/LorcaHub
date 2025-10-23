@@ -293,7 +293,7 @@ export const fr = {
     text: 'Texte',
     flavorText: 'Texte d\'ambiance',
     rarity: 'Rareté',
-    set: 'Set',
+    set: 'Set(s)',
     subtypes: 'Sous-types',
     artists: 'Artistes',
   },

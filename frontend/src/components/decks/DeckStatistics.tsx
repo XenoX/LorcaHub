@@ -1,6 +1,7 @@
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { DeckCard } from '@/types/deck.types.ts';
 import { RarityIcon } from '../cards/RarityIcon';
+import { getSetAcronym } from '@/utils/sets';
 import strengthIcon from '../../assets/icons/strength.png';
 import willpowerIcon from '../../assets/icons/willpower.png';
 import loreIcon from '../../assets/icons/lore.png';
@@ -115,19 +116,6 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
   });
 
   // Map set codes to their English acronyms
-  const setAcronyms: Record<string, string> = {
-    '1': 'TFC',  // The First Chapter
-    '2': 'ROF',  // Rise of the Floodborn
-    '3': 'INK',  // Into the Inklands
-    '4': 'URS',  // Ursula's Return
-    '5': 'SSK',  // Shimmering Skies
-    '6': 'AZS',  // Azurite Sea
-    '7': 'ARI',  // Archazia's Island
-    '8': 'JAF',  // Reign of Jafar
-    '9': 'FAB',  // Fabled
-    '10': 'WHI', // Whispers In The Well
-  };
-
   return (
     <>
       {/* Cost curve */}
@@ -303,7 +291,7 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
             .map(([setCode, count]) => (
               <div key={setCode} className="flex justify-between">
                 <span className="text-gray-400">
-                  {setCode} {setAcronyms[setCode] || ''}
+                  {setCode} {getSetAcronym(setCode)}
                 </span>
                 <span className="text-white font-semibold">{count}</span>
               </div>

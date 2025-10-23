@@ -293,7 +293,7 @@ export const de = {
     text: 'Text',
     flavorText: 'Geschmackstext',
     rarity: 'Seltenheit',
-    set: 'Set',
+    set: 'Set(s)',
     subtypes: 'Untertypen',
     artists: 'Künstler',
   },
