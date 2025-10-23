@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DeckImageExporter } from './DeckImageExporter';
 import type { DeckWithCards, DeckCollectionStats } from '@/types/deck.types';
+import { CardType, CardRarity, DeckFormat } from '@/types/card.types';
 
 // Mock html2canvas
 vi.mock('html2canvas', () => ({
@@ -22,55 +23,103 @@ vi.mock('@/utils/imageProxy', () => ({
 
 describe('DeckImageExporter', () => {
   const mockDeck: DeckWithCards = {
-    id: 1,
+    id: '1',
     userId: 'user-1',
     name: 'Test Deck',
     description: 'Test description',
-    format: 'Standard',
+    format: DeckFormat.INFINITY,
     colors: ['Amber', 'Amethyst'],
+    archetypes: [],
+    isValid: true,
     isPublic: true,
-    createdAt: '2024-01-01',
-    updatedAt: '2024-01-01',
+    createdAt: new Date('2024-01-01'),
+    updatedAt: new Date('2024-01-01'),
     deckCards: [
       {
-        cardId: 1,
+        id: 'deck-card-1',
+        deckId: '1',
+        cardId: '1',
         quantity: 2,
         card: {
+          id: '1',
           globalId: 1,
+          setCode: '1',
+          number: 1,
+          variant: null,
           imageUrl: 'https://example.com/card1.jpg',
+          imageFoilUrl: null,
           cost: 3,
           inkwell: true,
-          type: 'CHARACTER',
-          rarity: 'COMMON',
+          type: CardType.CHARACTER,
+          rarity: CardRarity.COMMON,
           colors: ['Amber'],
+          strength: 2,
+          willpower: 2,
+          lore: 1,
+          moveCost: null,
+          coreAllowed: true,
+          coreBannedSince: null,
+          infinityAllowed: true,
+          infinityBannedSince: null,
+          subtypes: [],
+          artists: [],
+          createdAt: new Date('2024-01-01'),
+          updatedAt: new Date('2024-01-01'),
           translations: [
             {
+              id: 'trans-1',
+              cardId: '1',
               language: 'en',
               name: 'Card One',
               fullName: 'Card One - Hero',
               version: 'Hero',
+              text: 'Test card text',
+              flavorText: null,
               imageUrl: 'https://example.com/card1.jpg',
             },
           ],
         },
       },
       {
-        cardId: 2,
+        id: 'deck-card-2',
+        deckId: '1',
+        cardId: '2',
         quantity: 3,
         card: {
+          id: '2',
           globalId: 2,
+          setCode: '1',
+          number: 2,
+          variant: null,
           imageUrl: 'https://example.com/card2.jpg',
+          imageFoilUrl: null,
           cost: 1,
           inkwell: false,
-          type: 'ACTION',
-          rarity: 'RARE',
+          type: CardType.ACTION,
+          rarity: CardRarity.RARE,
           colors: ['Amethyst'],
+          strength: null,
+          willpower: null,
+          lore: null,
+          moveCost: null,
+          coreAllowed: true,
+          coreBannedSince: null,
+          infinityAllowed: true,
+          infinityBannedSince: null,
+          subtypes: [],
+          artists: [],
+          createdAt: new Date('2024-01-01'),
+          updatedAt: new Date('2024-01-01'),
           translations: [
             {
+              id: 'trans-2',
+              cardId: '2',
               language: 'en',
               name: 'Card Two',
               fullName: 'Card Two - Action',
               version: 'Action',
+              text: 'Test action card text',
+              flavorText: null,
               imageUrl: 'https://example.com/card2.jpg',
             },
           ],
@@ -81,8 +130,8 @@ describe('DeckImageExporter', () => {
 
   beforeEach(() => {
     // Mock URL methods
-    global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
-    global.URL.revokeObjectURL = vi.fn();
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+    globalThis.URL.revokeObjectURL = vi.fn();
   });
 
   it('renders hidden preview element', () => {
@@ -101,7 +150,7 @@ describe('DeckImageExporter', () => {
   it('renders deck format and card count', () => {
     render(<DeckImageExporter deck={mockDeck} language="en" />);
 
-    expect(screen.getByText('Standard')).toBeInTheDocument();
+    expect(screen.getByText('INFINITY')).toBeInTheDocument();
     expect(screen.getByText('5 cards')).toBeInTheDocument();
   });
 
@@ -141,25 +190,21 @@ describe('DeckImageExporter', () => {
 
   it('filters cards when exportOnlyMissing is true', () => {
     const collectionStats: DeckCollectionStats = {
-      totalCards: 2,
-      ownedCards: 1,
-      missingCards: 1,
-      collectionPercentage: 50,
-      totalCost: 0,
+      totalOwned: 3,
+      totalRequired: 5,
+      percentage: 60,
       cards: [
         {
-          cardId: 1,
+          cardId: '1',
           quantityInDeck: 2,
           quantityOwned: 2,
           foilQuantityOwned: 0,
-          isMissing: false,
         },
         {
-          cardId: 2,
+          cardId: '2',
           quantityInDeck: 3,
           quantityOwned: 1,
           foilQuantityOwned: 0,
-          isMissing: true,
         },
       ],
     };

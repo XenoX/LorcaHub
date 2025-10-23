@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   shuffleArray,
   createDeckInstances,
@@ -73,6 +73,9 @@ const createMockDeck = (cardQuantities: [number, string, number, CardType?][]): 
   id: 'test-deck',
   name: 'Test Deck',
   userId: 'user1',
+  format: 'INFINITY' as any,
+  archetypes: [],
+  isValid: true,
   createdAt: new Date(),
   updatedAt: new Date(),
   isPublic: true,
@@ -82,8 +85,6 @@ const createMockDeck = (cardQuantities: [number, string, number, CardType?][]): 
     deckId: 'test-deck',
     cardId: `card-${globalId}`,
     quantity,
-    createdAt: new Date(),
-    updatedAt: new Date(),
     card: createMockCard(globalId, name, type || CardType.CHARACTER),
   })),
 });
@@ -200,7 +201,7 @@ describe('gameSimulatorUtils', () => {
 
       const toMulligan = [hand[0], hand[2]]; // Mulligan cards 1 and 3
 
-      const { newHand, newDeck } = processMulligan(hand, deck, toMulligan);
+      const { newHand } = processMulligan(hand, deck, toMulligan);
 
       expect(newHand).toHaveLength(3);
       expect(newHand.some((c) => c.instanceId === 'hand2')).toBe(true); // Kept card 2
