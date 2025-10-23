@@ -39,9 +39,9 @@ export declare class CardService {
             language: string;
             imageUrl: string;
             cardId: string;
-            text: string;
             version: string | null;
             fullName: string;
+            text: string;
             flavorText: string | null;
         }[];
     } & {

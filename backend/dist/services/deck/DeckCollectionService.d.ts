@@ -14,6 +14,7 @@ export declare class DeckCollectionService {
     /**
      * Get collection stats for a specific deck
      * Returns how many cards the user owns vs how many the deck requires
+     * Takes into account reprints (same fullName, different sets)
      */
     static getDeckCollectionStats(userId: string, deckId: string): Promise<DeckCollectionStats>;
     /**
@@ -24,6 +25,7 @@ export declare class DeckCollectionService {
     /**
      * Calculate collection percentage for multiple decks
      * Returns a map of deckId -> percentage
+     * Takes into account reprints (same fullName, different sets)
      */
     static calculateMultipleDeckPercentages(userId: string, deckIds: string[]): Promise<Map<string, number>>;
 }
