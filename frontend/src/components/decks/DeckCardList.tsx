@@ -5,6 +5,7 @@ import { InkCost } from '../cards/InkCost';
 import { CardType } from '@/types/card.types.ts';
 import { CardStackIcon } from '../cards/CardStackIcon';
 import { DeckStatistics } from './DeckStatistics';
+import { getSetAcronym } from '@/utils/sets';
 import inkwellIcon from '../../assets/icons/inkwell.svg';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
 import inkIcon from '../../assets/icons/ink.svg';
@@ -536,11 +537,6 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
                                 const isNewlyAdded = newlyAddedCards?.has(deckCard.cardId);
 
                                 // Map set codes to acronyms
-                                const setAcronyms: Record<string, string> = {
-                                  '1': 'TFC', '2': 'ROF', '3': 'INK', '4': 'URS', '5': 'SSK',
-                                  '6': 'AZS', '7': 'ARI', '8': 'JAF', '9': 'FAB', '10': 'WHI',
-                                };
-
                                 const handleVersionMouseEnter = (e: React.MouseEvent) => {
                                   setHoveredCard({
                                     imageUrl: versionImageUrl,
@@ -576,7 +572,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
                                       onMouseMove={handleVersionMouseMove}
                                       onMouseLeave={handleMouseLeave}
                                     >
-                                      {deckCard.card.setCode} {setAcronyms[deckCard.card.setCode] || ''}
+                                      {deckCard.card.setCode} {getSetAcronym(deckCard.card.setCode)}
                                     </div>
 
                                     {/* Spacer */}

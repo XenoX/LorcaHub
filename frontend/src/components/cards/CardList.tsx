@@ -5,9 +5,7 @@ import type { CardFilters, Card } from '@/types/card.types.ts';
 import { SortOrder } from '@/types/card.types.ts';
 import { CardItem } from './CardItem';
 import { CardFiltersComponent } from './CardFilters';
-import { ColorIcons } from './ColorIcon';
-import { RarityIcon } from './RarityIcon';
-import { InkCost } from './InkCost';
+import { CardDetailsModal } from './CardDetailsModal';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 export function CardList() {
@@ -228,121 +226,7 @@ export function CardList() {
       </div>
 
       {/* Modal de détails de carte */}
-      {selectedCard && (
-        <div
-          className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
-          onClick={handleCloseModal}
-        >
-          <div
-            className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-2xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-amber-500/30 animate-scale-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
-                {selectedCard.translations[0]?.fullName}
-              </h2>
-              <button
-                onClick={handleCloseModal}
-                className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Image */}
-              <div>
-                <img
-                  src={selectedCard.translations[0]?.imageUrl}
-                  alt={selectedCard.translations[0]?.fullName}
-                  className="w-full rounded-lg"
-                />
-              </div>
-
-              {/* Détails */}
-              <div className="space-y-4 text-white">
-                <div>
-                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.type}</h3>
-                  <p>{t.cardType[selectedCard.type]}</p>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cost}</h3>
-                  <InkCost cost={selectedCard.cost} size="lg" />
-                </div>
-
-                {selectedCard.colors.length > 0 && (
-                  <div>
-                    <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.colors}</h3>
-                    <ColorIcons colors={selectedCard.colors} size="md" />
-                  </div>
-                )}
-
-                <div className="grid grid-cols-3 gap-4">
-                  {selectedCard.strength !== null && (
-                    <div>
-                      <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.strength}</h3>
-                      <p>{selectedCard.strength}</p>
-                    </div>
-                  )}
-                  {selectedCard.willpower !== null && (
-                    <div>
-                      <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.willpower}</h3>
-                      <p>{selectedCard.willpower}</p>
-                    </div>
-                  )}
-                  {selectedCard.lore !== null && (
-                    <div>
-                      <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.lore}</h3>
-                      <p>{selectedCard.lore}</p>
-                    </div>
-                  )}
-                </div>
-
-                {selectedCard.translations[0]?.text && (
-                  <div>
-                    <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.text}</h3>
-                    <p className="text-sm">{selectedCard.translations[0].text}</p>
-                  </div>
-                )}
-
-                {selectedCard.translations[0]?.flavorText && (
-                  <div>
-                    <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.flavorText}</h3>
-                    <p className="text-sm italic text-gray-300">
-                      {selectedCard.translations[0].flavorText}
-                    </p>
-                  </div>
-                )}
-
-                <div>
-                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.rarity}</h3>
-                  <RarityIcon rarity={selectedCard.rarity} size="md" />
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.set}</h3>
-                  <p>{selectedCard.setCode} #{selectedCard.number}</p>
-                </div>
-
-                {selectedCard.subtypes.length > 0 && (
-                  <div>
-                    <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.subtypes}</h3>
-                    <p>{selectedCard.subtypes.join(', ')}</p>
-                  </div>
-                )}
-
-                {selectedCard.artists.length > 0 && (
-                  <div>
-                    <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.artists}</h3>
-                    <p>{selectedCard.artists.join(', ')}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CardDetailsModal card={selectedCard} onClose={handleCloseModal} />
     </div>
   );
 }
