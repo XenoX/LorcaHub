@@ -1,7 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ActionCardAnimation } from './ActionCardAnimation';
 import type { CardInGame } from '@/types/simulator.types';
+import { createMockCard, createMockCardTranslation } from '@/test/mockHelpers';
+import { CardType, CardRarity } from '@/types/card.types';
 
 // Mock LanguageContext
 vi.mock('@/i18n/LanguageContext', () => ({
@@ -21,31 +23,29 @@ describe('ActionCardAnimation', () => {
 
   const mockCard: CardInGame = {
     instanceId: 'card-1',
-    card: {
-      globalId: 1,
-      imageUrl: 'https://example.com/card.jpg',
-      cost: 3,
-      inkwell: true,
-      type: 'ACTION',
-      rarity: 'COMMON',
-      colors: ['Amber'],
+    deckCardId: 'deck-card-1',
+    card: createMockCard({
+      type: CardType.ACTION,
+      rarity: CardRarity.COMMON,
       translations: [
-        {
+        createMockCardTranslation({
           language: 'en',
           name: 'Test Card',
           fullName: 'Test Card - Action',
           version: 'Action',
           imageUrl: 'https://example.com/card.jpg',
-        },
-        {
+        }),
+        createMockCardTranslation({
+          id: 'trans-2',
+          cardId: '1',
           language: 'fr',
           name: 'Carte Test',
           fullName: 'Carte Test - Action',
           version: 'Action',
           imageUrl: 'https://example.com/card-fr.jpg',
-        },
+        }),
       ],
-    },
+    }),
   };
 
   it('returns null when card is null', () => {

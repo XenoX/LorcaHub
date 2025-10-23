@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ShareModal } from './ShareModal';
 import type { DeckWithCards, DeckCollectionStats } from '@/types/deck.types';
+import { CardType, CardRarity, DeckFormat } from '@/types/card.types';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import userEvent from '@testing-library/user-event';
 
@@ -24,11 +25,11 @@ vi.mock('html2canvas', () => ({
 }));
 
 // Mock URL.createObjectURL and URL.revokeObjectURL
-global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
-global.URL.revokeObjectURL = vi.fn();
+globalThis.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+globalThis.URL.revokeObjectURL = vi.fn();
 
 // Mock window.open
-global.window.open = vi.fn();
+globalThis.window.open = vi.fn();
 
 // Mock navigator.clipboard
 const mockWriteText = vi.fn(() => Promise.resolve());
@@ -42,33 +43,58 @@ Object.assign(navigator, {
 
 describe('ShareModal', () => {
   const mockDeck: DeckWithCards = {
-    id: 123,
+    id: '123',
     userId: 'user-1',
     name: 'Test Deck',
     description: 'Test description',
-    format: 'Standard',
+    format: DeckFormat.INFINITY,
     colors: ['Amber', 'Amethyst'],
+    archetypes: [],
+    isValid: true,
     isPublic: true,
-    createdAt: '2024-01-01',
-    updatedAt: '2024-01-01',
+    createdAt: new Date('2024-01-01'),
+    updatedAt: new Date('2024-01-01'),
     deckCards: [
       {
-        cardId: 1,
+        id: 'deck-card-1',
+        deckId: '123',
+        cardId: '1',
         quantity: 2,
         card: {
+          id: '1',
           globalId: 1,
+          setCode: '1',
+          number: 1,
+          variant: null,
           imageUrl: 'https://example.com/card1.jpg',
+          imageFoilUrl: null,
           cost: 3,
           inkwell: true,
-          type: 'CHARACTER',
-          rarity: 'COMMON',
+          type: CardType.CHARACTER,
+          rarity: CardRarity.COMMON,
           colors: ['Amber'],
+          strength: 2,
+          willpower: 2,
+          lore: 1,
+          moveCost: null,
+          coreAllowed: true,
+          coreBannedSince: null,
+          infinityAllowed: true,
+          infinityBannedSince: null,
+          subtypes: [],
+          artists: [],
+          createdAt: new Date('2024-01-01'),
+          updatedAt: new Date('2024-01-01'),
           translations: [
             {
+              id: 'trans-1',
+              cardId: '1',
               language: 'en',
               name: 'Card One',
               fullName: 'Card One - Hero',
               version: 'Hero',
+              text: 'Test card text',
+              flavorText: null,
               imageUrl: 'https://example.com/card1.jpg',
             },
           ],
@@ -78,18 +104,15 @@ describe('ShareModal', () => {
   };
 
   const mockCollectionStats: DeckCollectionStats = {
-    totalCards: 2,
-    ownedCards: 1,
-    missingCards: 1,
+    totalOwned: 1,
+    totalRequired: 2,
     percentage: 50,
-    totalCost: 0,
     cards: [
       {
-        cardId: 1,
+        cardId: '1',
         quantityInDeck: 2,
         quantityOwned: 1,
         foilQuantityOwned: 0,
-        isMissing: true,
       },
     ],
   };

@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
+    "build:prod": "NODE_ENV=production tsc",
     "start": "NODE_ENV=production node dist/server.js",
     "test": "vitest",
     "test:ui": "vitest --ui",

@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { ReturnToDeckModal } from './ReturnToDeckModal';
 import type { CardInGame } from '@/types/simulator.types';
 import userEvent from '@testing-library/user-event';
+import { createMockCard, createMockCardTranslation } from '@/test/mockHelpers';
+import { CardType, CardRarity } from '@/types/card.types';
 
 // Mock LanguageContext
 vi.mock('@/i18n/LanguageContext', () => ({
@@ -25,24 +27,25 @@ vi.mock('@/i18n/LanguageContext', () => ({
 describe('ReturnToDeckModal', () => {
   const mockCard: CardInGame = {
     instanceId: 'card-1',
-    card: {
+    deckCardId: 'deck-card-1',
+    card: createMockCard({
       globalId: 1,
       imageUrl: 'https://example.com/card1.jpg',
       cost: 3,
       inkwell: true,
-      type: 'CHARACTER',
-      rarity: 'COMMON',
+      type: CardType.CHARACTER,
+      rarity: CardRarity.COMMON,
       colors: ['Amber'],
       translations: [
-        {
+        createMockCardTranslation({
           language: 'en',
           name: 'Card One',
           fullName: 'Card One - Hero',
           version: 'Hero',
           imageUrl: 'https://example.com/card1.jpg',
-        },
+        }),
       ],
-    },
+    }),
   };
 
   const defaultProps = {

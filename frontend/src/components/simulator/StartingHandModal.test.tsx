@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { StartingHandModal } from './StartingHandModal';
 import type { CardInGame } from '@/types/simulator.types';
 import userEvent from '@testing-library/user-event';
+import { createMockCard, createMockCardTranslation } from '@/test/mockHelpers';
+import { CardType, CardRarity } from '@/types/card.types';
 
 // Mock LanguageContext
 vi.mock('@/i18n/LanguageContext', () => ({
@@ -27,29 +29,30 @@ vi.mock('@/i18n/LanguageContext', () => ({
 }));
 
 describe('StartingHandModal', () => {
-  const createMockCard = (id: number): CardInGame => ({
+  const createTestMockCard = (id: number): CardInGame => ({
     instanceId: `card-${id}`,
-    card: {
+    deckCardId: `deck-card-${id}`,
+    card: createMockCard({
       globalId: id,
       imageUrl: `https://example.com/card${id}.jpg`,
       cost: id,
       inkwell: true,
-      type: 'CHARACTER',
-      rarity: 'COMMON',
+      type: CardType.CHARACTER,
+      rarity: CardRarity.COMMON,
       colors: ['Amber'],
       translations: [
-        {
+        createMockCardTranslation({
           language: 'en',
           name: `Card ${id}`,
           fullName: `Card ${id} - Hero`,
           version: 'Hero',
           imageUrl: `https://example.com/card${id}.jpg`,
-        },
+        }),
       ],
-    },
+    }),
   });
 
-  const mockCards = Array.from({ length: 10 }, (_, i) => createMockCard(i + 1));
+  const mockCards = Array.from({ length: 10 }, (_, i) => createTestMockCard(i + 1));
 
   it('returns null when isOpen is false', () => {
     const { container } = render(
