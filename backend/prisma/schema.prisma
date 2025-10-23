@@ -111,6 +111,7 @@ model CardTranslation {
   @@unique([cardId, language])
   @@index([language])
   @@index([name]) // Pour recherche
+  @@index([fullName]) // Pour recherche de reprints
 }
 
 enum CardType {
