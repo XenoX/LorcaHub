@@ -1146,18 +1146,35 @@ export function DeckBuilderPage() {
                                             const shouldBeGrayscale = showCollectionIndicators && collectionStats && user && (index < (required - totalOwned));
 
                                             return (
-                                              <img
+                                              <div
                                                 key={index}
-                                                src={imageUrl}
-                                                alt={`${cardName} ${index + 1}`}
-                                                className="absolute top-0 left-0 w-full rounded-lg shadow-lg transition-transform hover:scale-105 cursor-pointer"
+                                                className="absolute top-0 left-0 w-full cursor-pointer transition-transform hover:scale-105"
                                                 style={{
                                                   top: `${index * stackOffset}px`,
                                                   zIndex: index + 1,
-                                                  filter: shouldBeGrayscale ? 'grayscale(100%)' : 'none',
                                                 }}
                                                 onClick={() => setSelectedCard(deckCard.card)}
-                                              />
+                                              >
+                                                <div className="relative w-full">
+                                                  <img
+                                                    src={imageUrl}
+                                                    alt={`${cardName} ${index + 1}`}
+                                                    className="w-full rounded-lg shadow-lg"
+                                                    style={{
+                                                      filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
+                                                    }}
+                                                  />
+                                                  {shouldBeGrayscale && (
+                                                    <div
+                                                      className="absolute inset-0 rounded-lg pointer-events-none"
+                                                      style={{
+                                                        backgroundColor: 'rgba(239, 68, 68, 0.3)',
+                                                        mixBlendMode: 'normal'
+                                                      }}
+                                                    />
+                                                  )}
+                                                </div>
+                                              </div>
                                             );
                                           })}
                                         </div>
