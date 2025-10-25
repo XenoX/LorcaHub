@@ -7,6 +7,7 @@ import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useGameSimulator } from '../hooks/useGameSimulator';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { isActionCard } from '../utils/gameSimulatorUtils';
 import { SimulatorHeader } from '../components/simulator/SimulatorHeader';
 import { SimulatorHand } from '../components/simulator/SimulatorHand';
@@ -23,6 +24,7 @@ export function DeckSimulatorPage() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   // State for action card animation
   const [animatingCard, setAnimatingCard] = useState<CardInGame | null>(null);
@@ -176,11 +178,14 @@ export function DeckSimulatorPage() {
 
   // Handle card click (for mobile/touch devices)
   const handleCardClick = (card: CardInGame, source: CardActionSource) => {
-    setActionModalState({
-      isOpen: true,
-      card,
-      source,
-    });
+    // Only open modal on mobile devices
+    if (isMobile) {
+      setActionModalState({
+        isOpen: true,
+        card,
+        source,
+      });
+    }
   };
 
   // Handle card action from modal
@@ -289,12 +294,14 @@ export function DeckSimulatorPage() {
                   onNextTurn={actions.nextTurn}
                   onStartScry={actions.startScry}
                   onBoardCardClick={(card) => handleCardClick(card, 'board')}
+                  isMobile={isMobile}
                 />
 
                 {/* Hand */}
                 <SimulatorHand
                   hand={state.hand}
                   onCardClick={(card) => handleCardClick(card, 'hand')}
+                  isMobile={isMobile}
                 />
               </div>
 

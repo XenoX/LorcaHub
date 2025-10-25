@@ -14,31 +14,41 @@ interface SimulatorPlayAreaProps {
   onNextTurn: () => void;
   onStartScry: (count: number) => void;
   onBoardCardClick?: (card: CardInGame) => void;
+  isMobile?: boolean;
 }
 
-function DraggableBoardCard({ card, onBoardCardClick }: { card: CardInGame; onBoardCardClick?: (card: CardInGame) => void }) {
+function DraggableBoardCard({ card, onBoardCardClick, isMobile }: { card: CardInGame; onBoardCardClick?: (card: CardInGame) => void; isMobile?: boolean }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `board-${card.instanceId}`,
     data: { card, source: 'board' },
+    disabled: isMobile, // Disable drag on mobile
   });
 
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
 
   const handleClick = (e: React.MouseEvent) => {
-    // Only trigger click handler if not dragging
-    if (onBoardCardClick && !isDragging) {
-      e.stopPropagation();
-      onBoardCardClick(card);
+    // On mobile: always trigger click
+    // On desktop: only trigger if not dragging
+    if (isMobile) {
+      if (onBoardCardClick) {
+        e.stopPropagation();
+        onBoardCardClick(card);
+      }
+    } else {
+      if (onBoardCardClick && !isDragging) {
+        e.stopPropagation();
+        onBoardCardClick(card);
+      }
     }
   };
 
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
-      {...attributes}
+      {...(isMobile ? {} : listeners)}
+      {...(isMobile ? {} : attributes)}
       onClick={handleClick}
       className={`transition-all cursor-pointer ${
         isDragging ? 'opacity-50 scale-95' : 'hover:scale-105'
@@ -53,7 +63,7 @@ function DraggableBoardCard({ card, onBoardCardClick }: { card: CardInGame; onBo
   );
 }
 
-export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onBoardCardClick }: SimulatorPlayAreaProps) {
+export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onBoardCardClick, isMobile }: SimulatorPlayAreaProps) {
   const { t, language } = useLanguage();
   const [showAllInk, setShowAllInk] = useState(false);
   const [showScryMenu, setShowScryMenu] = useState(false);
@@ -168,7 +178,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             ) : (
               <div className="flex flex-wrap gap-4">
                 {board.map((card) => (
-                  <DraggableBoardCard key={card.instanceId} card={card} onBoardCardClick={onBoardCardClick} />
+                  <DraggableBoardCard key={card.instanceId} card={card} onBoardCardClick={onBoardCardClick} isMobile={isMobile} />
                 ))}
               </div>
             )}
