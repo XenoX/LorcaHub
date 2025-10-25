@@ -1139,6 +1139,7 @@ export function DeckBuilderPage() {
                     {/* Display sorted sections based on sort mode */}
                     {sortedSections.map(({ key, label, cards }) => {
                       const isCollapsed = collapsedSections.has(key);
+                      const showSectionHeader = sortedSections.length > 1;
 
                       const toggleSection = () => {
                         setCollapsedSections(prev => {
@@ -1154,28 +1155,30 @@ export function DeckBuilderPage() {
 
                       return (
                         <div key={key}>
-                          {/* Type separator with collapse button */}
-                          <button
-                            onClick={toggleSection}
-                            className="w-full flex items-center gap-2 mb-4 hover:opacity-80 transition cursor-pointer"
-                          >
-                            <div className="flex-1 h-px bg-gray-600"></div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-semibold text-gray-400 uppercase">{label}</span>
-                              <svg
-                                className={`w-4 h-4 text-gray-400 transition-transform ${isCollapsed ? '' : 'rotate-90'}`}
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path d="M9 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                              </svg>
-                            </div>
-                            <div className="flex-1 h-px bg-gray-600"></div>
-                          </button>
+                          {/* Type separator with collapse button - only show if multiple sections */}
+                          {showSectionHeader ? (
+                            <button
+                              onClick={toggleSection}
+                              className="w-full flex items-center gap-2 mb-4 hover:opacity-80 transition cursor-pointer"
+                            >
+                              <div className="flex-1 h-px bg-gray-600"></div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-semibold text-gray-400 uppercase">{label}</span>
+                                <svg
+                                  className={`w-4 h-4 text-gray-400 transition-transform ${isCollapsed ? '' : 'rotate-90'}`}
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path d="M9 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                              </div>
+                              <div className="flex-1 h-px bg-gray-600"></div>
+                            </button>
+                          ) : null}
 
                           {/* Cards display - changes based on view mode */}
-                          {!isCollapsed && (
+                          {(!showSectionHeader || !isCollapsed) && (
                             <>
                               {viewMode === 'list' ? (
                                 /* List view - 4 cards per row */
