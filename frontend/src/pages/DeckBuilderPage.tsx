@@ -517,15 +517,34 @@ export function DeckBuilderPage() {
         return { key: `set-${setCode}`, label, cards: sortedCards };
       });
     } else if (sortMode === 'inkwell') {
-      // Sort by inkable (non-inkable first)
-      const cards = [...optimisticDeckCards].sort((a, b) => {
-        // Non-inkable (false) comes first (0), inkable (true) comes after (1)
-        if (a.card.inkwell !== b.card.inkwell) {
-          return a.card.inkwell ? 1 : -1;
-        }
-        return sortByCostThenName(a, b);
-      });
-      return [{ key: 'all-inkwell', label: t.decks.sortByInkwell, cards }];
+      // Sort by inkable (non-inkable first, then inkable)
+      const nonInkableCards = optimisticDeckCards
+        .filter(dc => !dc.card.inkwell)
+        .sort(sortByCostThenName);
+
+      const inkableCards = optimisticDeckCards
+        .filter(dc => dc.card.inkwell)
+        .sort(sortByCostThenName);
+
+      const sections = [];
+
+      if (nonInkableCards.length > 0) {
+        sections.push({
+          key: 'non-inkable',
+          label: t.decks.nonInkableCards,
+          cards: nonInkableCards
+        });
+      }
+
+      if (inkableCards.length > 0) {
+        sections.push({
+          key: 'inkable',
+          label: t.decks.inkableCards,
+          cards: inkableCards
+        });
+      }
+
+      return sections;
     }
     return [];
   };
