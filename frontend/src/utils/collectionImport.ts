@@ -142,7 +142,8 @@ export function parseCSVToImportData(csvContent: string): Array<{
       throw new Error(`Invalid CSV format at line ${i + 2}: not enough columns`);
     }
 
-    const [normalStr, foilStr, name, setCode, cardNumberStr, , ] = fields;
+    const [normalStr, foilStr, , setCode, cardNumberStr, , ] = fields;
+    // name field (index 2) is not used - backend searches by setCode + number + variant
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
@@ -292,6 +293,7 @@ export async function parseCollectionFromCSV(csvContent: string): Promise<Collec
     }
 
     const [normalStr, foilStr, name, setCode, cardNumberStr, , ] = fields;
+    // name is used later in the function for error messages and card search
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);

@@ -229,7 +229,9 @@ export function calculateMulliganProbabilities(
     if (Math.abs(b.probability - a.probability) > 0.01) {
       return b.probability - a.probability;
     }
-    return (a.card.fullName || '').localeCompare(b.card.fullName || '');
+    const nameA = a.card.translations?.[0]?.name || '';
+    const nameB = b.card.translations?.[0]?.name || '';
+    return nameA.localeCompare(nameB);
   });
 }
 
