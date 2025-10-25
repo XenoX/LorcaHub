@@ -590,6 +590,9 @@ export const de = {
     keepAll: 'Alle Behalten',
     mulliganSelected: 'Ausgewählte Mulligen',
     mulliganAll: 'Alle 7 Karten Mulligen',
+    mulliganDrawProbabilities: 'Ziehwahrscheinlichkeiten',
+    mulliganDrawProbabilitiesDesc: 'Wahrscheinlichkeit, mindestens eine Kopie beim Mulligen zu ziehen',
+    inDeck: 'im Deck',
     // Starting Hand
     startingHandTitle: 'Starthand',
     startingHandDescription: 'Wählen Sie, wie Sie Ihre Spielsimulation beginnen möchten.',
