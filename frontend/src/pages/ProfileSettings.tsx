@@ -23,6 +23,7 @@ export function ProfileSettings() {
   const [exportSuccess, setExportSuccess] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   if (!user) {
     return null;
@@ -106,6 +107,18 @@ export function ProfileSettings() {
     }
   };
 
+  const handleCopyProfileLink = async () => {
+    try {
+      const profileUrl = `${window.location.origin}/profile/${user.id}`;
+      await navigator.clipboard.writeText(profileUrl);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 3000);
+      showToast(t.profile.linkCopied || 'Lien copié dans le presse-papiers !', 'success', 3000);
+    } catch (err) {
+      showToast(t.profile.linkCopyError || 'Erreur lors de la copie du lien', 'error', 3000);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
@@ -139,6 +152,17 @@ export function ProfileSettings() {
                 )}
               </div>
             </div>
+
+            {/* Share Profile Button */}
+            <button
+              onClick={handleCopyProfileLink}
+              className="w-full bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-semibold py-3 rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              {linkCopied ? (t.profile.linkCopied || 'Lien copié !') : (t.profile.shareProfile || 'Partager mon profil')}
+            </button>
 
             {/* Pseudo Discord (lecture seule) */}
             {user.discordUsername && (
