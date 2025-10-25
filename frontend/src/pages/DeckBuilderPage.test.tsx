@@ -166,14 +166,19 @@ describe('DeckBuilderPage - View Mode Persistence', () => {
   });
 
   it('should load default view mode as "stack" when no preference is saved', async () => {
+    const user = userEvent.setup();
     renderWithProviders();
 
     await waitFor(() => {
       expect(screen.getByText('Test Deck')).toBeInTheDocument();
     });
 
+    // Open the view menu dropdown
+    const viewMenuButton = screen.getByTitle('View options');
+    await user.click(viewMenuButton);
+
     // Check that stack view button is active (has bg-purple-600 class)
-    const stackButton = screen.getByTitle('Vue empilée');
+    const stackButton = screen.getByTitle('Stacked');
     expect(stackButton).toHaveClass('bg-purple-600');
   });
 
@@ -185,8 +190,12 @@ describe('DeckBuilderPage - View Mode Persistence', () => {
       expect(screen.getByText('Test Deck')).toBeInTheDocument();
     });
 
+    // Open the view menu dropdown
+    const viewMenuButton = screen.getByTitle('View options');
+    await user.click(viewMenuButton);
+
     // Click on badge view button
-    const badgeButton = screen.getByTitle('Vue avec badge');
+    const badgeButton = screen.getByTitle('Badge');
     await user.click(badgeButton);
 
     // Check that preference was saved to localStorage
@@ -197,28 +206,38 @@ describe('DeckBuilderPage - View Mode Persistence', () => {
     // Pre-set localStorage with badge preference
     localStorage.setItem('deckViewMode', 'badge');
 
+    const user = userEvent.setup();
     renderWithProviders();
 
     await waitFor(() => {
       expect(screen.getByText('Test Deck')).toBeInTheDocument();
     });
 
+    // Open the view menu dropdown
+    const viewMenuButton = screen.getByTitle('View options');
+    await user.click(viewMenuButton);
+
     // Check that badge view button is active
-    const badgeButton = screen.getByTitle('Vue avec badge');
+    const badgeButton = screen.getByTitle('Badge');
     expect(badgeButton).toHaveClass('bg-purple-600');
   });
 
   it('should load list view from localStorage', async () => {
     localStorage.setItem('deckViewMode', 'list');
 
+    const user = userEvent.setup();
     renderWithProviders();
 
     await waitFor(() => {
       expect(screen.getByText('Test Deck')).toBeInTheDocument();
     });
 
+    // Open the view menu dropdown
+    const viewMenuButton = screen.getByTitle('View options');
+    await user.click(viewMenuButton);
+
     // Check that list view button is active
-    const listButton = screen.getByTitle('Vue liste');
+    const listButton = screen.getByTitle('List');
     expect(listButton).toHaveClass('bg-purple-600');
   });
 
@@ -230,18 +249,30 @@ describe('DeckBuilderPage - View Mode Persistence', () => {
       expect(screen.getByText('Test Deck')).toBeInTheDocument();
     });
 
+    // Open the view menu dropdown
+    let viewMenuButton = screen.getByTitle('View options');
+    await user.click(viewMenuButton);
+
     // Change to badge view
-    const badgeButton = screen.getByTitle('Vue avec badge');
+    const badgeButton = screen.getByTitle('Badge');
     await user.click(badgeButton);
     expect(localStorage.getItem('deckViewMode')).toBe('badge');
 
+    // Open menu again
+    viewMenuButton = screen.getByTitle('View options');
+    await user.click(viewMenuButton);
+
     // Change to list view
-    const listButton = screen.getByTitle('Vue liste');
+    const listButton = screen.getByTitle('List');
     await user.click(listButton);
     expect(localStorage.getItem('deckViewMode')).toBe('list');
 
+    // Open menu again
+    viewMenuButton = screen.getByTitle('View options');
+    await user.click(viewMenuButton);
+
     // Change back to stack view
-    const stackButton = screen.getByTitle('Vue empilée');
+    const stackButton = screen.getByTitle('Stacked');
     await user.click(stackButton);
     expect(localStorage.getItem('deckViewMode')).toBe('stack');
   });
@@ -250,16 +281,21 @@ describe('DeckBuilderPage - View Mode Persistence', () => {
     // Set an invalid value in localStorage
     localStorage.setItem('deckViewMode', 'invalid-view-mode');
 
+    const user = userEvent.setup();
     renderWithProviders();
 
     await waitFor(() => {
       expect(screen.getByText('Test Deck')).toBeInTheDocument();
     });
 
+    // Open the view menu dropdown
+    const viewMenuButton = screen.getByTitle('View options');
+    await user.click(viewMenuButton);
+
     // Should fall back to default (stack view)
     // Note: The component will still load the invalid value, but it won't break
     // In a real scenario, you might want to add validation
-    const stackButton = screen.getByTitle('Vue empilée');
+    const stackButton = screen.getByTitle('Stacked');
     expect(stackButton).toBeInTheDocument();
   });
 });
