@@ -642,7 +642,8 @@ export const en = {
     playCard: 'Play',
     inkCard: 'Ink',
     discardCard: 'Discard',
-    dragOrTap: 'Drag or tap cards to play, ink, or discard',
+    dragToPlay: 'Drag a card to play, ink, or discard',
+    tapToPlay: 'Click on a card to play, ink, or discard',
     // History details
     detailInitialDraw: 'Drew initial hand of 7 cards',
     detailManualHandSelected: 'Manually selected starting hand',
@@ -670,7 +671,6 @@ export const en = {
     dropToInk: 'Drop a card here to ink it',
     viewInkedCards: 'View all',
     hide: 'Hide',
-    dragToPlay: 'Drag cards to play, ink, discard, or put in deck',
     deckTop: 'Top',
     deckBottom: 'Bottom',
     deckRandom: 'Random',

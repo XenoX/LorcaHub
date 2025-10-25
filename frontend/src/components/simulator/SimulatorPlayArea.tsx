@@ -164,7 +164,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
           {/* Board - Zone de jeu principale */}
           <div
             ref={setBoardRef}
-            className={`min-h-[400px] rounded-lg border-2 border-dashed p-4 transition-all ${
+            className={`min-h-[400px] rounded-lg border-2 ${isMobile ? '' : 'border-dashed'} p-4 transition-all ${
               isBoardOver ? 'border-green-400 bg-green-400/10' : 'border-gray-600 bg-gray-900/50'
             }`}
           >
@@ -187,7 +187,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
           {/* Ink Zone - Zone d'encre */}
           <div
             ref={setInkRef}
-            className={`min-h-[150px] rounded-lg border-2 border-dashed p-4 transition-all ${
+            className={`min-h-[150px] rounded-lg border-2 ${isMobile ? '' : 'border-dashed'} p-4 transition-all ${
               isInkOver ? 'border-blue-400 bg-blue-400/10' : 'border-gray-600 bg-gray-900/50'
             }`}
           >
@@ -266,7 +266,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             </h4>
 
             <div
-              className="relative w-full h-64 rounded-lg overflow-hidden border-2 border-dashed border-gray-600"
+              className={`relative w-full h-64 rounded-lg overflow-hidden border-2 ${isMobile ? '' : 'border-dashed'} border-gray-600`}
               style={{
                 backgroundImage: deckCount > 0 ? 'url(/card-back.png)' : 'none',
                 backgroundSize: 'contain',
@@ -282,47 +282,53 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                 </div>
               )}
 
-              {/* Top drop zone (1/3 height) */}
-              <div
-                ref={setDeckTopRef}
-                className={`absolute top-0 left-0 right-0 h-1/3 border-2 border-dashed rounded-t-lg transition-colors z-10 ${
-                  isDeckTopOver ? 'border-blue-400 bg-blue-400/20' : 'border-transparent'
-                }`}
-              >
-                {isDeckTopOver && (
-                  <div className="text-xs text-blue-400 font-semibold text-center mt-2" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
-                    {t.simulator?.deckTop || 'Top'}
-                  </div>
-                )}
-              </div>
+              {/* Top drop zone (1/3 height) - hidden on mobile */}
+              {!isMobile && (
+                <div
+                  ref={setDeckTopRef}
+                  className={`absolute top-0 left-0 right-0 h-1/3 border-2 border-dashed rounded-t-lg transition-colors z-10 ${
+                    isDeckTopOver ? 'border-blue-400 bg-blue-400/20' : 'border-transparent'
+                  }`}
+                >
+                  {isDeckTopOver && (
+                    <div className="text-xs text-blue-400 font-semibold text-center mt-2" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
+                      {t.simulator?.deckTop || 'Top'}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              {/* Middle drop zone (1/3 height) */}
-              <div
-                ref={setDeckMiddleRef}
-                className={`absolute top-1/3 left-0 right-0 h-1/3 border-x-2 border-dashed transition-colors z-10 ${
-                  isDeckMiddleOver ? 'border-green-400 bg-green-400/20 shadow-lg' : 'border-transparent'
-                }`}
-              >
-                {isDeckMiddleOver && (
-                  <div className="absolute inset-0 flex items-center justify-center text-xs text-green-400 font-semibold z-10" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
-                    {t.simulator?.deckRandom || 'Random'}
-                  </div>
-                )}
-              </div>
+              {/* Middle drop zone (1/3 height) - hidden on mobile */}
+              {!isMobile && (
+                <div
+                  ref={setDeckMiddleRef}
+                  className={`absolute top-1/3 left-0 right-0 h-1/3 border-x-2 border-dashed transition-colors z-10 ${
+                    isDeckMiddleOver ? 'border-green-400 bg-green-400/20 shadow-lg' : 'border-transparent'
+                  }`}
+                >
+                  {isDeckMiddleOver && (
+                    <div className="absolute inset-0 flex items-center justify-center text-xs text-green-400 font-semibold z-10" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
+                      {t.simulator?.deckRandom || 'Random'}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              {/* Bottom drop zone (1/3 height) */}
-              <div
-                ref={setDeckBottomRef}
-                className={`absolute bottom-0 left-0 right-0 h-1/3 border-2 border-dashed rounded-b-lg transition-colors z-10 ${
-                  isDeckBottomOver ? 'border-orange-400 bg-orange-400/20' : 'border-transparent'
-                }`}
-              >
-                {isDeckBottomOver && (
-                  <div className="absolute bottom-2 left-0 right-0 text-xs text-orange-400 font-semibold text-center" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
-                    {t.simulator?.deckBottom || 'Bottom'}
-                  </div>
-                )}
-              </div>
+              {/* Bottom drop zone (1/3 height) - hidden on mobile */}
+              {!isMobile && (
+                <div
+                  ref={setDeckBottomRef}
+                  className={`absolute bottom-0 left-0 right-0 h-1/3 border-2 border-dashed rounded-b-lg transition-colors z-10 ${
+                    isDeckBottomOver ? 'border-orange-400 bg-orange-400/20' : 'border-transparent'
+                  }`}
+                >
+                  {isDeckBottomOver && (
+                    <div className="absolute bottom-2 left-0 right-0 text-xs text-orange-400 font-semibold text-center" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}>
+                      {t.simulator?.deckBottom || 'Bottom'}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -335,7 +341,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             <div
               ref={setDiscardRef}
               className={`relative w-full h-64 mx-auto rounded-lg transition-all ${
-                isDiscardOver ? 'border-2 border-red-400 shadow-lg shadow-red-400/50' : 'border-2 border-dashed border-gray-600'
+                isDiscardOver ? 'border-2 border-red-400 shadow-lg shadow-red-400/50' : `border-2 ${isMobile ? '' : 'border-dashed'} border-gray-600`
               }`}
             >
               {topDiscardCard ? (
