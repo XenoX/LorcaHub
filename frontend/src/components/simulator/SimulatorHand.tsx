@@ -4,24 +4,44 @@ import { useLanguage } from '@/i18n/LanguageContext';
 
 interface SimulatorHandProps {
   hand: CardInGame[];
+  onCardClick?: (card: CardInGame) => void;
+  isMobile?: boolean;
 }
 
-function DraggableHandCard({ card }: { card: CardInGame }) {
+function DraggableHandCard({ card, onCardClick, isMobile }: { card: CardInGame; onCardClick?: (card: CardInGame) => void; isMobile?: boolean }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `hand-${card.instanceId}`,
     data: { card, source: 'hand' },
+    disabled: isMobile, // Disable drag on mobile
   });
 
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
 
+  const handleClick = (e: React.MouseEvent) => {
+    // On mobile: always trigger click
+    // On desktop: only trigger if not dragging
+    if (isMobile) {
+      if (onCardClick) {
+        e.stopPropagation();
+        onCardClick(card);
+      }
+    } else {
+      if (onCardClick && !isDragging) {
+        e.stopPropagation();
+        onCardClick(card);
+      }
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className={`transition-all cursor-move ${
+      {...(isMobile ? {} : listeners)}
+      {...(isMobile ? {} : attributes)}
+      onClick={handleClick}
+      className={`transition-all cursor-pointer ${
         isDragging ? 'opacity-30 scale-95' : 'hover:scale-105 hover:-translate-y-2'
       }`}
       title={cardName}
@@ -35,7 +55,7 @@ function DraggableHandCard({ card }: { card: CardInGame }) {
   );
 }
 
-export function SimulatorHand({ hand }: SimulatorHandProps) {
+export function SimulatorHand({ hand, onCardClick, isMobile }: SimulatorHandProps) {
   const { t } = useLanguage();
 
   if (hand.length === 0) {
@@ -53,13 +73,13 @@ export function SimulatorHand({ hand }: SimulatorHandProps) {
           {t.simulator?.hand || 'Hand'} ({hand.length})
         </h3>
         <p className="text-sm text-gray-400">
-          {t.simulator?.dragToPlay || 'Drag cards to play, ink, or discard'}
+          {isMobile ? (t.simulator?.tapToPlay || 'Click on a card to play, ink, or discard') : (t.simulator?.dragToPlay || 'Drag a card to play, ink, or discard')}
         </p>
       </div>
 
       <div className="flex flex-wrap gap-4 justify-center">
         {hand.map((cardInstance) => (
-          <DraggableHandCard key={cardInstance.instanceId} card={cardInstance} />
+          <DraggableHandCard key={cardInstance.instanceId} card={cardInstance} onCardClick={onCardClick} isMobile={isMobile} />
         ))}
       </div>
     </div>

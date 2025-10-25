@@ -204,6 +204,24 @@ export const it = {
     },
   },
 
+  // User Profile (public profile page)
+  userProfile: {
+    title: 'Profilo utente',
+    memberSince: 'Membro dal',
+    authenticatedWith: 'Autenticato con',
+    discord: 'Discord',
+    emailPassword: 'Email/Password',
+    publicDecks: 'Mazzi pubblici',
+    likedDecks: 'Mazzi apprezzati',
+    noPublicDecks: 'Nessun mazzo pubblico ancora.',
+    noLikedDecks: 'Nessun mazzo apprezzato ancora.',
+    viewPublicCollection: 'Visualizza Collezione Pubblica',
+    collectionPrivate: 'Collezione privata',
+    userNotFound: 'Utente non trovato',
+    userNotFoundDesc: 'L\'utente che stai cercando non esiste.',
+    backToDecks: 'Torna ai mazzi',
+  },
+
   // Card types
   cardType: {
     CHARACTER: 'Personaggio',
@@ -408,6 +426,14 @@ export const it = {
     deckCards: 'Carte del mazzo',
     noDeckCards: 'Nessuna carta in questo mazzo',
     statistics: 'Statistiche',
+    // Sort modes
+    sortByType: 'Tipo',
+    sortByCost: 'Costo',
+    sortBySet: 'Capitolo',
+    sortByInkwell: 'Inchiostro',
+    // Dropdown sections
+    displayMode: 'Modalità visualizzazione',
+    sortMode: 'Ordinamento',
     // Character stats abbreviations
     str: 'FOR',
     wil: 'VOL',
@@ -564,6 +590,9 @@ export const it = {
     keepAll: 'Tieni Tutte',
     mulliganSelected: 'Mulligan Selezionate',
     mulliganAll: 'Mulligan Tutte le 7 Carte',
+    mulliganDrawProbabilities: 'Probabilità di Pesca',
+    mulliganDrawProbabilitiesDesc: 'Probabilità di pescare almeno una copia durante il mulligan',
+    inDeck: 'nel mazzo',
     // Starting Hand
     startingHandTitle: 'Mano Iniziale',
     startingHandDescription: 'Scegli come vuoi iniziare la simulazione della partita.',
@@ -585,6 +614,7 @@ export const it = {
     returnToBottomDesc: 'Ultima carta da pescare',
     returnToRandom: 'Posizione Casuale',
     returnToRandomDesc: 'Mescola nel mazzo',
+    returnToDeck: 'Restituisci al mazzo',
     cancel: 'Annulla',
     // History
     history: 'Cronologia',
@@ -635,7 +665,6 @@ export const it = {
     dropToInk: 'Rilascia una carta qui per inchiostrarla',
     viewInkedCards: 'Mostra tutte',
     hide: 'Nascondi',
-    dragToPlay: 'Trascina le carte per giocare, inchiostrare, scartare o mettere nel mazzo',
     deckTop: 'Cima',
     deckBottom: 'Fondo',
     deckRandom: 'Casuale',
@@ -655,6 +684,11 @@ export const it = {
     scryTopHint: 'Rimetti in cima (1ª carta = cima)',
     scryBottomHint: 'Rimetti in fondo (1ª carta = fondo)',
     card: 'carta',
+    playCard: 'Gioca',
+    inkCard: 'Inchistra',
+    discardCard: 'Scarta',
+    dragToPlay: 'Trascina una carta per giocare, inchistrare o scartare',
+    tapToPlay: 'Clicca su una carta per giocare, inchistrare o scartare',
   },
 
   // Common

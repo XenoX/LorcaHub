@@ -129,6 +129,111 @@ export function processMulligan(
 }
 
 /**
+ * Calculate combination (n choose k)
+ * Used for hypergeometric distribution
+ */
+function combination(n: number, k: number): number {
+  if (k > n) return 0;
+  if (k === 0 || k === n) return 1;
+
+  // Use the smaller of k and n-k for efficiency
+  k = Math.min(k, n - k);
+
+  let result = 1;
+  for (let i = 0; i < k; i++) {
+    result *= (n - i);
+    result /= (i + 1);
+  }
+
+  return result;
+}
+
+/**
+ * Calculate probability of drawing at least one copy of a card when drawing N cards
+ * Uses hypergeometric distribution: P(at least 1) = 1 - P(0)
+ * where P(0) = C(D-K, N) / C(D, N)
+ * D = total deck size, K = copies in deck, N = cards to draw
+ */
+function calculateDrawProbability(
+  totalDeckSize: number,
+  copiesInDeck: number,
+  cardsToDraw: number
+): number {
+  if (cardsToDraw === 0 || totalDeckSize === 0 || copiesInDeck === 0) {
+    return 0;
+  }
+
+  // Can't draw more cards than are in the deck
+  cardsToDraw = Math.min(cardsToDraw, totalDeckSize);
+
+  // If there are no cards without our target, we'll definitely draw it
+  const cardsWithoutTarget = totalDeckSize - copiesInDeck;
+  if (cardsWithoutTarget < cardsToDraw) {
+    return 100;
+  }
+
+  // Calculate probability of NOT drawing the card
+  // P(0) = C(D-K, N) / C(D, N)
+  const probNotDrawing = combination(cardsWithoutTarget, cardsToDraw) / combination(totalDeckSize, cardsToDraw);
+
+  // P(at least 1) = 1 - P(0)
+  const probDrawing = 1 - probNotDrawing;
+
+  return Math.max(0, Math.min(100, probDrawing * 100));
+}
+
+/**
+ * Calculate probabilities for cards that could be drawn during mulligan
+ * Shows probability of drawing at least one copy when mulliganing N cards
+ * The pool of drawable cards is the current deck (hand cards cannot be redrawn)
+ */
+export function calculateMulliganProbabilities(
+  deck: CardInGame[],
+  selectedMulliganCards: CardInGame[]
+): CardProbability[] {
+  const numCardsToDraw = selectedMulliganCards.length;
+
+  if (deck.length === 0 || numCardsToDraw === 0) {
+    return [];
+  }
+
+  // Group cards by globalId
+  const cardCounts = new Map<number, { card: CardInGame; count: number }>();
+
+  for (const cardInstance of deck) {
+    const globalId = cardInstance.card.globalId;
+    const existing = cardCounts.get(globalId);
+
+    if (existing) {
+      existing.count++;
+    } else {
+      cardCounts.set(globalId, { card: cardInstance, count: 1 });
+    }
+  }
+
+  // Calculate probabilities
+  const probabilities: CardProbability[] = [];
+
+  for (const { card, count } of cardCounts.values()) {
+    const probability = calculateDrawProbability(deck.length, count, numCardsToDraw);
+
+    probabilities.push({
+      card: card.card,
+      count,
+      probability,
+    });
+  }
+
+  // Sort by probability descending, then by card name
+  return probabilities.sort((a, b) => {
+    if (Math.abs(b.probability - a.probability) > 0.01) {
+      return b.probability - a.probability;
+    }
+    return (a.card.fullName || '').localeCompare(b.card.fullName || '');
+  });
+}
+
+/**
  * Return a card from discard to deck at specified position
  */
 export function returnCardToDeck(

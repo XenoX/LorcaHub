@@ -184,6 +184,129 @@ export class DeckService {
     };
   }
 
+  static async getUserPublicDecks(
+    userId: string,
+    format?: 'INFINITY' | 'CORE',
+    offset: number = 0,
+    limit: number = 20
+  ) {
+    const where: any = {
+      userId,
+      isPublic: true,
+      // Only show decks that have at least one card
+      deckCards: {
+        some: {},
+      },
+    };
+    if (format) {
+      where.format = format;
+    }
+
+    // Get total count for pagination
+    const total = await prisma.deck.count({ where });
+
+    // Get paginated decks
+    const decks = await prisma.deck.findMany({
+      where,
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+      skip: offset,
+      take: limit,
+    });
+
+    return {
+      decks,
+      total,
+      hasMore: offset + decks.length < total,
+    };
+  }
+
+  static async getUserLikedDecks(
+    userId: string,
+    format?: 'INFINITY' | 'CORE',
+    offset: number = 0,
+    limit: number = 20
+  ) {
+    const where: any = {
+      isPublic: true,
+      // Only show decks that have at least one card
+      deckCards: {
+        some: {},
+      },
+      // Only show decks liked by this user
+      likes: {
+        some: {
+          userId,
+        },
+      },
+    };
+    if (format) {
+      where.format = format;
+    }
+
+    // Get total count for pagination
+    const total = await prisma.deck.count({ where });
+
+    // Get paginated decks
+    const decks = await prisma.deck.findMany({
+      where,
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+      skip: offset,
+      take: limit,
+    });
+
+    return {
+      decks,
+      total,
+      hasMore: offset + decks.length < total,
+    };
+  }
+
   static async addCardToDeck(deckId: string, cardId: string, quantity: number = 1) {
     // Get deck
     const deck = await prisma.deck.findUnique({

@@ -487,9 +487,9 @@ export class CollectionService {
         }
       }
     } else if (format === 'csv') {
-      // CSV format: [{ setCode, number, quantity, foilQuantity }, ...]
+      // CSV format: [{ setCode, number, variant, quantity, foilQuantity }, ...]
       for (const item of data) {
-        const { setCode, number, quantity, foilQuantity } = item;
+        const { setCode, number, variant, quantity, foilQuantity } = item;
 
         // Skip if both quantities are 0
         if (quantity === 0 && foilQuantity === 0) {
@@ -498,7 +498,8 @@ export class CollectionService {
 
         // Validate that we have setCode and number
         if (!setCode || number === undefined || number === null) {
-          failedIds.push(`${setCode || 'unknown'}-${number !== undefined ? number : 'unknown'}`);
+          const variantStr = variant ? `${variant}` : '';
+          failedIds.push(`${setCode || 'unknown'}-${number !== undefined ? number : 'unknown'}${variantStr}`);
           continue;
         }
 
@@ -509,19 +510,30 @@ export class CollectionService {
           normalizedSetCode = parseInt(normalizedSetCode, 10).toString();
         }
 
-        // Search card by setCode and number (unique combination)
+        // Search card by setCode, number, and variant (unique combination)
+        const whereClause: any = {
+          setCode: normalizedSetCode,
+          number: parseInt(number.toString(), 10),
+        };
+
+        // Add variant to search if present
+        if (variant !== undefined && variant !== null) {
+          whereClause.variant = variant;
+        } else {
+          // Only match cards without variant
+          whereClause.variant = null;
+        }
+
         const card = await prisma.card.findFirst({
-          where: {
-            setCode: normalizedSetCode,
-            number: parseInt(number.toString(), 10),
-          },
+          where: whereClause,
           select: { id: true }, // Only select id for performance
         });
 
         if (card) {
           totalSuccess++;
         } else {
-          failedIds.push(`${normalizedSetCode}-${number}`);
+          const variantStr = variant ? `${variant}` : '';
+          failedIds.push(`${normalizedSetCode}-${number}${variantStr}`);
         }
       }
     } else {
@@ -574,9 +586,21 @@ export class CollectionService {
         }
       }
     } else if (format === 'csv') {
-      // CSV format: [{ setCode, number, quantity, foilQuantity }, ...]
+      // CSV format: [{ setCode, number, variant, quantity, foilQuantity }, ...]
       for (const item of data) {
-        const { setCode, number, quantity, foilQuantity } = item;
+        const { setCode, number, variant, quantity, foilQuantity } = item;
+
+        // Validate quantities are numbers
+        if (typeof quantity !== 'number' || typeof foilQuantity !== 'number') {
+          console.error(`[CSV Import Error] Invalid quantity types for ${setCode}-${number}: quantity=${typeof quantity}, foilQuantity=${typeof foilQuantity}`);
+          continue;
+        }
+
+        // Validate quantities are non-negative
+        if (quantity < 0 || foilQuantity < 0) {
+          console.error(`[CSV Import Error] Negative quantities for ${setCode}-${number}: quantity=${quantity}, foilQuantity=${foilQuantity}`);
+          continue;
+        }
 
         // Skip if both quantities are 0
         if (quantity === 0 && foilQuantity === 0) {
@@ -585,6 +609,7 @@ export class CollectionService {
 
         // Validate that we have setCode and number
         if (!setCode || number === undefined || number === null) {
+          console.error(`[CSV Import Error] Missing setCode or number: setCode=${setCode}, number=${number}`);
           continue;
         }
 
@@ -594,26 +619,56 @@ export class CollectionService {
           normalizedSetCode = parseInt(normalizedSetCode, 10).toString();
         }
 
-        // Search card by setCode and number (unique combination)
+        // Search card by setCode, number, and variant (unique combination)
+        const whereClause: any = {
+          setCode: normalizedSetCode,
+          number: parseInt(number.toString(), 10),
+        };
+
+        // Add variant to search if present
+        if (variant !== undefined && variant !== null) {
+          whereClause.variant = variant;
+        } else {
+          // Only match cards without variant
+          whereClause.variant = null;
+        }
+
         const card = await prisma.card.findFirst({
-          where: {
-            setCode: normalizedSetCode,
-            number: parseInt(number.toString(), 10),
-          },
-          select: { id: true },
+          where: whereClause,
+          select: { id: true, setCode: true, number: true, variant: true },
         });
 
         if (card) {
+          const normalQuantity = quantity || 0;
+          const foilQty = foilQuantity || 0;
+
+          // Debug logging for CSV imports
+          const variantStr = card.variant ? `${card.variant}` : '';
+          console.log(`[CSV Import] Set ${card.setCode} #${card.number}${variantStr}: Importing quantity=${normalQuantity}, foilQuantity=${foilQty}`);
+
           updates.push({
             userId,
             cardId: card.id,
-            quantity: quantity || 0,
-            foilQuantity: foilQuantity || 0,
+            quantity: normalQuantity,
+            foilQuantity: foilQty,
           });
+        } else {
+          // Card not found - log for debugging
+          const variantStr = variant ? `${variant}` : '';
+          console.warn(`[CSV Import] Card not found: Set ${normalizedSetCode} #${number}${variantStr}`);
         }
       }
     } else {
       throw new Error('Invalid format. Must be "json" or "csv"');
+    }
+
+    // Debug: Log what we're about to save
+    if (format === 'csv' && updates.length > 0) {
+      console.log(`[CSV Import] About to save ${updates.length} cards to database`);
+      // Log first 3 for debugging
+      updates.slice(0, 3).forEach((u, i) => {
+        console.log(`  [${i}] CardId: ${u.cardId}, quantity: ${u.quantity}, foilQuantity: ${u.foilQuantity}`);
+      });
     }
 
     // Use transaction for better performance

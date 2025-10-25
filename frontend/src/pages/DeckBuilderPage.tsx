@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { deckService } from '../services/deckService';
+import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -64,6 +65,16 @@ export function DeckBuilderPage() {
     const savedViewMode = localStorage.getItem('deckViewMode');
     return (savedViewMode as 'stack' | 'badge' | 'list') || 'stack';
   });
+
+  // Sort mode for deck cards: 'type', 'cost', 'set', or 'inkwell'
+  // Load from localStorage or default to 'type'
+  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell'>(() => {
+    const savedSortMode = localStorage.getItem('deckSortMode');
+    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell') || 'type';
+  });
+
+  // State for view/sort dropdown menu
+  const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
 
   // Show collection indicators toggle
   // Load from localStorage or default to true
@@ -134,6 +145,12 @@ export function DeckBuilderPage() {
     enabled: !!id && !!user,
   });
 
+  // Fetch all sets for set names (used for sorting by chapter)
+  const { data: sets = [] } = useQuery({
+    queryKey: ['sets', language],
+    queryFn: () => setService.getAllSets(language),
+  });
+
   // Use custom hooks for deck management
   const { filters, setFilters } = useDeckFilters({ deck, language, deckId: id });
 
@@ -159,6 +176,11 @@ export function DeckBuilderPage() {
   useEffect(() => {
     localStorage.setItem('deckViewMode', viewMode);
   }, [viewMode]);
+
+  // Save sortMode preference to localStorage
+  useEffect(() => {
+    localStorage.setItem('deckSortMode', sortMode);
+  }, [sortMode]);
 
   // Save showCollectionIndicators preference to localStorage
   useEffect(() => {
@@ -225,6 +247,23 @@ export function DeckBuilderPage() {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isActionsMenuOpen]);
+
+  // Close view menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (isViewMenuOpen) {
+        const target = event.target as HTMLElement;
+        if (!target.closest('.relative')) {
+          setIsViewMenuOpen(false);
+        }
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isViewMenuOpen]);
 
   // Update deck mutation
   const updateDeckMutation = useMutation({
@@ -408,6 +447,110 @@ export function DeckBuilderPage() {
     }))
     .filter(dc => dc.quantity > 0) ?? [];
 
+  // Helper function to sort cards by cost then name
+  const sortByCostThenName = (a: typeof optimisticDeckCards[0], b: typeof optimisticDeckCards[0]) => {
+    if (a.card.cost !== b.card.cost) {
+      return a.card.cost - b.card.cost;
+    }
+    const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+    const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+    const aFullName = aTranslation?.fullName || '';
+    const bFullName = bTranslation?.fullName || '';
+    return aFullName.localeCompare(bFullName);
+  };
+
+  // Create mapping of set codes to set info
+  const setsMap = new Map(sets.map(s => [s.setCode, s]));
+
+  // Generate sorted sections based on sort mode
+  const getSortedSections = () => {
+    if (sortMode === 'type') {
+      // Sort by type (current behavior)
+      return [
+        { type: 'CHARACTER', label: t.cardType.CHARACTER, isSong: false },
+        { type: 'ITEM', label: t.cardType.ITEM, isSong: false },
+        { type: 'LOCATION', label: t.cardType.LOCATION, isSong: false },
+        { type: 'ACTION', label: t.cardType.ACTION, isSong: false },
+        { type: 'ACTION', label: t.cardType.SONG, isSong: true },
+      ].map(({ type, label, isSong }) => {
+        const cards = optimisticDeckCards
+          .filter((dc) => {
+            if (dc.card.type !== type) return false;
+            if (type === 'ACTION') {
+              const hasSongSubtype = dc.card.subtypes?.some(s => s.toLowerCase() === 'song');
+              return isSong ? hasSongSubtype : !hasSongSubtype;
+            }
+            return true;
+          })
+          .sort(sortByCostThenName);
+        return { key: `${type}-${isSong}`, label, cards };
+      }).filter(section => section.cards.length > 0);
+    } else if (sortMode === 'cost') {
+      // Sort by cost
+      const cards = [...optimisticDeckCards].sort(sortByCostThenName);
+      return [{ key: 'all-cost', label: t.decks.sortByCost, cards }];
+    } else if (sortMode === 'set') {
+      // Sort by set (chapter)
+      const setGroups = new Map<string, typeof optimisticDeckCards>();
+      optimisticDeckCards.forEach(dc => {
+        const setCode = dc.card.setCode;
+        if (!setGroups.has(setCode)) {
+          setGroups.set(setCode, []);
+        }
+        setGroups.get(setCode)!.push(dc);
+      });
+
+      // Sort set groups by set number
+      const sortedSets = Array.from(setGroups.entries())
+        .sort((a, b) => {
+          const numA = parseInt(a[0]);
+          const numB = parseInt(b[0]);
+          return numA - numB;
+        });
+
+      return sortedSets.map(([setCode, cards]) => {
+        const setInfo = setsMap.get(setCode);
+        const setNumber = setInfo?.number || parseInt(setCode);
+        const setName = setInfo?.name || '';
+        const label = `${setNumber} - ${setName}`;
+        const sortedCards = cards.sort(sortByCostThenName);
+        return { key: `set-${setCode}`, label, cards: sortedCards };
+      });
+    } else if (sortMode === 'inkwell') {
+      // Sort by inkable (non-inkable first, then inkable)
+      const nonInkableCards = optimisticDeckCards
+        .filter(dc => !dc.card.inkwell)
+        .sort(sortByCostThenName);
+
+      const inkableCards = optimisticDeckCards
+        .filter(dc => dc.card.inkwell)
+        .sort(sortByCostThenName);
+
+      const sections = [];
+
+      if (nonInkableCards.length > 0) {
+        sections.push({
+          key: 'non-inkable',
+          label: t.decks.nonInkableCards,
+          cards: nonInkableCards
+        });
+      }
+
+      if (inkableCards.length > 0) {
+        sections.push({
+          key: 'inkable',
+          label: t.decks.inkableCards,
+          cards: inkableCards
+        });
+      }
+
+      return sections;
+    }
+    return [];
+  };
+
+  const sortedSections = getSortedSections();
+
   // Calculate total cards in deck with optimistic quantities
   const totalCards = optimisticDeckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
 
@@ -515,15 +658,15 @@ export function DeckBuilderPage() {
                 )}
               </div>
               <div className="space-y-2">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 md:gap-4">
                   <div className="flex items-center gap-2 text-gray-400">
                     <CardStackIcon className="w-4 h-4" />
-                    <span>{totalCards} {t.decks.cards}</span>
+                    <span>{totalCards}<span className="hidden md:inline"> {t.decks.cards}</span></span>
                   </div>
 
                   {/* CORE format validity */}
                   <span
-                    className={`px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1 ${
+                    className={`px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 ${
                       coreValid
                         ? 'bg-green-900/50 text-green-400'
                         : 'bg-red-900/50 text-red-400'
@@ -534,7 +677,7 @@ export function DeckBuilderPage() {
 
                   {/* INFINITY format validity */}
                   <span
-                    className={`px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1 ${
+                    className={`px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 ${
                       infinityValid
                         ? 'bg-green-900/50 text-green-400'
                         : 'bg-red-900/50 text-red-400'
@@ -725,7 +868,7 @@ export function DeckBuilderPage() {
 
         {/* Tabs - only show if user is owner */}
         {isOwner && (
-          <div className="mb-6 max-w-md">
+          <div className="mb-6 w-full">
             <div className="flex bg-gray-700 rounded-lg p-1">
               <button
                 onClick={() => setActiveTab('view')}
@@ -793,7 +936,7 @@ export function DeckBuilderPage() {
               <div className="bg-gray-800 rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-bold text-white">{t.decks.deckCards}</h2>
+                    <h2 className="text-xl font-bold text-white hidden md:block">{t.decks.deckCards}</h2>
                     {/* Collection percentage badge (if available) */}
                     {collectionStats && user && (
                       <>
@@ -831,51 +974,160 @@ export function DeckBuilderPage() {
                       </>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    {/* Stack view button */}
+                  {/* View and Sort dropdown */}
+                  <div className="relative">
                     <button
-                      onClick={() => setViewMode('stack')}
-                      className={`p-2 rounded transition ${
-                        viewMode === 'stack'
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-                      }`}
-                      title="Vue empilée"
-                    >
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                        <rect x="4" y="3" width="16" height="2.5" rx="0.5" />
-                        <rect x="4" y="7" width="16" height="2.5" rx="0.5" />
-                        <rect x="4" y="11" width="16" height="10" rx="1" />
-                      </svg>
-                    </button>
-                    {/* Badge view button */}
-                    <button
-                      onClick={() => setViewMode('badge')}
-                      className={`p-2 rounded transition ${
-                        viewMode === 'badge'
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-                      }`}
-                      title="Vue avec badge"
+                      onClick={() => setIsViewMenuOpen(!isViewMenuOpen)}
+                      className="p-2 rounded transition bg-gray-700 text-gray-400 hover:bg-gray-600 flex items-center gap-2"
+                      title="View options"
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                      </svg>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                       </svg>
                     </button>
-                    {/* List view button */}
-                    <button
-                      onClick={() => setViewMode('list')}
-                      className={`p-2 rounded transition ${
-                        viewMode === 'list'
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-                      }`}
-                      title="Vue liste"
-                    >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                      </svg>
-                    </button>
+
+                    {/* Dropdown menu */}
+                    {isViewMenuOpen && (
+                      <div className="absolute right-0 mt-2 w-56 bg-gray-800 rounded-lg shadow-lg border border-gray-700 z-50">
+                        {/* Display Mode section */}
+                        <div className="p-3 border-b border-gray-700">
+                          <div className="text-xs font-semibold text-gray-400 uppercase mb-2">
+                            {t.decks.displayMode}
+                          </div>
+                          <div className="flex gap-2">
+                            {/* Stacked */}
+                            <button
+                              onClick={() => {
+                                setViewMode('stack');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`flex-1 p-2 rounded transition ${
+                                viewMode === 'stack'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                              }`}
+                              title={t.decks.viewModeStack}
+                            >
+                              <svg className="w-5 h-5 mx-auto" fill="currentColor" viewBox="0 0 24 24">
+                                <rect x="4" y="3" width="16" height="2.5" rx="0.5" />
+                                <rect x="4" y="7" width="16" height="2.5" rx="0.5" />
+                                <rect x="4" y="11" width="16" height="10" rx="1" />
+                              </svg>
+                            </button>
+                            {/* Badge */}
+                            <button
+                              onClick={() => {
+                                setViewMode('badge');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`flex-1 p-2 rounded transition ${
+                                viewMode === 'badge'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                              }`}
+                              title={t.decks.viewModeBadge}
+                            >
+                              <svg className="w-5 h-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                              </svg>
+                            </button>
+                            {/* List */}
+                            <button
+                              onClick={() => {
+                                setViewMode('list');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`flex-1 p-2 rounded transition ${
+                                viewMode === 'list'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                              }`}
+                              title={t.decks.viewModeList}
+                            >
+                              <svg className="w-5 h-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Sort Mode section */}
+                        <div className="p-3">
+                          <div className="text-xs font-semibold text-gray-400 uppercase mb-2">
+                            {t.decks.sortMode}
+                          </div>
+                          <div className="space-y-1">
+                            {/* Sort by Type */}
+                            <button
+                              onClick={() => {
+                                setSortMode('type');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'type'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                              </svg>
+                              <span className="text-sm">{t.decks.sortByType}</span>
+                            </button>
+                            {/* Sort by Cost */}
+                            <button
+                              onClick={() => {
+                                setSortMode('cost');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'cost'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <img src={inkIcon} alt={t.decks.sortByCost} className="w-4 h-4" />
+                              <span className="text-sm">{t.decks.sortByCost}</span>
+                            </button>
+                            {/* Sort by Chapter */}
+                            <button
+                              onClick={() => {
+                                setSortMode('set');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'set'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                              </svg>
+                              <span className="text-sm">{t.decks.sortBySet}</span>
+                            </button>
+                            {/* Sort by Inkable */}
+                            <button
+                              onClick={() => {
+                                setSortMode('inkwell');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'inkwell'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <img src={inkwellIcon} alt={t.decks.sortByInkwell} className="w-4 h-4" />
+                              <span className="text-sm">{t.decks.sortByInkwell}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
                 {optimisticDeckCards.length === 0 ? (
@@ -884,87 +1136,54 @@ export function DeckBuilderPage() {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {/* Segment cards by type */}
-                    {[
-                      { type: 'CHARACTER', label: t.cardType.CHARACTER, isSong: false },
-                      { type: 'ITEM', label: t.cardType.ITEM, isSong: false },
-                      { type: 'LOCATION', label: t.cardType.LOCATION, isSong: false },
-                      { type: 'ACTION', label: t.cardType.ACTION, isSong: false },
-                      { type: 'ACTION', label: t.cardType.SONG, isSong: true },
-                    ].map(({ type, label, isSong }) => {
-                      const cardsOfType = optimisticDeckCards
-                        .filter((dc) => {
-                          // Check if card is of the right type
-                          if (dc.card.type !== type) return false;
-
-                          // For ACTION type, separate songs from regular actions
-                          if (type === 'ACTION') {
-                            const hasSongSubtype = dc.card.subtypes?.some(s => s.toLowerCase() === 'song');
-                            return isSong ? hasSongSubtype : !hasSongSubtype;
-                          }
-
-                          return true;
-                        })
-                        .sort((a, b) => {
-                          // Sort by cost (ascending)
-                          if (a.card.cost !== b.card.cost) {
-                            return a.card.cost - b.card.cost;
-                          }
-
-                          // Then by fullName (alphabetical)
-                          const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
-                          const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
-                          const aFullName = aTranslation?.fullName || '';
-                          const bFullName = bTranslation?.fullName || '';
-                          return aFullName.localeCompare(bFullName);
-                        });
-
-                      if (cardsOfType.length === 0) return null;
-
-                      const sectionKey = `${type}-${isSong}`;
-                      const isCollapsed = collapsedSections.has(sectionKey);
+                    {/* Display sorted sections based on sort mode */}
+                    {sortedSections.map(({ key, label, cards }) => {
+                      const isCollapsed = collapsedSections.has(key);
+                      const showSectionHeader = sortedSections.length > 1;
 
                       const toggleSection = () => {
                         setCollapsedSections(prev => {
                           const newSet = new Set(prev);
-                          if (newSet.has(sectionKey)) {
-                            newSet.delete(sectionKey);
+                          if (newSet.has(key)) {
+                            newSet.delete(key);
                           } else {
-                            newSet.add(sectionKey);
+                            newSet.add(key);
                           }
                           return newSet;
                         });
                       };
 
                       return (
-                        <div key={sectionKey}>
-                          {/* Type separator with collapse button */}
-                          <button
-                            onClick={toggleSection}
-                            className="w-full flex items-center gap-2 mb-4 hover:opacity-80 transition cursor-pointer"
-                          >
-                            <div className="flex-1 h-px bg-gray-600"></div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-semibold text-gray-400 uppercase">{label}</span>
-                              <svg
-                                className={`w-4 h-4 text-gray-400 transition-transform ${isCollapsed ? '' : 'rotate-90'}`}
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path d="M9 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                              </svg>
-                            </div>
-                            <div className="flex-1 h-px bg-gray-600"></div>
-                          </button>
+                        <div key={key}>
+                          {/* Type separator with collapse button - only show if multiple sections */}
+                          {showSectionHeader ? (
+                            <button
+                              onClick={toggleSection}
+                              className="w-full flex items-center gap-2 mb-4 hover:opacity-80 transition cursor-pointer"
+                            >
+                              <div className="flex-1 h-px bg-gray-600"></div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-semibold text-gray-400 uppercase">{label}</span>
+                                <svg
+                                  className={`w-4 h-4 text-gray-400 transition-transform ${isCollapsed ? '' : 'rotate-90'}`}
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path d="M9 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                              </div>
+                              <div className="flex-1 h-px bg-gray-600"></div>
+                            </button>
+                          ) : null}
 
                           {/* Cards display - changes based on view mode */}
-                          {!isCollapsed && (
+                          {(!showSectionHeader || !isCollapsed) && (
                             <>
                               {viewMode === 'list' ? (
                                 /* List view - 4 cards per row */
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
-                                  {cardsOfType.map((deckCard) => {
+                                  {cards.map((deckCard) => {
                                     const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                     const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
                                     const cardName = translation?.name ?? 'Card';
@@ -1104,7 +1323,7 @@ export function DeckBuilderPage() {
                               ) : (
                                 /* Grid view (stack or badge) */
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
-                                  {cardsOfType.map((deckCard) => {
+                                  {cards.map((deckCard) => {
                                     const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                     const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
                                     const cardName = translation?.name ?? 'Card';
@@ -1146,18 +1365,35 @@ export function DeckBuilderPage() {
                                             const shouldBeGrayscale = showCollectionIndicators && collectionStats && user && (index < (required - totalOwned));
 
                                             return (
-                                              <img
+                                              <div
                                                 key={index}
-                                                src={imageUrl}
-                                                alt={`${cardName} ${index + 1}`}
-                                                className="absolute top-0 left-0 w-full rounded-lg shadow-lg transition-transform hover:scale-105 cursor-pointer"
+                                                className="absolute top-0 left-0 w-full cursor-pointer transition-transform hover:scale-105"
                                                 style={{
                                                   top: `${index * stackOffset}px`,
                                                   zIndex: index + 1,
-                                                  filter: shouldBeGrayscale ? 'grayscale(100%)' : 'none',
                                                 }}
                                                 onClick={() => setSelectedCard(deckCard.card)}
-                                              />
+                                              >
+                                                <div className="relative w-full">
+                                                  <img
+                                                    src={imageUrl}
+                                                    alt={`${cardName} ${index + 1}`}
+                                                    className="w-full rounded-lg shadow-lg"
+                                                    style={{
+                                                      filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
+                                                    }}
+                                                  />
+                                                  {shouldBeGrayscale && (
+                                                    <div
+                                                      className="absolute inset-0 rounded-lg pointer-events-none"
+                                                      style={{
+                                                        backgroundColor: 'rgba(239, 68, 68, 0.3)',
+                                                        mixBlendMode: 'normal'
+                                                      }}
+                                                    />
+                                                  )}
+                                                </div>
+                                              </div>
                                             );
                                           })}
                                         </div>

@@ -14,8 +14,10 @@ router.get('/:userId/public-profile', async (req, res) => {
                 id: true,
                 username: true,
                 discordUsername: true,
+                discordId: true,
                 avatar: true,
                 isPublicCollection: true,
+                createdAt: true,
             },
         });
         if (!user) {
@@ -23,11 +25,15 @@ router.get('/:userId/public-profile', async (req, res) => {
         }
         // Calculate displayName (same logic as AuthService)
         const displayName = user.username || user.discordUsername || 'Unknown User';
+        // Determine auth provider
+        const authProvider = user.discordId ? 'discord' : 'email';
         res.json({
             id: user.id,
             displayName,
             avatar: user.avatar,
             isPublicCollection: user.isPublicCollection,
+            createdAt: user.createdAt,
+            authProvider,
         });
     }
     catch (error) {

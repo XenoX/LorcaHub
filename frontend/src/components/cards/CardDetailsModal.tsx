@@ -12,6 +12,22 @@ interface CardDetailsModalProps {
   onClose: () => void;
 }
 
+// Format card number with variant
+// - No variant: "4"
+// - Single letter: "4a", "4b" (no slash, lowercase)
+// - Multi-character: "4/P3", "4/D23" (with slash, uppercase)
+function formatCardNumber(number: number, variant: string | null): string {
+  if (!variant) {
+    return `${number}`;
+  } else if (variant.length === 1) {
+    // Single letter: variant="a" → "4a"
+    return `${number}${variant}`;
+  } else {
+    // Multi-character: variant="p3" → "4/P3", variant="d23" → "4/D23"
+    return `${number}/${variant.toUpperCase()}`;
+  }
+}
+
 export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
   const { language, t } = useLanguage();
 
@@ -127,13 +143,13 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                       className="px-3 py-1 bg-gray-700 rounded-lg text-sm font-mono"
                     >
                       {formatSetReference(reprint.setCode)}{' '}
-                      <span className="text-gray-400">#{reprint.number}</span>
+                      <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
                     </span>
                   ))
                 ) : (
                   <span className="px-3 py-1 bg-gray-700 rounded-lg text-sm font-mono">
                     {formatSetReference(card.setCode)}{' '}
-                    <span className="text-gray-400">#{card.number}</span>
+                    <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
                   </span>
                 )}
               </div>

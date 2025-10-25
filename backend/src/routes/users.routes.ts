@@ -15,8 +15,10 @@ router.get('/:userId/public-profile', async (req: Request, res: Response) => {
         id: true,
         username: true,
         discordUsername: true,
+        discordId: true,
         avatar: true,
         isPublicCollection: true,
+        createdAt: true,
       },
     });
 
@@ -27,11 +29,16 @@ router.get('/:userId/public-profile', async (req: Request, res: Response) => {
     // Calculate displayName (same logic as AuthService)
     const displayName = user.username || user.discordUsername || 'Unknown User';
 
+    // Determine auth provider
+    const authProvider = user.discordId ? 'discord' : 'email';
+
     res.json({
       id: user.id,
       displayName,
       avatar: user.avatar,
       isPublicCollection: user.isPublicCollection,
+      createdAt: user.createdAt,
+      authProvider,
     });
   } catch (error: any) {
     console.error('Error fetching public user profile:', error);

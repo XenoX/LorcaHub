@@ -204,6 +204,24 @@ export const en = {
     },
   },
 
+  // User Profile (public profile page)
+  userProfile: {
+    title: 'User Profile',
+    memberSince: 'Member since',
+    authenticatedWith: 'Authenticated with',
+    discord: 'Discord',
+    emailPassword: 'Email/Password',
+    publicDecks: 'Public Decks',
+    likedDecks: 'Liked Decks',
+    noPublicDecks: 'No public decks yet.',
+    noLikedDecks: 'No liked decks yet.',
+    viewPublicCollection: 'View Public Collection',
+    collectionPrivate: 'Collection is private',
+    userNotFound: 'User not found',
+    userNotFoundDesc: 'The user you are looking for does not exist.',
+    backToDecks: 'Back to decks',
+  },
+
   // Card types
   cardType: {
     CHARACTER: 'Character',
@@ -408,6 +426,14 @@ export const en = {
     deckCards: 'Deck Cards',
     noDeckCards: 'No cards in this deck',
     statistics: 'Statistics',
+    // Sort modes
+    sortByType: 'Type',
+    sortByCost: 'Cost',
+    sortBySet: 'Chapter',
+    sortByInkwell: 'Inkable',
+    // Dropdown sections
+    displayMode: 'Display Mode',
+    sortMode: 'Sort',
     // Character stats abbreviations
     str: 'STR',
     wil: 'WIL',
@@ -564,6 +590,9 @@ export const en = {
     keepAll: 'Keep All',
     mulliganSelected: 'Mulligan Selected',
     mulliganAll: 'Mulligan All 7 Cards',
+    mulliganDrawProbabilities: 'Draw Probabilities',
+    mulliganDrawProbabilitiesDesc: 'Probability of drawing at least one copy when mulliganing',
+    inDeck: 'in deck',
     // Starting Hand
     startingHandTitle: 'Starting Hand',
     startingHandDescription: 'Choose how you want to start your game simulation.',
@@ -585,6 +614,7 @@ export const en = {
     returnToBottomDesc: 'Last card to draw',
     returnToRandom: 'Random Position',
     returnToRandomDesc: 'Shuffle into deck',
+    returnToDeck: 'Return to deck',
     cancel: 'Cancel',
     // History
     history: 'History',
@@ -608,6 +638,12 @@ export const en = {
     actionReturnFromInk: 'Return from ink zone',
     actionScryStart: 'Look at cards',
     actionScryComplete: 'Scry complete',
+    // Card action modal (mobile)
+    playCard: 'Play',
+    inkCard: 'Ink',
+    discardCard: 'Discard',
+    dragToPlay: 'Drag a card to play, ink, or discard',
+    tapToPlay: 'Click on a card to play, ink, or discard',
     // History details
     detailInitialDraw: 'Drew initial hand of 7 cards',
     detailManualHandSelected: 'Manually selected starting hand',
@@ -635,7 +671,6 @@ export const en = {
     dropToInk: 'Drop a card here to ink it',
     viewInkedCards: 'View all',
     hide: 'Hide',
-    dragToPlay: 'Drag cards to play, ink, discard, or put in deck',
     deckTop: 'Top',
     deckBottom: 'Bottom',
     deckRandom: 'Random',

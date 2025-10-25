@@ -204,6 +204,24 @@ export const de = {
     },
   },
 
+  // User Profile (public profile page)
+  userProfile: {
+    title: 'Benutzerprofil',
+    memberSince: 'Mitglied seit',
+    authenticatedWith: 'Authentifiziert mit',
+    discord: 'Discord',
+    emailPassword: 'E-Mail/Passwort',
+    publicDecks: 'Öffentliche Decks',
+    likedDecks: 'Gelikte Decks',
+    noPublicDecks: 'Noch keine öffentlichen Decks.',
+    noLikedDecks: 'Noch keine gelikten Decks.',
+    viewPublicCollection: 'Öffentliche Sammlung ansehen',
+    collectionPrivate: 'Sammlung ist privat',
+    userNotFound: 'Benutzer nicht gefunden',
+    userNotFoundDesc: 'Der gesuchte Benutzer existiert nicht.',
+    backToDecks: 'Zurück zu den Decks',
+  },
+
   // Card types
   cardType: {
     CHARACTER: 'Charakter',
@@ -408,6 +426,14 @@ export const de = {
     deckCards: 'Deck-Karten',
     noDeckCards: 'Keine Karten in diesem Deck',
     statistics: 'Statistiken',
+    // Sort modes
+    sortByType: 'Typ',
+    sortByCost: 'Kosten',
+    sortBySet: 'Kapitel',
+    sortByInkwell: 'Tintenfähig',
+    // Dropdown sections
+    displayMode: 'Anzeigemodus',
+    sortMode: 'Sortierung',
     // Character stats abbreviations
     str: 'STK',
     wil: 'WLK',
@@ -564,6 +590,9 @@ export const de = {
     keepAll: 'Alle Behalten',
     mulliganSelected: 'Ausgewählte Mulligen',
     mulliganAll: 'Alle 7 Karten Mulligen',
+    mulliganDrawProbabilities: 'Ziehwahrscheinlichkeiten',
+    mulliganDrawProbabilitiesDesc: 'Wahrscheinlichkeit, mindestens eine Kopie beim Mulligen zu ziehen',
+    inDeck: 'im Deck',
     // Starting Hand
     startingHandTitle: 'Starthand',
     startingHandDescription: 'Wählen Sie, wie Sie Ihre Spielsimulation beginnen möchten.',
@@ -585,6 +614,7 @@ export const de = {
     returnToBottomDesc: 'Letzte zu ziehende Karte',
     returnToRandom: 'Zufällige Position',
     returnToRandomDesc: 'Ins Deck mischen',
+    returnToDeck: 'Zurück ins Deck',
     cancel: 'Abbrechen',
     // History
     history: 'Verlauf',
@@ -635,7 +665,6 @@ export const de = {
     dropToInk: 'Karte hier ablegen um sie zu tinten',
     viewInkedCards: 'Alle anzeigen',
     hide: 'Verbergen',
-    dragToPlay: 'Karten ziehen zum Spielen, Tinten, Abwerfen oder ins Deck legen',
     deckTop: 'Oben',
     deckBottom: 'Unten',
     deckRandom: 'Zufällig',
@@ -655,6 +684,11 @@ export const de = {
     scryTopHint: 'Oben zurücklegen (1. Karte = oben)',
     scryBottomHint: 'Unten zurücklegen (1. Karte = unten)',
     card: 'Karte',
+    playCard: 'Spielen',
+    inkCard: 'Färben',
+    discardCard: 'Abwerfen',
+    dragToPlay: 'Ziehen Sie eine Karte zum Spielen, Färben oder Abwerfen',
+    tapToPlay: 'Klicken Sie auf eine Karte zum Spielen, Färben oder Abwerfen',
   },
 
   // Common

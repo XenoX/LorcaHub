@@ -73,6 +73,32 @@ router.get('/:id', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
+// Public route: Get user's public decks (no authentication required)
+router.get('/user/:userId/public', async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const { format, offset, limit } = req.query;
+        // Get only public decks for this user
+        const result = await DeckService_1.DeckService.getUserPublicDecks(userId, format, offset ? parseInt(offset) : 0, limit ? parseInt(limit) : 20);
+        res.json(result);
+    }
+    catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+// Public route: Get user's liked decks (no authentication required)
+router.get('/user/:userId/likes', async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const { format, offset, limit } = req.query;
+        // Get public decks liked by this user
+        const result = await DeckService_1.DeckService.getUserLikedDecks(userId, format, offset ? parseInt(offset) : 0, limit ? parseInt(limit) : 20);
+        res.json(result);
+    }
+    catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
 // All other deck routes require authentication
 router.use(auth_1.authenticate);
 const addCardSchema = zod_1.z.object({

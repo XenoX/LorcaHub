@@ -1,16 +1,34 @@
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { CardInGame, MulliganDecision } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { calculateMulliganProbabilities } from '@/utils/gameSimulatorUtils';
 
 interface MulliganModalProps {
   isOpen: boolean;
   hand: CardInGame[];
+  deck: CardInGame[];
   onComplete: (decision: MulliganDecision, cardsToMulligan?: CardInGame[]) => void;
 }
 
-export function MulliganModal({ isOpen, hand, onComplete }: MulliganModalProps) {
+export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalProps) {
   const { t, language } = useLanguage();
   const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set());
+
+  // Reset selection when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedCards(new Set());
+    }
+  }, [isOpen]);
+
+  // Calculate probabilities for mulligan
+  const probabilities = useMemo(() => {
+    if (selectedCards.size === 0) {
+      return [];
+    }
+    const cardsToMulligan = hand.filter((card) => selectedCards.has(card.instanceId));
+    return calculateMulliganProbabilities(deck, cardsToMulligan);
+  }, [deck, hand, selectedCards]);
 
   if (!isOpen) return null;
 
@@ -88,6 +106,50 @@ export function MulliganModal({ isOpen, hand, onComplete }: MulliganModalProps) 
             })}
           </div>
         </div>
+
+        {/* Probability Display */}
+        {probabilities.length > 0 && (
+          <div className="mb-6 bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <h3 className="text-lg font-semibold text-white mb-4">
+              {t.simulator?.mulliganDrawProbabilities || 'Draw Probabilities'} ({selectedCards.size} {t.simulator?.cards || 'cards'})
+            </h3>
+            <p className="text-sm text-gray-400 mb-4">
+              {t.simulator?.mulliganDrawProbabilitiesDesc || 'Probability of drawing at least one copy when mulliganing'}
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-64 overflow-y-auto">
+              {probabilities.map((prob) => {
+                const translation = prob.card.translations.find((t) => t.language === language);
+                const cardName = translation?.fullName || prob.card.translations[0]?.fullName;
+
+                return (
+                  <div
+                    key={prob.card.globalId}
+                    className="flex items-center gap-3 bg-gray-900 rounded-lg p-3 border border-gray-700"
+                  >
+                    <img
+                      src={prob.card.imageUrl}
+                      alt={cardName}
+                      className="w-12 h-auto rounded"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-white truncate" title={cardName}>
+                        {cardName}
+                      </div>
+                      <div className="text-xs text-gray-400">
+                        {prob.count} {t.simulator?.inDeck || 'in deck'}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-lg font-bold text-purple-400">
+                        {prob.probability.toFixed(1)}%
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-4 justify-center border-t border-gray-700 pt-6">
           <button
