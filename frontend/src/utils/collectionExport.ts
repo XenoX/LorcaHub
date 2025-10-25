@@ -66,7 +66,7 @@ export function exportCollectionAsCSV(collection: UserCardCollection[], language
       item.foilQuantity,
       escapeCSVValue(fullName),
       item.card.setCode,
-      item.card.number,
+      `${item.card.number}${item.card.variant || ''}`,
       escapeCSVValue(colors),
       item.card.rarity,
     ].join(',');

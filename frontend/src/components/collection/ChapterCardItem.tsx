@@ -167,7 +167,7 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
 
           {/* Number */}
           <div className="flex items-center flex-shrink-0">
-            <span className="text-xs font-bold text-gray-400">{card.number}.</span>
+            <span className="text-xs font-bold text-gray-400">{card.number}{card.variant ? card.variant : ''}.</span>
           </div>
 
           {/* Card name */}
