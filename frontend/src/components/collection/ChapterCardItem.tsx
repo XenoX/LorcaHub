@@ -99,6 +99,22 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
   // Get card image URL in current language
   const cardImageUrl = translation?.imageUrl || card.imageUrl;
 
+  // Format card number with variant
+  // - No variant: "4"
+  // - Single letter: "4a", "4b" (no slash, lowercase)
+  // - Multi-character: "4/P3", "4/D23" (with slash, uppercase)
+  const formatCardNumber = () => {
+    if (!card.variant) {
+      return `${card.number}`;
+    } else if (card.variant.length === 1) {
+      // Single letter: variant="a" → "4a"
+      return `${card.number}${card.variant}`;
+    } else {
+      // Multi-character: variant="p3" → "4/P3", variant="d23" → "4/D23"
+      return `${card.number}/${card.variant.toUpperCase()}`;
+    }
+  };
+
   // Determine card type: standard rarities have both normal and foil versions
   // Special rarities are always foil only
   const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(card.rarity);
@@ -167,7 +183,7 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
 
           {/* Number */}
           <div className="flex items-center flex-shrink-0">
-            <span className="text-xs font-bold text-gray-400">{card.number}{card.variant ? card.variant : ''}.</span>
+            <span className="text-xs font-bold text-gray-400">{formatCardNumber()}.</span>
           </div>
 
           {/* Card name */}

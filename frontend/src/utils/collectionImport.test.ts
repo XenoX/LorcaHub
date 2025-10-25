@@ -180,12 +180,14 @@ describe('collectionImport', () => {
       expect(result[0]).toEqual({
         setCode: '001',
         number: 1,
+        variant: null,
         quantity: 4,
         foilQuantity: 1,
       });
       expect(result[1]).toEqual({
         setCode: '9',
         number: 5,
+        variant: null,
         quantity: 0,
         foilQuantity: 2,
       });
@@ -202,6 +204,7 @@ describe('collectionImport', () => {
       expect(result[0]).toEqual({
         setCode: '001',
         number: 2,
+        variant: null,
         quantity: 4,
         foilQuantity: 1,
       });
@@ -231,6 +234,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
       expect(result[0]).toEqual({
         setCode: '001',
         number: 1,
+        variant: null,
         quantity: 4,
         foilQuantity: 1,
       });
@@ -247,12 +251,14 @@ abc,1,Card Name,001,1,Amber,RARE`;
       expect(result[0]).toEqual({
         setCode: '009',
         number: 1,
+        variant: null,
         quantity: 4,
         foilQuantity: 1,
       });
       expect(result[1]).toEqual({
         setCode: '001',
         number: 5,
+        variant: null,
         quantity: 2,
         foilQuantity: 0,
       });
@@ -268,6 +274,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
       expect(result[0]).toEqual({
         setCode: 'Q1',
         number: 1,
+        variant: null,
         quantity: 4,
         foilQuantity: 1,
       });
@@ -297,7 +304,128 @@ abc,1,Card Name,001,1,Amber,RARE`;
       expect(result[0]).toEqual({
         setCode: '9',
         number: 0,
+        variant: null,
         quantity: 4,
+        foilQuantity: 1,
+      });
+    });
+
+    it('should handle card variants with "4a" format', () => {
+      const csvContent = `Normal,Foil,Name,Set,Card Number,Color,Rarity
+2,0,Card Variant A,9,4a,Amber,RARE
+1,0,Card Variant B,9,4b,Ruby,RARE`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        setCode: '9',
+        number: 4,
+        variant: 'a',
+        quantity: 2,
+        foilQuantity: 0,
+      });
+      expect(result[1]).toEqual({
+        setCode: '9',
+        number: 4,
+        variant: 'b',
+        quantity: 1,
+        foilQuantity: 0,
+      });
+    });
+
+    it('should handle card variants with "4.0a" format', () => {
+      const csvContent = `Normal,Foil,Name,Set,Card Number,Color,Rarity
+2,0,Card Variant A,9,4.0a,Amber,RARE
+1,0,Card Variant B,9,4.0b,Ruby,RARE`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        setCode: '9',
+        number: 4,
+        variant: 'a',
+        quantity: 2,
+        foilQuantity: 0,
+      });
+      expect(result[1]).toEqual({
+        setCode: '9',
+        number: 4,
+        variant: 'b',
+        quantity: 1,
+        foilQuantity: 0,
+      });
+    });
+
+    it('should handle promo card format "2/P3"', () => {
+      const csvContent = `Normal,Foil,Name,Set,Card Number,Color,Rarity
+1,0,Alice - Accidentally Adrift,9,2/P3,Amber,SPECIAL`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toEqual({
+        setCode: '9',
+        number: 2,
+        variant: 'p3',
+        quantity: 1,
+        foilQuantity: 0,
+      });
+    });
+
+    it('should handle multiple promo cards with different promo numbers', () => {
+      const csvContent = `Normal,Foil,Name,Set,Card Number,Color,Rarity
+2,1,Promo Card 1,9,2/P3,Amber,SPECIAL
+0,3,Promo Card 2,9,5/P1,Ruby,SPECIAL`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        setCode: '9',
+        number: 2,
+        variant: 'p3',
+        quantity: 2,
+        foilQuantity: 1,
+      });
+      expect(result[1]).toEqual({
+        setCode: '9',
+        number: 5,
+        variant: 'p1',
+        quantity: 0,
+        foilQuantity: 3,
+      });
+    });
+
+    it('should handle mixed regular and promo cards', () => {
+      const csvContent = `Normal,Foil,Name,Set,Card Number,Color,Rarity
+4,1,Regular Card,9,2,Amber,RARE
+2,0,Promo Card,9,2/P3,Ruby,SPECIAL
+1,1,Variant Card,9,4.0a,Sapphire,RARE`;
+
+      const result = parseCSVToImportData(csvContent);
+
+      expect(result).toHaveLength(3);
+      expect(result[0]).toEqual({
+        setCode: '9',
+        number: 2,
+        variant: null,
+        quantity: 4,
+        foilQuantity: 1,
+      });
+      expect(result[1]).toEqual({
+        setCode: '9',
+        number: 2,
+        variant: 'p3',
+        quantity: 2,
+        foilQuantity: 0,
+      });
+      expect(result[2]).toEqual({
+        setCode: '9',
+        number: 4,
+        variant: 'a',
+        quantity: 1,
         foilQuantity: 1,
       });
     });

@@ -77,6 +77,7 @@ export declare class CardService {
     static getCardReprints(cardId: string, language?: string): Promise<{
         setCode: string;
         number: number;
+        variant: string | null;
     }[]>;
 }
 //# sourceMappingURL=CardService.d.ts.map
