@@ -171,6 +171,9 @@ export const it = {
     email: 'Email',
     memberSince: 'Membro dal',
     preferredLanguage: 'Lingua preferita',
+    shareProfile: 'Condividi il mio profilo',
+    linkCopied: 'Link copiato!',
+    linkCopyError: 'Errore durante la copia del link',
     logout: 'Esci',
     // GDPR - Personal Data
     personalData: 'I miei dati personali',
