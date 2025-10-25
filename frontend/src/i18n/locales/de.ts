@@ -665,7 +665,6 @@ export const de = {
     dropToInk: 'Karte hier ablegen um sie zu tinten',
     viewInkedCards: 'Alle anzeigen',
     hide: 'Verbergen',
-    dragToPlay: 'Karten ziehen zum Spielen, Tinten, Abwerfen oder ins Deck legen',
     deckTop: 'Oben',
     deckBottom: 'Unten',
     deckRandom: 'Zufällig',
@@ -688,7 +687,8 @@ export const de = {
     playCard: 'Spielen',
     inkCard: 'Färben',
     discardCard: 'Abwerfen',
-    dragOrTap: 'Ziehen oder tippen Sie auf Karten zum Spielen, Färben oder Abwerfen',
+    dragToPlay: 'Ziehen Sie eine Karte zum Spielen, Färben oder Abwerfen',
+    tapToPlay: 'Klicken Sie auf eine Karte zum Spielen, Färben oder Abwerfen',
   },
 
   // Common

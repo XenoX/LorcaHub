@@ -73,7 +73,7 @@ export function SimulatorHand({ hand, onCardClick, isMobile }: SimulatorHandProp
           {t.simulator?.hand || 'Hand'} ({hand.length})
         </h3>
         <p className="text-sm text-gray-400">
-          {t.simulator?.dragOrTap || 'Drag or tap cards to play, ink, or discard'}
+          {isMobile ? (t.simulator?.tapToPlay || 'Click on a card to play, ink, or discard') : (t.simulator?.dragToPlay || 'Drag a card to play, ink, or discard')}
         </p>
       </div>
 

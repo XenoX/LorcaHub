@@ -665,7 +665,6 @@ export const it = {
     dropToInk: 'Rilascia una carta qui per inchiostrarla',
     viewInkedCards: 'Mostra tutte',
     hide: 'Nascondi',
-    dragToPlay: 'Trascina le carte per giocare, inchiostrare, scartare o mettere nel mazzo',
     deckTop: 'Cima',
     deckBottom: 'Fondo',
     deckRandom: 'Casuale',
@@ -688,7 +687,8 @@ export const it = {
     playCard: 'Gioca',
     inkCard: 'Inchistra',
     discardCard: 'Scarta',
-    dragOrTap: 'Trascina o tocca le carte per giocare, inchistrare o scartare',
+    dragToPlay: 'Trascina una carta per giocare, inchistrare o scartare',
+    tapToPlay: 'Clicca su una carta per giocare, inchistrare o scartare',
   },
 
   // Common

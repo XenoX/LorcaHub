@@ -665,7 +665,6 @@ export const fr = {
     dropToInk: 'Déposez une carte ici pour l\'encrer',
     viewInkedCards: 'Voir toutes',
     hide: 'Masquer',
-    dragToPlay: 'Glissez les cartes pour jouer, encrer, défausser ou mettre dans le deck',
     deckTop: 'Dessus',
     deckBottom: 'Dessous',
     deckRandom: 'Aléatoire',
@@ -688,7 +687,8 @@ export const fr = {
     playCard: 'Jouer',
     inkCard: 'Encrer',
     discardCard: 'Défausser',
-    dragOrTap: 'Glissez ou tapez les cartes pour jouer, encrer ou défausser',
+    dragToPlay: 'Glissez une carte pour jouer, encrer ou défausser',
+    tapToPlay: 'Cliquez sur une carte pour jouer, encrer ou défausser',
   },
 
   // Common
