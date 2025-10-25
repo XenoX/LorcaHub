@@ -204,6 +204,24 @@ export const de = {
     },
   },
 
+  // User Profile (public profile page)
+  userProfile: {
+    title: 'Benutzerprofil',
+    memberSince: 'Mitglied seit',
+    authenticatedWith: 'Authentifiziert mit',
+    discord: 'Discord',
+    emailPassword: 'E-Mail/Passwort',
+    publicDecks: 'Öffentliche Decks',
+    likedDecks: 'Gelikte Decks',
+    noPublicDecks: 'Noch keine öffentlichen Decks.',
+    noLikedDecks: 'Noch keine gelikten Decks.',
+    viewPublicCollection: 'Öffentliche Sammlung ansehen',
+    collectionPrivate: 'Sammlung ist privat',
+    userNotFound: 'Benutzer nicht gefunden',
+    userNotFoundDesc: 'Der gesuchte Benutzer existiert nicht.',
+    backToDecks: 'Zurück zu den Decks',
+  },
+
   // Card types
   cardType: {
     CHARACTER: 'Charakter',

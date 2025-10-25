@@ -94,6 +94,46 @@ router.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
+// Public route: Get user's public decks (no authentication required)
+router.get('/user/:userId/public', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const { format, offset, limit } = req.query;
+
+    // Get only public decks for this user
+    const result = await DeckService.getUserPublicDecks(
+      userId,
+      format as 'INFINITY' | 'CORE' | undefined,
+      offset ? parseInt(offset as string) : 0,
+      limit ? parseInt(limit as string) : 20
+    );
+
+    res.json(result);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Public route: Get user's liked decks (no authentication required)
+router.get('/user/:userId/likes', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const { format, offset, limit } = req.query;
+
+    // Get public decks liked by this user
+    const result = await DeckService.getUserLikedDecks(
+      userId,
+      format as 'INFINITY' | 'CORE' | undefined,
+      offset ? parseInt(offset as string) : 0,
+      limit ? parseInt(limit as string) : 20
+    );
+
+    res.json(result);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // All other deck routes require authentication
 router.use(authenticate);
 
