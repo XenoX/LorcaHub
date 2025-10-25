@@ -5,6 +5,8 @@ export interface PublicUserProfile {
   displayName: string;
   avatar: string | null;
   isPublicCollection: boolean;
+  createdAt: string;
+  authProvider: 'discord' | 'email';
 }
 
 export interface PersonalDataExport {

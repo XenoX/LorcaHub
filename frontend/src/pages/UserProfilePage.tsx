@@ -1,0 +1,200 @@
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { userService } from '@/services/userService';
+import { deckService } from '@/services/deckService';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
+import { DeckCard } from '@/components/decks/DeckCard';
+
+export function UserProfilePage() {
+  const { userId } = useParams<{ userId: string }>();
+  const navigate = useNavigate();
+  const { t } = useLanguage();
+
+  // Fetch user profile
+  const { data: userProfile, isLoading: isLoadingProfile, error: profileError } = useQuery({
+    queryKey: ['userProfile', userId],
+    queryFn: () => userService.getPublicProfile(userId!),
+    enabled: !!userId,
+    retry: 1,
+  });
+
+  // Fetch user's public decks
+  const { data: publicDecksData, isLoading: isLoadingPublicDecks } = useQuery({
+    queryKey: ['userPublicDecks', userId],
+    queryFn: () => deckService.getUserPublicDecks(userId!, { limit: 20 }),
+    enabled: !!userId,
+  });
+
+  // Fetch user's liked decks
+  const { data: likedDecksData, isLoading: isLoadingLikedDecks } = useQuery({
+    queryKey: ['userLikedDecks', userId],
+    queryFn: () => deckService.getUserLikedDecks(userId!, { limit: 20 }),
+    enabled: !!userId,
+  });
+
+  // Handle user not found
+  if (profileError) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex flex-col">
+        <Header />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center space-y-4">
+            <h1 className="text-3xl font-bold text-white">{t.userProfile?.userNotFound || 'User not found'}</h1>
+            <p className="text-gray-400">{t.userProfile?.userNotFoundDesc || 'The user you are looking for does not exist.'}</p>
+            <button
+              onClick={() => navigate('/decks')}
+              className="px-6 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg font-semibold transition"
+            >
+              {t.userProfile?.backToDecks || 'Back to decks'}
+            </button>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (isLoadingProfile) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex flex-col">
+        <Header />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-white text-xl">{t.auth.loading}</div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!userProfile) {
+    return null;
+  }
+
+  const publicDecks = publicDecksData?.decks || [];
+  const likedDecks = likedDecksData?.decks || [];
+
+  // Format member since date
+  const memberSince = new Date(userProfile.createdAt).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-900 flex flex-col">
+      <Header />
+      <div className="flex-1 container mx-auto px-4 py-8 max-w-7xl">
+        {/* Profile Header */}
+        <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-2xl p-8 mb-8 border border-purple-500/30">
+          <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
+            {/* Avatar */}
+            <div className="flex-shrink-0">
+              {userProfile.avatar ? (
+                <img
+                  src={userProfile.avatar}
+                  alt={userProfile.displayName}
+                  className="w-32 h-32 rounded-full border-4 border-purple-500"
+                />
+              ) : (
+                <div className="w-32 h-32 rounded-full border-4 border-purple-500 bg-gray-700 flex items-center justify-center">
+                  <span className="text-5xl font-bold text-purple-400">
+                    {userProfile.displayName.charAt(0).toUpperCase()}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* User Info */}
+            <div className="flex-1 text-center md:text-left">
+              <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
+                {userProfile.displayName}
+              </h1>
+
+              <div className="space-y-2 text-gray-300">
+                <div>
+                  <span className="font-semibold text-gray-400">{t.userProfile?.memberSince || 'Member since'}:</span>{' '}
+                  {memberSince}
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-400">{t.userProfile?.authenticatedWith || 'Authenticated with'}:</span>{' '}
+                  {userProfile.authProvider === 'discord'
+                    ? (t.userProfile?.discord || 'Discord')
+                    : (t.userProfile?.emailPassword || 'Email/Password')
+                  }
+                </div>
+              </div>
+
+              {/* Public Collection Link */}
+              {userProfile.isPublicCollection && (
+                <div className="mt-4">
+                  <Link
+                    to={`/collection/public/${userProfile.id}`}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-amber-600 hover:bg-amber-700 rounded-lg font-semibold transition"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                    {t.userProfile?.viewPublicCollection || 'View Public Collection'}
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Public Decks Section */}
+        <div className="mb-8">
+          <h2 className="text-3xl font-bold text-white mb-6 flex items-center gap-3">
+            <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            {t.userProfile?.publicDecks || 'Public Decks'}
+            <span className="text-gray-400 text-xl">({publicDecks.length})</span>
+          </h2>
+
+          {isLoadingPublicDecks ? (
+            <div className="text-white text-center py-8">{t.auth.loading}</div>
+          ) : publicDecks.length === 0 ? (
+            <div className="bg-gray-800 rounded-xl p-8 text-center">
+              <p className="text-gray-400 text-lg">{t.userProfile?.noPublicDecks || 'No public decks yet.'}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {publicDecks.map((deck) => (
+                <DeckCard key={deck.id} deck={deck} showCreator={false} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Liked Decks Section */}
+        <div>
+          <h2 className="text-3xl font-bold text-white mb-6 flex items-center gap-3">
+            <svg className="w-8 h-8 text-red-400" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            {t.userProfile?.likedDecks || 'Liked Decks'}
+            <span className="text-gray-400 text-xl">({likedDecks.length})</span>
+          </h2>
+
+          {isLoadingLikedDecks ? (
+            <div className="text-white text-center py-8">{t.auth.loading}</div>
+          ) : likedDecks.length === 0 ? (
+            <div className="bg-gray-800 rounded-xl p-8 text-center">
+              <p className="text-gray-400 text-lg">{t.userProfile?.noLikedDecks || 'No liked decks yet.'}</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {likedDecks.map((deck) => (
+                <DeckCard key={deck.id} deck={deck} showCreator={true} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+}

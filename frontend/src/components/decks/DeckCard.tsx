@@ -227,7 +227,14 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
         {/* Creator (if showCreator is true) */}
         {showCreator && deck.user && (
           <div className="text-gray-400 text-xs mb-2">
-            {t.decks.createdBy}: <span className="text-purple-400">{deck.user.username || deck.user.discordUsername || 'Unknown'}</span>
+            {t.decks.createdBy}:{' '}
+            <Link
+              to={`/profile/${deck.user.id}`}
+              className="text-purple-400 hover:text-purple-300 transition-colors underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {deck.user.username || deck.user.discordUsername || 'Unknown'}
+            </Link>
           </div>
         )}
 
