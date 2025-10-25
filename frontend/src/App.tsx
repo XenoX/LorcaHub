@@ -13,6 +13,7 @@ import { LanguageSync } from './components/common/LanguageSync'
 import { LoginPage } from './pages/LoginPage'
 import { DiscordCallback } from './pages/DiscordCallback'
 import { ProfileSettings } from './pages/ProfileSettings'
+import { UserProfilePage } from './pages/UserProfilePage'
 import { DecksPage } from './pages/DecksPage'
 import { DeckBuilderPage } from './pages/DeckBuilderPage'
 import { DeckSimulatorPage } from './pages/DeckSimulatorPage'
@@ -110,6 +111,7 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route path="/profile/:userId" element={<UserProfilePage />} />
                 <Route path="/decks" element={<DecksPage />} />
                 <Route path="/decks/:id" element={<DeckBuilderPage />} />
                 <Route path="/decks/:id/simulator" element={<DeckSimulatorPage />} />

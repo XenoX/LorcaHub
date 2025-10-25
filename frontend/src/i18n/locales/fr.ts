@@ -204,6 +204,24 @@ export const fr = {
     },
   },
 
+  // User Profile (public profile page)
+  userProfile: {
+    title: 'Profil utilisateur',
+    memberSince: 'Membre depuis',
+    authenticatedWith: 'Authentifié avec',
+    discord: 'Discord',
+    emailPassword: 'Email/Mot de passe',
+    publicDecks: 'Decks publics',
+    likedDecks: 'Decks aimés',
+    noPublicDecks: 'Aucun deck public pour le moment.',
+    noLikedDecks: 'Aucun deck aimé pour le moment.',
+    viewPublicCollection: 'Voir la collection publique',
+    collectionPrivate: 'Collection privée',
+    userNotFound: 'Utilisateur introuvable',
+    userNotFoundDesc: 'L\'utilisateur que vous recherchez n\'existe pas.',
+    backToDecks: 'Retour aux decks',
+  },
+
   // Card types
   cardType: {
     CHARACTER: 'Personnage',
@@ -408,6 +426,14 @@ export const fr = {
     deckCards: 'Cartes du deck',
     noDeckCards: 'Aucune carte dans ce deck',
     statistics: 'Statistiques',
+    // Sort modes
+    sortByType: 'Type',
+    sortByCost: 'Coût',
+    sortBySet: 'Chapitre',
+    sortByInkwell: 'Encrable',
+    // Dropdown sections
+    displayMode: 'Mode d\'affichage',
+    sortMode: 'Tri',
     // Character stats abbreviations
     str: 'FOR',
     wil: 'VOL',
@@ -564,6 +590,9 @@ export const fr = {
     keepAll: 'Garder Toutes',
     mulliganSelected: 'Mulligan Sélectionnées',
     mulliganAll: 'Mulligan Toutes les 7 Cartes',
+    mulliganDrawProbabilities: 'Probabilités de Pioche',
+    mulliganDrawProbabilitiesDesc: 'Probabilité de piocher au moins une copie lors du mulligan',
+    inDeck: 'dans le deck',
     // Starting Hand
     startingHandTitle: 'Main de Départ',
     startingHandDescription: 'Choisissez comment vous souhaitez commencer votre simulation de partie.',
@@ -585,6 +614,7 @@ export const fr = {
     returnToBottomDesc: 'Dernière carte à piocher',
     returnToRandom: 'Position Aléatoire',
     returnToRandomDesc: 'Mélanger dans le deck',
+    returnToDeck: 'Retourner dans le deck',
     cancel: 'Annuler',
     // History
     history: 'Historique',
@@ -635,7 +665,6 @@ export const fr = {
     dropToInk: 'Déposez une carte ici pour l\'encrer',
     viewInkedCards: 'Voir toutes',
     hide: 'Masquer',
-    dragToPlay: 'Glissez les cartes pour jouer, encrer, défausser ou mettre dans le deck',
     deckTop: 'Dessus',
     deckBottom: 'Dessous',
     deckRandom: 'Aléatoire',
@@ -655,6 +684,11 @@ export const fr = {
     scryTopHint: 'Remettre dessus (1ère carte = dessus)',
     scryBottomHint: 'Remettre dessous (1ère carte = dessous)',
     card: 'carte',
+    playCard: 'Jouer',
+    inkCard: 'Encrer',
+    discardCard: 'Défausser',
+    dragToPlay: 'Glissez une carte pour jouer, encrer ou défausser',
+    tapToPlay: 'Cliquez sur une carte pour jouer, encrer ou défausser',
   },
 
   // Common

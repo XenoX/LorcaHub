@@ -42,6 +42,22 @@ export const deckService = {
   },
 
   /**
+   * Get public decks created by a specific user
+   */
+  async getUserPublicDecks(userId: string, params?: { format?: DeckFormat; offset?: number; limit?: number }): Promise<DecksResponse> {
+    const response = await api.get<DecksResponse>(`/decks/user/${userId}/public`, { params });
+    return response.data;
+  },
+
+  /**
+   * Get public decks liked by a specific user
+   */
+  async getUserLikedDecks(userId: string, params?: { format?: DeckFormat; offset?: number; limit?: number }): Promise<DecksResponse> {
+    const response = await api.get<DecksResponse>(`/decks/user/${userId}/likes`, { params });
+    return response.data;
+  },
+
+  /**
    * Get a specific deck by ID with all its cards
    */
   async getDeckById(deckId: string): Promise<DeckWithCards> {

@@ -387,5 +387,257 @@ describe('collectionExport', () => {
       expect(lines).toHaveLength(1);
       expect(lines[0]).toBe('Normal,Foil,Name,Set,Card Number,Color,Rarity');
     });
+
+    it('should export card variants in "4.0a" format', () => {
+      const collectionWithVariants = [
+        {
+          cardId: 'card1',
+          quantity: 2,
+          foilQuantity: 0,
+          card: createMockCard({
+            id: 'card1',
+            globalId: 1,
+            setCode: '009',
+            number: 4,
+            variant: 'a',
+            rarity: CardRarity.RARE,
+            colors: ['Amber'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Card Variant A',
+                name: 'Card Variant A',
+                version: '',
+              }),
+            ],
+          }),
+        },
+        {
+          cardId: 'card2',
+          quantity: 1,
+          foilQuantity: 0,
+          card: createMockCard({
+            id: 'card2',
+            globalId: 2,
+            setCode: '009',
+            number: 4,
+            variant: 'b',
+            rarity: CardRarity.RARE,
+            colors: ['Ruby'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Card Variant B',
+                name: 'Card Variant B',
+                version: '',
+              }),
+            ],
+          }),
+        },
+      ] as UserCardCollection[];
+
+      const result = exportCollectionAsCSV(collectionWithVariants, 'en');
+      const lines = result.split('\n');
+
+      expect(lines[1]).toBe('2,0,Card Variant A,009,4.0a,Amber,RARE');
+      expect(lines[2]).toBe('1,0,Card Variant B,009,4.0b,Ruby,RARE');
+    });
+
+    it('should export cards without variants as plain numbers', () => {
+      const collectionWithoutVariants = [
+        {
+          cardId: 'card1',
+          quantity: 1,
+          foilQuantity: 0,
+          card: createMockCard({
+            id: 'card1',
+            globalId: 1,
+            setCode: '009',
+            number: 2,
+            variant: null,
+            rarity: CardRarity.RARE,
+            colors: ['Amber'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Regular Card',
+                name: 'Regular Card',
+                version: '',
+              }),
+            ],
+          }),
+        },
+      ] as UserCardCollection[];
+
+      const result = exportCollectionAsCSV(collectionWithoutVariants, 'en');
+      const lines = result.split('\n');
+
+      expect(lines[1]).toBe('1,0,Regular Card,009,2,Amber,RARE');
+    });
+
+    it('should export promo cards in "X/PY" format', () => {
+      const collectionWithPromos = [
+        {
+          cardId: 'card1',
+          quantity: 1,
+          foilQuantity: 0,
+          card: createMockCard({
+            id: 'card1',
+            globalId: 1,
+            setCode: '9',
+            number: 2,
+            variant: 'p3',
+            rarity: CardRarity.SPECIAL,
+            colors: ['Amber'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Alice - Accidentally Adrift',
+                name: 'Alice',
+                version: 'Accidentally Adrift',
+              }),
+            ],
+          }),
+        },
+      ] as UserCardCollection[];
+
+      const result = exportCollectionAsCSV(collectionWithPromos, 'en');
+      const lines = result.split('\n');
+
+      expect(lines[1]).toBe('1,0,Alice - Accidentally Adrift,9,2/P3,Amber,SPECIAL');
+    });
+
+    it('should export multiple promo cards correctly', () => {
+      const collectionWithMultiplePromos = [
+        {
+          cardId: 'card1',
+          quantity: 2,
+          foilQuantity: 1,
+          card: createMockCard({
+            id: 'card1',
+            globalId: 1,
+            setCode: '9',
+            number: 2,
+            variant: 'p3',
+            rarity: CardRarity.SPECIAL,
+            colors: ['Amber'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Promo Card 1',
+                name: 'Promo Card 1',
+                version: '',
+              }),
+            ],
+          }),
+        },
+        {
+          cardId: 'card2',
+          quantity: 0,
+          foilQuantity: 3,
+          card: createMockCard({
+            id: 'card2',
+            globalId: 2,
+            setCode: '9',
+            number: 5,
+            variant: 'p1',
+            rarity: CardRarity.SPECIAL,
+            colors: ['Ruby'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Promo Card 2',
+                name: 'Promo Card 2',
+                version: '',
+              }),
+            ],
+          }),
+        },
+      ] as UserCardCollection[];
+
+      const result = exportCollectionAsCSV(collectionWithMultiplePromos, 'en');
+      const lines = result.split('\n');
+
+      expect(lines[1]).toBe('2,1,Promo Card 1,9,2/P3,Amber,SPECIAL');
+      expect(lines[2]).toBe('0,3,Promo Card 2,9,5/P1,Ruby,SPECIAL');
+    });
+
+    it('should export mixed regular, variant, and promo cards correctly', () => {
+      const collectionMixed = [
+        {
+          cardId: 'card1',
+          quantity: 4,
+          foilQuantity: 1,
+          card: createMockCard({
+            id: 'card1',
+            globalId: 1,
+            setCode: '9',
+            number: 2,
+            variant: null,
+            rarity: CardRarity.RARE,
+            colors: ['Amber'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Regular Card',
+                name: 'Regular Card',
+                version: '',
+              }),
+            ],
+          }),
+        },
+        {
+          cardId: 'card2',
+          quantity: 2,
+          foilQuantity: 0,
+          card: createMockCard({
+            id: 'card2',
+            globalId: 2,
+            setCode: '9',
+            number: 2,
+            variant: 'p3',
+            rarity: CardRarity.SPECIAL,
+            colors: ['Ruby'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Promo Card',
+                name: 'Promo Card',
+                version: '',
+              }),
+            ],
+          }),
+        },
+        {
+          cardId: 'card3',
+          quantity: 1,
+          foilQuantity: 1,
+          card: createMockCard({
+            id: 'card3',
+            globalId: 3,
+            setCode: '9',
+            number: 4,
+            variant: 'a',
+            rarity: CardRarity.RARE,
+            colors: ['Sapphire'],
+            translations: [
+              createTranslation({
+                language: 'en',
+                fullName: 'Variant Card',
+                name: 'Variant Card',
+                version: '',
+              }),
+            ],
+          }),
+        },
+      ] as UserCardCollection[];
+
+      const result = exportCollectionAsCSV(collectionMixed, 'en');
+      const lines = result.split('\n');
+
+      expect(lines[1]).toBe('4,1,Regular Card,9,2,Amber,RARE');
+      expect(lines[2]).toBe('2,0,Promo Card,9,2/P3,Ruby,SPECIAL');
+      expect(lines[3]).toBe('1,1,Variant Card,9,4.0a,Sapphire,RARE');
+    });
   });
 });

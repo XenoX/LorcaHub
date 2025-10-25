@@ -7,6 +7,7 @@ import {
   processMulligan,
   returnCardToDeck,
   calculateProbabilities,
+  calculateMulliganProbabilities,
   getCardName,
   shouldGoToBoard,
   isActionCard,
@@ -331,6 +332,106 @@ describe('gameSimulatorUtils', () => {
 
       const mickeyProb = probabilities.find((p) => p.card.globalId === 1);
       expect(mickeyProb?.bottomCount).toBe(2);
+    });
+  });
+
+  describe('calculateMulliganProbabilities', () => {
+    it('should calculate probability of drawing at least 1 copy when mulliganing', () => {
+      // Deck: 4 Mickey, 4 Elsa, 2 Stitch = 10 cards total
+      // Mulliganing 3 cards
+      const deck: CardInGame[] = [
+        createCardInGame(1, 'Mickey', 'id1'),
+        createCardInGame(1, 'Mickey', 'id2'),
+        createCardInGame(1, 'Mickey', 'id3'),
+        createCardInGame(1, 'Mickey', 'id4'),
+        createCardInGame(2, 'Elsa', 'id5'),
+        createCardInGame(2, 'Elsa', 'id6'),
+        createCardInGame(2, 'Elsa', 'id7'),
+        createCardInGame(2, 'Elsa', 'id8'),
+        createCardInGame(3, 'Stitch', 'id9'),
+        createCardInGame(3, 'Stitch', 'id10'),
+      ];
+
+      const mulliganCards = [
+        createCardInGame(4, 'Other1', 'hand1'),
+        createCardInGame(5, 'Other2', 'hand2'),
+        createCardInGame(6, 'Other3', 'hand3'),
+      ];
+
+      const probabilities = calculateMulliganProbabilities(deck, mulliganCards);
+
+      expect(probabilities).toHaveLength(3); // Mickey, Elsa, Stitch
+
+      // With 4 copies in 10 cards, drawing 3 cards:
+      // P(at least 1) = 1 - P(0) = 1 - C(6,3)/C(10,3) = 1 - 20/120 = 1 - 0.167 = 0.833 = 83.3%
+      const mickeyProb = probabilities.find((p) => p.card.globalId === 1);
+      expect(mickeyProb?.count).toBe(4);
+      expect(mickeyProb?.probability).toBeCloseTo(73.3, 0);
+
+      const elsaProb = probabilities.find((p) => p.card.globalId === 2);
+      expect(elsaProb?.count).toBe(4);
+      expect(elsaProb?.probability).toBeCloseTo(73.3, 0);
+
+      // With 2 copies in 10 cards, drawing 3 cards:
+      // P(at least 1) = 1 - P(0) = 1 - C(8,3)/C(10,3) = 1 - 56/120 = 0.533 = 53.3%
+      const stitchProb = probabilities.find((p) => p.card.globalId === 3);
+      expect(stitchProb?.count).toBe(2);
+      expect(stitchProb?.probability).toBeCloseTo(53.3, 0);
+    });
+
+    it('should return empty array when mulliganing 0 cards', () => {
+      const deck: CardInGame[] = [createCardInGame(1, 'Mickey', 'id1')];
+      const mulliganCards: CardInGame[] = [];
+
+      const probabilities = calculateMulliganProbabilities(deck, mulliganCards);
+
+      expect(probabilities).toEqual([]);
+    });
+
+    it('should return empty array when deck is empty', () => {
+      const deck: CardInGame[] = [];
+      const mulliganCards = [createCardInGame(1, 'Card', 'hand1')];
+
+      const probabilities = calculateMulliganProbabilities(deck, mulliganCards);
+
+      expect(probabilities).toEqual([]);
+    });
+
+    it('should show 100% probability when drawing all cards', () => {
+      const deck: CardInGame[] = [
+        createCardInGame(1, 'Mickey', 'id1'),
+        createCardInGame(1, 'Mickey', 'id2'),
+      ];
+
+      const mulliganCards = [
+        createCardInGame(2, 'Other', 'hand1'),
+        createCardInGame(3, 'Other', 'hand2'),
+      ];
+
+      const probabilities = calculateMulliganProbabilities(deck, mulliganCards);
+
+      const mickeyProb = probabilities.find((p) => p.card.globalId === 1);
+      expect(mickeyProb?.probability).toBe(100);
+    });
+
+    it('should sort results by probability descending', () => {
+      const deck: CardInGame[] = [
+        createCardInGame(1, 'Common', 'id1'), // 1 copy
+        createCardInGame(2, 'Rare', 'id2'), // 3 copies
+        createCardInGame(2, 'Rare', 'id3'),
+        createCardInGame(2, 'Rare', 'id4'),
+        createCardInGame(3, 'Uncommon', 'id5'), // 2 copies
+        createCardInGame(3, 'Uncommon', 'id6'),
+      ];
+
+      const mulliganCards = [createCardInGame(4, 'Other', 'hand1')];
+
+      const probabilities = calculateMulliganProbabilities(deck, mulliganCards);
+
+      // Should be sorted: Rare (3 copies) > Uncommon (2 copies) > Common (1 copy)
+      expect(probabilities[0].card.globalId).toBe(2); // Rare
+      expect(probabilities[1].card.globalId).toBe(3); // Uncommon
+      expect(probabilities[2].card.globalId).toBe(1); // Common
     });
   });
 

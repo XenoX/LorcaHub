@@ -7,6 +7,7 @@ import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useGameSimulator } from '../hooks/useGameSimulator';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { isActionCard } from '../utils/gameSimulatorUtils';
 import { SimulatorHeader } from '../components/simulator/SimulatorHeader';
 import { SimulatorHand } from '../components/simulator/SimulatorHand';
@@ -16,18 +17,31 @@ import { StartingHandModal } from '../components/simulator/StartingHandModal';
 import { MulliganModal } from '../components/simulator/MulliganModal';
 import { ActionCardAnimation } from '../components/simulator/ActionCardAnimation';
 import { SimulatorScryPanel } from '../components/simulator/SimulatorScryPanel';
+import { CardActionModal, type CardActionSource, type CardAction } from '../components/simulator/CardActionModal';
 import type { CardInGame, DragDropZone, ScryDestination } from '../types/simulator.types';
 
 export function DeckSimulatorPage() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   // State for action card animation
   const [animatingCard, setAnimatingCard] = useState<CardInGame | null>(null);
 
   // State for drag overlay
   const [draggingCard, setDraggingCard] = useState<CardInGame | null>(null);
+
+  // State for card action modal (mobile)
+  const [actionModalState, setActionModalState] = useState<{
+    isOpen: boolean;
+    card: CardInGame | null;
+    source: CardActionSource;
+  }>({
+    isOpen: false,
+    card: null,
+    source: 'hand',
+  });
 
   // Fetch deck details
   const { data: deck, isLoading: deckLoading } = useQuery({
@@ -162,6 +176,77 @@ export function DeckSimulatorPage() {
     actions.returnToHand(card);
   };
 
+  // Handle card click (for mobile/touch devices)
+  const handleCardClick = (card: CardInGame, source: CardActionSource) => {
+    // Only open modal on mobile devices
+    if (isMobile) {
+      setActionModalState({
+        isOpen: true,
+        card,
+        source,
+      });
+    }
+  };
+
+  // Handle card action from modal
+  const handleCardAction = (action: CardAction) => {
+    if (!actionModalState.card) return;
+
+    const card = actionModalState.card;
+    const source = actionModalState.source;
+
+    switch (action) {
+      case 'play':
+        if (isActionCard(card)) {
+          actions.playCard(card);
+          setAnimatingCard(card);
+        } else {
+          actions.playCard(card);
+        }
+        break;
+
+      case 'ink':
+        if (source === 'hand') {
+          actions.inkCard(card);
+        } else if (source === 'board') {
+          actions.inkFromBoard(card);
+        }
+        break;
+
+      case 'discard':
+        if (source === 'hand') {
+          actions.discard(card);
+        } else if (source === 'board') {
+          actions.discardFromBoard(card);
+        }
+        break;
+
+      case 'deck-top':
+        if (source === 'hand') {
+          actions.returnFromHandToDeck(card, 'top');
+        } else if (source === 'board') {
+          actions.returnFromBoardToDeck(card, 'top');
+        }
+        break;
+
+      case 'deck-bottom':
+        if (source === 'hand') {
+          actions.returnFromHandToDeck(card, 'bottom');
+        } else if (source === 'board') {
+          actions.returnFromBoardToDeck(card, 'bottom');
+        }
+        break;
+
+      case 'deck-random':
+        if (source === 'hand') {
+          actions.returnFromHandToDeck(card, 'random');
+        } else if (source === 'board') {
+          actions.returnFromBoardToDeck(card, 'random');
+        }
+        break;
+    }
+  };
+
   // Loading state
   if (deckLoading || !deck) {
     return (
@@ -208,10 +293,16 @@ export function DeckSimulatorPage() {
                   onShuffle={actions.shuffle}
                   onNextTurn={actions.nextTurn}
                   onStartScry={actions.startScry}
+                  onBoardCardClick={(card) => handleCardClick(card, 'board')}
+                  isMobile={isMobile}
                 />
 
                 {/* Hand */}
-                <SimulatorHand hand={state.hand} />
+                <SimulatorHand
+                  hand={state.hand}
+                  onCardClick={(card) => handleCardClick(card, 'hand')}
+                  isMobile={isMobile}
+                />
               </div>
 
               {/* Right sidebar (1/4 width) */}
@@ -237,6 +328,7 @@ export function DeckSimulatorPage() {
           <MulliganModal
             isOpen={state.phase === 'mulligan'}
             hand={state.hand}
+            deck={state.deck}
             onComplete={actions.completeMulligan}
           />
 
@@ -254,6 +346,15 @@ export function DeckSimulatorPage() {
               onCancel={actions.cancelScry}
             />
           )}
+
+          {/* Card Action Modal (Mobile) */}
+          <CardActionModal
+            isOpen={actionModalState.isOpen}
+            card={actionModalState.card}
+            source={actionModalState.source}
+            onAction={handleCardAction}
+            onClose={() => setActionModalState({ ...actionModalState, isOpen: false })}
+          />
         </div>
 
         {/* Drag Overlay */}

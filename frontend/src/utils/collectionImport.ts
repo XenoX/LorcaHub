@@ -108,11 +108,12 @@ export function parseCSVLine(line: string): string[] {
  * Parse CSV to import data format (without API calls)
  * Format: Normal,Foil,Name,Set,Card Number,Color,Rarity
  * Returns data ready to send to backend API
- * Note: name is not included in the output as backend searches by setCode + number only
+ * Note: name is not included in the output as backend searches by setCode + number + variant
  */
 export function parseCSVToImportData(csvContent: string): Array<{
   setCode: string;
   number: number | undefined;
+  variant: string | null;
   quantity: number;
   foilQuantity: number;
 }> {
@@ -128,6 +129,7 @@ export function parseCSVToImportData(csvContent: string): Array<{
   const items: Array<{
     setCode: string;
     number: number | undefined;
+    variant: string | null;
     quantity: number;
     foilQuantity: number;
   }> = [];
@@ -140,11 +142,27 @@ export function parseCSVToImportData(csvContent: string): Array<{
       throw new Error(`Invalid CSV format at line ${i + 2}: not enough columns`);
     }
 
-    const [normalStr, foilStr, , setCode, cardNumberStr, , ] = fields;
+    const [normalStr, foilStr, name, setCode, cardNumberStr, , ] = fields;
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
-    const cardNumber = parseInt(cardNumberStr, 10);
+
+    // Extract number and variant from cardNumberStr
+    // Supports formats: "4", "4a", "4.0a", "2/P3", "2/D23" (any multi-char variant with slash)
+    let cardNumber: number;
+    let cardVariant: string | null = null;
+
+    // Check for multi-character variant format: "2/P3", "2/D23" etc (case insensitive)
+    const multiCharMatch = cardNumberStr.match(/^(\d+)\/([A-Z]\w+)$/i);
+    if (multiCharMatch) {
+      cardNumber = parseInt(multiCharMatch[1], 10);
+      cardVariant = multiCharMatch[2].toLowerCase(); // "2/P3" → variant="p3", "2/D23" → variant="d23"
+    } else {
+      // Regular format: "4", "4a", "4.0a" (single letter variant)
+      const regularMatch = cardNumberStr.match(/^(\d+)(?:\.0)?([a-z])?$/i);
+      cardNumber = regularMatch ? parseInt(regularMatch[1], 10) : parseInt(cardNumberStr, 10);
+      cardVariant = regularMatch && regularMatch[2] ? regularMatch[2].toLowerCase() : null;
+    }
 
     if (isNaN(quantity) || isNaN(foilQuantity)) {
       throw new Error(`Invalid quantity values at line ${i + 2}`);
@@ -158,6 +176,7 @@ export function parseCSVToImportData(csvContent: string): Array<{
     items.push({
       setCode,
       number: isNaN(cardNumber) ? undefined : cardNumber,
+      variant: cardVariant,
       quantity,
       foilQuantity,
     });
@@ -167,12 +186,13 @@ export function parseCSVToImportData(csvContent: string): Array<{
 }
 
 /**
- * Search for a card by name in all languages, with optional set code and card number
+ * Search for a card by name in all languages, with optional set code, card number and variant
  */
 async function searchCardByNameAndSet(
   name: string,
   setCode?: string,
-  cardNumber?: number
+  cardNumber?: number,
+  cardVariant?: string | null
 ): Promise<Card | null> {
   // Try to search in all languages
   const languages = ['en', 'fr', 'de', 'it'];
@@ -195,7 +215,7 @@ async function searchCardByNameAndSet(
         // If we have set code and card number, use them to filter further
         if (setCode && cardNumber !== undefined && exactMatches.length > 1) {
           const setMatches = exactMatches.filter(
-            (card) => card.setCode === setCode && card.number === cardNumber
+            (card) => card.setCode === setCode && card.number === cardNumber && card.variant === cardVariant
           );
           if (setMatches.length > 0) {
             exactMatches = setMatches;
@@ -217,7 +237,7 @@ async function searchCardByNameAndSet(
           // If we have set code and card number, use them to filter
           if (setCode && cardNumber !== undefined) {
             const setMatches = partialMatches.filter(
-              (card) => card.setCode === setCode && card.number === cardNumber
+              (card) => card.setCode === setCode && card.number === cardNumber && card.variant === cardVariant
             );
             if (setMatches.length > 0) {
               return setMatches[0];
@@ -275,7 +295,23 @@ export async function parseCollectionFromCSV(csvContent: string): Promise<Collec
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
-    const cardNumber = parseInt(cardNumberStr, 10);
+
+    // Extract number and variant from cardNumberStr
+    // Supports formats: "4", "4a", "4.0a", "2/P3", "2/D23" (any multi-char variant with slash)
+    let cardNumber: number;
+    let cardVariant: string | null = null;
+
+    // Check for multi-character variant format: "2/P3", "2/D23" etc (case insensitive)
+    const multiCharMatch = cardNumberStr.match(/^(\d+)\/([A-Z]\w+)$/i);
+    if (multiCharMatch) {
+      cardNumber = parseInt(multiCharMatch[1], 10);
+      cardVariant = multiCharMatch[2].toLowerCase(); // "2/P3" → variant="p3", "2/D23" → variant="d23"
+    } else {
+      // Regular format: "4", "4a", "4.0a" (single letter variant)
+      const regularMatch = cardNumberStr.match(/^(\d+)(?:\.0)?([a-z])?$/i);
+      cardNumber = regularMatch ? parseInt(regularMatch[1], 10) : parseInt(cardNumberStr, 10);
+      cardVariant = regularMatch && regularMatch[2] ? regularMatch[2].toLowerCase() : null;
+    }
 
     if (isNaN(quantity) || isNaN(foilQuantity)) {
       items.push({
@@ -296,7 +332,7 @@ export async function parseCollectionFromCSV(csvContent: string): Promise<Collec
     }
 
     try {
-      const card = await searchCardByNameAndSet(name, setCode, cardNumber);
+      const card = await searchCardByNameAndSet(name, setCode, cardNumber, cardVariant);
 
       if (card) {
         items.push({

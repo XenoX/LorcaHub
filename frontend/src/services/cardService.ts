@@ -133,8 +133,8 @@ export const cardService = {
   /**
    * Get all reprints of a card (cards with the same fullName)
    */
-  async getCardReprints(cardId: string, language = 'en'): Promise<Array<{ setCode: string; number: number }>> {
-    const response = await api.get<Array<{ setCode: string; number: number }>>(`/cards/${cardId}/reprints`, {
+  async getCardReprints(cardId: string, language = 'en'): Promise<Array<{ setCode: string; number: number; variant: string | null }>> {
+    const response = await api.get<Array<{ setCode: string; number: number; variant: string | null }>>(`/cards/${cardId}/reprints`, {
       params: { language },
     });
     return response.data;
