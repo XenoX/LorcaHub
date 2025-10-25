@@ -14,15 +14,20 @@ import { LORCANA_COLORS } from '../types/card.types';
 import { ColorIcon } from '../components/cards/ColorIcon';
 import { exportDecksAsJSON, downloadJSON } from '../utils/deckExport';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
+import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 
 type TabType = 'community' | 'official' | 'myDecks';
 
-export function DecksPage() {
+function DecksPageContent() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
+  // Deck comparison context
+  const { isSelected, toggleDeckSelection, canSelectMore } = useDeckCompare();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -484,6 +489,9 @@ export function DecksPage() {
                   deck={deck}
                   onDelete={user && deck.userId === user.id ? handleDeleteDeck : undefined}
                   showCreator={activeTab === 'community' || activeTab === 'official'}
+                  isSelected={isSelected(deck.id)}
+                  onToggleSelect={toggleDeckSelection}
+                  canSelectMore={canSelectMore()}
                 />
               ))}
             </div>
@@ -554,7 +562,19 @@ export function DecksPage() {
         }}
       />
 
+      {/* Floating compare button */}
+      <FloatingCompareButton />
+
       <Footer />
     </div>
+  );
+}
+
+// Wrapper component with DeckCompareProvider
+export function DecksPage() {
+  return (
+    <DeckCompareProvider>
+      <DecksPageContent />
+    </DeckCompareProvider>
   );
 }
