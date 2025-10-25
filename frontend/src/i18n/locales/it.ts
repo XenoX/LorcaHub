@@ -684,6 +684,10 @@ export const it = {
     scryTopHint: 'Rimetti in cima (1ª carta = cima)',
     scryBottomHint: 'Rimetti in fondo (1ª carta = fondo)',
     card: 'carta',
+    playCard: 'Gioca',
+    inkCard: 'Inchistra',
+    discardCard: 'Scarta',
+    dragOrTap: 'Trascina o tocca le carte per giocare, inchistrare o scartare',
   },
 
   // Common

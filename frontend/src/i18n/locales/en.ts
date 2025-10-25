@@ -637,6 +637,11 @@ export const en = {
     actionReturnFromInk: 'Return from ink zone',
     actionScryStart: 'Look at cards',
     actionScryComplete: 'Scry complete',
+    // Card action modal (mobile)
+    playCard: 'Play',
+    inkCard: 'Ink',
+    discardCard: 'Discard',
+    dragOrTap: 'Drag or tap cards to play, ink, or discard',
     // History details
     detailInitialDraw: 'Drew initial hand of 7 cards',
     detailManualHandSelected: 'Manually selected starting hand',

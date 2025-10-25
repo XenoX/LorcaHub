@@ -13,9 +13,10 @@ interface SimulatorPlayAreaProps {
   onShuffle: () => void;
   onNextTurn: () => void;
   onStartScry: (count: number) => void;
+  onBoardCardClick?: (card: CardInGame) => void;
 }
 
-function DraggableBoardCard({ card }: { card: CardInGame }) {
+function DraggableBoardCard({ card, onBoardCardClick }: { card: CardInGame; onBoardCardClick?: (card: CardInGame) => void }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `board-${card.instanceId}`,
@@ -25,12 +26,21 @@ function DraggableBoardCard({ card }: { card: CardInGame }) {
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
 
+  const handleClick = (e: React.MouseEvent) => {
+    // Only trigger click handler if not dragging
+    if (onBoardCardClick && !isDragging) {
+      e.stopPropagation();
+      onBoardCardClick(card);
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={`transition-all cursor-move ${
+      onClick={handleClick}
+      className={`transition-all cursor-pointer ${
         isDragging ? 'opacity-50 scale-95' : 'hover:scale-105'
       }`}
     >
@@ -43,7 +53,7 @@ function DraggableBoardCard({ card }: { card: CardInGame }) {
   );
 }
 
-export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry }: SimulatorPlayAreaProps) {
+export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onBoardCardClick }: SimulatorPlayAreaProps) {
   const { t, language } = useLanguage();
   const [showAllInk, setShowAllInk] = useState(false);
   const [showScryMenu, setShowScryMenu] = useState(false);
@@ -158,7 +168,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             ) : (
               <div className="flex flex-wrap gap-4">
                 {board.map((card) => (
-                  <DraggableBoardCard key={card.instanceId} card={card} />
+                  <DraggableBoardCard key={card.instanceId} card={card} onBoardCardClick={onBoardCardClick} />
                 ))}
               </div>
             )}

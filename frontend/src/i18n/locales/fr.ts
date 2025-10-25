@@ -684,6 +684,10 @@ export const fr = {
     scryTopHint: 'Remettre dessus (1ère carte = dessus)',
     scryBottomHint: 'Remettre dessous (1ère carte = dessous)',
     card: 'carte',
+    playCard: 'Jouer',
+    inkCard: 'Encrer',
+    discardCard: 'Défausser',
+    dragOrTap: 'Glissez ou tapez les cartes pour jouer, encrer ou défausser',
   },
 
   // Common
