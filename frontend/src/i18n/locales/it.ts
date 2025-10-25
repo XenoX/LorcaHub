@@ -590,6 +590,9 @@ export const it = {
     keepAll: 'Tieni Tutte',
     mulliganSelected: 'Mulligan Selezionate',
     mulliganAll: 'Mulligan Tutte le 7 Carte',
+    mulliganDrawProbabilities: 'Probabilità di Pesca',
+    mulliganDrawProbabilitiesDesc: 'Probabilità di pescare almeno una copia durante il mulligan',
+    inDeck: 'nel mazzo',
     // Starting Hand
     startingHandTitle: 'Mano Iniziale',
     startingHandDescription: 'Scegli come vuoi iniziare la simulazione della partita.',

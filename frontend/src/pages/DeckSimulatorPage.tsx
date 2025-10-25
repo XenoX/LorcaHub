@@ -237,6 +237,7 @@ export function DeckSimulatorPage() {
           <MulliganModal
             isOpen={state.phase === 'mulligan'}
             hand={state.hand}
+            deck={state.deck}
             onComplete={actions.completeMulligan}
           />
 

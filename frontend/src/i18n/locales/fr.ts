@@ -590,6 +590,9 @@ export const fr = {
     keepAll: 'Garder Toutes',
     mulliganSelected: 'Mulligan Sélectionnées',
     mulliganAll: 'Mulligan Toutes les 7 Cartes',
+    mulliganDrawProbabilities: 'Probabilités de Pioche',
+    mulliganDrawProbabilitiesDesc: 'Probabilité de piocher au moins une copie lors du mulligan',
+    inDeck: 'dans le deck',
     // Starting Hand
     startingHandTitle: 'Main de Départ',
     startingHandDescription: 'Choisissez comment vous souhaitez commencer votre simulation de partie.',
