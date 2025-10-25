@@ -515,15 +515,15 @@ export function DeckBuilderPage() {
                 )}
               </div>
               <div className="space-y-2">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 md:gap-4">
                   <div className="flex items-center gap-2 text-gray-400">
                     <CardStackIcon className="w-4 h-4" />
-                    <span>{totalCards} {t.decks.cards}</span>
+                    <span>{totalCards}<span className="hidden md:inline"> {t.decks.cards}</span></span>
                   </div>
 
                   {/* CORE format validity */}
                   <span
-                    className={`px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1 ${
+                    className={`px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 ${
                       coreValid
                         ? 'bg-green-900/50 text-green-400'
                         : 'bg-red-900/50 text-red-400'
@@ -534,7 +534,7 @@ export function DeckBuilderPage() {
 
                   {/* INFINITY format validity */}
                   <span
-                    className={`px-3 py-1 rounded-lg text-sm font-semibold flex items-center gap-1 ${
+                    className={`px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 ${
                       infinityValid
                         ? 'bg-green-900/50 text-green-400'
                         : 'bg-red-900/50 text-red-400'
@@ -725,7 +725,7 @@ export function DeckBuilderPage() {
 
         {/* Tabs - only show if user is owner */}
         {isOwner && (
-          <div className="mb-6 max-w-md">
+          <div className="mb-6 w-full">
             <div className="flex bg-gray-700 rounded-lg p-1">
               <button
                 onClick={() => setActiveTab('view')}
@@ -793,7 +793,7 @@ export function DeckBuilderPage() {
               <div className="bg-gray-800 rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-bold text-white">{t.decks.deckCards}</h2>
+                    <h2 className="text-xl font-bold text-white hidden md:block">{t.decks.deckCards}</h2>
                     {/* Collection percentage badge (if available) */}
                     {collectionStats && user && (
                       <>
