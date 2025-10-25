@@ -614,6 +614,7 @@ export const it = {
     returnToBottomDesc: 'Ultima carta da pescare',
     returnToRandom: 'Posizione Casuale',
     returnToRandomDesc: 'Mescola nel mazzo',
+    returnToDeck: 'Restituisci al mazzo',
     cancel: 'Annulla',
     // History
     history: 'Cronologia',

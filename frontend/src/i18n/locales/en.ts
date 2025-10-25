@@ -614,6 +614,7 @@ export const en = {
     returnToBottomDesc: 'Last card to draw',
     returnToRandom: 'Random Position',
     returnToRandomDesc: 'Shuffle into deck',
+    returnToDeck: 'Return to deck',
     cancel: 'Cancel',
     // History
     history: 'History',
