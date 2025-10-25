@@ -684,6 +684,10 @@ export const de = {
     scryTopHint: 'Oben zurücklegen (1. Karte = oben)',
     scryBottomHint: 'Unten zurücklegen (1. Karte = unten)',
     card: 'Karte',
+    playCard: 'Spielen',
+    inkCard: 'Färben',
+    discardCard: 'Abwerfen',
+    dragOrTap: 'Ziehen oder tippen Sie auf Karten zum Spielen, Färben oder Abwerfen',
   },
 
   // Common

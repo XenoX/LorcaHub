@@ -4,9 +4,10 @@ import { useLanguage } from '@/i18n/LanguageContext';
 
 interface SimulatorHandProps {
   hand: CardInGame[];
+  onCardClick?: (card: CardInGame) => void;
 }
 
-function DraggableHandCard({ card }: { card: CardInGame }) {
+function DraggableHandCard({ card, onCardClick }: { card: CardInGame; onCardClick?: (card: CardInGame) => void }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `hand-${card.instanceId}`,
@@ -16,12 +17,21 @@ function DraggableHandCard({ card }: { card: CardInGame }) {
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
 
+  const handleClick = (e: React.MouseEvent) => {
+    // Only trigger click handler if not dragging
+    if (onCardClick && !isDragging) {
+      e.stopPropagation();
+      onCardClick(card);
+    }
+  };
+
   return (
     <div
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={`transition-all cursor-move ${
+      onClick={handleClick}
+      className={`transition-all cursor-pointer ${
         isDragging ? 'opacity-30 scale-95' : 'hover:scale-105 hover:-translate-y-2'
       }`}
       title={cardName}
@@ -35,7 +45,7 @@ function DraggableHandCard({ card }: { card: CardInGame }) {
   );
 }
 
-export function SimulatorHand({ hand }: SimulatorHandProps) {
+export function SimulatorHand({ hand, onCardClick }: SimulatorHandProps) {
   const { t } = useLanguage();
 
   if (hand.length === 0) {
@@ -53,13 +63,13 @@ export function SimulatorHand({ hand }: SimulatorHandProps) {
           {t.simulator?.hand || 'Hand'} ({hand.length})
         </h3>
         <p className="text-sm text-gray-400">
-          {t.simulator?.dragToPlay || 'Drag cards to play, ink, or discard'}
+          {t.simulator?.dragOrTap || 'Drag or tap cards to play, ink, or discard'}
         </p>
       </div>
 
       <div className="flex flex-wrap gap-4 justify-center">
         {hand.map((cardInstance) => (
-          <DraggableHandCard key={cardInstance.instanceId} card={cardInstance} />
+          <DraggableHandCard key={cardInstance.instanceId} card={cardInstance} onCardClick={onCardClick} />
         ))}
       </div>
     </div>
