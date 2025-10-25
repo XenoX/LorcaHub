@@ -408,6 +408,14 @@ export const it = {
     deckCards: 'Carte del mazzo',
     noDeckCards: 'Nessuna carta in questo mazzo',
     statistics: 'Statistiche',
+    // Sort modes
+    sortByType: 'Tipo',
+    sortByCost: 'Costo',
+    sortBySet: 'Capitolo',
+    sortByInkwell: 'Inchiostro',
+    // Dropdown sections
+    displayMode: 'Modalità visualizzazione',
+    sortMode: 'Ordinamento',
     // Character stats abbreviations
     str: 'FOR',
     wil: 'VOL',

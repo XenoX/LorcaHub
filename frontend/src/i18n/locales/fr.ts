@@ -408,6 +408,14 @@ export const fr = {
     deckCards: 'Cartes du deck',
     noDeckCards: 'Aucune carte dans ce deck',
     statistics: 'Statistiques',
+    // Sort modes
+    sortByType: 'Type',
+    sortByCost: 'Coût',
+    sortBySet: 'Chapitre',
+    sortByInkwell: 'Encrable',
+    // Dropdown sections
+    displayMode: 'Mode d\'affichage',
+    sortMode: 'Tri',
     // Character stats abbreviations
     str: 'FOR',
     wil: 'VOL',
