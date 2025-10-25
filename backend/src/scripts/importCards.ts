@@ -46,6 +46,7 @@ interface LorcanaCard {
   setCode: string;
   number: string | number;
   variant?: string;
+  promoGrouping?: string; // For SPECIAL rarity cards (e.g., "P1", "P2")
 }
 
 interface LorcanaSet {
@@ -103,6 +104,19 @@ function normalizeColors(color?: string | string[]): string[] {
   }
 
   return [color];
+}
+
+// Helper function to get variant value
+// If promoGrouping is present, use it (e.g., "P1" → "p1")
+// Otherwise, use variant field if present
+function getVariant(card: LorcanaCard): string | null {
+  // If promoGrouping is present, use it (for SPECIAL, ENCHANTED, etc.)
+  if (card.promoGrouping) {
+    // Convert "P1" to "p1" for consistency
+    return card.promoGrouping.toLowerCase();
+  }
+
+  return card.variant || null;
 }
 
 async function fetchData(language: string): Promise<LorcanaJsonResponse> {
@@ -216,13 +230,37 @@ async function importCards() {
 
     for (const card of enCards) {
       try {
+        const cardNumber = typeof card.number === 'number' ? card.number : parseInt(card.number, 10);
+        const cardVariant = getVariant(card);
+
+        // Check if a card with the same setCode, number, and variant already exists with a different globalId
+        // This can happen when updating variant from null to a promo value
+        const existingCard = await prisma.card.findFirst({
+          where: {
+            setCode: card.setCode,
+            number: cardNumber,
+            variant: cardVariant,
+            NOT: {
+              globalId: card.id,
+            },
+          },
+        });
+
+        // If there's a duplicate, delete it (it's likely an old incorrect entry)
+        if (existingCard) {
+          console.log(`⚠️  Found duplicate card: Set ${card.setCode} #${cardNumber} variant=${cardVariant} (globalId ${existingCard.globalId}). Deleting old entry...`);
+          await prisma.card.delete({
+            where: { id: existingCard.id },
+          });
+        }
+
         // Upsert card (update if exists, create if not)
         const upsertedCard = await prisma.card.upsert({
           where: { globalId: card.id },
           update: {
             setCode: card.setCode,
-            number: typeof card.number === 'number' ? card.number : parseInt(card.number, 10),
-            variant: card.variant || null,
+            number: cardNumber,
+            variant: cardVariant,
             type: cardTypeMap[card.type] || 'CHARACTER',
             cost: card.cost,
             inkwell: card.inkwell,
@@ -242,8 +280,8 @@ async function importCards() {
           create: {
             globalId: card.id,
             setCode: card.setCode,
-            number: typeof card.number === 'number' ? card.number : parseInt(card.number, 10),
-            variant: card.variant || null,
+            number: cardNumber,
+            variant: cardVariant,
             type: cardTypeMap[card.type] || 'CHARACTER',
             cost: card.cost,
             inkwell: card.inkwell,

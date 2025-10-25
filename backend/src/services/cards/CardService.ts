@@ -436,6 +436,7 @@ export class CardService {
           select: {
             setCode: true,
             number: true,
+            variant: true,
           },
         },
       },
@@ -446,10 +447,11 @@ export class CardService {
       },
     });
 
-    // Return unique set/number combinations
+    // Return unique set/number/variant combinations
     return reprints.map((r) => ({
       setCode: r.card.setCode,
       number: r.card.number,
+      variant: r.card.variant,
     }));
   }
 }

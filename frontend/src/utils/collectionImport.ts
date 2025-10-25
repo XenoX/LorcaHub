@@ -108,11 +108,12 @@ export function parseCSVLine(line: string): string[] {
  * Parse CSV to import data format (without API calls)
  * Format: Normal,Foil,Name,Set,Card Number,Color,Rarity
  * Returns data ready to send to backend API
- * Note: name is not included in the output as backend searches by setCode + number only
+ * Note: name is not included in the output as backend searches by setCode + number + variant
  */
 export function parseCSVToImportData(csvContent: string): Array<{
   setCode: string;
   number: number | undefined;
+  variant: string | null;
   quantity: number;
   foilQuantity: number;
 }> {
@@ -128,6 +129,7 @@ export function parseCSVToImportData(csvContent: string): Array<{
   const items: Array<{
     setCode: string;
     number: number | undefined;
+    variant: string | null;
     quantity: number;
     foilQuantity: number;
   }> = [];
@@ -140,14 +142,27 @@ export function parseCSVToImportData(csvContent: string): Array<{
       throw new Error(`Invalid CSV format at line ${i + 2}: not enough columns`);
     }
 
-    const [normalStr, foilStr, , setCode, cardNumberStr, , ] = fields;
+    const [normalStr, foilStr, name, setCode, cardNumberStr, , ] = fields;
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
 
-    // Extract number and variant from cardNumberStr (e.g., "4a" -> number=4, variant="a")
-    const match = cardNumberStr.match(/^(\d+)([a-z])?$/i);
-    const cardNumber = match ? parseInt(match[1], 10) : parseInt(cardNumberStr, 10);
+    // Extract number and variant from cardNumberStr
+    // Supports formats: "4", "4a", "4.0a", "2/P3", "2/D23" (any multi-char variant with slash)
+    let cardNumber: number;
+    let cardVariant: string | null = null;
+
+    // Check for multi-character variant format: "2/P3", "2/D23" etc (case insensitive)
+    const multiCharMatch = cardNumberStr.match(/^(\d+)\/([A-Z]\w+)$/i);
+    if (multiCharMatch) {
+      cardNumber = parseInt(multiCharMatch[1], 10);
+      cardVariant = multiCharMatch[2].toLowerCase(); // "2/P3" → variant="p3", "2/D23" → variant="d23"
+    } else {
+      // Regular format: "4", "4a", "4.0a" (single letter variant)
+      const regularMatch = cardNumberStr.match(/^(\d+)(?:\.0)?([a-z])?$/i);
+      cardNumber = regularMatch ? parseInt(regularMatch[1], 10) : parseInt(cardNumberStr, 10);
+      cardVariant = regularMatch && regularMatch[2] ? regularMatch[2].toLowerCase() : null;
+    }
 
     if (isNaN(quantity) || isNaN(foilQuantity)) {
       throw new Error(`Invalid quantity values at line ${i + 2}`);
@@ -161,6 +176,7 @@ export function parseCSVToImportData(csvContent: string): Array<{
     items.push({
       setCode,
       number: isNaN(cardNumber) ? undefined : cardNumber,
+      variant: cardVariant,
       quantity,
       foilQuantity,
     });
@@ -280,10 +296,22 @@ export async function parseCollectionFromCSV(csvContent: string): Promise<Collec
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
 
-    // Extract number and variant from cardNumberStr (e.g., "4a" -> number=4, variant="a")
-    const match = cardNumberStr.match(/^(\d+)([a-z])?$/i);
-    const cardNumber = match ? parseInt(match[1], 10) : parseInt(cardNumberStr, 10);
-    const cardVariant = match && match[2] ? match[2].toLowerCase() : null;
+    // Extract number and variant from cardNumberStr
+    // Supports formats: "4", "4a", "4.0a", "2/P3", "2/D23" (any multi-char variant with slash)
+    let cardNumber: number;
+    let cardVariant: string | null = null;
+
+    // Check for multi-character variant format: "2/P3", "2/D23" etc (case insensitive)
+    const multiCharMatch = cardNumberStr.match(/^(\d+)\/([A-Z]\w+)$/i);
+    if (multiCharMatch) {
+      cardNumber = parseInt(multiCharMatch[1], 10);
+      cardVariant = multiCharMatch[2].toLowerCase(); // "2/P3" → variant="p3", "2/D23" → variant="d23"
+    } else {
+      // Regular format: "4", "4a", "4.0a" (single letter variant)
+      const regularMatch = cardNumberStr.match(/^(\d+)(?:\.0)?([a-z])?$/i);
+      cardNumber = regularMatch ? parseInt(regularMatch[1], 10) : parseInt(cardNumberStr, 10);
+      cardVariant = regularMatch && regularMatch[2] ? regularMatch[2].toLowerCase() : null;
+    }
 
     if (isNaN(quantity) || isNaN(foilQuantity)) {
       items.push({
