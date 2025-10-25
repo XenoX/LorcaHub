@@ -614,6 +614,7 @@ export const de = {
     returnToBottomDesc: 'Letzte zu ziehende Karte',
     returnToRandom: 'Zufällige Position',
     returnToRandomDesc: 'Ins Deck mischen',
+    returnToDeck: 'Zurück ins Deck',
     cancel: 'Abbrechen',
     // History
     history: 'Verlauf',

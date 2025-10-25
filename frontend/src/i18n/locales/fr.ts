@@ -614,6 +614,7 @@ export const fr = {
     returnToBottomDesc: 'Dernière carte à piocher',
     returnToRandom: 'Position Aléatoire',
     returnToRandomDesc: 'Mélanger dans le deck',
+    returnToDeck: 'Retourner dans le deck',
     cancel: 'Annuler',
     // History
     history: 'Historique',
