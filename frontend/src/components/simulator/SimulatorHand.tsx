@@ -5,31 +5,41 @@ import { useLanguage } from '@/i18n/LanguageContext';
 interface SimulatorHandProps {
   hand: CardInGame[];
   onCardClick?: (card: CardInGame) => void;
+  isMobile?: boolean;
 }
 
-function DraggableHandCard({ card, onCardClick }: { card: CardInGame; onCardClick?: (card: CardInGame) => void }) {
+function DraggableHandCard({ card, onCardClick, isMobile }: { card: CardInGame; onCardClick?: (card: CardInGame) => void; isMobile?: boolean }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `hand-${card.instanceId}`,
     data: { card, source: 'hand' },
+    disabled: isMobile, // Disable drag on mobile
   });
 
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
 
   const handleClick = (e: React.MouseEvent) => {
-    // Only trigger click handler if not dragging
-    if (onCardClick && !isDragging) {
-      e.stopPropagation();
-      onCardClick(card);
+    // On mobile: always trigger click
+    // On desktop: only trigger if not dragging
+    if (isMobile) {
+      if (onCardClick) {
+        e.stopPropagation();
+        onCardClick(card);
+      }
+    } else {
+      if (onCardClick && !isDragging) {
+        e.stopPropagation();
+        onCardClick(card);
+      }
     }
   };
 
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
-      {...attributes}
+      {...(isMobile ? {} : listeners)}
+      {...(isMobile ? {} : attributes)}
       onClick={handleClick}
       className={`transition-all cursor-pointer ${
         isDragging ? 'opacity-30 scale-95' : 'hover:scale-105 hover:-translate-y-2'
@@ -45,7 +55,7 @@ function DraggableHandCard({ card, onCardClick }: { card: CardInGame; onCardClic
   );
 }
 
-export function SimulatorHand({ hand, onCardClick }: SimulatorHandProps) {
+export function SimulatorHand({ hand, onCardClick, isMobile }: SimulatorHandProps) {
   const { t } = useLanguage();
 
   if (hand.length === 0) {
@@ -69,7 +79,7 @@ export function SimulatorHand({ hand, onCardClick }: SimulatorHandProps) {
 
       <div className="flex flex-wrap gap-4 justify-center">
         {hand.map((cardInstance) => (
-          <DraggableHandCard key={cardInstance.instanceId} card={cardInstance} onCardClick={onCardClick} />
+          <DraggableHandCard key={cardInstance.instanceId} card={cardInstance} onCardClick={onCardClick} isMobile={isMobile} />
         ))}
       </div>
     </div>
