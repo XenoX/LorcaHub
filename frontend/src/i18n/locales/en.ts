@@ -555,6 +555,36 @@ export const en = {
     decksImportedSuccessfully: 'deck(s) imported successfully',
     decksFailedToImport: 'deck(s) failed to import',
     importConfirmBulk: 'Create Deck(s)',
+    // Deck comparison
+    compare: {
+      title: 'Deck Comparison',
+      selectDeck: 'Select',
+      selected: 'Selected',
+      twoDecksSelected: '2 decks selected',
+      clear: 'Clear',
+      compareButton: 'Compare',
+      errorLoading: 'Error loading decks',
+      differences: 'Differences',
+      common: 'Common',
+      quantityDiffs: 'Quantities',
+      stats: 'Statistics',
+      onlyInDeck1: 'Only in Deck 1',
+      onlyInDeck2: 'Only in Deck 2',
+      commonCards: 'Common cards',
+      quantityDifferences: 'Quantity differences',
+      noCards: 'No cards',
+      generalStats: 'General statistics',
+      totalCards: 'Total cards',
+      uniqueCards: 'Unique cards',
+      averageCost: 'Average cost',
+      manaCurve: 'Mana curve',
+      typeDistribution: 'Type distribution',
+      inkableDistribution: 'Inkable cards',
+      inkable: 'Inkable',
+      nonInkable: 'Non-inkable',
+      subtypeDistribution: 'Subtype distribution',
+      noSubtypes: 'No subtypes',
+    },
   },
 
   // Game Simulator
@@ -704,6 +734,19 @@ export const en = {
     confirm: 'Confirm',
     all: 'All',
     reset: 'Reset',
+  },
+
+  // Card Types
+  cardTypes: {
+    CHARACTER: 'Character',
+    ACTION: 'Action',
+    ITEM: 'Item',
+    LOCATION: 'Location',
+  },
+
+  // Card attributes
+  cardAttributes: {
+    cost: 'Cost',
   },
 
   // Time

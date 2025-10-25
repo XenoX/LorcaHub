@@ -15,6 +15,7 @@ import { DiscordCallback } from './pages/DiscordCallback'
 import { ProfileSettings } from './pages/ProfileSettings'
 import { UserProfilePage } from './pages/UserProfilePage'
 import { DecksPage } from './pages/DecksPage'
+import { DeckComparePage } from './pages/DeckComparePage'
 import { DeckBuilderPage } from './pages/DeckBuilderPage'
 import { DeckSimulatorPage } from './pages/DeckSimulatorPage'
 import { CollectionPage } from './pages/CollectionPage'
@@ -113,6 +114,7 @@ function App() {
                 />
                 <Route path="/profile/:userId" element={<UserProfilePage />} />
                 <Route path="/decks" element={<DecksPage />} />
+                <Route path="/decks/compare" element={<DeckComparePage />} />
                 <Route path="/decks/:id" element={<DeckBuilderPage />} />
                 <Route path="/decks/:id/simulator" element={<DeckSimulatorPage />} />
                 <Route

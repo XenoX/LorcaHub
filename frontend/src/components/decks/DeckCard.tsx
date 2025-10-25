@@ -15,6 +15,10 @@ interface DeckCardProps {
   deck: DeckWithCards;
   onDelete?: (deckId: string) => void;
   showCreator?: boolean;
+  // Comparison mode
+  isSelected?: boolean;
+  onToggleSelect?: (deckId: string) => void;
+  canSelectMore?: boolean;
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -46,7 +50,7 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
-export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps) {
+export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true }: DeckCardProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -136,11 +140,22 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
     likeMutation.mutate();
   };
 
+  const handleSelectClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (onToggleSelect) {
+      onToggleSelect(deck.id);
+    }
+  };
+
   return (
     <>
       <Link
         to={`/decks/${deck.id}`}
-        className="block bg-gray-800 rounded-lg p-6 hover:bg-gray-750 transition-colors flex flex-col min-h-[200px]"
+        className={`block bg-gray-800 rounded-lg p-6 hover:bg-gray-750 transition-all flex flex-col min-h-[200px] ${
+          isSelected ? 'ring-4 ring-purple-500 ring-opacity-50 shadow-2xl shadow-purple-500/50' : ''
+        }`}
         style={borderStyle}
       >
         <div className="flex justify-between items-start mb-3">
@@ -212,29 +227,68 @@ export function DeckCard({ deck, onDelete, showCreator = false }: DeckCardProps)
             )}
           </div>
 
-          {/* Delete button */}
-          {onDelete && (
-            <button
-              onClick={handleDeleteClick}
-              className="ml-4 px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs transition"
-              aria-label={t.decks.deleteDeck}
-            >
-              ✕
-            </button>
-          )}
+          {/* Action buttons container */}
+          <div className="flex gap-2 ml-4">
+            {/* Select button for comparison */}
+            {onToggleSelect && (
+              <button
+                onClick={handleSelectClick}
+                disabled={!isSelected && !canSelectMore}
+                className={`px-2 py-1 rounded text-xs font-semibold transition-all flex items-center gap-1 ${
+                  isSelected
+                    ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                    : !canSelectMore
+                    ? 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                    : 'bg-gray-700 hover:bg-gray-600 text-white'
+                }`}
+                aria-label={isSelected ? t.decks.compare.selected : t.decks.compare.selectDeck}
+              >
+                {isSelected ? (
+                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                ) : (
+                  <div className="flex items-center gap-0.5">
+                    <span className="text-xs">+</span>
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+                    </svg>
+                    <span className="text-xs mx-0.5">|</span>
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                )}
+              </button>
+            )}
+
+            {/* Delete button */}
+            {onDelete && (
+              <button
+                onClick={handleDeleteClick}
+                className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs transition"
+                aria-label={t.decks.deleteDeck}
+              >
+                ✕
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Creator (if showCreator is true) */}
         {showCreator && deck.user && (
           <div className="text-gray-400 text-xs mb-2">
             {t.decks.createdBy}:{' '}
-            <Link
-              to={`/profile/${deck.user.id}`}
-              className="text-purple-400 hover:text-purple-300 transition-colors underline"
-              onClick={(e) => e.stopPropagation()}
+            <span
+              className="text-purple-400 hover:text-purple-300 transition-colors underline cursor-pointer"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.location.href = `/profile/${deck.user?.id}`;
+              }}
             >
               {deck.user.username || deck.user.discordUsername || 'Unknown'}
-            </Link>
+            </span>
           </div>
         )}
 
