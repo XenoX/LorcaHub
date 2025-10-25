@@ -54,11 +54,11 @@ function normalizeColors(color) {
     return [color];
 }
 // Helper function to get variant value
-// For SPECIAL rarity cards, use promoGrouping (e.g., "P1" → "p1")
-// For other cards, use variant field if present
+// If promoGrouping is present, use it (e.g., "P1" → "p1")
+// Otherwise, use variant field if present
 function getVariant(card) {
-    const rarity = cardRarityMap[card.rarity];
-    if (rarity === 'SPECIAL' && card.promoGrouping) {
+    // If promoGrouping is present, use it (for SPECIAL, ENCHANTED, etc.)
+    if (card.promoGrouping) {
         // Convert "P1" to "p1" for consistency
         return card.promoGrouping.toLowerCase();
     }

@@ -555,6 +555,36 @@ export const it = {
     decksImportedSuccessfully: 'mazzo/i importato/i con successo',
     decksFailedToImport: 'mazzo/i non importato/i',
     importConfirmBulk: 'Crea mazzo/i',
+    // Deck comparison
+    compare: {
+      title: 'Confronto Mazzi',
+      selectDeck: 'Seleziona',
+      selected: 'Selezionato',
+      twoDecksSelected: '2 mazzi selezionati',
+      clear: 'Cancella',
+      compareButton: 'Confronta',
+      errorLoading: 'Errore nel caricamento dei mazzi',
+      differences: 'Differenze',
+      common: 'Comuni',
+      quantityDiffs: 'Quantità',
+      stats: 'Statistiche',
+      onlyInDeck1: 'Solo nel Mazzo 1',
+      onlyInDeck2: 'Solo nel Mazzo 2',
+      commonCards: 'Carte comuni',
+      quantityDifferences: 'Differenze di quantità',
+      noCards: 'Nessuna carta',
+      generalStats: 'Statistiche generali',
+      totalCards: 'Carte totali',
+      uniqueCards: 'Carte uniche',
+      averageCost: 'Costo medio',
+      manaCurve: 'Curva di mana',
+      typeDistribution: 'Distribuzione per tipo',
+      inkableDistribution: 'Carte inchiostrabili',
+      inkable: 'Inchiostrabili',
+      nonInkable: 'Non inchiostrabili',
+      subtypeDistribution: 'Distribuzione per sottotipo',
+      noSubtypes: 'Nessun sottotipo',
+    },
   },
 
   // Game Simulator
@@ -703,6 +733,19 @@ export const it = {
     confirm: 'Conferma',
     all: 'Tutto',
     reset: 'Reimposta',
+  },
+
+  // Card Types
+  cardTypes: {
+    CHARACTER: 'Personaggio',
+    ACTION: 'Azione',
+    ITEM: 'Oggetto',
+    LOCATION: 'Luogo',
+  },
+
+  // Card attributes
+  cardAttributes: {
+    cost: 'Costo',
   },
 
   // Time

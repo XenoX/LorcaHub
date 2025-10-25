@@ -555,6 +555,36 @@ export const de = {
     decksImportedSuccessfully: 'Deck(s) erfolgreich importiert',
     decksFailedToImport: 'Deck(s) konnten nicht importiert werden',
     importConfirmBulk: 'Deck(s) erstellen',
+    // Deck comparison
+    compare: {
+      title: 'Deck-Vergleich',
+      selectDeck: 'Auswählen',
+      selected: 'Ausgewählt',
+      twoDecksSelected: '2 Decks ausgewählt',
+      clear: 'Löschen',
+      compareButton: 'Vergleichen',
+      errorLoading: 'Fehler beim Laden der Decks',
+      differences: 'Unterschiede',
+      common: 'Gemeinsam',
+      quantityDiffs: 'Mengen',
+      stats: 'Statistiken',
+      onlyInDeck1: 'Nur in Deck 1',
+      onlyInDeck2: 'Nur in Deck 2',
+      commonCards: 'Gemeinsame Karten',
+      quantityDifferences: 'Mengenunterschiede',
+      noCards: 'Keine Karten',
+      generalStats: 'Allgemeine Statistiken',
+      totalCards: 'Gesamtkarten',
+      uniqueCards: 'Einzigartige Karten',
+      averageCost: 'Durchschnittliche Kosten',
+      manaCurve: 'Mana-Kurve',
+      typeDistribution: 'Typverteilung',
+      inkableDistribution: 'Tintenbare Karten',
+      inkable: 'Tintenbar',
+      nonInkable: 'Nicht tintenbar',
+      subtypeDistribution: 'Untertypverteilung',
+      noSubtypes: 'Keine Untertypen',
+    },
   },
 
   // Game Simulator
@@ -703,6 +733,19 @@ export const de = {
     confirm: 'Bestätigen',
     all: 'Alle',
     reset: 'Zurücksetzen',
+  },
+
+  // Card Types
+  cardTypes: {
+    CHARACTER: 'Charakter',
+    ACTION: 'Aktion',
+    ITEM: 'Gegenstand',
+    LOCATION: 'Ort',
+  },
+
+  // Card attributes
+  cardAttributes: {
+    cost: 'Kosten',
   },
 
   // Time

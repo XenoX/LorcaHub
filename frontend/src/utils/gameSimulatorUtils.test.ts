@@ -366,11 +366,11 @@ describe('gameSimulatorUtils', () => {
       // P(at least 1) = 1 - P(0) = 1 - C(6,3)/C(10,3) = 1 - 20/120 = 1 - 0.167 = 0.833 = 83.3%
       const mickeyProb = probabilities.find((p) => p.card.globalId === 1);
       expect(mickeyProb?.count).toBe(4);
-      expect(mickeyProb?.probability).toBeCloseTo(73.3, 0);
+      expect(mickeyProb?.probability).toBeCloseTo(83.3, 0);
 
       const elsaProb = probabilities.find((p) => p.card.globalId === 2);
       expect(elsaProb?.count).toBe(4);
-      expect(elsaProb?.probability).toBeCloseTo(73.3, 0);
+      expect(elsaProb?.probability).toBeCloseTo(83.3, 0);
 
       // With 2 copies in 10 cards, drawing 3 cards:
       // P(at least 1) = 1 - P(0) = 1 - C(8,3)/C(10,3) = 1 - 56/120 = 0.533 = 53.3%
