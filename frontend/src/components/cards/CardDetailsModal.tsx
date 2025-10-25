@@ -127,13 +127,13 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                       className="px-3 py-1 bg-gray-700 rounded-lg text-sm font-mono"
                     >
                       {formatSetReference(reprint.setCode)}{' '}
-                      <span className="text-gray-400">#{reprint.number}</span>
+                      <span className="text-gray-400">#{reprint.number}{reprint.variant ? reprint.variant : ''}</span>
                     </span>
                   ))
                 ) : (
                   <span className="px-3 py-1 bg-gray-700 rounded-lg text-sm font-mono">
                     {formatSetReference(card.setCode)}{' '}
-                    <span className="text-gray-400">#{card.number}</span>
+                    <span className="text-gray-400">#{card.number}{card.variant ? card.variant : ''}</span>
                   </span>
                 )}
               </div>

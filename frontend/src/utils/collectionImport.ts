@@ -144,7 +144,10 @@ export function parseCSVToImportData(csvContent: string): Array<{
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
-    const cardNumber = parseInt(cardNumberStr, 10);
+
+    // Extract number and variant from cardNumberStr (e.g., "4a" -> number=4, variant="a")
+    const match = cardNumberStr.match(/^(\d+)([a-z])?$/i);
+    const cardNumber = match ? parseInt(match[1], 10) : parseInt(cardNumberStr, 10);
 
     if (isNaN(quantity) || isNaN(foilQuantity)) {
       throw new Error(`Invalid quantity values at line ${i + 2}`);
@@ -167,12 +170,13 @@ export function parseCSVToImportData(csvContent: string): Array<{
 }
 
 /**
- * Search for a card by name in all languages, with optional set code and card number
+ * Search for a card by name in all languages, with optional set code, card number and variant
  */
 async function searchCardByNameAndSet(
   name: string,
   setCode?: string,
-  cardNumber?: number
+  cardNumber?: number,
+  cardVariant?: string | null
 ): Promise<Card | null> {
   // Try to search in all languages
   const languages = ['en', 'fr', 'de', 'it'];
@@ -195,7 +199,7 @@ async function searchCardByNameAndSet(
         // If we have set code and card number, use them to filter further
         if (setCode && cardNumber !== undefined && exactMatches.length > 1) {
           const setMatches = exactMatches.filter(
-            (card) => card.setCode === setCode && card.number === cardNumber
+            (card) => card.setCode === setCode && card.number === cardNumber && card.variant === cardVariant
           );
           if (setMatches.length > 0) {
             exactMatches = setMatches;
@@ -217,7 +221,7 @@ async function searchCardByNameAndSet(
           // If we have set code and card number, use them to filter
           if (setCode && cardNumber !== undefined) {
             const setMatches = partialMatches.filter(
-              (card) => card.setCode === setCode && card.number === cardNumber
+              (card) => card.setCode === setCode && card.number === cardNumber && card.variant === cardVariant
             );
             if (setMatches.length > 0) {
               return setMatches[0];
@@ -275,7 +279,11 @@ export async function parseCollectionFromCSV(csvContent: string): Promise<Collec
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
-    const cardNumber = parseInt(cardNumberStr, 10);
+
+    // Extract number and variant from cardNumberStr (e.g., "4a" -> number=4, variant="a")
+    const match = cardNumberStr.match(/^(\d+)([a-z])?$/i);
+    const cardNumber = match ? parseInt(match[1], 10) : parseInt(cardNumberStr, 10);
+    const cardVariant = match && match[2] ? match[2].toLowerCase() : null;
 
     if (isNaN(quantity) || isNaN(foilQuantity)) {
       items.push({
@@ -296,7 +304,7 @@ export async function parseCollectionFromCSV(csvContent: string): Promise<Collec
     }
 
     try {
-      const card = await searchCardByNameAndSet(name, setCode, cardNumber);
+      const card = await searchCardByNameAndSet(name, setCode, cardNumber, cardVariant);
 
       if (card) {
         items.push({
