@@ -319,8 +319,8 @@ export function DeckBuilderPage() {
     // Check if card has colors that are not in the deck
     const newColors = card.colors.filter(color => !deck.colors.includes(color));
 
-    if (newColors.length > 0 && deck.colors.length > 0) {
-      // Show confirmation modal
+    if (newColors.length > 0) {
+      // Show confirmation modal - either deck has no colors or card has new colors
       const updatedColors = [...new Set([...deck.colors, ...newColors])].sort();
       setColorConfirmCard({ card, newColors: updatedColors });
     } else {
