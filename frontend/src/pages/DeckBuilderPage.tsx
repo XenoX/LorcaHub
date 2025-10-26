@@ -1731,9 +1731,24 @@ export function DeckBuilderPage() {
                   value={editDeckName}
                   onChange={(e) => setEditDeckName(e.target.value)}
                   placeholder={t.decks.deckNamePlaceholder}
-                  className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none"
+                  maxLength={50}
+                  className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none ${
+                    editDeckName.length > 50
+                      ? 'border-red-500 focus:border-red-500'
+                      : 'border-gray-600 focus:border-purple-500'
+                  }`}
                   required
                 />
+                <div className="flex justify-between items-center mt-1">
+                  <div className="text-xs text-gray-400">
+                    {editDeckName.length}/50
+                  </div>
+                  {editDeckName.length > 50 && (
+                    <div className="text-xs text-red-400">
+                      {t.decks.deckNameTooLong}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Deck description */}
@@ -1863,7 +1878,7 @@ export function DeckBuilderPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={!editDeckName.trim() || updateDeckMutation.isPending}
+                  disabled={!editDeckName.trim() || editDeckName.length > 50 || updateDeckMutation.isPending}
                   className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {updateDeckMutation.isPending ? '...' : t.common.confirm}

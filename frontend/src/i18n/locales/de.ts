@@ -330,6 +330,7 @@ export const de = {
     deleteDeck: 'Deck löschen',
     deckName: 'Deck-Name',
     deckNamePlaceholder: 'Mein Bernstein/Stahl-Deck',
+    deckNameTooLong: 'Der Deck-Name darf 50 Zeichen nicht überschreiten',
     deckDescription: 'Beschreibung',
     deckDescriptionPlaceholder: 'Beschreiben Sie Ihr Deck...',
     cardMentionHint: 'Verwenden Sie # um eine Karte zu erwähnen (z.B. #Mickey Mouse)',
