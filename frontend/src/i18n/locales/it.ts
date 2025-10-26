@@ -318,6 +318,16 @@ export const it = {
     subtypes: 'Sottotipi',
     artists: 'Artisti',
     viewOnCardMarket: 'Visualizza su CardMarket',
+    prices: 'Prezzi CardMarket',
+    priceAvg: 'Prezzo Medio',
+    priceTrend: 'Tendenza',
+    priceLow: 'Prezzo Minimo',
+    priceLowExPlus: 'Minimo (EX+)',
+    priceLowFoil: 'Minimo (Foil)',
+    priceTrendFoil: 'Tendenza (Foil)',
+    priceSell: 'Prezzo Medio di Vendita',
+    lastUpdated: 'Ultimo aggiornamento',
+    noPrices: 'Nessun prezzo disponibile',
   },
 
   // Decks

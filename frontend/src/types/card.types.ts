@@ -39,6 +39,21 @@ export interface CardTranslation {
   imageUrl: string;
 }
 
+export interface CardMarketPrice {
+  id: string;
+  cardId: string;
+  language: string;
+  productId: number;
+  sell: number | null;
+  low: number | null;
+  lowExPlus: number | null;
+  lowFoil: number | null;
+  avg: number | null;
+  trend: number | null;
+  trendFoil: number | null;
+  lastUpdated: Date;
+}
+
 export interface Card {
   id: string;
   globalId: number;
@@ -62,7 +77,8 @@ export interface Card {
   rarity: CardRarity;
   imageUrl: string;
   imageFoilUrl: string | null;
-  cardMarketUrl: string | null;
+  cardMarketUrl?: string | null;
+  cardMarketProductId?: number | null;
 
   // Légalité par format
   coreAllowed: boolean;
@@ -76,6 +92,7 @@ export interface Card {
 
   // Relations
   translations: CardTranslation[];
+  cardMarketPrices?: CardMarketPrice[];
 
   createdAt: Date;
   updatedAt: Date;

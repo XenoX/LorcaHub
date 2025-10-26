@@ -69,6 +69,7 @@ model Card {
   imageUrl  String   // URL image principale
   imageFoilUrl String? // URL foil si différente
   cardMarketUrl String? // URL CardMarket pour achat/vente
+  cardMarketProductId Int? // ID du produit CardMarket
 
   // Légalité par format
   coreAllowed     Boolean @default(true)
@@ -84,6 +85,7 @@ model Card {
   translations CardTranslation[]
   deckCards    DeckCard[]
   collections  UserCardCollection[]
+  cardMarketPrices CardMarketPrice[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -113,6 +115,30 @@ model CardTranslation {
   @@index([language])
   @@index([name]) // Pour recherche
   @@index([fullName]) // Pour recherche de reprints
+}
+
+model CardMarketPrice {
+  id          String   @id @default(cuid())
+  cardId      String
+  language    String   // "en", "fr", "de", "it"
+  productId   Int      // ID du produit CardMarket
+
+  // Prix (en euros)
+  sell        Decimal? @db.Decimal(10, 2) // Prix de vente moyen
+  low         Decimal? @db.Decimal(10, 2) // Prix le plus bas (non-foil)
+  lowExPlus   Decimal? @db.Decimal(10, 2) // Prix le plus bas (EX+)
+  lowFoil     Decimal? @db.Decimal(10, 2) // Prix le plus bas (foil)
+  avg         Decimal? @db.Decimal(10, 2) // Prix moyen actuel
+  trend       Decimal? @db.Decimal(10, 2) // Prix tendance
+  trendFoil   Decimal? @db.Decimal(10, 2) // Prix tendance (foil)
+
+  lastUpdated DateTime @default(now())
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, language])
+  @@index([cardId])
+  @@index([language])
 }
 
 enum CardType {

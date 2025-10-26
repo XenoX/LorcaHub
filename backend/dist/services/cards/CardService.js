@@ -139,6 +139,7 @@ class CardService {
                             language: language === 'en' ? 'asc' : 'desc',
                         },
                     },
+                    cardMarketPrices: true,
                 },
                 orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
             });
@@ -212,6 +213,7 @@ class CardService {
                             language: language === 'en' ? 'asc' : 'desc',
                         },
                     },
+                    cardMarketPrices: true,
                 },
                 take: limit,
                 skip: offset,
@@ -262,6 +264,7 @@ class CardService {
                         language: language === 'en' ? 'asc' : 'desc',
                     },
                 },
+                cardMarketPrices: true,
             },
         });
         if (!card) {
@@ -293,6 +296,7 @@ class CardService {
                         language: language === 'en' ? 'asc' : 'desc',
                     },
                 },
+                cardMarketPrices: true,
             },
         });
         if (!card) {
@@ -308,6 +312,7 @@ class CardService {
                 translations: {
                     where: { language },
                 },
+                cardMarketPrices: true,
             },
             orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
         });

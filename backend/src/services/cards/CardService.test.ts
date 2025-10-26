@@ -86,6 +86,7 @@ describe('CardService', () => {
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith({
         where: {},
         include: {
+          cardMarketPrices: true,
           translations: {
             where: {
               OR: [{ language: 'en' }, { language: 'en' }],
@@ -477,6 +478,7 @@ describe('CardService', () => {
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           include: {
+          cardMarketPrices: true,
             translations: {
               where: {
                 OR: [{ language: 'fr' }, { language: 'en' }],
@@ -630,6 +632,7 @@ describe('CardService', () => {
       expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
         where: { id: '1' },
         include: {
+          cardMarketPrices: true,
           translations: {
             where: {
               OR: [{ language: 'en' }, { language: 'en' }],
@@ -676,6 +679,7 @@ describe('CardService', () => {
       expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
         where: { id: '1' },
         include: {
+          cardMarketPrices: true,
           translations: {
             where: {
               OR: [{ language: 'fr' }, { language: 'en' }],
@@ -698,6 +702,7 @@ describe('CardService', () => {
       expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
         where: { id: '1' },
         include: {
+          cardMarketPrices: true,
           translations: {
             where: {
               OR: [{ language: 'en' }, { language: 'en' }],
@@ -740,6 +745,7 @@ describe('CardService', () => {
 
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith({
         include: {
+          cardMarketPrices: true,
           translations: {
             where: { language: 'en' },
           },
@@ -756,6 +762,7 @@ describe('CardService', () => {
 
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith({
         include: {
+          cardMarketPrices: true,
           translations: {
             where: { language: 'fr' },
           },

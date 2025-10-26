@@ -38,6 +38,8 @@ export declare class DeckService {
                 moveCost: number | null;
                 imageUrl: string;
                 imageFoilUrl: string | null;
+                cardMarketUrl: string | null;
+                cardMarketProductId: number | null;
                 coreAllowed: boolean;
                 coreBannedSince: Date | null;
                 infinityAllowed: boolean;
@@ -107,6 +109,8 @@ export declare class DeckService {
                 moveCost: number | null;
                 imageUrl: string;
                 imageFoilUrl: string | null;
+                cardMarketUrl: string | null;
+                cardMarketProductId: number | null;
                 coreAllowed: boolean;
                 coreBannedSince: Date | null;
                 infinityAllowed: boolean;
@@ -179,6 +183,8 @@ export declare class DeckService {
                     moveCost: number | null;
                     imageUrl: string;
                     imageFoilUrl: string | null;
+                    cardMarketUrl: string | null;
+                    cardMarketProductId: number | null;
                     coreAllowed: boolean;
                     coreBannedSince: Date | null;
                     infinityAllowed: boolean;
@@ -254,6 +260,8 @@ export declare class DeckService {
                     moveCost: number | null;
                     imageUrl: string;
                     imageFoilUrl: string | null;
+                    cardMarketUrl: string | null;
+                    cardMarketProductId: number | null;
                     coreAllowed: boolean;
                     coreBannedSince: Date | null;
                     infinityAllowed: boolean;
@@ -327,6 +335,8 @@ export declare class DeckService {
                     moveCost: number | null;
                     imageUrl: string;
                     imageFoilUrl: string | null;
+                    cardMarketUrl: string | null;
+                    cardMarketProductId: number | null;
                     coreAllowed: boolean;
                     coreBannedSince: Date | null;
                     infinityAllowed: boolean;
@@ -407,6 +417,8 @@ export declare class DeckService {
                     moveCost: number | null;
                     imageUrl: string;
                     imageFoilUrl: string | null;
+                    cardMarketUrl: string | null;
+                    cardMarketProductId: number | null;
                     coreAllowed: boolean;
                     coreBannedSince: Date | null;
                     infinityAllowed: boolean;
@@ -477,6 +489,8 @@ export declare class DeckService {
                 moveCost: number | null;
                 imageUrl: string;
                 imageFoilUrl: string | null;
+                cardMarketUrl: string | null;
+                cardMarketProductId: number | null;
                 coreAllowed: boolean;
                 coreBannedSince: Date | null;
                 infinityAllowed: boolean;
@@ -547,6 +561,8 @@ export declare class DeckService {
                 moveCost: number | null;
                 imageUrl: string;
                 imageFoilUrl: string | null;
+                cardMarketUrl: string | null;
+                cardMarketProductId: number | null;
                 coreAllowed: boolean;
                 coreBannedSince: Date | null;
                 infinityAllowed: boolean;

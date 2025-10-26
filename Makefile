@@ -1,6 +1,6 @@
 # Makefile for LorcaHub Project
 
-.PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures import-decks decks
+.PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures fixtures-prices import-decks decks migrate
 .PHONY: deploy deploy-staging setup setup-staging rollback audit build pm2-start pm2-stop pm2-logs
 
 # Default target
@@ -24,11 +24,13 @@ help:
 	@echo "  make test-frontend- Run frontend tests only"
 	@echo ""
 	@echo "🔄 Database:"
+	@echo "  make migrate      - Run database migrations (dev or prod)"
 	@echo "  make fresh        - Reset DB, run migrations, import cards"
 	@echo "  make import-cards - Import cards from LorcanaJSON"
 	@echo "  make import-decks - Import official decks from LorcanaJSON"
 	@echo "  make decks        - Alias for import-decks"
 	@echo "  make fixtures     - Create test data (users, decks, likes)"
+	@echo "  make fixtures-prices - Create CardMarket price fixtures"
 	@echo ""
 	@echo "🚢 Deployment:"
 	@echo "  make build        - Build backend and frontend"
@@ -118,6 +120,18 @@ test-frontend:
 	@echo "🧪 Running frontend tests..."
 	cd frontend && npm run test:run
 
+# Run database migrations (detects dev vs prod)
+migrate: docker-up
+	@echo "📦 Running database migrations..."
+	@if [ "$(NODE_ENV)" = "production" ]; then \
+		echo "🚀 Production mode: running migrate deploy..."; \
+		cd backend && npx prisma migrate deploy; \
+	else \
+		echo "🔧 Development mode: running migrate dev..."; \
+		cd backend && npx prisma migrate dev; \
+	fi
+	@echo "✅ Migrations completed!"
+
 # Fresh database setup
 fresh: docker-up
 	@echo "🔄 Resetting database..."
@@ -142,6 +156,12 @@ fixtures: docker-up
 	@echo "🎲 Creating test fixtures..."
 	cd backend && npm run fixtures
 	@echo "✅ Fixtures created!"
+
+# Create CardMarket price fixtures
+fixtures-prices: docker-up
+	@echo "🎲 Creating CardMarket price fixtures..."
+	cd backend && npm run fixtures:cardmarket-prices
+	@echo "✅ Price fixtures created!"
 
 # Import official decks
 import-decks: docker-up

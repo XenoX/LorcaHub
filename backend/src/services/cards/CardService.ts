@@ -204,6 +204,7 @@ export class CardService {
               language: language === 'en' ? 'asc' : 'desc',
             },
           },
+          cardMarketPrices: true,
         },
         orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
       });
@@ -283,6 +284,7 @@ export class CardService {
               language: language === 'en' ? 'asc' : 'desc',
             },
           },
+          cardMarketPrices: true,
         },
         take: limit,
         skip: offset,
@@ -343,6 +345,7 @@ export class CardService {
             language: language === 'en' ? 'asc' : 'desc',
           },
         },
+        cardMarketPrices: true,
       },
     });
 
@@ -380,6 +383,7 @@ export class CardService {
             language: language === 'en' ? 'asc' : 'desc',
           },
         },
+        cardMarketPrices: true,
       },
     });
 
@@ -399,6 +403,7 @@ export class CardService {
         translations: {
           where: { language },
         },
+        cardMarketPrices: true,
       },
       orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
     });

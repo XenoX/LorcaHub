@@ -64,12 +64,107 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Image */}
-          <div>
+          <div className="space-y-4">
             <img
               src={card.translations[0]?.imageUrl}
               alt={card.translations[0]?.fullName}
               className="w-full rounded-lg"
             />
+
+            {/* CardMarket Prices */}
+            {card.cardMarketPrices && card.cardMarketPrices.length > 0 && (() => {
+              // Toujours utiliser les prix en anglais
+              const currentLanguagePrices = card.cardMarketPrices.find(
+                (price) => price.language === 'en'
+              );
+
+              if (!currentLanguagePrices) return null;
+
+              const formatPrice = (price: number | null) =>
+                price !== null ? `€${Number(price).toFixed(2)}` : '-';
+
+              const formatDate = (date: Date) => {
+                const d = new Date(date);
+                return d.toLocaleDateString(language, {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric'
+                });
+              };
+
+              return (
+                <div className="pt-4 border-t border-gray-700">
+                  <h3 className="font-bold text-gray-400 mb-3">{t.cardDetails.prices}</h3>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    {currentLanguagePrices.avg !== null && (
+                      <div className="bg-gray-700/50 p-2 rounded">
+                        <div className="text-gray-400 text-xs">{t.cardDetails.priceAvg}</div>
+                        <div className="text-amber-400 font-bold">{formatPrice(currentLanguagePrices.avg)}</div>
+                      </div>
+                    )}
+                    {currentLanguagePrices.trend !== null && (
+                      <div className="bg-gray-700/50 p-2 rounded">
+                        <div className="text-gray-400 text-xs">{t.cardDetails.priceTrend}</div>
+                        <div className="text-blue-400 font-bold">{formatPrice(currentLanguagePrices.trend)}</div>
+                      </div>
+                    )}
+                    {currentLanguagePrices.low !== null && (
+                      <div className="bg-gray-700/50 p-2 rounded">
+                        <div className="text-gray-400 text-xs">{t.cardDetails.priceLow}</div>
+                        <div className="text-green-400 font-bold">{formatPrice(currentLanguagePrices.low)}</div>
+                      </div>
+                    )}
+                    {currentLanguagePrices.lowExPlus !== null && (
+                      <div className="bg-gray-700/50 p-2 rounded">
+                        <div className="text-gray-400 text-xs">{t.cardDetails.priceLowExPlus}</div>
+                        <div className="text-green-400 font-bold">{formatPrice(currentLanguagePrices.lowExPlus)}</div>
+                      </div>
+                    )}
+                    {currentLanguagePrices.lowFoil !== null && (
+                      <div className="bg-gray-700/50 p-2 rounded">
+                        <div className="text-gray-400 text-xs">{t.cardDetails.priceLowFoil}</div>
+                        <div className="text-purple-400 font-bold">{formatPrice(currentLanguagePrices.lowFoil)}</div>
+                      </div>
+                    )}
+                    {currentLanguagePrices.trendFoil !== null && (
+                      <div className="bg-gray-700/50 p-2 rounded">
+                        <div className="text-gray-400 text-xs">{t.cardDetails.priceTrendFoil}</div>
+                        <div className="text-purple-400 font-bold">{formatPrice(currentLanguagePrices.trendFoil)}</div>
+                      </div>
+                    )}
+                    {currentLanguagePrices.sell !== null && (
+                      <div className="bg-gray-700/50 p-2 rounded">
+                        <div className="text-gray-400 text-xs">{t.cardDetails.priceSell}</div>
+                        <div className="text-gray-300 font-bold">{formatPrice(currentLanguagePrices.sell)}</div>
+                      </div>
+                    )}
+                    {card.cardMarketUrl && (
+                      <a
+                        href={card.cardMarketUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-gray-700/50 p-2 rounded flex flex-col items-center justify-center hover:bg-blue-600/30 transition-all cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-1 mb-1">
+                          <svg className="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                          </svg>
+                          <svg className="w-3 h-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                          </svg>
+                        </div>
+                        <div className="text-gray-400 text-xs text-center group-hover:text-blue-300 transition-colors">
+                          {t.cardDetails.viewOnCardMarket || 'Voir sur CardMarket'}
+                        </div>
+                      </a>
+                    )}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-2">
+                    {t.cardDetails.lastUpdated}: {formatDate(currentLanguagePrices.lastUpdated)}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Détails */}
@@ -166,25 +261,6 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.artists}</h3>
                 <p>{card.artists.join(', ')}</p>
-              </div>
-            )}
-
-            {card.cardMarketUrl && (
-              <div className="pt-4 border-t border-gray-700">
-                <a
-                  href={card.cardMarketUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-lg transition-all transform hover:scale-105"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                  {t.cardDetails.viewOnCardMarket || 'Voir sur CardMarket'}
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </a>
               </div>
             )}
           </div>
