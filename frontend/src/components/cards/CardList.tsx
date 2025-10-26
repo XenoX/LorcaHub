@@ -175,7 +175,6 @@ export function CardList() {
       offset: 0,
       sortOrder: SortOrder.ASC,
     });
-    setAllCards([]);
   };
 
   const handleLoadMore = () => {
