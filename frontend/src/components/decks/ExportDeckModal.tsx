@@ -9,6 +9,7 @@ import {
 } from '../../utils/deckExport';
 import { triggerDeckImageExport } from '../../utils/deckImageExport';
 import { exportDeckAsJSON, downloadJSON } from '../../utils/deckExport';
+import { validateCoreFormat, generateRegistrationSheet, downloadRegistrationSheet, type CoreValidationError } from '../../utils/registrationSheet';
 import type { ExportViewMode } from './DeckImageExporter';
 
 interface ExportDeckModalProps {
@@ -27,8 +28,46 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
   const [showLanguageChoice, setShowLanguageChoice] = useState(false);
   const [showViewModeChoice, setShowViewModeChoice] = useState(false);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   if (!isOpen) return null;
+
+  // Validate CORE format for registration sheet
+  const coreValidation = validateCoreFormat(deck);
+
+  // Helper function to translate validation errors
+  const translateValidationError = (error: CoreValidationError): string => {
+    let message: string;
+
+    switch (error.code) {
+      case 'FORMAT':
+        message = t.decks.coreValidationFormatError;
+        break;
+      case 'MIN_CARDS':
+        message = t.decks.coreValidationMinCardsError;
+        break;
+      case 'MAX_COLORS':
+        message = t.decks.coreValidationMaxColorsError;
+        break;
+      case 'NON_CORE_CARDS':
+        message = t.decks.coreValidationNonCoreCardsError;
+        break;
+      case 'MAX_COPIES':
+        message = t.decks.coreValidationMaxCopiesError;
+        break;
+      default:
+        message = error.code;
+    }
+
+    // Replace placeholders with actual values
+    if (error.params) {
+      Object.entries(error.params).forEach(([param, value]) => {
+        message = message.replace(`{${param}}`, String(value));
+      });
+    }
+
+    return message;
+  };
 
   const handleCopyToClipboard = async () => {
     // If current language is not English, show language choice
@@ -87,6 +126,26 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
     const jsonContent = exportDeckAsJSON(deck);
     const filename = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_deck.json`;
     downloadJSON(jsonContent, filename);
+  };
+
+  const handleExportRegistrationSheet = async () => {
+    if (!coreValidation.isValid) {
+      return; // Button should be disabled, but just in case
+    }
+
+    try {
+      setIsGeneratingPDF(true);
+      const pdfBytes = await generateRegistrationSheet(deck);
+      downloadRegistrationSheet(pdfBytes, deck.name);
+      setCopiedMessage('Registration sheet downloaded successfully!');
+      setTimeout(() => setCopiedMessage(null), 3000);
+    } catch (error) {
+      console.error('Error generating registration sheet:', error);
+      setCopiedMessage('Error generating registration sheet');
+      setTimeout(() => setCopiedMessage(null), 3000);
+    } finally {
+      setIsGeneratingPDF(false);
+    }
   };
 
   const handleBackdropClick = (e: React.MouseEvent) => {
@@ -319,6 +378,44 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
                 {t.decks.exportAsJSONDesc || 'Fichier JSON pour importer le deck'}
               </p>
             </div>
+          </button>
+
+          {/* Registration Sheet for Tournaments */}
+          <button
+            onClick={handleExportRegistrationSheet}
+            disabled={!coreValidation.isValid || isGeneratingPDF}
+            className={`w-full flex items-center gap-3 p-4 rounded-lg transition text-left ${
+              coreValidation.isValid && !isGeneratingPDF
+                ? 'bg-gray-700 hover:bg-gray-600'
+                : 'bg-gray-800 opacity-50 cursor-not-allowed'
+            }`}
+            title={!coreValidation.isValid ? coreValidation.errors.map(translateValidationError).join('\n') : ''}
+          >
+            <svg className="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <div className="flex-1">
+              <p className="text-white font-semibold">
+                {t.decks.exportRegistrationSheet || 'Tournament Registration Sheet'}
+              </p>
+              <p className="text-gray-400 text-sm">
+                {coreValidation.isValid
+                  ? (t.decks.exportRegistrationSheetDesc || 'Official CORE format tournament sheet')
+                  : translateValidationError(coreValidation.errors[0])
+                }
+              </p>
+            </div>
+            {!coreValidation.isValid && (
+              <svg className="w-5 h-5 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+            )}
+            {isGeneratingPDF && (
+              <svg className="animate-spin h-5 w-5 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            )}
           </button>
 
           {/* Ink Table */}
