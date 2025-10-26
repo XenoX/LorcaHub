@@ -520,6 +520,8 @@ export const it = {
     exportDeck: 'Esporta mazzo',
     copiedToClipboard: 'Copiato negli appunti!',
     copyFailed: 'Copia fallita',
+    registrationSheetSuccess: 'Foglio di registrazione scaricato con successo!',
+    registrationSheetError: 'Errore nella generazione del foglio di registrazione',
     copyToClipboard: 'Copia negli appunti',
     copyToClipboardDesc: 'Elenco carte (quantità + nome)',
     exportAsImage: 'Esporta come immagine',
