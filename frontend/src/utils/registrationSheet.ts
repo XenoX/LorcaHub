@@ -74,7 +74,7 @@ export function validateCoreFormat(deck: DeckWithCards): CoreValidationResult {
  */
 export async function generateRegistrationSheet(deck: DeckWithCards): Promise<Uint8Array> {
   // Load the official registration sheet template
-  const templateUrl = '/src/assets/registration-sheet.pdf';
+  const templateUrl = '/registration-sheet.pdf';
   const existingPdfBytes = await fetch(templateUrl).then(res => res.arrayBuffer());
   const pdfDoc = await PDFDocument.load(existingPdfBytes);
 

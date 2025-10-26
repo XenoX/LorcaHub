@@ -14,14 +14,40 @@ interface LanguageProviderProps {
   defaultLanguage?: Language;
 }
 
-export function LanguageProvider({ children, defaultLanguage = 'fr' }: LanguageProviderProps) {
-  // Charger la langue depuis localStorage ou utiliser la langue par défaut
+// Supported languages
+const SUPPORTED_LANGUAGES: Language[] = ['en', 'fr', 'de', 'it'];
+
+/**
+ * Détecte la langue du navigateur et retourne une langue supportée
+ * Fallback sur 'en' si la langue du navigateur n'est pas supportée
+ */
+function detectBrowserLanguage(): Language {
+  // Essayer de récupérer la langue du navigateur
+  const browserLang = navigator.language || navigator.languages?.[0] || 'en';
+
+  // Extraire le code de langue (ex: "fr-FR" -> "fr", "en-US" -> "en")
+  const langCode = browserLang.split('-')[0].toLowerCase();
+
+  // Vérifier si la langue est supportée
+  if (SUPPORTED_LANGUAGES.includes(langCode as Language)) {
+    return langCode as Language;
+  }
+
+  // Fallback sur anglais
+  return 'en';
+}
+
+export function LanguageProvider({ children, defaultLanguage }: LanguageProviderProps) {
+  // Charger la langue depuis localStorage, sinon détecter la langue du navigateur
   const [language, setLanguageState] = useState<Language>(() => {
     const stored = localStorage.getItem('preferredLanguage');
-    if (stored && ['en', 'fr', 'de', 'it'].includes(stored)) {
+    if (stored && SUPPORTED_LANGUAGES.includes(stored as Language)) {
       return stored as Language;
     }
-    return defaultLanguage;
+
+    // Si pas de langue en localStorage, utiliser defaultLanguage si fourni
+    // sinon détecter la langue du navigateur
+    return defaultLanguage || detectBrowserLanguage();
   });
 
   // Fonction pour changer la langue
