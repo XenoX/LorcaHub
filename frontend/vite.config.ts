@@ -100,7 +100,7 @@ export default defineConfig({
       },
 
       devOptions: {
-        enabled: true, // Activer le SW en dev pour tester
+        enabled: false, // Désactiver le SW en dev pour éviter les warnings
         type: 'module'
       }
     })

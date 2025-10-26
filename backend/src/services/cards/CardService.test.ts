@@ -843,6 +843,7 @@ describe('CardService', () => {
             select: {
               setCode: true,
               number: true,
+              variant: true,
             },
           },
         },

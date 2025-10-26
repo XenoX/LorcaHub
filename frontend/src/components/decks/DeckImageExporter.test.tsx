@@ -21,6 +21,13 @@ vi.mock('@/utils/imageProxy', () => ({
   getProxiedImageUrl: (url: string) => url,
 }));
 
+// Mock qrcode
+vi.mock('qrcode', () => ({
+  default: {
+    toDataURL: vi.fn(() => Promise.resolve('data:image/png;base64,mockqrcode')),
+  },
+}));
+
 describe('DeckImageExporter', () => {
   const mockDeck: DeckWithCards = {
     id: '1',
@@ -34,6 +41,10 @@ describe('DeckImageExporter', () => {
     isPublic: true,
     createdAt: new Date('2024-01-01'),
     updatedAt: new Date('2024-01-01'),
+    user: {
+      id: 'user-1',
+      username: 'TestUser',
+    },
     deckCards: [
       {
         id: 'deck-card-1',
@@ -154,6 +165,19 @@ describe('DeckImageExporter', () => {
     expect(screen.getByText('5 cards')).toBeInTheDocument();
   });
 
+  it('renders username when available', () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" />);
+
+    expect(screen.getByText('TestUser')).toBeInTheDocument();
+  });
+
+  it('does not render username when not available', () => {
+    const deckWithoutUser = { ...mockDeck, user: undefined };
+    render(<DeckImageExporter deck={deckWithoutUser} language="en" />);
+
+    expect(screen.queryByText('TestUser')).not.toBeInTheDocument();
+  });
+
   it('renders color icons for deck colors', () => {
     render(<DeckImageExporter deck={mockDeck} language="en" />);
 
@@ -227,5 +251,15 @@ describe('DeckImageExporter', () => {
     render(<DeckImageExporter deck={mockDeck} language="en" />);
 
     expect(screen.getByText(/LorcaHub/)).toBeInTheDocument();
+  });
+
+  it('renders QR code next to deck title', async () => {
+    render(<DeckImageExporter deck={mockDeck} language="en" />);
+
+    // Wait for QR code to be generated
+    const qrCode = await screen.findByAltText('QR Code to deck');
+    expect(qrCode).toBeInTheDocument();
+    expect(qrCode).toHaveAttribute('src', 'data:image/png;base64,mockqrcode');
+    expect(qrCode).toHaveClass('w-32', 'h-32');
   });
 });
