@@ -59,6 +59,20 @@ vi.mock('./pages/PrivacyPolicyPage', () => ({
   PrivacyPolicyPage: () => <div>Privacy Policy Page</div>,
 }));
 
+vi.mock('./pages/HomePage', () => ({
+  HomePage: () => (
+    <div>
+      <div>Header Component</div>
+      <img src="/lorcahub_logo.png" alt="" />
+      <div>LorcaHub</div>
+      <div>Your Lorcana companion</div>
+      <div>Explore Cards</div>
+      <div>Explore Decks</div>
+      <div>Footer Component</div>
+    </div>
+  ),
+}));
+
 vi.mock('./components/cards/CardList', () => ({
   CardList: () => <div>Card List Component</div>,
 }));
