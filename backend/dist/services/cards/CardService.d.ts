@@ -44,6 +44,20 @@ export declare class CardService {
             text: string;
             flavorText: string | null;
         }[];
+        cardMarketPrices: {
+            id: string;
+            language: string;
+            cardId: string;
+            productId: number;
+            sell: import("@prisma/client/runtime/library").Decimal | null;
+            low: import("@prisma/client/runtime/library").Decimal | null;
+            lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+            lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+            avg: import("@prisma/client/runtime/library").Decimal | null;
+            trend: import("@prisma/client/runtime/library").Decimal | null;
+            trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+            lastUpdated: Date;
+        }[];
     } & {
         number: number;
         type: import(".prisma/client").$Enums.CardType;
@@ -64,6 +78,8 @@ export declare class CardService {
         moveCost: number | null;
         imageUrl: string;
         imageFoilUrl: string | null;
+        cardMarketUrl: string | null;
+        cardMarketProductId: number | null;
         coreAllowed: boolean;
         coreBannedSince: Date | null;
         infinityAllowed: boolean;

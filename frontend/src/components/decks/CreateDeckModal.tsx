@@ -317,9 +317,24 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t.decks.deckNamePlaceholder}
-                  className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none"
+                  maxLength={50}
+                  className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none ${
+                    name.length > 50
+                      ? 'border-red-500 focus:border-red-500'
+                      : 'border-gray-600 focus:border-purple-500'
+                  }`}
                   required
                 />
+                <div className="flex justify-between items-center mt-1">
+                  <div className="text-xs text-gray-400">
+                    {name.length}/50
+                  </div>
+                  {name.length > 50 && (
+                    <div className="text-xs text-red-400">
+                      {t.decks.deckNameTooLong}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Deck description */}
@@ -418,7 +433,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 </button>
                 <button
                   type="submit"
-                  disabled={!name.trim() || createMutation.isPending}
+                  disabled={!name.trim() || name.length > 50 || createMutation.isPending}
                   className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {createMutation.isPending ? '...' : t.decks.createDeck}
@@ -513,8 +528,23 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                     value={importDeckName}
                     onChange={(e) => setImportDeckName(e.target.value)}
                     placeholder={t.decks.importDeckNamePlaceholder || 'Leave empty for default name'}
-                    className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none"
+                    maxLength={50}
+                    className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none ${
+                      importDeckName.length > 50
+                        ? 'border-red-500 focus:border-red-500'
+                        : 'border-gray-600 focus:border-purple-500'
+                    }`}
                   />
+                  <div className="flex justify-between items-center mt-1">
+                    <div className="text-xs text-gray-400">
+                      {importDeckName.length}/50
+                    </div>
+                    {importDeckName.length > 50 && (
+                      <div className="text-xs text-red-400">
+                        {t.decks.deckNameTooLong}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Card list */}

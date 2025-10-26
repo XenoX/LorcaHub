@@ -31,7 +31,7 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
   const [foilQuantity, setFoilQuantity] = useState(initialFoilQuantity);
   const [showPreview, setShowPreview] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const debounceTimeout = useRef<number | null>(null);
+  const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const updateMutation = useMutation({
     mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {

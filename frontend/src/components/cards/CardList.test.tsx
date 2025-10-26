@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { CardList } from './CardList';
 import { LanguageProvider } from '@/i18n/LanguageContext';
 import * as cardService from '@/services/cardService';
@@ -70,9 +71,11 @@ const createTestQueryClient = () =>
 const renderWithProviders = (ui: React.ReactElement) => {
   const queryClient = createTestQueryClient();
   return render(
-    <QueryClientProvider client={queryClient}>
-      <LanguageProvider defaultLanguage="en">{ui}</LanguageProvider>
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider defaultLanguage="en">{ui}</LanguageProvider>
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 };
 
@@ -240,11 +243,13 @@ describe('CardList', () => {
 
     const queryClient = createTestQueryClient();
     render(
-      <QueryClientProvider client={queryClient}>
-        <LanguageProvider defaultLanguage="fr">
-          <CardList />
-        </LanguageProvider>
-      </QueryClientProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <LanguageProvider defaultLanguage="fr">
+            <CardList />
+          </LanguageProvider>
+        </QueryClientProvider>
+      </MemoryRouter>
     );
 
     await waitFor(() => {
