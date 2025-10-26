@@ -18,11 +18,14 @@
     "prisma:studio": "prisma studio",
     "import:cards": "tsx src/scripts/importCards.ts",
     "import:decks": "tsx src/scripts/importOfficialDecks.ts",
+    "import:cardmarket-prices": "tsx src/scripts/importCardMarketPrices.ts",
     "import:all": "tsx src/scripts/importAll.ts",
     "import:cards:prod": "NODE_ENV=production tsx src/scripts/importCards.ts",
     "import:decks:prod": "NODE_ENV=production tsx src/scripts/importOfficialDecks.ts",
+    "import:cardmarket-prices:prod": "NODE_ENV=production tsx src/scripts/importCardMarketPrices.ts",
     "import:all:prod": "NODE_ENV=production tsx src/scripts/importAll.ts",
-    "fixtures": "tsx src/scripts/createFixtures.ts"
+    "fixtures": "tsx src/scripts/createFixtures.ts",
+    "fixtures:cardmarket-prices": "tsx src/scripts/createCardMarketPriceFixtures.ts"
   },
   "keywords": [
     "lorcana",
@@ -43,6 +46,7 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "prisma": "^5.9.1",
+    "puppeteer": "^24.26.1",
     "redis": "^4.6.12",
     "socket.io": "^4.6.1",
     "tsx": "^4.7.0",

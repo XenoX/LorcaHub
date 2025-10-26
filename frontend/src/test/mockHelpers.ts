@@ -19,6 +19,7 @@ export function createMockCard(overrides?: Partial<Card>): Card {
     imageUrl: 'https://example.com/card.jpg',
     imageFoilUrl: null,
     cardMarketUrl: null,
+    cardMarketProductId: null,
     coreAllowed: true,
     coreBannedSince: null,
     infinityAllowed: true,
