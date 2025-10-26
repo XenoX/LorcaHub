@@ -19,12 +19,55 @@ import { FloatingCompareButton } from '../components/decks/FloatingCompareButton
 
 type TabType = 'community' | 'official' | 'myDecks';
 
+// Helper functions to sync filters with URL
+const filtersToSearchParams = (
+  tab: TabType,
+  format: DeckFormat | undefined,
+  colors: string[],
+  tags: string[],
+  liked: boolean,
+  collectionRange: [number, number]
+): URLSearchParams => {
+  const params = new URLSearchParams();
+
+  // Only add tab if not default (community)
+  if (tab !== 'community') params.set('tab', tab);
+
+  if (format) params.set('format', format);
+  if (colors.length > 0) params.set('colors', colors.join(','));
+  if (tags.length > 0) params.set('tags', tags.join(','));
+  if (liked) params.set('liked', 'true');
+
+  // Only add collection range if not default [0, 100]
+  if (collectionRange[0] !== 0 || collectionRange[1] !== 100) {
+    params.set('collectionMin', collectionRange[0].toString());
+    params.set('collectionMax', collectionRange[1].toString());
+  }
+
+  return params;
+};
+
+const searchParamsToFilters = (params: URLSearchParams) => {
+  const tab = (params.get('tab') as TabType) || 'community';
+  const format = params.get('format') as DeckFormat | undefined;
+  const colors = params.get('colors')?.split(',').filter(Boolean) || [];
+  const tags = params.get('tags')?.split(',').filter(Boolean) || [];
+  const liked = params.get('liked') === 'true';
+
+  const collectionMin = parseInt(params.get('collectionMin') || '0', 10);
+  const collectionMax = parseInt(params.get('collectionMax') || '100', 10);
+  const collectionRange: [number, number] = [collectionMin, collectionMax];
+
+  return { tab, format, colors, tags, liked, collectionRange };
+};
+
 function DecksPageContent() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Deck comparison context
   const { isSelected, toggleDeckSelection, canSelectMore } = useDeckCompare();
@@ -38,13 +81,32 @@ function DecksPageContent() {
   const [showOnlyLiked, setShowOnlyLiked] = useState(false);
   const [collectionPercentageRange, setCollectionPercentageRange] = useState<[number, number]>([0, 100]);
 
-  // Read tab from URL parameter on mount
+  // Initialize filters from URL on mount
   useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    if (tabParam === 'myDecks' || tabParam === 'community' || tabParam === 'official') {
-      setActiveTab(tabParam as TabType);
+    const urlFilters = searchParamsToFilters(searchParams);
+    setActiveTab(urlFilters.tab);
+    setFormatFilter(urlFilters.format);
+    setColorFilters(urlFilters.colors);
+    setTagFilters(urlFilters.tags);
+    setShowOnlyLiked(urlFilters.liked);
+    setCollectionPercentageRange(urlFilters.collectionRange);
+    setIsInitialized(true);
+  }, []); // Only run once on mount
+
+  // Update URL when filters change
+  useEffect(() => {
+    if (isInitialized) {
+      const params = filtersToSearchParams(
+        activeTab,
+        formatFilter,
+        colorFilters,
+        tagFilters,
+        showOnlyLiked,
+        collectionPercentageRange
+      );
+      setSearchParams(params, { replace: true });
     }
-  }, [searchParams]);
+  }, [activeTab, formatFilter, colorFilters, tagFilters, showOnlyLiked, collectionPercentageRange, isInitialized, setSearchParams]);
 
   // Ref for infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
