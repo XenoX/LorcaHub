@@ -69,8 +69,10 @@ describe('Users Routes', () => {
           id: true,
           username: true,
           discordUsername: true,
+          discordId: true,
           avatar: true,
           isPublicCollection: true,
+          createdAt: true,
         },
       });
       expect(jsonMock).toHaveBeenCalledWith({
@@ -78,6 +80,8 @@ describe('Users Routes', () => {
         displayName: 'customusername',
         avatar: 'avatar-hash-123',
         isPublicCollection: true,
+        createdAt: undefined,
+        authProvider: 'email',
       });
     });
 
@@ -104,6 +108,8 @@ describe('Users Routes', () => {
         displayName: 'DiscordUser#1234',
         avatar: 'avatar-hash-123',
         isPublicCollection: true,
+        createdAt: undefined,
+        authProvider: 'email',
       });
     });
 
@@ -131,6 +137,8 @@ describe('Users Routes', () => {
         displayName: 'Unknown User',
         avatar: 'avatar-hash-123',
         isPublicCollection: true,
+        createdAt: undefined,
+        authProvider: 'email',
       });
     });
 
