@@ -163,6 +163,13 @@ export function CardList() {
     }
   }, [data, filters.offset]);
 
+  // Ensure allCards is populated on mount if data is already available (from cache)
+  useEffect(() => {
+    if (data && allCards.length === 0 && filters.offset === 0) {
+      setAllCards(data.cards);
+    }
+  }, [data, allCards.length, filters.offset]);
+
   const handleFiltersChange = (newFilters: CardFilters) => {
     setFilters({ ...newFilters, limit: filters.limit, offset: 0 });
     setAllCards([]);
