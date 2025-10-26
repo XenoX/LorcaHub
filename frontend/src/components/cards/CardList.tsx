@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { cardService } from '@/services/cardService.ts';
 import type { CardFilters, Card } from '@/types/card.types.ts';
 import { SortOrder } from '@/types/card.types.ts';
@@ -8,8 +9,107 @@ import { CardFiltersComponent } from './CardFilters';
 import { CardDetailsModal } from './CardDetailsModal';
 import { useLanguage } from '@/i18n/LanguageContext';
 
+// Helper functions to sync filters with URL
+const filtersToSearchParams = (filters: CardFilters): URLSearchParams => {
+  const params = new URLSearchParams();
+
+  if (filters.query) params.set('q', filters.query);
+  if (filters.colors?.length) params.set('colors', filters.colors.join(','));
+  if (filters.rarities?.length) params.set('rarities', filters.rarities.join(','));
+  if (filters.costs?.length) params.set('costs', filters.costs.join(','));
+  if (filters.inkwell !== undefined) params.set('inkwell', filters.inkwell.toString());
+  if (filters.setCodes?.length) params.set('sets', filters.setCodes.join(','));
+  if (filters.types?.length) params.set('types', filters.types.join(','));
+  if (filters.format) params.set('format', filters.format);
+  if (filters.subtypes?.length) params.set('subtypes', filters.subtypes.join(','));
+  if (filters.includeSongs !== undefined) params.set('songs', filters.includeSongs.toString());
+  if (filters.searchMode) params.set('mode', filters.searchMode);
+  if (filters.sortOrder && filters.sortOrder !== SortOrder.ASC) params.set('sort', filters.sortOrder);
+
+  // Advanced numeric filters
+  if (filters.strength) {
+    params.set('strengthOp', filters.strength.operator);
+    params.set('strengthVal', filters.strength.value.toString());
+  }
+  if (filters.willpower) {
+    params.set('willpowerOp', filters.willpower.operator);
+    params.set('willpowerVal', filters.willpower.value.toString());
+  }
+  if (filters.lore) {
+    params.set('loreOp', filters.lore.operator);
+    params.set('loreVal', filters.lore.value.toString());
+  }
+
+  return params;
+};
+
+const searchParamsToFilters = (params: URLSearchParams, language: string): CardFilters => {
+  const filters: CardFilters = {
+    language,
+    limit: 40,
+    offset: 0,
+    sortOrder: (params.get('sort') as SortOrder) || SortOrder.ASC,
+  };
+
+  const query = params.get('q');
+  if (query) filters.query = query;
+
+  const colors = params.get('colors');
+  if (colors) filters.colors = colors.split(',');
+
+  const rarities = params.get('rarities');
+  if (rarities) filters.rarities = rarities.split(',') as any[];
+
+  const costs = params.get('costs');
+  if (costs) filters.costs = costs.split(',').map(Number);
+
+  const inkwell = params.get('inkwell');
+  if (inkwell) filters.inkwell = inkwell === 'true';
+
+  const sets = params.get('sets');
+  if (sets) filters.setCodes = sets.split(',');
+
+  const types = params.get('types');
+  if (types) filters.types = types.split(',') as any[];
+
+  const format = params.get('format');
+  if (format) filters.format = format as any;
+
+  const subtypes = params.get('subtypes');
+  if (subtypes) filters.subtypes = subtypes.split(',');
+
+  const songs = params.get('songs');
+  if (songs) filters.includeSongs = songs === 'true';
+
+  const mode = params.get('mode');
+  if (mode) filters.searchMode = mode as 'name' | 'full';
+
+  // Advanced numeric filters
+  const strengthOp = params.get('strengthOp');
+  const strengthVal = params.get('strengthVal');
+  if (strengthOp && strengthVal) {
+    filters.strength = { operator: strengthOp as any, value: Number(strengthVal) };
+  }
+
+  const willpowerOp = params.get('willpowerOp');
+  const willpowerVal = params.get('willpowerVal');
+  if (willpowerOp && willpowerVal) {
+    filters.willpower = { operator: willpowerOp as any, value: Number(willpowerVal) };
+  }
+
+  const loreOp = params.get('loreOp');
+  const loreVal = params.get('loreVal');
+  if (loreOp && loreVal) {
+    filters.lore = { operator: loreOp as any, value: Number(loreVal) };
+  }
+
+  return filters;
+};
+
 export function CardList() {
   const { language, t } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isInitialized, setIsInitialized] = useState(false);
 
   const [filters, setFilters] = useState<CardFilters>({
     language,
@@ -20,11 +120,28 @@ export function CardList() {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [allCards, setAllCards] = useState<Card[]>([]);
 
+  // Initialize filters from URL on mount
+  useEffect(() => {
+    const urlFilters = searchParamsToFilters(searchParams, language);
+    setFilters(urlFilters);
+    setIsInitialized(true);
+  }, []); // Only run once on mount
+
   // Update filters when language changes
   useEffect(() => {
-    setFilters((prev) => ({ ...prev, language, offset: 0 }));
-    setAllCards([]);
-  }, [language]);
+    if (isInitialized) {
+      setFilters((prev) => ({ ...prev, language, offset: 0 }));
+      setAllCards([]);
+    }
+  }, [language, isInitialized]);
+
+  // Update URL when filters change
+  useEffect(() => {
+    if (isInitialized) {
+      const params = filtersToSearchParams(filters);
+      setSearchParams(params, { replace: true });
+    }
+  }, [filters, isInitialized, setSearchParams]);
 
   // Fetch cards avec React Query
   const { data, isLoading, error } = useQuery({

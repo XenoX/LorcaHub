@@ -23,6 +23,12 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
   const [isCopyingImage, setIsCopyingImage] = useState(false);
   const [imageCopied, setImageCopied] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+
+  // Check if Web Share API is available
+  useEffect(() => {
+    setCanShare(!!navigator.share);
+  }, []);
 
   // Generate preview image when modal opens
   useEffect(() => {
@@ -128,6 +134,37 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
       setTimeout(() => setCopied(false), 2000);
     } catch (error) {
       console.error('Failed to copy:', error);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    try {
+      // Try to share with image if available
+      if (previewImageUrl && navigator.canShare) {
+        const response = await fetch(previewImageUrl);
+        const blob = await response.blob();
+        const file = new File([blob], `${deck.name}.png`, { type: 'image/png' });
+
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: deck.name,
+            text: `${t.decks.share.twitterMessage.replace('{name}', deck.name)}`,
+            url: deckUrl,
+            files: [file],
+          });
+          return;
+        }
+      }
+
+      // Fallback to sharing just the link
+      await navigator.share({
+        title: deck.name,
+        text: `${t.decks.share.twitterMessage.replace('{name}', deck.name)}`,
+        url: deckUrl,
+      });
+    } catch (error) {
+      // User cancelled or sharing failed
+      console.error('Native share failed:', error);
     }
   };
 
@@ -244,6 +281,21 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
             </button>
           </div>
         </div>
+
+        {/* Native share button (mobile only) */}
+        {canShare && (
+          <div className="mb-6">
+            <button
+              onClick={handleNativeShare}
+              className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>{t.decks.share.nativeShare || 'Partager'}</span>
+            </button>
+          </div>
+        )}
 
         {/* Social media sharing buttons */}
         <div className="mb-6">

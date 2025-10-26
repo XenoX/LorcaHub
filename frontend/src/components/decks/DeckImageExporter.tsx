@@ -1,4 +1,6 @@
+import { useState, useEffect } from 'react';
 import html2canvas from 'html2canvas';
+import QRCode from 'qrcode';
 import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import inkwellIcon from '../../assets/icons/inkwell.svg';
@@ -22,6 +24,8 @@ interface DeckImageExporterProps {
 }
 
 export function DeckImageExporter({ deck, language, viewMode = 'stack', onExportComplete, collectionStats, exportOnlyMissing = false }: DeckImageExporterProps) {
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+
   // Color icon mapping
   const COLOR_ICONS: Record<string, string> = {
     Amber: amberIcon,
@@ -31,6 +35,57 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
     Sapphire: sapphireIcon,
     Steel: steelIcon,
   };
+
+  // Color to CSS color mapping for gradients
+  const COLOR_MAP: Record<string, string> = {
+    Amber: '#FBBF24',
+    Amethyst: '#A855F7',
+    Emerald: '#10B981',
+    Ruby: '#EF4444',
+    Sapphire: '#3B82F6',
+    Steel: '#6B7280',
+  };
+
+  // Generate header background gradient based on deck colors
+  const getHeaderBackgroundStyle = () => {
+    if (deck.colors.length === 0) {
+      return {
+        background: 'linear-gradient(135deg, #374151, #1F2937)',
+      };
+    }
+
+    if (deck.colors.length === 1) {
+      const color = COLOR_MAP[deck.colors[0]] || '#6B7280';
+      return {
+        background: `linear-gradient(135deg, ${color}60, ${color}20, #1F2937)`,
+      };
+    }
+
+    // Multiple colors: create gradient
+    const colors = deck.colors.map(c => `${COLOR_MAP[c] || '#6B7280'}50`);
+    return {
+      background: `linear-gradient(135deg, ${colors.join(', ')}, #1F2937)`,
+    };
+  };
+
+  // Generate QR code on mount
+  useEffect(() => {
+    const deckUrl = `${window.location.origin}/decks/${deck.id}`;
+    QRCode.toDataURL(deckUrl, {
+      width: 120,
+      margin: 1,
+      color: {
+        dark: '#FFFFFF',
+        light: '#1F2937',
+      },
+    })
+      .then((url) => {
+        setQrCodeDataUrl(url);
+      })
+      .catch((err) => {
+        console.error('Error generating QR code:', err);
+      });
+  }, [deck.id]);
 
   const handleExport = async () => {
     const exportElement = document.getElementById('deck-export-preview');
@@ -300,26 +355,46 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
     <>
       {/* Hidden preview element for export */}
       <div id="deck-export-preview" className="fixed -left-[9999px] top-0 w-[1200px] bg-gray-800 p-8">
-        <div className="mb-6">
-          <div className="flex items-center gap-4 mb-2">
-            <h1 className="text-4xl font-bold text-white">{deck.name}</h1>
-            {deck.colors.length > 0 && (
-              <div className="flex items-center gap-2" style={{ transform: 'translateY(15px)' }}>
-                {deck.colors.map((color) => (
-                  <img
-                    key={color}
-                    src={COLOR_ICONS[color]}
-                    alt={color}
-                    className="w-10 h-10"
-                  />
-                ))}
+        <div className="mb-6 p-6 rounded-lg" style={getHeaderBackgroundStyle()}>
+          <div className="flex items-center justify-between gap-8">
+            {/* Left side: Title and infos */}
+            <div className="flex-1">
+              <div className="flex items-center gap-4 mb-3">
+                <h1 className="text-4xl font-bold text-white">{deck.name}</h1>
+                {deck.colors.length > 0 && (
+                  <div className="flex items-center gap-2" style={{ marginTop: '32px' }}>
+                    {deck.colors.map((color) => (
+                      <img
+                        key={color}
+                        src={COLOR_ICONS[color]}
+                        alt={color}
+                        className="w-10 h-10"
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
+              <div className="flex items-center gap-4 text-gray-200 text-lg">
+                <span>{deck.format}</span>
+                <span>•</span>
+                {deck.user?.username && (
+                  <>
+                    <span>{deck.user.username}</span>
+                    <span>•</span>
+                  </>
+                )}
+                <span>{deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0)} cards</span>
+              </div>
+            </div>
+
+            {/* Right side: QR Code */}
+            {qrCodeDataUrl && (
+              <img
+                src={qrCodeDataUrl}
+                alt="QR Code to deck"
+                className="w-32 h-32 rounded flex-shrink-0"
+              />
             )}
-          </div>
-          <div className="flex items-center gap-4 text-gray-300">
-            <span>{deck.format}</span>
-            <span>•</span>
-            <span>{deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0)} cards</span>
           </div>
         </div>
 
