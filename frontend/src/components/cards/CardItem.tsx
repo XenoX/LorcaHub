@@ -1,4 +1,5 @@
 import type { Card } from '../../types/card.types';
+import { useProxy } from '../../contexts/ProxyContext';
 
 interface CardItemProps {
   card: Card;
@@ -6,6 +7,7 @@ interface CardItemProps {
 }
 
 export function CardItem({ card, onClick }: CardItemProps) {
+  const { addCard, removeCard, isSelected } = useProxy();
   // Get the first available translation (should be requested language or English fallback)
   const translation = card.translations && card.translations.length > 0 ? card.translations[0] : null;
 
@@ -19,6 +21,17 @@ export function CardItem({ card, onClick }: CardItemProps) {
       onClick(card);
     }
   };
+
+  const handleAddToProxy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (selected) {
+      removeCard(card.id);
+    } else {
+      addCard(card.id, 1);
+    }
+  };
+
+  const selected = isSelected(card.id);
 
   const getColorHex = (color: string): string => {
     const colorMap: Record<string, string> = {
@@ -39,7 +52,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
     const gradientColors = colors.map(getColorHex).join(', ');
     return (
       <div
-        className="w-full relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl"
+        className={`w-full relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
         onClick={handleClick}
       >
         {/* Image */}
@@ -67,6 +80,26 @@ export function CardItem({ card, onClick }: CardItemProps) {
             background: `linear-gradient(135deg, ${gradientColors})`,
           }}
         />
+        {/* Proxy add button */}
+        <button
+          onClick={handleAddToProxy}
+          className={`absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 ${
+            selected
+              ? 'bg-green-500 opacity-100 scale-100'
+              : 'bg-purple-600 opacity-0 group-hover:opacity-100 hover:bg-purple-500 hover:scale-110'
+          } shadow-lg`}
+          aria-label={selected ? "Remove from proxy list" : "Add to proxy list"}
+        >
+          {selected ? (
+            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+          )}
+        </button>
       </div>
     );
   }
@@ -75,7 +108,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
   const ringColor = getColorHex(colors[0]);
   return (
     <div
-      className="w-full relative cursor-pointer rounded-xl hover:ring-4 transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl"
+      className={`w-full relative cursor-pointer rounded-xl hover:ring-4 transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl group ${selected ? 'ring-4 ring-green-500' : ''}`}
       style={{ '--tw-ring-color': ringColor } as React.CSSProperties}
       onClick={handleClick}
     >
@@ -92,6 +125,26 @@ export function CardItem({ card, onClick }: CardItemProps) {
           background: ringColor,
         }}
       />
+      {/* Proxy add button */}
+      <button
+        onClick={handleAddToProxy}
+        className={`absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 ${
+          selected
+            ? 'bg-green-500 opacity-100 scale-100'
+            : 'bg-purple-600 opacity-0 group-hover:opacity-100 hover:bg-purple-500 hover:scale-110'
+        } shadow-lg`}
+        aria-label={selected ? "Remove from proxy list" : "Add to proxy list"}
+      >
+        {selected ? (
+          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+        ) : (
+          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+        )}
+      </button>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { CardList } from './CardList';
 import { LanguageProvider } from '@/i18n/LanguageContext';
+import { ProxyProvider } from '@/contexts/ProxyContext';
 import * as cardService from '@/services/cardService';
 import type { Card } from '@/types/card.types';
 import { CardType, CardRarity } from '@/types/card.types';
@@ -73,7 +74,9 @@ const renderWithProviders = (ui: React.ReactElement) => {
   return render(
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
-        <LanguageProvider defaultLanguage="en">{ui}</LanguageProvider>
+        <LanguageProvider defaultLanguage="en">
+          <ProxyProvider>{ui}</ProxyProvider>
+        </LanguageProvider>
       </QueryClientProvider>
     </MemoryRouter>
   );
@@ -246,7 +249,9 @@ describe('CardList', () => {
       <MemoryRouter>
         <QueryClientProvider client={queryClient}>
           <LanguageProvider defaultLanguage="fr">
-            <CardList />
+            <ProxyProvider>
+              <CardList />
+            </ProxyProvider>
           </LanguageProvider>
         </QueryClientProvider>
       </MemoryRouter>
