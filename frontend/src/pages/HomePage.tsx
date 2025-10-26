@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export function HomePage() {
@@ -8,6 +9,12 @@ export function HomePage() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white flex flex-col">
+      <SEO
+        title={t.seo.home.title}
+        description={t.seo.home.description}
+        path="/"
+        keywords={t.seo.home.keywords}
+      />
       <Header />
 
       {/* Hero Section */}

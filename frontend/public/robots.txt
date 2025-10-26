@@ -1,2 +1,16 @@
+# LorcaHub - Robots.txt
 User-agent: *
 Allow: /
+
+# Disallow private/protected routes
+Disallow: /profile
+Disallow: /collection
+Disallow: /auth/
+
+# Allow public routes
+Allow: /decks
+Allow: /cards
+Allow: /collection/public/
+
+# Sitemap
+Sitemap: https://lorcahub.com/sitemap.xml
