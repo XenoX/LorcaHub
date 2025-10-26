@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { LanguageProvider } from '../i18n/LanguageContext';
 import { AuthProvider } from '../contexts/AuthContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { HelmetProvider } from 'react-helmet-async';
 import { DECK_ARCHETYPES, DeckFormat } from '../types/deck.types';
 
 // Mock deckService
@@ -142,13 +143,15 @@ const renderWithProviders = (component: React.ReactElement) => {
   });
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/decks']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <LanguageProvider defaultLanguage="en">
-          <AuthProvider>{component}</AuthProvider>
-        </LanguageProvider>
-      </MemoryRouter>
-    </QueryClientProvider>
+    <HelmetProvider>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/decks']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <LanguageProvider defaultLanguage="en">
+            <AuthProvider>{component}</AuthProvider>
+          </LanguageProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </HelmetProvider>
   );
 };
 
@@ -555,6 +558,7 @@ describe('DecksPage - Tag Filters', () => {
   });
 
   it('should filter decks by collection percentage (frontend)', async () => {
+    const user = userEvent.setup();
     const { deckService } = await import('../services/deckService');
     const decksWithCollection = mockDecks.map((deck, index) => ({
       ...deck,
@@ -567,19 +571,11 @@ describe('DecksPage - Tag Filters', () => {
       hasMore: false,
     });
 
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    renderWithProviders(<DecksPage />);
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/?tab=myDecks']}>
-          <LanguageProvider>
-            <DecksPage />
-          </LanguageProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
+    // Switch to "My decks" tab
+    const myDecksTab = screen.getByRole('button', { name: 'My decks' });
+    await user.click(myDecksTab);
 
     // Wait for decks to load
     await waitFor(() => {
@@ -609,6 +605,7 @@ describe('DecksPage - Tag Filters', () => {
   });
 
   it('should filter decks by max collection percentage (frontend)', async () => {
+    const user = userEvent.setup();
     const { deckService } = await import('../services/deckService');
     const decksWithCollection = mockDecks.map((deck, index) => ({
       ...deck,
@@ -621,19 +618,11 @@ describe('DecksPage - Tag Filters', () => {
       hasMore: false,
     });
 
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    renderWithProviders(<DecksPage />);
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/?tab=myDecks']}>
-          <LanguageProvider>
-            <DecksPage />
-          </LanguageProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
+    // Switch to "My decks" tab
+    const myDecksTab = screen.getByRole('button', { name: 'My decks' });
+    await user.click(myDecksTab);
 
     // Wait for decks to load
     await waitFor(() => {
@@ -657,6 +646,7 @@ describe('DecksPage - Tag Filters', () => {
   });
 
   it('should show all decks when collectionPercentage is undefined', async () => {
+    const user = userEvent.setup();
     const { deckService } = await import('../services/deckService');
     const decksWithMixedCollection = [
       { ...mockDecks[0], collectionPercentage: 10 },
@@ -670,19 +660,11 @@ describe('DecksPage - Tag Filters', () => {
       hasMore: false,
     });
 
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
+    renderWithProviders(<DecksPage />);
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/?tab=myDecks']}>
-          <LanguageProvider>
-            <DecksPage />
-          </LanguageProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
+    // Switch to "My decks" tab
+    const myDecksTab = screen.getByRole('button', { name: 'My decks' });
+    await user.click(myDecksTab);
 
     // Wait for decks to load
     await waitFor(() => {

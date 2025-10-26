@@ -6,6 +6,7 @@ import { SEO } from './components/common/SEO'
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { ToastProvider } from './contexts/ToastContext'
+import { ProxyProvider } from './contexts/ProxyContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { Header } from './components/layout/Header'
 import { Footer } from './components/layout/Footer'
@@ -42,17 +43,19 @@ function CardsPage() {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
-      <SEO
-        title={t.seo.cards.title}
-        description={t.seo.cards.description}
-        path="/cards"
-        keywords={t.seo.cards.keywords}
-      />
-      <Header />
-      <CardList />
-      <Footer />
-    </div>
+    <ProxyProvider>
+      <div className="min-h-screen bg-gray-900 flex flex-col">
+        <SEO
+          title={t.seo.cards.title}
+          description={t.seo.cards.description}
+          path="/cards"
+          keywords={t.seo.cards.keywords}
+        />
+        <Header />
+        <CardList />
+        <Footer />
+      </div>
+    </ProxyProvider>
   );
 }
 
