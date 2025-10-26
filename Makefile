@@ -1,7 +1,7 @@
 # Makefile for LorcaHub Project
 
 .PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures fixtures-prices import-decks decks migrate
-.PHONY: deploy deploy-staging rollback audit build pm2-start pm2-stop pm2-logs
+.PHONY: rollback audit build pm2-start pm2-stop pm2-logs
 
 # Default target
 help:
@@ -32,8 +32,6 @@ help:
 	@echo ""
 	@echo "🚢 Deployment:"
 	@echo "  make build        - Build backend and frontend"
-	@echo "  make deploy       - Deploy to production"
-	@echo "  make deploy-staging- Deploy to staging"
 	@echo "  make rollback     - Show available backups"
 	@echo ""
 	@echo "🔧 Production Services (PM2):"
@@ -203,17 +201,6 @@ build:
 	@echo "✅ Production build completed!"
 	@echo "📦 Backend dist: backend/dist/"
 	@echo "📦 Frontend dist: frontend/dist/"
-
-# Deploy
-deploy:
-	@echo "🚢 Deploying to production..."
-	chmod +x deploy.sh
-	./deploy.sh production
-
-deploy-staging:
-	@echo "🚢 Deploying to staging..."
-	chmod +x deploy.sh
-	./deploy.sh staging
 
 # Rollback
 rollback:
