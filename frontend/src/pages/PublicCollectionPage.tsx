@@ -262,6 +262,7 @@ export function PublicCollectionPage() {
         onClose={() => setIsExportModalOpen(false)}
         userId={userId}
         userDisplayName={userProfile?.displayName}
+        filters={filters}
       />
 
       <Footer />

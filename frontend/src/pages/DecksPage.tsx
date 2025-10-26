@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { DeckCard } from '../components/decks/DeckCard';
@@ -252,6 +253,12 @@ function DecksPageContent() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <SEO
+        title={t.seo.decks.title}
+        description={t.seo.decks.description}
+        path="/decks"
+        keywords={t.seo.decks.keywords}
+      />
       <Header />
 
       <div className="container mx-auto px-4 md:px-0 py-8">

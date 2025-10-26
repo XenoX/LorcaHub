@@ -97,6 +97,10 @@ export const fr = {
     formatDescription: 'Description du format',
     jsonDescription: 'Exporter en JSON avec globalId, quantity et foilQuantity pour chaque carte. Idéal pour la sauvegarde et l\'importation dans LorcaHub.',
     csvDescription: 'Exporter en CSV avec colonnes : Normal, Foil, Name, Set, Card Number, Color, Rarity. Compatible avec les tableurs.',
+    exportMode: 'Mode d\'exportation',
+    exportAll: 'Collection complète',
+    exportFiltered: 'Cartes filtrées',
+    exportChapterInfo: 'Export des {count} carte(s) du chapitre {setName}.',
     exportInfo: 'Prêt à exporter {count} carte(s) de votre collection.',
     exportPublicInfo: 'Prêt à exporter {count} carte(s) de la collection de {user}.',
     exportSuccess: 'Collection exportée avec succès !',
@@ -998,6 +1002,30 @@ export const fr = {
       contactTitle: '13. Contact',
       contactText: 'Pour toute question concernant cette politique de confidentialité ou l\'exercice de vos droits, contactez-nous à',
       lastUpdate: 'Dernière mise à jour',
+    },
+  },
+
+  // SEO Meta Tags
+  seo: {
+    home: {
+      title: 'LorcaHub - Constructeur de Deck & Gestionnaire de Collection pour Disney Lorcana TCG',
+      description: 'Créez et gérez vos decks Disney Lorcana TCG avec notre puissant constructeur de deck. Suivez votre collection, explorez les cartes, simulez des parties et comparez vos decks. 100% gratuit pour toujours !',
+      keywords: ['constructeur de deck', 'gestionnaire de collection', 'simulateur de partie', 'comparaison de decks', 'outil gratuit'],
+    },
+    cards: {
+      title: 'Base de Données des Cartes Disney Lorcana',
+      description: 'Parcourez et recherchez toutes les cartes Disney Lorcana TCG. Filtrez par couleur, rareté, type et plus encore. Informations complètes avec images et statistiques.',
+      keywords: ['base de données cartes', 'recherche cartes', 'liste cartes', 'toutes les cartes', 'filtre cartes'],
+    },
+    decks: {
+      title: 'Decks Communautaires Disney Lorcana',
+      description: 'Découvrez et explorez les decks Disney Lorcana TCG créés par la communauté. Trouvez l\'inspiration, analysez les stratégies et partagez vos propres créations.',
+      keywords: ['decks communauté', 'liste decks', 'idées decks', 'stratégies decks', 'decks populaires'],
+    },
+    deckCompare: {
+      title: 'Outil de Comparaison de Decks Disney Lorcana',
+      description: 'Comparez jusqu\'à 3 decks Disney Lorcana côte à côte. Analysez les différences, similitudes et statistiques pour optimiser votre stratégie.',
+      keywords: ['comparaison decks', 'comparer decks', 'analyse decks', 'statistiques decks'],
     },
   },
 };
