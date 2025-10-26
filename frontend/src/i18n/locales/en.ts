@@ -317,6 +317,7 @@ export const en = {
     set: 'Set(s)',
     subtypes: 'Subtypes',
     artists: 'Artists',
+    viewOnCardMarket: 'View on CardMarket',
   },
 
   // Decks
