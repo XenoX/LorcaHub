@@ -226,20 +226,26 @@ export function HomePage() {
             </Link>
           </div>
 
-          {/* Feature 8: Multilingual */}
+          {/* Feature 8: Proxy Generator */}
           <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-teal-500 transition-all duration-300 hover:shadow-xl hover:shadow-teal-500/20 transform hover:-translate-y-1">
             <div className="w-full h-48 bg-gradient-to-br from-teal-500/10 to-cyan-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
               <svg className="w-24 h-24 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
               </svg>
             </div>
-            <h3 className="text-2xl font-bold mb-3 text-teal-400">{t.home.multilingualTitle}</h3>
+            <h3 className="text-2xl font-bold mb-3 text-teal-400">{t.home.proxyGeneratorTitle}</h3>
             <p className="text-gray-300 mb-4">
-              {t.home.multilingualDesc}
+              {t.home.proxyGeneratorDesc}
             </p>
-            <div className="text-gray-400 text-sm">
-              {t.home.multilingualLanguages}
-            </div>
+            <Link
+              to="/cards"
+              className="text-teal-400 hover:text-teal-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
+            >
+              {t.home.proxyGeneratorCta}
+              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </Link>
           </div>
 
           {/* Feature 9: Community Decks */}
