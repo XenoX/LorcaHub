@@ -1,7 +1,7 @@
 # Makefile for LorcaHub Project
 
 .PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures fixtures-prices import-decks decks migrate
-.PHONY: deploy deploy-staging setup setup-staging rollback audit build pm2-start pm2-stop pm2-logs
+.PHONY: rollback audit build pm2-start pm2-stop pm2-logs
 
 # Default target
 help:
@@ -9,8 +9,6 @@ help:
 	@echo ""
 	@echo "📦 Setup:"
 	@echo "  make install      - Install all dependencies (backend + frontend)"
-	@echo "  make setup        - Initial setup for production"
-	@echo "  make setup-staging- Initial setup for staging"
 	@echo ""
 	@echo "🚀 Development:"
 	@echo "  make start        - Start Docker + Backend + Frontend"
@@ -34,8 +32,6 @@ help:
 	@echo ""
 	@echo "🚢 Deployment:"
 	@echo "  make build        - Build backend and frontend"
-	@echo "  make deploy       - Deploy to production"
-	@echo "  make deploy-staging- Deploy to staging"
 	@echo "  make rollback     - Show available backups"
 	@echo ""
 	@echo "🔧 Production Services (PM2):"
@@ -78,7 +74,7 @@ docker-down:
 stop: docker-down
 
 # Start everything (Docker + Backend + Frontend)
-start: docker-up
+start:
 	@echo "🚀 Starting backend and frontend..."
 	@echo "ℹ️  Backend will run on http://localhost:3000"
 	@echo "ℹ️  Frontend will run on http://localhost:5173"
@@ -91,7 +87,7 @@ start: docker-up
 		wait
 
 # Start backend only
-backend: docker-up
+backend:
 	@echo "🔧 Starting backend..."
 	cd backend && ./start.sh
 
@@ -121,7 +117,7 @@ test-frontend:
 	cd frontend && npm run test:run
 
 # Run database migrations (detects dev vs prod)
-migrate: docker-up
+migrate:
 	@echo "📦 Running database migrations..."
 	@if [ "$(NODE_ENV)" = "production" ]; then \
 		echo "🚀 Production mode: running migrate deploy..."; \
@@ -133,7 +129,7 @@ migrate: docker-up
 	@echo "✅ Migrations completed!"
 
 # Fresh database setup
-fresh: docker-up
+fresh:
 	@echo "🔄 Resetting database..."
 	cd backend && ./reset-db.sh
 	@echo ""
@@ -146,25 +142,25 @@ fresh: docker-up
 	@echo "✅ Fresh database ready!"
 
 # Import cards
-import-cards: docker-up
+import-cards:
 	@echo "📥 Importing cards from LorcanaJSON..."
 	cd backend && npm run import:cards
 	@echo "✅ Cards imported!"
 
 # Create test fixtures
-fixtures: docker-up
+fixtures:
 	@echo "🎲 Creating test fixtures..."
 	cd backend && npm run fixtures
 	@echo "✅ Fixtures created!"
 
 # Create CardMarket price fixtures
-fixtures-prices: docker-up
+fixtures-prices:
 	@echo "🎲 Creating CardMarket price fixtures..."
 	cd backend && npm run fixtures:cardmarket-prices
 	@echo "✅ Price fixtures created!"
 
 # Import official decks
-import-decks: docker-up
+import-decks:
 	@echo "🃏 Importing official decks from LorcanaJSON..."
 	cd backend && npm run import:decks
 	@echo "✅ Official decks imported!"
@@ -205,28 +201,6 @@ build:
 	@echo "✅ Production build completed!"
 	@echo "📦 Backend dist: backend/dist/"
 	@echo "📦 Frontend dist: frontend/dist/"
-
-# Initial setup
-setup:
-	@echo "🚀 Running initial setup for production..."
-	chmod +x setup.sh
-	./setup.sh production
-
-setup-staging:
-	@echo "🚀 Running initial setup for staging..."
-	chmod +x setup.sh
-	./setup.sh staging
-
-# Deploy
-deploy:
-	@echo "🚢 Deploying to production..."
-	chmod +x deploy.sh
-	./deploy.sh production
-
-deploy-staging:
-	@echo "🚢 Deploying to staging..."
-	chmod +x deploy.sh
-	./deploy.sh staging
 
 # Rollback
 rollback:

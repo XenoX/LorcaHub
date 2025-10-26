@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareView } from '../components/decks/DeckCompareView';
@@ -33,6 +34,12 @@ export function DeckComparePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <SEO
+        title={t.seo.deckCompare.title}
+        description={t.seo.deckCompare.description}
+        path="/decks/compare"
+        keywords={t.seo.deckCompare.keywords}
+      />
       <Header />
 
       <div className="container mx-auto px-4 md:px-0 py-8 flex-1">

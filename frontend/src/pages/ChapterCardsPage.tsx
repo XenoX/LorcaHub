@@ -6,10 +6,12 @@ import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
 import { ChapterFilters, ChapterFiltersType } from '@/components/collection/ChapterFilters';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
+import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import type { Card } from '@/types/card.types';
+import type { CollectionFilters } from '@/types/collection.types';
 
 const DEFAULT_FILTERS: ChapterFiltersType = {
   foilMode: 'all',
@@ -24,6 +26,7 @@ export function ChapterCardsPage() {
   const { t, language } = useLanguage();
   const [filters, setFilters] = useState<ChapterFiltersType>(DEFAULT_FILTERS);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // Load all cards once
   const { data: chapterData, isLoading, isError, refetch } = useQuery({
@@ -177,6 +180,19 @@ export function ChapterCardsPage() {
   const totalCards = allCards?.length || 0;
   const chapterPercentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
 
+  // Convert chapter filters to collection filters for export
+  const collectionFilters: CollectionFilters = {
+    foilMode: filters.foilMode || 'all',
+    collectionMode: filters.collectionMode || 'master',
+    playsetQuantity: filters.playsetQuantity || 4,
+    showMode: filters.showMode,
+    query: filters.query,
+    colors: filters.colors,
+    rarities: filters.rarities,
+    types: filters.types,
+    costs: filters.costs,
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
@@ -206,13 +222,27 @@ export function ChapterCardsPage() {
             </div>
 
             {allCards && (
-              <div className="text-right">
-                <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
-                  {chapterPercentage}%
+              <div className="flex items-center gap-4">
+                {/* Export button */}
+                <button
+                  onClick={() => setIsExportModalOpen(true)}
+                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg flex items-center gap-2"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  {t.collection?.exportButton || 'Export'}
+                </button>
+
+                {/* Stats */}
+                <div className="text-right">
+                  <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+                    {chapterPercentage}%
+                  </div>
+                  <p className="text-gray-400 text-sm">
+                    {ownedCards} / {totalCards} {t.collection?.cards || 'cartes'}
+                  </p>
                 </div>
-                <p className="text-gray-400 text-sm">
-                  {ownedCards} / {totalCards} {t.collection?.cards || 'cartes'}
-                </p>
               </div>
             )}
           </div>
@@ -270,6 +300,15 @@ export function ChapterCardsPage() {
 
       {/* Card Details Modal */}
       <CardDetailsModal card={selectedCard} onClose={handleCloseModal} />
+
+      {/* Export Collection Modal */}
+      <ExportCollectionModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        filters={collectionFilters}
+        collection={allCards}
+        setName={setName}
+      />
     </div>
   );
 }
