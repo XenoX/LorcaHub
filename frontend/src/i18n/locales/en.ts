@@ -520,6 +520,8 @@ export const en = {
     exportDeck: 'Export deck',
     copiedToClipboard: 'Copied to clipboard!',
     copyFailed: 'Copy failed',
+    registrationSheetSuccess: 'Registration sheet downloaded successfully!',
+    registrationSheetError: 'Error generating registration sheet',
     copyToClipboard: 'Copy to clipboard',
     copyToClipboardDesc: 'Card list (quantity + name)',
     exportAsImage: 'Export as image',

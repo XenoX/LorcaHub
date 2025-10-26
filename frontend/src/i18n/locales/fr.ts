@@ -520,6 +520,8 @@ export const fr = {
     exportDeck: 'Exporter le deck',
     copiedToClipboard: 'Copié dans le presse-papier !',
     copyFailed: 'Échec de la copie',
+    registrationSheetSuccess: 'Feuille d\'inscription téléchargée avec succès !',
+    registrationSheetError: 'Erreur lors de la génération de la feuille d\'inscription',
     copyToClipboard: 'Copier dans le presse-papier',
     copyToClipboardDesc: 'Liste de cartes (quantité + nom)',
     exportAsImage: 'Exporter en image',

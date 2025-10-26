@@ -520,6 +520,8 @@ export const de = {
     exportDeck: 'Deck exportieren',
     copiedToClipboard: 'In die Zwischenablage kopiert!',
     copyFailed: 'Kopieren fehlgeschlagen',
+    registrationSheetSuccess: 'Registrierungsblatt erfolgreich heruntergeladen!',
+    registrationSheetError: 'Fehler beim Erstellen des Registrierungsblatts',
     copyToClipboard: 'In Zwischenablage kopieren',
     copyToClipboardDesc: 'Kartenliste (Anzahl + Name)',
     exportAsImage: 'Als Bild exportieren',

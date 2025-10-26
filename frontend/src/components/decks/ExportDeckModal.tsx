@@ -26,6 +26,7 @@ interface ExportDeckModalProps {
 export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange }: ExportDeckModalProps) {
   const { t, language } = useLanguage();
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
+  const [messageType, setMessageType] = useState<'success' | 'error'>('success');
   const [showLanguageChoice, setShowLanguageChoice] = useState(false);
   const [showViewModeChoice, setShowViewModeChoice] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
@@ -84,9 +85,11 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
     const success = await copyToClipboard(text);
 
     if (success) {
+      setMessageType('success');
       setCopiedMessage(t.decks.copiedToClipboard || 'Copié dans le presse-papier !');
       setTimeout(() => setCopiedMessage(null), 3000);
     } else {
+      setMessageType('error');
       setCopiedMessage(t.decks.copyFailed || 'Échec de la copie');
       setTimeout(() => setCopiedMessage(null), 3000);
     }
@@ -137,11 +140,13 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
       setIsGeneratingPDF(true);
       const pdfBytes = await generateRegistrationSheet(deck);
       downloadRegistrationSheet(pdfBytes, deck.name);
-      setCopiedMessage('Registration sheet downloaded successfully!');
+      setMessageType('success');
+      setCopiedMessage(t.decks.registrationSheetSuccess || 'Registration sheet downloaded successfully!');
       setTimeout(() => setCopiedMessage(null), 3000);
     } catch (error) {
       console.error('Error generating registration sheet:', error);
-      setCopiedMessage('Error generating registration sheet');
+      setMessageType('error');
+      setCopiedMessage(t.decks.registrationSheetError || 'Error generating registration sheet');
       setTimeout(() => setCopiedMessage(null), 3000);
     } finally {
       setIsGeneratingPDF(false);
@@ -183,9 +188,13 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
           </p>
         </div>
 
-        {/* Success message */}
+        {/* Success/Error message */}
         {copiedMessage && (
-          <div className="mb-4 p-3 bg-green-900/50 border border-green-700 rounded text-green-400 text-sm">
+          <div className={`mb-4 p-3 rounded text-sm ${
+            messageType === 'success'
+              ? 'bg-green-900/50 border border-green-700 text-green-400'
+              : 'bg-red-900/50 border border-red-700 text-red-400'
+          }`}>
             {copiedMessage}
           </div>
         )}
