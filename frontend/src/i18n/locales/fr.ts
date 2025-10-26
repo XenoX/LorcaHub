@@ -330,6 +330,7 @@ export const fr = {
     deleteDeck: 'Supprimer le deck',
     deckName: 'Nom du deck',
     deckNamePlaceholder: 'Mon deck Amber/Steel',
+    deckNameTooLong: 'Le nom du deck ne peut pas dépasser 50 caractères',
     deckDescription: 'Description',
     deckDescriptionPlaceholder: 'Décrivez votre deck...',
     cardMentionHint: 'Utilisez # pour mentionner une carte (ex: #Mickey Mouse)',

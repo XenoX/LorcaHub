@@ -330,6 +330,7 @@ export const it = {
     deleteDeck: 'Elimina mazzo',
     deckName: 'Nome del mazzo',
     deckNamePlaceholder: 'Il mio mazzo Ambra/Acciaio',
+    deckNameTooLong: 'Il nome del mazzo non può superare i 50 caratteri',
     deckDescription: 'Descrizione',
     deckDescriptionPlaceholder: 'Descrivi il tuo mazzo...',
     cardMentionHint: 'Usa # per menzionare una carta (es: #Mickey Mouse)',
