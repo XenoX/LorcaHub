@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import { CardList } from './components/cards/CardList'
-import { LanguageProvider } from './i18n/LanguageContext'
+import { SEO } from './components/common/SEO'
+import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { ToastProvider } from './contexts/ToastContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
@@ -38,8 +39,16 @@ const queryClient = new QueryClient({
 })
 
 function CardsPage() {
+  const { t } = useLanguage();
+
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
+      <SEO
+        title={t.seo.cards.title}
+        description={t.seo.cards.description}
+        path="/cards"
+        keywords={t.seo.cards.keywords}
+      />
       <Header />
       <CardList />
       <Footer />
