@@ -1,7 +1,7 @@
 # Makefile for LorcaHub Project
 
 .PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures fixtures-prices import-decks decks migrate
-.PHONY: deploy deploy-staging setup setup-staging rollback audit build pm2-start pm2-stop pm2-logs
+.PHONY: deploy deploy-staging rollback audit build pm2-start pm2-stop pm2-logs
 
 # Default target
 help:
@@ -9,8 +9,6 @@ help:
 	@echo ""
 	@echo "📦 Setup:"
 	@echo "  make install      - Install all dependencies (backend + frontend)"
-	@echo "  make setup        - Initial setup for production"
-	@echo "  make setup-staging- Initial setup for staging"
 	@echo ""
 	@echo "🚀 Development:"
 	@echo "  make start        - Start Docker + Backend + Frontend"
@@ -205,17 +203,6 @@ build:
 	@echo "✅ Production build completed!"
 	@echo "📦 Backend dist: backend/dist/"
 	@echo "📦 Frontend dist: frontend/dist/"
-
-# Initial setup
-setup:
-	@echo "🚀 Running initial setup for production..."
-	chmod +x setup.sh
-	./setup.sh production
-
-setup-staging:
-	@echo "🚀 Running initial setup for staging..."
-	chmod +x setup.sh
-	./setup.sh staging
 
 # Deploy
 deploy:
