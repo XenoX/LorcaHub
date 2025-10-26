@@ -3,15 +3,21 @@ import { useQuery } from '@tanstack/react-query';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { exportCollectionAsJSON, exportCollectionAsCSV, downloadJSON, downloadCSV } from '@/utils/collectionExport';
+import { applyCollectionFilters, hasActiveFilters } from '@/utils/collectionFilters';
+import type { CollectionFilters } from '@/types/collection.types';
 
 interface ExportCollectionModalProps {
   isOpen: boolean;
   onClose: () => void;
   userId?: string; // Optional: if provided, export public collection of this user
   userDisplayName?: string; // Optional: display name of the user whose collection is being exported
+  filters?: CollectionFilters; // Optional: filters to apply for filtered export
+  collection?: any[]; // Optional: if provided, use this collection instead of fetching
+  setName?: string; // Optional: name of the chapter/set being exported
 }
 
 type ExportFormat = 'json' | 'csv';
+type ExportMode = 'all' | 'filtered';
 
 const AVAILABLE_LANGUAGES = [
   { code: 'fr', label: '🇫🇷 Français' },
@@ -20,21 +26,25 @@ const AVAILABLE_LANGUAGES = [
   { code: 'it', label: '🇮🇹 Italiano' },
 ];
 
-export function ExportCollectionModal({ isOpen, onClose, userId, userDisplayName }: ExportCollectionModalProps) {
+export function ExportCollectionModal({ isOpen, onClose, userId, filters, collection: providedCollection, setName }: ExportCollectionModalProps) {
   const { t, language: currentLanguage } = useLanguage();
   const [exportFormat, setExportFormat] = useState<ExportFormat>('json');
+  const [exportMode, setExportMode] = useState<ExportMode>('all');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLanguage);
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
 
-  // Fetch user collection (own or public)
-  const { data: collection, isLoading } = useQuery({
+  // Fetch user collection (own or public) only if not provided
+  const { data: fetchedCollection, isLoading } = useQuery({
     queryKey: userId ? ['publicUserCollection', userId] : ['userCollection'],
     queryFn: () => userId
       ? collectionService.getPublicUserCollection(userId)
       : collectionService.getUserCollection(),
-    enabled: isOpen,
+    enabled: isOpen && !providedCollection,
   });
+
+  // Use provided collection or fetched collection
+  const collection = providedCollection || fetchedCollection;
 
   const handleExport = () => {
     if (!collection) return;
@@ -43,13 +53,19 @@ export function ExportCollectionModal({ isOpen, onClose, userId, userDisplayName
     setExportSuccess(false);
 
     try {
+      // Apply filters if filtered mode and filters are provided
+      let collectionToExport = collection;
+      if (exportMode === 'filtered' && filters) {
+        collectionToExport = applyCollectionFilters(collection, filters);
+      }
+
       const timestamp = new Date().toISOString().split('T')[0];
 
       if (exportFormat === 'json') {
-        const jsonContent = exportCollectionAsJSON(collection);
+        const jsonContent = exportCollectionAsJSON(collectionToExport);
         downloadJSON(jsonContent, `lorcahub_collection_${timestamp}.json`);
       } else {
-        const csvContent = exportCollectionAsCSV(collection, selectedLanguage);
+        const csvContent = exportCollectionAsCSV(collectionToExport, selectedLanguage);
         downloadCSV(csvContent, `lorcahub_collection_${timestamp}.csv`);
       }
 
@@ -74,7 +90,12 @@ export function ExportCollectionModal({ isOpen, onClose, userId, userDisplayName
 
   if (!isOpen) return null;
 
-  const cardsCount = collection?.filter((c) => c.quantity > 0 || c.foilQuantity > 0).length || 0;
+  const allCardsCount = collection?.filter((c) => c.quantity > 0 || c.foilQuantity > 0).length || 0;
+  const filteredCardsCount = collection && filters
+    ? applyCollectionFilters(collection, filters).filter((c) => c.quantity > 0 || c.foilQuantity > 0).length
+    : 0;
+  const hasFilters = filters ? hasActiveFilters(filters) : false;
+  const cardsCount = exportMode === 'filtered' ? filteredCardsCount : allCardsCount;
 
   return (
     <div
@@ -102,7 +123,7 @@ export function ExportCollectionModal({ isOpen, onClose, userId, userDisplayName
           </div>
 
           {/* Loading */}
-          {isLoading && (
+          {isLoading && !providedCollection && (
             <div className="text-center py-8">
               <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
               <p className="mt-4 text-gray-400">{t.cardList.loading}</p>
@@ -110,17 +131,55 @@ export function ExportCollectionModal({ isOpen, onClose, userId, userDisplayName
           )}
 
           {/* Export form */}
-          {!isLoading && collection && (
+          {collection && (
             <div className="space-y-6">
-              {/* Info */}
-              <div className="p-4 bg-blue-900/30 border border-blue-500/50 rounded-lg">
-                <p className="text-blue-300 text-sm">
-                  {userId && userDisplayName
-                    ? (t.collection?.exportPublicInfo || `Ready to export ${cardsCount} card(s) from ${userDisplayName}'s collection.`).replace('{count}', cardsCount.toString()).replace('{user}', userDisplayName)
-                    : (t.collection?.exportInfo || `Ready to export ${cardsCount} card(s) from your collection.`).replace('{count}', cardsCount.toString())
-                  }
-                </p>
-              </div>
+              {/* Chapter info (only show if setName is provided) */}
+              {setName && (
+                <div className="p-4 bg-blue-900/30 border border-blue-500/50 rounded-lg">
+                  <p className="text-blue-300 text-sm">
+                    {(t.collection?.exportChapterInfo || 'Exporting only the {count} card(s) from {setName}.')
+                      .replace('{count}', allCardsCount.toString())
+                      .replace('{setName}', setName)}
+                  </p>
+                </div>
+              )}
+
+              {/* Export mode selection (only show if filters are available) */}
+              {hasFilters && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.collection?.exportMode || 'Export mode'}
+                  </label>
+                  <div className="flex gap-2 p-1 bg-gray-700 rounded-lg">
+                    <button
+                      onClick={() => setExportMode('all')}
+                      className={`flex-1 px-4 py-2 rounded-md font-semibold transition ${
+                        exportMode === 'all'
+                          ? 'bg-purple-600 text-white'
+                          : 'text-gray-300 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex flex-col">
+                        <span>{t.collection?.exportAll || 'Full collection'}</span>
+                        <span className="text-xs opacity-75">{allCardsCount} {t.collection?.cards || 'cards'}</span>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => setExportMode('filtered')}
+                      className={`flex-1 px-4 py-2 rounded-md font-semibold transition ${
+                        exportMode === 'filtered'
+                          ? 'bg-purple-600 text-white'
+                          : 'text-gray-300 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex flex-col">
+                        <span>{t.collection?.exportFiltered || 'Filtered cards'}</span>
+                        <span className="text-xs opacity-75">{filteredCardsCount} {t.collection?.cards || 'cards'}</span>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Format selection */}
               <div>

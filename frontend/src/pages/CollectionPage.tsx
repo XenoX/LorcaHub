@@ -275,6 +275,7 @@ export function CollectionPage() {
       <ExportCollectionModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
+        filters={filters}
       />
 
       {/* Import Collection Modal */}
