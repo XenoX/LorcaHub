@@ -47,6 +47,11 @@ interface LorcanaCard {
   number: string | number;
   variant?: string;
   promoGrouping?: string; // For SPECIAL rarity cards (e.g., "P1", "P2")
+  externalLinks?: {
+    cardmarketUrl?: string;
+    cardTraderUrl?: string;
+    tcgPlayerUrl?: string;
+  };
 }
 
 interface LorcanaSet {
@@ -272,6 +277,7 @@ async function importCards() {
             rarity: cardRarityMap[card.rarity] || 'COMMON',
             imageUrl: card.images.full,
             imageFoilUrl: card.images.foil || null,
+            cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
             coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
             subtypes: card.subtypes || [],
@@ -293,6 +299,7 @@ async function importCards() {
             rarity: cardRarityMap[card.rarity] || 'COMMON',
             imageUrl: card.images.full,
             imageFoilUrl: card.images.foil || null,
+            cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
             coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
             subtypes: card.subtypes || [],

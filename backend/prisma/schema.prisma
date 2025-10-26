@@ -68,6 +68,7 @@ model Card {
   rarity    CardRarity
   imageUrl  String   // URL image principale
   imageFoilUrl String? // URL foil si différente
+  cardMarketUrl String? // URL CardMarket pour achat/vente
 
   // Légalité par format
   coreAllowed     Boolean @default(true)

@@ -62,6 +62,7 @@ export interface Card {
   rarity: CardRarity;
   imageUrl: string;
   imageFoilUrl: string | null;
+  cardMarketUrl: string | null;
 
   // Légalité par format
   coreAllowed: boolean;

@@ -18,6 +18,7 @@ export function createMockCard(overrides?: Partial<Card>): Card {
     rarity: CardRarity.COMMON,
     imageUrl: 'https://example.com/card.jpg',
     imageFoilUrl: null,
+    cardMarketUrl: null,
     coreAllowed: true,
     coreBannedSince: null,
     infinityAllowed: true,
