@@ -654,6 +654,29 @@ export const it = {
     },
   },
 
+  // Proxy cards
+  proxy: {
+    addToProxy: 'Aggiungi al proxy',
+    printProxies: 'Stampa Proxy',
+    cardsSelected: 'carte selezionate',
+    clear: 'Cancella',
+    modalTitle: 'Stampa Proxy',
+    quantity: 'Quantità',
+    generatePDF: 'Genera PDF',
+    generating: 'Generazione...',
+    download: 'Scarica PDF',
+    cardsTotal: 'carte in totale',
+    errorGenerating: 'Errore durante la generazione del PDF',
+    pdfReady: 'PDF generato con successo!',
+    instructionsTitle: 'Istruzioni per la stampa',
+    instruction1: 'Scarica il file PDF generato',
+    instruction2: 'Stampa il documento su carta A4 (210x297mm)',
+    instruction3: 'Assicurati che la scala di stampa sia al 100% (nessuna regolazione automatica)',
+    instruction4: 'Le carte hanno dimensioni di 63x88mm (dimensione standard)',
+    instruction5: 'Ritaglia con cura le carte seguendo i bordi',
+    instruction6: 'Per una maggiore rigidità, incolla le carte su cartone o usa sleeve con carte esistenti',
+  },
+
   // Game Simulator
   simulator: {
     gameSimulator: 'Simulatore di Partita',

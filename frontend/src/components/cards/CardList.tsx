@@ -7,6 +7,8 @@ import { SortOrder } from '@/types/card.types.ts';
 import { CardItem } from './CardItem';
 import { CardFiltersComponent } from './CardFilters';
 import { CardDetailsModal } from './CardDetailsModal';
+import { FloatingProxyButton } from './FloatingProxyButton';
+import { ProxyModal } from './ProxyModal';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 // Helper functions to sync filters with URL
@@ -119,6 +121,7 @@ export function CardList() {
   });
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [allCards, setAllCards] = useState<Card[]>([]);
+  const [isProxyModalOpen, setIsProxyModalOpen] = useState(false);
 
   // Initialize filters from URL on mount
   useEffect(() => {
@@ -350,6 +353,12 @@ export function CardList() {
 
       {/* Modal de détails de carte */}
       <CardDetailsModal card={selectedCard} onClose={handleCloseModal} />
+
+      {/* Floating proxy button */}
+      <FloatingProxyButton onOpenModal={() => setIsProxyModalOpen(true)} />
+
+      {/* Proxy modal */}
+      <ProxyModal isOpen={isProxyModalOpen} onClose={() => setIsProxyModalOpen(false)} />
     </div>
   );
 }
