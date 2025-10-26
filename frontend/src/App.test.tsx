@@ -104,6 +104,13 @@ vi.mock('./i18n/LanguageContext', () => ({
         exploreCards: 'Explore Cards',
         exploreDecks: 'Explore Decks',
       },
+      seo: {
+        cards: {
+          title: 'Cards',
+          description: 'Browse all Disney Lorcana cards',
+          keywords: 'lorcana, cards, disney',
+        },
+      },
     },
     language: 'en',
     setLanguage: vi.fn(),
@@ -127,6 +134,21 @@ vi.mock('./contexts/ToastContext', () => ({
   ToastProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   useToast: () => ({
     showToast: vi.fn(),
+  }),
+}));
+
+// Mock ProxyContext
+vi.mock('./contexts/ProxyContext', () => ({
+  ProxyProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  useProxy: () => ({
+    selectedCards: [],
+    addCard: vi.fn(),
+    removeCard: vi.fn(),
+    updateQuantity: vi.fn(),
+    clearAll: vi.fn(),
+    isSelected: vi.fn(() => false),
+    getTotalCards: vi.fn(() => 0),
+    getCards: vi.fn(() => []),
   }),
 }));
 
