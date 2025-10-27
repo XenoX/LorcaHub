@@ -4,27 +4,21 @@ import { useQuery } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
-import { ChapterFilters, ChapterFiltersType } from '@/components/collection/ChapterFilters';
+import { ChapterFilters } from '@/components/collection/ChapterFilters';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { useCollectionFilters } from '@/hooks/useCollectionFilters';
 import type { Card } from '@/types/card.types';
 import type { CollectionFilters } from '@/types/collection.types';
-
-const DEFAULT_FILTERS: ChapterFiltersType = {
-  foilMode: 'all',
-  collectionMode: 'master',
-  playsetQuantity: 4,
-  showMode: 'all',
-};
 
 export function ChapterCardsPage() {
   const { setCode } = useParams<{ setCode: string }>();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const [filters, setFilters] = useState<ChapterFiltersType>(DEFAULT_FILTERS);
+  const [filters, setFilters, resetFilters] = useCollectionFilters('chapter');
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
@@ -154,7 +148,7 @@ export function ChapterCardsPage() {
   }, [availableCards, filters]);
 
   const handleResetFilters = () => {
-    setFilters(DEFAULT_FILTERS);
+    resetFilters();
   };
 
   const handleCardClick = (card: Card) => {

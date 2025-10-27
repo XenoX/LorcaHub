@@ -9,21 +9,15 @@ import { ShareCollectionModal } from '@/components/collection/ShareCollectionMod
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { ImportCollectionModal } from '@/components/collection/ImportCollectionModal';
 import { collectionService } from '@/services/collectionService';
-import { CollectionFilters } from '@/types/collection.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-
-const DEFAULT_FILTERS: CollectionFilters = {
-  foilMode: 'all',
-  collectionMode: 'master',
-  playsetQuantity: 4,
-};
+import { useCollectionFilters } from '@/hooks/useCollectionFilters';
 
 export function CollectionPage() {
   const { t, language } = useLanguage();
   const { user } = useAuth();
-  const [filters, setFilters] = useState<CollectionFilters>(DEFAULT_FILTERS);
+  const [filters, setFilters, resetFilters] = useCollectionFilters('collection');
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -36,7 +30,7 @@ export function CollectionPage() {
   });
 
   const handleResetFilters = () => {
-    setFilters(DEFAULT_FILTERS);
+    resetFilters();
   };
 
   // Calculate overall stats

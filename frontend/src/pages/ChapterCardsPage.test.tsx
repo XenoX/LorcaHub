@@ -118,6 +118,7 @@ describe('ChapterCardsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     queryClient.clear();
+    localStorage.clear(); // Clear localStorage to prevent filter persistence between tests
     // Set initial location
     window.history.pushState({}, '', '/collection/chapter/TFC');
   });
