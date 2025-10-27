@@ -20,7 +20,8 @@ interface CardFiltersProps {
 
 export function CardFiltersComponent({ filters, onChange, onReset }: CardFiltersProps) {
   const { t, language } = useLanguage();
-  const [isExpanded, setIsExpanded] = useState(true);
+  // Réduit par défaut sur mobile et tablette (< 1024px)
+  const [isExpanded, setIsExpanded] = useState(() => window.innerWidth >= 1024);
   const [sets, setSets] = useState<Set[]>([]);
   const [showSetsModal, setShowSetsModal] = useState(false);
 
