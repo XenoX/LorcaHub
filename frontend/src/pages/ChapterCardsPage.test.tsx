@@ -80,6 +80,8 @@ const mockCardInfo: CardWithCollectionInfo = {
         text: 'Card text',
         flavorText: 'Flavor text',
         imageUrl: 'http://example.com/card.jpg',
+        abilities: [],
+        keywordAbilities: [],
       },
     ],
     createdAt: new Date(),

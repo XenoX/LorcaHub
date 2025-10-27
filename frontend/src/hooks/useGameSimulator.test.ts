@@ -40,6 +40,8 @@ const createMockCard = (globalId: number, name: string, type: CardType = CardTyp
       text: 'Test',
       flavorText: '',
       imageUrl: `/card-${globalId}.png`,
+      abilities: [],
+      keywordAbilities: [],
     },
     {
       id: `trans-${globalId}-en`,
@@ -51,6 +53,8 @@ const createMockCard = (globalId: number, name: string, type: CardType = CardTyp
       text: 'Test',
       flavorText: '',
       imageUrl: `/card-${globalId}.png`,
+      abilities: [],
+      keywordAbilities: [],
     },
   ],
   createdAt: new Date(),

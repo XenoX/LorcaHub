@@ -44,6 +44,8 @@ export declare class CardService {
             fullName: string;
             text: string;
             flavorText: string | null;
+            abilities: string[];
+            keywordAbilities: string[];
         }[];
         cardMarketPrices: {
             id: string;

@@ -64,6 +64,15 @@ function getVariant(card) {
     }
     return card.variant || null;
 }
+// Helper function to extract ability texts from ability objects
+function extractAbilityTexts(abilities) {
+    if (!abilities || !Array.isArray(abilities)) {
+        return [];
+    }
+    return abilities
+        .map(ability => ability.fullText || ability.effect || '')
+        .filter(text => text.trim() !== '');
+}
 async function fetchData(language) {
     const url = LORCANA_JSON_URLS[language];
     if (!url) {
@@ -241,6 +250,8 @@ async function importCards() {
                         text: card.fullText || '',
                         flavorText: card.flavorText || null,
                         imageUrl: card.images.full,
+                        abilities: extractAbilityTexts(card.abilities),
+                        keywordAbilities: card.keywordAbilities || [],
                     },
                     create: {
                         cardId: upsertedCard.id,
@@ -251,6 +262,8 @@ async function importCards() {
                         text: card.fullText || '',
                         flavorText: card.flavorText || null,
                         imageUrl: card.images.full,
+                        abilities: extractAbilityTexts(card.abilities),
+                        keywordAbilities: card.keywordAbilities || [],
                     },
                 });
                 importedCount++;
@@ -311,6 +324,8 @@ async function importTranslations(language) {
                     text: card.fullText || '',
                     flavorText: card.flavorText || null,
                     imageUrl: card.images.full,
+                    abilities: extractAbilityTexts(card.abilities),
+                    keywordAbilities: card.keywordAbilities || [],
                 },
                 create: {
                     cardId: dbCard.id,
@@ -321,6 +336,8 @@ async function importTranslations(language) {
                     text: card.fullText || '',
                     flavorText: card.flavorText || null,
                     imageUrl: card.images.full,
+                    abilities: extractAbilityTexts(card.abilities),
+                    keywordAbilities: card.keywordAbilities || [],
                 },
             });
             importedCount++;

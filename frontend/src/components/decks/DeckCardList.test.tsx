@@ -62,6 +62,8 @@ const createMockDeckCard = (
         text: 'Card text',
         flavorText: null,
         imageUrl: 'https://example.com/card.jpg',
+        abilities: [],
+        keywordAbilities: [],
       },
     ],
   },

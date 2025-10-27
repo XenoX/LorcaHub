@@ -17,6 +17,8 @@ export declare class DeckService {
                     fullName: string;
                     text: string;
                     flavorText: string | null;
+                    abilities: string[];
+                    keywordAbilities: string[];
                 }[];
             } & {
                 number: number;
@@ -88,6 +90,8 @@ export declare class DeckService {
                     fullName: string;
                     text: string;
                     flavorText: string | null;
+                    abilities: string[];
+                    keywordAbilities: string[];
                 }[];
             } & {
                 number: number;
@@ -162,6 +166,8 @@ export declare class DeckService {
                         fullName: string;
                         text: string;
                         flavorText: string | null;
+                        abilities: string[];
+                        keywordAbilities: string[];
                     }[];
                 } & {
                     number: number;
@@ -239,6 +245,8 @@ export declare class DeckService {
                         fullName: string;
                         text: string;
                         flavorText: string | null;
+                        abilities: string[];
+                        keywordAbilities: string[];
                     }[];
                 } & {
                     number: number;
@@ -314,6 +322,8 @@ export declare class DeckService {
                         fullName: string;
                         text: string;
                         flavorText: string | null;
+                        abilities: string[];
+                        keywordAbilities: string[];
                     }[];
                 } & {
                     number: number;
@@ -396,6 +406,8 @@ export declare class DeckService {
                         fullName: string;
                         text: string;
                         flavorText: string | null;
+                        abilities: string[];
+                        keywordAbilities: string[];
                     }[];
                 } & {
                     number: number;
@@ -468,6 +480,8 @@ export declare class DeckService {
                     fullName: string;
                     text: string;
                     flavorText: string | null;
+                    abilities: string[];
+                    keywordAbilities: string[];
                 }[];
             } & {
                 number: number;
@@ -540,6 +554,8 @@ export declare class DeckService {
                     fullName: string;
                     text: string;
                     flavorText: string | null;
+                    abilities: string[];
+                    keywordAbilities: string[];
                 }[];
             } & {
                 number: number;
