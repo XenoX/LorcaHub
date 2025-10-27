@@ -362,6 +362,7 @@ export const it = {
     rarity: 'Rarità',
     set: 'Set(s)',
     subtypes: 'Sottotipi',
+    story: 'Storia',
     artists: 'Artisti',
     viewOnCardMarket: 'Visualizza su CardMarket',
     prices: 'Prezzi CardMarket',

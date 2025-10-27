@@ -39,6 +39,7 @@ export declare class CollectionService {
                 fullName: string;
                 text: string;
                 flavorText: string | null;
+                story: string | null;
                 abilities: string[];
                 keywordAbilities: string[];
             }[];
@@ -94,6 +95,7 @@ export declare class CollectionService {
                 fullName: string;
                 text: string;
                 flavorText: string | null;
+                story: string | null;
                 abilities: string[];
                 keywordAbilities: string[];
             }[];
@@ -153,6 +155,7 @@ export declare class CollectionService {
                 fullName: string;
                 text: string;
                 flavorText: string | null;
+                story: string | null;
                 abilities: string[];
                 keywordAbilities: string[];
             }[];
@@ -223,6 +226,7 @@ export declare class CollectionService {
                     fullName: string;
                     text: string;
                     flavorText: string | null;
+                    story: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
@@ -316,6 +320,7 @@ export declare class CollectionService {
                     fullName: string;
                     text: string;
                     flavorText: string | null;
+                    story: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
@@ -380,6 +385,7 @@ export declare class CollectionService {
                 fullName: string;
                 text: string;
                 flavorText: string | null;
+                story: string | null;
                 abilities: string[];
                 keywordAbilities: string[];
             }[];
