@@ -411,6 +411,7 @@ export const it = {
     deckDeleted: 'Mazzo eliminato con successo',
     deckCreated: 'Mazzo creato con successo',
     deckUpdated: 'Mazzo aggiornato con successo',
+    cardSaved: 'Salvato ✓',
     makePublic: 'Rendi questo mazzo pubblico',
     publicDeck: 'Mazzo pubblico',
     publicDeckDescription: 'I mazzi pubblici possono essere apprezzati e visualizzati da altri utenti',
