@@ -37,6 +37,8 @@ export interface CardTranslation {
   text: string;
   flavorText: string | null;
   imageUrl: string;
+  abilities: string[];
+  keywordAbilities: string[];
 }
 
 export interface CardMarketPrice {

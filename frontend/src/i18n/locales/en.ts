@@ -455,6 +455,8 @@ export const en = {
     keywordBodyguard: 'Bodyguard',
     keywordResist: 'Resist',
     keywordVanish: 'Vanish',
+    keywordBoost: 'Boost',
+    keywordAlert: 'Alert',
     // Keyword search terms (used to detect keywords in card text)
     keywordSearchTerms: {
       rush: 'Rush',

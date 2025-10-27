@@ -16,6 +16,8 @@ const createTranslation = (partial: Partial<CardTranslation>): CardTranslation =
   text: partial.text || '',
   flavorText: partial.flavorText || null,
   imageUrl: partial.imageUrl || '',
+  abilities: partial.abilities || [],
+  keywordAbilities: partial.keywordAbilities || [],
 });
 
 const createMockCard = (partial: Partial<Card>): Card => ({

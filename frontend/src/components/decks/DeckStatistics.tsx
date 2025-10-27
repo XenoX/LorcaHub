@@ -17,17 +17,6 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
     .filter(dc => dc.card.type === 'CHARACTER')
     .reduce((sum, dc) => sum + dc.quantity, 0);
 
-  // Helper functions for keyword detection
-  const hasKeywordAtLineStart = (text: string, keyword: string): boolean => {
-    const pattern = new RegExp(`(^|\\n)${keyword}(?:\\s|$)`, 'm');
-    return pattern.test(text);
-  };
-
-  const hasKeywordWithValue = (text: string, keyword: string): boolean => {
-    const pattern = new RegExp(`(^|\\n)${keyword}\\s*[+]?\\d`, 'm');
-    return pattern.test(text);
-  };
-
   // Calculate cost curve (from 1 to 7+)
   const costCurve = Array.from({ length: 7 }, (_, i) => {
     const cost = i + 1; // Start from 1 instead of 0
@@ -62,27 +51,39 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
         .reduce((sum, dc) => sum + (dc.card.lore || 0) * dc.quantity, 0) / charactersCount).toFixed(1)
     : '0.0';
 
-  // Calculate keywords
+  // Calculate keywords using the keywordAbilities field
   const keywords: Record<string, number> = {
     rush: 0, ward: 0, evasive: 0, shift: 0, reckless: 0,
-    support: 0, challenger: 0, singer: 0, bodyguard: 0, resist: 0, vanish: 0
+    support: 0, challenger: 0, singer: 0, bodyguard: 0, resist: 0, vanish: 0, boost: 0, alert: 0
+  };
+
+  // Map English keyword names to counter keys
+  const keywordMap: Record<string, keyof typeof keywords> = {
+    'Rush': 'rush',
+    'Ward': 'ward',
+    'Evasive': 'evasive',
+    'Shift': 'shift',
+    'Reckless': 'reckless',
+    'Support': 'support',
+    'Challenger': 'challenger',
+    'Singer': 'singer',
+    'Bodyguard': 'bodyguard',
+    'Resist': 'resist',
+    'Vanish': 'vanish',
+    'Boost': 'boost',
+    'Alert': 'alert'
   };
 
   deckCards.forEach((dc) => {
     const translation = dc.card.translations.find(t => t.language === language) || dc.card.translations[0];
-    const text = translation?.text || '';
+    const keywordAbilities = translation?.keywordAbilities || [];
 
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.rush)) keywords.rush += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.ward)) keywords.ward += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.evasive)) keywords.evasive += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.reckless)) keywords.reckless += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.bodyguard)) keywords.bodyguard += dc.quantity;
-    if (hasKeywordAtLineStart(text, t.decks.keywordSearchTerms.vanish)) keywords.vanish += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.shift)) keywords.shift += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.challenger)) keywords.challenger += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.support)) keywords.support += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.singer)) keywords.singer += dc.quantity;
-    if (hasKeywordWithValue(text, t.decks.keywordSearchTerms.resist)) keywords.resist += dc.quantity;
+    keywordAbilities.forEach((keyword) => {
+      const key = keywordMap[keyword];
+      if (key) {
+        keywords[key] += dc.quantity;
+      }
+    });
   });
 
   const hasKeywords = Object.values(keywords).some(count => count > 0);
@@ -232,6 +233,18 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
               <div className="flex justify-between">
                 <span className="text-gray-400">{t.decks.keywordVanish}</span>
                 <span className="text-white font-semibold">{keywords.vanish}</span>
+              </div>
+            )}
+            {keywords.boost > 0 && (
+              <div className="flex justify-between">
+                <span className="text-gray-400">{t.decks.keywordBoost}</span>
+                <span className="text-white font-semibold">{keywords.boost}</span>
+              </div>
+            )}
+            {keywords.alert > 0 && (
+              <div className="flex justify-between">
+                <span className="text-gray-400">{t.decks.keywordAlert}</span>
+                <span className="text-white font-semibold">{keywords.alert}</span>
               </div>
             )}
           </div>
