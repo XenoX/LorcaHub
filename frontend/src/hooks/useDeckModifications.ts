@@ -5,9 +5,10 @@ import { deckService } from '../services/deckService';
 interface UseDeckModificationsProps {
   deckId: string;
   language: string;
+  onSuccess?: (action: 'add' | 'remove') => void;
 }
 
-export function useDeckModifications({ deckId, language }: UseDeckModificationsProps) {
+export function useDeckModifications({ deckId, language, onSuccess }: UseDeckModificationsProps) {
   const queryClient = useQueryClient();
 
   // Optimistic updates for instant UI feedback
@@ -30,6 +31,7 @@ export function useDeckModifications({ deckId, language }: UseDeckModificationsP
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deck', deckId, language] });
       queryClient.invalidateQueries({ queryKey: ['deckCollectionStats', deckId] });
+      onSuccess?.('add');
     },
     onSettled: (_data, _error, { cardId }) => {
       // Clear any existing timer for this card
@@ -56,6 +58,7 @@ export function useDeckModifications({ deckId, language }: UseDeckModificationsP
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deck', deckId, language] });
       queryClient.invalidateQueries({ queryKey: ['deckCollectionStats', deckId] });
+      onSuccess?.('remove');
     },
     onSettled: (_data, _error, { cardId }) => {
       // Clear any existing timer for this card
