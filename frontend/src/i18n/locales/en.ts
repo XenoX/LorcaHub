@@ -308,6 +308,7 @@ export const en = {
     search: 'Search',
     searchPlaceholder: 'Name, card text...',
     colors: 'Colors',
+    bicolorOnly: 'Bicolor only',
     rarities: 'Rarities',
     inkCost: 'Ink Cost',
     inkable: 'Inkable',

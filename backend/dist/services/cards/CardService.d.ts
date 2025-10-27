@@ -5,6 +5,7 @@ export declare class CardService {
         query?: string;
         language?: string;
         color?: string | string[];
+        bicolorOnly?: boolean;
         type?: string | string[];
         rarity?: string | string[];
         cost?: number | number[];

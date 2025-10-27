@@ -308,6 +308,7 @@ export const it = {
     search: 'Cerca',
     searchPlaceholder: 'Nome, testo della carta...',
     colors: 'Colori',
+    bicolorOnly: 'Solo bicolore',
     rarities: 'Rarità',
     inkCost: 'Costo Inchiostro',
     inkable: 'Inchiostabile',

@@ -308,6 +308,7 @@ export const fr = {
     search: 'Recherche',
     searchPlaceholder: 'Nom, texte de la carte...',
     colors: 'Couleurs',
+    bicolorOnly: 'Bicolore uniquement',
     rarities: 'Raretés',
     inkCost: 'Coût d\'encre',
     inkable: 'Encrable',

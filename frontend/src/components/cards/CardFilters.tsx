@@ -92,6 +92,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
 
     if (filters.query && filters.query.trim() !== '') count++;
     if (filters.colors && filters.colors.length > 0) count++;
+    if (filters.bicolorOnly) count++;
     if (filters.rarities && filters.rarities.length > 0) count++;
     if (filters.costs && filters.costs.length > 0) count++;
     if (filters.inkwell !== undefined) count++;
@@ -195,6 +196,17 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
                   <ColorIcon color={color} size="md" />
                 </button>
               ))}
+              <button
+                onClick={() => onChange({ ...filters, bicolorOnly: !filters.bicolorOnly })}
+                className={`px-3 py-2 rounded text-xs font-medium transition ${
+                  filters.bicolorOnly
+                    ? 'bg-gradient-to-r from-amber-500 to-purple-500 text-white ring-2 ring-amber-400'
+                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                }`}
+                title={t.filters.bicolorOnly}
+              >
+                {t.filters.bicolorOnly}
+              </button>
             </div>
 
             {/* Raretés */}
