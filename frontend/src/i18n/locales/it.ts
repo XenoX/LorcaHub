@@ -358,6 +358,7 @@ export const it = {
     lore: 'Sapere',
     text: 'Testo',
     flavorText: 'Testo di Colore',
+    keywords: 'Parole chiave',
     rarity: 'Rarità',
     set: 'Set(s)',
     subtypes: 'Sottotipi',
@@ -373,6 +374,10 @@ export const it = {
     priceSell: 'Prezzo Medio di Vendita',
     lastUpdated: 'Ultimo aggiornamento',
     noPrices: 'Nessun prezzo disponibile',
+    copyImage: 'Copia Immagine',
+    copying: 'Copia in corso...',
+    copiedImage: 'Immagine Copiata!',
+    copyImageError: 'Copia fallita',
   },
 
   // Decks

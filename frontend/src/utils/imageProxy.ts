@@ -13,6 +13,6 @@ export function getProxiedImageUrl(imageUrl: string): string {
   }
 
   // Use our backend proxy
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
   return `${apiUrl}/api/proxy/image?url=${encodeURIComponent(imageUrl)}`;
 }
