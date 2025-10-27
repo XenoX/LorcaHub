@@ -289,6 +289,7 @@ class CollectionService {
             where: { setCode },
             include: {
                 translations: true,
+                cardMarketPrices: true,
             },
             orderBy: {
                 number: 'asc',

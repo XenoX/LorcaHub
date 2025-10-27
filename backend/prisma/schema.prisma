@@ -108,6 +108,11 @@ model CardTranslation {
   text        String  @db.Text // Texte de règles
   flavorText  String? @db.Text
   imageUrl    String  // URL de l'image dans cette langue
+  story       String? // Nom de la licence (ex: "Cendrillon", "Zootopie")
+
+  // Game mechanics data
+  abilities         String[] @default([]) // Liste des abilités de la carte (pour le système de partie en ligne)
+  keywordAbilities  String[] @default([]) // Mots-clés (Combattant, Rush, etc.) pour les statistiques de deck
 
   card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
 

@@ -62,6 +62,8 @@ const mockDeck: DeckWithCards = {
             text: 'Some ability text',
             flavorText: 'Some flavor text',
             imageUrl: 'http://example.com/card1.jpg',
+            abilities: [],
+            keywordAbilities: [],
           },
         ],
       },

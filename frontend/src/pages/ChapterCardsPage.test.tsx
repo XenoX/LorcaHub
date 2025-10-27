@@ -80,6 +80,8 @@ const mockCardInfo: CardWithCollectionInfo = {
         text: 'Card text',
         flavorText: 'Flavor text',
         imageUrl: 'http://example.com/card.jpg',
+        abilities: [],
+        keywordAbilities: [],
       },
     ],
     createdAt: new Date(),
@@ -118,6 +120,7 @@ describe('ChapterCardsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     queryClient.clear();
+    localStorage.clear(); // Clear localStorage to prevent filter persistence between tests
     // Set initial location
     window.history.pushState({}, '', '/collection/chapter/TFC');
   });

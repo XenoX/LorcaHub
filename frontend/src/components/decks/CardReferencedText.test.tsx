@@ -51,6 +51,8 @@ const mockCard: Card = {
       text: 'Card text',
       flavorText: 'Flavor text',
       imageUrl: 'https://example.com/mickey-en.jpg',
+      abilities: [],
+      keywordAbilities: [],
     },
   ],
 };
@@ -68,6 +70,8 @@ const mockCardFrench: Card = {
       text: 'Texte de la carte',
       flavorText: 'Texte de saveur',
       imageUrl: 'https://example.com/mickey-fr.jpg',
+      abilities: [],
+      keywordAbilities: [],
     },
     {
       id: 'trans-1-en',
@@ -79,6 +83,8 @@ const mockCardFrench: Card = {
       text: 'Card text',
       flavorText: 'Flavor text',
       imageUrl: 'https://example.com/mickey-en.jpg',
+      abilities: [],
+      keywordAbilities: [],
     },
   ],
 };

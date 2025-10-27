@@ -147,6 +147,9 @@ import-cards:
 	cd backend && npm run import:cards
 	@echo "✅ Cards imported!"
 
+# Alias for import-cards
+cards: import-cards
+
 # Create test fixtures
 fixtures:
 	@echo "🎲 Creating test fixtures..."

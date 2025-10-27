@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { cardService } from '@/services/cardService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { ColorIcons } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
 import { formatSetReference } from '@/utils/sets';
+import { getProxiedImageUrl } from '@/utils/imageProxy';
 import type { Card } from '@/types/card.types';
 
 interface CardDetailsModalProps {
@@ -30,6 +32,19 @@ function formatCardNumber(number: number, variant: string | null): string {
 
 export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
   const { language, t } = useLanguage();
+  const [isCopying, setIsCopying] = useState(false);
+  const [copySuccess, setCopySuccess] = useState(false);
+
+  // Fetch card data in current language
+  const { data: cardInCurrentLanguage } = useQuery({
+    queryKey: ['card-detail', card?.id, language],
+    queryFn: () => card ? cardService.getCardById(card.id, language) : Promise.resolve(null),
+    enabled: !!card,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Use the card in current language if available, otherwise fall back to the prop
+  const displayCard = cardInCurrentLanguage || card;
 
   // Fetch reprints for selected card
   const { data: reprints } = useQuery({
@@ -39,7 +54,88 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  if (!card) return null;
+  // Copy image to clipboard
+  const handleCopyImage = async () => {
+    if (!displayCard?.translations[0]?.imageUrl) return;
+
+    setIsCopying(true);
+    setCopySuccess(false);
+
+    try {
+      // Check if clipboard API is available
+      if (!navigator.clipboard || !window.ClipboardItem) {
+        throw new Error('Clipboard API not available');
+      }
+
+      const imageUrl = displayCard.translations[0].imageUrl;
+
+      // Use backend proxy to bypass CORS issues (same as PDF generation)
+      const proxyUrl = getProxiedImageUrl(imageUrl);
+
+      // Fetch image through backend proxy
+      const response = await fetch(proxyUrl);
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.status}`);
+      }
+
+      const blob = await response.blob();
+
+      // Convert to PNG for better compatibility
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(blob);
+
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = objectUrl;
+      });
+
+      // Create canvas and convert to PNG
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+
+      if (!ctx) {
+        throw new Error('Failed to get canvas context');
+      }
+
+      ctx.drawImage(img, 0, 0);
+
+      // Clean up object URL
+      URL.revokeObjectURL(objectUrl);
+
+      // Convert canvas to blob
+      const finalBlob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            resolve(blob);
+          } else {
+            reject(new Error('Failed to convert canvas to blob'));
+          }
+        }, 'image/png');
+      });
+
+      // Copy to clipboard
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'image/png': finalBlob
+        })
+      ]);
+
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy image:', error);
+      // Show error feedback
+      alert(t.cardDetails.copyImageError || 'Failed to copy image to clipboard');
+    } finally {
+      setIsCopying(false);
+    }
+  };
+
+  if (!card || !displayCard) return null;
 
   return (
     <div
@@ -52,7 +148,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
       >
         <div className="flex justify-between items-start mb-4">
           <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
-            {card.translations[0]?.fullName}
+            {displayCard.translations[0]?.fullName}
           </h2>
           <button
             onClick={onClose}
@@ -66,15 +162,50 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
           {/* Image */}
           <div className="space-y-4">
             <img
-              src={card.translations[0]?.imageUrl}
-              alt={card.translations[0]?.fullName}
+              src={displayCard.translations[0]?.imageUrl}
+              alt={displayCard.translations[0]?.fullName}
               className="w-full rounded-lg"
             />
 
+            {/* Copy Image Button */}
+            <button
+              onClick={handleCopyImage}
+              disabled={isCopying}
+              className={`w-full py-2 px-4 rounded-lg font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                copySuccess
+                  ? 'bg-green-600 hover:bg-green-700'
+                  : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700'
+              } text-white disabled:opacity-50 disabled:cursor-not-allowed`}
+            >
+              {isCopying ? (
+                <>
+                  <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  {t.cardDetails.copying}
+                </>
+              ) : copySuccess ? (
+                <>
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  {t.cardDetails.copiedImage}
+                </>
+              ) : (
+                <>
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  {t.cardDetails.copyImage}
+                </>
+              )}
+            </button>
+
             {/* CardMarket Prices */}
-            {card.cardMarketPrices && card.cardMarketPrices.length > 0 && (() => {
+            {displayCard.cardMarketPrices && displayCard.cardMarketPrices.length > 0 && (() => {
               // Toujours utiliser les prix en anglais
-              const currentLanguagePrices = card.cardMarketPrices.find(
+              const currentLanguagePrices = displayCard.cardMarketPrices.find(
                 (price) => price.language === 'en'
               );
 
@@ -138,9 +269,9 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                         <div className="text-gray-300 font-bold">{formatPrice(currentLanguagePrices.sell)}</div>
                       </div>
                     )}
-                    {card.cardMarketUrl && (
+                    {displayCard.cardMarketUrl && (
                       <a
-                        href={card.cardMarketUrl}
+                        href={displayCard.cardMarketUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="bg-gray-700/50 p-2 rounded flex flex-col items-center justify-center hover:bg-blue-600/30 transition-all cursor-pointer group"
@@ -171,61 +302,77 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
           <div className="space-y-4 text-white">
             <div>
               <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.type}</h3>
-              <p>{t.cardType[card.type]}</p>
+              <p>{t.cardType[displayCard.type]}</p>
             </div>
 
             <div>
               <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cost}</h3>
-              <InkCost cost={card.cost} size="lg" />
+              <InkCost cost={displayCard.cost} size="lg" />
             </div>
 
-            {card.colors.length > 0 && (
+            {displayCard.colors.length > 0 && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.colors}</h3>
-                <ColorIcons colors={card.colors} size="md" />
+                <ColorIcons colors={displayCard.colors} size="md" />
               </div>
             )}
 
             <div className="grid grid-cols-3 gap-4">
-              {card.strength !== null && (
+              {displayCard.strength !== null && (
                 <div>
                   <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.strength}</h3>
-                  <p>{card.strength}</p>
+                  <p>{displayCard.strength}</p>
                 </div>
               )}
-              {card.willpower !== null && (
+              {displayCard.willpower !== null && (
                 <div>
                   <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.willpower}</h3>
-                  <p>{card.willpower}</p>
+                  <p>{displayCard.willpower}</p>
                 </div>
               )}
-              {card.lore !== null && (
+              {displayCard.lore !== null && (
                 <div>
                   <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.lore}</h3>
-                  <p>{card.lore}</p>
+                  <p>{displayCard.lore}</p>
                 </div>
               )}
             </div>
 
-            {card.translations[0]?.text && (
+            {displayCard.translations[0]?.text && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.text}</h3>
-                <p className="text-sm">{card.translations[0].text}</p>
+                <p className="text-sm">{displayCard.translations[0].text}</p>
               </div>
             )}
 
-            {card.translations[0]?.flavorText && (
+            {displayCard.translations[0]?.keywordAbilities && displayCard.translations[0].keywordAbilities.length > 0 && (
+              <div>
+                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.keywords}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {displayCard.translations[0].keywordAbilities.map((keyword, index) => (
+                    <span
+                      key={index}
+                      className="px-3 py-1 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-sm font-semibold text-white shadow-md"
+                    >
+                      {keyword}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {displayCard.translations[0]?.flavorText && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.flavorText}</h3>
                 <p className="text-sm italic text-gray-300">
-                  {card.translations[0].flavorText}
+                  {displayCard.translations[0].flavorText}
                 </p>
               </div>
             )}
 
             <div>
               <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.rarity}</h3>
-              <RarityIcon rarity={card.rarity} size="md" />
+              <RarityIcon rarity={displayCard.rarity} size="md" />
             </div>
 
             <div>
@@ -243,24 +390,31 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                   ))
                 ) : (
                   <span className="px-3 py-1 bg-gray-700 rounded-lg text-sm font-mono">
-                    {formatSetReference(card.setCode)}{' '}
-                    <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
+                    {formatSetReference(displayCard.setCode)}{' '}
+                    <span className="text-gray-400">#{formatCardNumber(displayCard.number, displayCard.variant)}</span>
                   </span>
                 )}
               </div>
             </div>
 
-            {card.subtypes.length > 0 && (
+            {displayCard.subtypes.length > 0 && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.subtypes}</h3>
-                <p>{card.subtypes.join(', ')}</p>
+                <p>{displayCard.subtypes.join(', ')}</p>
               </div>
             )}
 
-            {card.artists.length > 0 && (
+            {displayCard.translations[0]?.story && (
+              <div>
+                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.story}</h3>
+                <p>{displayCard.translations[0].story}</p>
+              </div>
+            )}
+
+            {displayCard.artists.length > 0 && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.artists}</h3>
-                <p>{card.artists.join(', ')}</p>
+                <p>{displayCard.artists.join(', ')}</p>
               </div>
             )}
           </div>

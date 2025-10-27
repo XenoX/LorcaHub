@@ -308,6 +308,7 @@ export const en = {
     search: 'Search',
     searchPlaceholder: 'Name, card text...',
     colors: 'Colors',
+    bicolorOnly: 'Bicolor only',
     rarities: 'Rarities',
     inkCost: 'Ink Cost',
     inkable: 'Inkable',
@@ -357,9 +358,11 @@ export const en = {
     lore: 'Lore',
     text: 'Text',
     flavorText: 'Flavor Text',
+    keywords: 'Keywords',
     rarity: 'Rarity',
     set: 'Set(s)',
     subtypes: 'Subtypes',
+    story: 'Story',
     artists: 'Artists',
     viewOnCardMarket: 'View on CardMarket',
     prices: 'CardMarket Prices',
@@ -372,6 +375,10 @@ export const en = {
     priceSell: 'Average Selling Price',
     lastUpdated: 'Last updated',
     noPrices: 'No prices available',
+    copyImage: 'Copy Image',
+    copying: 'Copying...',
+    copiedImage: 'Image Copied!',
+    copyImageError: 'Failed to copy image',
   },
 
   // Decks
@@ -454,6 +461,8 @@ export const en = {
     keywordBodyguard: 'Bodyguard',
     keywordResist: 'Resist',
     keywordVanish: 'Vanish',
+    keywordBoost: 'Boost',
+    keywordAlert: 'Alert',
     // Keyword search terms (used to detect keywords in card text)
     keywordSearchTerms: {
       rush: 'Rush',

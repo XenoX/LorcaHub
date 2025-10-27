@@ -44,6 +44,8 @@ export function createMockCardTranslation(overrides?: Partial<CardTranslation>):
     text: 'Test card text',
     flavorText: null,
     imageUrl: 'https://example.com/card.jpg',
+    abilities: [],
+    keywordAbilities: [],
     ...overrides,
   };
 }

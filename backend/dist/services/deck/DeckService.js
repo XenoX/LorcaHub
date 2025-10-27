@@ -37,6 +37,7 @@ class DeckService {
                         card: {
                             include: {
                                 translations: true,
+                                cardMarketPrices: true,
                             },
                         },
                     },
@@ -54,6 +55,7 @@ class DeckService {
                         card: {
                             include: {
                                 translations: true,
+                                cardMarketPrices: true,
                             },
                         },
                     },
@@ -129,6 +131,7 @@ class DeckService {
                         card: {
                             include: {
                                 translations: true,
+                                cardMarketPrices: true,
                             },
                         },
                     },
@@ -187,6 +190,7 @@ class DeckService {
                         card: {
                             include: {
                                 translations: true,
+                                cardMarketPrices: true,
                             },
                         },
                     },
@@ -242,6 +246,7 @@ class DeckService {
                         card: {
                             include: {
                                 translations: true,
+                                cardMarketPrices: true,
                             },
                         },
                     },
@@ -437,6 +442,7 @@ class DeckService {
                         card: {
                             include: {
                                 translations: true,
+                                cardMarketPrices: true,
                             },
                         },
                     },
@@ -518,6 +524,7 @@ class DeckService {
                         card: {
                             include: {
                                 translations: true,
+                                cardMarketPrices: true,
                             },
                         },
                     },

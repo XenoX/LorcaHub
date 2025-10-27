@@ -159,8 +159,8 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Zone principale de jeu + Zone d'encre (gauche, 9 colonnes) */}
-        <div className="lg:col-span-9 space-y-4">
+        {/* Zone principale de jeu + Zone d'encre (pleine largeur sur mobile/tablette, 9 colonnes sur desktop) */}
+        <div className="col-span-1 lg:col-span-9 space-y-4">
           {/* Board - Zone de jeu principale */}
           <div
             ref={setBoardRef}
@@ -257,8 +257,8 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
           </div>
         </div>
 
-        {/* Colonne de droite - Deck et Défausse (3 colonnes) */}
-        <div className="lg:col-span-3 space-y-4">
+        {/* Colonne de droite - Deck et Défausse (3 colonnes) - masqué sur mobile/tablette */}
+        <div className="hidden lg:block lg:col-span-3 space-y-4">
           {/* Deck Pile */}
           <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700">
             <h4 className="text-sm font-semibold text-white mb-3 text-center">

@@ -18,7 +18,7 @@ class CardService {
         }
     }
     static async searchCards(params) {
-        const { query, language = 'en', color, type, rarity, cost, inkwell, setCode, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit = 50, offset = 0, sortOrder = 'ASC', searchMode = 'full', deduplicate = false, } = params;
+        const { query, language = 'en', color, bicolorOnly = false, type, rarity, cost, inkwell, setCode, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit = 50, offset = 0, sortOrder = 'ASC', searchMode = 'full', deduplicate = false, } = params;
         const where = {};
         // Format legality
         if (format === 'CORE') {
@@ -118,7 +118,7 @@ class CardService {
         const searchQuery = query;
         const sortDirection = sortOrder.toLowerCase();
         // Determine if we need post-filtering (Prisma doesn't support these filters natively)
-        const needsPostFiltering = selectedColors.length > 0 || searchQuery;
+        const needsPostFiltering = selectedColors.length > 0 || searchQuery || bicolorOnly;
         let filteredCards;
         let total;
         if (needsPostFiltering) {
@@ -148,8 +148,24 @@ class CardService {
             // Post-filter: keep only cards where ALL colors are in selectedColors
             if (selectedColors.length > 0) {
                 filteredCards = filteredCards.filter(card => {
+                    if (bicolorOnly) {
+                        // Bicolor filter logic:
+                        // - With 1 color selected: show all bicolor cards containing that color
+                        // - With 2+ colors selected: both card colors must be in selected colors
+                        if (selectedColors.length === 1) {
+                            return card.colors.length === 2 && card.colors.some((cardColor) => selectedColors.includes(cardColor));
+                        }
+                        else {
+                            return card.colors.length === 2 && card.colors.every((cardColor) => selectedColors.includes(cardColor));
+                        }
+                    }
+                    // Normal behavior: all card colors must be in selected colors
                     return card.colors.length > 0 && card.colors.every((cardColor) => selectedColors.includes(cardColor));
                 });
+            }
+            else if (bicolorOnly) {
+                // If bicolorOnly is true but no specific colors selected, show all bicolor cards
+                filteredCards = filteredCards.filter(card => card.colors.length === 2);
             }
             // Post-filter: text search in translations AND subtypes
             if (searchQuery) {
@@ -223,8 +239,11 @@ class CardService {
             // Get total count from database
             total = await database_1.prisma.card.count({ where });
         }
-        // Apply pagination AFTER filtering
-        const paginatedCards = filteredCards.slice(offset, offset + limit);
+        // Apply pagination AFTER filtering (only if we did post-filtering)
+        // If we didn't do post-filtering, Prisma already paginated the results
+        const paginatedCards = needsPostFiltering
+            ? filteredCards.slice(offset, offset + limit)
+            : filteredCards;
         // Post-process to ensure requested language comes first, fallback to English if not available
         const processedCards = paginatedCards.map(card => {
             const requestedLangTranslation = card.translations.find((t) => t.language === language);

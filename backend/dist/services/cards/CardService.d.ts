@@ -5,6 +5,7 @@ export declare class CardService {
         query?: string;
         language?: string;
         color?: string | string[];
+        bicolorOnly?: boolean;
         type?: string | string[];
         rarity?: string | string[];
         cost?: number | number[];
@@ -43,6 +44,9 @@ export declare class CardService {
             fullName: string;
             text: string;
             flavorText: string | null;
+            story: string | null;
+            abilities: string[];
+            keywordAbilities: string[];
         }[];
         cardMarketPrices: {
             id: string;

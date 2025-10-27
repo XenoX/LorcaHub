@@ -42,6 +42,8 @@ const mockCard: Card = {
       text: 'Card text',
       flavorText: 'Flavor text',
       imageUrl: 'https://example.com/image.jpg',
+      abilities: [],
+      keywordAbilities: [],
     },
   ],
 };

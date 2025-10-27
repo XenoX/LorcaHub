@@ -36,6 +36,7 @@ export class DeckService {
             card: {
               include: {
                 translations: true,
+                cardMarketPrices: true,
               },
             },
           },
@@ -55,6 +56,7 @@ export class DeckService {
             card: {
               include: {
                 translations: true,
+                cardMarketPrices: true,
               },
             },
           },
@@ -145,6 +147,7 @@ export class DeckService {
             card: {
               include: {
                 translations: true,
+                cardMarketPrices: true,
               },
             },
           },
@@ -214,6 +217,7 @@ export class DeckService {
             card: {
               include: {
                 translations: true,
+                cardMarketPrices: true,
               },
             },
           },
@@ -278,6 +282,7 @@ export class DeckService {
             card: {
               include: {
                 translations: true,
+                cardMarketPrices: true,
               },
             },
           },
@@ -505,6 +510,7 @@ export class DeckService {
             card: {
               include: {
                 translations: true,
+                cardMarketPrices: true,
               },
             },
           },
@@ -586,6 +592,7 @@ export class DeckService {
             card: {
               include: {
                 translations: true,
+                cardMarketPrices: true,
               },
             },
           },

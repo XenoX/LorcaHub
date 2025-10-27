@@ -40,6 +40,8 @@ const createMockCard = (globalId: number, name: string) => ({
       text: 'Test',
       flavorText: '',
       imageUrl: `/card-${globalId}.png`,
+      abilities: [],
+      keywordAbilities: [],
     },
   ],
   createdAt: new Date(),
