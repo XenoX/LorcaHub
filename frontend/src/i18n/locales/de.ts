@@ -358,6 +358,7 @@ export const de = {
     lore: 'Wissen',
     text: 'Text',
     flavorText: 'Geschmackstext',
+    keywords: 'Schlüsselwörter',
     rarity: 'Seltenheit',
     set: 'Set(s)',
     subtypes: 'Untertypen',
@@ -373,6 +374,10 @@ export const de = {
     priceSell: 'Durchschn. Verkaufspreis',
     lastUpdated: 'Zuletzt aktualisiert',
     noPrices: 'Keine Preise verfügbar',
+    copyImage: 'Bild kopieren',
+    copying: 'Kopieren...',
+    copiedImage: 'Bild kopiert!',
+    copyImageError: 'Kopieren fehlgeschlagen',
   },
 
   // Decks

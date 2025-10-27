@@ -20,6 +20,20 @@ export declare class DeckService {
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
+                cardMarketPrices: {
+                    id: string;
+                    language: string;
+                    cardId: string;
+                    productId: number;
+                    sell: import("@prisma/client/runtime/library").Decimal | null;
+                    low: import("@prisma/client/runtime/library").Decimal | null;
+                    lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                    lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    avg: import("@prisma/client/runtime/library").Decimal | null;
+                    trend: import("@prisma/client/runtime/library").Decimal | null;
+                    trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    lastUpdated: Date;
+                }[];
             } & {
                 number: number;
                 type: import(".prisma/client").$Enums.CardType;
@@ -92,6 +106,20 @@ export declare class DeckService {
                     flavorText: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
+                }[];
+                cardMarketPrices: {
+                    id: string;
+                    language: string;
+                    cardId: string;
+                    productId: number;
+                    sell: import("@prisma/client/runtime/library").Decimal | null;
+                    low: import("@prisma/client/runtime/library").Decimal | null;
+                    lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                    lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    avg: import("@prisma/client/runtime/library").Decimal | null;
+                    trend: import("@prisma/client/runtime/library").Decimal | null;
+                    trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    lastUpdated: Date;
                 }[];
             } & {
                 number: number;
@@ -168,6 +196,20 @@ export declare class DeckService {
                         flavorText: string | null;
                         abilities: string[];
                         keywordAbilities: string[];
+                    }[];
+                    cardMarketPrices: {
+                        id: string;
+                        language: string;
+                        cardId: string;
+                        productId: number;
+                        sell: import("@prisma/client/runtime/library").Decimal | null;
+                        low: import("@prisma/client/runtime/library").Decimal | null;
+                        lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                        lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                        avg: import("@prisma/client/runtime/library").Decimal | null;
+                        trend: import("@prisma/client/runtime/library").Decimal | null;
+                        trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                        lastUpdated: Date;
                     }[];
                 } & {
                     number: number;
@@ -248,6 +290,20 @@ export declare class DeckService {
                         abilities: string[];
                         keywordAbilities: string[];
                     }[];
+                    cardMarketPrices: {
+                        id: string;
+                        language: string;
+                        cardId: string;
+                        productId: number;
+                        sell: import("@prisma/client/runtime/library").Decimal | null;
+                        low: import("@prisma/client/runtime/library").Decimal | null;
+                        lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                        lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                        avg: import("@prisma/client/runtime/library").Decimal | null;
+                        trend: import("@prisma/client/runtime/library").Decimal | null;
+                        trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                        lastUpdated: Date;
+                    }[];
                 } & {
                     number: number;
                     type: import(".prisma/client").$Enums.CardType;
@@ -324,6 +380,20 @@ export declare class DeckService {
                         flavorText: string | null;
                         abilities: string[];
                         keywordAbilities: string[];
+                    }[];
+                    cardMarketPrices: {
+                        id: string;
+                        language: string;
+                        cardId: string;
+                        productId: number;
+                        sell: import("@prisma/client/runtime/library").Decimal | null;
+                        low: import("@prisma/client/runtime/library").Decimal | null;
+                        lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                        lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                        avg: import("@prisma/client/runtime/library").Decimal | null;
+                        trend: import("@prisma/client/runtime/library").Decimal | null;
+                        trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                        lastUpdated: Date;
                     }[];
                 } & {
                     number: number;
@@ -409,6 +479,20 @@ export declare class DeckService {
                         abilities: string[];
                         keywordAbilities: string[];
                     }[];
+                    cardMarketPrices: {
+                        id: string;
+                        language: string;
+                        cardId: string;
+                        productId: number;
+                        sell: import("@prisma/client/runtime/library").Decimal | null;
+                        low: import("@prisma/client/runtime/library").Decimal | null;
+                        lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                        lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                        avg: import("@prisma/client/runtime/library").Decimal | null;
+                        trend: import("@prisma/client/runtime/library").Decimal | null;
+                        trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                        lastUpdated: Date;
+                    }[];
                 } & {
                     number: number;
                     type: import(".prisma/client").$Enums.CardType;
@@ -483,6 +567,20 @@ export declare class DeckService {
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
+                cardMarketPrices: {
+                    id: string;
+                    language: string;
+                    cardId: string;
+                    productId: number;
+                    sell: import("@prisma/client/runtime/library").Decimal | null;
+                    low: import("@prisma/client/runtime/library").Decimal | null;
+                    lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                    lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    avg: import("@prisma/client/runtime/library").Decimal | null;
+                    trend: import("@prisma/client/runtime/library").Decimal | null;
+                    trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    lastUpdated: Date;
+                }[];
             } & {
                 number: number;
                 type: import(".prisma/client").$Enums.CardType;
@@ -556,6 +654,20 @@ export declare class DeckService {
                     flavorText: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
+                }[];
+                cardMarketPrices: {
+                    id: string;
+                    language: string;
+                    cardId: string;
+                    productId: number;
+                    sell: import("@prisma/client/runtime/library").Decimal | null;
+                    low: import("@prisma/client/runtime/library").Decimal | null;
+                    lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                    lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    avg: import("@prisma/client/runtime/library").Decimal | null;
+                    trend: import("@prisma/client/runtime/library").Decimal | null;
+                    trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    lastUpdated: Date;
                 }[];
             } & {
                 number: number;

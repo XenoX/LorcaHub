@@ -358,6 +358,7 @@ export const en = {
     lore: 'Lore',
     text: 'Text',
     flavorText: 'Flavor Text',
+    keywords: 'Keywords',
     rarity: 'Rarity',
     set: 'Set(s)',
     subtypes: 'Subtypes',
@@ -373,6 +374,10 @@ export const en = {
     priceSell: 'Average Selling Price',
     lastUpdated: 'Last updated',
     noPrices: 'No prices available',
+    copyImage: 'Copy Image',
+    copying: 'Copying...',
+    copiedImage: 'Image Copied!',
+    copyImageError: 'Failed to copy image',
   },
 
   // Decks
