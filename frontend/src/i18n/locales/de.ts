@@ -362,6 +362,7 @@ export const de = {
     rarity: 'Seltenheit',
     set: 'Set(s)',
     subtypes: 'Untertypen',
+    story: 'Geschichte',
     artists: 'Künstler',
     viewOnCardMarket: 'Auf CardMarket ansehen',
     prices: 'CardMarket-Preise',

@@ -43,6 +43,7 @@ interface LorcanaCard {
   rarity: string;
   fullText?: string;
   flavorText?: string;
+  story?: string; // Nom de la licence (ex: "Cinderella", "Zootopia")
   abilities?: CardAbility[]; // Abilités de la carte (objets complexes)
   keywordAbilities?: string[]; // Mots-clés (Combattant, Rush, etc.)
   images: {
@@ -345,6 +346,7 @@ async function importCards() {
             text: card.fullText || '',
             flavorText: card.flavorText || null,
             imageUrl: card.images.full,
+            story: card.story || null,
             abilities: extractAbilityTexts(card.abilities),
             keywordAbilities: card.keywordAbilities || [],
           },
@@ -357,6 +359,7 @@ async function importCards() {
             text: card.fullText || '',
             flavorText: card.flavorText || null,
             imageUrl: card.images.full,
+            story: card.story || null,
             abilities: extractAbilityTexts(card.abilities),
             keywordAbilities: card.keywordAbilities || [],
           },
@@ -428,6 +431,7 @@ async function importTranslations(language: string) {
           text: card.fullText || '',
           flavorText: card.flavorText || null,
           imageUrl: card.images.full,
+          story: card.story || null,
           abilities: extractAbilityTexts(card.abilities),
           keywordAbilities: card.keywordAbilities || [],
         },
@@ -440,6 +444,7 @@ async function importTranslations(language: string) {
           text: card.fullText || '',
           flavorText: card.flavorText || null,
           imageUrl: card.images.full,
+          story: card.story || null,
           abilities: extractAbilityTexts(card.abilities),
           keywordAbilities: card.keywordAbilities || [],
         },

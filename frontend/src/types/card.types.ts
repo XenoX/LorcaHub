@@ -39,6 +39,7 @@ export interface CardTranslation {
   imageUrl: string;
   abilities: string[];
   keywordAbilities: string[];
+  story?: string | null;
 }
 
 export interface CardMarketPrice {
