@@ -164,13 +164,13 @@ describe('LanguageSync', () => {
       createdAt: '2024-01-01T00:00:00.000Z',
     };
 
-    // Mock updateLanguage to reject
-    mockUpdateLanguage.mockRejectedValue(new Error('Network error'));
+    // Create a fresh mock that returns a rejected promise
+    const mockUpdateLanguageReject = vi.fn().mockRejectedValue(new Error('Network error'));
 
     (useAuth as any).mockReturnValue({
       user: mockUser,
       isAuthenticated: true,
-      updateLanguage: mockUpdateLanguage,
+      updateLanguage: mockUpdateLanguageReject,
     });
 
     localStorageMock.setItem('preferredLanguage', 'fr');
