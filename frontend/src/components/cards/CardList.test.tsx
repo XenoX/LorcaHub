@@ -56,6 +56,7 @@ const mockCards: Card[] = [
         imageUrl: 'https://example.com/mickey.jpg',
         abilities: [],
         keywordAbilities: [],
+        story: 'Mickey Mouse',
       },
     ],
   },
@@ -390,11 +391,31 @@ describe('CardList', () => {
           imageUrl: `https://example.com/card${i + 1}.jpg`,
           abilities: [],
           keywordAbilities: [],
+          story: 'Test Story',
         },
       ],
     }));
 
-    // Initial load with 80 cards
+    // Initial load with 40 cards (default)
+    vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
+      cards: manyCards.slice(0, 40),
+      total: 150,
+      limit: 40,
+      offset: 0,
+    });
+
+    renderWithProviders(<CardList />);
+
+    // Wait for initial 40 cards to load
+    await waitFor(() => {
+      const cardImages = screen.getAllByAltText(/Card \d+ - Title/);
+      expect(cardImages.length).toBe(40);
+    });
+
+    // Change limit to 80
+    const selector = screen.getByLabelText(/Cards per page/i);
+
+    // Mock the response with 80 cards
     vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
       cards: manyCards,
       total: 150,
@@ -402,18 +423,15 @@ describe('CardList', () => {
       offset: 0,
     });
 
-    renderWithProviders(<CardList />);
+    await user.selectOptions(selector, '80');
 
-    // Wait for 80 cards to load - using specific card alt text
+    // Wait for 80 cards to load
     await waitFor(() => {
       const cardImages = screen.getAllByAltText(/Card \d+ - Title/);
       expect(cardImages.length).toBe(80);
     });
 
-    // Change limit to 40
-    const selector = screen.getByLabelText(/Cards per page/i);
-
-    // Mock the new response with only 40 cards
+    // Now change limit back to 40
     vi.mocked(cardService.cardService.searchCards).mockResolvedValue({
       cards: manyCards.slice(0, 40),
       total: 150,
