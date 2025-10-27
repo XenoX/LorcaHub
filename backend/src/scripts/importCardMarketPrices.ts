@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { scrapeCardMarketPrices, closeBrowser } from '../utils/cardMarketScraper';
+import { redisClient } from '../config/redis';
 
 const prisma = new PrismaClient();
 
@@ -197,12 +198,18 @@ async function main() {
     console.log(`  Errors: ${errorCount}`);
     console.log('='.repeat(50));
 
+    // Clear Redis cache to ensure fresh data is served
+    console.log('\n🗑️  Clearing Redis cache...');
+    await redisClient.flushAll();
+    console.log('✅ Redis cache cleared');
+
   } catch (error) {
     console.error('Fatal error during import:', error);
     process.exit(1);
   } finally {
     await closeBrowser();
     await prisma.$disconnect();
+    await redisClient.quit();
   }
 }
 
