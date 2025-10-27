@@ -108,6 +108,7 @@ export interface NumericFilter {
 export interface CardFilters {
   // Filtres simples
   colors?: string[];
+  bicolorOnly?: boolean;
   rarities?: CardRarity[];
   costs?: number[];
   inkwell?: boolean;

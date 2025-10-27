@@ -21,6 +21,7 @@ export class CardService {
     query?: string;
     language?: string;
     color?: string | string[];
+    bicolorOnly?: boolean;
     type?: string | string[];
     rarity?: string | string[];
     cost?: number | number[];
@@ -48,6 +49,7 @@ export class CardService {
       query,
       language = 'en',
       color,
+      bicolorOnly = false,
       type,
       rarity,
       cost,
@@ -181,7 +183,7 @@ export class CardService {
     const sortDirection = sortOrder.toLowerCase() as 'asc' | 'desc';
 
     // Determine if we need post-filtering (Prisma doesn't support these filters natively)
-    const needsPostFiltering = selectedColors.length > 0 || searchQuery;
+    const needsPostFiltering = selectedColors.length > 0 || searchQuery || bicolorOnly;
 
     let filteredCards: any[];
     let total: number;
@@ -215,8 +217,16 @@ export class CardService {
       // Post-filter: keep only cards where ALL colors are in selectedColors
       if (selectedColors.length > 0) {
         filteredCards = filteredCards.filter(card => {
+          // If bicolorOnly is true: card must have exactly 2 colors AND at least one of the selected colors
+          if (bicolorOnly) {
+            return card.colors.length === 2 && card.colors.some((cardColor: string) => selectedColors.includes(cardColor));
+          }
+          // Normal behavior: all card colors must be in selected colors
           return card.colors.length > 0 && card.colors.every((cardColor: string) => selectedColors.includes(cardColor));
         });
+      } else if (bicolorOnly) {
+        // If bicolorOnly is true but no specific colors selected, show all bicolor cards
+        filteredCards = filteredCards.filter(card => card.colors.length === 2);
       }
 
       // Post-filter: text search in translations AND subtypes
