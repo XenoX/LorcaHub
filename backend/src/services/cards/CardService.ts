@@ -217,9 +217,15 @@ export class CardService {
       // Post-filter: keep only cards where ALL colors are in selectedColors
       if (selectedColors.length > 0) {
         filteredCards = filteredCards.filter(card => {
-          // If bicolorOnly is true: card must have exactly 2 colors AND at least one of the selected colors
           if (bicolorOnly) {
-            return card.colors.length === 2 && card.colors.some((cardColor: string) => selectedColors.includes(cardColor));
+            // Bicolor filter logic:
+            // - With 1 color selected: show all bicolor cards containing that color
+            // - With 2+ colors selected: both card colors must be in selected colors
+            if (selectedColors.length === 1) {
+              return card.colors.length === 2 && card.colors.some((cardColor: string) => selectedColors.includes(cardColor));
+            } else {
+              return card.colors.length === 2 && card.colors.every((cardColor: string) => selectedColors.includes(cardColor));
+            }
           }
           // Normal behavior: all card colors must be in selected colors
           return card.colors.length > 0 && card.colors.every((cardColor: string) => selectedColors.includes(cardColor));
