@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { cardService } from '@/services/cardService.ts';
 import type { CardFilters, Card } from '@/types/card.types.ts';
@@ -112,6 +112,7 @@ export function CardList() {
   const { language, t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isInitialized, setIsInitialized] = useState(false);
+  const queryClient = useQueryClient();
 
   const [filters, setFilters] = useState<CardFilters>({
     language,
@@ -161,8 +162,12 @@ export function CardList() {
     if (isFetching) return;
     if (!data) return;
 
-    // Skip if we received empty data (React Query cache issue)
+    // Handle React Query cache issue: empty cards with positive total
     if (data.cards.length === 0 && data.total > 0) {
+      // Invalid cache data detected - invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['cards', filters] });
+      setAllCards([]);
+      lastLoadedOffsetRef.current = -1;
       return;
     }
 
@@ -187,7 +192,7 @@ export function CardList() {
     if (data.cards.length > 0) {
       lastLoadedOffsetRef.current = data.offset;
     }
-  }, [data, isFetching]);
+  }, [data, isFetching, filters, queryClient]);
 
   const handleFiltersChange = (newFilters: CardFilters) => {
     lastLoadedOffsetRef.current = -1;

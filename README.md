@@ -192,57 +192,6 @@ lorcahub/
 └── docker-compose.yml       # PostgreSQL + Redis
 ```
 
-## Development Status
-
-### ✅ Phase 1 - Foundations (MVP) - COMPLETED
-- [x] Project setup (backend + frontend)
-- [x] Docker Compose for PostgreSQL + Redis
-- [x] Prisma schema and migrations
-- [x] Card import script (EN/FR/DE support)
-- [x] Authentication (JWT + bcrypt)
-- [x] Deck builder API with validation
-- [x] Basic frontend structure
-
-### 🚧 Phase 2 - Gameplay (In Progress)
-- [ ] Socket.io game service
-- [ ] Game state management
-- [ ] Game board UI
-- [ ] Turn-based gameplay
-- [ ] Lorcana rules implementation
-
-### 📋 Phase 3 - Matchmaking (Planned)
-- [ ] Redis-based matchmaking queues
-- [ ] ELO-based pairing
-- [ ] Ranked/Unranked modes
-- [ ] Leaderboards
-
-### 📋 Phase 4 - Polish (Planned)
-- [ ] Core format support
-- [ ] Match history and replays
-- [ ] Enhanced UI/UX
-- [ ] Animations and sounds
-
-## Key Features
-
-### Multi-Color Card Support
-The system fully supports dual-color cards (bi-colors). The `colors` field in the Card model is an array that can contain:
-- Empty array `[]` - Colorless cards
-- Single color `["Amber"]` - Mono-color cards
-- Two colors `["Amber", "Amethyst"]` - Dual-color cards
-
-The deck validator automatically handles multicolor cards when checking the 1-2 ink color rule for decks.
-
-## Database Schema
-
-The database includes the following main models:
-- **Card** - Card data with multilingual support
-- **User** - User accounts
-- **Deck** - User decks with validation
-- **UserRanking** - ELO rankings (ranked + unranked)
-- **Match** - Game matches
-- **MatchHistory** - Match results
-- **GameAction** - Game action logs for replays
-
 ## Useful Commands
 
 ### Makefile Commands

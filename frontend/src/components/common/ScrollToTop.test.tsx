@@ -128,7 +128,7 @@ describe('ScrollToTop', () => {
     await waitFor(() => {
       const button = screen.getByLabelText('Retour en haut');
       expect(button).toHaveClass('fixed');
-      expect(button).toHaveClass('bottom-8');
+      expect(button).toHaveClass('bottom-32');
       expect(button).toHaveClass('right-8');
       expect(button).toHaveClass('rounded-full');
     });

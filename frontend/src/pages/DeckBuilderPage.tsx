@@ -8,6 +8,7 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 import { CardFiltersComponent } from '../components/cards/CardFilters';
 import { DeckCardList } from '../components/decks/DeckCardList';
 import { CardDetailsModal } from '../components/cards/CardDetailsModal';
@@ -40,6 +41,7 @@ export function DeckBuilderPage() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -165,12 +167,28 @@ export function DeckBuilderPage() {
     setHasMore,
   } = useInfiniteCardScroll({ filters, enabled: !!id });
 
+  // Toast throttle ref to avoid showing too many toasts in a row
+  const toastThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const {
     optimisticQuantities,
     newlyAddedCards,
     handleAddCard: handleAddCardDirect,
     handleDeckListModification,
-  } = useDeckModifications({ deckId: id!, language });
+  } = useDeckModifications({
+    deckId: id!,
+    language,
+    onSuccess: () => {
+      // Throttle toast notifications: only show one toast even if multiple modifications happen
+      if (toastThrottleRef.current) {
+        clearTimeout(toastThrottleRef.current);
+      }
+      toastThrottleRef.current = setTimeout(() => {
+        showToast(t.decks.cardSaved, 'success', 2000);
+        toastThrottleRef.current = null;
+      }, 300);
+    }
+  });
 
   // Save viewMode preference to localStorage
   useEffect(() => {
@@ -273,6 +291,8 @@ export function DeckBuilderPage() {
       queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
       setIsEditModalOpen(false);
       setYoutubeUrlError('');
+      // Show success feedback
+      showToast(t.decks.deckUpdated, 'success', 2500);
     },
   });
 

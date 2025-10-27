@@ -10,6 +10,7 @@ const path_1 = __importDefault(require("path"));
 const util_1 = require("util");
 const child_process_1 = require("child_process");
 const database_1 = require("../config/database");
+const redis_1 = require("../config/redis");
 const execAsync = (0, util_1.promisify)(child_process_1.exec);
 const DECKS_ZIP_URL = 'https://lorcanajson.org/files/current/en/decks/allDecks.zip';
 const TEMP_DIR = '/tmp/lorcahub-decks';
@@ -241,6 +242,10 @@ async function main() {
         console.log(`   ❌ Failed: ${failed}`);
         console.log(`   📚 Total: ${files.length}`);
         console.log('='.repeat(50));
+        // Clear Redis cache to ensure fresh data is served
+        console.log('\n🗑️  Clearing Redis cache...');
+        await redis_1.redisClient.flushAll();
+        console.log('✅ Redis cache cleared');
     }
     catch (error) {
         console.error('❌ Error during import:', error);
@@ -255,6 +260,7 @@ async function main() {
         console.log('✅ Cleanup complete');
         // Disconnect from database
         await database_1.prisma.$disconnect();
+        await redis_1.redisClient.quit();
     }
 }
 // Run the script

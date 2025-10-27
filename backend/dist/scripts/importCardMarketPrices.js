@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const client_1 = require("@prisma/client");
 const cardMarketScraper_1 = require("../utils/cardMarketScraper");
+const redis_1 = require("../config/redis");
 const prisma = new client_1.PrismaClient();
 /**
  * Attendre X millisecondes (pour rate limiting)
@@ -165,6 +166,10 @@ async function main() {
         console.log(`  Skipped: ${skippedCount}`);
         console.log(`  Errors: ${errorCount}`);
         console.log('='.repeat(50));
+        // Clear Redis cache to ensure fresh data is served
+        console.log('\n🗑️  Clearing Redis cache...');
+        await redis_1.redisClient.flushAll();
+        console.log('✅ Redis cache cleared');
     }
     catch (error) {
         console.error('Fatal error during import:', error);
@@ -173,6 +178,7 @@ async function main() {
     finally {
         await (0, cardMarketScraper_1.closeBrowser)();
         await prisma.$disconnect();
+        await redis_1.redisClient.quit();
     }
 }
 // Exécuter le script

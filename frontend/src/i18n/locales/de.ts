@@ -411,6 +411,7 @@ export const de = {
     deckDeleted: 'Deck erfolgreich gelöscht',
     deckCreated: 'Deck erfolgreich erstellt',
     deckUpdated: 'Deck erfolgreich aktualisiert',
+    cardSaved: 'Gespeichert ✓',
     makePublic: 'Dieses Deck öffentlich machen',
     publicDeck: 'Öffentliches Deck',
     publicDeckDescription: 'Öffentliche Decks können von anderen Benutzern gemocht und angesehen werden',

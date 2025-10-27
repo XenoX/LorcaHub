@@ -411,6 +411,7 @@ export const fr = {
     deckDeleted: 'Deck supprimé avec succès',
     deckCreated: 'Deck créé avec succès',
     deckUpdated: 'Deck mis à jour avec succès',
+    cardSaved: 'Enregistré ✓',
     makePublic: 'Rendre ce deck public',
     publicDeck: 'Deck public',
     publicDeckDescription: 'Les decks publics peuvent être aimés et consultés par les autres utilisateurs',
