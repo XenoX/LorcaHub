@@ -8,6 +8,7 @@ import { ColorsFilter } from './filters/ColorsFilter';
 import { RaritiesFilter } from './filters/RaritiesFilter';
 import { InkCostsFilter } from './filters/InkCostsFilter';
 import { ShowModeFilter } from './filters/ShowModeFilter';
+import { countActiveChapterFilters } from '@/utils/collectionFiltersUtils';
 
 export type FoilMode = 'all' | 'foil' | 'non-foil';
 export type CollectionMode = 'master' | 'play';
@@ -34,14 +35,22 @@ interface ChapterFiltersProps {
 export function ChapterFilters({ filters, onChange, onReset }: ChapterFiltersProps) {
   const { t } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(true);
+  const activeFiltersCount = countActiveChapterFilters(filters);
 
   return (
     <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-4 space-y-4 shadow-xl border border-gray-700">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
-          {t.collection?.filters || 'Filtres'}
-        </h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
+            {t.collection?.filters || 'Filtres'}
+          </h2>
+          {activeFiltersCount > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[1.75rem] h-7 px-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-bold rounded-full shadow-lg">
+              {activeFiltersCount}
+            </span>
+          )}
+        </div>
         <div className="flex gap-2">
           <button
             onClick={onReset}
