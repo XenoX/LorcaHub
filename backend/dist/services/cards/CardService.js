@@ -239,8 +239,11 @@ class CardService {
             // Get total count from database
             total = await database_1.prisma.card.count({ where });
         }
-        // Apply pagination AFTER filtering
-        const paginatedCards = filteredCards.slice(offset, offset + limit);
+        // Apply pagination AFTER filtering (only if we did post-filtering)
+        // If we didn't do post-filtering, Prisma already paginated the results
+        const paginatedCards = needsPostFiltering
+            ? filteredCards.slice(offset, offset + limit)
+            : filteredCards;
         // Post-process to ensure requested language comes first, fallback to English if not available
         const processedCards = paginatedCards.map(card => {
             const requestedLangTranslation = card.translations.find((t) => t.language === language);
