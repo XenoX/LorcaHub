@@ -865,6 +865,7 @@ export const en = {
     },
     links: {
       officialSite: 'Official Disney Lorcana Website',
+      discordCommunity: 'Join Discord',
       legalNotice: 'Legal Notice',
       terms: 'Terms of Service',
       privacy: 'Privacy Policy',
