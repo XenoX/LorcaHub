@@ -52,6 +52,8 @@ const mockCards: Card[] = [
         text: 'Card text',
         flavorText: 'Flavor text',
         imageUrl: 'https://example.com/mickey.jpg',
+        abilities: [],
+        keywordAbilities: [],
       },
     ],
   },

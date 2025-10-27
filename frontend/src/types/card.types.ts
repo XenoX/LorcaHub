@@ -37,6 +37,9 @@ export interface CardTranslation {
   text: string;
   flavorText: string | null;
   imageUrl: string;
+  abilities: string[];
+  keywordAbilities: string[];
+  story?: string | null;
 }
 
 export interface CardMarketPrice {
@@ -108,6 +111,7 @@ export interface NumericFilter {
 export interface CardFilters {
   // Filtres simples
   colors?: string[];
+  bicolorOnly?: boolean;
   rarities?: CardRarity[];
   costs?: number[];
   inkwell?: boolean;

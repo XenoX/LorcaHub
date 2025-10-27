@@ -96,6 +96,8 @@ describe('ShareModal', () => {
               text: 'Test card text',
               flavorText: null,
               imageUrl: 'https://example.com/card1.jpg',
+              abilities: [],
+              keywordAbilities: [],
             },
           ],
         },

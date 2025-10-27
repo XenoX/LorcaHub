@@ -71,6 +71,7 @@ describe('CollectionPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     queryClient.clear();
+    localStorage.clear(); // Clear localStorage to prevent filter persistence between tests
   });
 
   it('renders page title', async () => {

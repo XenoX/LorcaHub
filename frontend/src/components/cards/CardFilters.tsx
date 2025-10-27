@@ -20,7 +20,8 @@ interface CardFiltersProps {
 
 export function CardFiltersComponent({ filters, onChange, onReset }: CardFiltersProps) {
   const { t, language } = useLanguage();
-  const [isExpanded, setIsExpanded] = useState(true);
+  // Réduit par défaut sur mobile et tablette (< 1024px)
+  const [isExpanded, setIsExpanded] = useState(() => window.innerWidth >= 1024);
   const [sets, setSets] = useState<Set[]>([]);
   const [showSetsModal, setShowSetsModal] = useState(false);
 
@@ -92,6 +93,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
 
     if (filters.query && filters.query.trim() !== '') count++;
     if (filters.colors && filters.colors.length > 0) count++;
+    if (filters.bicolorOnly) count++;
     if (filters.rarities && filters.rarities.length > 0) count++;
     if (filters.costs && filters.costs.length > 0) count++;
     if (filters.inkwell !== undefined) count++;
@@ -195,6 +197,17 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
                   <ColorIcon color={color} size="md" />
                 </button>
               ))}
+              <button
+                onClick={() => onChange({ ...filters, bicolorOnly: !filters.bicolorOnly })}
+                className={`px-3 py-2 rounded text-xs font-medium transition ${
+                  filters.bicolorOnly
+                    ? 'bg-gradient-to-r from-amber-500 to-purple-500 text-white ring-2 ring-amber-400'
+                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                }`}
+                title={t.filters.bicolorOnly}
+              >
+                {t.filters.bicolorOnly}
+              </button>
             </div>
 
             {/* Raretés */}

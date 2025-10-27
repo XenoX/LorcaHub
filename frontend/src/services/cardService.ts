@@ -24,6 +24,10 @@ export const cardService = {
       filters.colors.forEach((color) => params.append('color', color));
     }
 
+    if (filters.bicolorOnly) {
+      params.append('bicolorOnly', 'true');
+    }
+
     if (filters.rarities && filters.rarities.length > 0) {
       filters.rarities.forEach((rarity) => params.append('rarity', rarity));
     }

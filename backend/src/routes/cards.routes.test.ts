@@ -83,6 +83,7 @@ describe('Cards Routes', () => {
         query: undefined,
         language: undefined,
         color: undefined,
+        bicolorOnly: false,
         type: undefined,
         rarity: undefined,
         cost: undefined,

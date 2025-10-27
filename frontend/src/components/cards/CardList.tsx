@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { cardService } from '@/services/cardService.ts';
@@ -122,6 +122,7 @@ export function CardList() {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [allCards, setAllCards] = useState<Card[]>([]);
   const [isProxyModalOpen, setIsProxyModalOpen] = useState(false);
+  const lastLoadedOffsetRef = useRef<number>(-1);
 
   // Initialize filters from URL on mount
   useEffect(() => {
@@ -133,6 +134,7 @@ export function CardList() {
   // Update filters when language changes
   useEffect(() => {
     if (isInitialized) {
+      lastLoadedOffsetRef.current = -1;
       setFilters((prev) => ({ ...prev, language, offset: 0 }));
       setAllCards([]);
     }
@@ -147,7 +149,7 @@ export function CardList() {
   }, [filters, isInitialized, setSearchParams]);
 
   // Fetch cards avec React Query
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, isFetching } = useQuery({
     queryKey: ['cards', filters],
     queryFn: () => cardService.searchCards(filters),
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -155,30 +157,46 @@ export function CardList() {
 
   // Accumulate cards when data changes
   useEffect(() => {
-    if (data) {
-      if (filters.offset === 0) {
-        // New search or filter change - replace cards
-        setAllCards(data.cards);
-      } else {
-        // Load more - append cards
-        setAllCards(prev => [...prev, ...data.cards]);
-      }
-    }
-  }, [data, filters.offset]);
+    // Don't process data while fetching
+    if (isFetching) return;
+    if (!data) return;
 
-  // Ensure allCards is populated on mount if data is already available (from cache)
-  useEffect(() => {
-    if (data && allCards.length === 0 && filters.offset === 0) {
+    // Skip if we received empty data (React Query cache issue)
+    if (data.cards.length === 0 && data.total > 0) {
+      return;
+    }
+
+    // Check if this is a "load more" operation
+    // If the offset is different from the last loaded offset and greater than 0, it's a load more
+    const isAppending = data.offset > 0 && data.offset !== lastLoadedOffsetRef.current;
+
+    if (isAppending) {
+      // Load more - append cards
+      setAllCards(prev => {
+        // Avoid duplicates by checking if we already have these cards
+        const existingIds = new Set(prev.map(c => c.id));
+        const newCards = data.cards.filter(c => !existingIds.has(c.id));
+        return [...prev, ...newCards];
+      });
+    } else {
+      // New search or filter change - replace cards
       setAllCards(data.cards);
     }
-  }, [data, allCards.length, filters.offset]);
+
+    // Update the last loaded offset only if we have cards
+    if (data.cards.length > 0) {
+      lastLoadedOffsetRef.current = data.offset;
+    }
+  }, [data, isFetching]);
 
   const handleFiltersChange = (newFilters: CardFilters) => {
+    lastLoadedOffsetRef.current = -1;
     setFilters({ ...newFilters, limit: filters.limit, offset: 0 });
     setAllCards([]);
   };
 
   const handleResetFilters = () => {
+    lastLoadedOffsetRef.current = -1;
     setFilters({
       language,
       limit: 40,
@@ -199,17 +217,15 @@ export function CardList() {
   const handleLimitChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const newLimit = parseInt(event.target.value, 10);
 
-    // Si on réduit le nombre de cartes, on les coupe immédiatement pour un feedback visuel
-    if (newLimit < allCards.length) {
-      setAllCards(prev => prev.slice(0, newLimit));
-    }
-
-    // Mettre à jour les filtres (déclenche une nouvelle requête)
+    // Réinitialiser la liste et charger avec la nouvelle limite
+    lastLoadedOffsetRef.current = -1;
+    setAllCards([]);
     setFilters(prev => ({ ...prev, limit: newLimit, offset: 0 }));
   };
 
   const handleSortOrderToggle = () => {
     const newSortOrder = filters.sortOrder === SortOrder.ASC ? SortOrder.DESC : SortOrder.ASC;
+    lastLoadedOffsetRef.current = -1;
     setFilters(prev => ({ ...prev, sortOrder: newSortOrder, offset: 0 }));
     setAllCards([]);
   };

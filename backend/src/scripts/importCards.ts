@@ -17,6 +17,16 @@ const prisma = new PrismaClient({
   log: ['error'], // Only log errors, not queries
 });
 
+interface CardAbility {
+  effect?: string;
+  fullText?: string;
+  name?: string;
+  type?: string;
+  keyword?: string;
+  keywordValue?: string;
+  keywordValueNumber?: number;
+}
+
 interface LorcanaCard {
   id: number;
   name: string;
@@ -33,6 +43,9 @@ interface LorcanaCard {
   rarity: string;
   fullText?: string;
   flavorText?: string;
+  story?: string; // Nom de la licence (ex: "Cinderella", "Zootopia")
+  abilities?: CardAbility[]; // Abilités de la carte (objets complexes)
+  keywordAbilities?: string[]; // Mots-clés (Combattant, Rush, etc.)
   images: {
     full: string;
     foil?: string;
@@ -122,6 +135,17 @@ function getVariant(card: LorcanaCard): string | null {
   }
 
   return card.variant || null;
+}
+
+// Helper function to extract ability texts from ability objects
+function extractAbilityTexts(abilities?: CardAbility[]): string[] {
+  if (!abilities || !Array.isArray(abilities)) {
+    return [];
+  }
+
+  return abilities
+    .map(ability => ability.fullText || ability.effect || '')
+    .filter(text => text.trim() !== '');
 }
 
 async function fetchData(language: string): Promise<LorcanaJsonResponse> {
@@ -322,6 +346,9 @@ async function importCards() {
             text: card.fullText || '',
             flavorText: card.flavorText || null,
             imageUrl: card.images.full,
+            story: card.story || null,
+            abilities: extractAbilityTexts(card.abilities),
+            keywordAbilities: card.keywordAbilities || [],
           },
           create: {
             cardId: upsertedCard.id,
@@ -332,6 +359,9 @@ async function importCards() {
             text: card.fullText || '',
             flavorText: card.flavorText || null,
             imageUrl: card.images.full,
+            story: card.story || null,
+            abilities: extractAbilityTexts(card.abilities),
+            keywordAbilities: card.keywordAbilities || [],
           },
         });
 
@@ -401,6 +431,9 @@ async function importTranslations(language: string) {
           text: card.fullText || '',
           flavorText: card.flavorText || null,
           imageUrl: card.images.full,
+          story: card.story || null,
+          abilities: extractAbilityTexts(card.abilities),
+          keywordAbilities: card.keywordAbilities || [],
         },
         create: {
           cardId: dbCard.id,
@@ -411,6 +444,9 @@ async function importTranslations(language: string) {
           text: card.fullText || '',
           flavorText: card.flavorText || null,
           imageUrl: card.images.full,
+          story: card.story || null,
+          abilities: extractAbilityTexts(card.abilities),
+          keywordAbilities: card.keywordAbilities || [],
         },
       });
 

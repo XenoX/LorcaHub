@@ -308,6 +308,7 @@ export const de = {
     search: 'Suche',
     searchPlaceholder: 'Name, Kartentext...',
     colors: 'Farben',
+    bicolorOnly: 'Nur zweifarbig',
     rarities: 'Seltenheiten',
     inkCost: 'Tintenkosten',
     inkable: 'Tintenfähig',
@@ -357,9 +358,11 @@ export const de = {
     lore: 'Wissen',
     text: 'Text',
     flavorText: 'Geschmackstext',
+    keywords: 'Schlüsselwörter',
     rarity: 'Seltenheit',
     set: 'Set(s)',
     subtypes: 'Untertypen',
+    story: 'Geschichte',
     artists: 'Künstler',
     viewOnCardMarket: 'Auf CardMarket ansehen',
     prices: 'CardMarket-Preise',
@@ -372,6 +375,10 @@ export const de = {
     priceSell: 'Durchschn. Verkaufspreis',
     lastUpdated: 'Zuletzt aktualisiert',
     noPrices: 'Keine Preise verfügbar',
+    copyImage: 'Bild kopieren',
+    copying: 'Kopieren...',
+    copiedImage: 'Bild kopiert!',
+    copyImageError: 'Kopieren fehlgeschlagen',
   },
 
   // Decks
@@ -454,6 +461,8 @@ export const de = {
     keywordBodyguard: 'Beschützen',
     keywordResist: 'Robust',
     keywordVanish: 'Verschwinden',
+    keywordBoost: 'Boost',
+    keywordAlert: 'Alert',
     // Keyword search terms (used to detect keywords in card text)
     keywordSearchTerms: {
       rush: 'Rasant',
