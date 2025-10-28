@@ -7,7 +7,6 @@ const axios_1 = __importDefault(require("axios"));
 const client_1 = require("@prisma/client");
 const dotenv_1 = __importDefault(require("dotenv"));
 const path_1 = __importDefault(require("path"));
-const redis_1 = require("../config/redis");
 // Load environment variables
 const envFile = process.env.NODE_ENV === 'production'
     ? '.env.production'
@@ -289,10 +288,6 @@ async function importCards() {
         console.log('\n📥 Importing Italian translations...');
         await importTranslations('it');
         console.log('\n🎉 Card import completed successfully!');
-        // Clear Redis cache to ensure fresh data is served
-        console.log('\n🗑️  Clearing Redis cache...');
-        await redis_1.redisClient.flushAll();
-        console.log('✅ Redis cache cleared');
     }
     catch (error) {
         console.error('❌ Card import failed:', error);
@@ -300,7 +295,6 @@ async function importCards() {
     }
     finally {
         await prisma.$disconnect();
-        await redis_1.redisClient.quit();
     }
 }
 async function importTranslations(language) {
