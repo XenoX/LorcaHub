@@ -90,6 +90,10 @@ export const cardService = {
       params.append('sortOrder', filters.sortOrder);
     }
 
+    if (filters.sortBy) {
+      params.append('sortBy', filters.sortBy);
+    }
+
     // Search mode
     if (filters.searchMode) {
       params.append('searchMode', filters.searchMode);

@@ -14,6 +14,8 @@ interface DeckCardListProps {
   deckCards: DeckCard[];
   onRemoveCard: (cardId: string, removeAll?: boolean) => void;
   onAddCard: (cardId: string) => void;
+  onMoveToSideboard?: (cardId: string, quantity?: number) => void;
+  onMoveToDeck?: (cardId: string, quantity?: number) => void;
   newlyAddedCards?: Set<string>;
   collectionStats?: DeckCollectionStats;
 }
@@ -55,50 +57,53 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
-export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCards, collectionStats }: DeckCardListProps) {
+export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideboard, onMoveToDeck, newlyAddedCards, collectionStats }: DeckCardListProps) {
   const { t, language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
-  const [showAdvancedStats, setShowAdvancedStats] = useState(false);
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [activeTab, setActiveTab] = useState<'deck' | 'sideboard' | 'stats'>('deck');
+
+  // Separate main deck from sideboard
+  const mainDeckCards = deckCards.filter(dc => !dc.isSideboard);
+  const sideboardCards = deckCards.filter(dc => dc.isSideboard);
 
   // Create a map for quick lookup of collection stats by cardId
   const collectionMap = new Map(
     collectionStats?.cards.map((c) => [c.cardId, c]) || []
   );
 
-  // Calculate total cards
-  const totalCards = deckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
+  // Calculate total cards (only main deck, exclude sideboard)
+  const totalCards = mainDeckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
 
-  // Calculate basic stats
+  // Calculate basic stats (only main deck, exclude sideboard)
   const stats = {
-    characters: deckCards
+    characters: mainDeckCards
       .filter((dc) => dc.card.type === CardType.CHARACTER)
       .reduce((sum, dc) => sum + dc.quantity, 0),
-    actions: deckCards
+    actions: mainDeckCards
       .filter((dc) => dc.card.type === CardType.ACTION)
       .reduce((sum, dc) => sum + dc.quantity, 0),
-    songs: deckCards
+    songs: mainDeckCards
       .filter((dc) => dc.card.type === CardType.ACTION && dc.card.subtypes?.some(s => s.toLowerCase() === 'song'))
       .reduce((sum, dc) => sum + dc.quantity, 0),
-    items: deckCards
+    items: mainDeckCards
       .filter((dc) => dc.card.type === CardType.ITEM)
       .reduce((sum, dc) => sum + dc.quantity, 0),
-    locations: deckCards
+    locations: mainDeckCards
       .filter((dc) => dc.card.type === CardType.LOCATION)
       .reduce((sum, dc) => sum + dc.quantity, 0),
-    nonInkableCards: deckCards
+    nonInkableCards: mainDeckCards
       .filter((dc) => !dc.card.inkwell)
       .reduce((sum, dc) => sum + dc.quantity, 0),
   };
 
-  // Calculate inkable cards and average cost
-  const inkableCards = deckCards
+  // Calculate inkable cards and average cost (only main deck)
+  const inkableCards = mainDeckCards
     .filter((dc) => dc.card.inkwell)
     .reduce((sum, dc) => sum + dc.quantity, 0);
 
   const averageCost = totalCards > 0
-    ? (deckCards.reduce((sum, dc) => sum + dc.card.cost * dc.quantity, 0) / totalCards).toFixed(1)
+    ? (mainDeckCards.reduce((sum, dc) => sum + dc.card.cost * dc.quantity, 0) / totalCards).toFixed(1)
     : '0.0';
 
   return (
@@ -135,29 +140,54 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
           animation: rotateBorder 2s linear infinite;
         }
       `}</style>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl font-bold text-white">{t.decks.myDeck}</h2>
+      {/* Tabs */}
+      <div className="flex border-b border-gray-700 mb-4">
         <button
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className="lg:hidden p-2 text-gray-400 hover:text-white transition"
-          aria-label={isCollapsed ? 'Expand' : 'Collapse'}
+          onClick={() => setActiveTab('deck')}
+          className={`flex-1 py-3 px-4 text-sm font-semibold transition relative ${
+            activeTab === 'deck'
+              ? 'text-white border-b-2 border-blue-500'
+              : 'text-gray-400 hover:text-gray-300'
+          }`}
         >
-          <svg
-            className={`w-5 h-5 transition-transform ${isCollapsed ? '' : 'rotate-180'}`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path d="M19 9l-7 7-7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
+          {t.decks.myDeck}
+          {mainDeckCards.length > 0 && (
+            <span className="ml-2 text-xs bg-gray-700 px-2 py-0.5 rounded-full">
+              {mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0)}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setActiveTab('sideboard')}
+          className={`flex-1 py-3 px-4 text-sm font-semibold transition relative ${
+            activeTab === 'sideboard'
+              ? 'text-white border-b-2 border-purple-500'
+              : 'text-gray-400 hover:text-gray-300'
+          }`}
+        >
+          {t.decks.sideboard}
+          {sideboardCards.length > 0 && (
+            <span className="ml-2 text-xs bg-gray-700 px-2 py-0.5 rounded-full">
+              {sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setActiveTab('stats')}
+          className={`flex-1 py-3 px-4 text-sm font-semibold transition relative ${
+            activeTab === 'stats'
+              ? 'text-white border-b-2 border-green-500'
+              : 'text-gray-400 hover:text-gray-300'
+          }`}
+        >
+          {t.decks.deckStats}
         </button>
       </div>
 
-      <div className={`${isCollapsed ? 'hidden lg:block' : 'block'}`}>
-      {/* Stats */}
-      <div className="mb-6 p-4 bg-gray-900 rounded-lg">
-        <h3 className="text-lg font-semibold text-white mb-3">{t.decks.deckStats}</h3>
-
+      <div>
+      {/* Stats Tab */}
+      {activeTab === 'stats' && (
+      <div className="space-y-4 max-h-[calc(100vh-250px)] overflow-y-auto">
         {/* Basic stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-1 2xl:grid-cols-2 gap-3 text-sm">
           {/* Total cards */}
@@ -182,6 +212,24 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
               <span className="text-gray-400">{t.decks.nonInkableCards}</span>
             </div>
             <span className="text-white font-semibold">{stats.nonInkableCards}</span>
+          </div>
+
+          {/* Inkable cards */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <img src={inkwellIcon} alt="Inkable" className="w-4 h-4" />
+              <span className="text-gray-400">{t.decks.inkableCards}</span>
+            </div>
+            <span className="text-white font-semibold">{inkableCards}</span>
+          </div>
+
+          {/* Average cost */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <img src={inkIcon} alt="Average cost" className="w-4 h-4" />
+              <span className="text-gray-400">{t.decks.averageCost}</span>
+            </div>
+            <span className="text-white font-semibold">{averageCost}</span>
           </div>
 
           {/* Characters */}
@@ -241,53 +289,15 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
           </div>
         </div>
 
-        {/* Advanced stats toggle button */}
-        <button
-          onClick={() => setShowAdvancedStats(!showAdvancedStats)}
-          className="w-full mt-4 py-2 text-sm text-purple-400 hover:text-purple-300 transition flex items-center justify-center gap-2"
-        >
-          <span>{showAdvancedStats ? t.decks.hideAdvancedStats : t.decks.showAdvancedStats}</span>
-          <svg
-            className={`w-4 h-4 transition-transform ${showAdvancedStats ? 'rotate-180' : ''}`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path d="M19 9l-7 7-7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </button>
-
-        {/* Advanced stats */}
-        {showAdvancedStats && (
-          <div className="mt-4 pt-4 border-t border-gray-700 space-y-4">
-            {/* Inkable & Average cost */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-1 2xl:grid-cols-2 gap-3 text-sm">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <img src={inkwellIcon} alt="Inkable" className="w-4 h-4" />
-                  <span className="text-gray-400">{t.decks.inkableCards}</span>
-                </div>
-                <span className="text-white font-semibold">{inkableCards}</span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <img src={inkIcon} alt="Average cost" className="w-4 h-4" />
-                  <span className="text-gray-400">{t.decks.averageCost}</span>
-                </div>
-                <span className="text-white font-semibold">{averageCost}</span>
-              </div>
-            </div>
-
-            {/* Shared statistics component */}
-            <DeckStatistics deckCards={deckCards} />
-          </div>
-        )}
+        {/* Shared statistics component (only main deck) */}
+        <DeckStatistics deckCards={mainDeckCards} />
       </div>
+      )}
 
-      {/* Card list */}
-      <div className="space-y-2 max-h-[calc(100vh-400px)] overflow-y-auto">
-        {deckCards.length === 0 ? (
+      {/* Main Deck Card list */}
+      {activeTab === 'deck' && (
+      <div className="space-y-2 max-h-[calc(100vh-250px)] overflow-y-auto">
+        {mainDeckCards.length === 0 ? (
           <div className="text-center text-gray-400 py-8">{t.decks.noDeckYet}</div>
         ) : (
           <>
@@ -299,7 +309,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
               { type: CardType.ACTION, label: t.cardType.SONG, isSong: true },
               { type: CardType.LOCATION, label: t.cardType.LOCATION, isSong: false },
             ].map(({ type, label, isSong }) => {
-              const cardsOfType = deckCards
+              const cardsOfType = mainDeckCards
                 .filter((dc) => {
                   // Check if card is of the right type
                   if (dc.card.type !== type) return false;
@@ -524,6 +534,16 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
                                 >
                                   +
                                 </button>
+                                {onMoveToSideboard && (
+                                  <button
+                                    onClick={() => onMoveToSideboard(firstCard.cardId, 1)}
+                                    className="ml-1 px-2 h-6 bg-purple-600 hover:bg-purple-700 text-white rounded flex items-center justify-center transition text-[10px] font-medium"
+                                    aria-label={t.decks.addToSideboard}
+                                    title={t.decks.addToSideboard}
+                                  >
+                                    →
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>
@@ -633,6 +653,16 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
                                       >
                                         +
                                       </button>
+                                      {onMoveToSideboard && (
+                                        <button
+                                          onClick={() => onMoveToSideboard(deckCard.cardId, 1)}
+                                          className="ml-1 px-2 h-6 bg-purple-600 hover:bg-purple-700 text-white rounded flex items-center justify-center transition text-[10px] font-medium"
+                                          aria-label={t.decks.addToSideboard}
+                                          title={t.decks.addToSideboard}
+                                        >
+                                          →
+                                        </button>
+                                      )}
                                     </div>
                                   </div>
                                 );
@@ -649,6 +679,110 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, newlyAddedCar
           </>
         )}
       </div>
+      )}
+
+      {/* Sideboard Section */}
+      {activeTab === 'sideboard' && (
+        <div className="space-y-4 max-h-[calc(100vh-250px)] overflow-y-auto">
+          {/* Sideboard counter */}
+          <div className="flex items-center justify-between p-3 bg-purple-900/20 rounded-lg border border-purple-700/30">
+            <span className="text-sm text-purple-300 font-medium">{t.decks.sideboardLimit}</span>
+            <span className={`text-lg font-bold ${sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0) > 15 ? 'text-red-400' : 'text-purple-400'}`}>
+              {sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)}/15
+            </span>
+          </div>
+
+          {sideboardCards.length === 0 ? (
+            <div className="text-center text-gray-400 py-8">{t.decks.noDeckYet}</div>
+          ) : (
+            <div className="space-y-2">
+            {sideboardCards.map((deckCard) => {
+              const translation = deckCard.card.translations.find((t) => t.language === language) || deckCard.card.translations[0];
+              const cardName = translation?.name ?? 'Unknown Card';
+              const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+              const isNewlyAdded = newlyAddedCards?.has(deckCard.cardId);
+              const borderStyle = getCardBorderStyle(deckCard.card.colors);
+
+              const handleMouseEnter = (e: React.MouseEvent) => {
+                setHoveredCard({
+                  imageUrl,
+                  x: e.clientX,
+                  y: e.clientY,
+                });
+              };
+
+              const handleMouseMove = (e: React.MouseEvent) => {
+                if (hoveredCard && hoveredCard.imageUrl === imageUrl) {
+                  setHoveredCard({
+                    imageUrl,
+                    x: e.clientX,
+                    y: e.clientY,
+                  });
+                }
+              };
+
+              const handleMouseLeave = () => {
+                setHoveredCard(null);
+              };
+
+              return (
+                <div
+                  key={deckCard.id}
+                  className={`flex items-center gap-2 p-2 rounded-lg hover:bg-gray-850 transition ${
+                    isNewlyAdded ? 'newly-added-card' : ''
+                  }`}
+                  style={isNewlyAdded ? undefined : borderStyle}
+                >
+                  {/* Ink cost */}
+                  <div
+                    className="flex-shrink-0 cursor-pointer"
+                    onMouseEnter={handleMouseEnter}
+                    onMouseMove={handleMouseMove}
+                    onMouseLeave={handleMouseLeave}
+                  >
+                    <InkCost cost={deckCard.card.cost} size="sm" inkwell={deckCard.card.inkwell} />
+                  </div>
+
+                  {/* Card name */}
+                  <div
+                    className="flex-1 min-w-0 cursor-pointer"
+                    onMouseEnter={handleMouseEnter}
+                    onMouseMove={handleMouseMove}
+                    onMouseLeave={handleMouseLeave}
+                  >
+                    <p className="text-white text-xs font-medium truncate">
+                      {cardName}
+                    </p>
+                    {translation?.version && (
+                      <p className="text-gray-400 text-[10px] truncate">
+                        {translation.version}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Quantity display */}
+                  <span className={`font-bold text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                    {deckCard.quantity}
+                  </span>
+
+                  {/* Move to deck button */}
+                  {onMoveToDeck && (
+                    <button
+                      onClick={() => onMoveToDeck(deckCard.cardId, 1)}
+                      className="px-3 h-6 bg-blue-600 hover:bg-blue-700 text-white rounded flex items-center justify-center transition text-[10px] font-medium"
+                      aria-label={t.decks.moveToDeck}
+                      title={t.decks.moveToDeck}
+                    >
+                      {t.decks.moveToDeck}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          )}
+        </div>
+      )}
 
       {/* Card preview on hover */}
       {hoveredCard && (

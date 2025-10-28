@@ -90,6 +90,7 @@ const createMockDeck = (cardQuantities: [number, string, number, CardType?][]): 
     deckId: 'test-deck',
     cardId: `card-${globalId}`,
     quantity,
+    isSideboard: false,
     card: createMockCard(globalId, name, type || CardType.CHARACTER),
   })),
 });
@@ -156,6 +157,56 @@ describe('gameSimulatorUtils', () => {
       const uniqueIds = new Set(ids);
 
       expect(uniqueIds.size).toBe(3);
+    });
+
+    it('should exclude sideboard cards from instances', () => {
+      const deck: DeckWithCards = {
+        id: 'test-deck',
+        name: 'Test Deck',
+        userId: 'user1',
+        format: 'INFINITY' as any,
+        archetypes: [],
+        isValid: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        isPublic: true,
+        colors: ['Amber'],
+        deckCards: [
+          {
+            id: 'main-card-1',
+            deckId: 'test-deck',
+            cardId: 'card-1',
+            quantity: 4,
+            isSideboard: false,
+            card: createMockCard(1, 'Main Card', CardType.CHARACTER),
+          },
+          {
+            id: 'main-card-2',
+            deckId: 'test-deck',
+            cardId: 'card-2',
+            quantity: 3,
+            isSideboard: false,
+            card: createMockCard(2, 'Another Main Card', CardType.ACTION),
+          },
+          {
+            id: 'sideboard-card-1',
+            deckId: 'test-deck',
+            cardId: 'card-3',
+            quantity: 2,
+            isSideboard: true,
+            card: createMockCard(3, 'Sideboard Card', CardType.CHARACTER),
+          },
+        ],
+      };
+
+      const instances = createDeckInstances(deck);
+
+      // Should only include main deck cards (4 + 3 = 7), not sideboard (2)
+      expect(instances).toHaveLength(7);
+      expect(instances.filter((c) => c.card.globalId === 1)).toHaveLength(4);
+      expect(instances.filter((c) => c.card.globalId === 2)).toHaveLength(3);
+      // Sideboard card should not be present
+      expect(instances.filter((c) => c.card.globalId === 3)).toHaveLength(0);
     });
   });
 

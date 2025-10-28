@@ -27,10 +27,11 @@ import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator
 import { useDeckFilters } from '../hooks/useDeckFilters';
 import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
-import { LORCANA_COLORS } from '../types/card.types';
+import { LORCANA_COLORS, SortOrder } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
 import { CardRarity } from '../types/card.types';
 import { DECK_ARCHETYPES } from '../types/deck.types';
+import { CardDisplayOptionsDropdown } from '../components/cards/CardDisplayOptionsDropdown';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
@@ -119,12 +120,16 @@ export function DeckBuilderPage() {
   // State for share modal
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [exportOnlyMissing, setExportOnlyMissing] = useState(false);
+  const [exportIncludeSideboard, setExportIncludeSideboard] = useState(false);
 
   // State for export modal
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // State for export view mode (separate from viewMode, initialized from it)
   const [exportViewMode, setExportViewMode] = useState<'stack' | 'badge' | 'list'>('stack');
+
+  // State for export sort mode
+  const [exportSortMode, setExportSortMode] = useState<'type' | 'cost' | 'name'>('cost');
 
   // Synchronize export view mode with deck view mode when opening share modal
   useEffect(() => {
@@ -175,6 +180,8 @@ export function DeckBuilderPage() {
     newlyAddedCards,
     handleAddCard: handleAddCardDirect,
     handleDeckListModification,
+    handleMoveToSideboard,
+    handleMoveToDeck,
   } = useDeckModifications({
     deckId: id!,
     language,
@@ -222,6 +229,40 @@ export function DeckBuilderPage() {
     setAllCards([]);
     setHasMore(true);
   };
+
+  // Handle display options changes
+  const handleDisplayLimitChange = (newLimit: number) => {
+    setFilters(prev => ({ ...prev, limit: newLimit, offset: 0 }));
+    setAllCards([]);
+    setHasMore(true);
+  };
+
+  const handleSortByChange = (newSortBy: 'set' | 'name' | 'cost' | 'color') => {
+    setFilters(prev => ({ ...prev, sortBy: newSortBy, offset: 0 }));
+    setAllCards([]);
+    setHasMore(true);
+  };
+
+  const handleSortOrderChange = (newSortOrder: SortOrder) => {
+    setFilters(prev => ({ ...prev, sortOrder: newSortOrder, offset: 0 }));
+    setAllCards([]);
+    setHasMore(true);
+  };
+
+  // Check for non-CORE sets when CORE format is selected
+  const getNonCoreSetsWarning = () => {
+    if (filters.format !== 'CORE' || !filters.setCodes || filters.setCodes.length === 0) {
+      return null;
+    }
+
+    const nonCoreSets = filters.setCodes
+      .map(setCode => sets.find(s => s.setCode === setCode))
+      .filter(set => set && !set.coreAllowed);
+
+    return nonCoreSets.length > 0 ? nonCoreSets : null;
+  };
+
+  const nonCoreSetsWarning = getNonCoreSetsWarning();
 
   // Infinite scroll with IntersectionObserver
   useEffect(() => {
@@ -484,6 +525,11 @@ export function DeckBuilderPage() {
 
   // Generate sorted sections based on sort mode
   const getSortedSections = () => {
+    // In view mode, exclude sideboard cards; in edit mode, show all cards
+    const cardsToDisplay = activeTab === 'view'
+      ? optimisticDeckCards.filter(dc => !dc.isSideboard)
+      : optimisticDeckCards;
+
     if (sortMode === 'type') {
       // Sort by type (current behavior)
       return [
@@ -493,7 +539,7 @@ export function DeckBuilderPage() {
         { type: 'ACTION', label: t.cardType.ACTION, isSong: false },
         { type: 'ACTION', label: t.cardType.SONG, isSong: true },
       ].map(({ type, label, isSong }) => {
-        const cards = optimisticDeckCards
+        const cards = cardsToDisplay
           .filter((dc) => {
             if (dc.card.type !== type) return false;
             if (type === 'ACTION') {
@@ -507,12 +553,12 @@ export function DeckBuilderPage() {
       }).filter(section => section.cards.length > 0);
     } else if (sortMode === 'cost') {
       // Sort by cost
-      const cards = [...optimisticDeckCards].sort(sortByCostThenName);
+      const cards = [...cardsToDisplay].sort(sortByCostThenName);
       return [{ key: 'all-cost', label: t.decks.sortByCost, cards }];
     } else if (sortMode === 'set') {
       // Sort by set (chapter)
-      const setGroups = new Map<string, typeof optimisticDeckCards>();
-      optimisticDeckCards.forEach(dc => {
+      const setGroups = new Map<string, typeof cardsToDisplay>();
+      cardsToDisplay.forEach(dc => {
         const setCode = dc.card.setCode;
         if (!setGroups.has(setCode)) {
           setGroups.set(setCode, []);
@@ -538,11 +584,11 @@ export function DeckBuilderPage() {
       });
     } else if (sortMode === 'inkwell') {
       // Sort by inkable (non-inkable first, then inkable)
-      const nonInkableCards = optimisticDeckCards
+      const nonInkableCards = cardsToDisplay
         .filter(dc => !dc.card.inkwell)
         .sort(sortByCostThenName);
 
-      const inkableCards = optimisticDeckCards
+      const inkableCards = cardsToDisplay
         .filter(dc => dc.card.inkwell)
         .sort(sortByCostThenName);
 
@@ -571,8 +617,11 @@ export function DeckBuilderPage() {
 
   const sortedSections = getSortedSections();
 
-  // Calculate total cards in deck with optimistic quantities
-  const totalCards = optimisticDeckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
+  // Filter out sideboard cards for statistics calculations
+  const mainDeckCards = optimisticDeckCards.filter(dc => !dc.isSideboard);
+
+  // Calculate total cards in deck with optimistic quantities (exclude sideboard)
+  const totalCards = mainDeckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
 
   // Calculate validity in both formats
   const { coreValid, infinityValid } = deck ? calculateDeckFormatValidity(deck) : { coreValid: false, infinityValid: false };
@@ -1464,6 +1513,62 @@ export function DeckBuilderPage() {
                         </div>
                       );
                     })}
+
+                    {/* Sideboard section */}
+                    {(() => {
+                      const sideboardCards = optimisticDeckCards
+                        .filter(dc => dc.isSideboard)
+                        .sort(sortByCostThenName);
+
+                      if (sideboardCards.length === 0) return null;
+
+                      return (
+                        <div key="sideboard-section" className="mt-8">
+                          {/* Sideboard separator */}
+                          <div className="flex items-center gap-2 mb-4">
+                            <div className="flex-1 h-px bg-purple-600"></div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold text-purple-400 uppercase">{t.decks.sideboard}</span>
+                              <span className="text-xs text-purple-400">
+                                ({sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)} / 15)
+                              </span>
+                            </div>
+                            <div className="flex-1 h-px bg-purple-600"></div>
+                          </div>
+
+                          {/* Display sideboard cards with same grid as main deck */}
+                          <div className={`grid ${
+                            viewMode === 'list'
+                              ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2'
+                              : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4'
+                          }`}>
+                            {sideboardCards.map((deckCard) => {
+                              const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
+                              const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+                              const cardName = translation?.name ?? 'Card';
+                              const quantity = deckCard.quantity;
+
+                              return (
+                                <div key={deckCard.id} className="relative group">
+                                  <img
+                                    src={imageUrl}
+                                    alt={cardName}
+                                    className="w-full h-auto rounded-lg shadow-lg transition cursor-pointer hover:scale-105"
+                                    onClick={() => setSelectedCard(deckCard.card)}
+                                  />
+                                  {/* Quantity badge */}
+                                  {quantity > 1 && (
+                                    <div className="absolute top-2 right-2 bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm shadow-lg">
+                                      {quantity}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
               </div>
@@ -1517,7 +1622,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.characters}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.type === 'CHARACTER').reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => dc.card.type === 'CHARACTER').reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1529,8 +1634,8 @@ export function DeckBuilderPage() {
                     </div>
                     <span className="text-white font-semibold">
                       {(() => {
-                        const totalActions = optimisticDeckCards.filter(dc => dc.card.type === 'ACTION').reduce((sum, dc) => sum + dc.quantity, 0);
-                        const songsCount = optimisticDeckCards.filter(dc => dc.card.type === 'ACTION' && dc.card.subtypes?.some(s => s.toLowerCase() === 'song')).reduce((sum, dc) => sum + dc.quantity, 0);
+                        const totalActions = mainDeckCards.filter(dc => dc.card.type === 'ACTION').reduce((sum, dc) => sum + dc.quantity, 0);
+                        const songsCount = mainDeckCards.filter(dc => dc.card.type === 'ACTION' && dc.card.subtypes?.some(s => s.toLowerCase() === 'song')).reduce((sum, dc) => sum + dc.quantity, 0);
                         return songsCount > 0 ? (
                           <>
                             {totalActions}{' '}
@@ -1551,7 +1656,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.items}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.type === 'ITEM').reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => dc.card.type === 'ITEM').reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1562,7 +1667,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.locations}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.type === 'LOCATION').reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => dc.card.type === 'LOCATION').reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1571,7 +1676,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.inkableCards}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1580,7 +1685,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.nonInkableCards}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => !dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => !dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                 </div>
@@ -1593,13 +1698,13 @@ export function DeckBuilderPage() {
                   </div>
                   <div className="text-lg font-bold text-white">
                     {totalCards > 0
-                      ? (optimisticDeckCards.reduce((sum, dc) => sum + dc.card.cost * dc.quantity, 0) / totalCards).toFixed(1)
+                      ? (mainDeckCards.reduce((sum, dc) => sum + dc.card.cost * dc.quantity, 0) / totalCards).toFixed(1)
                       : '0.0'}
                   </div>
                 </div>
 
                 {/* Shared statistics component */}
-                <DeckStatistics deckCards={optimisticDeckCards} />
+                <DeckStatistics deckCards={mainDeckCards} />
               </div>
             </div>
 
@@ -1634,51 +1739,88 @@ export function DeckBuilderPage() {
               onReset={handleResetFilters}
             />
 
-            {/* Cards grid */}
-            {cardsLoading && filters.offset === 0 ? (
-              <div className="text-center text-white py-8">{t.cardList.loading}</div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-4">
-                  {allCards.map((card) => {
-                    const deckCard = deck.deckCards.find((dc) => dc.cardId === card.id);
-                    const serverQuantity = deckCard?.quantity ?? 0;
-                    // Use optimistic quantity if available, otherwise use server quantity
-                    const quantity = optimisticQuantities[card.id] ?? serverQuantity;
-                    const translation = card.translations.find(t => t.language === language) || card.translations[0];
-                    const imageUrl = translation?.imageUrl || card.imageUrl;
-                    const cardName = translation?.name ?? 'Card';
+            {/* Cards grid with background */}
+            <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-6 shadow-2xl border border-gray-700">
+              {/* Display options dropdown */}
+              <div className="mb-4 flex justify-end">
+                <CardDisplayOptionsDropdown
+                  limit={filters.limit || 40}
+                  sortBy={filters.sortBy || 'set'}
+                  sortOrder={filters.sortOrder || SortOrder.ASC}
+                  onLimitChange={handleDisplayLimitChange}
+                  onSortByChange={handleSortByChange}
+                  onSortOrderChange={handleSortOrderChange}
+                  showLimitOption={false}
+                />
+              </div>
 
-                    return (
-                      <CardWithLoader
-                        key={card.id}
-                        card={card}
-                        imageUrl={imageUrl}
-                        cardName={cardName}
-                        quantity={quantity}
-                        onAddCard={() => handleAddCard(card.id)}
-                        onViewCard={() => setSelectedCard(card)}
-                      />
-                    );
-                  })}
+              {/* Warning for non-CORE sets when CORE format is selected */}
+              {nonCoreSetsWarning && nonCoreSetsWarning.length > 0 && (
+                <div className="mb-4 bg-orange-900/30 border border-orange-600/50 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <svg className="w-6 h-6 text-orange-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <div className="flex-1">
+                      <p className="text-orange-200 font-semibold mb-1">
+                        {t.decks?.nonCoreWarningTitle || 'Chapitre(s) non compatible(s) avec le format CORE'}
+                      </p>
+                      <p className="text-orange-300 text-sm">
+                        {nonCoreSetsWarning.length === 1
+                          ? (t.decks?.nonCoreWarningSingle || 'Le chapitre {setName} n\'est pas autorisé en format CORE. Supprimez le filtre de format pour voir les cartes de ce chapitre.').replace('{setName}', nonCoreSetsWarning[0]?.name || '')
+                          : (t.decks?.nonCoreWarningMultiple || 'Les chapitres suivants ne sont pas autorisés en format CORE : {setNames}. Supprimez le filtre de format pour voir les cartes de ces chapitres.').replace('{setNames}', nonCoreSetsWarning.map(s => s?.name).join(', '))
+                        }
+                      </p>
+                    </div>
+                  </div>
                 </div>
+              )}
 
-                {/* Sentinel for infinite scroll */}
-                {hasMore && (
-                  <div ref={sentinelRef} className="py-8 text-center">
-                    {isLoadingMore && (
-                      <div className="text-white">{t.cardList.loading}</div>
-                    )}
-                  </div>
-                )}
+              {cardsLoading && filters.offset === 0 ? (
+                <div className="text-center text-white py-8">{t.cardList.loading}</div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-4">
+                    {allCards.map((card) => {
+                      const deckCard = deck.deckCards.find((dc) => dc.cardId === card.id);
+                      const serverQuantity = deckCard?.quantity ?? 0;
+                      // Use optimistic quantity if available, otherwise use server quantity
+                      const quantity = optimisticQuantities[card.id] ?? serverQuantity;
+                      const translation = card.translations.find(t => t.language === language) || card.translations[0];
+                      const imageUrl = translation?.imageUrl || card.imageUrl;
+                      const cardName = translation?.name ?? 'Card';
 
-                {!hasMore && allCards.length > 0 && (
-                  <div className="text-center text-gray-400 py-4">
-                    {t.cardList.noMoreCards}
+                      return (
+                        <CardWithLoader
+                          key={card.id}
+                          card={card}
+                          imageUrl={imageUrl}
+                          cardName={cardName}
+                          quantity={quantity}
+                          onAddCard={() => handleAddCard(card.id)}
+                          onViewCard={() => setSelectedCard(card)}
+                        />
+                      );
+                    })}
                   </div>
-                )}
-              </>
-            )}
+
+                  {/* Sentinel for infinite scroll */}
+                  {hasMore && (
+                    <div ref={sentinelRef} className="py-8 text-center">
+                      {isLoadingMore && (
+                        <div className="text-white">{t.cardList.loading}</div>
+                      )}
+                    </div>
+                  )}
+
+                  {!hasMore && allCards.length > 0 && (
+                    <div className="text-center text-gray-400 py-4">
+                      {t.cardList.noMoreCards}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {/* Right: My Deck */}
@@ -1687,6 +1829,8 @@ export function DeckBuilderPage() {
               deckCards={optimisticDeckCards}
               onRemoveCard={handleRemoveCard}
               onAddCard={handleAddCardFromDeck}
+              onMoveToSideboard={handleMoveToSideboard}
+              onMoveToDeck={handleMoveToDeck}
               newlyAddedCards={newlyAddedCards}
               collectionStats={collectionStats}
             />
@@ -1949,9 +2093,13 @@ export function DeckBuilderPage() {
         }}
         exportViewMode={exportViewMode}
         onExportViewModeChange={setExportViewMode}
+        exportSortMode={exportSortMode}
+        onExportSortModeChange={setExportSortMode}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}
+        exportIncludeSideboard={exportIncludeSideboard}
+        onExportIncludeSideboardChange={setExportIncludeSideboard}
       />
 
       {/* Deck image exporter (hidden) */}
@@ -1959,8 +2107,10 @@ export function DeckBuilderPage() {
         deck={deck}
         language={language}
         viewMode={exportViewMode}
+        sortMode={exportSortMode}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
+        includeSideboard={exportIncludeSideboard}
       />
 
       {/* Export modal */}
@@ -1970,9 +2120,13 @@ export function DeckBuilderPage() {
         deck={deck}
         exportViewMode={exportViewMode}
         onExportViewModeChange={setExportViewMode}
+        exportSortMode={exportSortMode}
+        onExportSortModeChange={setExportSortMode}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}
+        exportIncludeSideboard={exportIncludeSideboard}
+        onExportIncludeSideboardChange={setExportIncludeSideboard}
       />
 
       <Footer />

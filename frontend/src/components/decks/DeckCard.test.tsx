@@ -53,6 +53,7 @@ const mockDeck: DeckWithCards = {
       deckId: 'deck-123',
       cardId: 'card-1',
       quantity: 4,
+      isSideboard: false,
       card: {
         id: 'card-1',
         globalId: 1,
@@ -100,6 +101,7 @@ const mockDeck: DeckWithCards = {
       deckId: 'deck-123',
       cardId: 'card-2',
       quantity: 2,
+      isSideboard: false,
       card: {
         id: 'card-2',
         globalId: 2,

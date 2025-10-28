@@ -28,6 +28,7 @@ router.get('/search', async (req: Request, res: Response) => {
       limit,
       offset,
       sortOrder,
+      sortBy,
       searchMode,
       deduplicate,
     } = req.query;
@@ -54,6 +55,7 @@ router.get('/search', async (req: Request, res: Response) => {
       limit: limit ? parseInt(limit as string) : undefined,
       offset: offset ? parseInt(offset as string) : undefined,
       sortOrder: sortOrder as 'ASC' | 'DESC',
+      sortBy: sortBy as 'set' | 'name' | 'cost' | 'color',
       searchMode: searchMode as 'name' | 'full',
       deduplicate: deduplicate === 'true',
     });

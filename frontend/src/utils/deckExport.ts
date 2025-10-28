@@ -47,11 +47,15 @@ export function exportDeckAsText(
 /**
  * Export deck to Dreamborn format (for Ink Table and Lorcanito)
  * Format: Name_Version with spaces$Quantity|Name_Version with spaces$Quantity|...
+ * Note: Only main deck cards are exported (sideboard cards are excluded)
  */
 export function exportDeckToDreambornFormat(deck: DeckWithCards): string {
   const cards: string[] = [];
 
-  deck.deckCards.forEach((deckCard) => {
+  // Filter out sideboard cards - only main deck cards are exported
+  const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+
+  mainDeckCards.forEach((deckCard) => {
     // Use English translation for exports
     const translation = deckCard.card.translations.find((t) => t.language === 'en');
     if (!translation) return;
