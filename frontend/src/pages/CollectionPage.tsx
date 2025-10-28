@@ -167,11 +167,11 @@ export function CollectionPage() {
         {/* Collection Blocks */}
         {stats && stats.length > 0 && (
           <>
-            {/* Regular Sets (non-Quest) */}
-            {stats.filter(s => !s.setCode.startsWith('Q') && s.prereleaseDate && new Date() >= new Date(s.prereleaseDate)).length > 0 && (
+            {/* Regular Sets (non-Quest) - Only show sets with at least 1 card */}
+            {stats.filter(s => !s.setCode.startsWith('Q') && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
                 {stats
-                  .filter(s => !s.setCode.startsWith('Q') && s.prereleaseDate && new Date() >= new Date(s.prereleaseDate))
+                  .filter(s => !s.setCode.startsWith('Q') && (s.standardTotal > 0 || s.specialTotal > 0))
                   .sort((a, b) => b.setNumber - a.setNumber)
                   .map((setStats) => (
                     <SetCollectionBlock
@@ -183,8 +183,8 @@ export function CollectionPage() {
             )}
 
             {/* Separator between regular sets and quests */}
-            {stats.filter(s => !s.setCode.startsWith('Q') && s.prereleaseDate && new Date() >= new Date(s.prereleaseDate)).length > 0 &&
-             stats.filter(s => s.setCode.startsWith('Q') && s.prereleaseDate && new Date() >= new Date(s.prereleaseDate)).length > 0 && (
+            {stats.filter(s => !s.setCode.startsWith('Q') && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 &&
+             stats.filter(s => s.setCode.startsWith('Q') && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
               <div className="my-8">
                 <hr className="border-gray-700" />
                 <div className="text-center -mt-4">
@@ -195,11 +195,11 @@ export function CollectionPage() {
               </div>
             )}
 
-            {/* Quest Sets */}
-            {stats.filter(s => s.setCode.startsWith('Q') && s.prereleaseDate && new Date() >= new Date(s.prereleaseDate)).length > 0 && (
+            {/* Quest Sets - Only show sets with at least 1 card */}
+            {stats.filter(s => s.setCode.startsWith('Q') && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
                 {stats
-                  .filter(s => s.setCode.startsWith('Q') && s.prereleaseDate && new Date() >= new Date(s.prereleaseDate))
+                  .filter(s => s.setCode.startsWith('Q') && (s.standardTotal > 0 || s.specialTotal > 0))
                   .sort((a, b) => b.setNumber - a.setNumber)
                   .map((setStats) => (
                     <SetCollectionBlock
