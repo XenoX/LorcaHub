@@ -590,6 +590,7 @@ export const it = {
     exportAsJSONDesc: 'File JSON per importare il mazzo',
     exportRegistrationSheet: 'Scheda di registrazione torneo',
     exportRegistrationSheetDesc: 'Scheda ufficiale formato CORE',
+    chooseLanguageForRegistration: 'Scegli la lingua per i nomi delle carte:',
     // Registration sheet validation errors
     coreValidationFormatError: 'Il deck deve essere in formato CORE',
     coreValidationMinCardsError: 'Il deck deve avere almeno 60 carte (attuale: {count})',

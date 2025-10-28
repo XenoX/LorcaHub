@@ -590,6 +590,7 @@ export const en = {
     exportAsJSONDesc: 'JSON file to import deck',
     exportRegistrationSheet: 'Tournament Registration Sheet',
     exportRegistrationSheetDesc: 'Official CORE format sheet',
+    chooseLanguageForRegistration: 'Choose the language for card names:',
     // Registration sheet validation errors
     coreValidationFormatError: 'Deck format must be CORE',
     coreValidationMinCardsError: 'Deck must have at least 60 cards (current: {count})',

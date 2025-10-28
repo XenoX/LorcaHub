@@ -76,8 +76,10 @@ export function validateCoreFormat(deck: DeckWithCards): CoreValidationResult {
 /**
  * Generates a PDF registration sheet for official tournaments
  * Note: Only main deck cards are included (sideboard cards are excluded)
+ * @param deck - The deck to export
+ * @param language - The language code for card names (default: 'en')
  */
-export async function generateRegistrationSheet(deck: DeckWithCards): Promise<Uint8Array> {
+export async function generateRegistrationSheet(deck: DeckWithCards, language: string = 'en'): Promise<Uint8Array> {
   // Load the official registration sheet template
   const templateUrl = '/registration-sheet.pdf';
   const existingPdfBytes = await fetch(templateUrl).then(res => res.arrayBuffer());
@@ -95,8 +97,8 @@ export async function generateRegistrationSheet(deck: DeckWithCards): Promise<Ui
 
   // Sort cards by name for better readability
   const sortedCards = [...mainDeckCards].sort((a, b) => {
-    const aName = a.card.translations.find(t => t.language === 'en')?.fullName || '';
-    const bName = b.card.translations.find(t => t.language === 'en')?.fullName || '';
+    const aName = a.card.translations.find(t => t.language === language)?.fullName || '';
+    const bName = b.card.translations.find(t => t.language === language)?.fullName || '';
     return aName.localeCompare(bName);
   });
 
@@ -113,7 +115,7 @@ export async function generateRegistrationSheet(deck: DeckWithCards): Promise<Ui
   const maxLinesPerColumn = 24;
 
   sortedCards.forEach((deckCard, index) => {
-    const translation = deckCard.card.translations.find(t => t.language === 'en');
+    const translation = deckCard.card.translations.find(t => t.language === language);
     const cardName = translation?.fullName || deckCard.card.translations[0]?.fullName || 'Unknown Card';
 
     const isRightColumn = index >= maxLinesPerColumn;

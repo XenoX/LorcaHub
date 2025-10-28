@@ -31,6 +31,7 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
   const [messageType, setMessageType] = useState<'success' | 'error'>('success');
   const [showLanguageChoice, setShowLanguageChoice] = useState(false);
   const [showViewModeChoice, setShowViewModeChoice] = useState(false);
+  const [showRegistrationLanguageChoice, setShowRegistrationLanguageChoice] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   if (!isOpen) return null;
@@ -136,14 +137,20 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
     downloadJSON(jsonContent, filename);
   };
 
-  const handleExportRegistrationSheet = async () => {
+  const handleExportRegistrationSheet = () => {
     if (!coreValidation.isValid) {
       return; // Button should be disabled, but just in case
     }
 
+    // Show language choice for registration sheet
+    setShowRegistrationLanguageChoice(true);
+  };
+
+  const generateRegistrationSheetWithLanguage = async (lang: string) => {
     try {
       setIsGeneratingPDF(true);
-      const pdfBytes = await generateRegistrationSheet(deck);
+      setShowRegistrationLanguageChoice(false);
+      const pdfBytes = await generateRegistrationSheet(deck, lang);
       downloadRegistrationSheet(pdfBytes, deck.name);
       setMessageType('success');
       setCopiedMessage(t.decks.registrationSheetSuccess || 'Registration sheet downloaded successfully!');
@@ -253,6 +260,47 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
               {language === 'fr' && 'Annuler'}
               {language === 'de' && 'Abbrechen'}
               {language === 'it' && 'Annulla'}
+            </button>
+          </div>
+        )}
+
+        {/* Language choice for registration sheet */}
+        {showRegistrationLanguageChoice && (
+          <div className="mb-4 p-4 bg-gray-700 border border-red-500 rounded-lg">
+            <p className="text-white font-semibold mb-3">
+              {t.decks.chooseLanguageForRegistration || 'Choisissez la langue des noms de cartes :'}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => generateRegistrationSheetWithLanguage('fr')}
+                className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+              >
+                Français
+              </button>
+              <button
+                onClick={() => generateRegistrationSheetWithLanguage('en')}
+                className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+              >
+                English
+              </button>
+              <button
+                onClick={() => generateRegistrationSheetWithLanguage('de')}
+                className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+              >
+                Deutsch
+              </button>
+              <button
+                onClick={() => generateRegistrationSheetWithLanguage('it')}
+                className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+              >
+                Italiano
+              </button>
+            </div>
+            <button
+              onClick={() => setShowRegistrationLanguageChoice(false)}
+              className="w-full mt-3 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
+            >
+              {t.common.cancel || 'Annuler'}
             </button>
           </div>
         )}
