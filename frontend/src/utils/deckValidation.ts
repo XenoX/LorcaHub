@@ -10,16 +10,17 @@ export interface DeckFormatValidity {
  * A deck valid in CORE is automatically valid in INFINITY
  */
 export function calculateDeckFormatValidity(deck: DeckWithCards): DeckFormatValidity {
-  const { deckCards } = deck;
+  // Exclude sideboard cards from validation
+  const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
 
   // Calculate total cards
-  const totalCards = deckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+  const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
 
   // Basic validation rules (apply to both formats)
   const hasEnoughCards = totalCards >= 60;
 
   // Check max 4 copies rule
-  const respectsCopyLimit = deckCards.every((deckCard) => {
+  const respectsCopyLimit = mainDeckCards.every((deckCard) => {
     const cardName = deckCard.card.translations[0]?.name || '';
     // Dalmatian Puppy special rule
     if (cardName.includes('Dalmatian Puppy')) {
@@ -30,7 +31,7 @@ export function calculateDeckFormatValidity(deck: DeckWithCards): DeckFormatVali
 
   // Check color restrictions (1-2 colors)
   const colorsInDeck = new Set<string>();
-  for (const deckCard of deckCards) {
+  for (const deckCard of mainDeckCards) {
     const card = deckCard.card;
     // Skip inkwell cards for color checking
     if (!card.inkwell && card.colors) {
@@ -47,12 +48,12 @@ export function calculateDeckFormatValidity(deck: DeckWithCards): DeckFormatVali
   }
 
   // Check CORE format legality
-  const allCardsCoreLegal = deckCards.every((deckCard) => deckCard.card.coreAllowed);
+  const allCardsCoreLegal = mainDeckCards.every((deckCard) => deckCard.card.coreAllowed);
   const coreValid = allCardsCoreLegal;
 
   // Check INFINITY format legality
   // If deck is valid in CORE, it's automatically valid in INFINITY
-  const allCardsInfinityLegal = deckCards.every((deckCard) => deckCard.card.infinityAllowed);
+  const allCardsInfinityLegal = mainDeckCards.every((deckCard) => deckCard.card.infinityAllowed);
   const infinityValid = coreValid || allCardsInfinityLegal;
 
   return {

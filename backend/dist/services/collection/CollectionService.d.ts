@@ -49,8 +49,8 @@ export declare class CollectionService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            rarity: import(".prisma/client").$Enums.CardRarity;
             cost: number;
+            rarity: import(".prisma/client").$Enums.CardRarity;
             inkwell: boolean;
             setCode: string;
             subtypes: string[];
@@ -105,8 +105,8 @@ export declare class CollectionService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            rarity: import(".prisma/client").$Enums.CardRarity;
             cost: number;
+            rarity: import(".prisma/client").$Enums.CardRarity;
             inkwell: boolean;
             setCode: string;
             subtypes: string[];
@@ -165,8 +165,8 @@ export declare class CollectionService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            rarity: import(".prisma/client").$Enums.CardRarity;
             cost: number;
+            rarity: import(".prisma/client").$Enums.CardRarity;
             inkwell: boolean;
             setCode: string;
             subtypes: string[];
@@ -250,8 +250,8 @@ export declare class CollectionService {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
-                rarity: import(".prisma/client").$Enums.CardRarity;
                 cost: number;
+                rarity: import(".prisma/client").$Enums.CardRarity;
                 inkwell: boolean;
                 setCode: string;
                 subtypes: string[];
@@ -344,8 +344,8 @@ export declare class CollectionService {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
-                rarity: import(".prisma/client").$Enums.CardRarity;
                 cost: number;
+                rarity: import(".prisma/client").$Enums.CardRarity;
                 inkwell: boolean;
                 setCode: string;
                 subtypes: string[];
@@ -395,8 +395,8 @@ export declare class CollectionService {
             id: string;
             createdAt: Date;
             updatedAt: Date;
-            rarity: import(".prisma/client").$Enums.CardRarity;
             cost: number;
+            rarity: import(".prisma/client").$Enums.CardRarity;
             inkwell: boolean;
             setCode: string;
             subtypes: string[];

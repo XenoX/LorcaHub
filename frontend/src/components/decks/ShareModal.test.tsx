@@ -60,6 +60,7 @@ describe('ShareModal', () => {
         deckId: '123',
         cardId: '1',
         quantity: 2,
+        isSideboard: false,
         card: {
           id: '1',
           globalId: 1,
@@ -122,6 +123,7 @@ describe('ShareModal', () => {
   const mockOnClose = vi.fn();
   const mockOnDownloadImage = vi.fn();
   const mockOnExportViewModeChange = vi.fn();
+  const mockOnExportSortModeChange = vi.fn();
   const mockOnExportOnlyMissingChange = vi.fn();
 
   beforeEach(() => {
@@ -142,6 +144,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -157,6 +161,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -172,6 +178,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -188,6 +196,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'en'
       );
@@ -206,6 +216,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -232,6 +244,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -253,10 +267,12 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="badge"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
-      const stackButton = screen.getByTitle('Vue empilée');
+      const stackButton = screen.getByText('Empilée');
       await user.click(stackButton);
 
       expect(mockOnExportViewModeChange).toHaveBeenCalledWith('stack');
@@ -272,10 +288,12 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
-      const badgeButton = screen.getByTitle('Vue avec badge');
+      const badgeButton = screen.getAllByText('Badge')[0];
       await user.click(badgeButton);
 
       expect(mockOnExportViewModeChange).toHaveBeenCalledWith('badge');
@@ -291,10 +309,12 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
-      const listButton = screen.getByTitle('Vue liste');
+      const listButton = screen.getByText('Liste');
       await user.click(listButton);
 
       expect(mockOnExportViewModeChange).toHaveBeenCalledWith('list');
@@ -309,11 +329,15 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="badge"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
-      const badgeButton = screen.getByTitle('Vue avec badge');
-      expect(badgeButton).toHaveClass('bg-purple-600');
+      const badgeButtons = screen.getAllByText('Badge');
+      // The view mode badge button should be highlighted
+      const badgeButton = badgeButtons.find(btn => btn.parentElement?.classList.contains('bg-purple-600'));
+      expect(badgeButton).toBeTruthy();
     });
   });
 
@@ -327,6 +351,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
           collectionStats={mockCollectionStats}
           exportOnlyMissing={false}
           onExportOnlyMissingChange={mockOnExportOnlyMissingChange}
@@ -345,6 +371,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -361,6 +389,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
           collectionStats={statsAt0}
           exportOnlyMissing={false}
           onExportOnlyMissingChange={mockOnExportOnlyMissingChange}
@@ -380,6 +410,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
           collectionStats={statsAt100}
           exportOnlyMissing={false}
           onExportOnlyMissingChange={mockOnExportOnlyMissingChange}
@@ -399,6 +431,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
           collectionStats={mockCollectionStats}
           exportOnlyMissing={false}
           onExportOnlyMissingChange={mockOnExportOnlyMissingChange}
@@ -423,6 +457,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -442,6 +478,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -463,6 +501,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -484,6 +524,8 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -504,10 +546,95 @@ describe('ShareModal', () => {
           onDownloadImage={mockOnDownloadImage}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
       expect(screen.getByText(/Génération de l'aperçu/i)).toBeInTheDocument();
+    });
+  });
+
+  describe('Sort mode selection', () => {
+    it('should call onExportSortModeChange when type sort is selected', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const typeButton = screen.getByText('Par type');
+      await user.click(typeButton);
+
+      expect(mockOnExportSortModeChange).toHaveBeenCalledWith('type');
+    });
+
+    it('should call onExportSortModeChange when cost sort is selected', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="type"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const costButton = screen.getByText('Par coût');
+      await user.click(costButton);
+
+      expect(mockOnExportSortModeChange).toHaveBeenCalledWith('cost');
+    });
+
+    it('should call onExportSortModeChange when name sort is selected', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const nameButton = screen.getByText('Par nom');
+      await user.click(nameButton);
+
+      expect(mockOnExportSortModeChange).toHaveBeenCalledWith('name');
+    });
+
+    it('should highlight the selected sort mode', () => {
+      renderWithProviders(
+        <ShareModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          onDownloadImage={mockOnDownloadImage}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="type"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const typeButton = screen.getByText('Par type');
+      expect(typeButton.parentElement).toHaveClass('bg-purple-600');
     });
   });
 });

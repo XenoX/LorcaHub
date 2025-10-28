@@ -50,7 +50,7 @@ const filtersToSearchParams = (
 
 const searchParamsToFilters = (params: URLSearchParams) => {
   const tab = (params.get('tab') as TabType) || 'community';
-  const format = params.get('format') as DeckFormat | undefined;
+  const format = (params.get('format') as DeckFormat | null) || undefined;
   const colors = params.get('colors')?.split(',').filter(Boolean) || [];
   const tags = params.get('tags')?.split(',').filter(Boolean) || [];
   const liked = params.get('liked') === 'true';

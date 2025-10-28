@@ -267,6 +267,60 @@ router.delete('/:id/cards/:cardId', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// Move card to sideboard
+router.post('/:id/cards/:cardId/move-to-sideboard', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, cardId } = req.params;
+    const { quantity } = req.body;
+
+    // Verify ownership
+    const deck = await DeckService.getDeckById(id, req.userId);
+    if (!deck) {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
+
+    await DeckService.moveCardToSideboard(
+      id,
+      cardId,
+      quantity || 1
+    );
+
+    // Return updated deck
+    const updatedDeck = await DeckService.getDeckById(id, req.userId);
+
+    res.json(updatedDeck);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Move card from sideboard to main deck
+router.post('/:id/cards/:cardId/move-to-deck', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, cardId } = req.params;
+    const { quantity } = req.body;
+
+    // Verify ownership
+    const deck = await DeckService.getDeckById(id, req.userId);
+    if (!deck) {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
+
+    await DeckService.moveCardToDeck(
+      id,
+      cardId,
+      quantity || 1
+    );
+
+    // Return updated deck
+    const updatedDeck = await DeckService.getDeckById(id, req.userId);
+
+    res.json(updatedDeck);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Duplicate deck
 router.post('/:id/duplicate', async (req: AuthRequest, res: Response) => {
   try {

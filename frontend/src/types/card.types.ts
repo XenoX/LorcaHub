@@ -137,6 +137,7 @@ export interface CardFilters {
 
   // Tri
   sortOrder?: SortOrder;
+  sortBy?: 'set' | 'name' | 'cost' | 'color';
 
   // Deduplication: remove duplicate card names, keeping only most recent version
   deduplicate?: boolean;

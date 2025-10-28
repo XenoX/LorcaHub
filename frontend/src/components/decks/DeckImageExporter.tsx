@@ -3,6 +3,8 @@ import html2canvas from 'html2canvas';
 import QRCode from 'qrcode';
 import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import { translations } from '../../i18n/translations';
+import type { Language } from '../../i18n/translations';
 import inkwellIcon from '../../assets/icons/inkwell.svg';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
 import amberIcon from '../../assets/icons/colors/amber.svg';
@@ -13,18 +15,22 @@ import sapphireIcon from '../../assets/icons/colors/sapphire.svg';
 import steelIcon from '../../assets/icons/colors/steel.svg';
 
 export type ExportViewMode = 'stack' | 'badge' | 'list';
+export type ExportSortMode = 'type' | 'cost' | 'name';
 
 interface DeckImageExporterProps {
   deck: DeckWithCards;
   language: string;
   viewMode?: ExportViewMode;
+  sortMode?: ExportSortMode;
   onExportComplete?: () => void;
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
+  includeSideboard?: boolean;
 }
 
-export function DeckImageExporter({ deck, language, viewMode = 'stack', onExportComplete, collectionStats, exportOnlyMissing = false }: DeckImageExporterProps) {
+export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false }: DeckImageExporterProps) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+  const t = translations[language as Language] || translations.fr;
 
   // Color icon mapping
   const COLOR_ICONS: Record<string, string> = {
@@ -143,20 +149,23 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
     }
   };
 
-  // Filter cards based on exportOnlyMissing option
-  let cardsToExport = deck.deckCards;
+  // Separate main deck and sideboard cards
+  const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+  const sideboardCards = deck.deckCards.filter(dc => dc.isSideboard);
 
-  if (exportOnlyMissing && collectionStats) {
-    // Create a map for quick lookup of collection stats
+  // Helper function to apply missing cards filter
+  const applyMissingFilter = (cards: typeof deck.deckCards) => {
+    if (!exportOnlyMissing || !collectionStats) {
+      return cards;
+    }
+
     const collectionMap = new Map(
       collectionStats.cards.map((c) => [c.cardId, c])
     );
 
-    // Filter to keep only cards that are missing (partially or fully)
-    cardsToExport = deck.deckCards.map((deckCard) => {
+    return cards.map((deckCard) => {
       const cardCollectionInfo = collectionMap.get(deckCard.cardId);
       if (!cardCollectionInfo) {
-        // No collection info = all cards are missing
         return deckCard;
       }
 
@@ -165,7 +174,6 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
       const missingQuantity = Math.max(0, required - totalOwned);
 
       if (missingQuantity > 0) {
-        // Return a copy of the deckCard with adjusted quantity (only the missing ones)
         return {
           ...deckCard,
           quantity: missingQuantity,
@@ -174,31 +182,74 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
 
       return null;
     }).filter((card): card is NonNullable<typeof card> => card !== null);
-  }
+  };
 
-  // Sort cards by cost (ascending), then by fullName alphabetically
-  const sortedCards = cardsToExport
-    .slice()
-    .sort((a, b) => {
-      // 1. By cost (ascending)
-      if (a.card.cost !== b.card.cost) {
-        return a.card.cost - b.card.cost;
+  // Apply filters to both main deck and sideboard
+  let cardsToExport = applyMissingFilter(mainDeckCards);
+  let sideboardToExport = includeSideboard ? applyMissingFilter(sideboardCards) : [];
+
+  // Card type order for sorting
+  const TYPE_ORDER: Record<string, number> = {
+    'CHARACTER': 1,
+    'ACTION': 2,
+    'ITEM': 3,
+    'LOCATION': 4,
+  };
+
+  // Helper function to sort cards based on sort mode
+  const sortCards = (cards: typeof cardsToExport) => {
+    return cards.slice().sort((a, b) => {
+      if (sortMode === 'type') {
+        // 1. By type
+        const aTypeOrder = TYPE_ORDER[a.card.type] || 999;
+        const bTypeOrder = TYPE_ORDER[b.card.type] || 999;
+        if (aTypeOrder !== bTypeOrder) {
+          return aTypeOrder - bTypeOrder;
+        }
+        // 2. Then by cost
+        if (a.card.cost !== b.card.cost) {
+          return a.card.cost - b.card.cost;
+        }
+        // 3. Then by name
+        const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+        const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+        const aFullName = aTranslation?.fullName || '';
+        const bFullName = bTranslation?.fullName || '';
+        return aFullName.localeCompare(bFullName);
+      } else if (sortMode === 'cost') {
+        // 1. By cost (ascending)
+        if (a.card.cost !== b.card.cost) {
+          return a.card.cost - b.card.cost;
+        }
+        // 2. By fullName alphabetically
+        const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+        const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+        const aFullName = aTranslation?.fullName || '';
+        const bFullName = bTranslation?.fullName || '';
+        return aFullName.localeCompare(bFullName);
+      } else {
+        // sortMode === 'name'
+        // By fullName alphabetically
+        const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+        const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+        const aFullName = aTranslation?.fullName || '';
+        const bFullName = bTranslation?.fullName || '';
+        return aFullName.localeCompare(bFullName);
       }
-      // 2. By fullName alphabetically
-      const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
-      const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
-      const aFullName = aTranslation?.fullName || '';
-      const bFullName = bTranslation?.fullName || '';
-      return aFullName.localeCompare(bFullName);
     });
+  };
+
+  // Sort both main deck and sideboard
+  const sortedCards = sortCards(cardsToExport);
+  const sortedSideboard = sortCards(sideboardToExport);
 
   // Helper to render cards based on view mode
-  const renderCards = () => {
+  const renderCards = (cards: typeof sortedCards) => {
     if (viewMode === 'list') {
       // List view - 2 cards per row
       return (
         <div className="grid grid-cols-2 gap-3">
-          {sortedCards.map((deckCard) => {
+          {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
             const cardName = translation?.fullName || translation?.name || 'Card';
             const quantity = deckCard.quantity;
@@ -279,7 +330,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
       // Badge view
       return (
         <div className="grid grid-cols-6 gap-4">
-          {sortedCards.map((deckCard) => {
+          {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
             const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
             const imageUrl = getProxiedImageUrl(originalImageUrl);
@@ -315,7 +366,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
       // Stack view (default)
       return (
         <div className="grid grid-cols-6 gap-4">
-          {sortedCards.map((deckCard) => {
+          {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
             const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
             const imageUrl = getProxiedImageUrl(originalImageUrl);
@@ -383,7 +434,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
                     <span>•</span>
                   </>
                 )}
-                <span>{deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0)} cards</span>
+                <span>{mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0)} cards</span>
               </div>
             </div>
 
@@ -399,7 +450,26 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
         </div>
 
         {/* Cards display based on view mode */}
-        {renderCards()}
+        {renderCards(sortedCards)}
+
+        {/* Sideboard section */}
+        {sortedSideboard.length > 0 && (
+          <div className="mt-8">
+            {/* Sideboard separator */}
+            <div className="flex items-center gap-2 mb-4">
+              <div className="flex-1 h-px bg-purple-600"></div>
+              <div className="flex items-center gap-2">
+                <span className="text-base font-semibold text-purple-400 uppercase">{t.decks.sideboard}</span>
+                <span className="text-sm text-purple-400">
+                  ({sortedSideboard.reduce((sum, dc) => sum + dc.quantity, 0)} / 15)
+                </span>
+              </div>
+              <div className="flex-1 h-px bg-purple-600"></div>
+            </div>
+            {/* Sideboard cards */}
+            {renderCards(sortedSideboard)}
+          </div>
+        )}
 
         {/* Footer */}
         <div className="mt-8 text-center text-gray-400 text-sm">

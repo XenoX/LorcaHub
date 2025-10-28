@@ -41,8 +41,8 @@ export declare class DeckService {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
-                rarity: import(".prisma/client").$Enums.CardRarity;
                 cost: number;
+                rarity: import(".prisma/client").$Enums.CardRarity;
                 inkwell: boolean;
                 setCode: string;
                 subtypes: string[];
@@ -68,6 +68,7 @@ export declare class DeckService {
             cardId: string;
             deckId: string;
             quantity: number;
+            isSideboard: boolean;
         })[];
     } & {
         id: string;
@@ -129,8 +130,8 @@ export declare class DeckService {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
-                rarity: import(".prisma/client").$Enums.CardRarity;
                 cost: number;
+                rarity: import(".prisma/client").$Enums.CardRarity;
                 inkwell: boolean;
                 setCode: string;
                 subtypes: string[];
@@ -156,6 +157,7 @@ export declare class DeckService {
             cardId: string;
             deckId: string;
             quantity: number;
+            isSideboard: boolean;
         })[];
         likes: {
             id: string;
@@ -220,8 +222,8 @@ export declare class DeckService {
                     id: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    rarity: import(".prisma/client").$Enums.CardRarity;
                     cost: number;
+                    rarity: import(".prisma/client").$Enums.CardRarity;
                     inkwell: boolean;
                     setCode: string;
                     subtypes: string[];
@@ -247,6 +249,7 @@ export declare class DeckService {
                 cardId: string;
                 deckId: string;
                 quantity: number;
+                isSideboard: boolean;
             })[];
             likes: {
                 id: string;
@@ -314,8 +317,8 @@ export declare class DeckService {
                     id: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    rarity: import(".prisma/client").$Enums.CardRarity;
                     cost: number;
+                    rarity: import(".prisma/client").$Enums.CardRarity;
                     inkwell: boolean;
                     setCode: string;
                     subtypes: string[];
@@ -341,6 +344,7 @@ export declare class DeckService {
                 cardId: string;
                 deckId: string;
                 quantity: number;
+                isSideboard: boolean;
             })[];
         } & {
             id: string;
@@ -406,8 +410,8 @@ export declare class DeckService {
                     id: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    rarity: import(".prisma/client").$Enums.CardRarity;
                     cost: number;
+                    rarity: import(".prisma/client").$Enums.CardRarity;
                     inkwell: boolean;
                     setCode: string;
                     subtypes: string[];
@@ -433,6 +437,7 @@ export declare class DeckService {
                 cardId: string;
                 deckId: string;
                 quantity: number;
+                isSideboard: boolean;
             })[];
         } & {
             id: string;
@@ -457,6 +462,7 @@ export declare class DeckService {
         cardId: string;
         deckId: string;
         quantity: number;
+        isSideboard: boolean;
     }>;
     static removeCardFromDeck(deckId: string, cardId: string, quantity?: number): Promise<boolean>;
     static getPublicDecks(format?: 'INFINITY' | 'CORE', userId?: string, colors?: string[], archetypes?: string[], showOnlyLiked?: boolean, showOnlyOfficial?: boolean, offset?: number, limit?: number): Promise<{
@@ -505,8 +511,8 @@ export declare class DeckService {
                     id: string;
                     createdAt: Date;
                     updatedAt: Date;
-                    rarity: import(".prisma/client").$Enums.CardRarity;
                     cost: number;
+                    rarity: import(".prisma/client").$Enums.CardRarity;
                     inkwell: boolean;
                     setCode: string;
                     subtypes: string[];
@@ -532,6 +538,7 @@ export declare class DeckService {
                 cardId: string;
                 deckId: string;
                 quantity: number;
+                isSideboard: boolean;
             })[];
             likes: {
                 id: string;
@@ -594,8 +601,8 @@ export declare class DeckService {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
-                rarity: import(".prisma/client").$Enums.CardRarity;
                 cost: number;
+                rarity: import(".prisma/client").$Enums.CardRarity;
                 inkwell: boolean;
                 setCode: string;
                 subtypes: string[];
@@ -621,6 +628,7 @@ export declare class DeckService {
             cardId: string;
             deckId: string;
             quantity: number;
+            isSideboard: boolean;
         })[];
     } & {
         id: string;
@@ -683,8 +691,8 @@ export declare class DeckService {
                 id: string;
                 createdAt: Date;
                 updatedAt: Date;
-                rarity: import(".prisma/client").$Enums.CardRarity;
                 cost: number;
+                rarity: import(".prisma/client").$Enums.CardRarity;
                 inkwell: boolean;
                 setCode: string;
                 subtypes: string[];
@@ -710,6 +718,7 @@ export declare class DeckService {
             cardId: string;
             deckId: string;
             quantity: number;
+            isSideboard: boolean;
         })[];
         likes: {
             id: string;
@@ -737,5 +746,15 @@ export declare class DeckService {
     }>;
     static getLikesCount(deckId: string): Promise<number>;
     static isLikedByUser(deckId: string, userId: string): Promise<boolean>;
+    /**
+     * Move a card from main deck to sideboard
+     * Removes the card from main deck and adds it to sideboard with same quantity
+     */
+    static moveCardToSideboard(deckId: string, cardId: string, quantity?: number): Promise<boolean>;
+    /**
+     * Move a card from sideboard to main deck
+     * Removes the card from sideboard and adds it to main deck with same quantity
+     */
+    static moveCardToDeck(deckId: string, cardId: string, quantity?: number): Promise<boolean>;
 }
 //# sourceMappingURL=DeckService.d.ts.map

@@ -40,6 +40,7 @@ export class CardService {
     limit?: number;
     offset?: number;
     sortOrder?: 'ASC' | 'DESC';
+    sortBy?: 'set' | 'name' | 'cost' | 'color';
     // Search mode: 'name' to search only in card names, 'full' to search in all fields
     searchMode?: 'name' | 'full';
     // Deduplicate: remove duplicate card names, keeping only the most recent version (highest setCode)
@@ -67,6 +68,7 @@ export class CardService {
       limit = 50,
       offset = 0,
       sortOrder = 'ASC',
+      sortBy = 'set',
       searchMode = 'full',
       deduplicate = false,
     } = params;
@@ -182,8 +184,14 @@ export class CardService {
 
     const sortDirection = sortOrder.toLowerCase() as 'asc' | 'desc';
 
+    // Build orderBy clause based on sortBy parameter
+    const orderByClause: any = sortBy === 'cost'
+      ? [{ cost: sortDirection }, { setCode: sortDirection }, { number: sortDirection }]
+      : [{ setCode: sortDirection }, { number: sortDirection }];
+
     // Determine if we need post-filtering (Prisma doesn't support these filters natively)
-    const needsPostFiltering = selectedColors.length > 0 || searchQuery || bicolorOnly;
+    // Also need post-filtering for 'name' and 'color' sorts (JS-based)
+    const needsPostFiltering = selectedColors.length > 0 || searchQuery || bicolorOnly || sortBy === 'name' || sortBy === 'color';
 
     let filteredCards: any[];
     let total: number;
@@ -208,7 +216,7 @@ export class CardService {
           },
           cardMarketPrices: true,
         },
-        orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
+        orderBy: orderByClause,
       });
 
       // Apply post-filters
@@ -284,6 +292,44 @@ export class CardService {
         filteredCards = Array.from(uniqueCards.values());
         total = filteredCards.length;
       }
+
+      // Apply custom sorting for 'name' and 'color' modes
+      if (sortBy === 'name') {
+        // Sort by card name (fullName) alphabetically
+        filteredCards.sort((a: any, b: any) => {
+          const aName = (a.translations.find((t: any) => t.language === language) || a.translations[0])?.fullName || '';
+          const bName = (b.translations.find((t: any) => t.language === language) || b.translations[0])?.fullName || '';
+          const comparison = aName.localeCompare(bName, language);
+          return sortDirection === 'asc' ? comparison : -comparison;
+        });
+      } else if (sortBy === 'color') {
+        // Define color order: Amber, Amethyst, Emerald, Ruby, Sapphire, Steel
+        const colorOrder: Record<string, number> = {
+          'Amber': 1,
+          'Amethyst': 2,
+          'Emerald': 3,
+          'Ruby': 4,
+          'Sapphire': 5,
+          'Steel': 6,
+        };
+
+        // Sort by first color in the card's colors array
+        filteredCards.sort((a: any, b: any) => {
+          const aFirstColor = a.colors[0] || '';
+          const bFirstColor = b.colors[0] || '';
+          const aOrder = colorOrder[aFirstColor] || 999;
+          const bOrder = colorOrder[bFirstColor] || 999;
+
+          if (aOrder !== bOrder) {
+            return sortDirection === 'asc' ? aOrder - bOrder : bOrder - aOrder;
+          }
+
+          // Secondary sort by name
+          const aName = (a.translations.find((t: any) => t.language === language) || a.translations[0])?.fullName || '';
+          const bName = (b.translations.find((t: any) => t.language === language) || b.translations[0])?.fullName || '';
+          return aName.localeCompare(bName, language);
+        });
+      }
     } else {
       // No post-filtering needed: use efficient database pagination
       const cards = await prisma.card.findMany({
@@ -304,7 +350,7 @@ export class CardService {
         },
         take: limit,
         skip: offset,
-        orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
+        orderBy: orderByClause,
       });
 
       filteredCards = cards;

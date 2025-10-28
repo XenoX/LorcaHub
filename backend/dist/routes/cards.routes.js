@@ -6,7 +6,7 @@ const router = (0, express_1.Router)();
 // Search cards
 router.get('/search', async (req, res) => {
     try {
-        const { query, language, color, bicolorOnly, type, rarity, cost, inkwell, setCode, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit, offset, sortOrder, searchMode, deduplicate, } = req.query;
+        const { query, language, color, bicolorOnly, type, rarity, cost, inkwell, setCode, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit, offset, sortOrder, sortBy, searchMode, deduplicate, } = req.query;
         const result = await CardService_1.CardService.searchCards({
             query: query,
             language: language,
@@ -29,6 +29,7 @@ router.get('/search', async (req, res) => {
             limit: limit ? parseInt(limit) : undefined,
             offset: offset ? parseInt(offset) : undefined,
             sortOrder: sortOrder,
+            sortBy: sortBy,
             searchMode: searchMode,
             deduplicate: deduplicate === 'true',
         });

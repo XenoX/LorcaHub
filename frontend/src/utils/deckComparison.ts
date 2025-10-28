@@ -28,14 +28,15 @@ export interface DeckStats {
 
 /**
  * Compare two decks and categorize their cards
+ * Note: Only main deck cards are compared (sideboard cards are excluded)
  */
 export function compareDeckCards(deck1: DeckWithCards, deck2: DeckWithCards): DeckComparisonResult {
   const deck1Map = new Map<string, DeckCard>();
   const deck2Map = new Map<string, DeckCard>();
 
-  // Build maps for efficient lookup
-  deck1.deckCards.forEach((dc) => deck1Map.set(dc.cardId, dc));
-  deck2.deckCards.forEach((dc) => deck2Map.set(dc.cardId, dc));
+  // Build maps for efficient lookup (excluding sideboard cards)
+  deck1.deckCards.filter(dc => !dc.isSideboard).forEach((dc) => deck1Map.set(dc.cardId, dc));
+  deck2.deckCards.filter(dc => !dc.isSideboard).forEach((dc) => deck2Map.set(dc.cardId, dc));
 
   const allCardIds = new Set([...deck1Map.keys(), ...deck2Map.keys()]);
 
@@ -105,6 +106,7 @@ export function compareDeckCards(deck1: DeckWithCards, deck2: DeckWithCards): De
 
 /**
  * Calculate statistics for a deck
+ * Note: Only main deck cards are included in statistics (sideboard cards are excluded)
  */
 export function calculateDeckStats(deck: DeckWithCards): DeckStats {
   const manaCurve: Record<number, number> = {};
@@ -116,7 +118,8 @@ export function calculateDeckStats(deck: DeckWithCards): DeckStats {
   let inkableCards = 0;
   let nonInkableCards = 0;
 
-  deck.deckCards.forEach((dc) => {
+  // Only calculate stats for main deck cards (exclude sideboard)
+  deck.deckCards.filter(dc => !dc.isSideboard).forEach((dc) => {
     const { card, quantity } = dc;
     totalCards += quantity;
     totalCost += card.cost * quantity;
@@ -149,7 +152,7 @@ export function calculateDeckStats(deck: DeckWithCards): DeckStats {
 
   return {
     totalCards,
-    uniqueCards: deck.deckCards.length,
+    uniqueCards: deck.deckCards.filter(dc => !dc.isSideboard).length,
     manaCurve,
     typeDistribution,
     colorDistribution,

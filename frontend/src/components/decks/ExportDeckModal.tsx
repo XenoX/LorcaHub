@@ -10,7 +10,7 @@ import {
 import { triggerDeckImageExport } from '../../utils/deckImageExport';
 import { exportDeckAsJSON, downloadJSON } from '../../utils/deckExport';
 import { validateCoreFormat, generateRegistrationSheet, downloadRegistrationSheet, type CoreValidationError } from '../../utils/registrationSheet';
-import type { ExportViewMode } from './DeckImageExporter';
+import type { ExportViewMode, ExportSortMode } from './DeckImageExporter';
 
 interface ExportDeckModalProps {
   isOpen: boolean;
@@ -18,17 +18,22 @@ interface ExportDeckModalProps {
   deck: DeckWithCards;
   exportViewMode: ExportViewMode;
   onExportViewModeChange: (mode: ExportViewMode) => void;
+  exportSortMode: ExportSortMode;
+  onExportSortModeChange: (mode: ExportSortMode) => void;
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   onExportOnlyMissingChange?: (value: boolean) => void;
+  exportIncludeSideboard?: boolean;
+  onExportIncludeSideboardChange?: (value: boolean) => void;
 }
 
-export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange }: ExportDeckModalProps) {
-  const { t, language } = useLanguage();
+export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, exportSortMode, onExportSortModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ExportDeckModalProps) {
+  const { t } = useLanguage();
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
   const [messageType, setMessageType] = useState<'success' | 'error'>('success');
   const [showLanguageChoice, setShowLanguageChoice] = useState(false);
   const [showViewModeChoice, setShowViewModeChoice] = useState(false);
+  const [showRegistrationLanguageChoice, setShowRegistrationLanguageChoice] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   if (!isOpen) return null;
@@ -71,13 +76,12 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
   };
 
   const handleCopyToClipboard = async () => {
-    // If current language is not English, show language choice
-    if (language !== 'en') {
-      setShowLanguageChoice(true);
-    } else {
-      // If already in English, copy directly in English
-      await copyTextToClipboard('en');
-    }
+    // Close other open choices
+    setShowViewModeChoice(false);
+    setShowRegistrationLanguageChoice(false);
+
+    // Always show language choice
+    setShowLanguageChoice(true);
   };
 
   const copyTextToClipboard = async (lang: string) => {
@@ -98,16 +102,29 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
   };
 
   const handleExportImage = () => {
+    // Close other open choices
+    setShowLanguageChoice(false);
+    setShowRegistrationLanguageChoice(false);
+
     // Show view mode choice
     setShowViewModeChoice(true);
   };
 
-  const handleViewModeSelected = (mode: ExportViewMode) => {
+  const handleViewModeChange = (mode: ExportViewMode) => {
     onExportViewModeChange(mode);
     // Save to localStorage
     localStorage.setItem('deckExportViewMode', mode);
+  };
+
+  const handleSortModeChange = (mode: ExportSortMode) => {
+    onExportSortModeChange(mode);
+    // Save to localStorage
+    localStorage.setItem('deckExportSortMode', mode);
+  };
+
+  const handleConfirmExport = () => {
     setShowViewModeChoice(false);
-    // Wait for React to re-render with the new viewMode before triggering export
+    // Wait for React to re-render before triggering export
     setTimeout(() => {
       triggerDeckImageExport();
       // Close the modal after triggering export
@@ -131,14 +148,24 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
     downloadJSON(jsonContent, filename);
   };
 
-  const handleExportRegistrationSheet = async () => {
+  const handleExportRegistrationSheet = () => {
     if (!coreValidation.isValid) {
       return; // Button should be disabled, but just in case
     }
 
+    // Close other open choices
+    setShowLanguageChoice(false);
+    setShowViewModeChoice(false);
+
+    // Show language choice for registration sheet
+    setShowRegistrationLanguageChoice(true);
+  };
+
+  const generateRegistrationSheetWithLanguage = async (lang: string) => {
     try {
       setIsGeneratingPDF(true);
-      const pdfBytes = await generateRegistrationSheet(deck);
+      setShowRegistrationLanguageChoice(false);
+      const pdfBytes = await generateRegistrationSheet(deck, lang);
       downloadRegistrationSheet(pdfBytes, deck.name);
       setMessageType('success');
       setCopiedMessage(t.decks.registrationSheetSuccess || 'Registration sheet downloaded successfully!');
@@ -184,7 +211,15 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
         <div className="mb-6 p-3 bg-gray-700 rounded">
           <p className="text-white font-semibold">{deck.name}</p>
           <p className="text-gray-400 text-sm">
-            {deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0)} {t.decks.cards || 'cartes'}
+            {(() => {
+              const mainDeckCount = deck.deckCards.filter(dc => !dc.isSideboard).reduce((sum, dc) => sum + dc.quantity, 0);
+              const sideboardCount = deck.deckCards.filter(dc => dc.isSideboard).reduce((sum, dc) => sum + dc.quantity, 0);
+
+              if (sideboardCount > 0) {
+                return `${mainDeckCount} ${t.decks.cards || 'cartes'} (${sideboardCount} ${t.decks.inSideboard || 'en réserve'})`;
+              }
+              return `${mainDeckCount} ${t.decks.cards || 'cartes'}`;
+            })()}
           </p>
         </div>
 
@@ -196,118 +231,6 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
               : 'bg-red-900/50 border border-red-700 text-red-400'
           }`}>
             {copiedMessage}
-          </div>
-        )}
-
-        {/* Language choice for clipboard export */}
-        {showLanguageChoice && (
-          <div className="mb-4 p-4 bg-gray-700 border border-purple-500 rounded-lg">
-            <p className="text-white font-semibold mb-3">
-              {language === 'fr' && 'Choisissez la langue pour l\'export :'}
-              {language === 'de' && 'Wählen Sie die Sprache für den Export:'}
-              {language === 'it' && 'Scegli la lingua per l\'esportazione:'}
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => copyTextToClipboard('en')}
-                className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition font-semibold"
-              >
-                English
-                <span className="block text-xs text-purple-200 mt-1">
-                  {language === 'fr' && '(Compatibilité avec les autres sites)'}
-                  {language === 'de' && '(Kompatibilität mit anderen Seiten)'}
-                  {language === 'it' && '(Compatibilità con altri siti)'}
-                </span>
-              </button>
-              <button
-                onClick={() => copyTextToClipboard(language)}
-                className="flex-1 px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
-              >
-                {language === 'fr' && 'Français'}
-                {language === 'de' && 'Deutsch'}
-                {language === 'it' && 'Italiano'}
-                <span className="block text-xs text-gray-300 mt-1">
-                  {language === 'fr' && '(Votre langue)'}
-                  {language === 'de' && '(Ihre Sprache)'}
-                  {language === 'it' && '(La tua lingua)'}
-                </span>
-              </button>
-            </div>
-            <button
-              onClick={() => setShowLanguageChoice(false)}
-              className="w-full mt-3 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
-            >
-              {language === 'fr' && 'Annuler'}
-              {language === 'de' && 'Abbrechen'}
-              {language === 'it' && 'Annulla'}
-            </button>
-          </div>
-        )}
-
-        {/* View mode choice for image export */}
-        {showViewModeChoice && (
-          <div className="mb-4 p-4 bg-gray-700 border border-blue-500 rounded-lg">
-            <p className="text-white font-semibold mb-3">
-              {t.decks.chooseViewMode || 'Choisissez le mode de vue :'}
-            </p>
-            <div className="grid grid-cols-3 gap-3">
-              {/* Stack view */}
-              <button
-                onClick={() => handleViewModeSelected('stack')}
-                className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
-                  exportViewMode === 'stack'
-                    ? 'bg-blue-600 text-white ring-2 ring-blue-400'
-                    : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
-                }`}
-              >
-                <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
-                  <rect x="4" y="3" width="16" height="2.5" rx="0.5" />
-                  <rect x="4" y="7" width="16" height="2.5" rx="0.5" />
-                  <rect x="4" y="11" width="16" height="10" rx="1" />
-                </svg>
-                <span className="text-sm font-medium">
-                  {t.decks.viewModeStack || 'Empilée'}
-                </span>
-              </button>
-              {/* Badge view */}
-              <button
-                onClick={() => handleViewModeSelected('badge')}
-                className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
-                  exportViewMode === 'badge'
-                    ? 'bg-blue-600 text-white ring-2 ring-blue-400'
-                    : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
-                }`}
-              >
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                </svg>
-                <span className="text-sm font-medium">
-                  {t.decks.viewModeBadge || 'Badge'}
-                </span>
-              </button>
-              {/* List view */}
-              <button
-                onClick={() => handleViewModeSelected('list')}
-                className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
-                  exportViewMode === 'list'
-                    ? 'bg-blue-600 text-white ring-2 ring-blue-400'
-                    : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
-                }`}
-              >
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-                <span className="text-sm font-medium">
-                  {t.decks.viewModeList || 'Liste'}
-                </span>
-              </button>
-            </div>
-            <button
-              onClick={() => setShowViewModeChoice(false)}
-              className="w-full mt-3 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
-            >
-              {t.common.cancel || 'Annuler'}
-            </button>
           </div>
         )}
 
@@ -336,40 +259,240 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
         {/* Export options */}
         <div className="space-y-3">
           {/* Copy to clipboard */}
-          <button
-            onClick={handleCopyToClipboard}
-            className="w-full flex items-center gap-3 p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-left"
-          >
-            <svg className="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-            <div>
-              <p className="text-white font-semibold">
-                {t.decks.copyToClipboard || 'Copier dans le presse-papier'}
-              </p>
-              <p className="text-gray-400 text-sm">
-                {t.decks.copyToClipboardDesc || 'Liste de cartes (quantité + nom)'}
-              </p>
-            </div>
-          </button>
+          <div>
+            <button
+              onClick={handleCopyToClipboard}
+              className="w-full flex items-center gap-3 p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-left"
+            >
+              <svg className="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <div>
+                <p className="text-white font-semibold">
+                  {t.decks.copyToClipboard || 'Copier dans le presse-papier'}
+                </p>
+                <p className="text-gray-400 text-sm">
+                  {t.decks.copyToClipboardDesc || 'Liste de cartes (quantité + nom)'}
+                </p>
+              </div>
+            </button>
+
+            {/* Language choice for clipboard export - appears below the button */}
+            {showLanguageChoice && (
+              <div className="mt-2 ml-4 p-4 bg-gray-700/50 border-l-4 border-purple-500 rounded-r-lg">
+                <p className="text-white font-semibold mb-3">
+                  {t.decks.chooseLanguageForExport || 'Choisissez la langue pour l\'export :'}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => copyTextToClipboard('fr')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    🇫🇷 Français
+                  </button>
+                  <button
+                    onClick={() => copyTextToClipboard('en')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    🇬🇧 English
+                  </button>
+                  <button
+                    onClick={() => copyTextToClipboard('de')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    🇩🇪 Deutsch
+                  </button>
+                  <button
+                    onClick={() => copyTextToClipboard('it')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    🇮🇹 Italiano
+                  </button>
+                </div>
+                <button
+                  onClick={() => setShowLanguageChoice(false)}
+                  className="w-full mt-3 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
+                >
+                  {t.common.cancel || 'Annuler'}
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Export as image */}
-          <button
-            onClick={handleExportImage}
-            className="w-full flex items-center gap-3 p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-left"
-          >
-            <svg className="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <div>
-              <p className="text-white font-semibold">
-                {t.decks.exportAsImage || 'Exporter en image'}
-              </p>
-              <p className="text-gray-400 text-sm">
-                {t.decks.exportAsImageDesc || 'Image partageable du deck'}
-              </p>
-            </div>
-          </button>
+          <div>
+            <button
+              onClick={handleExportImage}
+              className="w-full flex items-center gap-3 p-4 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-left"
+            >
+              <svg className="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <div>
+                <p className="text-white font-semibold">
+                  {t.decks.exportAsImage || 'Exporter en image'}
+                </p>
+                <p className="text-gray-400 text-sm">
+                  {t.decks.exportAsImageDesc || 'Image partageable du deck'}
+                </p>
+              </div>
+            </button>
+
+            {/* View mode choice for image export - appears below the button */}
+            {showViewModeChoice && (
+              <div className="mt-2 ml-4 p-4 bg-gray-700/50 border-l-4 border-blue-500 rounded-r-lg">
+                <p className="text-white font-semibold mb-3">
+                  {t.decks.chooseViewMode || 'Choisissez le mode de vue :'}
+                </p>
+                <div className="grid grid-cols-3 gap-3">
+                  {/* Stack view */}
+                  <button
+                    onClick={() => handleViewModeChange('stack')}
+                    className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                      exportViewMode === 'stack'
+                        ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                        : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                    }`}
+                  >
+                    <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+                      <rect x="4" y="3" width="16" height="2.5" rx="0.5" />
+                      <rect x="4" y="7" width="16" height="2.5" rx="0.5" />
+                      <rect x="4" y="11" width="16" height="10" rx="1" />
+                    </svg>
+                    <span className="text-sm font-medium">
+                      {t.decks.viewModeStack || 'Empilée'}
+                    </span>
+                  </button>
+                  {/* Badge view */}
+                  <button
+                    onClick={() => handleViewModeChange('badge')}
+                    className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                      exportViewMode === 'badge'
+                        ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                        : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                    }`}
+                  >
+                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                    <span className="text-sm font-medium">
+                      {t.decks.viewModeBadge || 'Badge'}
+                    </span>
+                  </button>
+                  {/* List view */}
+                  <button
+                    onClick={() => handleViewModeChange('list')}
+                    className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                      exportViewMode === 'list'
+                        ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                        : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                    }`}
+                  >
+                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <span className="text-sm font-medium">
+                      {t.decks.viewModeList || 'Liste'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Sort mode selector */}
+                <div className="mt-4">
+                  <p className="text-white font-semibold mb-3">
+                    {t.decks.chooseSortMode || 'Choisissez le tri des cartes :'}
+                  </p>
+                  <div className="grid grid-cols-3 gap-3">
+                    {/* Sort by type */}
+                    <button
+                      onClick={() => handleSortModeChange('type')}
+                      className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                        exportSortMode === 'type'
+                          ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                          : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                      }`}
+                    >
+                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                      <span className="text-sm font-medium">
+                        {t.decks.sortModeType || 'Par type'}
+                      </span>
+                    </button>
+                    {/* Sort by cost */}
+                    <button
+                      onClick={() => handleSortModeChange('cost')}
+                      className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                        exportSortMode === 'cost'
+                          ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                          : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                      }`}
+                    >
+                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                      </svg>
+                      <span className="text-sm font-medium">
+                        {t.decks.sortModeCost || 'Par coût'}
+                      </span>
+                    </button>
+                    {/* Sort by name */}
+                    <button
+                      onClick={() => handleSortModeChange('name')}
+                      className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                        exportSortMode === 'name'
+                          ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                          : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                      }`}
+                    >
+                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                      </svg>
+                      <span className="text-sm font-medium">
+                        {t.decks.sortModeName || 'Par nom'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Include sideboard option */}
+                {deck.deckCards.some(dc => dc.isSideboard) && onExportIncludeSideboardChange && (
+                  <div className="mt-4 p-3 bg-gray-600 rounded-lg">
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={exportIncludeSideboard}
+                        onChange={(e) => onExportIncludeSideboardChange(e.target.checked)}
+                        className="w-5 h-5 text-purple-600 bg-gray-700 border-gray-500 rounded focus:ring-purple-500 focus:ring-2"
+                      />
+                      <div>
+                        <span className="text-sm font-medium text-gray-200">
+                          {t.decks.exportIncludeSideboard || 'Inclure la réserve'}
+                        </span>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {t.decks.exportIncludeSideboardHint || 'Afficher aussi les cartes dans la réserve'}
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+                )}
+
+                <div className="flex gap-3 mt-4">
+                  <button
+                    onClick={() => setShowViewModeChoice(false)}
+                    className="flex-1 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
+                  >
+                    {t.common.cancel || 'Annuler'}
+                  </button>
+                  <button
+                    onClick={handleConfirmExport}
+                    className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition font-semibold"
+                  >
+                    {t.decks.exportButton || 'Exporter'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Export as JSON */}
           <button
@@ -390,42 +513,85 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
           </button>
 
           {/* Registration Sheet for Tournaments */}
-          <button
-            onClick={handleExportRegistrationSheet}
-            disabled={!coreValidation.isValid || isGeneratingPDF}
-            className={`w-full flex items-center gap-3 p-4 rounded-lg transition text-left ${
-              coreValidation.isValid && !isGeneratingPDF
-                ? 'bg-gray-700 hover:bg-gray-600'
-                : 'bg-gray-800 opacity-50 cursor-not-allowed'
-            }`}
-            title={!coreValidation.isValid ? coreValidation.errors.map(translateValidationError).join('\n') : ''}
-          >
-            <svg className="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <div className="flex-1">
-              <p className="text-white font-semibold">
-                {t.decks.exportRegistrationSheet || 'Tournament Registration Sheet'}
-              </p>
-              <p className="text-gray-400 text-sm">
-                {coreValidation.isValid
-                  ? (t.decks.exportRegistrationSheetDesc || 'Official CORE format tournament sheet')
-                  : translateValidationError(coreValidation.errors[0])
-                }
-              </p>
-            </div>
-            {!coreValidation.isValid && (
-              <svg className="w-5 h-5 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+          <div>
+            <button
+              onClick={handleExportRegistrationSheet}
+              disabled={!coreValidation.isValid || isGeneratingPDF}
+              className={`w-full flex items-center gap-3 p-4 rounded-lg transition text-left ${
+                coreValidation.isValid && !isGeneratingPDF
+                  ? 'bg-gray-700 hover:bg-gray-600'
+                  : 'bg-gray-800 opacity-50 cursor-not-allowed'
+              }`}
+              title={!coreValidation.isValid ? coreValidation.errors.map(translateValidationError).join('\n') : ''}
+            >
+              <svg className="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
+              <div className="flex-1">
+                <p className="text-white font-semibold">
+                  {t.decks.exportRegistrationSheet || 'Tournament Registration Sheet'}
+                </p>
+                <p className="text-gray-400 text-sm">
+                  {coreValidation.isValid
+                    ? (t.decks.exportRegistrationSheetDesc || 'Official CORE format tournament sheet')
+                    : translateValidationError(coreValidation.errors[0])
+                  }
+                </p>
+              </div>
+              {!coreValidation.isValid && (
+                <svg className="w-5 h-5 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                </svg>
+              )}
+              {isGeneratingPDF && (
+                <svg className="animate-spin h-5 w-5 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              )}
+            </button>
+
+            {/* Language choice for registration sheet - appears below the button */}
+            {showRegistrationLanguageChoice && (
+              <div className="mt-2 ml-4 p-4 bg-gray-700/50 border-l-4 border-red-500 rounded-r-lg">
+                <p className="text-white font-semibold mb-3">
+                  {t.decks.chooseLanguageForRegistration || 'Choisissez la langue des noms de cartes :'}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => generateRegistrationSheetWithLanguage('fr')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    🇫🇷 Français
+                  </button>
+                  <button
+                    onClick={() => generateRegistrationSheetWithLanguage('en')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    🇬🇧 English
+                  </button>
+                  <button
+                    onClick={() => generateRegistrationSheetWithLanguage('de')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    🇩🇪 Deutsch
+                  </button>
+                  <button
+                    onClick={() => generateRegistrationSheetWithLanguage('it')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    🇮🇹 Italiano
+                  </button>
+                </div>
+                <button
+                  onClick={() => setShowRegistrationLanguageChoice(false)}
+                  className="w-full mt-3 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
+                >
+                  {t.common.cancel || 'Annuler'}
+                </button>
+              </div>
             )}
-            {isGeneratingPDF && (
-              <svg className="animate-spin h-5 w-5 text-white flex-shrink-0" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-            )}
-          </button>
+          </div>
 
           {/* Ink Table */}
           <button

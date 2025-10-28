@@ -60,8 +60,8 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
   const [optimisticLiked, setOptimisticLiked] = useState<boolean | null>(null);
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
 
-  // Calculate total cards from deckCards
-  const totalCards = deck.deckCards?.reduce((sum, dc) => sum + dc.quantity, 0) ?? 0;
+  // Calculate total cards from deckCards (excluding sideboard)
+  const totalCards = deck.deckCards?.filter(dc => !dc.isSideboard).reduce((sum, dc) => sum + dc.quantity, 0) ?? 0;
 
   // Get border style based on deck colors
   const borderStyle = getCardBorderStyle(deck.colors);

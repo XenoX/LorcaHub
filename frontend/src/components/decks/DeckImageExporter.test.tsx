@@ -51,6 +51,7 @@ describe('DeckImageExporter', () => {
         deckId: '1',
         cardId: '1',
         quantity: 2,
+        isSideboard: false,
         card: {
           id: '1',
           globalId: 1,
@@ -98,6 +99,7 @@ describe('DeckImageExporter', () => {
         deckId: '1',
         cardId: '2',
         quantity: 3,
+        isSideboard: false,
         card: {
           id: '2',
           globalId: 2,

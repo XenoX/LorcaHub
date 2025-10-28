@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const client_1 = require("@prisma/client");
 const cardMarketScraper_1 = require("../utils/cardMarketScraper");
-const redis_1 = require("../config/redis");
 const prisma = new client_1.PrismaClient();
 /**
  * Attendre X millisecondes (pour rate limiting)
@@ -112,9 +111,8 @@ async function main() {
         let skippedCount = 0;
         for (const card of cards) {
             try {
-                console.log(`[${processedCount + 1}/${cards.length}] Processing card...`);
+                const currentIndex = processedCount + skippedCount + errorCount + 1;
                 if (!card.cardMarketUrl) {
-                    console.log(`  ⚠ No CardMarket URL, skipping`);
                     skippedCount++;
                     continue;
                 }
@@ -126,13 +124,10 @@ async function main() {
                     const lastUpdated = card.cardMarketPrices[0].lastUpdated;
                     const sixHoursAgo = new Date(Date.now() - 6 * 60 * 60 * 1000);
                     if (lastUpdated > sixHoursAgo) {
-                        const hoursSinceUpdate = ((Date.now() - lastUpdated.getTime()) / (60 * 60 * 1000)).toFixed(1);
-                        console.log(`  ⏭️  Prices updated ${hoursSinceUpdate}h ago, skipping`);
                         skippedCount++;
                         continue;
                     }
                 }
-                console.log(`  Scraping English prices...`);
                 // Construire l'URL en anglais
                 const langUrl = card.cardMarketUrl.replace(/\/(en|fr|de|it)\//, `/${language}/`);
                 // Scraper les prix
@@ -140,23 +135,24 @@ async function main() {
                 if (prices) {
                     // Sauvegarder dans la base de données
                     await upsertCardMarketPrice(card.id, language, prices);
-                    console.log(`  ✓ Prices saved for ${language.toUpperCase()}`);
+                    console.log(`[${currentIndex}/${cards.length}] ✓ Processed`);
                 }
                 else {
-                    console.log(`  ⚠ No prices found for ${language.toUpperCase()}`);
+                    console.log(`[${currentIndex}/${cards.length}] ⚠ No prices found`);
                 }
                 // Rate limiting IMPORTANT: délai aléatoire pour simuler un comportement humain
                 const delay = getRandomDelay(5, 7);
-                const delaySeconds = (delay / 1000).toFixed(1);
-                console.log(`  ⏳ Waiting ${delaySeconds} seconds (rate limiting)...`);
                 await sleep(delay);
                 processedCount++;
-                console.log('');
+                // Log de progression tous les 10 cartes
+                if (processedCount % 10 === 0) {
+                    console.log(`📊 Progress: ${processedCount} processed, ${skippedCount} skipped, ${errorCount} errors`);
+                }
             }
             catch (error) {
-                console.error(`  ✗ Error processing card:`, error);
+                const currentIndex = processedCount + skippedCount + errorCount + 1;
+                console.error(`[${currentIndex}/${cards.length}] ✗ Error:`, error instanceof Error ? error.message : error);
                 errorCount++;
-                console.log('');
             }
         }
         console.log('\n' + '='.repeat(50));
@@ -166,10 +162,6 @@ async function main() {
         console.log(`  Skipped: ${skippedCount}`);
         console.log(`  Errors: ${errorCount}`);
         console.log('='.repeat(50));
-        // Clear Redis cache to ensure fresh data is served
-        console.log('\n🗑️  Clearing Redis cache...');
-        await redis_1.redisClient.flushAll();
-        console.log('✅ Redis cache cleared');
     }
     catch (error) {
         console.error('Fatal error during import:', error);
@@ -178,7 +170,6 @@ async function main() {
     finally {
         await (0, cardMarketScraper_1.closeBrowser)();
         await prisma.$disconnect();
-        await redis_1.redisClient.quit();
     }
 }
 // Exécuter le script

@@ -250,16 +250,18 @@ model DeckLike {
 }
 
 model DeckCard {
-  id       String @id @default(cuid())
-  deckId   String
-  cardId   String
-  quantity Int    @default(1) // 1-4 (ou 99 pour Dalmatian Puppy)
+  id         String  @id @default(cuid())
+  deckId     String
+  cardId     String
+  quantity   Int     @default(1) // 1-4 (ou 99 pour Dalmatian Puppy)
+  isSideboard Boolean @default(false) // true = carte dans la réserve (ne compte pas dans les stats)
 
   deck Deck @relation(fields: [deckId], references: [id], onDelete: Cascade)
   card Card @relation(fields: [cardId], references: [id])
 
-  @@unique([deckId, cardId])
+  @@unique([deckId, cardId, isSideboard]) // Permet d'avoir la même carte en deck ET en réserve
   @@index([deckId])
+  @@index([deckId, isSideboard]) // Pour filtrer facilement deck vs sideboard
 }
 
 enum DeckFormat {

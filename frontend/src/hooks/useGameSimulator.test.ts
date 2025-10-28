@@ -79,6 +79,7 @@ const createMockDeck = (): DeckWithCards => ({
       deckId: 'test-deck',
       cardId: 'card-1',
       quantity: 10,
+      isSideboard: false,
       card: createMockCard(1, 'Mickey', CardType.CHARACTER),
     },
     {
@@ -86,6 +87,7 @@ const createMockDeck = (): DeckWithCards => ({
       deckId: 'test-deck',
       cardId: 'card-2',
       quantity: 10,
+      isSideboard: false,
       card: createMockCard(2, 'Elsa', CardType.CHARACTER),
     },
     {
@@ -93,6 +95,7 @@ const createMockDeck = (): DeckWithCards => ({
       deckId: 'test-deck',
       cardId: 'card-3',
       quantity: 10,
+      isSideboard: false,
       card: createMockCard(3, 'Action', CardType.ACTION),
     },
   ],
