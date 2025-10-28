@@ -3,7 +3,7 @@ import uncommonIcon from '@/assets/icons/rarity/uncommon.webp';
 import rareIcon from '@/assets/icons/rarity/rare.webp';
 import superRareIcon from '@/assets/icons/rarity/super_rare.webp';
 import legendaryIcon from '@/assets/icons/rarity/legendary.webp';
-import epicIcon from '@/assets/icons/rarity/epic.svg';
+import epicIcon from '@/assets/icons/rarity/epic.webp';
 import enchantedIcon from '@/assets/icons/rarity/enchanted.png';
 import iconicIcon from '@/assets/icons/rarity/iconic.png';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
