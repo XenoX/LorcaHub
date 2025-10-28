@@ -9,6 +9,7 @@ import { CardFiltersComponent } from './CardFilters';
 import { CardDetailsModal } from './CardDetailsModal';
 import { FloatingProxyButton } from './FloatingProxyButton';
 import { ProxyModal } from './ProxyModal';
+import { CardDisplayOptionsDropdown } from './CardDisplayOptionsDropdown';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 // Helper functions to sync filters with URL
@@ -27,6 +28,7 @@ const filtersToSearchParams = (filters: CardFilters): URLSearchParams => {
   if (filters.includeSongs !== undefined) params.set('songs', filters.includeSongs.toString());
   if (filters.searchMode) params.set('mode', filters.searchMode);
   if (filters.sortOrder && filters.sortOrder !== SortOrder.ASC) params.set('sort', filters.sortOrder);
+  if (filters.sortBy && filters.sortBy !== 'set') params.set('sortBy', filters.sortBy);
 
   // Advanced numeric filters
   if (filters.strength) {
@@ -51,6 +53,7 @@ const searchParamsToFilters = (params: URLSearchParams, language: string): CardF
     limit: 40,
     offset: 0,
     sortOrder: (params.get('sort') as SortOrder) || SortOrder.ASC,
+    sortBy: (params.get('sortBy') as 'set' | 'name' | 'cost' | 'color') || 'set',
   };
 
   const query = params.get('q');
@@ -119,6 +122,7 @@ export function CardList() {
     limit: 40,
     offset: 0,
     sortOrder: SortOrder.ASC,
+    sortBy: 'set',
   });
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [allCards, setAllCards] = useState<Card[]>([]);
@@ -207,6 +211,7 @@ export function CardList() {
       limit: 40,
       offset: 0,
       sortOrder: SortOrder.ASC,
+      sortBy: 'set',
     });
   };
 
@@ -219,20 +224,22 @@ export function CardList() {
     }
   };
 
-  const handleLimitChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const newLimit = parseInt(event.target.value, 10);
-
-    // Réinitialiser la liste et charger avec la nouvelle limite
+  const handleSortByChange = (newSortBy: 'set' | 'name' | 'cost' | 'color') => {
     lastLoadedOffsetRef.current = -1;
+    setFilters(prev => ({ ...prev, sortBy: newSortBy, offset: 0 }));
     setAllCards([]);
-    setFilters(prev => ({ ...prev, limit: newLimit, offset: 0 }));
   };
 
-  const handleSortOrderToggle = () => {
-    const newSortOrder = filters.sortOrder === SortOrder.ASC ? SortOrder.DESC : SortOrder.ASC;
+  const handleSortOrderChange = (newSortOrder: SortOrder) => {
     lastLoadedOffsetRef.current = -1;
     setFilters(prev => ({ ...prev, sortOrder: newSortOrder, offset: 0 }));
     setAllCards([]);
+  };
+
+  const handleDisplayLimitChange = (newLimit: number) => {
+    lastLoadedOffsetRef.current = -1;
+    setAllCards([]);
+    setFilters(prev => ({ ...prev, limit: newLimit, offset: 0 }));
   };
 
   const handleCardClick = (card: Card) => {
@@ -291,30 +298,14 @@ export function CardList() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
-              <label htmlFor="cards-per-page" className="text-gray-400 text-sm whitespace-nowrap">
-                {t.cardList.cardsPerPage} :
-              </label>
-              <select
-                id="cards-per-page"
-                value={filters.limit}
-                onChange={handleLimitChange}
-                className="bg-gray-700 text-white rounded px-3 py-1.5 border border-gray-600 focus:border-amber-500 focus:outline-none cursor-pointer hover:bg-gray-600 transition-colors"
-              >
-                <option value={40}>40</option>
-                <option value={80}>80</option>
-                <option value={120}>120</option>
-                <option value={160}>160</option>
-              </select>
-              <button
-                onClick={handleSortOrderToggle}
-                className="bg-gray-700 text-white rounded border border-gray-600 hover:bg-gray-600 hover:border-amber-500 focus:border-amber-500 focus:outline-none cursor-pointer transition-colors px-3 py-1 text-xl"
-                title={filters.sortOrder === SortOrder.ASC ? t.cardList.sortAsc : t.cardList.sortDesc}
-                aria-label={filters.sortOrder === SortOrder.ASC ? t.cardList.changeSortToDesc : t.cardList.changeSortToAsc}
-              >
-                {filters.sortOrder === SortOrder.ASC ? '↑' : '↓'}
-              </button>
-            </div>
+            <CardDisplayOptionsDropdown
+              limit={filters.limit || 40}
+              sortBy={filters.sortBy || 'set'}
+              sortOrder={filters.sortOrder || SortOrder.ASC}
+              onLimitChange={handleDisplayLimitChange}
+              onSortByChange={handleSortByChange}
+              onSortOrderChange={handleSortOrderChange}
+            />
           </div>
 
           {/* Erreur */}

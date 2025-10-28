@@ -23,6 +23,7 @@ export declare class CardService {
         limit?: number;
         offset?: number;
         sortOrder?: 'ASC' | 'DESC';
+        sortBy?: 'set' | 'name' | 'cost' | 'color';
         searchMode?: 'name' | 'full';
         deduplicate?: boolean;
     }): Promise<{
@@ -68,8 +69,8 @@ export declare class CardService {
         id: string;
         createdAt: Date;
         updatedAt: Date;
-        rarity: import(".prisma/client").$Enums.CardRarity;
         cost: number;
+        rarity: import(".prisma/client").$Enums.CardRarity;
         inkwell: boolean;
         setCode: string;
         subtypes: string[];

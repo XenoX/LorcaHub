@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { CardFilters } from '../types/card.types';
 import type { DeckWithCards } from '../types/deck.types';
-import { CardRarity } from '../types/card.types';
+import { CardRarity, SortOrder } from '../types/card.types';
 
 interface UseDeckFiltersProps {
   deck: DeckWithCards | undefined;
@@ -16,6 +16,8 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
     language,
     limit: 40,
     offset: 0,
+    sortBy: 'set',
+    sortOrder: SortOrder.ASC,
   });
 
   const filtersInitialized = useRef(false);
@@ -39,6 +41,8 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
         language,
         limit: 40,
         offset: 0,
+        sortBy: 'set',
+        sortOrder: SortOrder.ASC,
         colors: deck.colors.length > 0 ? deck.colors : undefined,
         format: deck.format,
         rarities: [

@@ -27,10 +27,11 @@ import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator
 import { useDeckFilters } from '../hooks/useDeckFilters';
 import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
-import { LORCANA_COLORS } from '../types/card.types';
+import { LORCANA_COLORS, SortOrder } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
 import { CardRarity } from '../types/card.types';
 import { DECK_ARCHETYPES } from '../types/deck.types';
+import { CardDisplayOptionsDropdown } from '../components/cards/CardDisplayOptionsDropdown';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
@@ -228,6 +229,40 @@ export function DeckBuilderPage() {
     setAllCards([]);
     setHasMore(true);
   };
+
+  // Handle display options changes
+  const handleDisplayLimitChange = (newLimit: number) => {
+    setFilters(prev => ({ ...prev, limit: newLimit, offset: 0 }));
+    setAllCards([]);
+    setHasMore(true);
+  };
+
+  const handleSortByChange = (newSortBy: 'set' | 'name' | 'cost' | 'color') => {
+    setFilters(prev => ({ ...prev, sortBy: newSortBy, offset: 0 }));
+    setAllCards([]);
+    setHasMore(true);
+  };
+
+  const handleSortOrderChange = (newSortOrder: SortOrder) => {
+    setFilters(prev => ({ ...prev, sortOrder: newSortOrder, offset: 0 }));
+    setAllCards([]);
+    setHasMore(true);
+  };
+
+  // Check for non-CORE sets when CORE format is selected
+  const getNonCoreSetsWarning = () => {
+    if (filters.format !== 'CORE' || !filters.setCodes || filters.setCodes.length === 0) {
+      return null;
+    }
+
+    const nonCoreSets = filters.setCodes
+      .map(setCode => sets.find(s => s.setCode === setCode))
+      .filter(set => set && !set.coreAllowed);
+
+    return nonCoreSets.length > 0 ? nonCoreSets : null;
+  };
+
+  const nonCoreSetsWarning = getNonCoreSetsWarning();
 
   // Infinite scroll with IntersectionObserver
   useEffect(() => {
@@ -1704,51 +1739,88 @@ export function DeckBuilderPage() {
               onReset={handleResetFilters}
             />
 
-            {/* Cards grid */}
-            {cardsLoading && filters.offset === 0 ? (
-              <div className="text-center text-white py-8">{t.cardList.loading}</div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-4">
-                  {allCards.map((card) => {
-                    const deckCard = deck.deckCards.find((dc) => dc.cardId === card.id);
-                    const serverQuantity = deckCard?.quantity ?? 0;
-                    // Use optimistic quantity if available, otherwise use server quantity
-                    const quantity = optimisticQuantities[card.id] ?? serverQuantity;
-                    const translation = card.translations.find(t => t.language === language) || card.translations[0];
-                    const imageUrl = translation?.imageUrl || card.imageUrl;
-                    const cardName = translation?.name ?? 'Card';
+            {/* Cards grid with background */}
+            <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-6 shadow-2xl border border-gray-700">
+              {/* Display options dropdown */}
+              <div className="mb-4 flex justify-end">
+                <CardDisplayOptionsDropdown
+                  limit={filters.limit || 40}
+                  sortBy={filters.sortBy || 'set'}
+                  sortOrder={filters.sortOrder || SortOrder.ASC}
+                  onLimitChange={handleDisplayLimitChange}
+                  onSortByChange={handleSortByChange}
+                  onSortOrderChange={handleSortOrderChange}
+                  showLimitOption={false}
+                />
+              </div>
 
-                    return (
-                      <CardWithLoader
-                        key={card.id}
-                        card={card}
-                        imageUrl={imageUrl}
-                        cardName={cardName}
-                        quantity={quantity}
-                        onAddCard={() => handleAddCard(card.id)}
-                        onViewCard={() => setSelectedCard(card)}
-                      />
-                    );
-                  })}
+              {/* Warning for non-CORE sets when CORE format is selected */}
+              {nonCoreSetsWarning && nonCoreSetsWarning.length > 0 && (
+                <div className="mb-4 bg-orange-900/30 border border-orange-600/50 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <svg className="w-6 h-6 text-orange-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <div className="flex-1">
+                      <p className="text-orange-200 font-semibold mb-1">
+                        {t.decks?.nonCoreWarningTitle || 'Chapitre(s) non compatible(s) avec le format CORE'}
+                      </p>
+                      <p className="text-orange-300 text-sm">
+                        {nonCoreSetsWarning.length === 1
+                          ? (t.decks?.nonCoreWarningSingle || 'Le chapitre {setName} n\'est pas autorisé en format CORE. Supprimez le filtre de format pour voir les cartes de ce chapitre.').replace('{setName}', nonCoreSetsWarning[0]?.name || '')
+                          : (t.decks?.nonCoreWarningMultiple || 'Les chapitres suivants ne sont pas autorisés en format CORE : {setNames}. Supprimez le filtre de format pour voir les cartes de ces chapitres.').replace('{setNames}', nonCoreSetsWarning.map(s => s?.name).join(', '))
+                        }
+                      </p>
+                    </div>
+                  </div>
                 </div>
+              )}
 
-                {/* Sentinel for infinite scroll */}
-                {hasMore && (
-                  <div ref={sentinelRef} className="py-8 text-center">
-                    {isLoadingMore && (
-                      <div className="text-white">{t.cardList.loading}</div>
-                    )}
-                  </div>
-                )}
+              {cardsLoading && filters.offset === 0 ? (
+                <div className="text-center text-white py-8">{t.cardList.loading}</div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-4">
+                    {allCards.map((card) => {
+                      const deckCard = deck.deckCards.find((dc) => dc.cardId === card.id);
+                      const serverQuantity = deckCard?.quantity ?? 0;
+                      // Use optimistic quantity if available, otherwise use server quantity
+                      const quantity = optimisticQuantities[card.id] ?? serverQuantity;
+                      const translation = card.translations.find(t => t.language === language) || card.translations[0];
+                      const imageUrl = translation?.imageUrl || card.imageUrl;
+                      const cardName = translation?.name ?? 'Card';
 
-                {!hasMore && allCards.length > 0 && (
-                  <div className="text-center text-gray-400 py-4">
-                    {t.cardList.noMoreCards}
+                      return (
+                        <CardWithLoader
+                          key={card.id}
+                          card={card}
+                          imageUrl={imageUrl}
+                          cardName={cardName}
+                          quantity={quantity}
+                          onAddCard={() => handleAddCard(card.id)}
+                          onViewCard={() => setSelectedCard(card)}
+                        />
+                      );
+                    })}
                   </div>
-                )}
-              </>
-            )}
+
+                  {/* Sentinel for infinite scroll */}
+                  {hasMore && (
+                    <div ref={sentinelRef} className="py-8 text-center">
+                      {isLoadingMore && (
+                        <div className="text-white">{t.cardList.loading}</div>
+                      )}
+                    </div>
+                  )}
+
+                  {!hasMore && allCards.length > 0 && (
+                    <div className="text-center text-gray-400 py-4">
+                      {t.cardList.noMoreCards}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {/* Right: My Deck */}

@@ -18,7 +18,7 @@ class CardService {
         }
     }
     static async searchCards(params) {
-        const { query, language = 'en', color, bicolorOnly = false, type, rarity, cost, inkwell, setCode, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit = 50, offset = 0, sortOrder = 'ASC', searchMode = 'full', deduplicate = false, } = params;
+        const { query, language = 'en', color, bicolorOnly = false, type, rarity, cost, inkwell, setCode, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit = 50, offset = 0, sortOrder = 'ASC', sortBy = 'set', searchMode = 'full', deduplicate = false, } = params;
         const where = {};
         // Format legality
         if (format === 'CORE') {
@@ -117,8 +117,13 @@ class CardService {
         // Store query for post-filtering (will search in translations AND subtypes)
         const searchQuery = query;
         const sortDirection = sortOrder.toLowerCase();
+        // Build orderBy clause based on sortBy parameter
+        const orderByClause = sortBy === 'cost'
+            ? [{ cost: sortDirection }, { setCode: sortDirection }, { number: sortDirection }]
+            : [{ setCode: sortDirection }, { number: sortDirection }];
         // Determine if we need post-filtering (Prisma doesn't support these filters natively)
-        const needsPostFiltering = selectedColors.length > 0 || searchQuery || bicolorOnly;
+        // Also need post-filtering for 'name' and 'color' sorts (JS-based)
+        const needsPostFiltering = selectedColors.length > 0 || searchQuery || bicolorOnly || sortBy === 'name' || sortBy === 'color';
         let filteredCards;
         let total;
         if (needsPostFiltering) {
@@ -141,7 +146,7 @@ class CardService {
                     },
                     cardMarketPrices: true,
                 },
-                orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
+                orderBy: orderByClause,
             });
             // Apply post-filters
             filteredCards = allCards;
@@ -212,6 +217,41 @@ class CardService {
                 filteredCards = Array.from(uniqueCards.values());
                 total = filteredCards.length;
             }
+            // Apply custom sorting for 'name' and 'color' modes
+            if (sortBy === 'name') {
+                // Sort by card name (fullName) alphabetically
+                filteredCards.sort((a, b) => {
+                    const aName = (a.translations.find((t) => t.language === language) || a.translations[0])?.fullName || '';
+                    const bName = (b.translations.find((t) => t.language === language) || b.translations[0])?.fullName || '';
+                    const comparison = aName.localeCompare(bName, language);
+                    return sortDirection === 'asc' ? comparison : -comparison;
+                });
+            }
+            else if (sortBy === 'color') {
+                // Define color order: Amber, Amethyst, Emerald, Ruby, Sapphire, Steel
+                const colorOrder = {
+                    'Amber': 1,
+                    'Amethyst': 2,
+                    'Emerald': 3,
+                    'Ruby': 4,
+                    'Sapphire': 5,
+                    'Steel': 6,
+                };
+                // Sort by first color in the card's colors array
+                filteredCards.sort((a, b) => {
+                    const aFirstColor = a.colors[0] || '';
+                    const bFirstColor = b.colors[0] || '';
+                    const aOrder = colorOrder[aFirstColor] || 999;
+                    const bOrder = colorOrder[bFirstColor] || 999;
+                    if (aOrder !== bOrder) {
+                        return sortDirection === 'asc' ? aOrder - bOrder : bOrder - aOrder;
+                    }
+                    // Secondary sort by name
+                    const aName = (a.translations.find((t) => t.language === language) || a.translations[0])?.fullName || '';
+                    const bName = (b.translations.find((t) => t.language === language) || b.translations[0])?.fullName || '';
+                    return aName.localeCompare(bName, language);
+                });
+            }
         }
         else {
             // No post-filtering needed: use efficient database pagination
@@ -233,7 +273,7 @@ class CardService {
                 },
                 take: limit,
                 skip: offset,
-                orderBy: [{ setCode: sortDirection }, { number: sortDirection }],
+                orderBy: orderByClause,
             });
             filteredCards = cards;
             // Get total count from database
