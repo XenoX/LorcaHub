@@ -78,13 +78,8 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
     setShowViewModeChoice(false);
     setShowRegistrationLanguageChoice(false);
 
-    // If current language is not English, show language choice
-    if (language !== 'en') {
-      setShowLanguageChoice(true);
-    } else {
-      // If already in English, copy directly in English
-      await copyTextToClipboard('en');
-    }
+    // Always show language choice
+    setShowLanguageChoice(true);
   };
 
   const copyTextToClipboard = async (lang: string) => {
@@ -278,43 +273,39 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
             {showLanguageChoice && (
               <div className="mt-2 ml-4 p-4 bg-gray-700/50 border-l-4 border-purple-500 rounded-r-lg">
                 <p className="text-white font-semibold mb-3">
-                  {language === 'fr' && 'Choisissez la langue pour l\'export :'}
-                  {language === 'de' && 'Wählen Sie die Sprache für den Export:'}
-                  {language === 'it' && 'Scegli la lingua per l\'esportazione:'}
+                  {t.decks.chooseLanguageForExport || 'Choisissez la langue pour l\'export :'}
                 </p>
-                <div className="flex gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <button
-                    onClick={() => copyTextToClipboard('en')}
-                    className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition font-semibold"
+                    onClick={() => copyTextToClipboard('fr')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    English
-                    <span className="block text-xs text-purple-200 mt-1">
-                      {language === 'fr' && '(Compatibilité avec les autres sites)'}
-                      {language === 'de' && '(Kompatibilität mit anderen Seiten)'}
-                      {language === 'it' && '(Compatibilità con altri siti)'}
-                    </span>
+                    Français
                   </button>
                   <button
-                    onClick={() => copyTextToClipboard(language)}
-                    className="flex-1 px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                    onClick={() => copyTextToClipboard('en')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    {language === 'fr' && 'Français'}
-                    {language === 'de' && 'Deutsch'}
-                    {language === 'it' && 'Italiano'}
-                    <span className="block text-xs text-gray-300 mt-1">
-                      {language === 'fr' && '(Votre langue)'}
-                      {language === 'de' && '(Ihre Sprache)'}
-                      {language === 'it' && '(La tua lingua)'}
-                    </span>
+                    English
+                  </button>
+                  <button
+                    onClick={() => copyTextToClipboard('de')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    Deutsch
+                  </button>
+                  <button
+                    onClick={() => copyTextToClipboard('it')}
+                    className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
+                  >
+                    Italiano
                   </button>
                 </div>
                 <button
                   onClick={() => setShowLanguageChoice(false)}
                   className="w-full mt-3 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
                 >
-                  {language === 'fr' && 'Annuler'}
-                  {language === 'de' && 'Abbrechen'}
-                  {language === 'it' && 'Annulla'}
+                  {t.common.cancel || 'Annuler'}
                 </button>
               </div>
             )}
