@@ -14,17 +14,21 @@ export interface CoreValidationResult {
 
 /**
  * Validates if a deck is valid for CORE format tournaments
+ * Note: Only main deck cards are considered (sideboard cards are excluded)
  */
 export function validateCoreFormat(deck: DeckWithCards): CoreValidationResult {
   const errors: CoreValidationError[] = [];
+
+  // Filter out sideboard cards - only main deck cards are used for tournaments
+  const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
 
   // Check if deck format is CORE
   if (deck.format !== DeckFormat.CORE) {
     errors.push({ code: 'FORMAT' });
   }
 
-  // Check minimum 60 cards
-  const totalCards = deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+  // Check minimum 60 cards (main deck only)
+  const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
   if (totalCards < 60) {
     errors.push({ code: 'MIN_CARDS', params: { count: totalCards } });
   }
@@ -34,8 +38,8 @@ export function validateCoreFormat(deck: DeckWithCards): CoreValidationResult {
     errors.push({ code: 'MAX_COLORS', params: { count: deck.colors.length } });
   }
 
-  // Check all cards are core allowed
-  const nonCoreCards = deck.deckCards.filter(dc => !dc.card.coreAllowed);
+  // Check all cards are core allowed (main deck only)
+  const nonCoreCards = mainDeckCards.filter(dc => !dc.card.coreAllowed);
   if (nonCoreCards.length > 0) {
     const cardNames = nonCoreCards.map(dc => {
       const translation = dc.card.translations.find(t => t.language === 'en');
@@ -44,9 +48,9 @@ export function validateCoreFormat(deck: DeckWithCards): CoreValidationResult {
     errors.push({ code: 'NON_CORE_CARDS', params: { cards: cardNames } });
   }
 
-  // Check maximum 4 of same card (by fullName)
+  // Check maximum 4 of same card (by fullName) (main deck only)
   const cardCounts = new Map<string, number>();
-  deck.deckCards.forEach(dc => {
+  mainDeckCards.forEach(dc => {
     const translation = dc.card.translations.find(t => t.language === 'en');
     const cardFullName = translation?.fullName || dc.card.translations[0]?.fullName || 'Unknown';
     cardCounts.set(cardFullName, (cardCounts.get(cardFullName) || 0) + dc.quantity);
@@ -71,6 +75,7 @@ export function validateCoreFormat(deck: DeckWithCards): CoreValidationResult {
 
 /**
  * Generates a PDF registration sheet for official tournaments
+ * Note: Only main deck cards are included (sideboard cards are excluded)
  */
 export async function generateRegistrationSheet(deck: DeckWithCards): Promise<Uint8Array> {
   // Load the official registration sheet template
@@ -85,8 +90,11 @@ export async function generateRegistrationSheet(deck: DeckWithCards): Promise<Ui
 
   const fontSize = 9;
 
+  // Filter out sideboard cards - only main deck cards are used for tournaments
+  const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+
   // Sort cards by name for better readability
-  const sortedCards = [...deck.deckCards].sort((a, b) => {
+  const sortedCards = [...mainDeckCards].sort((a, b) => {
     const aName = a.card.translations.find(t => t.language === 'en')?.fullName || '';
     const bName = b.card.translations.find(t => t.language === 'en')?.fullName || '';
     return aName.localeCompare(bName);
@@ -164,8 +172,8 @@ export async function generateRegistrationSheet(deck: DeckWithCards): Promise<Ui
     }
   });
 
-  // Fill in total number of cards
-  const totalCards = deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+  // Fill in total number of cards (main deck only)
+  const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
   page.drawText(totalCards.toString(), {
     x: 306,
     y: 92,

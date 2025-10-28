@@ -26,6 +26,7 @@ const createMockDeckCard = (
   deckId: 'deck-1',
   cardId,
   quantity,
+  isSideboard: false,
   card: {
     id: cardId,
     globalId: parseInt(cardId.split('-')[1]),
@@ -83,6 +84,8 @@ describe('DeckCardList - Song Counter', () => {
       createMockDeckCard('dc-2', 'card-2', 2, CardType.ACTION, [], 'Fan the Flames'),
     ];
 
+    const user = userEvent.setup();
+
     renderWithProviders(
       <DeckCardList
         deckCards={deckCards}
@@ -90,6 +93,10 @@ describe('DeckCardList - Song Counter', () => {
         onAddCard={mockOnAddCard}
       />
     );
+
+    // Click on Statistics tab to view song counter
+    const statsTab = screen.getByRole('button', { name: /statistics/i });
+    await user.click(statsTab);
 
     // Check that song count is displayed
     // Total actions: 5 (3 songs + 2 regular actions)
@@ -127,6 +134,8 @@ describe('DeckCardList - Song Counter', () => {
       createMockDeckCard('dc-2', 'card-2', 3, CardType.ACTION, ['song'], 'Part of Your World'),
     ];
 
+    const user = userEvent.setup();
+
     renderWithProviders(
       <DeckCardList
         deckCards={deckCards}
@@ -134,6 +143,10 @@ describe('DeckCardList - Song Counter', () => {
         onAddCard={mockOnAddCard}
       />
     );
+
+    // Click on Statistics tab to view song counter
+    const statsTab = screen.getByRole('button', { name: /statistics/i });
+    await user.click(statsTab);
 
     // Total actions: 7 (4 + 3)
     // All are songs: 7
@@ -152,6 +165,8 @@ describe('DeckCardList - Song Counter', () => {
       createMockDeckCard('dc-4', 'card-4', 1, CardType.ACTION, [], 'Be Prepared'),
     ];
 
+    const user = userEvent.setup();
+
     renderWithProviders(
       <DeckCardList
         deckCards={deckCards}
@@ -159,6 +174,10 @@ describe('DeckCardList - Song Counter', () => {
         onAddCard={mockOnAddCard}
       />
     );
+
+    // Click on Statistics tab to view song counter
+    const statsTab = screen.getByRole('button', { name: /statistics/i });
+    await user.click(statsTab);
 
     // Total actions: 10 (2 + 4 + 3 + 1)
     // Songs: 6 (2 + 4)
@@ -177,6 +196,8 @@ describe('DeckCardList - Song Counter', () => {
       createMockDeckCard('dc-3', 'card-3', 1, CardType.ACTION, ['song'], 'Test Song 3'),
     ];
 
+    const user = userEvent.setup();
+
     renderWithProviders(
       <DeckCardList
         deckCards={deckCards}
@@ -184,6 +205,10 @@ describe('DeckCardList - Song Counter', () => {
         onAddCard={mockOnAddCard}
       />
     );
+
+    // Click on Statistics tab to view song counter
+    const statsTab = screen.getByRole('button', { name: /statistics/i });
+    await user.click(statsTab);
 
     // All should be detected as songs despite different cases
     await waitFor(() => {
@@ -193,7 +218,7 @@ describe('DeckCardList - Song Counter', () => {
     });
   });
 
-  it('should update song count when advanced stats are toggled', async () => {
+  it('should display song count in statistics tab', async () => {
     const deckCards: DeckCard[] = [
       createMockDeckCard('dc-1', 'card-1', 3, CardType.ACTION, ['song'], 'A Whole New World'),
       createMockDeckCard('dc-2', 'card-2', 2, CardType.ACTION, [], 'Fan the Flames'),
@@ -209,19 +234,11 @@ describe('DeckCardList - Song Counter', () => {
       />
     );
 
-    // Song count should be visible in basic stats
-    await waitFor(() => {
-      const bodyText = document.body.textContent || '';
-      expect(bodyText).toContain('♪');
-      expect(bodyText).toContain('3'); // Song count
-      expect(bodyText).toContain('5'); // Total actions
-    });
+    // Click on Statistics tab to view song counter
+    const statsTab = screen.getByRole('button', { name: /statistics/i });
+    await user.click(statsTab);
 
-    // Toggle advanced stats
-    const toggleButton = screen.getByText(/Show more statistics/i);
-    await user.click(toggleButton);
-
-    // Song count should still be correct after toggling
+    // Song count should be visible in stats
     await waitFor(() => {
       const bodyText = document.body.textContent || '';
       expect(bodyText).toContain('♪');
@@ -237,6 +254,8 @@ describe('DeckCardList - Song Counter', () => {
       createMockDeckCard('dc-2', 'card-2', 2, CardType.CHARACTER, ['song'], 'Weird Character'),
     ];
 
+    const user = userEvent.setup();
+
     renderWithProviders(
       <DeckCardList
         deckCards={deckCards}
@@ -244,6 +263,10 @@ describe('DeckCardList - Song Counter', () => {
         onAddCard={mockOnAddCard}
       />
     );
+
+    // Click on Statistics tab to view song counter
+    const statsTab = screen.getByRole('button', { name: /statistics/i });
+    await user.click(statsTab);
 
     // Only ACTION cards with song subtype should be counted
     // Total actions: 3
@@ -281,6 +304,8 @@ describe('DeckCardList - Song Counter', () => {
       createMockDeckCard('dc-3', 'card-3', 4, CardType.ACTION, ['song'], 'A Whole New World'),
     ];
 
+    const user = userEvent.setup();
+
     renderWithProviders(
       <DeckCardList
         deckCards={deckCards}
@@ -288,6 +313,10 @@ describe('DeckCardList - Song Counter', () => {
         onAddCard={mockOnAddCard}
       />
     );
+
+    // Click on Statistics tab to view song counter
+    const statsTab = screen.getByRole('button', { name: /statistics/i });
+    await user.click(statsTab);
 
     // Total actions: 12
     // Songs: 12 (all actions are songs)
@@ -303,6 +332,8 @@ describe('DeckCardList - Song Counter', () => {
       createMockDeckCard('dc-1', 'card-1', 1, CardType.ACTION, ['song'], 'A Whole New World'),
     ];
 
+    const user = userEvent.setup();
+
     renderWithProviders(
       <DeckCardList
         deckCards={deckCards}
@@ -310,6 +341,10 @@ describe('DeckCardList - Song Counter', () => {
         onAddCard={mockOnAddCard}
       />
     );
+
+    // Click on Statistics tab to view song counter
+    const statsTab = screen.getByRole('button', { name: /statistics/i });
+    await user.click(statsTab);
 
     // Total actions: 1
     // Songs: 1

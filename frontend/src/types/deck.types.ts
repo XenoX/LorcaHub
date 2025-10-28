@@ -23,6 +23,7 @@ export interface DeckCard {
   deckId: string;
   cardId: string;
   quantity: number;
+  isSideboard: boolean;
   card: Card;
 }
 

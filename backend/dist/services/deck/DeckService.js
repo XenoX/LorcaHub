@@ -296,12 +296,13 @@ class DeckService {
         if (!card) {
             throw new Error('Card not found');
         }
-        // Check if card already in deck
+        // Check if card already in main deck (not sideboard)
         const existingDeckCard = await database_1.prisma.deckCard.findUnique({
             where: {
-                deckId_cardId: {
+                deckId_cardId_isSideboard: {
                     deckId,
                     cardId,
+                    isSideboard: false,
                 },
             },
         });
@@ -314,21 +315,23 @@ class DeckService {
             });
         }
         else {
-            // Create new deck card
+            // Create new deck card (main deck, not sideboard)
             deckCard = await database_1.prisma.deckCard.create({
                 data: {
                     deckId,
                     cardId,
                     quantity,
+                    isSideboard: false,
                 },
             });
         }
         // Get updated deck with all cards
         const updatedDeck = await this.getDeckById(deckId);
         if (updatedDeck) {
-            // Calculate new format based on cards
-            const newFormat = this.calculateDeckFormat(updatedDeck.deckCards);
-            // Validate deck
+            // Calculate new format based on main deck cards only
+            const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
+            const newFormat = this.calculateDeckFormat(mainDeckCards);
+            // Validate deck (only main deck cards)
             const isValid = DeckValidator_1.DeckValidator.validateDeck(updatedDeck);
             // Update deck format and validity
             await database_1.prisma.deck.update({
@@ -344,9 +347,10 @@ class DeckService {
     static async removeCardFromDeck(deckId, cardId, quantity) {
         const deckCard = await database_1.prisma.deckCard.findUnique({
             where: {
-                deckId_cardId: {
+                deckId_cardId_isSideboard: {
                     deckId,
                     cardId,
+                    isSideboard: false,
                 },
             },
         });
@@ -369,9 +373,10 @@ class DeckService {
         // Get updated deck with all cards
         const updatedDeck = await this.getDeckById(deckId);
         if (updatedDeck) {
-            // Calculate new format based on cards
-            const newFormat = this.calculateDeckFormat(updatedDeck.deckCards);
-            // Validate deck
+            // Calculate new format based on main deck cards only
+            const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
+            const newFormat = this.calculateDeckFormat(mainDeckCards);
+            // Validate deck (only main deck cards)
             const isValid = DeckValidator_1.DeckValidator.validateDeck(updatedDeck);
             // Update deck format and validity
             await database_1.prisma.deck.update({
@@ -576,13 +581,14 @@ class DeckService {
                 isPublic: false, // Always private by default
             },
         });
-        // Copy all cards from the original deck
+        // Copy all cards from the original deck (including sideboard)
         if (originalDeck.deckCards.length > 0) {
             await database_1.prisma.deckCard.createMany({
                 data: originalDeck.deckCards.map(dc => ({
                     deckId: newDeck.id,
                     cardId: dc.cardId,
                     quantity: dc.quantity,
+                    isSideboard: dc.isSideboard,
                 })),
             });
         }
@@ -643,6 +649,163 @@ class DeckService {
             },
         });
         return !!like;
+    }
+    /**
+     * Move a card from main deck to sideboard
+     * Removes the card from main deck and adds it to sideboard with same quantity
+     */
+    static async moveCardToSideboard(deckId, cardId, quantity = 1) {
+        // Check if card is in main deck
+        const mainDeckCard = await database_1.prisma.deckCard.findUnique({
+            where: {
+                deckId_cardId_isSideboard: {
+                    deckId,
+                    cardId,
+                    isSideboard: false,
+                },
+            },
+        });
+        if (!mainDeckCard) {
+            throw new Error('Card not in main deck');
+        }
+        if (quantity > mainDeckCard.quantity) {
+            throw new Error('Not enough cards in main deck');
+        }
+        // Check sideboard limit (15 cards total)
+        const sideboardCards = await database_1.prisma.deckCard.findMany({
+            where: {
+                deckId,
+                isSideboard: true,
+            },
+        });
+        const currentSideboardCount = sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0);
+        if (currentSideboardCount + quantity > 15) {
+            throw new Error('Sideboard limit is 15 cards');
+        }
+        // Check if card already in sideboard
+        const sideboardCard = await database_1.prisma.deckCard.findUnique({
+            where: {
+                deckId_cardId_isSideboard: {
+                    deckId,
+                    cardId,
+                    isSideboard: true,
+                },
+            },
+        });
+        // Remove or reduce quantity from main deck
+        if (quantity < mainDeckCard.quantity) {
+            await database_1.prisma.deckCard.update({
+                where: { id: mainDeckCard.id },
+                data: { quantity: mainDeckCard.quantity - quantity },
+            });
+        }
+        else {
+            await database_1.prisma.deckCard.delete({
+                where: { id: mainDeckCard.id },
+            });
+        }
+        // Add or increase quantity in sideboard
+        if (sideboardCard) {
+            await database_1.prisma.deckCard.update({
+                where: { id: sideboardCard.id },
+                data: { quantity: sideboardCard.quantity + quantity },
+            });
+        }
+        else {
+            await database_1.prisma.deckCard.create({
+                data: {
+                    deckId,
+                    cardId,
+                    quantity,
+                    isSideboard: true,
+                },
+            });
+        }
+        // Update deck validity and format
+        const updatedDeck = await this.getDeckById(deckId);
+        if (updatedDeck) {
+            const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
+            const newFormat = this.calculateDeckFormat(mainDeckCards);
+            const isValid = DeckValidator_1.DeckValidator.validateDeck(updatedDeck);
+            await database_1.prisma.deck.update({
+                where: { id: deckId },
+                data: { format: newFormat, isValid },
+            });
+        }
+        return true;
+    }
+    /**
+     * Move a card from sideboard to main deck
+     * Removes the card from sideboard and adds it to main deck with same quantity
+     */
+    static async moveCardToDeck(deckId, cardId, quantity = 1) {
+        // Check if card is in sideboard
+        const sideboardCard = await database_1.prisma.deckCard.findUnique({
+            where: {
+                deckId_cardId_isSideboard: {
+                    deckId,
+                    cardId,
+                    isSideboard: true,
+                },
+            },
+        });
+        if (!sideboardCard) {
+            throw new Error('Card not in sideboard');
+        }
+        if (quantity > sideboardCard.quantity) {
+            throw new Error('Not enough cards in sideboard');
+        }
+        // Check if card already in main deck
+        const mainDeckCard = await database_1.prisma.deckCard.findUnique({
+            where: {
+                deckId_cardId_isSideboard: {
+                    deckId,
+                    cardId,
+                    isSideboard: false,
+                },
+            },
+        });
+        // Remove or reduce quantity from sideboard
+        if (quantity < sideboardCard.quantity) {
+            await database_1.prisma.deckCard.update({
+                where: { id: sideboardCard.id },
+                data: { quantity: sideboardCard.quantity - quantity },
+            });
+        }
+        else {
+            await database_1.prisma.deckCard.delete({
+                where: { id: sideboardCard.id },
+            });
+        }
+        // Add or increase quantity in main deck
+        if (mainDeckCard) {
+            await database_1.prisma.deckCard.update({
+                where: { id: mainDeckCard.id },
+                data: { quantity: mainDeckCard.quantity + quantity },
+            });
+        }
+        else {
+            await database_1.prisma.deckCard.create({
+                data: {
+                    deckId,
+                    cardId,
+                    quantity,
+                    isSideboard: false,
+                },
+            });
+        }
+        // Update deck validity and format
+        const updatedDeck = await this.getDeckById(deckId);
+        if (updatedDeck) {
+            const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
+            const newFormat = this.calculateDeckFormat(mainDeckCards);
+            const isValid = DeckValidator_1.DeckValidator.validateDeck(updatedDeck);
+            await database_1.prisma.deck.update({
+                where: { id: deckId },
+                data: { format: newFormat, isValid },
+            });
+        }
+        return true;
     }
 }
 exports.DeckService = DeckService;

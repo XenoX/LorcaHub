@@ -5,7 +5,7 @@ import { deckService } from '../services/deckService';
 interface UseDeckModificationsProps {
   deckId: string;
   language: string;
-  onSuccess?: (action: 'add' | 'remove') => void;
+  onSuccess?: (action: 'add' | 'remove' | 'moveToSideboard' | 'moveToDeck') => void;
 }
 
 export function useDeckModifications({ deckId, language, onSuccess }: UseDeckModificationsProps) {
@@ -75,6 +75,28 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
         });
         delete clearOptimisticTimerRef.current[cardId];
       }, 500);
+    },
+  });
+
+  // Move card to sideboard mutation
+  const moveToSideboardMutation = useMutation({
+    mutationFn: ({ cardId, quantity = 1 }: { cardId: string; quantity?: number }) =>
+      deckService.moveCardToSideboard(deckId, cardId, quantity),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['deck', deckId, language] });
+      queryClient.invalidateQueries({ queryKey: ['deckCollectionStats', deckId] });
+      onSuccess?.('moveToSideboard');
+    },
+  });
+
+  // Move card to main deck mutation
+  const moveToDeckMutation = useMutation({
+    mutationFn: ({ cardId, quantity = 1 }: { cardId: string; quantity?: number }) =>
+      deckService.moveCardToDeck(deckId, cardId, quantity),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['deck', deckId, language] });
+      queryClient.invalidateQueries({ queryKey: ['deckCollectionStats', deckId] });
+      onSuccess?.('moveToDeck');
     },
   });
 
@@ -170,12 +192,23 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
     }, 300);
   };
 
+  const handleMoveToSideboard = (cardId: string, quantity = 1) => {
+    moveToSideboardMutation.mutate({ cardId, quantity });
+  };
+
+  const handleMoveToDeck = (cardId: string, quantity = 1) => {
+    moveToDeckMutation.mutate({ cardId, quantity });
+  };
+
   return {
     optimisticQuantities,
     newlyAddedCards,
     handleAddCard,
     handleRemoveCard,
     handleDeckListModification,
-    isModifying: addCardMutation.isPending || removeCardMutation.isPending,
+    handleMoveToSideboard,
+    handleMoveToDeck,
+    isModifying: addCardMutation.isPending || removeCardMutation.isPending ||
+                 moveToSideboardMutation.isPending || moveToDeckMutation.isPending,
   };
 }

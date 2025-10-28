@@ -26,6 +26,7 @@ const mockDeck: DeckWithCards = {
       deckId: 'deck-1',
       cardId: 'card-1',
       quantity: 2,
+      isSideboard: false,
       card: {
         id: 'card-1',
         globalId: 1,
@@ -403,8 +404,16 @@ describe('ExportDeckModal', () => {
       const stackButton = screen.getByText('Empilée');
       fireEvent.click(stackButton);
 
-      // Wait for the setTimeout to complete
-      await new Promise(resolve => setTimeout(resolve, 150));
+      // Click the export confirmation button
+      await waitFor(() => {
+        expect(screen.getByText('Exporter')).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText('Exporter');
+      fireEvent.click(exportButton);
+
+      // Wait for the setTimeout to complete (100ms delay + some buffer)
+      await new Promise(resolve => setTimeout(resolve, 200));
 
       expect(deckImageExport.triggerDeckImageExport).toHaveBeenCalled();
     });

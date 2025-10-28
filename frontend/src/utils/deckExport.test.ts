@@ -32,6 +32,7 @@ describe('deckExport', () => {
         deckId: 'deck-1',
         cardId: 'card-1',
         quantity: 2,
+        isSideboard: false,
         card: {
           id: 'card-1',
           globalId: 1,
@@ -92,6 +93,7 @@ describe('deckExport', () => {
         deckId: 'deck-1',
         cardId: 'card-2',
         quantity: 4,
+        isSideboard: false,
         card: {
           id: 'card-2',
           globalId: 2,
@@ -409,6 +411,69 @@ describe('deckExport', () => {
 
       // Should not include the card without English translation
       expect(result).not.toContain('Mickey');
+    });
+
+    it('should exclude sideboard cards from export', () => {
+      const deckWithSideboard: DeckWithCards = {
+        ...mockDeck,
+        deckCards: [
+          ...mockDeck.deckCards,
+          {
+            id: 'dc-3',
+            deckId: 'deck-1',
+            cardId: 'card-3',
+            quantity: 3,
+            isSideboard: true,
+            card: {
+              id: 'card-3',
+              globalId: 3,
+              setCode: '1',
+              number: 3,
+              variant: null,
+              type: CardType.CHARACTER,
+              cost: 2,
+              inkwell: true,
+              colors: ['Amber'],
+              strength: 1,
+              willpower: 2,
+              lore: 1,
+              moveCost: null,
+              rarity: CardRarity.COMMON,
+              imageUrl: 'http://example.com/card3.jpg',
+              imageFoilUrl: null,
+              coreAllowed: true,
+              coreBannedSince: null,
+              infinityAllowed: true,
+              infinityBannedSince: null,
+              subtypes: [],
+              artists: ['Artist 3'],
+              createdAt: new Date('2024-01-01'),
+              updatedAt: new Date('2024-01-01'),
+              translations: [
+                {
+                  id: 'trans-5',
+                  cardId: 'card-3',
+                  language: 'en',
+                  name: 'Donald Duck',
+                  version: 'Sideboard Card',
+                  fullName: 'Donald Duck - Sideboard Card',
+                  text: 'Sideboard ability',
+                  flavorText: null,
+                  imageUrl: 'http://example.com/card3.jpg',
+                  abilities: [],
+                  keywordAbilities: [],
+                },
+              ],
+            },
+          },
+        ],
+      };
+
+      const result = exportDeckToDreambornFormat(deckWithSideboard);
+
+      // Should only include main deck cards, not sideboard
+      expect(result).toBe('Mickey_Mouse_Brave Little Tailor$2|Smash$4');
+      expect(result).not.toContain('Donald_Duck');
     });
   });
 
