@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
-import type { ExportViewMode } from './DeckImageExporter';
+import type { ExportViewMode, ExportSortMode } from './DeckImageExporter';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -11,6 +11,8 @@ interface ShareModalProps {
   onDownloadImage: () => void;
   exportViewMode: ExportViewMode;
   onExportViewModeChange: (mode: ExportViewMode) => void;
+  exportSortMode: ExportSortMode;
+  onExportSortModeChange: (mode: ExportSortMode) => void;
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   onExportOnlyMissingChange?: (value: boolean) => void;
@@ -18,7 +20,7 @@ interface ShareModalProps {
   onExportIncludeSideboardChange?: (value: boolean) => void;
 }
 
-export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, exportSortMode, onExportSortModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ShareModalProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         return null;
       });
     };
-  }, [isOpen, exportViewMode, exportOnlyMissing, exportIncludeSideboard]);
+  }, [isOpen, exportViewMode, exportSortMode, exportOnlyMissing, exportIncludeSideboard]);
 
   if (!isOpen) return null;
 
@@ -354,7 +356,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         {/* View mode selector */}
         <div className="mb-6">
           <label className="block text-sm font-medium text-gray-300 mb-2">
-            Vue de l'export
+            {t.decks.chooseViewMode || 'Vue de l\'export'}
           </label>
           <div className="flex items-center gap-2">
             {/* Stack view button */}
@@ -365,14 +367,14 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                   ? 'bg-purple-600 text-white'
                   : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
               }`}
-              title="Vue empilée"
+              title={t.decks.viewModeStack || 'Vue empilée'}
             >
               <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                 <rect x="4" y="3" width="16" height="2.5" rx="0.5" />
                 <rect x="4" y="7" width="16" height="2.5" rx="0.5" />
                 <rect x="4" y="11" width="16" height="10" rx="1" />
               </svg>
-              <span className="text-xs font-medium">Empilée</span>
+              <span className="text-xs font-medium">{t.decks.viewModeStack || 'Empilée'}</span>
             </button>
             {/* Badge view button */}
             <button
@@ -382,12 +384,12 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                   ? 'bg-purple-600 text-white'
                   : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
               }`}
-              title="Vue avec badge"
+              title={t.decks.viewModeBadge || 'Vue avec badge'}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
               </svg>
-              <span className="text-xs font-medium">Badge</span>
+              <span className="text-xs font-medium">{t.decks.viewModeBadge || 'Badge'}</span>
             </button>
             {/* List view button */}
             <button
@@ -397,12 +399,66 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                   ? 'bg-purple-600 text-white'
                   : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
               }`}
-              title="Vue liste"
+              title={t.decks.viewModeList || 'Vue liste'}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
-              <span className="text-xs font-medium">Liste</span>
+              <span className="text-xs font-medium">{t.decks.viewModeList || 'Liste'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Sort mode selector */}
+        <div className="mb-6">
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            {t.decks.chooseSortMode || 'Tri des cartes'}
+          </label>
+          <div className="flex items-center gap-2">
+            {/* Sort by type button */}
+            <button
+              onClick={() => onExportSortModeChange('type')}
+              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
+                exportSortMode === 'type'
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+              }`}
+              title={t.decks.sortModeType || 'Par type'}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+              <span className="text-xs font-medium">{t.decks.sortModeType || 'Par type'}</span>
+            </button>
+            {/* Sort by cost button */}
+            <button
+              onClick={() => onExportSortModeChange('cost')}
+              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
+                exportSortMode === 'cost'
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+              }`}
+              title={t.decks.sortModeCost || 'Par coût'}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+              </svg>
+              <span className="text-xs font-medium">{t.decks.sortModeCost || 'Par coût'}</span>
+            </button>
+            {/* Sort by name button */}
+            <button
+              onClick={() => onExportSortModeChange('name')}
+              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
+                exportSortMode === 'name'
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+              }`}
+              title={t.decks.sortModeName || 'Par nom'}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+              </svg>
+              <span className="text-xs font-medium">{t.decks.sortModeName || 'Par nom'}</span>
             </button>
           </div>
         </div>

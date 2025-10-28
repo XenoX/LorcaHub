@@ -98,6 +98,7 @@ vi.mock('../../utils/deckImageExport', () => ({
 describe('ExportDeckModal', () => {
   const mockOnClose = vi.fn();
   const mockOnExportViewModeChange = vi.fn();
+  const mockOnExportSortModeChange = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -116,6 +117,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -130,6 +133,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -145,6 +150,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -160,6 +167,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -172,7 +181,7 @@ describe('ExportDeckModal', () => {
   });
 
   describe('Copy to clipboard functionality', () => {
-    it('should copy deck to clipboard in English when language is English', async () => {
+    it('should show language choice when copy button is clicked in English', async () => {
       renderWithLanguage(
         <ExportDeckModal
           isOpen={true}
@@ -180,6 +189,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'en'
       );
@@ -188,11 +199,12 @@ describe('ExportDeckModal', () => {
       fireEvent.click(copyButton);
 
       await waitFor(() => {
-        expect(deckExport.copyToClipboard).toHaveBeenCalled();
+        expect(screen.getByText(/Choose.*language/i)).toBeInTheDocument();
+        expect(screen.getByText('🇬🇧 English')).toBeInTheDocument();
       });
     });
 
-    it('should show language choice when language is not English', async () => {
+    it('should show language choice when copy button is clicked in French', async () => {
       renderWithLanguage(
         <ExportDeckModal
           isOpen={true}
@@ -200,6 +212,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'fr'
       );
@@ -220,6 +234,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'fr'
       );
@@ -230,11 +246,11 @@ describe('ExportDeckModal', () => {
 
       // Wait for language choice to appear
       await waitFor(() => {
-        expect(screen.getByText('English')).toBeInTheDocument();
+        expect(screen.getByText('🇬🇧 English')).toBeInTheDocument();
       });
 
       // Click English option
-      const englishButton = screen.getByText('English');
+      const englishButton = screen.getByText('🇬🇧 English');
       fireEvent.click(englishButton);
 
       await waitFor(() => {
@@ -250,12 +266,22 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'en'
       );
 
       const copyButton = screen.getByText('Copy to clipboard');
       fireEvent.click(copyButton);
+
+      // Wait for language choice and select English
+      await waitFor(() => {
+        expect(screen.getByText('🇬🇧 English')).toBeInTheDocument();
+      });
+
+      const englishButton = screen.getByText('🇬🇧 English');
+      fireEvent.click(englishButton);
 
       await waitFor(() => {
         expect(screen.getByText(/Copied to clipboard/)).toBeInTheDocument();
@@ -272,12 +298,22 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'en'
       );
 
       const copyButton = screen.getByText('Copy to clipboard');
       fireEvent.click(copyButton);
+
+      // Wait for language choice and select English
+      await waitFor(() => {
+        expect(screen.getByText('🇬🇧 English')).toBeInTheDocument();
+      });
+
+      const englishButton = screen.getByText('🇬🇧 English');
+      fireEvent.click(englishButton);
 
       await waitFor(() => {
         expect(screen.getByText(/Copy failed/)).toBeInTheDocument();
@@ -294,6 +330,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -313,6 +351,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -334,6 +374,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -365,6 +407,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -391,6 +435,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -428,6 +474,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -447,6 +495,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -467,6 +517,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -489,6 +541,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -506,6 +560,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -526,6 +582,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -543,6 +601,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
 
@@ -564,6 +624,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'en'
       );
@@ -580,6 +642,8 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'de'
       );
@@ -596,12 +660,176 @@ describe('ExportDeckModal', () => {
           deck={mockDeck}
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'it'
       );
 
       expect(screen.getByText('Esporta mazzo')).toBeInTheDocument();
       expect(screen.getByText('Copia negli appunti')).toBeInTheDocument();
+    });
+  });
+
+  describe('Sort mode selection', () => {
+    it('should display sort mode selector when image export is opened', async () => {
+      renderWithLanguage(
+        <ExportDeckModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const imageButton = screen.getByText('Exporter en image');
+      fireEvent.click(imageButton);
+
+      await waitFor(() => {
+        expect(screen.getByText(/Choisissez le tri des cartes/)).toBeInTheDocument();
+        expect(screen.getByText('Par type')).toBeInTheDocument();
+        expect(screen.getByText('Par coût')).toBeInTheDocument();
+        expect(screen.getByText('Par nom')).toBeInTheDocument();
+      });
+    });
+
+    it('should call onExportSortModeChange when type sort is selected', async () => {
+      renderWithLanguage(
+        <ExportDeckModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const imageButton = screen.getByText('Exporter en image');
+      fireEvent.click(imageButton);
+
+      await waitFor(() => {
+        expect(screen.getByText('Par type')).toBeInTheDocument();
+      });
+
+      const typeButton = screen.getByText('Par type');
+      fireEvent.click(typeButton);
+
+      await waitFor(() => {
+        expect(mockOnExportSortModeChange).toHaveBeenCalledWith('type');
+      });
+    });
+
+    it('should call onExportSortModeChange when cost sort is selected', async () => {
+      renderWithLanguage(
+        <ExportDeckModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="type"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const imageButton = screen.getByText('Exporter en image');
+      fireEvent.click(imageButton);
+
+      await waitFor(() => {
+        expect(screen.getByText('Par coût')).toBeInTheDocument();
+      });
+
+      const costButton = screen.getByText('Par coût');
+      fireEvent.click(costButton);
+
+      await waitFor(() => {
+        expect(mockOnExportSortModeChange).toHaveBeenCalledWith('cost');
+      });
+    });
+
+    it('should call onExportSortModeChange when name sort is selected', async () => {
+      renderWithLanguage(
+        <ExportDeckModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const imageButton = screen.getByText('Exporter en image');
+      fireEvent.click(imageButton);
+
+      await waitFor(() => {
+        expect(screen.getByText('Par nom')).toBeInTheDocument();
+      });
+
+      const nameButton = screen.getByText('Par nom');
+      fireEvent.click(nameButton);
+
+      await waitFor(() => {
+        expect(mockOnExportSortModeChange).toHaveBeenCalledWith('name');
+      });
+    });
+
+    it('should save sort mode to localStorage', async () => {
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+
+      renderWithLanguage(
+        <ExportDeckModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="cost"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const imageButton = screen.getByText('Exporter en image');
+      fireEvent.click(imageButton);
+
+      await waitFor(() => {
+        expect(screen.getByText('Par type')).toBeInTheDocument();
+      });
+
+      const typeButton = screen.getByText('Par type');
+      fireEvent.click(typeButton);
+
+      await waitFor(() => {
+        expect(setItemSpy).toHaveBeenCalledWith('deckExportSortMode', 'type');
+      });
+    });
+
+    it('should highlight the selected sort mode', async () => {
+      renderWithLanguage(
+        <ExportDeckModal
+          isOpen={true}
+          onClose={mockOnClose}
+          deck={mockDeck}
+          exportViewMode="stack"
+          onExportViewModeChange={mockOnExportViewModeChange}
+          exportSortMode="type"
+          onExportSortModeChange={mockOnExportSortModeChange}
+        />
+      );
+
+      const imageButton = screen.getByText('Exporter en image');
+      fireEvent.click(imageButton);
+
+      await waitFor(() => {
+        const typeButton = screen.getByText('Par type');
+        expect(typeButton.parentElement).toHaveClass('bg-blue-600');
+      });
     });
   });
 });

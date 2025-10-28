@@ -15,18 +15,20 @@ import sapphireIcon from '../../assets/icons/colors/sapphire.svg';
 import steelIcon from '../../assets/icons/colors/steel.svg';
 
 export type ExportViewMode = 'stack' | 'badge' | 'list';
+export type ExportSortMode = 'type' | 'cost' | 'name';
 
 interface DeckImageExporterProps {
   deck: DeckWithCards;
   language: string;
   viewMode?: ExportViewMode;
+  sortMode?: ExportSortMode;
   onExportComplete?: () => void;
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   includeSideboard?: boolean;
 }
 
-export function DeckImageExporter({ deck, language, viewMode = 'stack', onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false }: DeckImageExporterProps) {
+export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false }: DeckImageExporterProps) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const t = translations[language as Language] || translations.fr;
 
@@ -186,19 +188,54 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', onExport
   let cardsToExport = applyMissingFilter(mainDeckCards);
   let sideboardToExport = includeSideboard ? applyMissingFilter(sideboardCards) : [];
 
-  // Helper function to sort cards by cost and name
+  // Card type order for sorting
+  const TYPE_ORDER: Record<string, number> = {
+    'CHARACTER': 1,
+    'ACTION': 2,
+    'ITEM': 3,
+    'LOCATION': 4,
+  };
+
+  // Helper function to sort cards based on sort mode
   const sortCards = (cards: typeof cardsToExport) => {
     return cards.slice().sort((a, b) => {
-      // 1. By cost (ascending)
-      if (a.card.cost !== b.card.cost) {
-        return a.card.cost - b.card.cost;
+      if (sortMode === 'type') {
+        // 1. By type
+        const aTypeOrder = TYPE_ORDER[a.card.type] || 999;
+        const bTypeOrder = TYPE_ORDER[b.card.type] || 999;
+        if (aTypeOrder !== bTypeOrder) {
+          return aTypeOrder - bTypeOrder;
+        }
+        // 2. Then by cost
+        if (a.card.cost !== b.card.cost) {
+          return a.card.cost - b.card.cost;
+        }
+        // 3. Then by name
+        const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+        const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+        const aFullName = aTranslation?.fullName || '';
+        const bFullName = bTranslation?.fullName || '';
+        return aFullName.localeCompare(bFullName);
+      } else if (sortMode === 'cost') {
+        // 1. By cost (ascending)
+        if (a.card.cost !== b.card.cost) {
+          return a.card.cost - b.card.cost;
+        }
+        // 2. By fullName alphabetically
+        const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+        const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+        const aFullName = aTranslation?.fullName || '';
+        const bFullName = bTranslation?.fullName || '';
+        return aFullName.localeCompare(bFullName);
+      } else {
+        // sortMode === 'name'
+        // By fullName alphabetically
+        const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+        const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+        const aFullName = aTranslation?.fullName || '';
+        const bFullName = bTranslation?.fullName || '';
+        return aFullName.localeCompare(bFullName);
       }
-      // 2. By fullName alphabetically
-      const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
-      const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
-      const aFullName = aTranslation?.fullName || '';
-      const bFullName = bTranslation?.fullName || '';
-      return aFullName.localeCompare(bFullName);
     });
   };
 
