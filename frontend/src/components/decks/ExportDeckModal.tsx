@@ -280,25 +280,25 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
                     onClick={() => copyTextToClipboard('fr')}
                     className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    Français
+                    🇫🇷 Français
                   </button>
                   <button
                     onClick={() => copyTextToClipboard('en')}
                     className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    English
+                    🇬🇧 English
                   </button>
                   <button
                     onClick={() => copyTextToClipboard('de')}
                     className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    Deutsch
+                    🇩🇪 Deutsch
                   </button>
                   <button
                     onClick={() => copyTextToClipboard('it')}
                     className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    Italiano
+                    🇮🇹 Italiano
                   </button>
                 </div>
                 <button
@@ -497,25 +497,25 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
                     onClick={() => generateRegistrationSheetWithLanguage('fr')}
                     className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    Français
+                    🇫🇷 Français
                   </button>
                   <button
                     onClick={() => generateRegistrationSheetWithLanguage('en')}
                     className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    English
+                    🇬🇧 English
                   </button>
                   <button
                     onClick={() => generateRegistrationSheetWithLanguage('de')}
                     className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    Deutsch
+                    🇩🇪 Deutsch
                   </button>
                   <button
                     onClick={() => generateRegistrationSheetWithLanguage('it')}
                     className="px-4 py-3 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition font-semibold"
                   >
-                    Italiano
+                    🇮🇹 Italiano
                   </button>
                 </div>
                 <button
