@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
@@ -44,6 +45,14 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+vi.mock('@/contexts/ToastContext', () => ({
+  ToastProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useToast: () => ({
+    showToast: vi.fn(),
+    hideToast: vi.fn(),
+  }),
+}));
+
 const mockUser = {
   id: 'user-1',
   username: 'testuser',
@@ -73,6 +82,7 @@ const mockDeck = {
       deckId: 'test-deck-id',
       cardId: 'card-1',
       quantity: 2,
+          isSideboard: false,
       card: {
         id: 'card-1',
         globalId: 1,
@@ -617,6 +627,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-1',
           quantity: 3,
+          isSideboard: false,
           card: {
             id: 'card-1',
             globalId: 1,
@@ -662,6 +673,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-2',
           quantity: 2,
+          isSideboard: false,
           card: {
             id: 'card-2',
             globalId: 2,
@@ -733,6 +745,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-1',
           quantity: 4,
+          isSideboard: false,
           card: {
             id: 'card-1',
             globalId: 1,
@@ -789,7 +802,7 @@ describe('DeckBuilderPage - Song Counter', () => {
     expect(bodyText).not.toContain('♪');
   });
 
-  it('should display correct song count in edit tab', async () => {
+  it('should display correct song count in view tab', async () => {
     const deckWithSongs = {
       ...mockDeck,
       deckCards: [
@@ -798,6 +811,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-1',
           quantity: 2,
+          isSideboard: false,
           card: {
             id: 'card-1',
             globalId: 1,
@@ -843,6 +857,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-2',
           quantity: 4,
+          isSideboard: false,
           card: {
             id: 'card-2',
             globalId: 2,
@@ -888,6 +903,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-3',
           quantity: 3,
+          isSideboard: false,
           card: {
             id: 'card-3',
             globalId: 3,
@@ -933,18 +949,13 @@ describe('DeckBuilderPage - Song Counter', () => {
 
     (deckService.getDeckById as any).mockResolvedValue(deckWithSongs);
 
-    const user = userEvent.setup();
     renderWithProviders();
 
     await waitFor(() => {
       expect(screen.getByText('Test Deck')).toBeInTheDocument();
     });
 
-    // Switch to edit tab
-    const editTab = screen.getByText('Edit');
-    await user.click(editTab);
-
-    // Check that song count is displayed in edit tab
+    // Check that song count is displayed in view tab (default tab)
     // Total actions: 9 (2 + 4 + 3)
     // Songs: 6 (2 + 4)
     await waitFor(() => {
@@ -964,6 +975,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-1',
           quantity: 1,
+          isSideboard: false,
           card: {
             id: 'card-1',
             globalId: 1,
@@ -1032,6 +1044,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-1',
           quantity: 4,
+          isSideboard: false,
           card: {
             id: 'card-1',
             globalId: 1,
@@ -1077,6 +1090,7 @@ describe('DeckBuilderPage - Song Counter', () => {
           deckId: 'test-deck-id',
           cardId: 'card-2',
           quantity: 3,
+          isSideboard: false,
           card: {
             id: 'card-2',
             globalId: 2,

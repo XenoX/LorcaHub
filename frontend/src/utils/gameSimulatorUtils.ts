@@ -39,11 +39,13 @@ export function shuffleArray<T>(array: T[]): T[] {
 /**
  * Create all card instances from a deck
  * Each physical card gets a unique instance ID
+ * Note: Only main deck cards are included (sideboard cards are excluded)
  */
 export function createDeckInstances(deck: DeckWithCards): CardInGame[] {
   const instances: CardInGame[] = [];
 
-  for (const deckCard of deck.deckCards) {
+  // Only include main deck cards (exclude sideboard)
+  for (const deckCard of deck.deckCards.filter(dc => !dc.isSideboard)) {
     for (let i = 0; i < deckCard.quantity; i++) {
       instances.push({
         instanceId: generateInstanceId(),

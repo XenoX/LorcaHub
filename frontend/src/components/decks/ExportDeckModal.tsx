@@ -21,9 +21,11 @@ interface ExportDeckModalProps {
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   onExportOnlyMissingChange?: (value: boolean) => void;
+  exportIncludeSideboard?: boolean;
+  onExportIncludeSideboardChange?: (value: boolean) => void;
 }
 
-export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange }: ExportDeckModalProps) {
+export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ExportDeckModalProps) {
   const { t, language } = useLanguage();
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
   const [messageType, setMessageType] = useState<'success' | 'error'>('success');
@@ -102,12 +104,15 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
     setShowViewModeChoice(true);
   };
 
-  const handleViewModeSelected = (mode: ExportViewMode) => {
+  const handleViewModeChange = (mode: ExportViewMode) => {
     onExportViewModeChange(mode);
     // Save to localStorage
     localStorage.setItem('deckExportViewMode', mode);
+  };
+
+  const handleConfirmExport = () => {
     setShowViewModeChoice(false);
-    // Wait for React to re-render with the new viewMode before triggering export
+    // Wait for React to re-render before triggering export
     setTimeout(() => {
       triggerDeckImageExport();
       // Close the modal after triggering export
@@ -184,7 +189,15 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
         <div className="mb-6 p-3 bg-gray-700 rounded">
           <p className="text-white font-semibold">{deck.name}</p>
           <p className="text-gray-400 text-sm">
-            {deck.deckCards.reduce((sum, dc) => sum + dc.quantity, 0)} {t.decks.cards || 'cartes'}
+            {(() => {
+              const mainDeckCount = deck.deckCards.filter(dc => !dc.isSideboard).reduce((sum, dc) => sum + dc.quantity, 0);
+              const sideboardCount = deck.deckCards.filter(dc => dc.isSideboard).reduce((sum, dc) => sum + dc.quantity, 0);
+
+              if (sideboardCount > 0) {
+                return `${mainDeckCount} ${t.decks.cards || 'cartes'} (${sideboardCount} ${t.decks.inSideboard || 'en réserve'})`;
+              }
+              return `${mainDeckCount} ${t.decks.cards || 'cartes'}`;
+            })()}
           </p>
         </div>
 
@@ -253,7 +266,7 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
             <div className="grid grid-cols-3 gap-3">
               {/* Stack view */}
               <button
-                onClick={() => handleViewModeSelected('stack')}
+                onClick={() => handleViewModeChange('stack')}
                 className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
                   exportViewMode === 'stack'
                     ? 'bg-blue-600 text-white ring-2 ring-blue-400'
@@ -271,7 +284,7 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
               </button>
               {/* Badge view */}
               <button
-                onClick={() => handleViewModeSelected('badge')}
+                onClick={() => handleViewModeChange('badge')}
                 className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
                   exportViewMode === 'badge'
                     ? 'bg-blue-600 text-white ring-2 ring-blue-400'
@@ -287,7 +300,7 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
               </button>
               {/* List view */}
               <button
-                onClick={() => handleViewModeSelected('list')}
+                onClick={() => handleViewModeChange('list')}
                 className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
                   exportViewMode === 'list'
                     ? 'bg-blue-600 text-white ring-2 ring-blue-400'
@@ -302,12 +315,43 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
                 </span>
               </button>
             </div>
-            <button
-              onClick={() => setShowViewModeChoice(false)}
-              className="w-full mt-3 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
-            >
-              {t.common.cancel || 'Annuler'}
-            </button>
+
+            {/* Include sideboard option */}
+            {deck.deckCards.some(dc => dc.isSideboard) && onExportIncludeSideboardChange && (
+              <div className="mt-4 p-3 bg-gray-600 rounded-lg">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={exportIncludeSideboard}
+                    onChange={(e) => onExportIncludeSideboardChange(e.target.checked)}
+                    className="w-5 h-5 text-purple-600 bg-gray-700 border-gray-500 rounded focus:ring-purple-500 focus:ring-2"
+                  />
+                  <div>
+                    <span className="text-sm font-medium text-gray-200">
+                      {t.decks.exportIncludeSideboard || 'Inclure la réserve'}
+                    </span>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {t.decks.exportIncludeSideboardHint || 'Afficher aussi les cartes dans la réserve'}
+                    </p>
+                  </div>
+                </label>
+              </div>
+            )}
+
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => setShowViewModeChoice(false)}
+                className="flex-1 px-4 py-2 text-gray-400 hover:text-white transition text-sm"
+              >
+                {t.common.cancel || 'Annuler'}
+              </button>
+              <button
+                onClick={handleConfirmExport}
+                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition font-semibold"
+              >
+                {t.decks.exportButton || 'Exporter'}
+              </button>
+            </div>
           </div>
         )}
 

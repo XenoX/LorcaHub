@@ -1,6 +1,5 @@
 import { PrismaClient } from '@prisma/client';
 import { scrapeCardMarketPrices, closeBrowser } from '../utils/cardMarketScraper';
-import { redisClient } from '../config/redis';
 
 const prisma = new PrismaClient();
 
@@ -133,10 +132,9 @@ async function main() {
 
     for (const card of cards) {
       try {
-        console.log(`[${processedCount + 1}/${cards.length}] Processing card...`);
+        const currentIndex = processedCount + skippedCount + errorCount + 1;
 
         if (!card.cardMarketUrl) {
-          console.log(`  ⚠ No CardMarket URL, skipping`);
           skippedCount++;
           continue;
         }
@@ -151,14 +149,10 @@ async function main() {
           const sixHoursAgo = new Date(Date.now() - 6 * 60 * 60 * 1000);
 
           if (lastUpdated > sixHoursAgo) {
-            const hoursSinceUpdate = ((Date.now() - lastUpdated.getTime()) / (60 * 60 * 1000)).toFixed(1);
-            console.log(`  ⏭️  Prices updated ${hoursSinceUpdate}h ago, skipping`);
             skippedCount++;
             continue;
           }
         }
-
-        console.log(`  Scraping English prices...`);
 
         // Construire l'URL en anglais
         const langUrl = card.cardMarketUrl.replace(/\/(en|fr|de|it)\//, `/${language}/`);
@@ -169,24 +163,26 @@ async function main() {
         if (prices) {
           // Sauvegarder dans la base de données
           await upsertCardMarketPrice(card.id, language, prices);
-          console.log(`  ✓ Prices saved for ${language.toUpperCase()}`);
+          console.log(`[${currentIndex}/${cards.length}] ✓ Processed`);
         } else {
-          console.log(`  ⚠ No prices found for ${language.toUpperCase()}`);
+          console.log(`[${currentIndex}/${cards.length}] ⚠ No prices found`);
         }
 
         // Rate limiting IMPORTANT: délai aléatoire pour simuler un comportement humain
         const delay = getRandomDelay(5, 7);
-        const delaySeconds = (delay / 1000).toFixed(1);
-        console.log(`  ⏳ Waiting ${delaySeconds} seconds (rate limiting)...`);
         await sleep(delay);
 
         processedCount++;
-        console.log('');
+
+        // Log de progression tous les 10 cartes
+        if (processedCount % 10 === 0) {
+          console.log(`📊 Progress: ${processedCount} processed, ${skippedCount} skipped, ${errorCount} errors`);
+        }
 
       } catch (error) {
-        console.error(`  ✗ Error processing card:`, error);
+        const currentIndex = processedCount + skippedCount + errorCount + 1;
+        console.error(`[${currentIndex}/${cards.length}] ✗ Error:`, error instanceof Error ? error.message : error);
         errorCount++;
-        console.log('');
       }
     }
 
@@ -198,18 +194,12 @@ async function main() {
     console.log(`  Errors: ${errorCount}`);
     console.log('='.repeat(50));
 
-    // Clear Redis cache to ensure fresh data is served
-    console.log('\n🗑️  Clearing Redis cache...');
-    await redisClient.flushAll();
-    console.log('✅ Redis cache cleared');
-
   } catch (error) {
     console.error('Fatal error during import:', error);
     process.exit(1);
   } finally {
     await closeBrowser();
     await prisma.$disconnect();
-    await redisClient.quit();
   }
 }
 

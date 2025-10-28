@@ -14,9 +14,11 @@ interface ShareModalProps {
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   onExportOnlyMissingChange?: (value: boolean) => void;
+  exportIncludeSideboard?: boolean;
+  onExportIncludeSideboardChange?: (value: boolean) => void;
 }
 
-export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ShareModalProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         return null;
       });
     };
-  }, [isOpen, exportViewMode, exportOnlyMissing]);
+  }, [isOpen, exportViewMode, exportOnlyMissing, exportIncludeSideboard]);
 
   if (!isOpen) return null;
 
@@ -421,6 +423,28 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                 </span>
                 <p className="text-xs text-gray-400 mt-0.5">
                   {t.decks.share.exportOnlyMissingHint || 'Parfait pour partager votre liste de recherche sur les réseaux sociaux'}
+                </p>
+              </div>
+            </label>
+          </div>
+        )}
+
+        {/* Include sideboard option - show if deck has sideboard cards */}
+        {deck.deckCards.some(dc => dc.isSideboard) && onExportIncludeSideboardChange && (
+          <div className="mb-6 p-4 bg-gray-700 rounded-lg">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={exportIncludeSideboard}
+                onChange={(e) => onExportIncludeSideboardChange(e.target.checked)}
+                className="w-5 h-5 text-purple-600 bg-gray-600 border-gray-500 rounded focus:ring-purple-500 focus:ring-2"
+              />
+              <div>
+                <span className="text-sm font-medium text-gray-200">
+                  {t.decks.exportIncludeSideboard || 'Inclure la réserve'}
+                </span>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  {t.decks.exportIncludeSideboardHint || 'Afficher aussi les cartes dans la réserve'}
                 </p>
               </div>
             </label>

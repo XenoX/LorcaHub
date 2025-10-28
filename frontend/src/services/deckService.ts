@@ -112,6 +112,36 @@ export const deckService = {
   },
 
   /**
+   * Move a card from main deck to sideboard
+   */
+  async moveCardToSideboard(
+    deckId: string,
+    cardId: string,
+    quantity: number = 1
+  ): Promise<DeckWithCards> {
+    const response = await api.post<DeckWithCards>(
+      `/decks/${deckId}/cards/${cardId}/move-to-sideboard`,
+      { quantity }
+    );
+    return response.data;
+  },
+
+  /**
+   * Move a card from sideboard to main deck
+   */
+  async moveCardToDeck(
+    deckId: string,
+    cardId: string,
+    quantity: number = 1
+  ): Promise<DeckWithCards> {
+    const response = await api.post<DeckWithCards>(
+      `/decks/${deckId}/cards/${cardId}/move-to-deck`,
+      { quantity }
+    );
+    return response.data;
+  },
+
+  /**
    * Validate a deck according to format rules
    */
   async validateDeck(deckId: string): Promise<DeckValidationResult> {

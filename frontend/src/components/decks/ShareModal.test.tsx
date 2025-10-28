@@ -60,6 +60,7 @@ describe('ShareModal', () => {
         deckId: '123',
         cardId: '1',
         quantity: 2,
+        isSideboard: false,
         card: {
           id: '1',
           globalId: 1,

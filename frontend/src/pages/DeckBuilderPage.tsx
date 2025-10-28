@@ -119,6 +119,7 @@ export function DeckBuilderPage() {
   // State for share modal
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [exportOnlyMissing, setExportOnlyMissing] = useState(false);
+  const [exportIncludeSideboard, setExportIncludeSideboard] = useState(false);
 
   // State for export modal
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -175,6 +176,8 @@ export function DeckBuilderPage() {
     newlyAddedCards,
     handleAddCard: handleAddCardDirect,
     handleDeckListModification,
+    handleMoveToSideboard,
+    handleMoveToDeck,
   } = useDeckModifications({
     deckId: id!,
     language,
@@ -484,6 +487,11 @@ export function DeckBuilderPage() {
 
   // Generate sorted sections based on sort mode
   const getSortedSections = () => {
+    // In view mode, exclude sideboard cards; in edit mode, show all cards
+    const cardsToDisplay = activeTab === 'view'
+      ? optimisticDeckCards.filter(dc => !dc.isSideboard)
+      : optimisticDeckCards;
+
     if (sortMode === 'type') {
       // Sort by type (current behavior)
       return [
@@ -493,7 +501,7 @@ export function DeckBuilderPage() {
         { type: 'ACTION', label: t.cardType.ACTION, isSong: false },
         { type: 'ACTION', label: t.cardType.SONG, isSong: true },
       ].map(({ type, label, isSong }) => {
-        const cards = optimisticDeckCards
+        const cards = cardsToDisplay
           .filter((dc) => {
             if (dc.card.type !== type) return false;
             if (type === 'ACTION') {
@@ -507,12 +515,12 @@ export function DeckBuilderPage() {
       }).filter(section => section.cards.length > 0);
     } else if (sortMode === 'cost') {
       // Sort by cost
-      const cards = [...optimisticDeckCards].sort(sortByCostThenName);
+      const cards = [...cardsToDisplay].sort(sortByCostThenName);
       return [{ key: 'all-cost', label: t.decks.sortByCost, cards }];
     } else if (sortMode === 'set') {
       // Sort by set (chapter)
-      const setGroups = new Map<string, typeof optimisticDeckCards>();
-      optimisticDeckCards.forEach(dc => {
+      const setGroups = new Map<string, typeof cardsToDisplay>();
+      cardsToDisplay.forEach(dc => {
         const setCode = dc.card.setCode;
         if (!setGroups.has(setCode)) {
           setGroups.set(setCode, []);
@@ -538,11 +546,11 @@ export function DeckBuilderPage() {
       });
     } else if (sortMode === 'inkwell') {
       // Sort by inkable (non-inkable first, then inkable)
-      const nonInkableCards = optimisticDeckCards
+      const nonInkableCards = cardsToDisplay
         .filter(dc => !dc.card.inkwell)
         .sort(sortByCostThenName);
 
-      const inkableCards = optimisticDeckCards
+      const inkableCards = cardsToDisplay
         .filter(dc => dc.card.inkwell)
         .sort(sortByCostThenName);
 
@@ -571,8 +579,11 @@ export function DeckBuilderPage() {
 
   const sortedSections = getSortedSections();
 
-  // Calculate total cards in deck with optimistic quantities
-  const totalCards = optimisticDeckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
+  // Filter out sideboard cards for statistics calculations
+  const mainDeckCards = optimisticDeckCards.filter(dc => !dc.isSideboard);
+
+  // Calculate total cards in deck with optimistic quantities (exclude sideboard)
+  const totalCards = mainDeckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
 
   // Calculate validity in both formats
   const { coreValid, infinityValid } = deck ? calculateDeckFormatValidity(deck) : { coreValid: false, infinityValid: false };
@@ -1464,6 +1475,62 @@ export function DeckBuilderPage() {
                         </div>
                       );
                     })}
+
+                    {/* Sideboard section */}
+                    {(() => {
+                      const sideboardCards = optimisticDeckCards
+                        .filter(dc => dc.isSideboard)
+                        .sort(sortByCostThenName);
+
+                      if (sideboardCards.length === 0) return null;
+
+                      return (
+                        <div key="sideboard-section" className="mt-8">
+                          {/* Sideboard separator */}
+                          <div className="flex items-center gap-2 mb-4">
+                            <div className="flex-1 h-px bg-purple-600"></div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold text-purple-400 uppercase">{t.decks.sideboard}</span>
+                              <span className="text-xs text-purple-400">
+                                ({sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)} / 15)
+                              </span>
+                            </div>
+                            <div className="flex-1 h-px bg-purple-600"></div>
+                          </div>
+
+                          {/* Display sideboard cards with same grid as main deck */}
+                          <div className={`grid ${
+                            viewMode === 'list'
+                              ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2'
+                              : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4'
+                          }`}>
+                            {sideboardCards.map((deckCard) => {
+                              const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
+                              const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+                              const cardName = translation?.name ?? 'Card';
+                              const quantity = deckCard.quantity;
+
+                              return (
+                                <div key={deckCard.id} className="relative group">
+                                  <img
+                                    src={imageUrl}
+                                    alt={cardName}
+                                    className="w-full h-auto rounded-lg shadow-lg transition cursor-pointer hover:scale-105"
+                                    onClick={() => setSelectedCard(deckCard.card)}
+                                  />
+                                  {/* Quantity badge */}
+                                  {quantity > 1 && (
+                                    <div className="absolute top-2 right-2 bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm shadow-lg">
+                                      {quantity}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
               </div>
@@ -1517,7 +1584,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.characters}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.type === 'CHARACTER').reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => dc.card.type === 'CHARACTER').reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1529,8 +1596,8 @@ export function DeckBuilderPage() {
                     </div>
                     <span className="text-white font-semibold">
                       {(() => {
-                        const totalActions = optimisticDeckCards.filter(dc => dc.card.type === 'ACTION').reduce((sum, dc) => sum + dc.quantity, 0);
-                        const songsCount = optimisticDeckCards.filter(dc => dc.card.type === 'ACTION' && dc.card.subtypes?.some(s => s.toLowerCase() === 'song')).reduce((sum, dc) => sum + dc.quantity, 0);
+                        const totalActions = mainDeckCards.filter(dc => dc.card.type === 'ACTION').reduce((sum, dc) => sum + dc.quantity, 0);
+                        const songsCount = mainDeckCards.filter(dc => dc.card.type === 'ACTION' && dc.card.subtypes?.some(s => s.toLowerCase() === 'song')).reduce((sum, dc) => sum + dc.quantity, 0);
                         return songsCount > 0 ? (
                           <>
                             {totalActions}{' '}
@@ -1551,7 +1618,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.items}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.type === 'ITEM').reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => dc.card.type === 'ITEM').reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1562,7 +1629,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.locations}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.type === 'LOCATION').reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => dc.card.type === 'LOCATION').reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1571,7 +1638,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.inkableCards}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1580,7 +1647,7 @@ export function DeckBuilderPage() {
                       <span className="text-gray-400">{t.decks.nonInkableCards}</span>
                     </div>
                     <span className="text-white font-semibold">
-                      {optimisticDeckCards.filter(dc => !dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
+                      {mainDeckCards.filter(dc => !dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
                     </span>
                   </div>
                 </div>
@@ -1593,13 +1660,13 @@ export function DeckBuilderPage() {
                   </div>
                   <div className="text-lg font-bold text-white">
                     {totalCards > 0
-                      ? (optimisticDeckCards.reduce((sum, dc) => sum + dc.card.cost * dc.quantity, 0) / totalCards).toFixed(1)
+                      ? (mainDeckCards.reduce((sum, dc) => sum + dc.card.cost * dc.quantity, 0) / totalCards).toFixed(1)
                       : '0.0'}
                   </div>
                 </div>
 
                 {/* Shared statistics component */}
-                <DeckStatistics deckCards={optimisticDeckCards} />
+                <DeckStatistics deckCards={mainDeckCards} />
               </div>
             </div>
 
@@ -1687,6 +1754,8 @@ export function DeckBuilderPage() {
               deckCards={optimisticDeckCards}
               onRemoveCard={handleRemoveCard}
               onAddCard={handleAddCardFromDeck}
+              onMoveToSideboard={handleMoveToSideboard}
+              onMoveToDeck={handleMoveToDeck}
               newlyAddedCards={newlyAddedCards}
               collectionStats={collectionStats}
             />
@@ -1952,6 +2021,8 @@ export function DeckBuilderPage() {
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}
+        exportIncludeSideboard={exportIncludeSideboard}
+        onExportIncludeSideboardChange={setExportIncludeSideboard}
       />
 
       {/* Deck image exporter (hidden) */}
@@ -1961,6 +2032,7 @@ export function DeckBuilderPage() {
         viewMode={exportViewMode}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
+        includeSideboard={exportIncludeSideboard}
       />
 
       {/* Export modal */}
@@ -1973,6 +2045,8 @@ export function DeckBuilderPage() {
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}
+        exportIncludeSideboard={exportIncludeSideboard}
+        onExportIncludeSideboardChange={setExportIncludeSideboard}
       />
 
       <Footer />
