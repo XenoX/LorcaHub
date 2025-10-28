@@ -590,6 +590,7 @@ export const fr = {
     exportAsJSONDesc: 'Fichier JSON pour importer le deck',
     exportRegistrationSheet: 'Fiche d\'inscription tournoi',
     exportRegistrationSheetDesc: 'Fiche officielle format CORE',
+    chooseLanguageForRegistration: 'Choisissez la langue des noms de cartes :',
     // Registration sheet validation errors
     coreValidationFormatError: 'Le deck doit être au format CORE',
     coreValidationMinCardsError: 'Le deck doit avoir au moins 60 cartes (actuel : {count})',
