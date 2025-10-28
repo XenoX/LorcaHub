@@ -268,7 +268,12 @@ describe('CardList', () => {
   });
 
   it('renders cards per page selector with default value', async () => {
+    const user = userEvent.setup();
     renderWithProviders(<CardList />);
+
+    // Open the dropdown
+    const dropdownButton = screen.getByText(/Display options/i);
+    await user.click(dropdownButton);
 
     const selector = screen.getByLabelText(/Cards per page/i);
     expect(selector).toBeInTheDocument();
@@ -276,7 +281,12 @@ describe('CardList', () => {
   });
 
   it('renders all cards per page options', async () => {
+    const user = userEvent.setup();
     renderWithProviders(<CardList />);
+
+    // Open the dropdown
+    const dropdownButton = screen.getByText(/Display options/i);
+    await user.click(dropdownButton);
 
     const selector = screen.getByLabelText(/Cards per page/i) as HTMLSelectElement;
     const options = Array.from(selector.options).map(opt => opt.value);
@@ -296,6 +306,10 @@ describe('CardList', () => {
         })
       );
     });
+
+    // Open the dropdown
+    const dropdownButton = screen.getByText(/Display options/i);
+    await user.click(dropdownButton);
 
     // Change limit to 80
     const selector = screen.getByLabelText(/Cards per page/i);
@@ -328,6 +342,10 @@ describe('CardList', () => {
       expect(cardService.cardService.searchCards).toHaveBeenCalled();
     });
 
+    // Open the dropdown
+    const dropdownButton = screen.getByText(/Display options/i);
+    await user.click(dropdownButton);
+
     // Change limit to 120
     const selector = screen.getByLabelText(/Cards per page/i);
     await user.selectOptions(selector, '120');
@@ -344,7 +362,12 @@ describe('CardList', () => {
   });
 
   it('displays cards per page label', async () => {
+    const user = userEvent.setup();
     renderWithProviders(<CardList />);
+
+    // Open the dropdown
+    const dropdownButton = screen.getByText(/Display options/i);
+    await user.click(dropdownButton);
 
     expect(screen.getByText(/Cards per page/i)).toBeInTheDocument();
   });
@@ -412,6 +435,10 @@ describe('CardList', () => {
       expect(cardImages.length).toBe(40);
     });
 
+    // Open the dropdown
+    const dropdownButton = screen.getByText(/Display options/i);
+    await user.click(dropdownButton);
+
     // Change limit to 80
     const selector = screen.getByLabelText(/Cards per page/i);
 
@@ -458,11 +485,17 @@ describe('CardList', () => {
 
   describe('Sort Order', () => {
     it('renders sort button with ascending icon by default', async () => {
+      const user = userEvent.setup();
       renderWithProviders(<CardList />);
 
-      const sortButton = screen.getByLabelText(/Change to descending order/i);
-      expect(sortButton).toBeInTheDocument();
-      expect(sortButton.textContent).toBe('↑');
+      // Open the dropdown
+      const dropdownButton = screen.getByText(/Display options/i);
+      await user.click(dropdownButton);
+
+      // Find the ascending button (should be highlighted)
+      const ascendingButton = screen.getByText(/Ascending/i);
+      expect(ascendingButton).toBeInTheDocument();
+      expect(ascendingButton.parentElement?.textContent).toContain('↑');
     });
 
     it('calls searchCards with ASC sort order by default', async () => {
@@ -483,26 +516,25 @@ describe('CardList', () => {
 
       // Wait for initial load
       await waitFor(() => {
-        const sortButton = screen.getByLabelText(/Change to descending order/i);
-        expect(sortButton.textContent).toBe('↑');
+        expect(cardService.cardService.searchCards).toHaveBeenCalled();
       });
 
-      // Click sort button
-      const sortButton = screen.getByLabelText(/Change to descending order/i);
-      await user.click(sortButton);
+      // Open the dropdown
+      const dropdownButton = screen.getByText(/Display options/i);
+      await user.click(dropdownButton);
 
-      // Verify icon changed to DESC
-      await waitFor(() => {
-        const sortButtonDesc = screen.getByLabelText(/Change to ascending order/i);
-        expect(sortButtonDesc.textContent).toBe('↓');
-      });
+      // Click descending button
+      const descendingButton = screen.getByText(/Descending/i);
+      await user.click(descendingButton);
 
       // Verify searchCards was called with DESC
-      expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
-        expect.objectContaining({
-          sortOrder: 'DESC',
-        })
-      );
+      await waitFor(() => {
+        expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+          expect.objectContaining({
+            sortOrder: 'DESC',
+          })
+        );
+      });
     });
 
     it('toggles sort order from DESC to ASC when clicked again', async () => {
@@ -511,35 +543,37 @@ describe('CardList', () => {
 
       // Wait for initial load
       await waitFor(() => {
-        const sortButton = screen.getByLabelText(/Change to descending order/i);
-        expect(sortButton.textContent).toBe('↑');
+        expect(cardService.cardService.searchCards).toHaveBeenCalled();
       });
 
-      // Click sort button to change to DESC
-      const sortButton = screen.getByLabelText(/Change to descending order/i);
-      await user.click(sortButton);
+      // Open the dropdown
+      const dropdownButton = screen.getByText(/Display options/i);
+      await user.click(dropdownButton);
+
+      // Click descending button to change to DESC
+      const descendingButton = screen.getByText(/Descending/i);
+      await user.click(descendingButton);
 
       await waitFor(() => {
-        const sortButtonDesc = screen.getByLabelText(/Change to ascending order/i);
-        expect(sortButtonDesc.textContent).toBe('↓');
+        expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+          expect.objectContaining({
+            sortOrder: 'DESC',
+          })
+        );
       });
 
-      // Click again to change back to ASC
-      const sortButtonDesc = screen.getByLabelText(/Change to ascending order/i);
-      await user.click(sortButtonDesc);
-
-      // Verify icon changed back to ASC
-      await waitFor(() => {
-        const sortButtonAsc = screen.getByLabelText(/Change to descending order/i);
-        expect(sortButtonAsc.textContent).toBe('↑');
-      });
+      // Click ascending button to change back to ASC
+      const ascendingButton = screen.getByText(/Ascending/i);
+      await user.click(ascendingButton);
 
       // Verify searchCards was called with ASC
-      expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
-        expect.objectContaining({
-          sortOrder: 'ASC',
-        })
-      );
+      await waitFor(() => {
+        expect(cardService.cardService.searchCards).toHaveBeenCalledWith(
+          expect.objectContaining({
+            sortOrder: 'ASC',
+          })
+        );
+      });
     });
 
     it('resets offset when sort order changes', async () => {
@@ -557,13 +591,16 @@ describe('CardList', () => {
 
       // Wait for initial load
       await waitFor(() => {
-        const sortButton = screen.getByLabelText(/Change to descending order/i);
-        expect(sortButton.textContent).toBe('↑');
+        expect(cardService.cardService.searchCards).toHaveBeenCalled();
       });
 
-      // Click sort button
-      const sortButton = screen.getByLabelText(/Change to descending order/i);
-      await user.click(sortButton);
+      // Open the dropdown
+      const dropdownButton = screen.getByText(/Display options/i);
+      await user.click(dropdownButton);
+
+      // Click descending button
+      const descendingButton = screen.getByText(/Descending/i);
+      await user.click(descendingButton);
 
       // Verify searchCards was called with offset: 0
       await waitFor(() => {
