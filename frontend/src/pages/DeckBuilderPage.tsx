@@ -127,6 +127,9 @@ export function DeckBuilderPage() {
   // State for export view mode (separate from viewMode, initialized from it)
   const [exportViewMode, setExportViewMode] = useState<'stack' | 'badge' | 'list'>('stack');
 
+  // State for export sort mode
+  const [exportSortMode, setExportSortMode] = useState<'type' | 'cost' | 'name'>('cost');
+
   // Synchronize export view mode with deck view mode when opening share modal
   useEffect(() => {
     if (isShareModalOpen) {
@@ -2018,6 +2021,8 @@ export function DeckBuilderPage() {
         }}
         exportViewMode={exportViewMode}
         onExportViewModeChange={setExportViewMode}
+        exportSortMode={exportSortMode}
+        onExportSortModeChange={setExportSortMode}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}
@@ -2030,6 +2035,7 @@ export function DeckBuilderPage() {
         deck={deck}
         language={language}
         viewMode={exportViewMode}
+        sortMode={exportSortMode}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         includeSideboard={exportIncludeSideboard}
@@ -2042,6 +2048,8 @@ export function DeckBuilderPage() {
         deck={deck}
         exportViewMode={exportViewMode}
         onExportViewModeChange={setExportViewMode}
+        exportSortMode={exportSortMode}
+        onExportSortModeChange={setExportSortMode}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}

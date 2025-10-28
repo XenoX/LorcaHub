@@ -10,7 +10,7 @@ import {
 import { triggerDeckImageExport } from '../../utils/deckImageExport';
 import { exportDeckAsJSON, downloadJSON } from '../../utils/deckExport';
 import { validateCoreFormat, generateRegistrationSheet, downloadRegistrationSheet, type CoreValidationError } from '../../utils/registrationSheet';
-import type { ExportViewMode } from './DeckImageExporter';
+import type { ExportViewMode, ExportSortMode } from './DeckImageExporter';
 
 interface ExportDeckModalProps {
   isOpen: boolean;
@@ -18,6 +18,8 @@ interface ExportDeckModalProps {
   deck: DeckWithCards;
   exportViewMode: ExportViewMode;
   onExportViewModeChange: (mode: ExportViewMode) => void;
+  exportSortMode: ExportSortMode;
+  onExportSortModeChange: (mode: ExportSortMode) => void;
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   onExportOnlyMissingChange?: (value: boolean) => void;
@@ -25,8 +27,8 @@ interface ExportDeckModalProps {
   onExportIncludeSideboardChange?: (value: boolean) => void;
 }
 
-export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ExportDeckModalProps) {
-  const { t, language } = useLanguage();
+export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, exportSortMode, onExportSortModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ExportDeckModalProps) {
+  const { t } = useLanguage();
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
   const [messageType, setMessageType] = useState<'success' | 'error'>('success');
   const [showLanguageChoice, setShowLanguageChoice] = useState(false);
@@ -112,6 +114,12 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
     onExportViewModeChange(mode);
     // Save to localStorage
     localStorage.setItem('deckExportViewMode', mode);
+  };
+
+  const handleSortModeChange = (mode: ExportSortMode) => {
+    onExportSortModeChange(mode);
+    // Save to localStorage
+    localStorage.setItem('deckExportSortMode', mode);
   };
 
   const handleConfirmExport = () => {
@@ -387,6 +395,63 @@ export function ExportDeckModal({ isOpen, onClose, deck, exportViewMode, onExpor
                       {t.decks.viewModeList || 'Liste'}
                     </span>
                   </button>
+                </div>
+
+                {/* Sort mode selector */}
+                <div className="mt-4">
+                  <p className="text-white font-semibold mb-3">
+                    {t.decks.chooseSortMode || 'Choisissez le tri des cartes :'}
+                  </p>
+                  <div className="grid grid-cols-3 gap-3">
+                    {/* Sort by type */}
+                    <button
+                      onClick={() => handleSortModeChange('type')}
+                      className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                        exportSortMode === 'type'
+                          ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                          : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                      }`}
+                    >
+                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                      <span className="text-sm font-medium">
+                        {t.decks.sortModeType || 'Par type'}
+                      </span>
+                    </button>
+                    {/* Sort by cost */}
+                    <button
+                      onClick={() => handleSortModeChange('cost')}
+                      className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                        exportSortMode === 'cost'
+                          ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                          : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                      }`}
+                    >
+                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                      </svg>
+                      <span className="text-sm font-medium">
+                        {t.decks.sortModeCost || 'Par coût'}
+                      </span>
+                    </button>
+                    {/* Sort by name */}
+                    <button
+                      onClick={() => handleSortModeChange('name')}
+                      className={`p-4 rounded-lg transition flex flex-col items-center gap-2 ${
+                        exportSortMode === 'name'
+                          ? 'bg-blue-600 text-white ring-2 ring-blue-400'
+                          : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                      }`}
+                    >
+                      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                      </svg>
+                      <span className="text-sm font-medium">
+                        {t.decks.sortModeName || 'Par nom'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Include sideboard option */}

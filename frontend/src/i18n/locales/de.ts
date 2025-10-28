@@ -605,6 +605,10 @@ export const de = {
     viewModeStack: 'Gestapelt',
     viewModeBadge: 'Abzeichen',
     viewModeList: 'Liste',
+    chooseSortMode: 'Kartensortierung wählen:',
+    sortModeType: 'Nach Typ',
+    sortModeCost: 'Nach Kosten',
+    sortModeName: 'Nach Name',
     exportButton: 'Exportieren',
     inSideboard: 'im Sideboard',
     // Import modal
