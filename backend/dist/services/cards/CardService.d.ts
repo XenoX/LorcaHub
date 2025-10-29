@@ -11,6 +11,7 @@ export declare class CardService {
         cost?: number | number[];
         inkwell?: boolean;
         setCode?: string | string[];
+        setType?: string | string[];
         subtype?: string | string[];
         includeSongs?: boolean;
         format?: 'INFINITY' | 'CORE';
@@ -33,7 +34,6 @@ export declare class CardService {
         offset: number;
     }>;
     static getCardById(cardId: string, language?: string): Promise<any>;
-    static getCardByGlobalId(globalId: number, language?: string): Promise<any>;
     static getAllCards(language?: string): Promise<({
         translations: {
             id: string;
@@ -46,6 +46,8 @@ export declare class CardService {
             text: string;
             flavorText: string | null;
             story: string | null;
+            cardIdentifier: string | null;
+            thumbnailUrl: string | null;
             abilities: string[];
             keywordAbilities: string[];
         }[];

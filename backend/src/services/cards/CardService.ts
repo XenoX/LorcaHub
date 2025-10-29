@@ -27,6 +27,7 @@ export class CardService {
     cost?: number | number[];
     inkwell?: boolean;
     setCode?: string | string[];
+    setType?: string | string[];
     subtype?: string | string[];
     includeSongs?: boolean;
     format?: 'INFINITY' | 'CORE';
@@ -56,6 +57,7 @@ export class CardService {
       cost,
       inkwell,
       setCode,
+      setType,
       subtype,
       includeSongs,
       format,
@@ -155,6 +157,16 @@ export class CardService {
       const setCodes = Array.isArray(setCode) ? setCode : [setCode];
       if (setCodes.length > 0) {
         where.setCode = { in: setCodes };
+      }
+    }
+
+    // Filtres setType (filter by set type: expansion, quest, promo, etc.)
+    if (setType) {
+      const setTypes = Array.isArray(setType) ? setType : [setType];
+      if (setTypes.length > 0) {
+        where.set = {
+          type: { in: setTypes },
+        };
       }
     }
 
@@ -398,44 +410,6 @@ export class CardService {
     // Fetch from database
     const card = await prisma.card.findUnique({
       where: { id: cardId },
-      include: {
-        translations: {
-          where: {
-            OR: [
-              { language },
-              { language: 'en' },
-            ],
-          },
-          orderBy: {
-            language: language === 'en' ? 'asc' : 'desc',
-          },
-        },
-        cardMarketPrices: true,
-      },
-    });
-
-    if (!card) {
-      return null;
-    }
-
-    // Cache result
-    await redisClient.setEx(cacheKey, this.CACHE_TTL, JSON.stringify(card));
-
-    return card;
-  }
-
-  static async getCardByGlobalId(globalId: number, language = 'en') {
-    // Try cache first
-    const cacheKey = `card:global:${globalId}:${language}`;
-    const cached = await redisClient.get(cacheKey);
-
-    if (cached) {
-      return JSON.parse(cached);
-    }
-
-    // Fetch from database
-    const card = await prisma.card.findUnique({
-      where: { globalId },
       include: {
         translations: {
           where: {

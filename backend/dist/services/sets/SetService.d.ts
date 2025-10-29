@@ -13,6 +13,7 @@ export declare class SetService {
         hasAllCards: boolean;
         coreAllowed: boolean;
         infinityAllowed: boolean;
+        cardCount: number;
     }[]>;
     /**
      * Get a specific set by setCode
@@ -28,6 +29,7 @@ export declare class SetService {
         hasAllCards: boolean;
         coreAllowed: boolean;
         infinityAllowed: boolean;
+        cardCount: number;
     } | null>;
 }
 //# sourceMappingURL=SetService.d.ts.map

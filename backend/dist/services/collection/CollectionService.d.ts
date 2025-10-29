@@ -14,6 +14,7 @@ export interface SetCollectionStats {
     setCode: string;
     setNumber: number;
     setName: string;
+    setType: string;
     releaseDate: string | null;
     prereleaseDate: string | null;
     coreAllowed: boolean;
@@ -40,6 +41,8 @@ export declare class CollectionService {
                 text: string;
                 flavorText: string | null;
                 story: string | null;
+                cardIdentifier: string | null;
+                thumbnailUrl: string | null;
                 abilities: string[];
                 keywordAbilities: string[];
             }[];
@@ -96,6 +99,8 @@ export declare class CollectionService {
                 text: string;
                 flavorText: string | null;
                 story: string | null;
+                cardIdentifier: string | null;
+                thumbnailUrl: string | null;
                 abilities: string[];
                 keywordAbilities: string[];
             }[];
@@ -156,6 +161,8 @@ export declare class CollectionService {
                 text: string;
                 flavorText: string | null;
                 story: string | null;
+                cardIdentifier: string | null;
+                thumbnailUrl: string | null;
                 abilities: string[];
                 keywordAbilities: string[];
             }[];
@@ -227,6 +234,8 @@ export declare class CollectionService {
                     text: string;
                     flavorText: string | null;
                     story: string | null;
+                    cardIdentifier: string | null;
+                    thumbnailUrl: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
@@ -321,6 +330,8 @@ export declare class CollectionService {
                     text: string;
                     flavorText: string | null;
                     story: string | null;
+                    cardIdentifier: string | null;
+                    thumbnailUrl: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
@@ -386,6 +397,8 @@ export declare class CollectionService {
                 text: string;
                 flavorText: string | null;
                 story: string | null;
+                cardIdentifier: string | null;
+                thumbnailUrl: string | null;
                 abilities: string[];
                 keywordAbilities: string[];
             }[];
@@ -426,6 +439,12 @@ export declare class CollectionService {
         quantity: number;
         foilQuantity: number;
     })[]>;
+    /**
+     * Maps a set identifier (number or code) to the actual setCode in database
+     * Handles cases where CSV uses set numbers instead of set codes
+     * Example: "7" might be set number 7 (gateway1) or setCode "7" (expansion 7)
+     */
+    private mapSetIdentifierToSetCode;
     /**
      * Preview collection import
      * Counts how many cards would be imported and returns IDs of failed cards

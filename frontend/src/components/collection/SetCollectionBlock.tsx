@@ -8,32 +8,34 @@ interface SetCollectionBlockProps {
   userId?: string; // For public collection view
 }
 
-// Mapping des setNumber vers les codes de sets
-const SET_CODE_MAP: Record<number, string> = {
-  1: 'TFC',
-  2: 'ROF',
-  3: 'ITI',
-  4: 'UR',
-  5: 'SS',
-  6: 'AS',
-  7: 'AI',
-  8: 'ROJ',
-  9: 'F',
-  10: 'WW',
-  11: 'W',
+// Mapping des setCode vers les codes de logos et numéros pour les fichiers
+const SET_LOGO_MAP: Record<string, { code: string; logoNumber: number } | null> = {
+  '1': { code: 'TFC', logoNumber: 1 },
+  '2': { code: 'ROF', logoNumber: 2 },
+  '3': { code: 'ITI', logoNumber: 3 },
+  '4': { code: 'UR', logoNumber: 4 },
+  '5': { code: 'SS', logoNumber: 5 },
+  '6': { code: 'AS', logoNumber: 6 },
+  '7': { code: 'AI', logoNumber: 7 },
+  '8': { code: 'ROJ', logoNumber: 8 },
+  '9': { code: 'F', logoNumber: 9 },
+  '10': { code: 'WW', logoNumber: 10 },
+  'gateway1': { code: 'GW', logoNumber: 7 },
+  'quest1': null, // Pas de logo pour les quêtes
+  'quest2': null, // Pas de logo pour les quêtes
 };
 
 export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   const { t, language } = useLanguage();
-  const { setName, setNumber, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed } =
+  const { setName, setCode, setType, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed } =
     stats;
 
-  // Construire le chemin du logo (ne pas afficher pour Q1 et Q2)
-  const setCodeShort = SET_CODE_MAP[setNumber];
+  // Construire le chemin du logo en se basant sur setCode
+  const logoInfo = SET_LOGO_MAP[setCode];
   let logoSrc: string | null = null;
 
-  if (setCodeShort && setCode !== 'Q1' && setCode !== 'Q2') {
-    logoSrc = `/logo/sets/${String(setNumber).padStart(2, '0')}_${setCodeShort}_${language}.png`;
+  if (logoInfo) {
+    logoSrc = `/logo/sets/${String(logoInfo.logoNumber).padStart(2, '0')}_${logoInfo.code}_${language}.png`;
   }
 
   // Calculate completion percentage
@@ -75,7 +77,9 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
       <div className="flex justify-between items-start mb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-xl font-bold text-white">{setCode} - {setName}</h3>
+            <h3 className="text-xl font-bold text-white">
+              {setType === 'quest' ? setName : `${setCode} - ${setName}`}
+            </h3>
             {coreAllowed && (
               <span className="px-2 py-0.5 text-xs font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/50 rounded">
                 CORE

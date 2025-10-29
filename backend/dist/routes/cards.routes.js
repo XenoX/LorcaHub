@@ -6,7 +6,7 @@ const router = (0, express_1.Router)();
 // Search cards
 router.get('/search', async (req, res) => {
     try {
-        const { query, language, color, bicolorOnly, type, rarity, cost, inkwell, setCode, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit, offset, sortOrder, sortBy, searchMode, deduplicate, } = req.query;
+        const { query, language, color, bicolorOnly, type, rarity, cost, inkwell, setCode, setType, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit, offset, sortOrder, sortBy, searchMode, deduplicate, } = req.query;
         const result = await CardService_1.CardService.searchCards({
             query: query,
             language: language,
@@ -17,6 +17,7 @@ router.get('/search', async (req, res) => {
             cost: cost ? (Array.isArray(cost) ? cost.map((c) => parseInt(c)) : parseInt(cost)) : undefined,
             inkwell: inkwell === 'true' ? true : inkwell === 'false' ? false : undefined,
             setCode: setCode,
+            setType: setType,
             subtype: subtype,
             includeSongs: includeSongs === 'true',
             format: format,
@@ -45,21 +46,6 @@ router.get('/', async (req, res) => {
         const { language } = req.query;
         const cards = await CardService_1.CardService.getAllCards(language);
         res.json(cards);
-    }
-    catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
-// Get card by globalId
-router.get('/global/:globalId', async (req, res) => {
-    try {
-        const { globalId } = req.params;
-        const { language } = req.query;
-        const card = await CardService_1.CardService.getCardByGlobalId(parseInt(globalId), language);
-        if (!card) {
-            return res.status(404).json({ error: 'Card not found' });
-        }
-        res.json(card);
     }
     catch (error) {
         res.status(500).json({ error: error.message });

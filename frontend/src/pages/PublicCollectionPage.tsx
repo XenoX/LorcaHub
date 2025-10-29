@@ -165,10 +165,10 @@ export function PublicCollectionPage() {
         {stats && stats.length > 0 && (
           <>
             {/* Regular Sets (non-Quest) */}
-            {stats.filter(s => !s.setCode.startsWith('Q')).length > 0 && (
+            {stats.filter(s => s.setType !== 'quest').length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
                 {stats
-                  .filter(s => !s.setCode.startsWith('Q'))
+                  .filter(s => s.setType !== 'quest')
                   .map((setStats) => (
                     <SetCollectionBlock
                       key={setStats.setCode}
@@ -180,8 +180,8 @@ export function PublicCollectionPage() {
             )}
 
             {/* Separator between regular sets and quests */}
-            {stats.filter(s => !s.setCode.startsWith('Q')).length > 0 &&
-             stats.filter(s => s.setCode.startsWith('Q')).length > 0 && (
+            {stats.filter(s => s.setType !== 'quest').length > 0 &&
+             stats.filter(s => s.setType === 'quest').length > 0 && (
               <div className="my-8">
                 <hr className="border-gray-700" />
                 <div className="text-center -mt-4">
@@ -193,10 +193,10 @@ export function PublicCollectionPage() {
             )}
 
             {/* Quest Sets */}
-            {stats.filter(s => s.setCode.startsWith('Q')).length > 0 && (
+            {stats.filter(s => s.setType === 'quest').length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
                 {stats
-                  .filter(s => s.setCode.startsWith('Q'))
+                  .filter(s => s.setType === 'quest')
                   .map((setStats) => (
                     <SetCollectionBlock
                       key={setStats.setCode}

@@ -26,6 +26,7 @@ model Set {
 
   // Relations
   translations SetTranslation[]
+  cards        Card[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -47,10 +48,10 @@ model SetTranslation {
 
 model Card {
   id        String   @id @default(cuid())
-  globalId  Int      @unique // ID de LorcanaJSON
+  globalId  Int      // ID de LorcanaJSON (can appear in multiple sets)
   setCode   String   // "1", "2", "Q1", etc.
   number    Int      // Numéro dans le set
-  variant   String?  // "a", "b", etc. pour les variants
+  variant   String?  // "p1", "c1", etc. for promo variants, null for regular cards
 
   // Attributs de jeu
   type      CardType
@@ -82,6 +83,7 @@ model Card {
   artists   String[]
 
   // Relations
+  set          Set @relation(fields: [setCode], references: [setCode], onDelete: Cascade)
   translations CardTranslation[]
   deckCards    DeckCard[]
   collections  UserCardCollection[]
@@ -91,6 +93,7 @@ model Card {
   updatedAt DateTime @updatedAt
 
   @@unique([setCode, number, variant])
+  @@index([globalId])
   @@index([colors])
   @@index([rarity])
   @@index([type])
@@ -109,6 +112,10 @@ model CardTranslation {
   flavorText  String? @db.Text
   imageUrl    String  // URL de l'image dans cette langue
   story       String? // Nom de la licence (ex: "Cendrillon", "Zootopie")
+
+  // Métadonnées API officielle (spécifiques à la langue)
+  cardIdentifier String? // Identifiant lisible (ex: "1/204 EN 10")
+  thumbnailUrl   String? // URL miniature officielle (qualité moindre, fallback)
 
   // Game mechanics data
   abilities         String[] @default([]) // Liste des abilités de la carte (pour le système de partie en ligne)

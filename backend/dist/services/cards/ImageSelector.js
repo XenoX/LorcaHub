@@ -1,0 +1,96 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.selectBestImage = selectBestImage;
+exports.isValidImageUrl = isValidImageUrl;
+exports.filterValidImageUrls = filterValidImageUrls;
+exports.selectBestImageForLanguage = selectBestImageForLanguage;
+/**
+ * Selects the best image URLs based on quality priority:
+ * 1. LorcanaJSON (best quality, includes foil variants)
+ * 2. Official API detail_image_url (good quality)
+ * 3. Official API thumbnail_url (fallback, lower quality)
+ *
+ * @param options - Image URLs from different sources
+ * @returns Selected image URLs with source information
+ */
+function selectBestImage(options) {
+    const { lorcanaJsonImageUrl, lorcanaJsonFoilUrl, officialDetailImageUrl, officialThumbnailUrl, } = options;
+    // Priority 1: LorcanaJSON (best quality)
+    if (lorcanaJsonImageUrl) {
+        return {
+            imageUrl: lorcanaJsonImageUrl,
+            imageFoilUrl: lorcanaJsonFoilUrl || null,
+            thumbnailUrl: officialThumbnailUrl || null, // Store as fallback
+            source: 'lorcanajson',
+        };
+    }
+    // Priority 2: Official API - detail_image_url
+    if (officialDetailImageUrl) {
+        return {
+            imageUrl: officialDetailImageUrl,
+            imageFoilUrl: null, // Official API doesn't have separate foil URLs
+            thumbnailUrl: officialThumbnailUrl || null,
+            source: 'official_detail',
+        };
+    }
+    // Priority 3: Official API - thumbnail_url (fallback)
+    if (officialThumbnailUrl) {
+        return {
+            imageUrl: officialThumbnailUrl,
+            imageFoilUrl: null,
+            thumbnailUrl: officialThumbnailUrl,
+            source: 'official_thumbnail',
+        };
+    }
+    // No image available
+    return {
+        imageUrl: null,
+        imageFoilUrl: null,
+        thumbnailUrl: null,
+        source: 'none',
+    };
+}
+/**
+ * Checks if a URL is valid and accessible
+ * @param url - URL to validate
+ * @returns true if URL is valid, false otherwise
+ */
+function isValidImageUrl(url) {
+    if (!url || typeof url !== 'string')
+        return false;
+    if (url.trim() === '')
+        return false;
+    try {
+        const parsedUrl = new URL(url);
+        return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:';
+    }
+    catch {
+        return false;
+    }
+}
+/**
+ * Filters valid image URLs from an array
+ * @param urls - Array of potential image URLs
+ * @returns Array of valid URLs
+ */
+function filterValidImageUrls(urls) {
+    return urls.filter((url) => isValidImageUrl(url));
+}
+/**
+ * Selects the best image for a specific language
+ * Useful when dealing with language-specific image variants
+ *
+ * @param lorcanaJsonImages - Map of language code to LorcanaJSON image URL
+ * @param officialImages - Map of language code to official API image URLs
+ * @param language - Target language code (e.g., 'en', 'fr', 'de', 'it')
+ * @returns Selected image URLs for the specified language
+ */
+function selectBestImageForLanguage(lorcanaJsonImages, officialImages, language) {
+    return selectBestImage({
+        lorcanaJsonImageUrl: lorcanaJsonImages[language],
+        lorcanaJsonFoilUrl: null, // Foil URLs are typically not language-specific
+        officialDetailImageUrl: officialImages[language]?.detail,
+        officialThumbnailUrl: officialImages[language]?.thumbnail,
+    });
+}
+//# sourceMappingURL=ImageSelector.js.map

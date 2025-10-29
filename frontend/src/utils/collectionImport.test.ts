@@ -6,15 +6,6 @@ import {
   convertImportDataToCollection,
   type CollectionImportData,
 } from './collectionImport';
-import { cardService } from '@/services/cardService';
-
-// Mock cardService
-vi.mock('@/services/cardService', () => ({
-  cardService: {
-    searchCards: vi.fn(),
-    getCardByGlobalId: vi.fn(),
-  },
-}));
 
 describe('collectionImport', () => {
   beforeEach(() => {
@@ -22,7 +13,21 @@ describe('collectionImport', () => {
   });
 
   describe('parseCollectionFromJSON', () => {
-    it('should parse valid JSON collection', async () => {
+    it('should parse valid JSON collection with id format', async () => {
+      const jsonContent = JSON.stringify([
+        { id: 'card-1', quantity: 4, foilQuantity: 1 },
+        { id: 'card-2', quantity: 0, foilQuantity: 2 },
+      ]);
+
+      const result = await parseCollectionFromJSON(jsonContent);
+
+      expect(result).toEqual([
+        { id: 'card-1', quantity: 4, foilQuantity: 1 },
+        { id: 'card-2', quantity: 0, foilQuantity: 2 },
+      ]);
+    });
+
+    it('should parse legacy globalId format and convert to id', async () => {
       const jsonContent = JSON.stringify([
         { globalId: 1, quantity: 4, foilQuantity: 1 },
         { globalId: 2, quantity: 0, foilQuantity: 2 },
@@ -31,13 +36,13 @@ describe('collectionImport', () => {
       const result = await parseCollectionFromJSON(jsonContent);
 
       expect(result).toEqual([
-        { globalId: 1, quantity: 4, foilQuantity: 1 },
-        { globalId: 2, quantity: 0, foilQuantity: 2 },
+        { id: '1', quantity: 4, foilQuantity: 1 },
+        { id: '2', quantity: 0, foilQuantity: 2 },
       ]);
     });
 
     it('should throw error for non-array JSON', async () => {
-      const jsonContent = JSON.stringify({ globalId: 1, quantity: 4, foilQuantity: 1 });
+      const jsonContent = JSON.stringify({ id: 'card-1', quantity: 4, foilQuantity: 1 });
 
       await expect(parseCollectionFromJSON(jsonContent)).rejects.toThrow('Invalid JSON: must be an array');
     });
@@ -48,29 +53,19 @@ describe('collectionImport', () => {
       await expect(parseCollectionFromJSON(jsonContent)).rejects.toThrow('Invalid JSON format');
     });
 
-    it('should throw error for missing globalId', async () => {
+    it('should throw error for missing id and globalId', async () => {
       const jsonContent = JSON.stringify([
         { quantity: 4, foilQuantity: 1 },
       ]);
 
       await expect(parseCollectionFromJSON(jsonContent)).rejects.toThrow(
-        'Invalid JSON: item 0 missing or invalid "globalId" field'
-      );
-    });
-
-    it('should throw error for invalid globalId type', async () => {
-      const jsonContent = JSON.stringify([
-        { globalId: '1', quantity: 4, foilQuantity: 1 },
-      ]);
-
-      await expect(parseCollectionFromJSON(jsonContent)).rejects.toThrow(
-        'Invalid JSON: item 0 missing or invalid "globalId" field'
+        'Invalid JSON: item 0 missing "id" field'
       );
     });
 
     it('should throw error for missing quantity', async () => {
       const jsonContent = JSON.stringify([
-        { globalId: 1, foilQuantity: 1 },
+        { id: 'card-1', foilQuantity: 1 },
       ]);
 
       await expect(parseCollectionFromJSON(jsonContent)).rejects.toThrow(
@@ -80,7 +75,7 @@ describe('collectionImport', () => {
 
     it('should throw error for negative quantity', async () => {
       const jsonContent = JSON.stringify([
-        { globalId: 1, quantity: -1, foilQuantity: 1 },
+        { id: 'card-1', quantity: -1, foilQuantity: 1 },
       ]);
 
       await expect(parseCollectionFromJSON(jsonContent)).rejects.toThrow(
@@ -90,7 +85,7 @@ describe('collectionImport', () => {
 
     it('should throw error for missing foilQuantity', async () => {
       const jsonContent = JSON.stringify([
-        { globalId: 1, quantity: 4 },
+        { id: 'card-1', quantity: 4 },
       ]);
 
       await expect(parseCollectionFromJSON(jsonContent)).rejects.toThrow(
@@ -100,7 +95,7 @@ describe('collectionImport', () => {
 
     it('should throw error for negative foilQuantity', async () => {
       const jsonContent = JSON.stringify([
-        { globalId: 1, quantity: 4, foilQuantity: -1 },
+        { id: 'card-1', quantity: 4, foilQuantity: -1 },
       ]);
 
       await expect(parseCollectionFromJSON(jsonContent)).rejects.toThrow(
@@ -110,27 +105,27 @@ describe('collectionImport', () => {
 
     it('should accept quantity and foilQuantity of 0', async () => {
       const jsonContent = JSON.stringify([
-        { globalId: 1, quantity: 0, foilQuantity: 0 },
+        { id: 'card-1', quantity: 0, foilQuantity: 0 },
       ]);
 
       const result = await parseCollectionFromJSON(jsonContent);
 
       expect(result).toEqual([
-        { globalId: 1, quantity: 0, foilQuantity: 0 },
+        { id: 'card-1', quantity: 0, foilQuantity: 0 },
       ]);
     });
 
     it('should parse multiple items correctly', async () => {
       const jsonContent = JSON.stringify([
-        { globalId: 1, quantity: 4, foilQuantity: 1 },
-        { globalId: 5, quantity: 2, foilQuantity: 0 },
-        { globalId: 10, quantity: 0, foilQuantity: 3 },
+        { id: 'card-1', quantity: 4, foilQuantity: 1 },
+        { id: 'card-5', quantity: 2, foilQuantity: 0 },
+        { id: 'card-10', quantity: 0, foilQuantity: 3 },
       ]);
 
       const result = await parseCollectionFromJSON(jsonContent);
 
       expect(result).toHaveLength(3);
-      expect(result[1]).toEqual({ globalId: 5, quantity: 2, foilQuantity: 0 });
+      expect(result[1]).toEqual({ id: 'card-5', quantity: 2, foilQuantity: 0 });
     });
 
     it('should handle empty array', async () => {
@@ -178,6 +173,7 @@ describe('collectionImport', () => {
 
       expect(result).toHaveLength(2);
       expect(result[0]).toEqual({
+        name: 'Mickey Mouse - Brave Little Tailor',
         setCode: '001',
         number: 1,
         variant: null,
@@ -185,6 +181,7 @@ describe('collectionImport', () => {
         foilQuantity: 1,
       });
       expect(result[1]).toEqual({
+        name: 'Elsa - Ice Queen',
         setCode: '9',
         number: 5,
         variant: null,
@@ -202,6 +199,7 @@ describe('collectionImport', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
+        name: 'Include Card',
         setCode: '001',
         number: 2,
         variant: null,
@@ -232,6 +230,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
+        name: 'Card, With Comma',
         setCode: '001',
         number: 1,
         variant: null,
@@ -249,6 +248,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(2);
       expect(result[0]).toEqual({
+        name: 'Mickey Mouse',
         setCode: '009',
         number: 1,
         variant: null,
@@ -256,6 +256,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
         foilQuantity: 1,
       });
       expect(result[1]).toEqual({
+        name: 'Elsa',
         setCode: '001',
         number: 5,
         variant: null,
@@ -272,6 +273,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
+        name: 'Promo Card',
         setCode: 'Q1',
         number: 1,
         variant: null,
@@ -302,6 +304,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
+        name: 'Test Card',
         setCode: '9',
         number: 0,
         variant: null,
@@ -319,6 +322,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(2);
       expect(result[0]).toEqual({
+        name: 'Card Variant A',
         setCode: '9',
         number: 4,
         variant: 'a',
@@ -326,6 +330,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
         foilQuantity: 0,
       });
       expect(result[1]).toEqual({
+        name: 'Card Variant B',
         setCode: '9',
         number: 4,
         variant: 'b',
@@ -343,6 +348,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(2);
       expect(result[0]).toEqual({
+        name: 'Card Variant A',
         setCode: '9',
         number: 4,
         variant: 'a',
@@ -350,6 +356,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
         foilQuantity: 0,
       });
       expect(result[1]).toEqual({
+        name: 'Card Variant B',
         setCode: '9',
         number: 4,
         variant: 'b',
@@ -366,6 +373,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
+        name: 'Alice - Accidentally Adrift',
         setCode: '9',
         number: 2,
         variant: 'p3',
@@ -383,6 +391,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(2);
       expect(result[0]).toEqual({
+        name: 'Promo Card 1',
         setCode: '9',
         number: 2,
         variant: 'p3',
@@ -390,6 +399,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
         foilQuantity: 1,
       });
       expect(result[1]).toEqual({
+        name: 'Promo Card 2',
         setCode: '9',
         number: 5,
         variant: 'p1',
@@ -408,6 +418,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
 
       expect(result).toHaveLength(3);
       expect(result[0]).toEqual({
+        name: 'Regular Card',
         setCode: '9',
         number: 2,
         variant: null,
@@ -415,6 +426,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
         foilQuantity: 1,
       });
       expect(result[1]).toEqual({
+        name: 'Promo Card',
         setCode: '9',
         number: 2,
         variant: 'p3',
@@ -422,6 +434,7 @@ abc,1,Card Name,001,1,Amber,RARE`;
         foilQuantity: 0,
       });
       expect(result[2]).toEqual({
+        name: 'Variant Card',
         setCode: '9',
         number: 4,
         variant: 'a',
@@ -434,19 +447,9 @@ abc,1,Card Name,001,1,Amber,RARE`;
   describe('convertImportDataToCollection', () => {
     it('should convert import data to collection format', async () => {
       const importData: CollectionImportData[] = [
-        { globalId: 1, quantity: 4, foilQuantity: 1 },
-        { globalId: 2, quantity: 0, foilQuantity: 2 },
+        { id: 'card1', quantity: 4, foilQuantity: 1 },
+        { id: 'card2', quantity: 0, foilQuantity: 2 },
       ];
-
-      vi.mocked(cardService.getCardByGlobalId).mockImplementation(async (globalId) => {
-        if (globalId === 1) {
-          return { id: 'card1', globalId: 1 } as any;
-        }
-        if (globalId === 2) {
-          return { id: 'card2', globalId: 2 } as any;
-        }
-        throw new Error('Card not found');
-      });
 
       const result = await convertImportDataToCollection(importData);
 
@@ -456,23 +459,17 @@ abc,1,Card Name,001,1,Amber,RARE`;
       ]);
     });
 
-    it('should skip cards that are not found', async () => {
+    it('should include all cards without validation', async () => {
       const importData: CollectionImportData[] = [
-        { globalId: 1, quantity: 4, foilQuantity: 1 },
-        { globalId: 999, quantity: 2, foilQuantity: 0 },
+        { id: 'card1', quantity: 4, foilQuantity: 1 },
+        { id: 'invalid-card-id', quantity: 2, foilQuantity: 0 },
       ];
-
-      vi.mocked(cardService.getCardByGlobalId).mockImplementation(async (globalId) => {
-        if (globalId === 1) {
-          return { id: 'card1', globalId: 1 } as any;
-        }
-        throw new Error('Card not found');
-      });
 
       const result = await convertImportDataToCollection(importData);
 
-      expect(result).toHaveLength(1);
+      expect(result).toHaveLength(2);
       expect(result[0]).toEqual({ cardId: 'card1', quantity: 4, foilQuantity: 1 });
+      expect(result[1]).toEqual({ cardId: 'invalid-card-id', quantity: 2, foilQuantity: 0 });
     });
 
     it('should handle empty import data', async () => {
@@ -483,17 +480,18 @@ abc,1,Card Name,001,1,Amber,RARE`;
       expect(result).toEqual([]);
     });
 
-    it('should handle all cards not found', async () => {
+    it('should pass through all IDs without validation', async () => {
       const importData: CollectionImportData[] = [
-        { globalId: 999, quantity: 4, foilQuantity: 1 },
-        { globalId: 998, quantity: 2, foilQuantity: 0 },
+        { id: 'invalid-1', quantity: 4, foilQuantity: 1 },
+        { id: 'invalid-2', quantity: 2, foilQuantity: 0 },
       ];
-
-      vi.mocked(cardService.getCardByGlobalId).mockRejectedValue(new Error('Card not found'));
 
       const result = await convertImportDataToCollection(importData);
 
-      expect(result).toEqual([]);
+      expect(result).toEqual([
+        { cardId: 'invalid-1', quantity: 4, foilQuantity: 1 },
+        { cardId: 'invalid-2', quantity: 2, foilQuantity: 0 },
+      ]);
     });
   });
 });

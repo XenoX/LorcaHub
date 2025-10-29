@@ -18,6 +18,8 @@ export declare class DeckService {
                     text: string;
                     flavorText: string | null;
                     story: string | null;
+                    cardIdentifier: string | null;
+                    thumbnailUrl: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
@@ -107,6 +109,8 @@ export declare class DeckService {
                     text: string;
                     flavorText: string | null;
                     story: string | null;
+                    cardIdentifier: string | null;
+                    thumbnailUrl: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
@@ -199,6 +203,8 @@ export declare class DeckService {
                         text: string;
                         flavorText: string | null;
                         story: string | null;
+                        cardIdentifier: string | null;
+                        thumbnailUrl: string | null;
                         abilities: string[];
                         keywordAbilities: string[];
                     }[];
@@ -294,6 +300,8 @@ export declare class DeckService {
                         text: string;
                         flavorText: string | null;
                         story: string | null;
+                        cardIdentifier: string | null;
+                        thumbnailUrl: string | null;
                         abilities: string[];
                         keywordAbilities: string[];
                     }[];
@@ -387,6 +395,8 @@ export declare class DeckService {
                         text: string;
                         flavorText: string | null;
                         story: string | null;
+                        cardIdentifier: string | null;
+                        thumbnailUrl: string | null;
                         abilities: string[];
                         keywordAbilities: string[];
                     }[];
@@ -488,6 +498,8 @@ export declare class DeckService {
                         text: string;
                         flavorText: string | null;
                         story: string | null;
+                        cardIdentifier: string | null;
+                        thumbnailUrl: string | null;
                         abilities: string[];
                         keywordAbilities: string[];
                     }[];
@@ -578,6 +590,8 @@ export declare class DeckService {
                     text: string;
                     flavorText: string | null;
                     story: string | null;
+                    cardIdentifier: string | null;
+                    thumbnailUrl: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];
@@ -668,6 +682,8 @@ export declare class DeckService {
                     text: string;
                     flavorText: string | null;
                     story: string | null;
+                    cardIdentifier: string | null;
+                    thumbnailUrl: string | null;
                     abilities: string[];
                     keywordAbilities: string[];
                 }[];

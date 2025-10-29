@@ -121,20 +121,19 @@ export function CardMentionInput({
     handleCursorChange();
   };
 
-  const insertMention = (globalId: number, _displayName: string) => {
+  const insertMention = (cardId: string, _displayName: string) => {
     const textBeforeCursor = value.substring(0, cursorPosition);
     const textAfterCursor = value.substring(cursorPosition);
     const lastHashIndex = textBeforeCursor.lastIndexOf('#');
 
     if (lastHashIndex !== -1) {
-      // Replace #query with {#globalId}
+      // Replace #query with {#cardId}
       const beforeHash = value.substring(0, lastHashIndex);
-      const globalIdStr = globalId.toString();
-      const newValue = `${beforeHash}{#${globalIdStr}} ${textAfterCursor}`;
+      const newValue = `${beforeHash}{#${cardId}} ${textAfterCursor}`;
       onChange(newValue);
 
       // Move cursor after the inserted mention
-      const newCursorPosition = lastHashIndex + globalIdStr.length + 4; // {#...} + space
+      const newCursorPosition = lastHashIndex + cardId.length + 4; // {#...} + space
       setTimeout(() => {
         if (textareaRef.current) {
           textareaRef.current.selectionStart = newCursorPosition;
@@ -165,7 +164,7 @@ export function CardMentionInput({
           e.preventDefault();
           const selected = suggestions[selectedIndex];
           if (selected) {
-            insertMention(selected.card.globalId, selected.displayName);
+            insertMention(selected.card.id, selected.displayName);
           }
         }
         break;
@@ -202,7 +201,7 @@ export function CardMentionInput({
             <button
               key={suggestion.card.id}
               type="button"
-              onClick={() => insertMention(suggestion.card.globalId, suggestion.displayName)}
+              onClick={() => insertMention(suggestion.card.id, suggestion.displayName)}
               className={`w-full px-4 py-2 text-left hover:bg-gray-600 transition flex items-center gap-3 ${
                 index === selectedIndex ? 'bg-gray-600' : ''
               }`}
