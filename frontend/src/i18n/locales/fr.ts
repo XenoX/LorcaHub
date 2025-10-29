@@ -1020,6 +1020,7 @@ export const fr = {
       sharingTitle: '6. Partage des données',
       sharingIntro: 'Vos données personnelles ne sont jamais vendues à des tiers. Elles peuvent être partagées uniquement dans les cas suivants :',
       sharing1: 'Avec Discord (pour l\'authentification OAuth2) - consultez la politique de confidentialité de Discord',
+      sharingGoogle: 'Avec Google Places API (pour l\'autocomplétion de localisation des équipes) - consultez la politique de confidentialité de Google. Google peut collecter vos requêtes de recherche et votre adresse IP lors de l\'utilisation de cette fonctionnalité.',
       sharing2: 'Contenu public : Les decks et collections que vous rendez publics sont visibles par tous les utilisateurs',
       sharing3: 'Obligations légales : En cas de demande légale ou judiciaire',
       sharingNoAnalytics: 'Aucun outil de tracking ou analytics',

@@ -1018,6 +1018,7 @@ export const en = {
       sharingTitle: '6. Data Sharing',
       sharingIntro: 'Your personal data is never sold to third parties. It may be shared only in the following cases:',
       sharing1: 'With Discord (for OAuth2 authentication) - see Discord\'s privacy policy',
+      sharingGoogle: 'With Google Places API (for team location autocomplete) - see Google\'s privacy policy. Google may collect your search queries and IP address when using this feature.',
       sharing2: 'Public content: Decks and collections you make public are visible to all users',
       sharing3: 'Legal obligations: In case of legal or judicial request',
       sharingNoAnalytics: 'No tracking or analytics tools',

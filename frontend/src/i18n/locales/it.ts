@@ -1017,6 +1017,7 @@ export const it = {
       sharingTitle: '6. Condivisione dei Dati',
       sharingIntro: 'I tuoi dati personali non vengono mai venduti a terzi. Possono essere condivisi solo nei seguenti casi:',
       sharing1: 'Con Discord (per l\'autenticazione OAuth2) - consulta l\'informativa sulla privacy di Discord',
+      sharingGoogle: 'Con Google Places API (per il completamento automatico della posizione della squadra) - consulta l\'informativa sulla privacy di Google. Google può raccogliere le tue query di ricerca e l\'indirizzo IP quando utilizzi questa funzione.',
       sharing2: 'Contenuti pubblici: I mazzi e le collezioni che rendi pubbliche sono visibili a tutti gli utenti',
       sharing3: 'Obblighi legali: In caso di richiesta legale o giudiziaria',
       sharingNoAnalytics: 'Nessuno strumento di tracking o analytics',
