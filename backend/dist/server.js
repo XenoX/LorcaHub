@@ -22,6 +22,7 @@ const sets_routes_1 = __importDefault(require("./routes/sets.routes"));
 const proxy_routes_1 = __importDefault(require("./routes/proxy.routes"));
 const collection_routes_1 = __importDefault(require("./routes/collection.routes"));
 const users_routes_1 = __importDefault(require("./routes/users.routes"));
+const teams_routes_1 = __importDefault(require("./routes/teams.routes"));
 const app = (0, express_1.default)();
 const httpServer = (0, http_1.createServer)(app);
 // Socket.io setup
@@ -87,6 +88,7 @@ app.use('/api/sets', sets_routes_1.default);
 app.use('/api/proxy', proxy_routes_1.default);
 app.use('/api/collection', collection_routes_1.default);
 app.use('/api/users', users_routes_1.default);
+app.use('/api/teams', teams_routes_1.default);
 // Error handling
 app.use(errorHandler_1.errorHandler);
 // Socket.io handlers (to be implemented in Phase 2)

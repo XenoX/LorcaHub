@@ -29,6 +29,9 @@ import { LegalNoticePage } from './pages/LegalNoticePage'
 import { TermsOfServicePage } from './pages/TermsOfServicePage'
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
 import { HomePage } from './pages/HomePage'
+import { TeamsPage } from './pages/TeamsPage'
+import { TeamDetailPage } from './pages/TeamDetailPage'
+import { TeamInvitePage } from './pages/TeamInvitePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -115,6 +118,10 @@ function App() {
                   path="/collection/not-found"
                   element={<CollectionNotFoundPage />}
                 />
+                {/* Teams routes */}
+                <Route path="/teams" element={<TeamsPage />} />
+                <Route path="/teams/invite/:code" element={<TeamInvitePage />} />
+                <Route path="/teams/:id" element={<TeamDetailPage />} />
                 {/* Legal pages */}
                 <Route path="/legal-notice" element={<LegalNoticePage />} />
                 <Route path="/terms-of-service" element={<TermsOfServicePage />} />

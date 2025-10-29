@@ -105,6 +105,23 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
             },
           },
         },
+        teamMemberships: {
+          include: {
+            team: {
+              select: {
+                id: true,
+                name: true,
+                tag: true,
+                tagNumber: true,
+                description: true,
+                location: true,
+                isRecruiting: true,
+                createdAt: true,
+                creatorId: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -158,9 +175,22 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
         deckName: like.deck.name,
         likedAt: like.createdAt,
       })),
+      // Teams
+      teams: user.teamMemberships.map((membership) => ({
+        id: membership.team.id,
+        name: membership.team.name,
+        tag: membership.team.tag,
+        tagNumber: membership.team.tagNumber,
+        description: membership.team.description,
+        location: membership.team.location,
+        isRecruiting: membership.team.isRecruiting,
+        isCreator: membership.team.creatorId === userId,
+        joinedAt: membership.joinedAt,
+        teamCreatedAt: membership.team.createdAt,
+      })),
       // Export metadata
       exportedAt: new Date().toISOString(),
-      exportVersion: '1.0',
+      exportVersion: '1.1',
     };
 
     res.json(personalData);

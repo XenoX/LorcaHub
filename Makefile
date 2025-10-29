@@ -75,6 +75,12 @@ stop: docker-down
 
 # Start everything (Docker + Backend + Frontend)
 start:
+	@echo "🐳 Starting Docker containers..."
+	@docker compose up -d
+	@echo "⏳ Waiting for Redis and PostgreSQL to be ready..."
+	@sleep 8
+	@echo "✅ Docker containers ready!"
+	@echo ""
 	@echo "🚀 Starting backend and frontend..."
 	@echo "ℹ️  Backend will run on http://localhost:3000"
 	@echo "ℹ️  Frontend will run on http://localhost:5173"
