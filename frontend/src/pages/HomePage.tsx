@@ -30,7 +30,7 @@ export function HomePage() {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center z-10">
           {/* Title with shine animation */}
-          <h1 className="text-5xl md:text-7xl font-bold mb-6 animate-fade-in relative">
+          <h1 className="text-5xl md:text-7xl font-bold mb-4 animate-fade-in relative">
             <span className="relative inline-block">
               <span className="bg-gradient-to-r from-amber-400 via-purple-500 to-pink-500 bg-clip-text text-transparent">
                 LorcaHub
@@ -45,6 +45,16 @@ export function HomePage() {
               </span>
             </span>
           </h1>
+
+          {/* Beta Badge */}
+          <div className="mb-6 animate-fade-in" style={{ animationDelay: '0.15s' }}>
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-gradient-to-r from-purple-500/20 to-pink-500/20 border border-purple-500/50 rounded-full text-purple-300 font-bold text-sm md:text-base uppercase tracking-wider">
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              {t.home.betaBadge || 'Bêta'}
+            </span>
+          </div>
 
           {/* Subtitle */}
           <p className="text-xl md:text-2xl text-gray-300 mb-4 max-w-3xl mx-auto animate-fade-in" style={{ animationDelay: '0.2s' }}>
@@ -248,22 +258,22 @@ export function HomePage() {
             </Link>
           </div>
 
-          {/* Feature 9: Community Decks */}
+          {/* Feature 9: Teams */}
           <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-rose-500 transition-all duration-300 hover:shadow-xl hover:shadow-rose-500/20 transform hover:-translate-y-1">
             <div className="w-full h-48 bg-gradient-to-br from-rose-500/10 to-pink-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
               <svg className="w-24 h-24 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            <h3 className="text-2xl font-bold mb-3 text-rose-400">{t.home.communityDecksTitle}</h3>
+            <h3 className="text-2xl font-bold mb-3 text-rose-400">{t.home.teamsTitle}</h3>
             <p className="text-gray-300 mb-4">
-              {t.home.communityDecksDesc}
+              {t.home.teamsDesc}
             </p>
             <Link
-              to="/decks"
+              to="/teams"
               className="text-rose-400 hover:text-rose-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
             >
-              {t.home.communityDecksCta}
+              {t.home.teamsCta}
               <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
