@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useGooglePlaces } from '../../hooks/useGooglePlaces';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { useGooglePlaces, fetchPlaceAutocomplete, generateSessionToken } from '../../hooks/useGooglePlaces';
 
 interface LocationAutocompleteProps {
   value: string;
@@ -7,6 +7,11 @@ interface LocationAutocompleteProps {
   placeholder?: string;
   className?: string;
   maxLength?: number;
+}
+
+interface Suggestion {
+  placeId: string;
+  description: string;
 }
 
 export function LocationAutocomplete({
@@ -17,46 +22,95 @@ export function LocationAutocomplete({
   maxLength = 200,
 }: LocationAutocompleteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
-  const { isLoaded, isAvailable } = useGooglePlaces();
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const { isAvailable } = useGooglePlaces();
   const [localValue, setLocalValue] = useState(value);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [sessionToken] = useState(() => generateSessionToken());
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     setLocalValue(value);
   }, [value]);
 
+  // Close dropdown when clicking outside
   useEffect(() => {
-    if (!isLoaded || !isAvailable || !inputRef.current) {
-      return;
-    }
-
-    // Initialize autocomplete
-    autocompleteRef.current = new google.maps.places.Autocomplete(inputRef.current, {
-      types: ['(cities)'],
-      fields: ['formatted_address', 'geometry', 'name'],
-    });
-
-    // Handle place selection
-    const listener = autocompleteRef.current.addListener('place_changed', () => {
-      const place = autocompleteRef.current?.getPlace();
-      if (place && place.formatted_address) {
-        const newValue = place.formatted_address;
-        setLocalValue(newValue);
-        onChange(newValue);
-      }
-    });
-
-    return () => {
-      if (listener) {
-        google.maps.event.removeListener(listener);
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node) &&
+        inputRef.current &&
+        !inputRef.current.contains(event.target as Node)
+      ) {
+        setShowSuggestions(false);
       }
     };
-  }, [isLoaded, isAvailable, onChange]);
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const fetchSuggestions = useCallback(
+    async (input: string) => {
+      if (!input || input.length < 2) {
+        setSuggestions([]);
+        return;
+      }
+
+      try {
+        const results = await fetchPlaceAutocomplete(input, sessionToken);
+        setSuggestions(results);
+        setShowSuggestions(results.length > 0);
+        setSelectedIndex(-1);
+      } catch (error) {
+        console.error('Error fetching suggestions:', error);
+        setSuggestions([]);
+      }
+    },
+    [sessionToken]
+  );
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setLocalValue(newValue);
     onChange(newValue);
+
+    // Debounce API calls
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      fetchSuggestions(newValue);
+    }, 300);
+  };
+
+  const handleSelectSuggestion = (suggestion: Suggestion) => {
+    setLocalValue(suggestion.description);
+    onChange(suggestion.description);
+    setSuggestions([]);
+    setShowSuggestions(false);
+    setSelectedIndex(-1);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!showSuggestions || suggestions.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : prev));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
+    } else if (e.key === 'Enter' && selectedIndex >= 0) {
+      e.preventDefault();
+      handleSelectSuggestion(suggestions[selectedIndex]);
+    } else if (e.key === 'Escape') {
+      setShowSuggestions(false);
+      setSelectedIndex(-1);
+    }
   };
 
   // Fallback to regular input if Google Places is not available
@@ -80,14 +134,40 @@ export function LocationAutocomplete({
   }
 
   return (
-    <input
-      ref={inputRef}
-      type="text"
-      value={localValue}
-      onChange={handleChange}
-      placeholder={placeholder}
-      className={className}
-      maxLength={maxLength}
-    />
+    <div className="relative">
+      <input
+        ref={inputRef}
+        type="text"
+        value={localValue}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        className={className}
+        maxLength={maxLength}
+        autoComplete="off"
+      />
+
+      {showSuggestions && suggestions.length > 0 && (
+        <div
+          ref={dropdownRef}
+          className="absolute z-50 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+        >
+          {suggestions.map((suggestion, index) => (
+            <div
+              key={suggestion.placeId}
+              className={`px-4 py-2 cursor-pointer transition-colors ${
+                index === selectedIndex
+                  ? 'bg-purple-600 text-white'
+                  : 'text-gray-200 hover:bg-gray-700'
+              }`}
+              onClick={() => handleSelectSuggestion(suggestion)}
+              onMouseEnter={() => setSelectedIndex(index)}
+            >
+              {suggestion.description}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
