@@ -2,7 +2,7 @@ import { cardService } from '@/services/cardService';
 import type { Card } from '@/types/card.types';
 
 export interface CollectionImportData {
-  globalId: number;
+  id: string; // Card database ID (unique)
   quantity: number;
   foilQuantity: number;
 }
@@ -24,7 +24,8 @@ export interface CollectionImportResult {
 
 /**
  * Parse collection from JSON format
- * Format: [{ globalId, quantity, foilQuantity }, ...]
+ * Format: [{ id, quantity, foilQuantity }, ...]
+ * Note: Uses card.id (unique database ID) instead of globalId since cards can appear in multiple sets
  */
 export async function parseCollectionFromJSON(jsonContent: string): Promise<CollectionImportData[]> {
   try {
@@ -40,8 +41,9 @@ export async function parseCollectionFromJSON(jsonContent: string): Promise<Coll
     for (let i = 0; i < data.length; i++) {
       const item = data[i];
 
-      if (typeof item.globalId !== 'number') {
-        throw new Error(`Invalid JSON: item ${i} missing or invalid "globalId" field (must be a number)`);
+      // Accept both 'id' (new format) and 'globalId' (legacy format for backwards compatibility)
+      if (typeof item.id !== 'string' && typeof item.globalId !== 'number') {
+        throw new Error(`Invalid JSON: item ${i} missing "id" field (must be a string)`);
       }
 
       if (typeof item.quantity !== 'number' || item.quantity < 0) {
@@ -53,7 +55,7 @@ export async function parseCollectionFromJSON(jsonContent: string): Promise<Coll
       }
 
       collection.push({
-        globalId: item.globalId,
+        id: item.id || item.globalId?.toString(), // Legacy support: convert globalId to string
         quantity: item.quantity,
         foilQuantity: item.foilQuantity,
       });
@@ -108,9 +110,10 @@ export function parseCSVLine(line: string): string[] {
  * Parse CSV to import data format (without API calls)
  * Format: Normal,Foil,Name,Set,Card Number,Color,Rarity
  * Returns data ready to send to backend API
- * Note: name is not included in the output as backend searches by setCode + number + variant
+ * Note: name is included for fallback search when setCode+number doesn't match
  */
 export function parseCSVToImportData(csvContent: string): Array<{
+  name: string;
   setCode: string;
   number: number | undefined;
   variant: string | null;
@@ -127,6 +130,7 @@ export function parseCSVToImportData(csvContent: string): Array<{
   const dataLines = lines.slice(1);
 
   const items: Array<{
+    name: string;
     setCode: string;
     number: number | undefined;
     variant: string | null;
@@ -142,8 +146,8 @@ export function parseCSVToImportData(csvContent: string): Array<{
       throw new Error(`Invalid CSV format at line ${i + 2}: not enough columns`);
     }
 
-    const [normalStr, foilStr, , setCode, cardNumberStr, , ] = fields;
-    // name field (index 2) is not used - backend searches by setCode + number + variant
+    const [normalStr, foilStr, name, setCode, cardNumberStr, , ] = fields;
+    // name field is now included for fallback search
 
     const quantity = parseInt(normalStr, 10);
     const foilQuantity = parseInt(foilStr, 10);
@@ -175,6 +179,7 @@ export function parseCSVToImportData(csvContent: string): Array<{
     }
 
     items.push({
+      name,
       setCode,
       number: isNaN(cardNumber) ? undefined : cardNumber,
       variant: cardVariant,
@@ -378,6 +383,7 @@ export async function parseCollectionFromCSV(csvContent: string): Promise<Collec
 
 /**
  * Convert collection import data to a format that can be used with collectionService
+ * Note: Now uses card.id directly (no API call needed)
  */
 export async function convertImportDataToCollection(
   data: CollectionImportData[]
@@ -385,17 +391,12 @@ export async function convertImportDataToCollection(
   const result: Array<{ cardId: string; quantity: number; foilQuantity: number }> = [];
 
   for (const item of data) {
-    try {
-      const card = await cardService.getCardByGlobalId(item.globalId);
-      result.push({
-        cardId: card.id,
-        quantity: item.quantity,
-        foilQuantity: item.foilQuantity,
-      });
-    } catch (error) {
-      console.error(`Failed to find card with globalId ${item.globalId}:`, error);
-      // Skip this card
-    }
+    // Use the id directly - it's already a card ID string
+    result.push({
+      cardId: item.id,
+      quantity: item.quantity,
+      foilQuantity: item.foilQuantity,
+    });
   }
 
   return result;

@@ -59,17 +59,13 @@ function CardReference({ cardId }: CardReferenceProps) {
   const { language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
 
-  // Fetch card details by globalId
+  // Fetch card details by card ID
   const { data: card } = useQuery<Card>({
-    queryKey: ['card', 'global', cardId, language],
+    queryKey: ['card', cardId, language],
     queryFn: async () => {
-      // Try to get card by globalId with current language
+      // Get card by ID with current language
       try {
-        const globalId = parseInt(cardId, 10);
-        if (isNaN(globalId)) {
-          throw new Error('Invalid globalId');
-        }
-        return await cardService.getCardByGlobalId(globalId, language);
+        return await cardService.getCardById(cardId, language);
       } catch (error) {
         console.error('Error fetching card:', error);
         throw error;

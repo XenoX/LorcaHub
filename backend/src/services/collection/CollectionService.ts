@@ -18,6 +18,7 @@ export interface SetCollectionStats {
   setCode: string;
   setNumber: number;
   setName: string;
+  setType: string;
   releaseDate: string | null;
   prereleaseDate: string | null;
   coreAllowed: boolean;
@@ -290,6 +291,7 @@ export class CollectionService {
         setCode: set.setCode,
         setNumber: set.number,
         setName: setTranslation.name,
+        setType: set.type,
         releaseDate: set.releaseDate?.toISOString() || null,
         prereleaseDate: set.prereleaseDate?.toISOString() || null,
         coreAllowed: set.coreAllowed,
@@ -458,6 +460,45 @@ export class CollectionService {
   }
 
   /**
+   * Maps a set identifier (number or code) to the actual setCode in database
+   * Handles cases where CSV uses set numbers instead of set codes
+   * Example: "7" might be set number 7 (gateway1) or setCode "7" (expansion 7)
+   */
+  private async mapSetIdentifierToSetCode(setIdentifier: string): Promise<string> {
+    // Normalize: remove leading zeros from pure numbers
+    let normalized = setIdentifier.toString();
+    if (/^\d+$/.test(normalized)) {
+      normalized = parseInt(normalized, 10).toString();
+    }
+
+    // First, try as setCode (direct match)
+    const byCode = await prisma.set.findUnique({
+      where: { setCode: normalized },
+      select: { setCode: true },
+    });
+
+    if (byCode) {
+      return byCode.setCode;
+    }
+
+    // If not found, try as set number
+    const setNumber = parseInt(normalized, 10);
+    if (!isNaN(setNumber)) {
+      const byNumber = await prisma.set.findFirst({
+        where: { number: setNumber },
+        select: { setCode: true },
+      });
+
+      if (byNumber) {
+        return byNumber.setCode;
+      }
+    }
+
+    // Return normalized identifier as fallback
+    return normalized;
+  }
+
+  /**
    * Preview collection import
    * Counts how many cards would be imported and returns IDs of failed cards
    */
@@ -466,31 +507,31 @@ export class CollectionService {
     const failedIds: string[] = [];
 
     if (format === 'json') {
-      // JSON format: [{ globalId, quantity, foilQuantity }, ...]
+      // JSON format: [{ id, quantity, foilQuantity }, ...]
       for (const item of data) {
-        const { globalId, quantity, foilQuantity } = item;
+        const { id, quantity, foilQuantity } = item;
 
         // Skip if both quantities are 0
         if (quantity === 0 && foilQuantity === 0) {
           continue;
         }
 
-        // Find card by globalId
+        // Find by card ID
         const card = await prisma.card.findUnique({
-          where: { globalId },
-          select: { id: true }, // Only select id for performance
+          where: { id },
+          select: { id: true },
         });
 
         if (card) {
           totalSuccess++;
         } else {
-          failedIds.push(globalId.toString());
+          failedIds.push(id?.toString() || 'unknown');
         }
       }
     } else if (format === 'csv') {
-      // CSV format: [{ setCode, number, variant, quantity, foilQuantity }, ...]
+      // CSV format: [{ name, setCode, number, variant, quantity, foilQuantity }, ...]
       for (const item of data) {
-        const { setCode, number, variant, quantity, foilQuantity } = item;
+        const { name, setCode, number, variant, quantity, foilQuantity } = item;
 
         // Skip if both quantities are 0
         if (quantity === 0 && foilQuantity === 0) {
@@ -504,31 +545,64 @@ export class CollectionService {
           continue;
         }
 
-        // Normalize setCode: remove leading zeros (009 -> 9) but keep Q prefixes (Q1 stays Q1)
-        let normalizedSetCode = setCode.toString();
-        if (/^\d+$/.test(normalizedSetCode)) {
-          // If it's a pure number (like "009"), convert to number and back to string to remove leading zeros
-          normalizedSetCode = parseInt(normalizedSetCode, 10).toString();
-        }
+        // Map set identifier to actual setCode (handles both set numbers and set codes)
+        const normalizedSetCode = await this.mapSetIdentifierToSetCode(setCode);
 
         // Search card by setCode, number, and variant (unique combination)
-        const whereClause: any = {
+        const cardNumber = parseInt(number.toString(), 10);
+
+        // First, try with exact variant match
+        let whereClause: any = {
           setCode: normalizedSetCode,
-          number: parseInt(number.toString(), 10),
+          number: cardNumber,
         };
 
-        // Add variant to search if present
-        if (variant !== undefined && variant !== null) {
+        if (variant !== undefined && variant !== null && variant !== '') {
           whereClause.variant = variant;
         } else {
-          // Only match cards without variant
-          whereClause.variant = null;
+          whereClause.variant = ''; // Empty string for cards without variant
         }
 
-        const card = await prisma.card.findFirst({
+        let card = await prisma.card.findFirst({
           where: whereClause,
-          select: { id: true }, // Only select id for performance
+          select: { id: true },
         });
+
+        // If not found and we had a variant, try without variant (fallback)
+        // This handles cases like "8-30p2" where p2 doesn't exist but "8-30" does
+        if (!card && variant) {
+          card = await prisma.card.findFirst({
+            where: {
+              setCode: normalizedSetCode,
+              number: cardNumber,
+              variant: '', // Empty string for cards without variant
+            },
+            select: { id: true },
+          });
+        }
+
+        // If still not found and we have a name, try searching by name in all languages
+        // This handles cases where Dreamborn uses different numbering than official API
+        if (!card && name) {
+          // Normalize apostrophes: replace curly quotes (', ', ", ") with straight quotes (', ")
+          const normalizedName = name
+            .replace(/['']/g, "'") // Replace curly single quotes with straight apostrophe
+            .replace(/[""]/g, '"'); // Replace curly double quotes with straight quotes
+
+          const cardByName = await prisma.cardTranslation.findFirst({
+            where: {
+              fullName: {
+                equals: normalizedName,
+                mode: 'insensitive', // Case-insensitive search
+              },
+            },
+            select: { cardId: true },
+          });
+
+          if (cardByName) {
+            card = { id: cardByName.cardId };
+          }
+        }
 
         if (card) {
           totalSuccess++;
@@ -562,18 +636,18 @@ export class CollectionService {
     const updates: Array<{ userId: string; cardId: string; quantity: number; foilQuantity: number }> = [];
 
     if (format === 'json') {
-      // JSON format: [{ globalId, quantity, foilQuantity }, ...]
+      // JSON format: [{ id, quantity, foilQuantity }, ...]
       for (const item of data) {
-        const { globalId, quantity, foilQuantity } = item;
+        const { id, quantity, foilQuantity } = item;
 
         // Skip if both quantities are 0
         if (quantity === 0 && foilQuantity === 0) {
           continue;
         }
 
-        // Find card by globalId
+        // Find by card ID
         const card = await prisma.card.findUnique({
-          where: { globalId },
+          where: { id },
           select: { id: true },
         });
 
@@ -587,9 +661,9 @@ export class CollectionService {
         }
       }
     } else if (format === 'csv') {
-      // CSV format: [{ setCode, number, variant, quantity, foilQuantity }, ...]
+      // CSV format: [{ name, setCode, number, variant, quantity, foilQuantity }, ...]
       for (const item of data) {
-        const { setCode, number, variant, quantity, foilQuantity } = item;
+        const { name, setCode, number, variant, quantity, foilQuantity } = item;
 
         // Validate quantities are numbers
         if (typeof quantity !== 'number' || typeof foilQuantity !== 'number') {
@@ -614,30 +688,73 @@ export class CollectionService {
           continue;
         }
 
-        // Normalize setCode: remove leading zeros (009 -> 9) but keep Q prefixes (Q1 stays Q1)
-        let normalizedSetCode = setCode.toString();
-        if (/^\d+$/.test(normalizedSetCode)) {
-          normalizedSetCode = parseInt(normalizedSetCode, 10).toString();
-        }
+        // Map set identifier to actual setCode (handles both set numbers and set codes)
+        const normalizedSetCode = await this.mapSetIdentifierToSetCode(setCode);
+        const cardNumber = parseInt(number.toString(), 10);
 
-        // Search card by setCode, number, and variant (unique combination)
-        const whereClause: any = {
+        // First, try with exact variant match
+        let whereClause: any = {
           setCode: normalizedSetCode,
-          number: parseInt(number.toString(), 10),
+          number: cardNumber,
         };
 
-        // Add variant to search if present
-        if (variant !== undefined && variant !== null) {
+        if (variant !== undefined && variant !== null && variant !== '') {
           whereClause.variant = variant;
         } else {
-          // Only match cards without variant
-          whereClause.variant = null;
+          whereClause.variant = ''; // Empty string for cards without variant
         }
 
-        const card = await prisma.card.findFirst({
+        let card = await prisma.card.findFirst({
           where: whereClause,
           select: { id: true, setCode: true, number: true, variant: true },
         });
+
+        // If not found and we had a variant, try without variant (fallback)
+        // This handles cases like "8-30p2" where p2 doesn't exist but "8-30" does
+        if (!card && variant) {
+          card = await prisma.card.findFirst({
+            where: {
+              setCode: normalizedSetCode,
+              number: cardNumber,
+              variant: null,
+            },
+            select: { id: true, setCode: true, number: true, variant: true },
+          });
+        }
+
+        // If still not found and we have a name, try searching by name in all languages
+        // This handles cases where Dreamborn uses different numbering than official API
+        if (!card && name) {
+          // Normalize apostrophes: replace curly quotes (', ', ", ") with straight quotes (', ")
+          const normalizedName = name
+            .replace(/['']/g, "'") // Replace curly single quotes with straight apostrophe
+            .replace(/[""]/g, '"'); // Replace curly double quotes with straight quotes
+
+          const cardByName = await prisma.cardTranslation.findFirst({
+            where: {
+              fullName: {
+                equals: normalizedName,
+                mode: 'insensitive', // Case-insensitive search
+              },
+            },
+            select: {
+              cardId: true,
+              card: {
+                select: {
+                  id: true,
+                  setCode: true,
+                  number: true,
+                  variant: true,
+                }
+              }
+            },
+          });
+
+          if (cardByName && cardByName.card) {
+            card = cardByName.card;
+            console.log(`[CSV Import] Found card by name: "${normalizedName}" (original: "${name}") → ${card.setCode} #${card.number}`);
+          }
+        }
 
         if (card) {
           const normalQuantity = quantity || 0;

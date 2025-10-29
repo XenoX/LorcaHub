@@ -44,6 +44,10 @@ export const cardService = {
       filters.setCodes.forEach((setCode) => params.append('setCode', setCode));
     }
 
+    if (filters.setType && filters.setType.length > 0) {
+      filters.setType.forEach((setType) => params.append('setType', setType));
+    }
+
     if (filters.types && filters.types.length > 0) {
       filters.types.forEach((type) => params.append('type', type));
     }
@@ -123,16 +127,6 @@ export const cardService = {
    */
   async getCardById(id: string, language = 'en'): Promise<Card> {
     const response = await api.get<Card>(`/cards/${id}`, {
-      params: { language },
-    });
-    return response.data;
-  },
-
-  /**
-   * Get card by globalId (stable identifier from LorcanaJSON)
-   */
-  async getCardByGlobalId(globalId: number, language = 'en'): Promise<Card> {
-    const response = await api.get<Card>(`/cards/global/${globalId}`, {
       params: { language },
     });
     return response.data;

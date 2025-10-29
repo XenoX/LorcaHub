@@ -45,6 +45,7 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
         sortOrder: SortOrder.ASC,
         colors: deck.colors.length > 0 ? deck.colors : undefined,
         format: deck.format,
+        setType: ['expansion'],
         rarities: [
           CardRarity.COMMON,
           CardRarity.UNCOMMON,

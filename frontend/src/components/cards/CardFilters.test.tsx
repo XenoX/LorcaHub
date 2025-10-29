@@ -319,6 +319,7 @@ describe('CardFilters', () => {
         hasAllCards: true,
         coreAllowed: false,
         infinityAllowed: true,
+        cardCount: 204,
       },
       {
         id: '2',
@@ -331,6 +332,7 @@ describe('CardFilters', () => {
         hasAllCards: true,
         coreAllowed: false,
         infinityAllowed: true,
+        cardCount: 204,
       },
     ];
 

@@ -16,6 +16,7 @@ router.get('/search', async (req: Request, res: Response) => {
       cost,
       inkwell,
       setCode,
+      setType,
       subtype,
       includeSongs,
       format,
@@ -43,6 +44,7 @@ router.get('/search', async (req: Request, res: Response) => {
       cost: cost ? (Array.isArray(cost) ? cost.map((c) => parseInt(c as string)) : parseInt(cost as string)) : undefined,
       inkwell: inkwell === 'true' ? true : inkwell === 'false' ? false : undefined,
       setCode: setCode as string | string[],
+      setType: setType as string | string[],
       subtype: subtype as string | string[],
       includeSongs: includeSongs === 'true',
       format: format as 'INFINITY' | 'CORE',
@@ -72,24 +74,6 @@ router.get('/', async (req: Request, res: Response) => {
     const { language } = req.query;
     const cards = await CardService.getAllCards(language as string);
     res.json(cards);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// Get card by globalId
-router.get('/global/:globalId', async (req: Request, res: Response) => {
-  try {
-    const { globalId } = req.params;
-    const { language } = req.query;
-
-    const card = await CardService.getCardByGlobalId(parseInt(globalId), language as string);
-
-    if (!card) {
-      return res.status(404).json({ error: 'Card not found' });
-    }
-
-    res.json(card);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

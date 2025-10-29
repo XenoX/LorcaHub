@@ -155,7 +155,8 @@ router.get('/chapter/:setCode', authenticate, async (req: AuthRequest, res: Resp
  * POST /api/collection/import/preview
  * Preview collection import - validates and searches for cards
  * Body can be either:
- * - JSON format: [{ globalId, quantity, foilQuantity }, ...]
+ * - JSON format: [{ id, quantity, foilQuantity }, ...] (id is the card database ID)
+ *   Note: Legacy format with globalId is also supported for backwards compatibility
  * - CSV format: { format: 'csv', data: [{ name, setCode, number, quantity, foilQuantity }, ...] }
  */
 router.post('/import/preview', authenticate, async (req: AuthRequest, res: Response) => {

@@ -2,13 +2,14 @@ import type { UserCardCollection } from '../types/collection.types';
 
 /**
  * Export collection as JSON format
- * Format: [{ globalId, quantity, foilQuantity }, ...]
+ * Format: [{ id, quantity, foilQuantity }, ...]
+ * Note: Uses card.id (unique database ID) instead of globalId since cards can appear in multiple sets
  */
 export function exportCollectionAsJSON(collection: UserCardCollection[]): string {
   const collectionExport = collection
     .filter((item) => item.quantity > 0 || item.foilQuantity > 0) // Only export cards with quantity
     .map((item) => ({
-      globalId: item.card.globalId,
+      id: item.card.id,
       quantity: item.quantity,
       foilQuantity: item.foilQuantity,
     }));
