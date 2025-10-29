@@ -1,44 +1,68 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
+// New Places API (REST) - No need to load any script
 export function useGooglePlaces() {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [loadError, setLoadError] = useState<Error | null>(null);
+  const [loadError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    // Check if script is already loaded
-    if (window.google && window.google.maps && window.google.maps.places) {
-      setIsLoaded(true);
-      return;
+  // With the new Places API (REST), we don't need to load any script
+  // The API is always "loaded" as we'll use fetch requests
+  const isLoaded = true;
+  const isAvailable = !!GOOGLE_MAPS_API_KEY;
+
+  return { isLoaded, loadError, isAvailable };
+}
+
+// Helper function to call the new Places API Autocomplete
+export async function fetchPlaceAutocomplete(
+  input: string,
+  sessionToken: string
+): Promise<Array<{ placeId: string; description: string }>> {
+  if (!GOOGLE_MAPS_API_KEY || !input) {
+    return [];
+  }
+
+  try {
+    const response = await fetch(
+      'https://places.googleapis.com/v1/places:autocomplete',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
+        },
+        body: JSON.stringify({
+          input,
+          sessionToken,
+          includedPrimaryTypes: ['locality', 'administrative_area_level_3'],
+          languageCode: 'fr',
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status}`);
     }
 
-    // If no API key, don't load
-    if (!GOOGLE_MAPS_API_KEY) {
-      setLoadError(new Error('Google Maps API key not configured'));
-      return;
-    }
+    const data = await response.json();
+    return (
+      data.suggestions?.map((suggestion: any) => ({
+        placeId: suggestion.placePrediction.placeId,
+        description: suggestion.placePrediction.text.text,
+      })) || []
+    );
+  } catch (error) {
+    console.error('Error fetching place autocomplete:', error);
+    return [];
+  }
+}
 
-    // Load Google Maps script
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places&language=fr`;
-    script.async = true;
-    script.defer = true;
-
-    script.onload = () => {
-      setIsLoaded(true);
-    };
-
-    script.onerror = () => {
-      setLoadError(new Error('Failed to load Google Maps script'));
-    };
-
-    document.head.appendChild(script);
-
-    return () => {
-      // Cleanup if needed
-    };
-  }, []);
-
-  return { isLoaded, loadError, isAvailable: !!GOOGLE_MAPS_API_KEY };
+// Helper to generate a session token (UUID v4)
+export function generateSessionToken(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
