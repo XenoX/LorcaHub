@@ -248,22 +248,22 @@ export function HomePage() {
             </Link>
           </div>
 
-          {/* Feature 9: Community Decks */}
+          {/* Feature 9: Teams */}
           <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-rose-500 transition-all duration-300 hover:shadow-xl hover:shadow-rose-500/20 transform hover:-translate-y-1">
             <div className="w-full h-48 bg-gradient-to-br from-rose-500/10 to-pink-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
               <svg className="w-24 h-24 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            <h3 className="text-2xl font-bold mb-3 text-rose-400">{t.home.communityDecksTitle}</h3>
+            <h3 className="text-2xl font-bold mb-3 text-rose-400">{t.home.teamsTitle}</h3>
             <p className="text-gray-300 mb-4">
-              {t.home.communityDecksDesc}
+              {t.home.teamsDesc}
             </p>
             <Link
-              to="/decks"
+              to="/teams"
               className="text-rose-400 hover:text-rose-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
             >
-              {t.home.communityDecksCta}
+              {t.home.teamsCta}
               <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>

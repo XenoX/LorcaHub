@@ -162,9 +162,9 @@ export const de = {
     proxyGeneratorTitle: 'Proxy-Generator',
     proxyGeneratorDesc: 'Erstellen Sie Ihre eigenen Proxy-Karten, um Ihre Decks zu testen! Wählen Sie die benötigten Karten aus, generieren Sie ein A4-optimiertes PDF mit perfekten Schnittlinien (63x88mm). Drucken Sie sie aus und hüllen Sie sie ein, um sofort zu spielen.',
     proxyGeneratorCta: 'Proxies erstellen',
-    communityDecksTitle: 'Community-Decks',
-    communityDecksDesc: 'Erkunden Sie von der Community erstellte Decks. Filtern Sie nach Farben, Format, Tags oder Beliebtheit. Liken Sie Ihre Lieblingsdecks und lassen Sie sich für Ihren nächsten Build inspirieren.',
-    communityDecksCta: 'Community durchsuchen',
+    teamsTitle: 'Teams',
+    teamsDesc: 'Erstellen oder treten Sie einem Team mit Ihren Freunden bei! Organisieren Sie lokale Turniere, teilen Sie Decks, koordinieren Sie Ihre Sammlung und verbinden Sie sich mit Spielern in Ihrer Region.',
+    teamsCta: 'Teams entdecken',
     // Final CTA
     finalCtaTitle: 'Bereit, Ihr perfektes Deck zu bauen?',
     finalCtaDesc: 'Treten Sie der Community bei und beginnen Sie noch heute mit dem Erstellen, Testen und Teilen Ihrer Disney Lorcana-Decks.',

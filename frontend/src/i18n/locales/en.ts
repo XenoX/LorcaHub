@@ -162,9 +162,9 @@ export const en = {
     proxyGeneratorTitle: 'Proxy Generator',
     proxyGeneratorDesc: 'Create your own proxy cards to test your decks! Select the cards you need, generate an A4-optimized PDF with perfect cut lines (63x88mm). Print and sleeve them to start playing immediately.',
     proxyGeneratorCta: 'Create proxies',
-    communityDecksTitle: 'Community Decks',
-    communityDecksDesc: 'Explore decks created by the community. Filter by colors, format, tags, or popularity. Like your favorite decks and get inspired for your next build.',
-    communityDecksCta: 'Browse community',
+    teamsTitle: 'Teams',
+    teamsDesc: 'Create or join a team with your friends! Organize local tournaments, share decks, coordinate your collection, and connect with players in your area.',
+    teamsCta: 'Discover teams',
     // Final CTA
     finalCtaTitle: 'Ready to Build Your Perfect Deck?',
     finalCtaDesc: 'Join the community and start creating, testing, and sharing your Disney Lorcana decks today.',
