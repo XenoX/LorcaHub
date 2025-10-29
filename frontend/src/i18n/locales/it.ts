@@ -162,9 +162,9 @@ export const it = {
     proxyGeneratorTitle: 'Generatore di Proxy',
     proxyGeneratorDesc: 'Crea le tue carte proxy per testare i tuoi mazzi! Seleziona le carte di cui hai bisogno, genera un PDF ottimizzato per A4 con linee di taglio perfette (63x88mm). Stampale e inseriscile nelle buste per giocare immediatamente.',
     proxyGeneratorCta: 'Crea proxy',
-    communityDecksTitle: 'Mazzi della Community',
-    communityDecksDesc: 'Esplora i mazzi creati dalla community. Filtra per colori, formato, tag o popolarità. Metti mi piace ai tuoi mazzi preferiti e lasciati ispirare per la tua prossima costruzione.',
-    communityDecksCta: 'Esplora la community',
+    teamsTitle: 'Squadre',
+    teamsDesc: 'Crea o unisciti a una squadra con i tuoi amici! Organizza tornei locali, condividi mazzi, coordina la tua collezione e connettiti con i giocatori della tua zona.',
+    teamsCta: 'Scopri le squadre',
     // Final CTA
     finalCtaTitle: 'Pronto a Costruire il Tuo Mazzo Perfetto?',
     finalCtaDesc: 'Unisciti alla community e inizia a creare, testare e condividere i tuoi mazzi Disney Lorcana oggi stesso.',
