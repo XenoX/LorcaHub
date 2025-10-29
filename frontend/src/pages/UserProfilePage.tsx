@@ -2,10 +2,12 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { userService } from '@/services/userService';
 import { deckService } from '@/services/deckService';
+import { teamService } from '@/services/teamService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { DeckCard } from '@/components/decks/DeckCard';
+import type { Team } from '@/types/team.types';
 
 export function UserProfilePage() {
   const { userId } = useParams<{ userId: string }>();
@@ -31,6 +33,13 @@ export function UserProfilePage() {
   const { data: likedDecksData, isLoading: isLoadingLikedDecks } = useQuery({
     queryKey: ['userLikedDecks', userId],
     queryFn: () => deckService.getUserLikedDecks(userId!, { limit: 20 }),
+    enabled: !!userId,
+  });
+
+  // Fetch user's teams
+  const { data: userTeams, isLoading: isLoadingTeams } = useQuery({
+    queryKey: ['userTeams', userId],
+    queryFn: () => teamService.getUserTeamsByUserId(userId!),
     enabled: !!userId,
   });
 
@@ -81,6 +90,10 @@ export function UserProfilePage() {
     month: 'long',
     day: 'numeric',
   });
+
+  const getTeamTag = (team: Team) => {
+    return team.tagNumber === 1 ? `[${team.tag}]` : `[${team.tag}#${team.tagNumber}]`;
+  };
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
@@ -143,6 +156,119 @@ export function UserProfilePage() {
             </div>
           </div>
         </div>
+
+        {/* Teams Section */}
+        {userTeams && (userTeams.createdTeam || (userTeams.memberTeams && userTeams.memberTeams.length > 0)) && (
+          <div className="mb-8">
+            <h2 className="text-3xl font-bold text-white mb-6 flex items-center gap-3">
+              <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+              {t.teams?.myTeams || 'Teams'}
+            </h2>
+
+            {isLoadingTeams ? (
+              <div className="text-white text-center py-8">{t.auth.loading}</div>
+            ) : (
+              <div className="space-y-4">
+                {/* Created Team */}
+                {userTeams.createdTeam && (() => {
+                  const team = userTeams.createdTeam;
+                  return (
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-400 mb-3">{t.teams?.createdTeam || 'Created Team'}</h3>
+                    <button
+                      onClick={() => navigate(`/teams/${team.id}`)}
+                      className="w-full bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 hover:from-gray-700 hover:via-gray-700 hover:to-gray-600 rounded-xl p-6 border border-purple-500/30 hover:border-purple-500/50 transition-all text-left"
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-white text-xl font-bold">
+                            {getTeamTag(team)} {team.name}
+                          </span>
+                        </div>
+                        {team.isRecruiting && (
+                          <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
+                            {t.teams?.recruiting || 'Recruiting'}
+                          </span>
+                        )}
+                      </div>
+                      {team.shortDescription && (
+                        <p className="text-gray-300 mb-3 line-clamp-2">
+                          {team.shortDescription}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-4 text-sm text-gray-400">
+                        <span className="flex items-center gap-1">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                          </svg>
+                          {team._count?.members || 0} {team._count?.members === 1 ? t.teams?.member : t.teams?.members}
+                        </span>
+                        {team.location && (
+                          <span className="flex items-center gap-1">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            {team.location}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  </div>
+                  );
+                })()}
+
+                {/* Member Teams */}
+                {userTeams.memberTeams && userTeams.memberTeams.length > 0 && (
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-400 mb-3">{t.teams?.memberOfTeams || 'Member Of'}</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {userTeams.memberTeams.map((team) => (
+                        <button
+                          key={team.id}
+                          onClick={() => navigate(`/teams/${team.id}`)}
+                          className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 hover:from-gray-700 hover:via-gray-700 hover:to-gray-600 rounded-xl p-5 border border-purple-500/30 hover:border-purple-500/50 transition-all text-left"
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-white font-bold">
+                                {getTeamTag(team)} {team.name}
+                              </span>
+                            </div>
+                            {team.isRecruiting && (
+                              <span className="px-2 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full">
+                                {t.teams?.recruiting || 'Recruiting'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-4 text-sm text-gray-400">
+                            <span className="flex items-center gap-1">
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                              </svg>
+                              {team._count?.members || 0} {team._count?.members === 1 ? t.teams?.member : t.teams?.members}
+                            </span>
+                            {team.location && (
+                              <span className="flex items-center gap-1">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                {team.location}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Public Decks Section */}
         <div className="mb-8">

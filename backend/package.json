@@ -25,7 +25,9 @@
     "import:cardmarket-prices:prod": "NODE_ENV=production tsx src/scripts/importCardMarketPrices.ts",
     "import:all:prod": "NODE_ENV=production tsx src/scripts/importAll.ts",
     "fixtures": "tsx src/scripts/createFixtures.ts",
-    "fixtures:cardmarket-prices": "tsx src/scripts/createCardMarketPriceFixtures.ts"
+    "fixtures:cardmarket-prices": "tsx src/scripts/createCardMarketPriceFixtures.ts",
+    "clean:invites": "tsx scripts/cleanExpiredInvites.ts",
+    "clean:invites:prod": "NODE_ENV=production tsx scripts/cleanExpiredInvites.ts"
   },
   "keywords": [
     "lorcana",
@@ -36,6 +38,7 @@
   "license": "ISC",
   "dependencies": {
     "@prisma/client": "^5.9.1",
+    "@types/sanitize-html": "^2.16.0",
     "axios": "^1.6.5",
     "bcrypt": "^5.1.1",
     "cookie-parser": "^1.4.7",
@@ -48,6 +51,7 @@
     "prisma": "^5.9.1",
     "puppeteer": "^24.26.1",
     "redis": "^4.6.12",
+    "sanitize-html": "^2.17.0",
     "socket.io": "^4.6.1",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3",

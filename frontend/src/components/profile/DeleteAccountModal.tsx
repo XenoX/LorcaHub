@@ -1,19 +1,26 @@
 import { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
+import type { Team } from '../../types/team.types';
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: () => Promise<void>;
   isDeleting: boolean;
+  createdTeam?: Team | null;
 }
 
-export function DeleteAccountModal({ isOpen, onClose, onConfirm, isDeleting }: DeleteAccountModalProps) {
+export function DeleteAccountModal({ isOpen, onClose, onConfirm, isDeleting, createdTeam }: DeleteAccountModalProps) {
   const { t } = useLanguage();
   const [confirmText, setConfirmText] = useState('');
   const requiredText = 'DELETE';
 
   if (!isOpen) return null;
+
+  const getTeamDisplayName = (team: Team) => {
+    const tag = team.tagNumber === 1 ? `[${team.tag}]` : `[${team.tag}#${team.tagNumber}]`;
+    return `${tag} ${team.name}`;
+  };
 
   const handleConfirm = async () => {
     if (confirmText === requiredText) {
@@ -52,6 +59,9 @@ export function DeleteAccountModal({ isOpen, onClose, onConfirm, isDeleting }: D
               <li>{t.profile.deleteAccount.deleteDecks}</li>
               <li>{t.profile.deleteAccount.deleteCollection}</li>
               <li>{t.profile.deleteAccount.deleteLikes}</li>
+              {createdTeam && (
+                <li>{t.profile.deleteAccount.deleteTeam.replace('{teamName}', getTeamDisplayName(createdTeam))}</li>
+              )}
               <li>{t.profile.deleteAccount.deleteAccount}</li>
             </ul>
           </div>

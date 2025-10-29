@@ -40,16 +40,6 @@ export function Header() {
           {/* Navigation Desktop */}
           <nav className="hidden md:flex items-center gap-6">
             <Link
-              to="/"
-              className={`text-sm font-medium transition ${
-                isActive('/')
-                  ? 'text-amber-400'
-                  : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              {t.nav.home}
-            </Link>
-            <Link
               to="/cards"
               className={`text-sm font-medium transition ${
                 isActive('/cards')
@@ -78,6 +68,16 @@ export function Header() {
               }`}
             >
               {t.nav.collection}
+            </Link>
+            <Link
+              to="/teams"
+              className={`text-sm font-medium transition ${
+                location.pathname.startsWith('/teams')
+                  ? 'text-amber-400'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              {t.nav.teams}
             </Link>
           </nav>
 
@@ -252,17 +252,6 @@ export function Header() {
                 {/* Navigation Links */}
                 <nav className="flex flex-col gap-2 mb-6">
                   <Link
-                    to="/"
-                    onClick={() => setShowMobileMenu(false)}
-                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
-                      isActive('/')
-                        ? 'bg-amber-600 text-white'
-                        : 'text-gray-300 hover:bg-gray-700'
-                    }`}
-                  >
-                    {t.nav.home}
-                  </Link>
-                  <Link
                     to="/cards"
                     onClick={() => setShowMobileMenu(false)}
                     className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
@@ -294,6 +283,17 @@ export function Header() {
                     }`}
                   >
                     {t.nav.collection}
+                  </Link>
+                  <Link
+                    to="/teams"
+                    onClick={() => setShowMobileMenu(false)}
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                      location.pathname.startsWith('/teams')
+                        ? 'bg-amber-600 text-white'
+                        : 'text-gray-300 hover:bg-gray-700'
+                    }`}
+                  >
+                    {t.nav.teams}
                   </Link>
                 </nav>
 

@@ -24,7 +24,7 @@ const variantStyles = {
   danger: {
     border: 'border-red-500',
     titleColor: 'text-red-400',
-    icon: '🗑️',
+    icon: '⚠️',
     confirmButton: 'bg-red-600 hover:bg-red-700',
   },
   info: {
