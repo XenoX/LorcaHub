@@ -1016,6 +1016,7 @@ export const de = {
       sharingTitle: '6. Datenweitergabe',
       sharingIntro: 'Ihre persönlichen Daten werden niemals an Dritte verkauft. Sie können nur in folgenden Fällen weitergegeben werden:',
       sharing1: 'An Discord (für OAuth2-Authentifizierung) - siehe Datenschutzerklärung von Discord',
+      sharingGoogle: 'An Google Places API (für die Standort-Autovervollständigung von Teams) - siehe Datenschutzerklärung von Google. Google kann Ihre Suchanfragen und IP-Adresse erfassen, wenn Sie diese Funktion verwenden.',
       sharing2: 'Öffentliche Inhalte: Decks und Sammlungen, die Sie öffentlich machen, sind für alle Benutzer sichtbar',
       sharing3: 'Gesetzliche Verpflichtungen: Im Falle einer rechtlichen oder gerichtlichen Anforderung',
       sharingNoAnalytics: 'Keine Tracking- oder Analytics-Tools',
