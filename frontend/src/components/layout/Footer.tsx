@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { KofiButton } from '../common/KofiButton';
 
 export function Footer() {
   const { t } = useLanguage();
@@ -45,6 +46,9 @@ export function Footer() {
             {t.footer.links.discordCommunity}
           </a>
         </div>
+
+        {/* Ko-fi Support Button */}
+        <KofiButton />
 
         {/* Legal Links */}
         <div className="flex justify-center gap-4 mb-4 text-xs">

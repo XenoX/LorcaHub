@@ -160,6 +160,10 @@ export function PrivacyPolicyPage() {
                       'Avec Google Places API (pour l\'autocomplétion de localisation des équipes) - consultez la politique de confidentialité de Google. Google peut collecter vos requêtes de recherche et votre adresse IP lors de l\'utilisation de cette fonctionnalité.'}
                   </li>
                   <li>
+                    {t.legal?.privacy?.sharingKofi ||
+                      'Avec Ko-fi (pour les dons volontaires) - consultez la politique de confidentialité de Ko-fi. Ko-fi collecte vos informations de paiement et votre adresse e-mail lorsque vous effectuez un don. Les dons sont entièrement volontaires et optionnels.'}
+                  </li>
+                  <li>
                     {t.legal?.privacy?.sharing2 ||
                       'Contenu public : Les decks et collections que vous rendez publics sont visibles par tous les utilisateurs'}
                   </li>
@@ -296,7 +300,7 @@ export function PrivacyPolicyPage() {
               </h2>
               <p>
                 {t.legal?.privacy?.transferText ||
-                  'Vos données sont stockées au sein de l\'Union Européenne. Si des transferts hors UE sont nécessaires (via Discord ou Google Places API par exemple), ils sont effectués conformément au RGPD avec des garanties appropriées.'}
+                  'Vos données sont stockées au sein de l\'Union Européenne. Si des transferts hors UE sont nécessaires (via Discord, Google Places API ou Ko-fi par exemple), ils sont effectués conformément au RGPD avec des garanties appropriées.'}
               </p>
             </section>
 
