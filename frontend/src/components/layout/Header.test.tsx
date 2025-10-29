@@ -319,21 +319,24 @@ describe('Header - Authentication', () => {
     it('renders all navigation links', () => {
       renderWithProviders();
 
-      expect(screen.getByText('Home')).toBeInTheDocument();
       expect(screen.getByText('Cards')).toBeInTheDocument();
       expect(screen.getByText('Decks')).toBeInTheDocument();
+      expect(screen.getByText('Collection')).toBeInTheDocument();
+      expect(screen.getByText('Teams')).toBeInTheDocument();
     });
 
     it('navigation links have correct hrefs', () => {
       renderWithProviders();
 
-      const homeLink = screen.getByText('Home').closest('a');
       const cardsLink = screen.getByText('Cards').closest('a');
       const decksLink = screen.getByText('Decks').closest('a');
+      const collectionLink = screen.getByText('Collection').closest('a');
+      const teamsLink = screen.getByText('Teams').closest('a');
 
-      expect(homeLink).toHaveAttribute('href', '/');
       expect(cardsLink).toHaveAttribute('href', '/cards');
       expect(decksLink).toHaveAttribute('href', '/decks');
+      expect(collectionLink).toHaveAttribute('href', '/collection');
+      expect(teamsLink).toHaveAttribute('href', '/teams');
     });
   });
 });

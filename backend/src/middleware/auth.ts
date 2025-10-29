@@ -48,3 +48,44 @@ export const authenticate = async (
     return res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+// Optional authentication middleware - doesn't fail if no token is provided
+export const optionalAuthenticate = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    // If no auth header, continue without user
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return next();
+    }
+
+    const token = authHeader.substring(7);
+
+    try {
+      const decoded = jwt.verify(token, env.JWT_SECRET) as {
+        userId: string;
+        username: string;
+        email: string;
+      };
+
+      req.userId = decoded.userId;
+      req.user = {
+        id: decoded.userId,
+        username: decoded.username,
+        email: decoded.email,
+      };
+    } catch (error) {
+      // Invalid token, but we continue anyway
+      console.warn('Optional authentication failed:', error);
+    }
+
+    next();
+  } catch (error) {
+    console.error('Optional authentication error:', error);
+    next();
+  }
+};

@@ -5,7 +5,6 @@ import path from 'path';
 import { promisify } from 'util';
 import { exec } from 'child_process';
 import { prisma } from '../config/database';
-import { redisClient } from '../config/redis';
 
 const execAsync = promisify(exec);
 
@@ -164,8 +163,8 @@ async function importDeck(userId: string, deckData: DeckData): Promise<'created'
   let cardsAdded = 0;
   for (const cardData of deckData.cards) {
     try {
-      // Find card by globalId
-      const card = await prisma.card.findUnique({
+      // Find card by globalId (using findFirst since globalId is no longer unique)
+      const card = await prisma.card.findFirst({
         where: { globalId: cardData.id },
       });
 
@@ -287,11 +286,6 @@ async function main() {
     console.log(`   📚 Total: ${files.length}`);
     console.log('='.repeat(50));
 
-    // Clear Redis cache to ensure fresh data is served
-    console.log('\n🗑️  Clearing Redis cache...');
-    await redisClient.flushAll();
-    console.log('✅ Redis cache cleared');
-
   } catch (error) {
     console.error('❌ Error during import:', error);
     process.exit(1);
@@ -305,7 +299,6 @@ async function main() {
 
     // Disconnect from database
     await prisma.$disconnect();
-    await redisClient.quit();
   }
 }
 

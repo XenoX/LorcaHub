@@ -1,0 +1,745 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { teamService } from '../services/teamService';
+import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { EditTeamModal } from '../components/teams/EditTeamModal';
+import { DeleteTeamModal } from '../components/teams/DeleteTeamModal';
+import { mapTeamError } from '../utils/teamErrorMapper';
+import { sanitizeHtml } from '../utils/sanitizeHtml';
+import type { Team, TeamMember } from '../types/team.types';
+
+export function TeamDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { t, language } = useLanguage();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+
+  const [applicationMessage, setApplicationMessage] = useState('');
+  const [showApplicationModal, setShowApplicationModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
+  const [currentInvite, setCurrentInvite] = useState<any>(null);
+  const [isLoadingInvite, setIsLoadingInvite] = useState(false);
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [applicationToReject, setApplicationToReject] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+    variant?: 'warning' | 'danger' | 'info';
+    confirmLabel?: string;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
+  });
+
+  // Fetch team details
+  const {
+    data: team,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['team', id],
+    queryFn: () => teamService.getTeamById(id!),
+    enabled: !!id,
+  });
+
+  // Fetch applications if user is creator
+  const { data: applications } = useQuery({
+    queryKey: ['teamApplications', id],
+    queryFn: () => teamService.getTeamApplications(id!),
+    enabled: !!id && !!user && team?.creatorId === user.id,
+  });
+
+  const isCreator = user && team?.creatorId === user.id;
+  const isMember = user && team?.members?.some((m) => m.userId === user.id);
+  const userApplication = user && team?.applications && team.applications.length > 0 ? team.applications[0] : null;
+  const hasApplied = !!userApplication;
+
+  // Mutations
+  const applyMutation = useMutation({
+    mutationFn: () => teamService.applyToTeam(id!, applicationMessage),
+    onSuccess: () => {
+      showToast(t.teams.applicationSentSuccess, 'success');
+      setShowApplicationModal(false);
+      setApplicationMessage('');
+      queryClient.invalidateQueries({ queryKey: ['team', id] });
+    },
+    onError: (error: any) => {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    },
+  });
+
+  const leaveMutation = useMutation({
+    mutationFn: () => teamService.leaveTeam(id!),
+    onSuccess: () => {
+      showToast(t.teams.leftTeam, 'success');
+      navigate('/teams');
+    },
+    onError: (error: any) => {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    },
+  });
+
+  const acceptApplicationMutation = useMutation({
+    mutationFn: (applicationId: string) => teamService.acceptApplication(id!, applicationId),
+    onSuccess: () => {
+      showToast(t.teams.applicationAccepted, 'success');
+      queryClient.invalidateQueries({ queryKey: ['team', id] });
+      queryClient.invalidateQueries({ queryKey: ['teamApplications', id] });
+    },
+    onError: (error: any) => {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    },
+  });
+
+  const rejectApplicationMutation = useMutation({
+    mutationFn: (applicationId: string) => teamService.rejectApplication(id!, applicationId),
+    onSuccess: () => {
+      showToast(t.teams.applicationRejected, 'success');
+      queryClient.invalidateQueries({ queryKey: ['teamApplications', id] });
+      setShowRejectModal(false);
+      setApplicationToReject(null);
+    },
+    onError: (error: any) => {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    },
+  });
+
+  const handleRejectApplication = (applicationId: string) => {
+    setApplicationToReject(applicationId);
+    setShowRejectModal(true);
+  };
+
+  const confirmRejectApplication = () => {
+    if (applicationToReject) {
+      rejectApplicationMutation.mutate(applicationToReject);
+    }
+  };
+
+  const removeMemberMutation = useMutation({
+    mutationFn: (memberId: string) => teamService.removeMember(id!, memberId),
+    onSuccess: () => {
+      showToast(t.teams.memberRemoved, 'success');
+      queryClient.invalidateQueries({ queryKey: ['team', id] });
+    },
+    onError: (error: any) => {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => teamService.deleteTeam(id!),
+    onSuccess: () => {
+      showToast(t.teams.teamDeleted, 'success');
+      navigate('/teams');
+    },
+    onError: (error: any) => {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    },
+  });
+
+  const handleLeaveTeam = () => {
+    setConfirmDialog({
+      isOpen: true,
+      title: t.teams.confirmLeave,
+      message: t.teams.confirmLeaveWarning,
+      variant: 'danger',
+      confirmLabel: t.teams.leave || 'Quitter',
+      onConfirm: () => {
+        leaveMutation.mutate();
+        setConfirmDialog({ ...confirmDialog, isOpen: false });
+      },
+    });
+  };
+
+  const handleDeleteTeam = () => {
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeleteTeam = () => {
+    deleteMutation.mutate();
+    setShowDeleteModal(false);
+  };
+
+  const handleRemoveMember = (member: TeamMember) => {
+    const username = member.user.username || member.user.discordUsername || 'Unknown';
+    setConfirmDialog({
+      isOpen: true,
+      title: t.teams.confirmRemoveMember.replace('{username}', username),
+      message: '',
+      variant: 'danger',
+      confirmLabel: t.teams.remove || 'Retirer',
+      onConfirm: () => {
+        removeMemberMutation.mutate(member.id);
+        setConfirmDialog({ ...confirmDialog, isOpen: false });
+      },
+    });
+  };
+
+  const copyInviteToClipboard = () => {
+    navigator.clipboard.writeText(inviteCode);
+    showToast(t.teams.inviteCopied, 'success');
+    setShowInviteModal(false);
+  };
+
+  const handleOpenInviteModal = async () => {
+    setIsLoadingInvite(true);
+    try {
+      // Try to get existing invite
+      const existingInvite = await teamService.getTeamInvite(id!);
+
+      if (existingInvite) {
+        // Use existing invite
+        const inviteUrl = `${window.location.origin}/teams/invite/${existingInvite.code}`;
+        setInviteCode(inviteUrl);
+        setCurrentInvite(existingInvite);
+      } else {
+        // Create new invite
+        const newInvite = await teamService.createInvite(id!);
+        const inviteUrl = `${window.location.origin}/teams/invite/${newInvite.code}`;
+        setInviteCode(inviteUrl);
+        setCurrentInvite(newInvite);
+      }
+
+      setShowInviteModal(true);
+    } catch (error: any) {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    } finally {
+      setIsLoadingInvite(false);
+    }
+  };
+
+  const handleRegenerateInvite = async () => {
+    try {
+      const newInvite = await teamService.createInvite(id!);
+      const inviteUrl = `${window.location.origin}/teams/invite/${newInvite.code}`;
+      setInviteCode(inviteUrl);
+      setCurrentInvite(newInvite);
+      showToast(t.teams.inviteRegenerated, 'success');
+    } catch (error: any) {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    }
+  };
+
+  const getTeamTag = (team: Team) => {
+    if (team.tagNumber === 1) {
+      return `[${team.tag}]`;
+    }
+    return (
+      <>
+        [{team.tag}
+        <span className="opacity-40">#{team.tagNumber}</span>]
+      </>
+    );
+  };
+
+  const getDisplayUsername = (user: Team['creator']) => {
+    return user.username || user.discordUsername || 'Unknown';
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+        <Header />
+        <main className="flex-1 flex items-center justify-center">
+          <LoadingSpinner />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (error || !team) {
+    return (
+      <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+        <Header />
+        <main className="flex-1 flex items-center justify-center">
+          <div className="bg-gray-800 rounded-xl p-12 border border-gray-700 text-center max-w-md">
+            <p className="text-xl text-red-400 mb-4">{t.teams.teamNotFound}</p>
+            <button
+              onClick={() => navigate('/teams')}
+              className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+            >
+              {t.teams.viewAll}
+            </button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <SEO title={`${team.name} - ${t.teams.title}`} description={team.description || ''} path={`/teams/${id}`} />
+      <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+        <Header />
+
+        <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
+          {/* Team Header */}
+          <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+                    {getTeamTag(team)} {team.name}
+                  </h1>
+                  {team.isRecruiting && (
+                    <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
+                      {t.teams.recruiting}
+                    </span>
+                  )}
+                </div>
+                <p className="text-gray-400">
+                  {t.teams.creator}: {getDisplayUsername(team.creator)}
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-2 flex-wrap">
+                {isCreator ? (
+                  <>
+                    <button
+                      onClick={() => setShowEditModal(true)}
+                      className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
+                    >
+                      {t.teams.editTeam}
+                    </button>
+                    <button
+                      onClick={handleOpenInviteModal}
+                      disabled={isLoadingInvite}
+                      className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg disabled:opacity-50"
+                    >
+                      {isLoadingInvite ? t.auth.loading : t.teams.generateInvite}
+                    </button>
+                    <button
+                      onClick={handleDeleteTeam}
+                      className="px-4 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
+                    >
+                      {t.teams.deleteTeam}
+                    </button>
+                  </>
+                ) : isMember ? (
+                  <button
+                    onClick={handleLeaveTeam}
+                    className="px-4 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
+                  >
+                    {t.teams.leaveTeam}
+                  </button>
+                ) : user && team.isRecruiting && !hasApplied ? (
+                  <button
+                    onClick={() => setShowApplicationModal(true)}
+                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
+                  >
+                    {t.teams.applyToTeam}
+                  </button>
+                ) : hasApplied ? (
+                  <button
+                    onClick={() => {
+                      setApplicationMessage(userApplication?.message || '');
+                      setShowApplicationModal(true);
+                    }}
+                    className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
+                  >
+                    {t.teams.editMyApplication}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Description */}
+            {team.description && (
+              <div className="mb-4">
+                <h3 className="text-sm font-semibold text-gray-400 mb-2">{t.teams.description}</h3>
+                <div
+                  className="text-white prose prose-invert max-w-none"
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(team.description) }}
+                />
+              </div>
+            )}
+
+            {/* Location */}
+            {team.location && (
+              <div className="flex items-center gap-2 text-gray-300">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
+                {team.location}
+              </div>
+            )}
+          </div>
+
+          {/* Members List */}
+          <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
+              {t.teams.membersList} ({team.members?.length || 0})
+            </h2>
+            <div className="space-y-3">
+              {team.members?.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex items-center justify-between p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    {member.user.avatar ? (
+                      <img
+                        src={member.user.avatar}
+                        alt={getDisplayUsername(member.user)}
+                        className="w-10 h-10 rounded-full"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center">
+                        <span className="text-white font-bold text-lg">
+                          {getDisplayUsername(member.user).charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    <div>
+                      <Link
+                        to={`/profile/${member.user.id}`}
+                        className="text-white font-semibold hover:text-purple-400 transition-colors"
+                      >
+                        {getDisplayUsername(member.user)}
+                      </Link>
+                      <div className="flex items-center gap-2">
+                        {member.role === 'CREATOR' && (
+                          <span className="text-xs text-purple-400 font-semibold">{t.teams.creator}</span>
+                        )}
+                        {member.role === 'CREATOR' && <span className="text-gray-500">•</span>}
+                        <span className="text-xs text-gray-400">
+                          {t.teams.joinedOn || 'Joined'} {new Date(member.joinedAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  {isCreator && member.role !== 'CREATOR' && (
+                    <button
+                      onClick={() => handleRemoveMember(member)}
+                      className="px-3 py-1 bg-red-600/20 hover:bg-red-600/40 text-red-400 text-sm rounded border border-red-600/30 transition-colors"
+                    >
+                      {t.teams.removeMember}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Pending Applications (Creator Only) */}
+          {isCreator && applications && applications.length > 0 && (
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+              <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
+                {t.teams.pendingApplications} ({applications.length})
+              </h2>
+              <div className="space-y-3">
+                {applications.map((app) => (
+                  <div key={app.id} className="p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center gap-3">
+                        {app.user.avatar ? (
+                          <img
+                            src={app.user.avatar}
+                            alt={getDisplayUsername(app.user)}
+                            className="w-10 h-10 rounded-full"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center">
+                            <span className="text-white font-bold text-lg">
+                              {getDisplayUsername(app.user).charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                        <Link
+                          to={`/profile/${app.user.id}`}
+                          className="text-white font-semibold hover:text-purple-400 transition-colors"
+                        >
+                          {getDisplayUsername(app.user)}
+                        </Link>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => acceptApplicationMutation.mutate(app.id)}
+                          className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white text-sm rounded transition-all transform hover:scale-105 shadow-md"
+                        >
+                          {t.teams.acceptApplication}
+                        </button>
+                        <button
+                          onClick={() => handleRejectApplication(app.id)}
+                          className="px-3 py-1 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-sm rounded transition-all transform hover:scale-105 shadow-md"
+                        >
+                          {t.teams.rejectApplication}
+                        </button>
+                      </div>
+                    </div>
+                    {app.message && <p className="text-gray-300 text-sm mt-2">{app.message}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </main>
+
+        <Footer />
+      </div>
+
+      {/* Application Modal */}
+      {showApplicationModal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700 shadow-2xl">
+            <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
+              {hasApplied
+                ? t.teams.editApplicationTitle.replace('{teamName}', team.name)
+                : t.teams.applicationTitle.replace('{teamName}', team.name)
+              }
+            </h2>
+            <textarea
+              value={applicationMessage}
+              onChange={(e) => setApplicationMessage(e.target.value)}
+              placeholder={t.teams.applicationMessagePlaceholder}
+              className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 mb-4"
+              rows={4}
+            />
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => {
+                  setShowApplicationModal(false);
+                  setApplicationMessage('');
+                }}
+                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
+              >
+                {t.teams.cancel}
+              </button>
+              <button
+                onClick={() => applyMutation.mutate()}
+                disabled={applyMutation.isPending}
+                className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg disabled:opacity-50 transition-all transform hover:scale-105 shadow-lg"
+              >
+                {t.teams.sendApplication}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Invite Modal */}
+      {showInviteModal && currentInvite && (
+        <div
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          onClick={() => setShowInviteModal(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700 shadow-2xl relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close button */}
+            <button
+              onClick={() => setShowInviteModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
+              {t.teams.inviteTitle}
+            </h2>
+
+            {/* Description */}
+            <div className="mb-4 p-3 bg-blue-900/20 border border-blue-700/30 rounded-lg">
+              <p className="text-blue-300 text-sm">
+                <svg className="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                {t.teams.inviteDescription}
+              </p>
+            </div>
+
+            {/* Expiration Date */}
+            <div className="mb-4 flex items-center gap-2 text-sm text-gray-300">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              {t.teams.inviteExpiresAt.replace('{date}', new Date(currentInvite.expiresAt).toLocaleDateString(
+                ['fr', 'de', 'it'].includes(language) ? `${language}-${language.toUpperCase()}` : 'en-US'
+              ))}
+            </div>
+
+            {/* Invite Link */}
+            <div className="mb-4">
+              <input
+                type="text"
+                value={inviteCode}
+                readOnly
+                className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 font-mono text-sm"
+              />
+            </div>
+
+            {/* Warning */}
+            <div className="mb-4 p-3 bg-red-900/20 border border-red-700/30 rounded-lg">
+              <p className="text-red-300 text-sm">
+                {t.teams.inviteWarning}
+              </p>
+            </div>
+
+            {/* Regenerate Warning */}
+            <div className="mb-4 p-3 bg-yellow-900/20 border border-yellow-700/30 rounded-lg">
+              <p className="text-yellow-300 text-sm">
+                {t.teams.inviteRegenerateWarning}
+              </p>
+            </div>
+
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setShowInviteModal(false)}
+                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
+              >
+                {t.teams.close}
+              </button>
+              <button
+                onClick={handleRegenerateInvite}
+                className="px-4 py-2 bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 text-white rounded-lg transition-all transform hover:scale-105 shadow-lg"
+              >
+                {t.teams.regenerateInvite}
+              </button>
+              <button
+                onClick={copyInviteToClipboard}
+                className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg transition-all transform hover:scale-105 shadow-lg"
+              >
+                {t.teams.copyInvite}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Team Modal */}
+      {showEditModal && team && (
+        <EditTeamModal
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          team={team}
+        />
+      )}
+
+      {/* Delete Team Modal */}
+      {showDeleteModal && team && (
+        <DeleteTeamModal
+          isOpen={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          onConfirm={confirmDeleteTeam}
+          team={team}
+        />
+      )}
+
+      {/* Reject Application Modal */}
+      {showRejectModal && (
+        <div
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          onClick={() => setShowRejectModal(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-orange-600 shadow-2xl relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close button */}
+            <button
+              onClick={() => setShowRejectModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            <h2 className="text-2xl font-bold text-orange-500 mb-4 pr-8">
+              {t.teams.confirmRejectApplication}
+            </h2>
+
+            <div className="mb-6">
+              <p className="text-gray-300 mb-3">
+                {t.teams.rejectApplicationWarning}
+              </p>
+              <div className="p-3 bg-orange-900/20 border border-orange-700/30 rounded-lg">
+                <p className="text-orange-300 text-sm">
+                  ⏰ {t.teams.rejectApplicationCooldown}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowRejectModal(false)}
+                className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition-colors"
+              >
+                {t.teams.cancel}
+              </button>
+              <button
+                onClick={confirmRejectApplication}
+                disabled={rejectApplicationMutation.isPending}
+                className="flex-1 px-4 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+              >
+                {rejectApplicationMutation.isPending ? '...' : t.teams.confirmReject}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        onConfirm={confirmDialog.onConfirm}
+        onClose={() => setConfirmDialog({ ...confirmDialog, isOpen: false })}
+        variant={confirmDialog.variant}
+        confirmLabel={confirmDialog.confirmLabel}
+        cancelLabel={t.common.cancel}
+      />
+    </>
+  );
+}

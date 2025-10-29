@@ -47,6 +47,9 @@ describe('SetService', () => {
             name: 'The First Chapter',
           },
         ],
+        _count: {
+          cards: 204,
+        },
       },
       {
         id: '2',
@@ -66,6 +69,9 @@ describe('SetService', () => {
             name: 'Rise of the Floodborn',
           },
         ],
+        _count: {
+          cards: 204,
+        },
       },
     ];
 
@@ -81,6 +87,11 @@ describe('SetService', () => {
           translations: {
             where: {
               language: 'en',
+            },
+          },
+          _count: {
+            select: {
+              cards: true,
             },
           },
         },
@@ -120,6 +131,11 @@ describe('SetService', () => {
               language: 'fr',
             },
           },
+          _count: {
+            select: {
+              cards: true,
+            },
+          },
         },
         orderBy: {
           number: 'asc',
@@ -155,6 +171,7 @@ describe('SetService', () => {
         hasAllCards: true,
         coreAllowed: false,
         infinityAllowed: true,
+        cardCount: 204,
       });
     });
 
@@ -193,6 +210,9 @@ describe('SetService', () => {
           name: 'The First Chapter',
         },
       ],
+      _count: {
+        cards: 204,
+      },
     };
 
     beforeEach(() => {
@@ -210,6 +230,11 @@ describe('SetService', () => {
           translations: {
             where: {
               language: 'en',
+            },
+          },
+          _count: {
+            select: {
+              cards: true,
             },
           },
         },
@@ -247,6 +272,11 @@ describe('SetService', () => {
               language: 'fr',
             },
           },
+          _count: {
+            select: {
+              cards: true,
+            },
+          },
         },
       });
 
@@ -275,6 +305,7 @@ describe('SetService', () => {
         hasAllCards: true,
         coreAllowed: false,
         infinityAllowed: true,
+        cardCount: 204,
       });
     });
 

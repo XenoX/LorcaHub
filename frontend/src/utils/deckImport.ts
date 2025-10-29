@@ -1,5 +1,5 @@
-import { cardService } from '@/services/cardService';
 import type { Card } from '@/types/card.types';
+import { cardService } from '@/services/cardService';
 
 export interface DeckImportData {
   name: string;
@@ -7,7 +7,7 @@ export interface DeckImportData {
   format?: 'CORE' | 'INFINITY'; // Optional, will be calculated if not provided
   colors: string[];
   archetypes?: string[];
-  cards: { cardId: string; quantity: number }[]; // cardId can be internal ID or globalId
+  cards: { cardId: string; quantity: number }[];
 }
 
 export interface CardSearchResult {
@@ -19,7 +19,6 @@ export interface CardSearchResult {
 
 /**
  * Parse a JSON file for deck import
- * Supports both old format (cardId: internal ID) and new format (globalId)
  * Format field is optional and will be calculated from cards if not provided
  */
 export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImportData> {
@@ -44,38 +43,19 @@ export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImport
       throw new Error('Invalid JSON: missing or invalid "cards" field (must be an array)');
     }
 
-    // Convert cards array - support both cardId (old) and globalId (new) formats
-    const cards = await Promise.all(
-      data.cards.map(async (card: any) => {
-        // Validate card data
-        if (!card.quantity || typeof card.quantity !== 'number' || card.quantity < 1) {
-          throw new Error('Invalid JSON: each card must have a valid "quantity" field (number >= 1)');
-        }
+    // Validate and parse cards array
+    const cards = data.cards.map((card: any) => {
+      // Validate card data
+      if (!card.quantity || typeof card.quantity !== 'number' || card.quantity < 1) {
+        throw new Error('Invalid JSON: each card must have a valid "quantity" field (number >= 1)');
+      }
 
-        // New format: globalId
-        if (card.globalId !== undefined) {
-          if (typeof card.globalId !== 'number') {
-            throw new Error('Invalid JSON: globalId must be a number');
-          }
-          // Convert globalId to cardId (internal ID)
-          const cardId = await convertGlobalIdToCardId(card.globalId);
-          if (!cardId) {
-            throw new Error(`Card with globalId ${card.globalId} not found`);
-          }
-          return { cardId, quantity: card.quantity };
-        }
+      if (!card.cardId || typeof card.cardId !== 'string') {
+        throw new Error('Invalid JSON: each card must have a valid "cardId" field (string)');
+      }
 
-        // Old format: cardId (internal ID)
-        if (card.cardId !== undefined) {
-          if (typeof card.cardId !== 'string') {
-            throw new Error('Invalid JSON: cardId must be a string');
-          }
-          return { cardId: card.cardId, quantity: card.quantity };
-        }
-
-        throw new Error('Invalid JSON: each card must have either "cardId" or "globalId" field');
-      })
-    );
+      return { cardId: card.cardId, quantity: card.quantity };
+    });
 
     return {
       name: data.name,
@@ -90,19 +70,6 @@ export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImport
       throw new Error('Invalid JSON format');
     }
     throw error;
-  }
-}
-
-/**
- * Convert globalId to internal cardId by searching for the card
- */
-async function convertGlobalIdToCardId(globalId: number): Promise<string | null> {
-  try {
-    const card = await cardService.getCardByGlobalId(globalId);
-    return card.id;
-  } catch (error) {
-    console.error(`Failed to find card with globalId ${globalId}:`, error);
-    return null;
   }
 }
 

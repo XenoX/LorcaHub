@@ -2,6 +2,9 @@ import axios from 'axios';
 import { PrismaClient, CardType, CardRarity } from '@prisma/client';
 import dotenv from 'dotenv';
 import path from 'path';
+import { Command } from 'commander';
+import { importMergedData } from './importCardsMerged';
+import { importFromOfficialAPI } from './importCardsOfficial';
 
 // Load environment variables
 const envFile = process.env.NODE_ENV === 'production'
@@ -127,14 +130,15 @@ function normalizeColors(color?: string | string[]): string[] {
 // Helper function to get variant value
 // If promoGrouping is present, use it (e.g., "P1" → "p1")
 // Otherwise, use variant field if present
-function getVariant(card: LorcanaCard): string | null {
+// Returns empty string for normal cards (since variant is now non-nullable)
+function getVariant(card: LorcanaCard): string {
   // If promoGrouping is present, use it (for SPECIAL, ENCHANTED, etc.)
   if (card.promoGrouping) {
     // Convert "P1" to "p1" for consistency
     return card.promoGrouping.toLowerCase();
   }
 
-  return card.variant || null;
+  return card.variant || '';
 }
 
 // Helper function to extract ability texts from ability objects
@@ -184,6 +188,12 @@ async function importSets() {
   let importedCount = 0;
 
   for (const [setCode, setInfo] of Object.entries(enSets)) {
+    // Skip gateway sets
+    if (setCode.toLowerCase().startsWith('gateway')) {
+      console.log(`⏭️  Skipping gateway set: ${setCode}`);
+      continue;
+    }
+
     try {
       // Parse dates
       const releaseDate = setInfo.releaseDate ? new Date(setInfo.releaseDate) : null;
@@ -258,38 +268,27 @@ async function importCards() {
     let importedCount = 0;
 
     for (const card of enCards) {
+      // Skip gateway cards
+      if (card.setCode.toLowerCase().startsWith('gateway')) {
+        continue;
+      }
+
       try {
         const cardNumber = typeof card.number === 'number' ? card.number : parseInt(card.number, 10);
         const cardVariant = getVariant(card);
 
-        // Check if a card with the same setCode, number, and variant already exists with a different globalId
-        // This can happen when updating variant from null to a promo value
-        const existingCard = await prisma.card.findFirst({
+        // Upsert card using the composite unique key (setCode, number, variant)
+        // This replaces the old globalId-based approach
+        const upsertedCard = await prisma.card.upsert({
           where: {
-            setCode: card.setCode,
-            number: cardNumber,
-            variant: cardVariant,
-            NOT: {
-              globalId: card.id,
+            setCode_number_variant: {
+              setCode: card.setCode,
+              number: cardNumber,
+              variant: cardVariant,
             },
           },
-        });
-
-        // If there's a duplicate, delete it (it's likely an old incorrect entry)
-        if (existingCard) {
-          console.log(`⚠️  Found duplicate card: Set ${card.setCode} #${cardNumber} variant=${cardVariant} (globalId ${existingCard.globalId}). Deleting old entry...`);
-          await prisma.card.delete({
-            where: { id: existingCard.id },
-          });
-        }
-
-        // Upsert card (update if exists, create if not)
-        const upsertedCard = await prisma.card.upsert({
-          where: { globalId: card.id },
           update: {
-            setCode: card.setCode,
-            number: cardNumber,
-            variant: cardVariant,
+            globalId: card.id,
             type: cardTypeMap[card.type] || 'CHARACTER',
             cost: card.cost,
             inkwell: card.inkwell,
@@ -405,9 +404,15 @@ async function importTranslations(language: string) {
   let importedCount = 0;
 
   for (const card of cards) {
+    // Skip gateway cards
+    if (card.setCode.toLowerCase().startsWith('gateway')) {
+      continue;
+    }
+
     try {
-      // Find card by globalId
-      const dbCard = await prisma.card.findUnique({
+      // Find card by globalId (using findFirst since globalId is no longer unique)
+      // Note: For LorcanaJSON imports, each card appears once per set, so findFirst is safe
+      const dbCard = await prisma.card.findFirst({
         where: { globalId: card.id },
       });
 
@@ -463,5 +468,35 @@ async function importTranslations(language: string) {
   console.log(`✅ Upserted ${importedCount} ${language.toUpperCase()} translations (inserted or updated)`);
 }
 
-// Run import
-importCards().then();
+// ============================================
+// CLI Setup and Routing
+// ============================================
+
+const program = new Command();
+
+program
+  .name('importCards')
+  .description('Import Lorcana cards and sets from various data sources')
+  .option('-s, --source <type>', 'Data source: lorcanajson | official | merged', 'merged')
+  .parse(process.argv);
+
+const options = program.opts();
+const dataSource = options.source as string;
+
+console.log(`🎯 Import source selected: ${dataSource}\n`);
+
+// Route to appropriate import function
+if (dataSource === 'lorcanajson') {
+  console.log('📦 Using LorcanaJSON as data source...\n');
+  importCards().then();
+} else if (dataSource === 'official') {
+  console.log('📦 Using Official Ravensburger API as data source...\n');
+  importFromOfficialAPI().then();
+} else if (dataSource === 'merged') {
+  console.log('📦 Using merged data from both LorcanaJSON and Official API...\n');
+  importMergedData().then();
+} else {
+  console.error(`❌ Invalid source: ${dataSource}`);
+  console.error('Valid sources: lorcanajson, official, merged');
+  process.exit(1);
+}

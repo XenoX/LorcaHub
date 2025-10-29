@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { Header } from '../components/layout/Header';
@@ -7,6 +8,8 @@ import { Footer } from '../components/layout/Footer';
 import { DeleteAccountModal } from '../components/profile/DeleteAccountModal';
 import { useLanguage } from '../i18n/LanguageContext';
 import { userService } from '../services/userService';
+import { teamService } from '../services/teamService';
+import type { Team } from '../types/team.types';
 
 export function ProfileSettings() {
   const { user, updateUsername, logout, deleteAccount } = useAuth();
@@ -25,9 +28,20 @@ export function ProfileSettings() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
 
+  // Fetch user's teams
+  const { data: userTeams } = useQuery({
+    queryKey: ['userTeams'],
+    queryFn: () => teamService.getUserTeams(),
+    enabled: !!user,
+  });
+
   if (!user) {
     return null;
   }
+
+  const getTeamTag = (team: Team) => {
+    return team.tagNumber === 1 ? `[${team.tag}]` : `[${team.tag}#${team.tagNumber}]`;
+  };
 
   const handleSave = async () => {
     try {
@@ -282,6 +296,133 @@ export function ProfileSettings() {
             </div>
           </div>
 
+          {/* Teams Section */}
+          <div className="bg-gray-800 rounded-xl p-6 shadow-xl border border-gray-700 mt-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-white">{t.teams.myTeams}</h3>
+              <button
+                onClick={() => navigate('/teams')}
+                className="text-purple-400 hover:text-purple-300 text-sm font-semibold transition-colors"
+              >
+                {t.teams.viewAll} →
+              </button>
+            </div>
+
+            {userTeams ? (
+              <div className="space-y-4">
+                {/* Created Team */}
+                {userTeams.createdTeam && (() => {
+                  const team = userTeams.createdTeam;
+                  return (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-400 mb-2">{t.teams.createdTeam}</h4>
+                    <button
+                      onClick={() => navigate(`/teams/${team.id}`)}
+                      className="w-full bg-gray-700 hover:bg-gray-600 rounded-lg p-4 border border-gray-600 hover:border-purple-500 transition-all text-left"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="text-white font-semibold">
+                            {getTeamTag(team)} {team.name}
+                          </span>
+                        </div>
+                        {team.isRecruiting && (
+                          <span className="px-2 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full">
+                            {t.teams.recruiting}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-4 mt-2 text-sm text-gray-400">
+                        <span className="flex items-center gap-1">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                          </svg>
+                          {team._count?.members || 0} {team._count?.members === 1 ? t.teams.member : t.teams.members}
+                        </span>
+                        {team.location && (
+                          <span className="flex items-center gap-1">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            {team.location}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  </div>
+                  );
+                })()}
+
+                {/* Member Teams */}
+                {userTeams.memberTeams && userTeams.memberTeams.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-400 mb-2">{t.teams.memberOfTeams}</h4>
+                    <div className="space-y-2">
+                      {userTeams.memberTeams.map((team) => (
+                        <button
+                          key={team.id}
+                          onClick={() => navigate(`/teams/${team.id}`)}
+                          className="w-full bg-gray-700 hover:bg-gray-600 rounded-lg p-4 border border-gray-600 hover:border-purple-500 transition-all text-left"
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className="text-white font-semibold">
+                                {getTeamTag(team)} {team.name}
+                              </span>
+                            </div>
+                            {team.isRecruiting && (
+                              <span className="px-2 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full">
+                                {t.teams.recruiting}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-4 mt-2 text-sm text-gray-400">
+                            <span className="flex items-center gap-1">
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                              </svg>
+                              {team._count?.members || 0} {team._count?.members === 1 ? t.teams.member : t.teams.members}
+                            </span>
+                            {team.location && (
+                              <span className="flex items-center gap-1">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                {team.location}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* No teams */}
+                {!userTeams.createdTeam && (!userTeams.memberTeams || userTeams.memberTeams.length === 0) && (
+                  <div className="text-center py-8">
+                    <svg className="w-12 h-12 mx-auto mb-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <p className="text-gray-400 mb-3">{t.teams.noTeams}</p>
+                    <button
+                      onClick={() => navigate('/teams')}
+                      className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+                    >
+                      {t.teams.viewAll}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mx-auto"></div>
+              </div>
+            )}
+          </div>
+
           {/* GDPR - Personal Data Export */}
           <div className="bg-gray-800 rounded-xl p-6 shadow-xl border border-gray-700 mt-6">
             <h3 className="text-xl font-bold text-white mb-2">{t.profile.personalData || 'Mes Données Personnelles'}</h3>
@@ -367,6 +508,7 @@ export function ProfileSettings() {
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={handleDeleteAccount}
         isDeleting={isDeleting}
+        createdTeam={userTeams?.createdTeam}
       />
     </div>
   );

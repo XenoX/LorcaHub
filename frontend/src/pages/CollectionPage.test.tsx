@@ -43,6 +43,7 @@ const mockStats: SetCollectionStats[] = [
     setName: 'The First Chapter',
     setNumber: 1,
     setCode: 'TFC',
+    setType: 'expansion',
     releaseDate: new Date().toISOString(),
     prereleaseDate: new Date('2023-01-01').toISOString(), // Past date
     coreAllowed: true,
@@ -56,6 +57,7 @@ const mockStats: SetCollectionStats[] = [
     setName: 'Rise of the Floodborn',
     setNumber: 2,
     setCode: 'ROF',
+    setType: 'expansion',
     releaseDate: new Date().toISOString(),
     prereleaseDate: new Date('2023-06-01').toISOString(), // Past date
     coreAllowed: true,
@@ -169,6 +171,7 @@ describe('CollectionPage', () => {
         setName: 'Quest 1',
         setNumber: 99,
         setCode: 'Q1',
+        setType: 'quest',
         releaseDate: new Date().toISOString(),
         prereleaseDate: new Date('2023-03-01').toISOString(), // Past date
         coreAllowed: false,
@@ -195,6 +198,7 @@ describe('CollectionPage', () => {
         setName: 'Set Without Prerelease',
         setNumber: 3,
         setCode: 'SWP',
+        setType: 'expansion',
         releaseDate: new Date().toISOString(),
         prereleaseDate: null, // No prerelease date
         coreAllowed: true,
@@ -227,6 +231,7 @@ describe('CollectionPage', () => {
         setName: 'Future Set',
         setNumber: 4,
         setCode: 'FS',
+        setType: 'expansion',
         releaseDate: futureDate.toISOString(),
         prereleaseDate: futureDate.toISOString(), // Future date
         coreAllowed: true,

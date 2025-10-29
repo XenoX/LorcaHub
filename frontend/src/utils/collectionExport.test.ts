@@ -130,18 +130,18 @@ describe('collectionExport', () => {
   ] as UserCardCollection[];
 
   describe('exportCollectionAsJSON', () => {
-    it('should export collection as JSON with globalId, quantity, and foilQuantity', () => {
+    it('should export collection as JSON with id, quantity, and foilQuantity', () => {
       const result = exportCollectionAsJSON(mockCollection);
       const parsed = JSON.parse(result);
 
       expect(parsed).toEqual([
         {
-          globalId: 1,
+          id: 'card1',
           quantity: 4,
           foilQuantity: 1,
         },
         {
-          globalId: 2,
+          id: 'card2',
           quantity: 0,
           foilQuantity: 2,
         },
@@ -153,7 +153,7 @@ describe('collectionExport', () => {
       const parsed = JSON.parse(result);
 
       expect(parsed).toHaveLength(2);
-      expect(parsed.find((item: any) => item.globalId === 3)).toBeUndefined();
+      expect(parsed.find((item: any) => item.id === 'card3')).toBeUndefined();
     });
 
     it('should format JSON with proper indentation', () => {

@@ -1,0 +1,439 @@
+import axios from 'axios';
+import { PrismaClient } from '@prisma/client';
+import {
+  deriveCoreAllowed,
+  deriveInfinityAllowed,
+  normalizeColor,
+  normalizeColors,
+  deriveCardType,
+  deriveCardRarity,
+  normalizeSetCode,
+  mapOfficialToLorcanaSetCode,
+  mapLorcanaToOfficialSetCode,
+  splitArtists,
+  constructFullName,
+  extractStory,
+  normalizeSubtypes,
+  sortColors,
+  extractCardNumber,
+  extractCardNumberAndVariant,
+} from '../../utils/cardDataNormalizers';
+import { selectBestImage } from './ImageSelector';
+
+// ============================================
+// Type Definitions
+// ============================================
+
+interface LorcanaCard {
+  id: number;
+  name: string;
+  version?: string;
+  fullName: string;
+  cost: number;
+  inkwell: boolean;
+  color?: string | string[];
+  type: string;
+  strength?: number;
+  willpower?: number;
+  lore?: number;
+  moveCost?: number;
+  rarity: string;
+  fullText?: string;
+  flavorText?: string;
+  story?: string;
+  abilities?: Array<{ fullText?: string; effect?: string }>;
+  keywordAbilities?: string[];
+  images: {
+    full: string;
+    foil?: string;
+  };
+  allowedInFormats: {
+    Core: { allowed: boolean };
+    Infinity: { allowed: boolean };
+  };
+  subtypes?: string[];
+  artists?: string[];
+  setCode: string;
+  number: string | number;
+  variant?: string;
+  externalLinks?: {
+    cardmarketUrl?: string;
+  };
+}
+
+interface LorcanaSet {
+  number: number;
+  name: string;
+  type: string;
+  releaseDate: string | null;
+  prereleaseDate: string | null;
+  hasAllCards: boolean;
+  allowedInFormats: {
+    Core: { allowed: boolean };
+    Infinity: { allowed: boolean };
+  };
+}
+
+interface LorcanaJsonResponse {
+  sets: Record<string, LorcanaSet>;
+  cards: LorcanaCard[];
+}
+
+interface OfficialCardSet {
+  id: string;
+  sort_number: number;
+  name: string;
+  type: string; // "EXPANSION", "PROMO", etc.
+  thumbnail_image_url?: string;
+}
+
+interface OfficialCard {
+  culture_invariant_id: number;
+  deck_building_id: string;
+  name: string;
+  subtitle?: string | null;
+  title?: string;
+  magic_ink_colors: string[];
+  ink_convertible?: boolean;
+  ink_cost: number;
+  rarity: string;
+  strength?: number | null;
+  willpower?: number | null;
+  quest_value?: number | null;
+  move_cost?: number | null;
+  rules_text?: string | null;
+  flavor_text?: string | null;
+  author?: string;
+  searchable_keywords?: string[];
+  subtypes?: string[];
+  card_identifier?: string;
+  card_sets: string[];
+  sort_number?: number;
+  thumbnail_url?: string;
+  variants?: Array<{
+    variant_id: string;
+    detail_image_url?: string;
+    foil_type?: string;
+    foil_mask_url?: string;
+  }>;
+  set_rotation_state?: string;
+}
+
+interface OfficialCatalogResponse {
+  card_sets: OfficialCardSet[];
+  cards: {
+    characters?: OfficialCard[];
+    actions?: OfficialCard[];
+    items?: OfficialCard[];
+    locations?: OfficialCard[];
+    songs?: OfficialCard[];
+  };
+}
+
+// ============================================
+// API URLs
+// ============================================
+
+const LORCANA_JSON_URLS = {
+  en: 'https://lorcanajson.org/files/current/en/allCards.json',
+  fr: 'https://lorcanajson.org/files/current/fr/allCards.json',
+  de: 'https://lorcanajson.org/files/current/de/allCards.json',
+  it: 'https://lorcanajson.org/files/current/it/allCards.json',
+};
+
+const OFFICIAL_API_BASE = 'https://api.lorcana.ravensburger.com/v3/catalog';
+const LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
+
+// ============================================
+// Fetch Functions
+// ============================================
+
+export async function fetchLorcanaJson(language: string): Promise<LorcanaJsonResponse> {
+  const url = LORCANA_JSON_URLS[language as keyof typeof LORCANA_JSON_URLS];
+  if (!url) {
+    throw new Error(`Unsupported language: ${language}`);
+  }
+
+  console.log(`📥 Fetching LorcanaJSON ${language.toUpperCase()} from ${url}...`);
+  const response = await axios.get<LorcanaJsonResponse>(url);
+  return response.data;
+}
+
+export async function fetchOfficialCatalog(language: string): Promise<OfficialCatalogResponse> {
+  const url = `${OFFICIAL_API_BASE}/${language}`;
+  console.log(`📥 Fetching Official API ${language.toUpperCase()} from ${url}...`);
+  const response = await axios.get<OfficialCatalogResponse>(url);
+  return response.data;
+}
+
+// ============================================
+// Helper Functions
+// ============================================
+
+/**
+ * Finds a LorcanaJSON card by culture_invariant_id
+ */
+export function findLorcanaCardById(
+  lorcanaCards: LorcanaCard[],
+  cultureInvariantId: number
+): LorcanaCard | null {
+  return lorcanaCards.find(c => c.id === cultureInvariantId) || null;
+}
+
+/**
+ * Extracts ability texts from LorcanaJSON ability objects
+ */
+export function extractAbilityTexts(abilities?: Array<{ fullText?: string; effect?: string }>): string[] {
+  if (!abilities || !Array.isArray(abilities)) {
+    return [];
+  }
+
+  return abilities
+    .map(ability => ability.fullText || ability.effect || '')
+    .filter(text => text.trim() !== '');
+}
+
+/**
+ * Normalizes LorcanaJSON colors to array format
+ */
+export function normalizeLorcanaColors(color?: string | string[]): string[] {
+  if (!color) return [];
+  if (Array.isArray(color)) return color;
+
+  // Handle bi-color format: "Amber-Steel" → ["Amber", "Steel"]
+  if (color.includes('-')) {
+    return color.split('-');
+  }
+
+  return [color];
+}
+
+// ============================================
+// Merge Logic
+// ============================================
+
+export interface MergedCardData {
+  // Core card data (from Official API or LorcanaJSON)
+  globalId: number;
+  setCode: string;
+  number: number;
+  variant: string; // Non-nullable since database field is non-nullable with default ''
+  type: string;
+  cost: number;
+  inkwell: boolean;
+  colors: string[];
+  strength: number | null;
+  willpower: number | null;
+  lore: number | null;
+  moveCost: number | null;
+  rarity: string;
+  imageUrl: string;
+  imageFoilUrl: string | null;
+  cardMarketUrl: string | null;
+  coreAllowed: boolean;
+  infinityAllowed: boolean;
+  subtypes: string[];
+  artists: string[];
+
+  // Translation data per language
+  translations: Record<string, {
+    name: string;
+    version: string | null;
+    fullName: string;
+    text: string;
+    flavorText: string | null;
+    imageUrl: string;
+    story: string | null;
+    cardIdentifier: string | null;
+    thumbnailUrl: string | null;
+    abilities: string[];
+    keywordAbilities: string[];
+  }>;
+}
+
+/**
+ * Merges data from Official API card and optional LorcanaJSON card
+ * Priority:
+ * - Images: LorcanaJSON > Official detail > Official thumbnail
+ * - Dates/CardMarket: LorcanaJSON only
+ * - Format legality: Official API (from set_rotation_state)
+ * - Abilities/Keywords: LorcanaJSON only (Official API doesn't provide structured data)
+ */
+export function mergeCardData(
+  officialCard: OfficialCard,
+  lorcanaCard: LorcanaCard | null,
+  category: string,
+  officialSet: OfficialCardSet,
+  lorcanaSet: LorcanaSet | null,
+  allLanguagesOfficial: Record<string, OfficialCatalogResponse>,
+  allLanguagesLorcana: Record<string, LorcanaJsonResponse>
+): MergedCardData {
+  const setCode = normalizeSetCode(officialCard.card_sets?.[0]);
+  const cardType = deriveCardType(category);
+  const rarity = deriveCardRarity(officialCard.rarity);
+
+  // Merge colors (prefer LorcanaJSON if available, as it may have better data)
+  const colors = lorcanaCard
+    ? sortColors(normalizeLorcanaColors(lorcanaCard.color))
+    : sortColors(normalizeColors(officialCard.magic_ink_colors.map(normalizeColor)));
+
+  // Merge artists (prefer LorcanaJSON if available)
+  const artists = lorcanaCard
+    ? (lorcanaCard.artists || [])
+    : splitArtists(officialCard.author || '');
+
+  // Merge subtypes (prefer LorcanaJSON if available)
+  const subtypes = lorcanaCard
+    ? (lorcanaCard.subtypes || [])
+    : normalizeSubtypes(officialCard.subtypes);
+
+  // Select best image
+  const imageSelection = selectBestImage({
+    lorcanaJsonImageUrl: lorcanaCard?.images.full || null,
+    lorcanaJsonFoilUrl: lorcanaCard?.images.foil || null,
+    officialDetailImageUrl: officialCard.variants?.[0]?.detail_image_url || null,
+    officialThumbnailUrl: officialCard.thumbnail_url || null,
+  });
+
+  // Format legality from card's set_rotation_state (Official API provides it at card level)
+  const coreAllowed = deriveCoreAllowed(officialCard.set_rotation_state);
+  const infinityAllowed = deriveInfinityAllowed(officialCard.set_rotation_state);
+
+  // CardMarket URL only from LorcanaJSON
+  const cardMarketUrl = lorcanaCard?.externalLinks?.cardmarketUrl || null;
+
+  // Extract card number and variant from card_identifier
+  // Regular: "2/204 EN 1" → { number: 2, variant: null }
+  // Promo: "8/C1 EN 1" → { number: 8, variant: "c1" }
+  const cardInfo = extractCardNumberAndVariant(officialCard.card_identifier);
+
+  // Prefer LorcanaJSON data if available, otherwise use official API
+  const cardNumber = lorcanaCard?.number
+    ? (typeof lorcanaCard.number === 'number' ? lorcanaCard.number : parseInt(lorcanaCard.number, 10))
+    : (cardInfo?.number ?? officialCard.sort_number ?? 0);
+
+  // variant must be a string (not null) since the database field is non-nullable
+  const variant = lorcanaCard?.variant || cardInfo?.variant || '';
+
+  // Build translations for all languages
+  const translations: MergedCardData['translations'] = {};
+
+  for (const lang of LANGUAGES) {
+    const officialLangCatalog = allLanguagesOfficial[lang];
+    const officialLangCards = officialLangCatalog.cards[category as keyof typeof officialLangCatalog.cards] || [];
+    const officialLangCard = officialLangCards.find(c => c.culture_invariant_id === officialCard.culture_invariant_id);
+
+    const lorcanaLangData = allLanguagesLorcana[lang];
+    const lorcanaLangCard = lorcanaLangData?.cards.find(c => c.id === officialCard.culture_invariant_id) || null;
+
+    if (officialLangCard) {
+      // Prefer LorcanaJSON translation data if available
+      const name = lorcanaLangCard?.name || officialLangCard.name;
+      const version = lorcanaLangCard?.version || officialLangCard.subtitle || null;
+      const fullName = lorcanaLangCard?.fullName || constructFullName(officialLangCard.name, officialLangCard.subtitle);
+      const text = lorcanaLangCard?.fullText || officialLangCard.rules_text || '';
+      const flavorText = lorcanaLangCard?.flavorText || officialLangCard.flavor_text || null;
+      const story = lorcanaLangCard?.story || extractStory(officialLangCard.searchable_keywords || []);
+
+      // Select best image for this language
+      const langImageSelection = selectBestImage({
+        lorcanaJsonImageUrl: lorcanaLangCard?.images.full || null,
+        lorcanaJsonFoilUrl: lorcanaLangCard?.images.foil || null,
+        officialDetailImageUrl: officialLangCard.variants?.[0]?.detail_image_url || null,
+        officialThumbnailUrl: officialLangCard.thumbnail_url || null,
+      });
+
+      // Abilities and keywords only from LorcanaJSON (Official API doesn't provide structured data)
+      const abilities = lorcanaLangCard ? extractAbilityTexts(lorcanaLangCard.abilities) : [];
+      const keywordAbilities = lorcanaLangCard?.keywordAbilities || [];
+
+      translations[lang] = {
+        name,
+        version,
+        fullName,
+        text,
+        flavorText,
+        imageUrl: langImageSelection.imageUrl || '',
+        story,
+        cardIdentifier: officialLangCard.card_identifier || null,
+        thumbnailUrl: langImageSelection.thumbnailUrl,
+        abilities,
+        keywordAbilities,
+      };
+    }
+  }
+
+  return {
+    globalId: officialCard.culture_invariant_id,
+    setCode,
+    number: cardNumber,
+    variant,
+    type: cardType,
+    cost: officialCard.ink_cost,
+    inkwell: officialCard.ink_convertible ?? false,
+    colors,
+    strength: officialCard.strength ?? null,
+    willpower: officialCard.willpower ?? null,
+    lore: officialCard.quest_value ?? null,
+    moveCost: officialCard.move_cost ?? null,
+    rarity,
+    imageUrl: imageSelection.imageUrl || '',
+    imageFoilUrl: imageSelection.imageFoilUrl,
+    cardMarketUrl,
+    coreAllowed,
+    infinityAllowed,
+    subtypes,
+    artists,
+    translations,
+  };
+}
+
+/**
+ * Merges set data from Official API and optional LorcanaJSON
+ * Priority:
+ * - Basic info: Official API (sort_number, type)
+ * - Dates: LorcanaJSON only (Official API doesn't provide them)
+ * - Format legality: LorcanaJSON (Official API provides it at card level, not set level)
+ */
+export function mergeSetData(
+  officialSet: OfficialCardSet,
+  lorcanaSet: LorcanaSet | null
+): {
+  setCode: string;
+  number: number;
+  type: string;
+  releaseDate: Date | null;
+  prereleaseDate: Date | null;
+  hasAllCards: boolean;
+  coreAllowed: boolean;
+  infinityAllowed: boolean;
+} {
+  const setCode = normalizeSetCode(officialSet.id);
+
+  // Dates only from LorcanaJSON (Official API doesn't provide them)
+  const releaseDate = lorcanaSet?.releaseDate
+    ? new Date(lorcanaSet.releaseDate)
+    : null;
+
+  const prereleaseDate = lorcanaSet?.prereleaseDate
+    ? new Date(lorcanaSet.prereleaseDate)
+    : null;
+
+  // Format legality from LorcanaJSON (Official API has it at card level)
+  const coreAllowed = lorcanaSet?.allowedInFormats?.Core?.allowed ?? true;
+  const infinityAllowed = lorcanaSet?.allowedInFormats?.Infinity?.allowed ?? true;
+
+  // Type normalization (EXPANSION → expansion)
+  const setType = officialSet.type.toLowerCase();
+
+  return {
+    setCode,
+    number: officialSet.sort_number,
+    type: setType,
+    releaseDate,
+    prereleaseDate,
+    hasAllCards: lorcanaSet?.hasAllCards ?? true,
+    coreAllowed,
+    infinityAllowed,
+  };
+}

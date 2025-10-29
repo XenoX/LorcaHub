@@ -1,0 +1,272 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { teamService } from '../services/teamService';
+import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
+import { CreateTeamModal } from '../components/teams/CreateTeamModal';
+import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import type { Team } from '../types/team.types';
+
+export function TeamsPage() {
+  const { t } = useLanguage();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [locationQuery, setLocationQuery] = useState('');
+  const [recruitingOnly, setRecruitingOnly] = useState(false);
+
+  // Fetch teams
+  const {
+    data: teamsData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['teams', searchQuery, locationQuery, recruitingOnly],
+    queryFn: () =>
+      teamService.getTeams({
+        query: searchQuery,
+        location: locationQuery,
+        isRecruiting: recruitingOnly ? true : undefined,
+        limit: 50,
+      }),
+  });
+
+  // Check if user has created a team
+  const { data: userTeams } = useQuery({
+    queryKey: ['userTeams'],
+    queryFn: () => teamService.getUserTeams(),
+    enabled: !!user,
+  });
+
+  const canCreateTeam = user && !userTeams?.createdTeam;
+
+  const handleTeamClick = (teamId: string) => {
+    navigate(`/teams/${teamId}`);
+  };
+
+  const getTeamTag = (team: Team) => {
+    if (team.tagNumber === 1) {
+      return `[${team.tag}]`;
+    }
+    return (
+      <>
+        [{team.tag}
+        <span className="opacity-40">#{team.tagNumber}</span>]
+      </>
+    );
+  };
+
+  const getDisplayUsername = (creator: Team['creator']) => {
+    return creator.username || creator.discordUsername || 'Unknown';
+  };
+
+  return (
+    <>
+      <SEO
+        title={t.teams.title}
+        description="Find and join Lorcana teams in your area"
+        path="/teams"
+        keywords={['teams', 'community', 'players']}
+      />
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+        <Header />
+
+        <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
+          {/* Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
+              {t.teams.title}
+            </h1>
+
+            {/* Search and Filters Card */}
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+              <div className="flex flex-col gap-4">
+                {/* Search Fields */}
+                <div className="flex flex-col md:flex-row gap-4">
+                  <div className="flex-1">
+                    <input
+                      type="text"
+                      placeholder={t.teams.searchPlaceholder}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <input
+                      type="text"
+                      placeholder={t.teams.searchByLocation}
+                      value={locationQuery}
+                      onChange={(e) => setLocationQuery(e.target.value)}
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                    />
+                  </div>
+                </div>
+
+                {/* Filters and Button */}
+                <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+                  <label className="flex items-center gap-2 text-white cursor-pointer bg-gray-700 px-4 py-2 rounded-lg hover:bg-gray-600 transition">
+                    <input
+                      type="checkbox"
+                      checked={recruitingOnly}
+                      onChange={(e) => setRecruitingOnly(e.target.checked)}
+                      className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+                    />
+                    {t.teams.recruitingOnly}
+                  </label>
+
+                  {/* Create Team Button */}
+                  {canCreateTeam && (
+                    <button
+                      onClick={() => setIsCreateModalOpen(true)}
+                      className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+                    >
+                      + {t.teams.createTeam}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Teams Grid */}
+          {isLoading ? (
+            <div className="text-center py-12">
+              <LoadingSpinner />
+            </div>
+          ) : error ? (
+            <div className="bg-red-900/20 border border-red-700 rounded-xl p-6 text-center">
+              <p className="text-red-400 text-lg">Error loading teams</p>
+            </div>
+          ) : teamsData && teamsData.teams.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {teamsData.teams.map((team) => (
+                <div
+                  key={team.id}
+                  onClick={() => handleTeamClick(team.id)}
+                  className="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20 transition-all cursor-pointer transform hover:scale-[1.02]"
+                >
+                  {/* Team Header */}
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="mb-2">
+                        <h3 className="text-xl font-bold text-white">
+                          {getTeamTag(team)} {team.name}
+                        </h3>
+                      </div>
+                      <p className="text-sm text-gray-400 flex items-center gap-1">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        {getDisplayUsername(team.creator)}
+                      </p>
+                    </div>
+                    {team.isRecruiting && (
+                      <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg">
+                        {t.teams.recruiting}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Short Description */}
+                  {team.shortDescription && (
+                    <p className="text-gray-300 text-sm mb-4 line-clamp-2">
+                      {team.shortDescription}
+                    </p>
+                  )}
+
+                  {/* Location */}
+                  {team.location && (
+                    <div className="flex items-center gap-2 text-sm text-gray-400 mb-3">
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                      </svg>
+                      {team.location}
+                    </div>
+                  )}
+
+                  {/* Members Count */}
+                  <div className="flex items-center gap-2 text-sm text-gray-400">
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                      />
+                    </svg>
+                    {team._count?.members || 0} {team._count?.members === 1 ? t.teams.member : t.teams.members}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-gray-800 rounded-xl p-12 border border-gray-700 text-center">
+              <div className="max-w-md mx-auto">
+                <svg
+                  className="w-16 h-16 mx-auto mb-4 text-gray-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                  />
+                </svg>
+                <p className="text-xl text-gray-300 mb-4">{t.teams.noTeamsFound}</p>
+                {canCreateTeam && (
+                  <button
+                    onClick={() => setIsCreateModalOpen(true)}
+                    className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+                  >
+                    {t.teams.createTeam}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </main>
+
+        <Footer />
+      </div>
+
+      {/* Create Team Modal */}
+      {isCreateModalOpen && (
+        <CreateTeamModal
+          isOpen={isCreateModalOpen}
+          onClose={() => setIsCreateModalOpen(false)}
+        />
+      )}
+    </>
+  );
+}
