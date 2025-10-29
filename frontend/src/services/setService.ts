@@ -11,6 +11,7 @@ export interface Set {
   hasAllCards: boolean;
   coreAllowed: boolean;
   infinityAllowed: boolean;
+  cardCount: number;
 }
 
 export const setService = {

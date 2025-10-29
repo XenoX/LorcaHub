@@ -116,6 +116,7 @@ export interface CardFilters {
   costs?: number[];
   inkwell?: boolean;
   setCodes?: string[];
+  setType?: string[];
   types?: CardType[];
   format?: DeckFormat;
   subtypes?: string[];

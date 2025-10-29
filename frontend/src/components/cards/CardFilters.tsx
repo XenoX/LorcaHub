@@ -561,22 +561,24 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {sets.map((set) => (
-                <button
-                  key={set.setCode}
-                  onClick={() => handleSetCodeToggle(set.setCode)}
-                  className={`p-3 rounded-lg text-left transition ${
-                    (filters.setCodes || []).includes(set.setCode)
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                  }`}
-                >
-                  <div className="font-medium">{set.name}</div>
-                  <div className="text-sm opacity-75">
-                    {set.setCode} • {set.releaseDate ? new Date(set.releaseDate).getFullYear() : t.filters.upcoming}
-                  </div>
-                </button>
-              ))}
+              {sets
+                .filter((set) => set.cardCount > 0)
+                .map((set) => (
+                  <button
+                    key={set.setCode}
+                    onClick={() => handleSetCodeToggle(set.setCode)}
+                    className={`p-3 rounded-lg text-left transition ${
+                      (filters.setCodes || []).includes(set.setCode)
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
+                  >
+                    <div className="font-medium">{set.name}</div>
+                    <div className="text-sm opacity-75">
+                      {set.setCode} • {set.releaseDate ? new Date(set.releaseDate).getFullYear() : t.filters.upcoming}
+                    </div>
+                  </button>
+                ))}
             </div>
 
             <div className="mt-4 flex gap-2 justify-end">

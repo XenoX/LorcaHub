@@ -1,0 +1,418 @@
+import { Router, Response } from 'express';
+import { z } from 'zod';
+import { TeamService } from '../services/team/TeamService';
+import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
+
+const router = Router();
+
+// Validation schemas
+const createTeamSchema = z.object({
+  name: z.string().min(1).max(50),
+  tag: z.string().min(1).max(4).toUpperCase(),
+  shortDescription: z.string().max(100).optional(),
+  description: z.string().max(1000).optional(),
+  location: z.string().max(200).optional(),
+  locationLat: z.number().min(-90).max(90).optional(),
+  locationLng: z.number().min(-180).max(180).optional(),
+  isRecruiting: z.boolean().optional().default(true),
+});
+
+const updateTeamSchema = z.object({
+  name: z.string().min(1).max(50).optional(),
+  tag: z.string().min(1).max(4).toUpperCase().optional(),
+  shortDescription: z.string().max(100).optional(),
+  description: z.string().max(1000).optional(),
+  location: z.string().max(200).optional(),
+  locationLat: z.number().min(-90).max(90).optional(),
+  locationLng: z.number().min(-180).max(180).optional(),
+  isRecruiting: z.boolean().optional(),
+});
+
+const applyToTeamSchema = z.object({
+  message: z.string().max(500).optional(),
+});
+
+const createInviteSchema = z.object({
+  expiresAt: z.string().datetime().optional(),
+});
+
+// Public route: Get teams list with filters
+router.get('/', async (req: AuthRequest, res: Response) => {
+  try {
+    const { query, isRecruiting, location, radius, limit, offset } = req.query;
+
+    const result = await TeamService.getTeams({
+      query: query as string,
+      isRecruiting: isRecruiting === 'true' ? true : isRecruiting === 'false' ? false : undefined,
+      location: location as string,
+      radius: radius ? parseInt(radius as string) : undefined,
+      limit: limit ? parseInt(limit as string) : 20,
+      offset: offset ? parseInt(offset as string) : 0,
+    });
+
+    res.json(result);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Public route: Get team by ID (with optional authentication)
+router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    // Get userId from token if present (optional authentication)
+    const userId = req.user?.id;
+
+    const team = await TeamService.getTeamById(id, userId);
+
+    if (!team) {
+      return res.status(404).json({ error: 'Team not found' });
+    }
+
+    res.json(team);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Create team
+router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const validatedData = createTeamSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const team = await TeamService.createTeam(userId, validatedData);
+
+    res.status(201).json(team);
+  } catch (error: any) {
+    if (error.message === 'USER_ALREADY_HAS_TEAM') {
+      return res.status(400).json({ error: 'USER_ALREADY_HAS_TEAM' });
+    }
+    if (error.message === 'TAG_TOO_LONG') {
+      return res.status(400).json({ error: 'TAG_TOO_LONG' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Update team (creator only)
+router.patch('/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const validatedData = updateTeamSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const team = await TeamService.updateTeam(id, userId, validatedData);
+
+    res.json(team);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_TEAM_UPDATE' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Delete team (creator only)
+router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    await TeamService.deleteTeam(id, userId);
+
+    res.json({ success: true });
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_TEAM_DELETE' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Apply to team
+router.post('/:id/apply', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const validatedData = applyToTeamSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const application = await TeamService.applyToTeam(id, userId, validatedData.message);
+
+    res.status(201).json(application);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'TEAM_NOT_RECRUITING') {
+      return res.status(400).json({ error: 'TEAM_NOT_RECRUITING' });
+    }
+    if (error.message === 'ALREADY_MEMBER') {
+      return res.status(400).json({ error: 'ALREADY_MEMBER' });
+    }
+    if (error.message === 'APPLICATION_COOLDOWN') {
+      return res.status(400).json({ error: 'APPLICATION_COOLDOWN' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Get team applications (creator only)
+router.get('/:id/applications', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    const applications = await TeamService.getTeamApplications(id, userId);
+
+    res.json(applications);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_VIEW_APPLICATIONS' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Accept application (creator only)
+router.post('/:id/applications/:applicationId/accept', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, applicationId } = req.params;
+    const userId = req.user!.id;
+
+    const result = await TeamService.acceptApplication(id, applicationId, userId);
+
+    res.json(result);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_ACCEPT_APPLICATION' });
+    }
+    if (error.message === 'APPLICATION_NOT_FOUND') {
+      return res.status(404).json({ error: 'APPLICATION_NOT_FOUND' });
+    }
+    if (error.message === 'APPLICATION_NOT_PENDING') {
+      return res.status(400).json({ error: 'APPLICATION_NOT_PENDING' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Reject application (creator only)
+router.post('/:id/applications/:applicationId/reject', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, applicationId } = req.params;
+    const userId = req.user!.id;
+
+    const result = await TeamService.rejectApplication(id, applicationId, userId);
+
+    res.json(result);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_REJECT_APPLICATION' });
+    }
+    if (error.message === 'APPLICATION_NOT_FOUND') {
+      return res.status(404).json({ error: 'APPLICATION_NOT_FOUND' });
+    }
+    if (error.message === 'APPLICATION_NOT_PENDING') {
+      return res.status(400).json({ error: 'APPLICATION_NOT_PENDING' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Remove member (creator only)
+router.delete('/:id/members/:memberId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, memberId } = req.params;
+    const userId = req.user!.id;
+
+    await TeamService.removeMember(id, memberId, userId);
+
+    res.json({ success: true });
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_REMOVE_MEMBER' });
+    }
+    if (error.message === 'MEMBER_NOT_FOUND') {
+      return res.status(404).json({ error: 'MEMBER_NOT_FOUND' });
+    }
+    if (error.message === 'CANNOT_REMOVE_CREATOR') {
+      return res.status(400).json({ error: 'CANNOT_REMOVE_CREATOR' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Leave team
+router.post('/:id/leave', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    await TeamService.leaveTeam(id, userId);
+
+    res.json({ success: true });
+  } catch (error: any) {
+    if (error.message === 'NOT_A_MEMBER') {
+      return res.status(400).json({ error: 'NOT_A_MEMBER' });
+    }
+    if (error.message === 'CREATOR_CANNOT_LEAVE') {
+      return res.status(400).json({ error: 'CREATOR_CANNOT_LEAVE' });
+    }
+    if (error.message === 'LEAVE_COOLDOWN') {
+      return res.status(400).json({ error: 'LEAVE_COOLDOWN' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Get existing invite (creator only)
+router.get('/:id/invites', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    const invite = await TeamService.getTeamInvite(id, userId);
+
+    if (!invite) {
+      return res.status(404).json({ error: 'NO_INVITE_FOUND' });
+    }
+
+    res.json(invite);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_VIEW_INVITE' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Create invite (creator only)
+router.post('/:id/invites', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const validatedData = createInviteSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const invite = await TeamService.createInvite(
+      id,
+      userId,
+      validatedData.expiresAt ? new Date(validatedData.expiresAt) : undefined
+    );
+
+    res.status(201).json(invite);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_CREATE_INVITE' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Public route: Get invite information (with optional authentication)
+router.get('/invites/:code', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { code } = req.params;
+    const userId = req.user?.id;
+
+    const inviteInfo = await TeamService.getInviteInfo(code, userId);
+
+    res.json(inviteInfo);
+  } catch (error: any) {
+    if (error.message === 'INVITE_NOT_FOUND') {
+      return res.status(404).json({ error: 'INVITE_NOT_FOUND' });
+    }
+    if (error.message === 'INVITE_EXPIRED') {
+      return res.status(400).json({ error: 'INVITE_EXPIRED' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Join via invite
+router.post('/invites/:code/join', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { code } = req.params;
+    const userId = req.user!.id;
+
+    const member = await TeamService.joinViaInvite(code, userId);
+
+    res.json(member);
+  } catch (error: any) {
+    if (error.message === 'INVITE_NOT_FOUND') {
+      return res.status(404).json({ error: 'INVITE_NOT_FOUND' });
+    }
+    if (error.message === 'INVITE_EXPIRED') {
+      return res.status(400).json({ error: 'INVITE_EXPIRED' });
+    }
+    if (error.message === 'ALREADY_MEMBER') {
+      return res.status(400).json({ error: 'ALREADY_MEMBER' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Get user's teams
+router.get('/user/me', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+
+    const teams = await TeamService.getUserTeams(userId);
+
+    res.json(teams);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Public route: Get user's teams by user ID
+router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const { userId } = req.params;
+
+    const teams = await TeamService.getUserTeams(userId);
+
+    res.json(teams);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+export default router;

@@ -26,6 +26,7 @@ model Set {
 
   // Relations
   translations SetTranslation[]
+  cards        Card[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -47,10 +48,10 @@ model SetTranslation {
 
 model Card {
   id        String   @id @default(cuid())
-  globalId  Int      @unique // ID de LorcanaJSON
+  globalId  Int      // ID de LorcanaJSON (can appear in multiple sets)
   setCode   String   // "1", "2", "Q1", etc.
   number    Int      // Numéro dans le set
-  variant   String?  // "a", "b", etc. pour les variants
+  variant   String?  // "p1", "c1", etc. for promo variants, null for regular cards
 
   // Attributs de jeu
   type      CardType
@@ -82,6 +83,7 @@ model Card {
   artists   String[]
 
   // Relations
+  set          Set @relation(fields: [setCode], references: [setCode], onDelete: Cascade)
   translations CardTranslation[]
   deckCards    DeckCard[]
   collections  UserCardCollection[]
@@ -91,6 +93,7 @@ model Card {
   updatedAt DateTime @updatedAt
 
   @@unique([setCode, number, variant])
+  @@index([globalId])
   @@index([colors])
   @@index([rarity])
   @@index([type])
@@ -109,6 +112,10 @@ model CardTranslation {
   flavorText  String? @db.Text
   imageUrl    String  // URL de l'image dans cette langue
   story       String? // Nom de la licence (ex: "Cendrillon", "Zootopie")
+
+  // Métadonnées API officielle (spécifiques à la langue)
+  cardIdentifier String? // Identifiant lisible (ex: "1/204 EN 10")
+  thumbnailUrl   String? // URL miniature officielle (qualité moindre, fallback)
 
   // Game mechanics data
   abilities         String[] @default([]) // Liste des abilités de la carte (pour le système de partie en ligne)
@@ -184,6 +191,9 @@ model User {
   preferredLanguage String @default("en")
   isPublicCollection Boolean @default(false) // Collection partageable publiquement
 
+  // Teams cooldown
+  leftTeamAt DateTime? // Timestamp of last team leave (for 24h cooldown)
+
   // Relations
   decks        Deck[]
   deckLikes    DeckLike[]
@@ -192,6 +202,10 @@ model User {
   matchesAsP1  Match[] @relation("Player1")
   matchesAsP2  Match[] @relation("Player2")
   collection   UserCardCollection[]
+  createdTeam  Team?          @relation("TeamCreator")
+  teamMemberships TeamMember[]
+  teamApplications TeamApplication[]
+  teamInvitesCreated TeamInvite[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -199,6 +213,109 @@ model User {
   @@index([username])
   @@index([email])
   @@index([discordId])
+}
+
+// ============================================
+// TEAMS
+// ============================================
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String   // Team name
+  tag         String   // 4 characters max tag
+  tagNumber   Int      @default(1) // Auto-increment number for duplicate tags (TAG#2, TAG#3, etc.)
+  shortDescription String? // Short description (max 100 chars) for lists/previews
+  description String?  @db.Text // Full team description (rich text HTML)
+
+  // Location
+  location    String?  // Location name (e.g., "Paris, France")
+  locationLat Decimal? @db.Decimal(10, 8) // Latitude for distance calculations
+  locationLng Decimal? @db.Decimal(11, 8) // Longitude for distance calculations
+
+  // Status
+  isRecruiting Boolean @default(true) // Whether team is accepting applications
+
+  // Creator
+  creatorId   String   @unique // One user can only create one team
+
+  // Relations
+  creator      User              @relation("TeamCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  members      TeamMember[]
+  applications TeamApplication[]
+  invites      TeamInvite[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tag, tagNumber]) // Ensure unique tag+number combination
+  @@index([tag])
+  @@index([isRecruiting])
+  @@index([createdAt])
+}
+
+model TeamMember {
+  id       String       @id @default(cuid())
+  teamId   String
+  userId   String
+  role     TeamMemberRole @default(MEMBER) // CREATOR or MEMBER
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  joinedAt DateTime @default(now())
+
+  @@unique([teamId, userId]) // A user can only be a member of a team once
+  @@index([userId])
+  @@index([teamId])
+}
+
+model TeamApplication {
+  id       String                @id @default(cuid())
+  teamId   String
+  userId   String
+  message  String?               @db.Text // Optional application message
+  status   TeamApplicationStatus @default(PENDING)
+
+  // Cooldown tracking
+  rejectedAt DateTime? // Timestamp when application was rejected (for 24h cooldown)
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([teamId, userId]) // One application per user per team
+  @@index([userId])
+  @@index([teamId])
+  @@index([status])
+}
+
+model TeamInvite {
+  id        String   @id @default(cuid())
+  teamId    String
+  code      String   @unique @default(cuid()) // Invite code (UUID)
+  creatorId String   // Who created the invite
+  expiresAt DateTime? // Optional expiration date
+
+  team    Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([code])
+  @@index([teamId])
+}
+
+enum TeamMemberRole {
+  CREATOR
+  MEMBER
+}
+
+enum TeamApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
 }
 
 // ============================================

@@ -541,8 +541,8 @@ describe('deckExport', () => {
         archetypes: ['Aggro'],
         description: 'A test deck',
         cards: [
-          { globalId: 1, quantity: 2 },
-          { globalId: 2, quantity: 4 },
+          { cardId: 'card-1', quantity: 2 },
+          { cardId: 'card-2', quantity: 4 },
         ],
       });
     });

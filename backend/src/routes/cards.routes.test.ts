@@ -4,7 +4,6 @@ import type { Request, Response } from 'express';
 // Mock CardService
 const mockSearchCards = vi.fn();
 const mockGetAllCards = vi.fn();
-const mockGetCardByGlobalId = vi.fn();
 const mockGetCardById = vi.fn();
 const mockGetCardReprints = vi.fn();
 
@@ -12,7 +11,6 @@ vi.mock('../services/cards/CardService', () => ({
   CardService: {
     searchCards: mockSearchCards,
     getAllCards: mockGetAllCards,
-    getCardByGlobalId: mockGetCardByGlobalId,
     getCardById: mockGetCardById,
     getCardReprints: mockGetCardReprints,
   },
@@ -586,92 +584,6 @@ describe('Cards Routes', () => {
     });
   });
 
-  describe('GET /api/cards/global/:globalId', () => {
-    const mockCard = {
-      id: 'card-1',
-      globalId: 1,
-      name: 'Mickey Mouse',
-      type: 'CHARACTER',
-      color: ['Amber'],
-      rarity: 'LEGENDARY',
-      cost: 5,
-    };
-
-    it('should return a card by globalId with default language', async () => {
-      mockRequest.params = { globalId: '1' };
-      mockGetCardByGlobalId.mockResolvedValue(mockCard);
-
-      const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
-
-      if (!routeHandler) throw new Error('Route handler not found');
-      await routeHandler(
-        mockRequest as Request,
-        mockResponse as Response,
-        vi.fn()
-      );
-
-      expect(mockGetCardByGlobalId).toHaveBeenCalledWith(1, undefined);
-      expect(jsonMock).toHaveBeenCalledWith(mockCard);
-    });
-
-    it('should return a card by globalId with specified language', async () => {
-      mockRequest.params = { globalId: '1' };
-      mockRequest.query = { language: 'fr' };
-      mockGetCardByGlobalId.mockResolvedValue(mockCard);
-
-      const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
-
-      if (!routeHandler) throw new Error('Route handler not found');
-      await routeHandler(
-        mockRequest as Request,
-        mockResponse as Response,
-        vi.fn()
-      );
-
-      expect(mockGetCardByGlobalId).toHaveBeenCalledWith(1, 'fr');
-      expect(jsonMock).toHaveBeenCalledWith(mockCard);
-    });
-
-    it('should return 404 if card not found', async () => {
-      mockRequest.params = { globalId: '999' };
-      mockGetCardByGlobalId.mockResolvedValue(null);
-
-      const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
-
-      if (!routeHandler) throw new Error('Route handler not found');
-      await routeHandler(
-        mockRequest as Request,
-        mockResponse as Response,
-        vi.fn()
-      );
-
-      expect(statusMock).toHaveBeenCalledWith(404);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Card not found' });
-    });
-
-    it('should handle errors', async () => {
-      mockRequest.params = { globalId: '1' };
-      const error = new Error('Database error');
-      mockGetCardByGlobalId.mockRejectedValue(error);
-
-      const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
-
-      if (!routeHandler) throw new Error('Route handler not found');
-      await routeHandler(
-        mockRequest as Request,
-        mockResponse as Response,
-        vi.fn()
-      );
-
-      expect(statusMock).toHaveBeenCalledWith(500);
-      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
-    });
-  });
-
   describe('GET /api/cards/:id', () => {
     const mockCard = {
       id: 'card-uuid-123',
@@ -688,7 +600,7 @@ describe('Cards Routes', () => {
       mockGetCardById.mockResolvedValue(mockCard);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -707,7 +619,7 @@ describe('Cards Routes', () => {
       mockGetCardById.mockResolvedValue(mockCard);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -725,7 +637,7 @@ describe('Cards Routes', () => {
       mockGetCardById.mockResolvedValue(null);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -744,7 +656,7 @@ describe('Cards Routes', () => {
       mockGetCardById.mockRejectedValue(error);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[2]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -771,8 +683,8 @@ describe('Cards Routes', () => {
       mockGetCardReprints.mockResolvedValue(mockReprints);
 
       const { default: router } = await import('./cards.routes');
-      // The reprints route should be the 4th route (index 3) after search, all, global, and main card route
-      const routeHandler = router.stack[4]?.route?.stack[0]?.handle;
+      // The reprints route should be the 4th route (index 3) after search, all, and main card route
+      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Reprints route handler not found');
       await routeHandler(
@@ -791,7 +703,7 @@ describe('Cards Routes', () => {
       mockGetCardReprints.mockResolvedValue(mockReprints);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[4]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Reprints route handler not found');
       await routeHandler(
@@ -810,7 +722,7 @@ describe('Cards Routes', () => {
       mockGetCardReprints.mockResolvedValue([]);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[4]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Reprints route handler not found');
       await routeHandler(
@@ -829,7 +741,7 @@ describe('Cards Routes', () => {
       mockGetCardReprints.mockRejectedValue(error);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[4]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Reprints route handler not found');
       await routeHandler(
@@ -848,7 +760,7 @@ describe('Cards Routes', () => {
       mockGetCardReprints.mockResolvedValue(mockReprints);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[4]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[3]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Reprints route handler not found');
       await routeHandler(

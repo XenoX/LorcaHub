@@ -25,8 +25,15 @@ export function DiscordCallback() {
         // Stocker le token et récupérer les infos utilisateur
         await login(token);
 
-        // Rediriger vers la page d'accueil après connexion réussie
-        navigate('/', { replace: true });
+        // Vérifier s'il y a une redirection sauvegardée
+        const redirectUrl = localStorage.getItem('redirect_after_login');
+        if (redirectUrl) {
+          localStorage.removeItem('redirect_after_login');
+          navigate(redirectUrl, { replace: true });
+        } else {
+          // Rediriger vers la page d'accueil après connexion réussie
+          navigate('/', { replace: true });
+        }
       } catch (err) {
         console.error('Error during callback:', err);
         setError(t.auth.errors.authenticationFailed);

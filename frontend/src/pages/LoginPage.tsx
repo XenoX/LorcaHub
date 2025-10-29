@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -8,6 +8,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const error = searchParams.get('error');
   const { t } = useLanguage();
@@ -21,6 +22,12 @@ export function LoginPage() {
   }, [navigate]);
 
   const handleDiscordLogin = () => {
+    // Stocker la destination de redirection si elle existe
+    const from = (location.state as any)?.from;
+    if (from) {
+      localStorage.setItem('redirect_after_login', from);
+    }
+
     // Rediriger vers le backend qui initie le flow OAuth2
     window.location.href = `${API_URL}/api/auth/discord`;
   };

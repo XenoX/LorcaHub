@@ -12,6 +12,11 @@ export class SetService {
             language,
           },
         },
+        _count: {
+          select: {
+            cards: true,
+          },
+        },
       },
       orderBy: {
         number: 'asc',
@@ -29,6 +34,7 @@ export class SetService {
       hasAllCards: set.hasAllCards,
       coreAllowed: set.coreAllowed,
       infinityAllowed: set.infinityAllowed,
+      cardCount: set._count.cards,
     }));
   }
 
@@ -44,6 +50,11 @@ export class SetService {
         translations: {
           where: {
             language,
+          },
+        },
+        _count: {
+          select: {
+            cards: true,
           },
         },
       },
@@ -64,6 +75,7 @@ export class SetService {
       hasAllCards: set.hasAllCards,
       coreAllowed: set.coreAllowed,
       infinityAllowed: set.infinityAllowed,
+      cardCount: set._count.cards,
     };
   }
 }

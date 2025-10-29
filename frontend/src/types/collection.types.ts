@@ -37,6 +37,7 @@ export interface SetCollectionStats {
   setCode: string;
   setNumber: number;
   setName: string;
+  setType: string;
   releaseDate: string | null;
   prereleaseDate: string | null;
   coreAllowed: boolean;

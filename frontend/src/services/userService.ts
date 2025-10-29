@@ -50,6 +50,18 @@ export interface PersonalDataExport {
     deckName: string;
     likedAt: string;
   }>;
+  teams: Array<{
+    id: string;
+    name: string;
+    tag: string;
+    tagNumber: number;
+    description: string | null;
+    location: string | null;
+    isRecruiting: boolean;
+    isCreator: boolean;
+    joinedAt: string;
+    teamCreatedAt: string;
+  }>;
   exportedAt: string;
   exportVersion: string;
 }
@@ -119,6 +131,18 @@ class UserService {
     csv += 'Deck ID,Deck Name,Liked At\n';
     data.likedDecks.forEach((like) => {
       csv += `${like.deckId},"${like.deckName}",${new Date(like.likedAt).toLocaleDateString()}\n`;
+    });
+    csv += '\n';
+
+    // Teams section
+    csv += '=== TEAMS ===\n';
+    csv += 'Team ID,Tag,Name,Description,Location,Recruiting,Role,Joined At,Team Created At\n';
+    data.teams.forEach((team) => {
+      const teamTag = team.tagNumber === 1 ? `[${team.tag}]` : `[${team.tag}#${team.tagNumber}]`;
+      const role = team.isCreator ? 'Creator' : 'Member';
+      const description = team.description ? `"${team.description.replace(/"/g, '""')}"` : 'N/A';
+      const location = team.location || 'N/A';
+      csv += `${team.id},${teamTag},"${team.name}",${description},${location},${team.isRecruiting ? 'Yes' : 'No'},${role},${new Date(team.joinedAt).toLocaleDateString()},${new Date(team.teamCreatedAt).toLocaleDateString()}\n`;
     });
 
     // Create and download

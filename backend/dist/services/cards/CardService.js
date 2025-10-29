@@ -18,7 +18,7 @@ class CardService {
         }
     }
     static async searchCards(params) {
-        const { query, language = 'en', color, bicolorOnly = false, type, rarity, cost, inkwell, setCode, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit = 50, offset = 0, sortOrder = 'ASC', sortBy = 'set', searchMode = 'full', deduplicate = false, } = params;
+        const { query, language = 'en', color, bicolorOnly = false, type, rarity, cost, inkwell, setCode, setType, subtype, includeSongs, format, strengthOperator, strengthValue, willpowerOperator, willpowerValue, loreOperator, loreValue, limit = 50, offset = 0, sortOrder = 'ASC', sortBy = 'set', searchMode = 'full', deduplicate = false, } = params;
         const where = {};
         // Format legality
         if (format === 'CORE') {
@@ -95,6 +95,15 @@ class CardService {
             const setCodes = Array.isArray(setCode) ? setCode : [setCode];
             if (setCodes.length > 0) {
                 where.setCode = { in: setCodes };
+            }
+        }
+        // Filtres setType (filter by set type: expansion, quest, promo, etc.)
+        if (setType) {
+            const setTypes = Array.isArray(setType) ? setType : [setType];
+            if (setTypes.length > 0) {
+                where.set = {
+                    type: { in: setTypes },
+                };
             }
         }
         // Filtres subtype
@@ -311,38 +320,6 @@ class CardService {
         // Fetch from database
         const card = await database_1.prisma.card.findUnique({
             where: { id: cardId },
-            include: {
-                translations: {
-                    where: {
-                        OR: [
-                            { language },
-                            { language: 'en' },
-                        ],
-                    },
-                    orderBy: {
-                        language: language === 'en' ? 'asc' : 'desc',
-                    },
-                },
-                cardMarketPrices: true,
-            },
-        });
-        if (!card) {
-            return null;
-        }
-        // Cache result
-        await redis_1.redisClient.setEx(cacheKey, this.CACHE_TTL, JSON.stringify(card));
-        return card;
-    }
-    static async getCardByGlobalId(globalId, language = 'en') {
-        // Try cache first
-        const cacheKey = `card:global:${globalId}:${language}`;
-        const cached = await redis_1.redisClient.get(cacheKey);
-        if (cached) {
-            return JSON.parse(cached);
-        }
-        // Fetch from database
-        const card = await database_1.prisma.card.findUnique({
-            where: { globalId },
             include: {
                 translations: {
                     where: {
