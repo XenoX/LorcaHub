@@ -172,6 +172,12 @@ enum CardRarity {
   SPECIAL
 }
 
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
 // ============================================
 // UTILISATEURS & AUTHENTIFICATION
 // ============================================
@@ -190,6 +196,9 @@ model User {
   // Préférences
   preferredLanguage String @default("en")
   isPublicCollection Boolean @default(false) // Collection partageable publiquement
+
+  // Rôle d'administration
+  role UserRole @default(USER)
 
   // Teams cooldown
   leftTeamAt DateTime? // Timestamp of last team leave (for 24h cooldown)
