@@ -8,6 +8,7 @@ import { AuthProvider } from './contexts/AuthContext'
 import { ToastProvider } from './contexts/ToastContext'
 import { ProxyProvider } from './contexts/ProxyContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
+import { AdminRoute } from './components/auth/AdminRoute'
 import { Header } from './components/layout/Header'
 import { Footer } from './components/layout/Footer'
 import { ScrollToTop } from './components/common/ScrollToTop'
@@ -32,6 +33,11 @@ import { HomePage } from './pages/HomePage'
 import { TeamsPage } from './pages/TeamsPage'
 import { TeamDetailPage } from './pages/TeamDetailPage'
 import { TeamInvitePage } from './pages/TeamInvitePage'
+import { AdminDashboard } from './pages/admin/AdminDashboard'
+import { AdminUsersPage } from './pages/admin/AdminUsersPage'
+import { AdminUserDetailPage } from './pages/admin/AdminUserDetailPage'
+import { AdminDecksPage } from './pages/admin/AdminDecksPage'
+import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -122,6 +128,47 @@ function App() {
                 <Route path="/teams" element={<TeamsPage />} />
                 <Route path="/teams/invite/:code" element={<TeamInvitePage />} />
                 <Route path="/teams/:id" element={<TeamDetailPage />} />
+                {/* Admin routes */}
+                <Route
+                  path="/admin"
+                  element={
+                    <AdminRoute>
+                      <AdminDashboard />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/users"
+                  element={
+                    <AdminRoute>
+                      <AdminUsersPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/users/:id"
+                  element={
+                    <AdminRoute>
+                      <AdminUserDetailPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/decks"
+                  element={
+                    <AdminRoute>
+                      <AdminDecksPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/teams"
+                  element={
+                    <AdminRoute>
+                      <AdminTeamsPage />
+                    </AdminRoute>
+                  }
+                />
                 {/* Legal pages */}
                 <Route path="/legal-notice" element={<LegalNoticePage />} />
                 <Route path="/terms-of-service" element={<TermsOfServicePage />} />

@@ -38,6 +38,7 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        role: true,
         createdAt: true,
       },
     });
@@ -51,7 +52,7 @@ export class AuthService {
     });
 
     // Generate token
-    const token = this.generateToken(user.id, this.getDisplayName(user));
+    const token = this.generateToken(user.id, this.getDisplayName(user), user.email, user.role);
 
     return { user, token };
   }
@@ -76,7 +77,7 @@ export class AuthService {
     }
 
     // Generate token
-    const token = this.generateToken(user.id, this.getDisplayName(user));
+    const token = this.generateToken(user.id, this.getDisplayName(user), user.email, user.role);
 
     return {
       user: {
@@ -88,6 +89,7 @@ export class AuthService {
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
         isPublicCollection: user.isPublicCollection,
+        role: user.role,
         createdAt: user.createdAt,
         displayName: this.getDisplayName(user),
       },
@@ -138,7 +140,7 @@ export class AuthService {
     }
 
     // Générer le token JWT
-    const token = this.generateToken(user.id, this.getDisplayName(user));
+    const token = this.generateToken(user.id, this.getDisplayName(user), user.email, user.role);
 
     return {
       user: {
@@ -150,6 +152,7 @@ export class AuthService {
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
         isPublicCollection: user.isPublicCollection,
+        role: user.role,
         createdAt: user.createdAt,
         displayName: this.getDisplayName(user),
       },
@@ -186,6 +189,7 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        role: true,
         createdAt: true,
       },
     });
@@ -214,6 +218,7 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        role: true,
         createdAt: true,
       },
     });
@@ -242,6 +247,7 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        role: true,
         createdAt: true,
       },
     });
@@ -263,7 +269,12 @@ export class AuthService {
     return user.username || user.discordUsername || 'User';
   }
 
-  private static generateToken(userId: string, displayName: string): string {
+  private static generateToken(
+    userId: string,
+    displayName: string,
+    email: string | null,
+    role: string
+  ): string {
     const secret = env.JWT_SECRET;
     const expiresIn = env.JWT_EXPIRES_IN;
 
@@ -272,7 +283,12 @@ export class AuthService {
     }
 
     return jwt.sign(
-      { userId, displayName },
+      {
+        userId,
+        username: displayName,
+        email: email || '',
+        role
+      },
       secret as jwt.Secret,
       { expiresIn } as jwt.SignOptions
     );
@@ -290,6 +306,7 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        role: true,
         createdAt: true,
       },
     });
