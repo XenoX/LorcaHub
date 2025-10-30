@@ -8,6 +8,7 @@ export interface AuthRequest extends Request {
     id: string;
     username: string;
     email: string;
+    role: 'USER' | 'MODERATOR' | 'ADMIN';
   };
 }
 
@@ -30,6 +31,7 @@ export const authenticate = async (
         userId: string;
         username: string;
         email: string;
+        role?: 'USER' | 'MODERATOR' | 'ADMIN';
       };
 
       req.userId = decoded.userId;
@@ -37,6 +39,7 @@ export const authenticate = async (
         id: decoded.userId,
         username: decoded.username,
         email: decoded.email,
+        role: decoded.role || 'USER', // Default to USER if not in token (backward compatibility)
       };
 
       next();
@@ -70,6 +73,7 @@ export const optionalAuthenticate = async (
         userId: string;
         username: string;
         email: string;
+        role?: 'USER' | 'MODERATOR' | 'ADMIN';
       };
 
       req.userId = decoded.userId;
@@ -77,6 +81,7 @@ export const optionalAuthenticate = async (
         id: decoded.userId,
         username: decoded.username,
         email: decoded.email,
+        role: decoded.role || 'USER', // Default to USER if not in token
       };
     } catch (error) {
       // Invalid token, but we continue anyway
