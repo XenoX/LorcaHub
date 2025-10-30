@@ -1,0 +1,258 @@
+import axios from 'axios';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
+// ============================================
+// TYPES
+// ============================================
+
+export interface AdminUser {
+  id: string;
+  username: string | null;
+  email: string | null;
+  discordId: string | null;
+  discordUsername: string | null;
+  avatar: string | null;
+  role: 'USER' | 'MODERATOR' | 'ADMIN';
+  preferredLanguage: string;
+  isPublicCollection: boolean;
+  createdAt: string;
+  displayName: string;
+  stats: {
+    decksCount: number;
+    likesCount: number;
+    collectionCount: number;
+    teamsCount: number;
+  };
+}
+
+export interface AdminDeck {
+  id: string;
+  name: string;
+  description: string | null;
+  format: 'INFINITY' | 'CORE';
+  colors: string[];
+  archetypes: string[];
+  isPublic: boolean;
+  isOfficial: boolean;
+  createdAt: string;
+  updatedAt: string;
+  authorDisplayName: string;
+  stats: {
+    likesCount: number;
+    cardsCount: number;
+  };
+}
+
+export interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface GlobalStats {
+  overview: {
+    totalUsers: number;
+    totalDecks: number;
+    totalTeams: number;
+    totalCards: number;
+    totalLikes: number;
+  };
+  recentActivity: {
+    newUsersLast7Days: number;
+    newDecksLast7Days: number;
+    newTeamsLast7Days: number;
+  };
+}
+
+export interface UserStats {
+  total: number;
+  admins: number;
+  moderators: number;
+  recentRegistrations: number;
+  usersWithDecks: number;
+  usersWithTeams: number;
+}
+
+export interface DeckStats {
+  total: number;
+  public: number;
+  official: number;
+  infinity: number;
+  core: number;
+  recentlyCreated: number;
+  totalLikes: number;
+}
+
+export interface GrowthData {
+  date: string;
+  count: number;
+}
+
+export interface PopularCard {
+  cardId: string;
+  name: string;
+  imageUrl: string | null;
+  usageCount: number;
+  setCode: string | null;
+  number: string | null;
+  rarity: string | null;
+  colors: string[];
+}
+
+export interface FormatDistribution {
+  INFINITY: number;
+  CORE: number;
+}
+
+export interface ColorDistribution {
+  color: string;
+  count: number;
+}
+
+export interface TeamStats {
+  totalTeams: number;
+  totalMembers: number;
+  averageTeamSize: number;
+}
+
+export interface RecentActivity {
+  type: 'user_created' | 'deck_created' | 'team_created';
+  id: string;
+  description: string;
+  timestamp: string;
+}
+
+// ============================================
+// USERS
+// ============================================
+
+export async function getUsers(params?: {
+  search?: string;
+  role?: 'USER' | 'MODERATOR' | 'ADMIN';
+  page?: number;
+  limit?: number;
+}) {
+  const response = await axios.get<{ users: AdminUser[]; pagination: Pagination }>(
+    `${API_URL}/api/admin/users`,
+    { params }
+  );
+  return response.data;
+}
+
+export async function getUserById(userId: string) {
+  const response = await axios.get(`${API_URL}/api/admin/users/${userId}`);
+  return response.data;
+}
+
+export async function getUserStats() {
+  const response = await axios.get<UserStats>(`${API_URL}/api/admin/users/stats`);
+  return response.data;
+}
+
+export async function getUserActivity(days?: number) {
+  const response = await axios.get<GrowthData[]>(`${API_URL}/api/admin/users/activity`, {
+    params: { days },
+  });
+  return response.data;
+}
+
+// ============================================
+// DECKS
+// ============================================
+
+export async function getDecks(params?: {
+  search?: string;
+  format?: 'INFINITY' | 'CORE';
+  colors?: string[];
+  isPublic?: boolean;
+  isOfficial?: boolean;
+  page?: number;
+  limit?: number;
+}) {
+  const paramsToSend: any = { ...params };
+  if (params?.colors && params.colors.length > 0) {
+    paramsToSend.colors = params.colors.join(',');
+  }
+
+  const response = await axios.get<{ decks: AdminDeck[]; pagination: Pagination }>(
+    `${API_URL}/api/admin/decks`,
+    { params: paramsToSend }
+  );
+  return response.data;
+}
+
+export async function getDeckById(deckId: string) {
+  const response = await axios.get(`${API_URL}/api/admin/decks/${deckId}`);
+  return response.data;
+}
+
+export async function getDeckStats() {
+  const response = await axios.get<DeckStats>(`${API_URL}/api/admin/decks/stats`);
+  return response.data;
+}
+
+export async function getMostLikedDecks(limit?: number) {
+  const response = await axios.get<AdminDeck[]>(`${API_URL}/api/admin/decks/most-liked`, {
+    params: { limit },
+  });
+  return response.data;
+}
+
+// ============================================
+// ANALYTICS
+// ============================================
+
+export async function getGlobalStats() {
+  const response = await axios.get<GlobalStats>(`${API_URL}/api/admin/analytics`);
+  return response.data;
+}
+
+export async function getUserGrowth(days?: number) {
+  const response = await axios.get<GrowthData[]>(`${API_URL}/api/admin/analytics/user-growth`, {
+    params: { days },
+  });
+  return response.data;
+}
+
+export async function getDeckGrowth(days?: number) {
+  const response = await axios.get<GrowthData[]>(`${API_URL}/api/admin/analytics/deck-growth`, {
+    params: { days },
+  });
+  return response.data;
+}
+
+export async function getPopularCards(limit?: number) {
+  const response = await axios.get<PopularCard[]>(`${API_URL}/api/admin/analytics/popular-cards`, {
+    params: { limit },
+  });
+  return response.data;
+}
+
+export async function getFormatDistribution() {
+  const response = await axios.get<FormatDistribution>(
+    `${API_URL}/api/admin/analytics/format-distribution`
+  );
+  return response.data;
+}
+
+export async function getColorDistribution() {
+  const response = await axios.get<ColorDistribution[]>(
+    `${API_URL}/api/admin/analytics/color-distribution`
+  );
+  return response.data;
+}
+
+export async function getTeamStats() {
+  const response = await axios.get<TeamStats>(`${API_URL}/api/admin/analytics/team-stats`);
+  return response.data;
+}
+
+export async function getRecentActivity(limit?: number) {
+  const response = await axios.get<RecentActivity[]>(
+    `${API_URL}/api/admin/analytics/recent-activity`,
+    { params: { limit } }
+  );
+  return response.data;
+}

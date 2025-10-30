@@ -5,6 +5,7 @@ export interface AuthRequest extends Request {
         id: string;
         username: string;
         email: string;
+        role: 'USER' | 'MODERATOR' | 'ADMIN';
     };
 }
 export declare const authenticate: (req: AuthRequest, res: Response, next: NextFunction) => Promise<Response<any, Record<string, any>> | undefined>;

@@ -3,6 +3,7 @@ export declare class AuthService {
     private static readonly SALT_ROUNDS;
     static register(username: string, email: string, password: string): Promise<{
         user: {
+            role: import(".prisma/client").$Enums.UserRole;
             discordId: string | null;
             discordUsername: string | null;
             avatar: string | null;
@@ -25,6 +26,7 @@ export declare class AuthService {
             avatar: string | null;
             preferredLanguage: string;
             isPublicCollection: boolean;
+            role: import(".prisma/client").$Enums.UserRole;
             createdAt: Date;
             displayName: string;
         };
@@ -44,6 +46,7 @@ export declare class AuthService {
             avatar: string | null;
             preferredLanguage: string;
             isPublicCollection: boolean;
+            role: import(".prisma/client").$Enums.UserRole;
             createdAt: Date;
             displayName: string;
         };
@@ -56,6 +59,7 @@ export declare class AuthService {
      */
     static updateUsername(userId: string, newUsername: string | null): Promise<{
         displayName: string;
+        role: import(".prisma/client").$Enums.UserRole;
         discordId: string | null;
         discordUsername: string | null;
         avatar: string | null;
@@ -73,6 +77,7 @@ export declare class AuthService {
      */
     static updatePreferredLanguage(userId: string, language: string): Promise<{
         displayName: string;
+        role: import(".prisma/client").$Enums.UserRole;
         discordId: string | null;
         discordUsername: string | null;
         avatar: string | null;
@@ -90,6 +95,7 @@ export declare class AuthService {
      */
     static toggleCollectionVisibility(userId: string, isPublic: boolean): Promise<{
         displayName: string;
+        role: import(".prisma/client").$Enums.UserRole;
         discordId: string | null;
         discordUsername: string | null;
         avatar: string | null;
@@ -108,6 +114,7 @@ export declare class AuthService {
     private static generateToken;
     static getUserById(userId: string): Promise<{
         displayName: string;
+        role: import(".prisma/client").$Enums.UserRole;
         discordId: string | null;
         discordUsername: string | null;
         avatar: string | null;

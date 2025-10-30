@@ -20,6 +20,7 @@ const authenticate = async (req, res, next) => {
                 id: decoded.userId,
                 username: decoded.username,
                 email: decoded.email,
+                role: decoded.role || 'USER', // Default to USER if not in token (backward compatibility)
             };
             next();
         }
@@ -49,6 +50,7 @@ const optionalAuthenticate = async (req, res, next) => {
                 id: decoded.userId,
                 username: decoded.username,
                 email: decoded.email,
+                role: decoded.role || 'USER', // Default to USER if not in token
             };
         }
         catch (error) {

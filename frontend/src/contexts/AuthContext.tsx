@@ -2,6 +2,8 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import axios from 'axios';
 
 // Types
+export type UserRole = 'USER' | 'MODERATOR' | 'ADMIN';
+
 interface User {
   id: string;
   username: string | null;
@@ -13,6 +15,7 @@ interface User {
   isPublicCollection: boolean;
   displayName: string;
   createdAt: string;
+  role: UserRole;
 }
 
 interface AuthContextType {
@@ -26,6 +29,8 @@ interface AuthContextType {
   toggleCollectionVisibility: (isPublic: boolean) => Promise<void>;
   deleteAccount: () => Promise<void>;
   isAuthenticated: boolean;
+  isAdmin: boolean;
+  isModerator: boolean;
 }
 
 // Créer le contexte
@@ -162,6 +167,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     toggleCollectionVisibility,
     deleteAccount,
     isAuthenticated: !!user && !!token,
+    isAdmin: user?.role === 'ADMIN',
+    isModerator: user?.role === 'MODERATOR' || user?.role === 'ADMIN',
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

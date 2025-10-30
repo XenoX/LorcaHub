@@ -38,6 +38,7 @@ class AuthService {
                 avatar: true,
                 preferredLanguage: true,
                 isPublicCollection: true,
+                role: true,
                 createdAt: true,
             },
         });
@@ -49,7 +50,7 @@ class AuthService {
             ],
         });
         // Generate token
-        const token = this.generateToken(user.id, this.getDisplayName(user));
+        const token = this.generateToken(user.id, this.getDisplayName(user), user.email, user.role);
         return { user, token };
     }
     static async login(usernameOrEmail, password) {
@@ -68,7 +69,7 @@ class AuthService {
             throw new Error('Invalid credentials');
         }
         // Generate token
-        const token = this.generateToken(user.id, this.getDisplayName(user));
+        const token = this.generateToken(user.id, this.getDisplayName(user), user.email, user.role);
         return {
             user: {
                 id: user.id,
@@ -79,6 +80,7 @@ class AuthService {
                 avatar: user.avatar,
                 preferredLanguage: user.preferredLanguage,
                 isPublicCollection: user.isPublicCollection,
+                role: user.role,
                 createdAt: user.createdAt,
                 displayName: this.getDisplayName(user),
             },
@@ -126,7 +128,7 @@ class AuthService {
             });
         }
         // Générer le token JWT
-        const token = this.generateToken(user.id, this.getDisplayName(user));
+        const token = this.generateToken(user.id, this.getDisplayName(user), user.email, user.role);
         return {
             user: {
                 id: user.id,
@@ -137,6 +139,7 @@ class AuthService {
                 avatar: user.avatar,
                 preferredLanguage: user.preferredLanguage,
                 isPublicCollection: user.isPublicCollection,
+                role: user.role,
                 createdAt: user.createdAt,
                 displayName: this.getDisplayName(user),
             },
@@ -170,6 +173,7 @@ class AuthService {
                 avatar: true,
                 preferredLanguage: true,
                 isPublicCollection: true,
+                role: true,
                 createdAt: true,
             },
         });
@@ -196,6 +200,7 @@ class AuthService {
                 avatar: true,
                 preferredLanguage: true,
                 isPublicCollection: true,
+                role: true,
                 createdAt: true,
             },
         });
@@ -222,6 +227,7 @@ class AuthService {
                 avatar: true,
                 preferredLanguage: true,
                 isPublicCollection: true,
+                role: true,
                 createdAt: true,
             },
         });
@@ -237,13 +243,18 @@ class AuthService {
     static getDisplayName(user) {
         return user.username || user.discordUsername || 'User';
     }
-    static generateToken(userId, displayName) {
+    static generateToken(userId, displayName, email, role) {
         const secret = env_1.env.JWT_SECRET;
         const expiresIn = env_1.env.JWT_EXPIRES_IN;
         if (!secret || !expiresIn) {
             throw new Error('JWT_SECRET and JWT_EXPIRES_IN must be defined');
         }
-        return jsonwebtoken_1.default.sign({ userId, displayName }, secret, { expiresIn });
+        return jsonwebtoken_1.default.sign({
+            userId,
+            username: displayName,
+            email: email || '',
+            role
+        }, secret, { expiresIn });
     }
     static async getUserById(userId) {
         const user = await database_1.prisma.user.findUnique({
@@ -257,6 +268,7 @@ class AuthService {
                 avatar: true,
                 preferredLanguage: true,
                 isPublicCollection: true,
+                role: true,
                 createdAt: true,
             },
         });
