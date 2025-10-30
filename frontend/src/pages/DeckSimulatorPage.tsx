@@ -344,6 +344,7 @@ export function DeckSimulatorPage() {
               scryState={state.scryState}
               onComplete={actions.completeScry}
               onCancel={actions.cancelScry}
+              onMoveCard={actions.moveScryCard}
             />
           )}
 
