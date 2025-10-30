@@ -6,6 +6,7 @@ Allow: /
 Disallow: /profile
 Disallow: /collection
 Disallow: /auth/
+Disallow: /admin
 
 # Allow public routes
 Allow: /decks
