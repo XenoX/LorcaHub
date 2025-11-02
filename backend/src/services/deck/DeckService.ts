@@ -1,4 +1,5 @@
 import { prisma } from '../../config/database';
+import { UserRole } from '@prisma/client';
 import { DeckValidator } from './DeckValidator';
 import { DeckCollectionService } from './DeckCollectionService';
 
@@ -88,9 +89,18 @@ export class DeckService {
       return null;
     }
 
-    // Check ownership if userId provided
+    // Check access permissions
     if (userId && deck.userId !== userId && !deck.isPublic) {
-      return null;
+      // Check if user is ADMIN or MODERATOR
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+
+      // Only allow access if user is ADMIN or MODERATOR
+      if (!user || (user.role !== UserRole.ADMIN && user.role !== UserRole.MODERATOR)) {
+        return null;
+      }
     }
 
     return deck;

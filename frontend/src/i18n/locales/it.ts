@@ -269,6 +269,8 @@ export const it = {
     userNotFound: 'Utente non trovato',
     userNotFoundDesc: 'L\'utente che stai cercando non esiste.',
     backToDecks: 'Torna ai mazzi',
+    deckNotFound: 'Mazzo non trovato',
+    deckNotFoundDescription: 'Questo mazzo non esiste o non è più disponibile. Potrebbe essere stato eliminato o è privato.',
   },
 
   // Card types
