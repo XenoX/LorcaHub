@@ -48,6 +48,18 @@
     <xhtml:link rel="alternate" hreflang="it" href="https://lorcahub.com/decks/compare?lang=it"/>
   </url>
 
+  <!-- Teams listing -->
+  <url>
+    <loc>https://lorcahub.com/teams</loc>
+    <lastmod>2025-01-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://lorcahub.com/teams?lang=fr"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lorcahub.com/teams?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lorcahub.com/teams?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://lorcahub.com/teams?lang=it"/>
+  </url>
+
   <!-- Legal pages -->
   <url>
     <loc>https://lorcahub.com/legal-notice</loc>

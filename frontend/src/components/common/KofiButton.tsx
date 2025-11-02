@@ -4,15 +4,15 @@ export function KofiButton() {
   const { t } = useLanguage();
 
   return (
-    <div className="flex justify-center my-4">
+    <div className="flex justify-center my-3">
       <a
         href="https://ko-fi.com/J3J31LTBYI"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 px-6 py-3 bg-[#B154EC] hover:bg-[#9d3ed4] text-white font-semibold rounded-lg transition-colors duration-200 shadow-lg hover:shadow-xl"
+        className="inline-flex items-center gap-2 px-4 py-2 bg-[#B154EC] hover:bg-[#9d3ed4] text-white text-sm font-medium rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg"
       >
         <svg
-          className="w-5 h-5"
+          className="w-4 h-4"
           viewBox="0 0 24 24"
           fill="currentColor"
         >

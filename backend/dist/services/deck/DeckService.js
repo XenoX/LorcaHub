@@ -473,16 +473,22 @@ class DeckService {
                     },
                 } : false,
             },
-            orderBy: [
-                {
-                    likes: {
-                        _count: 'desc',
+            orderBy: showOnlyOfficial
+                ? [
+                    {
+                        name: 'desc',
                     },
-                },
-                {
-                    createdAt: 'desc',
-                },
-            ],
+                ]
+                : [
+                    {
+                        likes: {
+                            _count: 'desc',
+                        },
+                    },
+                    {
+                        createdAt: 'desc',
+                    },
+                ],
             skip: offset,
             take: limit,
         });
