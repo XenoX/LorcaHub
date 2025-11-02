@@ -95,6 +95,7 @@ class DeckService {
         const where = { userId };
         if (format) {
             where.format = format;
+            where.isValid = true; // Only show valid decks when filtering by format
         }
         // Filter by colors - hybrid approach
         if (colors && colors.length > 0) {
@@ -178,6 +179,7 @@ class DeckService {
         };
         if (format) {
             where.format = format;
+            where.isValid = true; // Only show valid decks when filtering by format
         }
         // Get total count for pagination
         const total = await database_1.prisma.deck.count({ where });
@@ -234,6 +236,7 @@ class DeckService {
         };
         if (format) {
             where.format = format;
+            where.isValid = true; // Only show valid decks when filtering by format
         }
         // Get total count for pagination
         const total = await database_1.prisma.deck.count({ where });
@@ -399,6 +402,7 @@ class DeckService {
         };
         if (format) {
             where.format = format;
+            where.isValid = true; // Only show valid decks when filtering by format
         }
         // Filter official/community decks
         if (showOnlyOfficial !== undefined) {

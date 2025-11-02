@@ -107,6 +107,7 @@ export class DeckService {
     const where: any = { userId };
     if (format) {
       where.format = format;
+      where.isValid = true; // Only show valid decks when filtering by format
     }
 
     // Filter by colors - hybrid approach
@@ -203,6 +204,7 @@ export class DeckService {
     };
     if (format) {
       where.format = format;
+      where.isValid = true; // Only show valid decks when filtering by format
     }
 
     // Get total count for pagination
@@ -268,6 +270,7 @@ export class DeckService {
     };
     if (format) {
       where.format = format;
+      where.isValid = true; // Only show valid decks when filtering by format
     }
 
     // Get total count for pagination
@@ -461,6 +464,7 @@ export class DeckService {
     };
     if (format) {
       where.format = format;
+      where.isValid = true; // Only show valid decks when filtering by format
     }
 
     // Filter official/community decks
