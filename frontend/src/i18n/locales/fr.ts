@@ -549,7 +549,7 @@ export const fr = {
       'Queen': 'Reine',
       'Seven Dwarfs': 'Sept nains',
       'Sorcerer': 'Sorcier',
-      'Deity': 'Déité',
+      'Deity': 'Dieu',
       'Inventor': 'Inventeur',
       'Mentor': 'Mentor',
       'Tiger': 'Tigre',
