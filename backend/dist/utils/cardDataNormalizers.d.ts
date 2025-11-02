@@ -5,6 +5,7 @@ import { CardType, CardRarity } from '@prisma/client';
 export declare function deriveCoreAllowed(rotationState?: string | null): boolean;
 /**
  * Derives infinityAllowed flag from official API's set_rotation_state
+ * Cards allowed in Core are also allowed in Infinity
  */
 export declare function deriveInfinityAllowed(rotationState?: string | null): boolean;
 /**

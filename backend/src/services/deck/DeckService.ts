@@ -1,4 +1,5 @@
 import { prisma } from '../../config/database';
+import { UserRole } from '@prisma/client';
 import { DeckValidator } from './DeckValidator';
 import { DeckCollectionService } from './DeckCollectionService';
 
@@ -88,9 +89,18 @@ export class DeckService {
       return null;
     }
 
-    // Check ownership if userId provided
+    // Check access permissions
     if (userId && deck.userId !== userId && !deck.isPublic) {
-      return null;
+      // Check if user is ADMIN or MODERATOR
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+
+      // Only allow access if user is ADMIN or MODERATOR
+      if (!user || (user.role !== UserRole.ADMIN && user.role !== UserRole.MODERATOR)) {
+        return null;
+      }
     }
 
     return deck;
@@ -107,6 +117,7 @@ export class DeckService {
     const where: any = { userId };
     if (format) {
       where.format = format;
+      where.isValid = true; // Only show valid decks when filtering by format
     }
 
     // Filter by colors - hybrid approach
@@ -203,6 +214,7 @@ export class DeckService {
     };
     if (format) {
       where.format = format;
+      where.isValid = true; // Only show valid decks when filtering by format
     }
 
     // Get total count for pagination
@@ -268,6 +280,7 @@ export class DeckService {
     };
     if (format) {
       where.format = format;
+      where.isValid = true; // Only show valid decks when filtering by format
     }
 
     // Get total count for pagination
@@ -461,6 +474,7 @@ export class DeckService {
     };
     if (format) {
       where.format = format;
+      where.isValid = true; // Only show valid decks when filtering by format
     }
 
     // Filter official/community decks
@@ -541,16 +555,22 @@ export class DeckService {
           },
         } : false,
       },
-      orderBy: [
-        {
-          likes: {
-            _count: 'desc',
-          },
-        },
-        {
-          createdAt: 'desc',
-        },
-      ],
+      orderBy: showOnlyOfficial
+        ? [
+            {
+              name: 'desc',
+            },
+          ]
+        : [
+            {
+              likes: {
+                _count: 'desc',
+              },
+            },
+            {
+              createdAt: 'desc',
+            },
+          ],
       skip: offset,
       take: limit,
     });

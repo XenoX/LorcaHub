@@ -269,6 +269,8 @@ export const en = {
     userNotFound: 'User not found',
     userNotFoundDesc: 'The user you are looking for does not exist.',
     backToDecks: 'Back to decks',
+    deckNotFound: 'Deck Not Found',
+    deckNotFoundDescription: 'This deck doesn\'t exist or is no longer available. It may have been deleted or is private.',
   },
 
   // Card types
@@ -838,6 +840,7 @@ export const en = {
     scry: 'Look at X cards',
     scryTitle: 'Look at cards from deck',
     scryInstruction: 'Drag cards to their destination',
+    scryInstructionMobile: 'Tap a card to choose its destination',
     scryViewedCards: 'Cards to sort',
     scryToHand: 'Hand',
     scryToTop: 'Top of deck',
@@ -845,8 +848,10 @@ export const en = {
     scryValidate: 'Confirm',
     scryCancel: 'Cancel',
     scryChooseCount: 'How many cards?',
+    scryChooseDestination: 'Choose destination',
     scryMustSortAll: 'All cards must be sorted',
     scryDropHere: 'Drop cards here',
+    scryClickHere: 'Tap to sort',
     scryTopHint: 'Return to top (1st card = top)',
     scryBottomHint: 'Return to bottom (1st card = bottom)',
     card: 'card',

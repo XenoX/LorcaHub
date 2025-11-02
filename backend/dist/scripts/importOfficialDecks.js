@@ -71,13 +71,16 @@ async function getOrCreateLorcaHubUser() {
     return user.id;
 }
 /**
- * Get existing deck by name and user
+ * Get existing deck by name, user and colors
  */
-async function getExistingDeck(userId, name) {
+async function getExistingDeck(userId, name, colors) {
     return await database_1.prisma.deck.findFirst({
         where: {
             userId,
             name,
+            colors: {
+                equals: colors,
+            },
         },
     });
 }
@@ -95,8 +98,8 @@ async function importDeck(userId, deckData) {
     // Sort colors to match canonical order
     const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
     const sortedColors = deckData.colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
-    // Check if deck already exists
-    const existingDeck = await getExistingDeck(userId, deckName);
+    // Check if deck already exists (by name AND colors to handle multiple Starter Decks per chapter)
+    const existingDeck = await getExistingDeck(userId, deckName, sortedColors);
     const action = existingDeck ? 'updated' : 'created';
     // Determine format based on card IDs (we'll calculate this after adding cards)
     const format = 'INFINITY'; // Default to INFINITY, will be recalculated

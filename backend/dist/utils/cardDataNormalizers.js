@@ -25,9 +25,10 @@ function deriveCoreAllowed(rotationState) {
 }
 /**
  * Derives infinityAllowed flag from official API's set_rotation_state
+ * Cards allowed in Core are also allowed in Infinity
  */
 function deriveInfinityAllowed(rotationState) {
-    return rotationState === 'InfinityConstructed';
+    return rotationState === 'InfinityConstructed' || rotationState === 'CoreConstructed';
 }
 /**
  * Normalizes color from official API format (AMBER) to our format (Amber)
