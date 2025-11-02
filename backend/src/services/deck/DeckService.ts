@@ -520,60 +520,124 @@ export class DeckService {
     // Get total count for pagination
     const total = await prisma.deck.count({ where });
 
-    // Get paginated decks
-    const decks = await prisma.deck.findMany({
-      where,
-      include: {
-        deckCards: {
-          include: {
-            card: {
-              include: {
-                translations: true,
-                cardMarketPrices: true,
+    // For official decks, we need custom sorting: Starter Deck first, then others, all in DESC order
+    let decks;
+    if (showOnlyOfficial) {
+      // Get ALL official decks first (no pagination yet)
+      const allDecks = await prisma.deck.findMany({
+        where,
+        include: {
+          deckCards: {
+            include: {
+              card: {
+                include: {
+                  translations: true,
+                  cardMarketPrices: true,
+                },
               },
             },
           },
-        },
-        user: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-          },
-        },
-        _count: {
-          select: {
-            likes: true,
-          },
-        },
-        likes: userId ? {
-          where: {
-            userId,
-          },
-          select: {
-            id: true,
-          },
-        } : false,
-      },
-      orderBy: showOnlyOfficial
-        ? [
-            {
-              name: 'desc',
+          user: {
+            select: {
+              id: true,
+              username: true,
+              discordUsername: true,
             },
-          ]
-        : [
-            {
-              likes: {
-                _count: 'desc',
+          },
+          _count: {
+            select: {
+              likes: true,
+            },
+          },
+          likes: userId ? {
+            where: {
+              userId,
+            },
+            select: {
+              id: true,
+            },
+          } : false,
+        },
+      });
+
+      // Sort: Starter Deck first (DESC by set number), then others (DESC alphabetically)
+      const sortedDecks = allDecks.sort((a, b) => {
+        const aIsStarter = a.name.includes('Starter Deck');
+        const bIsStarter = b.name.includes('Starter Deck');
+
+        // If one is a Starter Deck and the other is not, Starter Deck comes first
+        if (aIsStarter && !bIsStarter) return -1;
+        if (!aIsStarter && bIsStarter) return 1;
+
+        // Both are Starter Decks, sort by set number DESC
+        if (aIsStarter && bIsStarter) {
+          // Extract set number from "S{number} Starter Deck" format
+          const aMatch = a.name.match(/S(\d+)/);
+          const bMatch = b.name.match(/S(\d+)/);
+
+          if (aMatch && bMatch) {
+            const aSetNum = parseInt(aMatch[1]);
+            const bSetNum = parseInt(bMatch[1]);
+            return bSetNum - aSetNum; // DESC order
+          }
+        }
+
+        // Both are non-Starter Decks, sort alphabetically DESC
+        return b.name.localeCompare(a.name);
+      });
+
+      // Apply pagination manually
+      decks = sortedDecks.slice(offset, offset + limit);
+    } else {
+      // Community decks: regular pagination with likes sorting
+      decks = await prisma.deck.findMany({
+        where,
+        include: {
+          deckCards: {
+            include: {
+              card: {
+                include: {
+                  translations: true,
+                  cardMarketPrices: true,
+                },
               },
             },
-            {
-              createdAt: 'desc',
+          },
+          user: {
+            select: {
+              id: true,
+              username: true,
+              discordUsername: true,
             },
-          ],
-      skip: offset,
-      take: limit,
-    });
+          },
+          _count: {
+            select: {
+              likes: true,
+            },
+          },
+          likes: userId ? {
+            where: {
+              userId,
+            },
+            select: {
+              id: true,
+            },
+          } : false,
+        },
+        orderBy: [
+          {
+            likes: {
+              _count: 'desc',
+            },
+          },
+          {
+            createdAt: 'desc',
+          },
+        ],
+        skip: offset,
+        take: limit,
+      });
+    }
 
     // Add collection percentage for each deck if user is logged in
     if (userId) {
