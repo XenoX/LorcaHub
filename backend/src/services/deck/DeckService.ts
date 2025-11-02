@@ -541,16 +541,22 @@ export class DeckService {
           },
         } : false,
       },
-      orderBy: [
-        {
-          likes: {
-            _count: 'desc',
-          },
-        },
-        {
-          createdAt: 'desc',
-        },
-      ],
+      orderBy: showOnlyOfficial
+        ? [
+            {
+              name: 'desc',
+            },
+          ]
+        : [
+            {
+              likes: {
+                _count: 'desc',
+              },
+            },
+            {
+              createdAt: 'desc',
+            },
+          ],
       skip: offset,
       take: limit,
     });
