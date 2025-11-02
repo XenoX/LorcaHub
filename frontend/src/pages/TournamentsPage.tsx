@@ -1,0 +1,337 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { tournamentService } from '../services/tournamentService';
+import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
+import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useTranslation } from '../i18n/LanguageContext';
+import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { TournamentFormat, TournamentPlayType, TournamentStatus } from '../types/tournament.types';
+import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X } from 'lucide-react';
+import { formatTournamentDate } from '../utils/dateUtils';
+
+export function TournamentsPage() {
+  const { user } = useAuth();
+  const { language } = useLanguage();
+  const t = useTranslation();
+  const navigate = useNavigate();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+  const [formatFilter, setFormatFilter] = useState<TournamentFormat | ''>('');
+  const [playTypeFilter, setPlayTypeFilter] = useState<TournamentPlayType | ''>('');
+  const [proxiesFilter, setProxiesFilter] = useState<'' | 'true' | 'false'>('');
+
+  // Fetch tournaments
+  const {
+    data: tournamentsData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['tournaments', searchQuery, locationFilter, formatFilter, playTypeFilter, proxiesFilter],
+    queryFn: () =>
+      tournamentService.getTournaments({
+        query: searchQuery,
+        location: locationFilter || undefined,
+        format: formatFilter || undefined,
+        playType: playTypeFilter || undefined,
+        proxiesAllowed: proxiesFilter === '' ? undefined : proxiesFilter === 'true',
+        limit: 50,
+      }),
+  });
+
+  const handleTournamentClick = (tournamentId: string) => {
+    navigate(`/tournaments/${tournamentId}`);
+  };
+
+  const handleCreateTournament = () => {
+    navigate('/tournaments/new');
+  };
+
+  const getTournamentImage = (tournament: any) => {
+    if (tournament.imageUrl) {
+      return tournament.imageUrl;
+    }
+    // Generate placeholder URL based on tournament name
+    const encodedName = encodeURIComponent(tournament.name);
+    return `https://placehold.co/600x400/1f2937/818cf8?text=${encodedName}`;
+  };
+
+  const getStatusBadge = (status: TournamentStatus) => {
+    const badges = {
+      [TournamentStatus.DRAFT]: 'bg-gray-600 text-gray-200',
+      [TournamentStatus.PUBLISHED]: 'bg-green-600 text-white',
+      [TournamentStatus.ONGOING]: 'bg-blue-600 text-white',
+      [TournamentStatus.COMPLETED]: 'bg-purple-600 text-white',
+      [TournamentStatus.CANCELLED]: 'bg-red-600 text-white',
+    };
+    return badges[status] || 'bg-gray-600';
+  };
+
+  const getStatusLabel = (status: TournamentStatus) => {
+    const labels = {
+      [TournamentStatus.DRAFT]: t.tournaments.statuses.draft,
+      [TournamentStatus.PUBLISHED]: t.tournaments.statuses.published,
+      [TournamentStatus.ONGOING]: t.tournaments.statuses.ongoing,
+      [TournamentStatus.COMPLETED]: t.tournaments.statuses.completed,
+      [TournamentStatus.CANCELLED]: t.tournaments.statuses.cancelled,
+    };
+    return labels[status] || status;
+  };
+
+  return (
+    <>
+      <SEO
+        title={t.tournaments.list.title}
+        description={t.tournaments.list.description}
+        path="/tournaments"
+        keywords={['tournaments', 'tournois', 'competition', 'lorcana']}
+      />
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+        <Header />
+
+        <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
+          {/* Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl md:text-4xl font-bold mb-4 flex items-center gap-2">
+              <Trophy className="text-amber-400" size={32} />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+                {t.tournaments.list.title}
+              </span>
+            </h1>
+
+            {/* Search and Filters Card */}
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+              <div className="flex flex-col gap-4">
+                {/* Search Fields */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder={t.tournaments.list.searchPlaceholder}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full px-4 pr-10 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={() => setSearchQuery('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                        aria-label={t.tournaments.list.clearSearch}
+                      >
+                        <X size={18} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+                    <input
+                      type="text"
+                      placeholder={t.tournaments.list.locationPlaceholder}
+                      value={locationFilter}
+                      onChange={(e) => setLocationFilter(e.target.value)}
+                      className="w-full pl-10 pr-10 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                    />
+                    {locationFilter && (
+                      <button
+                        onClick={() => setLocationFilter('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                        aria-label={t.tournaments.list.clearLocation}
+                      >
+                        <X size={18} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Filters and Button */}
+                <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+                  <div className="flex flex-col sm:flex-row gap-4 flex-1">
+                    <select
+                      value={formatFilter}
+                      onChange={(e) => setFormatFilter(e.target.value as TournamentFormat | '')}
+                      className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                    >
+                      <option value="">{t.tournaments.list.allFormats}</option>
+                      <option value={TournamentFormat.CORE}>CORE</option>
+                      <option value={TournamentFormat.INFINITY}>INFINITY</option>
+                    </select>
+
+                    <select
+                      value={playTypeFilter}
+                      onChange={(e) => setPlayTypeFilter(e.target.value as TournamentPlayType | '')}
+                      className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                    >
+                      <option value="">{t.tournaments.list.allTypes}</option>
+                      <option value={TournamentPlayType.PHYSICAL}>{t.tournaments.list.physical}</option>
+                      <option value={TournamentPlayType.REMOTE}>{t.tournaments.list.remote}</option>
+                    </select>
+
+                    <select
+                      value={proxiesFilter}
+                      onChange={(e) => setProxiesFilter(e.target.value as '' | 'true' | 'false')}
+                      className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                    >
+                      <option value="">{t.tournaments.list.proxiesAll}</option>
+                      <option value="true">{t.tournaments.list.proxiesAllowed}</option>
+                      <option value="false">{t.tournaments.list.proxiesForbidden}</option>
+                    </select>
+                  </div>
+
+                  {/* Create Tournament Button */}
+                  {user && (
+                    <button
+                      onClick={handleCreateTournament}
+                      className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg whitespace-nowrap"
+                    >
+                      {t.tournaments.list.createTournament}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tournaments Grid */}
+          {isLoading ? (
+            <div className="text-center py-12">
+              <LoadingSpinner />
+            </div>
+          ) : error ? (
+            <div className="bg-red-900/20 border border-red-700 rounded-xl p-6 text-center">
+              <p className="text-red-400 text-lg">{t.tournaments.list.errorLoading}</p>
+            </div>
+          ) : tournamentsData && tournamentsData.tournaments.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {tournamentsData.tournaments.map((tournament) => (
+                <div
+                  key={tournament.id}
+                  onClick={() => handleTournamentClick(tournament.id)}
+                  className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 hover:border-purple-500 transition-all cursor-pointer transform hover:scale-105 hover:shadow-xl"
+                >
+                  {/* Tournament Image */}
+                  <div className="relative h-48 w-full overflow-hidden">
+                    <img
+                      src={getTournamentImage(tournament)}
+                      alt={tournament.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      crossOrigin="anonymous"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        const encodedName = encodeURIComponent(tournament.name);
+                        target.src = `https://placehold.co/600x400/1f2937/818cf8?text=${encodedName}`;
+                      }}
+                    />
+                    <div className="absolute top-2 right-2">
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadge(tournament.status)}`}>
+                        {getStatusLabel(tournament.status)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Content */}
+                  <div className="p-6">
+                    {/* Header */}
+                    <div className="mb-4">
+                      <h3 className="text-xl font-bold text-white">{tournament.name}</h3>
+                    </div>
+
+                    {/* Tournament Details */}
+                    <div className="space-y-3 text-gray-300">
+                    {/* Date */}
+                    <div className="flex items-center gap-2">
+                      <Calendar size={18} className="text-purple-400 flex-shrink-0" />
+                      <span className="text-sm">{formatTournamentDate(tournament.startDate, language)}</span>
+                    </div>
+
+                    {/* Format & Play Type */}
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2">
+                        <Trophy size={18} className="text-amber-400 flex-shrink-0" />
+                        <span className="text-sm font-semibold">{tournament.format}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {tournament.playType === TournamentPlayType.REMOTE ? (
+                          <>
+                            <Wifi size={18} className="text-blue-400 flex-shrink-0" />
+                            <span className="text-sm">{t.tournaments.list.remote}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Store size={18} className="text-green-400 flex-shrink-0" />
+                            <span className="text-sm">{t.tournaments.list.physical}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Location */}
+                    {tournament.location && (
+                      <div className="flex items-center gap-2">
+                        <MapPin size={18} className="text-red-400 flex-shrink-0" />
+                        <span className="text-sm truncate">{tournament.location}</span>
+                      </div>
+                    )}
+
+                    {/* Players */}
+                    <div className="flex items-center gap-2">
+                      <Users size={18} className="text-cyan-400 flex-shrink-0" />
+                      <span className="text-sm">
+                        {tournament.approvedPlayers || 0} / {tournament.maxPlayers} {t.tournaments.list.players}
+                      </span>
+                    </div>
+
+                    {/* Proxies */}
+                    {tournament.proxiesAllowed && (
+                      <div className="flex items-center gap-2">
+                        <Printer size={18} className="text-indigo-400 flex-shrink-0" />
+                        <span className="text-sm">{t.tournaments.list.proxiesAllowed}</span>
+                      </div>
+                    )}
+
+                    {/* Entry Fee */}
+                    {tournament.entryFee && tournament.entryFee > 0 && (
+                      <div className="text-sm text-amber-400 font-semibold">
+                        {t.tournaments.list.entryFee}: {tournament.entryFee}€
+                      </div>
+                    )}
+                    </div>
+
+                    {/* Organizer */}
+                    <div className="mt-4 pt-4 border-t border-gray-700">
+                      <p className="text-sm text-gray-400">
+                        {t.tournaments.list.organizedBy}{' '}
+                        <span className="text-purple-400 font-semibold">
+                          {tournament.organizedBy || tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-gray-800 rounded-xl p-12 text-center border border-gray-700">
+              <Trophy size={48} className="mx-auto mb-4 text-gray-600" />
+              <p className="text-gray-400 text-lg mb-2">{t.tournaments.list.noTournaments}</p>
+              <p className="text-gray-500 text-sm">
+                {user
+                  ? t.tournaments.list.beFirstToCreate
+                  : t.tournaments.list.loginToCreate}
+              </p>
+            </div>
+          )}
+        </main>
+
+        <Footer />
+      </div>
+
+      {/* Create Tournament Modal placeholder - will be implemented later */}
+    </>
+  );
+}

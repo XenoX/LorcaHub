@@ -4,7 +4,54 @@ const express_1 = require("express");
 const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const router = (0, express_1.Router)();
-// Get public user profile
+// Search users by username or discordUsername
+router.get('/search', auth_1.authenticate, async (req, res) => {
+    try {
+        const { query } = req.query;
+        if (!query || typeof query !== 'string' || query.length < 2) {
+            return res.json([]);
+        }
+        const searchQuery = query.toLowerCase().trim();
+        const users = await database_1.prisma.user.findMany({
+            where: {
+                OR: [
+                    {
+                        username: {
+                            contains: searchQuery,
+                            mode: 'insensitive',
+                        },
+                    },
+                    {
+                        discordUsername: {
+                            contains: searchQuery,
+                            mode: 'insensitive',
+                        },
+                    },
+                ],
+            },
+            select: {
+                id: true,
+                username: true,
+                discordUsername: true,
+                avatar: true,
+            },
+            take: 10,
+        });
+        const results = users.map((user) => ({
+            id: user.id,
+            displayName: user.username || user.discordUsername || 'Unknown User',
+            username: user.username,
+            discordUsername: user.discordUsername,
+            avatar: user.avatar,
+        }));
+        res.json(results);
+    }
+    catch (error) {
+        console.error('Error searching users:', error);
+        res.status(500).json({ error: 'Failed to search users' });
+    }
+});
+// Get public user profile (must come before /:userId to avoid matching conflict)
 router.get('/:userId/public-profile', async (req, res) => {
     try {
         const { userId } = req.params;
@@ -39,6 +86,36 @@ router.get('/:userId/public-profile', async (req, res) => {
     catch (error) {
         console.error('Error fetching public user profile:', error);
         res.status(500).json({ error: 'Failed to fetch user profile' });
+    }
+});
+// Get user by ID (for autocomplete)
+router.get('/:userId', auth_1.authenticate, async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const user = await database_1.prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+                id: true,
+                username: true,
+                discordUsername: true,
+                avatar: true,
+            },
+        });
+        if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+        const result = {
+            id: user.id,
+            displayName: user.username || user.discordUsername || 'Unknown User',
+            username: user.username,
+            discordUsername: user.discordUsername,
+            avatar: user.avatar,
+        };
+        res.json(result);
+    }
+    catch (error) {
+        console.error('Error fetching user:', error);
+        res.status(500).json({ error: 'Failed to fetch user' });
     }
 });
 // Get user personal data (GDPR - Right to data portability)

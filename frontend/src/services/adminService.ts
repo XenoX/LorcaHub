@@ -56,6 +56,7 @@ export interface GlobalStats {
     totalUsers: number;
     totalDecks: number;
     totalTeams: number;
+    totalTournaments: number;
     totalCards: number;
     totalLikes: number;
   };
@@ -63,6 +64,7 @@ export interface GlobalStats {
     newUsersLast7Days: number;
     newDecksLast7Days: number;
     newTeamsLast7Days: number;
+    newTournamentsLast7Days: number;
   };
 }
 
@@ -118,7 +120,7 @@ export interface TeamStats {
 }
 
 export interface RecentActivity {
-  type: 'user_created' | 'deck_created' | 'team_created';
+  type: 'user_created' | 'deck_created' | 'team_created' | 'tournament_created';
   id: string;
   description: string;
   timestamp: string;
@@ -253,6 +255,25 @@ export async function getRecentActivity(limit?: number) {
   const response = await axios.get<RecentActivity[]>(
     `${API_URL}/api/admin/analytics/recent-activity`,
     { params: { limit } }
+  );
+  return response.data;
+}
+
+// ============================================
+// TOURNAMENTS
+// ============================================
+
+export async function getTournaments(params?: {
+  query?: string;
+  format?: 'CORE' | 'INFINITY';
+  playType?: 'REMOTE' | 'PHYSICAL';
+  status?: string;
+  limit?: number;
+  offset?: number;
+}) {
+  const response = await axios.get<{ tournaments: any[]; total: number }>(
+    `${API_URL}/api/admin/tournaments`,
+    { params }
   );
   return response.data;
 }

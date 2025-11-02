@@ -86,6 +86,7 @@ model Card {
   set          Set @relation(fields: [setCode], references: [setCode], onDelete: Cascade)
   translations CardTranslation[]
   deckCards    DeckCard[]
+  tournamentDeckCards TournamentDeckCard[] @relation("TournamentDeckCards")
   collections  UserCardCollection[]
   cardMarketPrices CardMarketPrice[]
 
@@ -215,6 +216,22 @@ model User {
   teamMemberships TeamMember[]
   teamApplications TeamApplication[]
   teamInvitesCreated TeamInvite[]
+  tournaments       Tournament[] @relation("TournamentCreator")
+  tournamentsAsTO   Tournament[] @relation("TournamentOrganizer")
+  tournamentsAsJudge Tournament[] @relation("TournamentHeadJudge")
+  tournamentParticipations TournamentParticipant[]
+
+  // Tournament matches
+  player1TournamentMatches TournamentMatch[] @relation("Player1Matches")
+  player2TournamentMatches TournamentMatch[] @relation("Player2Matches")
+  wonTournamentMatches     TournamentMatch[] @relation("WonMatches")
+  reportedTournamentMatches TournamentMatch[] @relation("ReportedMatches")
+  tournamentMatchOverrides TournamentMatchResultOverride[]
+  previousWinnerOverrides  TournamentMatchResultOverride[] @relation("PreviousWinnerOverrides")
+  newWinnerOverrides       TournamentMatchResultOverride[] @relation("NewWinnerOverrides")
+  tournamentActionHistory  TournamentActionHistory[]
+  reportedMatchIncidents   TournamentMatchIncident[]
+  resolvedMatchIncidents   TournamentMatchIncident[] @relation("ResolvedIncidents")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -350,6 +367,8 @@ model Deck {
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   deckCards DeckCard[]
   likes     DeckLike[]
+  tournamentParticipants TournamentParticipant[]
+  tournamentDeckSnapshots TournamentDeck[] @relation("DeckSnapshots")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -393,6 +412,48 @@ model DeckCard {
 enum DeckFormat {
   INFINITY
   CORE
+}
+
+// ============================================
+// TOURNAMENT DECKS (Snapshots)
+// ============================================
+
+model TournamentDeck {
+  id             String   @id @default(cuid())
+  name           String
+  format         DeckFormat
+  colors         String[]
+  isValid        Boolean  @default(true)
+
+  // Reference to original deck (for information only)
+  originalDeckId String?
+  originalDeck   Deck?    @relation("DeckSnapshots", fields: [originalDeckId], references: [id], onDelete: SetNull)
+
+  // Relation with participant (one-to-one)
+  tournamentParticipant TournamentParticipant?
+
+  // Cards in the deck (snapshot)
+  cards          TournamentDeckCard[]
+
+  createdAt      DateTime @default(now())
+
+  @@index([originalDeckId])
+}
+
+model TournamentDeckCard {
+  id              String          @id @default(cuid())
+  tournamentDeckId String
+  tournamentDeck  TournamentDeck  @relation(fields: [tournamentDeckId], references: [id], onDelete: Cascade)
+
+  cardId          String
+  card            Card            @relation("TournamentDeckCards", fields: [cardId], references: [id])
+
+  quantity        Int
+  isSideboard     Boolean         @default(false)
+
+  @@unique([tournamentDeckId, cardId, isSideboard])
+  @@index([tournamentDeckId])
+  @@index([cardId])
 }
 
 // ============================================
@@ -526,4 +587,313 @@ model GameAction {
 
   @@index([matchId, turn])
   @@index([timestamp])
+}
+
+// ============================================
+// TOURNAMENTS
+// ============================================
+
+enum TournamentStatus {
+  DRAFT          // En création
+  PUBLISHED      // Publié, inscriptions ouvertes
+  ONGOING        // En cours
+  COMPLETED      // Terminé
+  CANCELLED      // Annulé
+}
+
+enum TournamentPlayType {
+  REMOTE         // À distance (Discord)
+  PHYSICAL       // Sur place (magasin)
+}
+
+enum TournamentFormat {
+  CORE
+  INFINITY
+}
+
+enum ParticipantRole {
+  PLAYER
+  JUDGE
+  STREAMER
+}
+
+enum ParticipantStatus {
+  PENDING        // En attente de validation
+  APPROVED       // Approuvé
+  REJECTED       // Refusé
+  WITHDRAWN      // S'est retiré
+  WAITLISTED     // Sur liste d'attente
+}
+
+enum TournamentStructure {
+  SWISS                // Rondes suisses (Swiss rounds)
+  // SINGLE_ELIMINATION  // À implémenter plus tard
+  // DOUBLE_ELIMINATION  // À implémenter plus tard
+}
+
+enum MatchFormat {
+  BO1  // Best of 1
+  BO3  // Best of 3
+  BO5  // Best of 5
+}
+
+enum TournamentMatchStatus {
+  PENDING      // En attente de début
+  IN_PROGRESS  // En cours
+  COMPLETED    // Terminé
+}
+
+enum MatchResultType {
+  WIN_1_0 // Victoire 1-0 (Best of 1)
+  WIN_2_0 // Victoire 2-0 (Best of 3)
+  WIN_2_1 // Victoire 2-1 (Best of 3)
+  WIN_3_0 // Victoire 3-0 (Best of 5)
+  WIN_3_1 // Victoire 3-1 (Best of 5)
+  WIN_3_2 // Victoire 3-2 (Best of 5)
+  DRAW    // Égalité (tous formats)
+  BYE     // Bye (victoire par forfait)
+  WIN_BY_FORFEIT // Victoire par abandon de l'adversaire
+}
+
+enum TournamentActionType {
+  TOURNAMENT_CREATED
+  TOURNAMENT_PUBLISHED
+  TOURNAMENT_STARTED
+  ROUND_GENERATED
+  ROUND_PUBLISHED
+  ROUND_DELETED
+  MATCH_EDITED
+  RESULT_REPORTED
+  RESULT_OVERRIDDEN
+  PLAYER_DROPPED
+  TOURNAMENT_COMPLETED
+  TOURNAMENT_CANCELLED
+}
+
+model Tournament {
+  id              String             @id @default(cuid())
+  name            String
+  startDate       DateTime
+  endDate         DateTime?
+  playType        TournamentPlayType
+  location        String?            // Store address if physical, Discord link if remote
+  description     String?            @db.Text
+  maxPlayers      Int
+  entryFee        Decimal?           @db.Decimal(10, 2) // PAF en euros
+  format          TournamentFormat
+  proxiesAllowed  Boolean            @default(false)
+  streamUrl       String?            // Lien stream principal (si renseigné par créateur)
+  isPublic        Boolean            @default(true)
+  status          TournamentStatus   @default(DRAFT)
+  organizedBy     String?            // Nom personnalisé de l'organisateur (association, entreprise, etc.)
+  timezone        String             @default("Europe/Paris") // IANA timezone (ex: Europe/Paris, America/New_York)
+  imageUrl        String?            // URL de l'image du tournoi (optionnel)
+
+  // Structure du tournoi (Swiss, Single Elimination, etc.)
+  structure       TournamentStructure @default(SWISS)
+  numberOfRounds  Int?               // Nombre de rondes (calculé automatiquement si null)
+  currentRound    Int?               // Ronde actuelle en cours
+  matchFormat     MatchFormat        @default(BO3) // Format des matchs (BO1, BO3, BO5)
+  roundDurationMinutes Int?          // Durée d'une ronde en minutes (optionnel, pour afficher un timer)
+  requireDeckRegistration Boolean    @default(true) // Si true, les joueurs doivent s'inscrire avec un deck
+
+  // Rôles officiels
+  creatorId       String
+  tournamentOrganizerId String?       // TO (peut être différent du créateur)
+  headJudgeId     String?            // Head Judge
+
+  // Relations
+  creator         User @relation("TournamentCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  tournamentOrganizer User? @relation("TournamentOrganizer", fields: [tournamentOrganizerId], references: [id])
+  headJudge       User? @relation("TournamentHeadJudge", fields: [headJudgeId], references: [id])
+
+  participants    TournamentParticipant[]
+  rounds          TournamentRound[]
+  matches         TournamentMatch[]
+  standings       TournamentStanding[]
+  actionHistory   TournamentActionHistory[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, isPublic, startDate])
+  @@index([creatorId])
+  @@index([tournamentOrganizerId])
+  @@index([headJudgeId])
+}
+
+model TournamentParticipant {
+  id              String              @id @default(cuid())
+  tournamentId    String
+  userId          String
+  role            ParticipantRole
+  status          ParticipantStatus   @default(PENDING)
+  approvalOrder   Int?                // Order in which participant was approved (for priority tracking)
+  deckId          String?             // Reference to original deck (for information only)
+  tournamentDeckId String?            @unique // Snapshot of the deck at registration time (for players only)
+  streamUrl       String?             // Pour streamers uniquement
+  notes           String?             @db.Text
+
+  // Relations
+  tournament      Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deck            Deck? @relation(fields: [deckId], references: [id])
+  tournamentDeck  TournamentDeck? @relation(fields: [tournamentDeckId], references: [id])
+  standing        TournamentStanding?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([tournamentId, userId, role]) // Un user peut être joueur ET arbitre
+  @@index([tournamentId, role, status])
+  @@index([userId])
+  @@index([tournamentDeckId])
+}
+
+// ============================================
+// TOURNAMENT MATCH SYSTEM
+// ============================================
+
+model TournamentRound {
+  id            String          @id @default(cuid())
+  tournamentId  String
+  roundNumber   Int             // 1, 2, 3, etc.
+  isPublished   Boolean         @default(false) // Permet édition avant publication
+  createdAt     DateTime        @default(now())
+  publishedAt   DateTime?
+  startedAt     DateTime?       // Heure de début du timer (défini à la publication)
+
+  // Relations
+  tournament    Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  matches       TournamentMatch[]
+
+  @@unique([tournamentId, roundNumber])
+  @@index([tournamentId, roundNumber])
+}
+
+model TournamentMatch {
+  id              String          @id @default(cuid())
+  roundId         String
+  tournamentId    String
+  tableNumber     Int?            // Numéro de table assigné
+  player1Id       String?
+  player2Id       String?
+  isBye           Boolean         @default(false) // True si c'est un bye
+  status          TournamentMatchStatus @default(PENDING)
+  winnerId        String?
+  resultType      MatchResultType?
+  reportedById    String?         // Qui a reporté le résultat
+  reportedAt      DateTime?
+  canBeOverridden Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Relations
+  round           TournamentRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  tournament      Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  player1         User?           @relation("Player1Matches", fields: [player1Id], references: [id])
+  player2         User?           @relation("Player2Matches", fields: [player2Id], references: [id])
+  winner          User?           @relation("WonMatches", fields: [winnerId], references: [id])
+  reportedBy      User?           @relation("ReportedMatches", fields: [reportedById], references: [id])
+  resultOverrides TournamentMatchResultOverride[]
+  incidents       TournamentMatchIncident[]
+
+  @@index([roundId])
+  @@index([tournamentId])
+  @@index([player1Id])
+  @@index([player2Id])
+  @@index([status])
+}
+
+model TournamentMatchResultOverride {
+  id                String          @id @default(cuid())
+  matchId           String
+  overriddenById    String          // Arbitre/TO/Créateur qui a fait l'override
+  previousWinnerId  String?         // Ancien vainqueur (si existant)
+  previousResult    MatchResultType?
+  newWinnerId       String?         // Nouveau vainqueur
+  newResult         MatchResultType
+  reason            String?         @db.Text
+  createdAt         DateTime        @default(now())
+
+  // Relations
+  match             TournamentMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  overriddenBy      User            @relation(fields: [overriddenById], references: [id])
+  previousWinner    User?           @relation("PreviousWinnerOverrides", fields: [previousWinnerId], references: [id])
+  newWinner         User?           @relation("NewWinnerOverrides", fields: [newWinnerId], references: [id])
+
+  @@index([matchId])
+  @@index([overriddenById])
+}
+
+model TournamentStanding {
+  id                String                  @id @default(cuid())
+  tournamentId      String
+  participantId     String                  @unique // One standing per participant
+
+  // Points et statistiques
+  matchPoints       Int                     @default(0) // 3 victoire, 1 nul, 0 défaite
+  matchWins         Int                     @default(0)
+  matchLosses       Int                     @default(0)
+  matchDraws        Int                     @default(0)
+  gameWins          Int                     @default(0)
+  gameLosses        Int                     @default(0)
+
+  // Tie-breakers (pourcentages stockés en décimal 0-1)
+  omwPercent        Float                   @default(0) // Opponent Match Win %
+  gwPercent         Float                   @default(0) // Game Win %
+  ogwPercent        Float                   @default(0) // Opponent Game Win %
+
+  // Drop système
+  isDropped         Boolean                 @default(false)
+  droppedAfterRound Int?                    // Après quelle ronde le joueur a drop
+
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  // Relations
+  tournament        Tournament              @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  participant       TournamentParticipant   @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@unique([tournamentId, participantId])
+  @@index([tournamentId, matchPoints])
+  @@index([participantId])
+}
+
+model TournamentActionHistory {
+  id            String                  @id @default(cuid())
+  tournamentId  String
+  userId        String?                 // Null si action système
+  actionType    TournamentActionType
+  actionData    Json                    // Données flexibles (matchId, roundNumber, etc.)
+  createdAt     DateTime                @default(now())
+
+  // Relations
+  tournament    Tournament              @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user          User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId, createdAt])
+  @@index([userId])
+  @@index([actionType])
+}
+
+model TournamentMatchIncident {
+  id              String   @id @default(cuid())
+  matchId         String
+  reportedById    String   // Le joueur qui a signalé
+  message         String   @db.Text
+  resolved        Boolean  @default(false)
+  resolvedAt      DateTime?
+  resolvedById    String?  // L'admin/arbitre qui a résolu
+  createdAt       DateTime @default(now())
+
+  // Relations
+  match           TournamentMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  reportedBy      User            @relation(fields: [reportedById], references: [id])
+  resolvedBy      User?           @relation("ResolvedIncidents", fields: [resolvedById], references: [id])
+
+  @@index([matchId])
+  @@index([reportedById])
+  @@index([resolvedById])
+  @@index([resolved])
 }

@@ -2,7 +2,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 interface RichTextEditorProps {
   content: string;
@@ -43,6 +43,13 @@ export function RichTextEditor({ content, onChange, maxLength = 1000 }: RichText
       onChange(html);
     },
   });
+
+  // Sync editor content when prop changes
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content);
+    }
+  }, [editor, content]);
 
   const setLink = useCallback(() => {
     if (!editor) return;
@@ -223,7 +230,7 @@ export function RichTextEditor({ content, onChange, maxLength = 1000 }: RichText
       {/* Editor */}
       <EditorContent
         editor={editor}
-        className="prose prose-invert max-w-none p-4 min-h-[150px] focus:outline-none"
+        className="prose prose-invert max-w-none p-4 min-h-[150px] max-h-[600px] focus:outline-none resize-y overflow-auto"
       />
 
       {/* Character count */}

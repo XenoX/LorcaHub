@@ -13,6 +13,7 @@ export const en = {
     decks: 'Decks',
     collection: 'Collection',
     teams: 'Teams',
+    tournaments: 'Tournaments',
     play: 'Play',
     login: 'Login',
     profile: 'My profile',
@@ -157,9 +158,9 @@ export const en = {
     cardMarketTitle: 'CardMarket Prices',
     cardMarketDesc: 'View real-time market prices directly on each card. Track price trends, average prices, and foil variants. Make informed buying and trading decisions.',
     cardMarketCta: 'Browse cards',
-    advancedSearchTitle: 'Advanced Search & Filters',
-    advancedSearchDesc: 'Powerful search with comprehensive filters: colors, rarities, cost, inkwell status, types, stats (strength, willpower, lore), formats, and full-text search.',
-    advancedSearchCta: 'Search cards',
+    tournamentsTitle: 'Tournaments',
+    tournamentsDesc: 'Organize and participate in tournaments! Create physical or online events, manage registrations, track results in real-time with Swiss system. Discover the competitive Lorcana scene.',
+    tournamentsCta: 'View tournaments',
     proxyGeneratorTitle: 'Proxy Generator',
     proxyGeneratorDesc: 'Create your own proxy cards to test your decks! Select the cards you need, generate an A4-optimized PDF with perfect cut lines (63x88mm). Print and sleeve them to start playing immediately.',
     proxyGeneratorCta: 'Create proxies',
@@ -1236,8 +1237,8 @@ export const en = {
   seo: {
     home: {
       title: 'LorcaHub - Disney Lorcana TCG Deck Builder & Collection Manager',
-      description: 'Create and manage your Disney Lorcana TCG decks with our powerful deck builder. Track your collection, explore cards, simulate games, and compare decks. 100% free forever!',
-      keywords: ['deck builder', 'collection tracker', 'game simulator', 'deck comparison', 'free tool'],
+      description: 'Create and manage your Disney Lorcana TCG decks with our powerful deck builder. Track your collection, explore cards, simulate games, compare decks, and participate in tournaments. 100% free forever!',
+      keywords: ['deck builder', 'collection tracker', 'game simulator', 'deck comparison', 'lorcana tournaments', 'free tool'],
     },
     cards: {
       title: 'Disney Lorcana Card Database',
@@ -1254,6 +1255,11 @@ export const en = {
       description: 'Compare up to 3 Disney Lorcana decks side by side. Analyze differences, similarities, and deck statistics to optimize your strategy.',
       keywords: ['deck comparison', 'compare decks', 'deck analysis', 'deck statistics'],
     },
+    tournaments: {
+      title: 'Disney Lorcana Tournaments',
+      description: 'Organize and participate in Disney Lorcana TCG tournaments. Physical or online events with Swiss system, registration management, and real-time results tracking.',
+      keywords: ['lorcana tournaments', 'lorcana competition', 'lorcana events', 'swiss system', 'tcg tournament'],
+    },
   },
 
   // Admin Panel
@@ -1269,6 +1275,7 @@ export const en = {
       decks: 'Decks',
       teams: 'Teams',
       cards: 'Cards',
+      tournaments: 'Tournaments',
       newUsersLast7Days: 'New Users (7 days)',
       newDecksLast7Days: 'New Decks (7 days)',
       newTeamsLast7Days: 'New Teams (7 days)',
@@ -1398,6 +1405,885 @@ export const en = {
       retry: 'Retry',
       close: 'Close',
       back: 'Back',
+    },
+  },
+
+  // Tournaments
+  tournaments: {
+    // Common statuses
+    statuses: {
+      draft: 'Draft',
+      published: 'Registrations Open',
+      ongoing: 'Ongoing',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+    },
+
+    // Participant roles
+    roles: {
+      player: 'Player',
+      judge: 'Judge',
+      headJudge: 'Head Judge',
+      streamer: 'Streamer',
+    },
+
+    // Participant statuses
+    participantStatuses: {
+      approved: 'Approved',
+      pending: 'Pending Approval',
+      waitlisted: 'Waitlisted',
+      rejected: 'Rejected',
+      withdrawn: 'Withdrawn',
+      dropped: 'Dropped',
+      droppedAfterRound: 'Dropped after round {round}',
+      active: 'Active',
+    },
+
+    // Match results
+    matchResults: {
+      win: 'Win',
+      draw: 'Draw',
+      bye: 'Bye',
+      forfeit: 'Forfeit',
+    },
+
+    // Tournament list page
+    list: {
+      title: 'Tournaments',
+      description: 'Discover and participate in Lorcana tournaments',
+      searchPlaceholder: 'Search for a tournament...',
+      clearSearch: 'Clear search',
+      locationPlaceholder: 'Filter by location...',
+      clearLocation: 'Clear location filter',
+      allFormats: 'All Formats',
+      allTypes: 'All Types',
+      physical: 'In-Person',
+      remote: 'Remote',
+      proxiesAll: 'Proxies (all)',
+      proxiesAllowed: 'Proxies Allowed',
+      proxiesForbidden: 'Proxies Forbidden',
+      createTournament: '+ Create Tournament',
+      players: 'players',
+      entryFee: 'Entry Fee',
+      organizedBy: 'Organized by',
+      noTournaments: 'No tournaments available',
+      beFirstToCreate: 'Be the first to create a tournament!',
+      loginToCreate: 'Log in to create a tournament',
+      errorLoading: 'Error loading tournaments',
+    },
+
+    // Tournament detail page
+    detail: {
+      backToTournaments: '← Back to Tournaments',
+      tournamentNotFound: 'Tournament Not Found',
+      share: 'Share',
+      manageTournament: 'Manage Tournament',
+      register: 'Register',
+      withdraw: 'Withdraw',
+      drop: 'Drop from Tournament',
+
+      // Tabs
+      infoTab: 'Information',
+      roundsTab: 'Rounds',
+      standingsTab: 'Standings',
+
+      // My participation section
+      myParticipation: 'My Participation',
+      currentMatch: 'Current Match - Round {round}',
+      table: 'Table',
+      vs: 'VS',
+      you: '(You)',
+      reportResult: 'Report Result',
+      callJudge: 'Call a Judge',
+      registeredDeck: 'Registered Deck',
+      matchPoints: 'Match Points',
+      matches: 'Matches',
+      games: 'Games',
+      active: 'Active',
+      droppedAfterRound: 'Dropped after round {round}',
+      dropped: 'Dropped',
+      dropTournament: 'Drop from tournament',
+      dropDescription: 'No longer wish to participate in the tournament? You can withdraw.',
+      dropButton: 'Drop',
+
+      // Tournament standings
+      tournamentStandings: 'Tournament Standings',
+
+      // Tournament information
+      startDate: 'Start Date',
+      endDate: 'End Date',
+      format: 'Format',
+      type: 'Type',
+      typePhysical: 'In-Person',
+      typeRemote: 'Remote',
+      matchFormat: 'Match Format',
+      bestOf1: 'Best of 1',
+      bestOf3: 'Best of 3',
+      bestOf5: 'Best of 5',
+      rounds: 'Number of Rounds',
+      roundDuration: 'Round Duration',
+      minutes: 'minutes',
+      participants: 'Participants',
+      spots: 'spots',
+      spot: 'spot',
+      waitlist: 'waitlisted',
+      proxies: 'Proxies',
+      allowed: 'Allowed',
+      forbidden: 'Forbidden',
+      entryFee: 'Entry Fee',
+      free: 'Free',
+      location: 'Location',
+      streamUrl: 'Stream',
+      watchStream: 'Watch Stream',
+      locationTitle: 'Location',
+      description: 'Description',
+
+      // Staff section
+      creator: 'Creator',
+      organizer: 'Organizer',
+      createdBy: 'Created by',
+      tournamentOrganizer: 'Tournament Organizer',
+      organizationManager: 'Responsible for organization and tournament logistics',
+      headJudge: 'Head Judge',
+      chiefJudge: 'Chief tournament judge, responsible for rules enforcement',
+
+      // Participants section
+      participantsList: 'Participants',
+      pendingApproval: 'Pending Approval',
+      waitlistedStatus: 'Waitlist',
+
+      // Messages
+      withdrawnSuccess: 'You have withdrawn from the tournament',
+      withdrawnError: 'Error withdrawing',
+      droppedSuccess: 'You have dropped from the tournament',
+      droppedError: 'Error dropping',
+      incidentReported: 'Incident reported to judge',
+
+      // Share modal
+      shareTitle: 'Share Tournament',
+      linkLabel: 'Tournament Link',
+      copyButton: 'Copy',
+      copied: 'Copied',
+      shareOnSocial: 'Share on Social Media',
+      nativeShare: 'Share',
+      shareMessage: 'Join me at the {name} tournament on LorcaHub!',
+      linkCopied: 'Link copied to clipboard!',
+      linkCopyError: 'Error copying link',
+      discordCopyMessage: 'Link copied! Paste it in Discord',
+      close: 'Close',
+
+      // Dialogs
+      withdrawTitle: 'Withdraw from Tournament',
+      withdrawMessage: 'Are you sure you want to withdraw from the tournament?',
+      withdrawConfirm: 'Withdraw',
+      withdrawCancel: 'Cancel',
+      dropTitle: 'Drop from Tournament',
+      dropMessage: 'Are you sure you want to drop from this tournament? This action is irreversible. All your pending matches will be declared forfeit and you will remain in the standings but marked as dropped.',
+      dropConfirm: 'Drop',
+      dropCancel: 'Cancel',
+    },
+
+    // Tournament create/edit page
+    form: {
+      // Titles
+      createTitle: 'Create Tournament',
+      editTitle: 'Edit Tournament',
+      modifyTitle: 'Edit - {name}',
+      backToTournaments: '← Back to Tournaments',
+      backToAdmin: '← Back to Admin',
+
+      // Sections
+      generalInfo: 'General Information',
+      settings: 'Settings',
+
+      // Fields
+      name: 'Tournament Name',
+      nameRequired: 'Tournament Name *',
+      namePlaceholder: 'Sunday Lorcana Tournament',
+      nameValidation: 'Tournament name is required',
+
+      format: 'Format',
+      formatRequired: 'Format *',
+      formatCannotChange: 'Format cannot be changed once tournament is published',
+
+      type: 'Type',
+      typeRequired: 'Type *',
+      physical: 'In-Person',
+      remote: 'Remote',
+
+      matchFormat: 'Match Format',
+      matchFormatRequired: 'Match Format *',
+      matchFormatCannotChange: 'Match format cannot be changed once tournament is published',
+      bestOf1: 'Best of 1',
+      bestOf3: 'Best of 3',
+      bestOf5: 'Best of 5',
+
+      startDate: 'Start Date',
+      startDateRequired: 'Start Date *',
+      startDateValidation: 'Start date is required',
+      startDatePastValidation: 'Start date cannot be in the past',
+      startDateCannotChange: 'Date cannot be changed for an ongoing or completed tournament',
+
+      endDate: 'End Date',
+      endDateOptional: 'End Date (optional)',
+      endDateValidation: 'End date cannot be before start date',
+
+      location: 'Venue Address',
+      locationPlaceholder: 'Full address or store name',
+      discordLink: 'Discord Link',
+      discordPlaceholder: 'https://discord.gg/...',
+
+      organizedBy: 'Organized by',
+      organizedByOptional: 'Organized by (optional)',
+      organizedByPlaceholder: 'Association, company name, etc.',
+      organizedByHelp: 'If filled, this name will replace your username as the organizer name',
+
+      organizer: 'Tournament Organizer',
+      organizerOptional: 'Tournament Organizer (optional)',
+      organizerPlaceholder: 'Search for a user...',
+      organizerHelp: 'User who will have organizer rights for the tournament',
+
+      headJudge: 'Head Judge',
+      headJudgeOptional: 'Head Judge (optional)',
+      headJudgeHelp: 'Head judge who will have extended rights to manage rounds and incidents',
+
+      description: 'Description',
+      descriptionPlaceholder: 'Tournament description (optional)...',
+
+      maxPlayers: 'Maximum Number of Players',
+      maxPlayersRequired: 'Maximum Number of Players *',
+      maxPlayersValidation: 'Number of players must be at least 2',
+
+      entryFee: 'Entry Fee (€)',
+      entryFeePlaceholder: '0',
+      entryFeeHelp: 'Entry price in euros. If free, registrations will be automatically approved.',
+
+      numberOfRounds: 'Number of Rounds',
+      numberOfRoundsOptional: 'Number of Rounds (optional)',
+      numberOfRoundsPlaceholder: 'Leave blank to use recommendation',
+      numberOfRoundsHelp: 'If not specified, the number of rounds will be calculated automatically according to Swiss system recommendations',
+      swissRecommendations: '📊 Swiss System Recommendations:',
+      swissTable: {
+        players: 'Players',
+        rounds: 'Rounds',
+      },
+
+      roundDuration: 'Round Duration in Minutes',
+      roundDurationOptional: 'Round Duration in Minutes (optional)',
+      roundDurationPlaceholder: '50',
+      roundDurationHelp: 'If specified, a countdown will appear at the top of the page during the tournament',
+
+      requireDeck: 'Deck Registration Required',
+      requireDeckHelp: 'If checked, players must select a deck when registering',
+      requireDeckCannotChange: 'This setting can only be changed before tournament publication',
+
+      timezone: 'Timezone',
+      timezoneRequired: 'Timezone *',
+      timezoneWarning: '⚠️ Tournament dates will be interpreted in this timezone',
+
+      imageUrl: 'Tournament Image URL',
+      imageUrlOptional: 'Tournament Image URL (optional)',
+      imageUrlPlaceholder: 'https://...',
+      imageError: '❌ URL must point to an image hosted on one of the following services:',
+      allowedServices: 'Allowed services:',
+      imageServices: [
+        'Imgur (imgur.com)',
+        'Discord (cdn.discordapp.com)',
+        'Imgbb (i.ibb.co)',
+        'Google Drive (drive.google.com)',
+        'Dropbox (dropbox.com)',
+        'Cloudinary (res.cloudinary.com)'
+      ],
+      imageHelp: 'If not specified, a default image will be displayed',
+
+      streamUrl: 'Stream Link',
+      streamUrlOptional: 'Stream Link (optional)',
+      streamUrlPlaceholder: 'https://twitch.tv/...',
+
+      proxiesAllowed: 'Proxies Allowed',
+
+      isPublic: 'Public Tournament',
+
+      // Buttons
+      cancel: 'Cancel',
+      create: 'Create Tournament',
+      creating: 'Creating...',
+      save: 'Save Changes',
+      saving: 'Saving...',
+
+      // Messages
+      createSuccess: 'Tournament created successfully',
+      createError: 'Error creating tournament',
+      updateSuccess: 'Tournament updated successfully',
+      updateError: 'Error updating tournament',
+      noPermission: 'You do not have permission to edit this tournament',
+      notFound: 'Tournament not found',
+    },
+
+    // Admin tournaments list page
+    adminList: {
+      title: 'Tournaments',
+      subtitle: 'Manage platform tournaments',
+      backToDashboard: 'Back to Dashboard',
+
+      // Filters
+      search: 'Search',
+      searchPlaceholder: 'Tournament name...',
+      status: 'Status',
+      allStatuses: 'All',
+      format: 'Format',
+      allFormats: 'All',
+      type: 'Type',
+      allTypes: 'All',
+      physical: 'In-Person',
+      remote: 'Remote',
+
+      // Table
+      showing: 'Showing {count} of {total} tournaments',
+      name: 'Name',
+      creator: 'Creator',
+      startDate: 'Start',
+      statusCol: 'Status',
+      formatCol: 'Format',
+      typeCol: 'Type',
+      participants: 'Participants',
+      actions: 'Actions',
+      by: 'By',
+      view: 'View',
+      edit: 'Edit',
+      manage: 'Manage',
+
+      // Messages
+      loading: 'Loading...',
+      error: 'An error occurred while loading tournaments',
+      retry: 'Retry',
+      noTournaments: 'No tournaments found',
+    },
+
+    // Registration modal
+    registration: {
+      title: 'Tournament Registration',
+      fullWarning: 'Warning: The tournament is full. You will be added to the waitlist.',
+
+      // Role selection
+      role: 'Role',
+      roleRequired: 'Role *',
+      roleFullWarning: 'Tournament Full: All player spots are taken. You will be added to the waitlist.',
+      roleHeadJudgeWarning: 'Head Judge: You are already the head judge of this tournament.',
+      player: 'Player',
+      full: '(Full)',
+      alreadyHeadJudge: '(Head Judge)',
+
+      // Stream URL
+      streamUrl: 'Stream URL',
+      streamUrlRequired: 'Stream URL *',
+      streamUrlPlaceholder: 'https://twitch.tv/your-channel',
+      streamUrlHelp: 'URL of your Twitch, YouTube, or other streaming platform channel',
+
+      // Notes
+      notes: 'Notes',
+      notesOptional: 'Notes (optional)',
+      notesPlaceholder: 'Additional information...',
+      notesHelp: 'Additional information for the organizer (transportation, accommodation, etc.)',
+
+      // Buttons
+      cancel: 'Cancel',
+      register: 'Register',
+      registering: 'Registering...',
+
+      // Messages
+      success: 'Registration successful!',
+      error: 'Registration error',
+      deckRequired: 'Please select a deck',
+      streamUrlValidation: 'Please provide your stream URL',
+    },
+
+    // Rounds view component
+    rounds: {
+      loading: 'Loading rounds...',
+      title: 'Tournament Rounds',
+      roundsCreated: '{count} round(s) created',
+      noRounds: 'No rounds created',
+      updatedAgo: 'Updated {seconds}s ago',
+      finishTournament: 'Finish Tournament',
+      generateNext: 'Generate Next Round',
+      noRoundsYet: 'No rounds have been generated yet',
+      clickToGenerate: 'Click "Generate Next Round" to begin',
+
+      // Round card
+      round: 'Round {number}',
+      matchesCompletedWithPercent: '{completed}/{total} matches completed ({percent}%)',
+      ongoing: 'Ongoing',
+      completed: 'Completed',
+      draft: 'Draft',
+      publish: 'Publish',
+      delete: 'Delete',
+      deleteTooltip: 'Delete this round',
+      notPublishedWarning: 'This round is not yet published. Players cannot see it. You can still modify the matches.',
+
+      // Messages
+      generateSuccess: 'New round generated successfully',
+      generateError: 'Error generating round',
+      publishSuccess: 'Round published successfully',
+      publishError: 'Error publishing round',
+      deleteSuccess: 'Round deleted successfully',
+      deleteError: 'Error deleting round',
+      finishSuccess: 'Tournament finished successfully',
+      finishError: 'Error finishing tournament',
+
+      // Dialogs
+      generateTitle: 'Generate New Round',
+      generateMessage: 'Are you sure you want to generate the next round? Pairings will be automatically calculated using Swiss system.',
+      generateConfirm: 'Generate',
+      generateCancel: 'Cancel',
+
+      publishTitle: 'Publish Round',
+      publishMessage: 'Are you sure you want to publish this round? Once published, you will not be able to modify pairings and players will be able to see their matches.',
+      publishConfirm: 'Publish',
+      publishCancel: 'Cancel',
+
+      deleteTitle: 'Delete Round',
+      deleteMessage: 'Are you sure you want to delete this round? All matches in this round will also be deleted. This action is irreversible.',
+      deleteConfirm: 'Delete',
+      deleteCancel: 'Cancel',
+
+      finishTitle: 'Finish Tournament',
+      finishMessage: 'Are you sure you want to finish this tournament? All rounds are complete and the final standings will be locked. This action is irreversible.',
+      finishConfirm: 'Finish Tournament',
+      finishCancel: 'Cancel',
+    },
+
+    // Matches table component
+    matches: {
+      noMatches: 'No matches for this round',
+
+      // Warnings
+      pairingErrorTitle: 'Pairing Error Detected',
+      pairingErrorMessage: 'One or more players appear in multiple matches in this round. This should not happen. Affected players are highlighted below.',
+      missingPlayersTitle: 'Players without matches in this round',
+      missingPlayersMessage: '{count} approved player(s) do not have a match assigned in this round:',
+
+      // Table headers
+      table: 'Table',
+      player1: 'Player 1',
+      vs: 'VS',
+      player2: 'Player 2',
+      result: 'Result',
+      status: 'Status',
+      actions: 'Actions',
+
+      // Match statuses
+      completed: 'Completed',
+      inProgress: 'In Progress',
+      pending: 'Pending',
+
+      // Result types
+      bye: 'Bye',
+      draw: 'Draw',
+      forfeit: 'Forfeit',
+
+      // Actions
+      editMatch: 'Edit match',
+      viewIncidents: 'View incidents',
+      callJudge: 'Call a judge',
+      reportResult: 'Report result',
+      reportResultButton: 'Result',
+    },
+
+    // Result modal component
+    result: {
+      title: 'Report Result',
+      editTitle: 'Edit Result',
+      tableNumber: 'Table {number}',
+      currentResult: 'Current Result: {result}',
+      reportedBy: 'Reported by: {name}',
+      judgeEditWarning: 'As a judge/organizer, you can correct the result reported by players.',
+
+      // Match format
+      matchFormat: 'Match Format',
+      bestOf1: 'Best of 1',
+      bestOf3: 'Best of 3',
+      bestOf5: 'Best of 5',
+
+      // Game selection
+      selectWinner: 'Select the winner of each game',
+      currentScore: 'Current Score: {p1}-{p2}-{draws}',
+      game: 'Game {number}',
+      draw: 'Draw',
+
+      // Forfeit
+      orDeclareForfeit: 'or declare a forfeit',
+      declareForfeit: 'Declare Forfeit',
+      forfeitHelp: 'A player didn\'t show up or dropped? Select the winner by forfeit.',
+      forfeit: 'Forfeit',
+
+      // Edit reason
+      editReason: 'Reason for Edit',
+      editReasonRequired: 'Reason for Edit *',
+      editReasonPlaceholder: 'E.g., Input error, player complaint...',
+
+      // Buttons
+      cancel: 'Cancel',
+      submit: 'Submit Result',
+      update: 'Update Result',
+      submitting: 'Submitting...',
+
+      // Messages
+      success: 'Result submitted successfully',
+      error: 'Error submitting result',
+      updateSuccess: 'Result updated successfully',
+      updateError: 'Error updating result',
+      reasonRequired: 'Please provide a reason for the edit',
+      invalidResult: 'Invalid result. Please check your selections.',
+
+      // Result types
+      bye: 'Bye',
+      drawResult: 'Draw',
+      forfeitResult: 'Forfeit',
+    },
+
+    // Standings table component
+    standings: {
+      noStandings: 'No standings available',
+      afterFirstMatch: 'Standings will appear after the first match',
+
+      // Headers
+      rank: 'Rank',
+      player: 'Player',
+      points: 'Points',
+      record: 'W-L-D',
+      gamesRecord: 'Games',
+      omw: 'OMW%',
+      gw: 'GW%',
+      ogw: 'OGW%',
+      status: 'Status',
+
+      // Tooltips
+      omwTooltip: 'Opponent Match Win Percentage',
+      gwTooltip: 'Game Win Percentage',
+      ogwTooltip: 'Opponent Game Win Percentage',
+      tiebreaker1: '(Tie-breaker 1)',
+      tiebreaker2: '(Tie-breaker 2)',
+      tiebreaker3: '(Tie-breaker 3)',
+
+      // Status
+      active: 'Active',
+      dropped: 'Dropped',
+
+      // Legend
+      legend: 'Tiebreaker Legend:',
+      omwDescription: 'Your opponents\' win percentage (minimum 33.33% per opponent)',
+      gwDescription: 'Games won percentage (minimum 33.33%)',
+      ogwDescription: 'Your opponents\' game win percentage',
+      tiebreakOrder: 'In case of a tie in points, ranking is determined by OMW%, then GW%, then OGW%',
+    },
+
+    // Match incidents component
+    incidents: {
+      titlePlural: 'Match Incidents',
+      titleSingular: 'Call a Judge',
+      match: 'Match',
+      player1: 'Player 1',
+      player2: 'Player 2',
+      table: 'Table {number}',
+      incidentsReported: 'Incidents Reported ({count})',
+      resolveAll: 'Resolve All',
+
+      // Messages
+      reportSuccess: 'Incident reported successfully. A judge will be notified.',
+      reportError: 'Error reporting incident',
+      resolveSuccess: 'Incident(s) resolved successfully',
+      resolveError: 'Error resolving incidents',
+    },
+
+    // Podium component
+    podium: {
+      title: 'Podium',
+      points: '{points} pts',
+    },
+
+    // Tournament admin page
+    admin: {
+      // Page metadata
+      pageTitle: 'Tournament Administration',
+      backToTournament: '← Back to tournament',
+
+      // Tabs
+      participantsTab: 'Participants',
+      roundsTab: 'Rounds',
+      staffTab: 'Staff',
+      historyTab: 'History',
+
+      // Actions
+      actions: 'Actions',
+      view: 'View',
+      edit: 'Edit',
+      publish: 'Publish',
+      start: 'Start',
+      cancel: 'Cancel',
+      judgeViewMode: 'View Mode (Judge)',
+
+      // Staff section
+      tournamentOrganizerTitle: 'Tournament Organizer',
+      you: '(you)',
+      organizerResponsibilities: 'In charge of organization',
+      headJudgeTitle: 'Head Judge',
+      headJudgeResponsibilities: 'Chief judge of the tournament',
+
+      // Participants section
+      decklistVisibility: 'Decklist Visibility',
+      decklistVisibilityHelp: 'Head judge and approved judges can view decklists of registered players.',
+      refreshDecklists: 'Refresh Lists',
+      droppedAfterRound: 'Dropped',
+      note: 'Note: ',
+      viewDecklist: 'View Decklist',
+      dropFromTournament: 'Drop from Tournament',
+      approve: 'Approve',
+      reject: 'Reject',
+      remove: 'Remove',
+      noParticipants: 'No participants yet',
+
+      // Toast messages - Success
+      participantApproved: 'Participant approved',
+      participantRejected: 'Participant rejected',
+      participantRemoved: 'Participant removed',
+      playerDropped: 'Player dropped from tournament',
+      tournamentStarted: 'Tournament started',
+      tournamentCancelled: 'Tournament cancelled',
+      tournamentPublished: 'Tournament published',
+
+      // Toast messages - Errors
+      noAccess: 'You don\'t have access to this page',
+      approvalError: 'Error approving participant',
+      rejectionError: 'Error rejecting participant',
+      removalError: 'Error removing participant',
+      dropError: 'Error dropping player',
+      startError: 'Error starting tournament',
+      cancelError: 'Error cancelling tournament',
+      publishError: 'Error publishing tournament',
+      updateError: 'Error updating',
+      noApprovedPlayers: 'No approved players to start tournament',
+      tournamentNotFound: 'Tournament not found',
+
+      // Dialogs
+      publishDialog: {
+        title: 'Publish Tournament',
+        message: 'Are you sure you want to publish the tournament? Registration will be opened and the tournament will be publicly visible.',
+        confirm: 'Publish',
+        cancel: 'Cancel',
+      },
+      startDialog: {
+        title: 'Start Tournament',
+        message: 'Are you sure you want to start the tournament? Registration will be closed and you won\'t be able to modify it.',
+        confirm: 'Start',
+        cancel: 'Cancel',
+      },
+      cancelDialog: {
+        title: 'Cancel Tournament',
+        message: 'Are you sure you want to cancel the tournament? This action is irreversible.',
+        confirm: 'Yes, cancel',
+        cancel: 'No, keep',
+      },
+      approveDialog: {
+        title: 'Approve Participant',
+        message: 'Are you sure you want to approve this participant?',
+        confirm: 'Approve',
+        cancel: 'Cancel',
+      },
+      rejectDialog: {
+        title: 'Reject Participant',
+        message: 'Are you sure you want to reject this participant?',
+        confirm: 'Reject',
+        cancel: 'Cancel',
+      },
+      removeDialog: {
+        title: 'Remove Participant',
+        message: 'Are you sure you want to remove this participant?',
+        confirm: 'Remove',
+        cancel: 'Cancel',
+      },
+      dropDialog: {
+        title: 'Drop from Tournament',
+        message: 'Are you sure you want to drop this player from the tournament? This action is irreversible. All pending matches will be forfeited and the player will remain in standings but marked as dropped.',
+        confirm: 'Drop',
+        cancel: 'Cancel',
+      },
+    },
+
+    // Result modal
+    resultModal: {
+      // Titles
+      reportResult: 'Report Result',
+      editResult: 'Edit Result',
+      table: 'Table',
+
+      // Current result section
+      currentResult: 'Current result:',
+      reportedBy: 'Reported by:',
+
+      // Override section
+      overrideCheckbox: 'Override existing result',
+      overrideHelp: 'As a judge/organizer, you can correct the reported result',
+      overrideReasonLabel: 'Reason for override',
+      overrideReasonRequired: 'Reason for override *',
+      overrideReasonPlaceholder: 'E.g.: Input error, player complaint...',
+
+      // Format section
+      matchFormat: 'Match format',
+      bestOf1: 'Best of 1',
+      bestOf3: 'Best of 3',
+      bestOf5: 'Best of 5',
+
+      // Game selection
+      selectWinner: 'Select the winner of each game',
+      currentScore: 'Current score: {score}',
+      game: 'Game {number}',
+      draw: 'Draw',
+      you: '(you)',
+
+      // Forfeit section
+      orDeclare: 'or declare a forfeit',
+      declareForfeit: 'Declare forfeit',
+      forfeitHelp: 'A player did not show up or conceded? Click on their name to declare their loss by forfeit.',
+      forfeit: 'Forfeit',
+
+      // Actions
+      cancel: 'Cancel',
+      submit: 'Report result',
+      submitEdit: 'Edit result',
+      submitting: 'Saving...',
+
+      // Toast messages
+      successReport: 'Result reported successfully',
+      successEdit: 'Result edited successfully',
+      errorReport: 'Error reporting result',
+      errorEdit: 'Error editing result',
+      errorReasonRequired: 'Please provide a reason for the override',
+      errorInvalidResult: 'Invalid result. Please check your selections.',
+    },
+
+    // Registration modal
+    registrationModal: {
+      // Title
+      title: 'Tournament Registration',
+
+      // Warnings
+      waitlistWarning: 'The tournament is full. You will be added to the waitlist.',
+      waitlistWarningStrong: 'Warning:',
+      fullWarning: 'All player spots (including waitlist) are taken. You can register as a judge or streamer.',
+      fullWarningStrong: 'Tournament full:',
+      headJudgeWarning: 'You are already the head judge of this tournament. You cannot register as a judge.',
+      headJudgeWarningStrong: 'Head judge:',
+
+      // Role section
+      roleLabel: 'Role',
+      roleRequired: 'Role *',
+      playerRole: 'Player',
+      playerDescription: 'Participate in the tournament as a player',
+      judgeRole: 'Judge',
+      judgeDescription: 'Judge tournament matches',
+      streamerRole: 'Streamer',
+      streamerDescription: 'Stream the tournament',
+      fullBadge: '(Full)',
+      headJudgeBadge: '(Head judge)',
+
+      // Stream URL section
+      streamUrlLabel: 'Stream URL',
+      streamUrlRequired: 'Stream URL *',
+      streamUrlPlaceholder: 'https://twitch.tv/your-channel',
+      streamUrlHelp: 'URL of your Twitch, YouTube or other streaming platform channel',
+
+      // Notes section
+      notesLabel: 'Notes (optional)',
+      notesPlaceholder: 'Additional information...',
+      notesHelp: 'Additional information for the organizer (availability, preferences, etc.)',
+
+      // Actions
+      cancel: 'Cancel',
+      register: 'Register',
+      registering: 'Registering...',
+
+      // Toast messages
+      successRegister: 'Registration successful!',
+      errorRegister: 'Error during registration',
+      errorDeckRequired: 'Please select a deck',
+      errorStreamUrlRequired: 'Please provide your stream URL',
+    },
+
+    // Deck selector
+    deckSelector: {
+      // Label
+      deckLabel: 'Deck',
+      deckRequired: 'Deck *',
+
+      // Loading & Error states
+      loadingDecks: 'Loading your decks...',
+      errorLoadingDecks: 'Error loading decks',
+
+      // No decks found
+      noDeckFound: 'No compatible deck found',
+      noDeckFoundHelp: 'You must create a {format} deck to participate in this tournament.',
+      formatCore: 'CORE',
+      formatCoreOrInfinity: 'CORE or INFINITY',
+
+      // Dropdown
+      selectDeck: 'Select a deck',
+      validDecks: 'Valid decks',
+      invalidDecks: 'Invalid decks (not selectable)',
+
+      // Deck info
+      invalidDeckWarning: 'This deck is not valid for the tournament',
+      coreOnlyHelp: 'Only valid CORE format decks can be selected',
+      coreAndInfinityHelp: 'Valid CORE and INFINITY decks can be selected',
+
+      // Info notice
+      deckCopyNotice: 'Please note:',
+      deckCopyNoticeText: 'Upon registration, a copy of your deck will be created for the tournament. Future changes to your deck will not be taken into account.',
+    },
+
+    // Tournament history
+    history: {
+      noActions: 'No actions recorded yet',
+      system: 'System',
+
+      // Action types
+      tournamentCreated: 'Tournament created',
+      tournamentPublished: 'Tournament published',
+      tournamentStarted: 'Tournament started',
+      tournamentCompleted: 'Tournament completed',
+      tournamentCancelled: 'Tournament cancelled',
+      roundGenerated: 'Round {number} generated',
+      roundPublished: 'Round {number} published',
+      roundDeleted: 'Round {number} deleted ({count} match{plural})',
+      matchEdited: 'Match edited (Round {number})',
+      resultReported: 'Result reported (Round {number}){players}',
+      resultOverridden: 'Result overridden by judge (Round {number}){players}',
+      playerDropped: 'DROP (R{number}) "{name}"',
+
+      // Player labels
+      player1: 'Player 1',
+      vs: 'vs',
+      bye: 'BYE',
+
+      // Result details
+      type: 'Type',
+      reason: 'Reason',
+    },
+
+    // Common translations
+    common: {
+      loading: 'Loading...',
+      error: 'Error',
+      retry: 'Retry',
+      close: 'Close',
+      cancel: 'Cancel',
+      confirm: 'Confirm',
+      save: 'Save',
+      delete: 'Delete',
+      edit: 'Edit',
+      view: 'View',
+      back: 'Back',
+      warning: 'Warning',
     },
   },
 };

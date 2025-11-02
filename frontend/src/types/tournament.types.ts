@@ -1,0 +1,351 @@
+export enum TournamentStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+  ONGOING = 'ONGOING',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum TournamentPlayType {
+  REMOTE = 'REMOTE',
+  PHYSICAL = 'PHYSICAL',
+}
+
+export enum TournamentFormat {
+  CORE = 'CORE',
+  INFINITY = 'INFINITY',
+}
+
+export enum MatchFormat {
+  BO1 = 'BO1',
+  BO3 = 'BO3',
+  BO5 = 'BO5',
+}
+
+export enum ParticipantRole {
+  PLAYER = 'PLAYER',
+  JUDGE = 'JUDGE',
+  STREAMER = 'STREAMER',
+}
+
+export enum ParticipantStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+  WITHDRAWN = 'WITHDRAWN',
+  WAITLISTED = 'WAITLISTED',
+}
+
+export interface TournamentDeck {
+  id: string;
+  name: string;
+  format: TournamentFormat;
+  colors: string[];
+  isValid: boolean;
+}
+
+export interface TournamentParticipant {
+  id: string;
+  tournamentId: string;
+  userId: string;
+  role: ParticipantRole;
+  status: ParticipantStatus;
+  approvalOrder?: number;
+  deckId?: string;
+  tournamentDeckId?: string;
+  streamUrl?: string;
+  notes?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  user: {
+    id: string;
+    username: string | null;
+    discordUsername?: string | null;
+    avatar: string | null;
+    email?: string;
+  };
+  deck?: {
+    id: string;
+    name: string;
+    format: TournamentFormat;
+  };
+  tournamentDeck?: TournamentDeck;
+}
+
+export interface Tournament {
+  id: string;
+  name: string;
+  startDate: Date;
+  endDate?: Date;
+  playType: TournamentPlayType;
+  location?: string;
+  description?: string;
+  maxPlayers: number;
+  entryFee?: number;
+  format: TournamentFormat;
+  proxiesAllowed: boolean;
+  streamUrl?: string;
+  isPublic: boolean;
+  status: TournamentStatus;
+  organizedBy?: string;
+  timezone: string;
+  imageUrl?: string | null;
+  numberOfRounds?: number | null;
+  currentRound?: number | null;
+  matchFormat: MatchFormat;
+  roundDurationMinutes?: number | null;
+  requireDeckRegistration: boolean;
+  creatorId: string;
+  tournamentOrganizerId?: string;
+  headJudgeId?: string;
+  creator: {
+    id: string;
+    username: string | null;
+    discordUsername?: string | null;
+    avatar: string | null;
+  };
+  tournamentOrganizer?: {
+    id: string;
+    username: string | null;
+    discordUsername?: string | null;
+    avatar: string | null;
+  };
+  headJudge?: {
+    id: string;
+    username: string | null;
+    discordUsername?: string | null;
+    avatar: string | null;
+  };
+  participants?: TournamentParticipant[];
+  approvedPlayers?: number;
+  userParticipation?: TournamentParticipant;
+  _count?: {
+    participants: number;
+  };
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreateTournamentData {
+  name: string;
+  startDate: string;
+  endDate?: string;
+  playType: TournamentPlayType;
+  location?: string;
+  description?: string;
+  maxPlayers: number;
+  entryFee?: number;
+  format: TournamentFormat;
+  proxiesAllowed?: boolean;
+  streamUrl?: string;
+  isPublic?: boolean;
+  organizedBy?: string;
+  timezone: string;
+  imageUrl?: string | null;
+  tournamentOrganizerId?: string;
+  headJudgeId?: string;
+  numberOfRounds?: number;
+  matchFormat?: MatchFormat;
+  roundDurationMinutes?: number;
+  requireDeckRegistration?: boolean;
+  allowLateRegistration?: boolean;
+}
+
+export interface UpdateTournamentData {
+  name?: string;
+  startDate?: string;
+  endDate?: string | null;
+  playType?: TournamentPlayType;
+  location?: string | null;
+  description?: string | null;
+  maxPlayers?: number;
+  entryFee?: number;
+  format?: TournamentFormat;
+  proxiesAllowed?: boolean;
+  streamUrl?: string | null;
+  isPublic?: boolean;
+  organizedBy?: string | null;
+  timezone?: string;
+  imageUrl?: string | null;
+  tournamentOrganizerId?: string;
+  headJudgeId?: string;
+  status?: TournamentStatus;
+  numberOfRounds?: number | null;
+  matchFormat?: MatchFormat;
+  roundDurationMinutes?: number | null;
+}
+
+export interface RegisterParticipantData {
+  role: ParticipantRole;
+  deckId?: string;
+  streamUrl?: string;
+  notes?: string;
+}
+
+export interface TournamentFilters {
+  query?: string;
+  format?: TournamentFormat;
+  playType?: TournamentPlayType;
+  status?: TournamentStatus;
+  location?: string;
+  proxiesAllowed?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface TournamentsResponse {
+  tournaments: Tournament[];
+  total: number;
+}
+
+// ============================================
+// TOURNAMENT MATCH SYSTEM TYPES
+// ============================================
+
+export enum TournamentStructure {
+  SWISS = 'SWISS',
+}
+
+export enum TournamentMatchStatus {
+  PENDING = 'PENDING',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+}
+
+export enum MatchResultType {
+  WIN_1_0 = 'WIN_1_0',
+  WIN_2_0 = 'WIN_2_0',
+  WIN_2_1 = 'WIN_2_1',
+  WIN_3_0 = 'WIN_3_0',
+  WIN_3_1 = 'WIN_3_1',
+  WIN_3_2 = 'WIN_3_2',
+  DRAW = 'DRAW',
+  BYE = 'BYE',
+  WIN_BY_FORFEIT = 'WIN_BY_FORFEIT',
+}
+
+export enum TournamentActionType {
+  TOURNAMENT_CREATED = 'TOURNAMENT_CREATED',
+  TOURNAMENT_PUBLISHED = 'TOURNAMENT_PUBLISHED',
+  TOURNAMENT_STARTED = 'TOURNAMENT_STARTED',
+  ROUND_GENERATED = 'ROUND_GENERATED',
+  ROUND_PUBLISHED = 'ROUND_PUBLISHED',
+  ROUND_DELETED = 'ROUND_DELETED',
+  MATCH_EDITED = 'MATCH_EDITED',
+  RESULT_REPORTED = 'RESULT_REPORTED',
+  RESULT_OVERRIDDEN = 'RESULT_OVERRIDDEN',
+  PLAYER_DROPPED = 'PLAYER_DROPPED',
+  TOURNAMENT_COMPLETED = 'TOURNAMENT_COMPLETED',
+  TOURNAMENT_CANCELLED = 'TOURNAMENT_CANCELLED',
+}
+
+export interface User {
+  id: string;
+  username: string | null;
+  discordUsername?: string | null;
+  avatar: string | null;
+}
+
+export interface TournamentMatch {
+  id: string;
+  roundId: string;
+  tournamentId: string;
+  tableNumber: number | null;
+  player1Id: string | null;
+  player2Id: string | null;
+  isBye: boolean;
+  status: TournamentMatchStatus;
+  winnerId: string | null;
+  resultType: MatchResultType | null;
+  reportedById: string | null;
+  reportedAt: Date | null;
+  canBeOverridden: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  player1?: User | null;
+  player2?: User | null;
+  winner?: User | null;
+  reportedBy?: User | null;
+  round?: TournamentRound;
+}
+
+export interface TournamentRound {
+  id: string;
+  tournamentId: string;
+  roundNumber: number;
+  isPublished: boolean;
+  createdAt: Date;
+  publishedAt: Date | null;
+  startedAt: Date | null;
+  matches?: TournamentMatch[];
+  tournament?: Tournament;
+}
+
+export interface TournamentStanding {
+  id: string;
+  tournamentId: string;
+  participantId: string;
+  matchPoints: number;
+  matchWins: number;
+  matchLosses: number;
+  matchDraws: number;
+  gameWins: number;
+  gameLosses: number;
+  omwPercent: number;
+  gwPercent: number;
+  ogwPercent: number;
+  isDropped: boolean;
+  droppedAfterRound: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+  participant?: TournamentParticipant;
+}
+
+export interface TournamentActionHistory {
+  id: string;
+  tournamentId: string;
+  userId: string | null;
+  actionType: TournamentActionType;
+  actionData: any;
+  createdAt: Date;
+  user?: User | null;
+}
+
+export interface ReportResultData {
+  resultType: MatchResultType;
+  winnerId?: string | null;
+}
+
+export interface OverrideResultData {
+  resultType: MatchResultType;
+  winnerId: string | null;
+  reason?: string;
+}
+
+export interface EditMatchData {
+  player1Id?: string;
+  player2Id?: string;
+  tableNumber?: number;
+}
+
+// ============================================
+// TOURNAMENT MATCH INCIDENTS
+// ============================================
+
+export interface TournamentMatchIncident {
+  id: string;
+  matchId: string;
+  reportedById: string;
+  message: string;
+  resolved: boolean;
+  resolvedAt: Date | null;
+  resolvedById: string | null;
+  createdAt: Date;
+  reportedBy: User;
+  resolvedBy?: User | null;
+  match?: TournamentMatch;
+}
+
+export interface CreateIncidentData {
+  message: string;
+}

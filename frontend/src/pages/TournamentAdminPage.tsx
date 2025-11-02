@@ -1,0 +1,1002 @@
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useParams, useNavigate } from 'react-router-dom';
+import { tournamentService } from '../services/tournamentService';
+import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
+import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { Avatar } from '../components/common/Avatar';
+import { ColorIcon } from '../components/cards/ColorIcon';
+import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
+import { RoundsView } from '../components/tournaments/RoundsView';
+import { RoundsValidationModal } from '../components/tournaments/RoundsValidationModal';
+import { TournamentHistory } from '../components/tournaments/TournamentHistory';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { useTranslation } from '../i18n/LanguageContext';
+import {
+  TournamentStatus,
+  ParticipantRole,
+  ParticipantStatus,
+  type TournamentParticipant,
+} from '../types/tournament.types';
+import {
+  CheckCircle,
+  XCircle,
+  Trash2,
+  PlayCircle,
+  Ban,
+  Eye,
+  Clock,
+  Users,
+  Award,
+  Video,
+  Edit,
+  RefreshCw,
+  ExternalLink,
+  Trophy,
+  Gavel,
+  History,
+  Target,
+  LogOut,
+} from 'lucide-react';
+
+export function TournamentAdminPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const t = useTranslation();
+
+  // Dialog states
+  const [showPublishDialog, setShowPublishDialog] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [showStartDialog, setShowStartDialog] = useState(false);
+  const [showRoundsValidationDialog, setShowRoundsValidationDialog] = useState(false);
+  const [showApproveDialog, setShowApproveDialog] = useState(false);
+  const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [showRemoveDialog, setShowRemoveDialog] = useState(false);
+  const [showDropDialog, setShowDropDialog] = useState(false);
+  const [selectedParticipantId, setSelectedParticipantId] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showDecklistModal, setShowDecklistModal] = useState(false);
+  const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
+  const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'staff' | 'history'>('participants');
+
+  // Fetch tournament
+  const { data: tournament, isLoading: tournamentLoading } = useQuery({
+    queryKey: ['tournament', id],
+    queryFn: () => tournamentService.getTournamentById(id!),
+    enabled: !!id,
+  });
+
+  // Fetch standings (only for ONGOING or COMPLETED tournaments)
+  const { data: standings = [] } = useQuery({
+    queryKey: ['standings', id],
+    queryFn: () => tournamentService.getStandings(id!),
+    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
+  });
+
+  // Fetch rounds to check if any rounds have been generated
+  const { data: rounds = [] } = useQuery({
+    queryKey: ['rounds', id],
+    queryFn: () => tournamentService.getRounds(id!),
+    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
+  });
+
+  // Check if user is an approved judge
+  const userParticipation = tournament?.userParticipation;
+  const isApprovedJudge = userParticipation &&
+    userParticipation.role === ParticipantRole.JUDGE &&
+    userParticipation.status === ParticipantStatus.APPROVED;
+
+  // Check permissions (judges can only view)
+  const canManage = tournament && user && (
+    tournament.creatorId === user.id ||
+    tournament.tournamentOrganizerId === user.id ||
+    tournament.headJudgeId === user.id ||
+    user.role === 'ADMIN' ||
+    isApprovedJudge
+  );
+
+  // Determine if user is only a judge (read-only access)
+  const isJudgeOnly = isApprovedJudge && !(
+    tournament?.creatorId === user?.id ||
+    tournament?.tournamentOrganizerId === user?.id ||
+    tournament?.headJudgeId === user?.id ||
+    user?.role === 'ADMIN'
+  );
+
+  // Check if user can view decklists (approved judge or head judge)
+  const isHeadJudge = tournament?.headJudgeId === user?.id;
+  const canViewDecklists = isApprovedJudge || isHeadJudge;
+
+  // Redirect if no permission
+  useEffect(() => {
+    if (tournament && !canManage) {
+      showToast(t.tournaments.admin.noAccess, 'error');
+      navigate(`/tournaments/${id}`);
+    }
+  }, [tournament, canManage, navigate, id, showToast]);
+
+  // Set default tab based on tournament status
+  useEffect(() => {
+    if (tournament && tournament.status === TournamentStatus.ONGOING) {
+      setActiveTab('rounds');
+    }
+  }, [tournament]);
+
+  // Fetch participants
+  const { data: participants, isLoading: participantsLoading } = useQuery({
+    queryKey: ['tournament-participants', id],
+    queryFn: () => tournamentService.getParticipants(id!),
+    enabled: !!id,
+  });
+
+  // Approve mutation
+  const approveMutation = useMutation({
+    mutationFn: (participantId: string) => tournamentService.approveParticipant(id!, participantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      showToast(t.tournaments.admin.participantApproved, 'success');
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.admin.approvalError, 'error');
+    },
+  });
+
+  // Reject mutation
+  const rejectMutation = useMutation({
+    mutationFn: (participantId: string) => tournamentService.rejectParticipant(id!, participantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      showToast(t.tournaments.admin.participantRejected, 'success');
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.admin.rejectionError, 'error');
+    },
+  });
+
+  // Remove mutation
+  const removeMutation = useMutation({
+    mutationFn: (participantId: string) => tournamentService.removeParticipant(id!, participantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      showToast(t.tournaments.admin.participantRemoved, 'success');
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.admin.removalError, 'error');
+    },
+  });
+
+  // Drop mutation (drop player from ongoing tournament)
+  const dropMutation = useMutation({
+    mutationFn: (participantId: string) => tournamentService.dropPlayer(id!, participantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['standings', id] });
+      setShowDropDialog(false);
+      showToast(t.tournaments.admin.playerDropped, 'success');
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.admin.dropError, 'error');
+    },
+  });
+
+  // Start tournament mutation
+  const startMutation = useMutation({
+    mutationFn: () => tournamentService.startTournament(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+      showToast(t.tournaments.admin.tournamentStarted, 'success');
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.admin.startError, 'error');
+    },
+  });
+
+  // Cancel tournament mutation
+  const cancelMutation = useMutation({
+    mutationFn: () => tournamentService.cancelTournament(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+      showToast(t.tournaments.admin.tournamentCancelled, 'success');
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.admin.cancelError, 'error');
+    },
+  });
+
+  // Publish tournament mutation (DRAFT -> PUBLISHED)
+  const publishMutation = useMutation({
+    mutationFn: () => tournamentService.updateTournament(id!, { status: TournamentStatus.PUBLISHED }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+      showToast(t.tournaments.admin.tournamentPublished, 'success');
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.admin.publishError, 'error');
+    },
+  });
+
+  const handleApprove = (participantId: string) => {
+    setSelectedParticipantId(participantId);
+    setShowApproveDialog(true);
+  };
+
+  const handleConfirmApprove = () => {
+    if (selectedParticipantId) {
+      approveMutation.mutate(selectedParticipantId);
+      setShowApproveDialog(false);
+      setSelectedParticipantId(null);
+    }
+  };
+
+  const handleReject = (participantId: string) => {
+    setSelectedParticipantId(participantId);
+    setShowRejectDialog(true);
+  };
+
+  const handleConfirmReject = () => {
+    if (selectedParticipantId) {
+      rejectMutation.mutate(selectedParticipantId);
+      setShowRejectDialog(false);
+      setSelectedParticipantId(null);
+    }
+  };
+
+  const handleRemove = (participantId: string) => {
+    setSelectedParticipantId(participantId);
+    setShowRemoveDialog(true);
+  };
+
+  const handleConfirmRemove = () => {
+    if (selectedParticipantId) {
+      removeMutation.mutate(selectedParticipantId);
+      setShowRemoveDialog(false);
+      setSelectedParticipantId(null);
+    }
+  };
+
+  const handleDrop = (participantId: string) => {
+    setSelectedParticipantId(participantId);
+    setShowDropDialog(true);
+  };
+
+  const handleConfirmDrop = () => {
+    if (selectedParticipantId) {
+      dropMutation.mutate(selectedParticipantId);
+      setSelectedParticipantId(null);
+    }
+  };
+
+  // Calculate recommended rounds based on player count
+  const getRecommendedRounds = (playerCount: number): number => {
+    if (playerCount <= 8) return 3;
+    if (playerCount <= 16) return 4;
+    if (playerCount <= 32) return 5;
+    if (playerCount <= 64) return 6;
+    if (playerCount <= 128) return 7;
+    if (playerCount <= 226) return 8;
+    return 9;
+  };
+
+  const handleStart = () => {
+    if (!tournament || !participants) return;
+
+    // Count approved players
+    const approvedPlayers = participants.filter(
+      p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
+    );
+    const playerCount = approvedPlayers.length;
+
+    if (playerCount === 0) {
+      showToast(t.tournaments.admin.noApprovedPlayers, 'error');
+      return;
+    }
+
+    const recommendedRounds = getRecommendedRounds(playerCount);
+    const currentRounds = tournament.numberOfRounds;
+
+    // If currentRounds is null (auto) or matches recommended, show simple dialog
+    if (currentRounds === null || currentRounds === recommendedRounds) {
+      setShowStartDialog(true);
+    } else {
+      // Show rounds validation dialog
+      setShowRoundsValidationDialog(true);
+    }
+  };
+
+  const handleConfirmStart = () => {
+    setShowStartDialog(false);
+    startMutation.mutate();
+  };
+
+  const handleStartWithRecommended = async () => {
+    if (!tournament || !participants) return;
+
+    const approvedPlayers = participants.filter(
+      p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
+    );
+    const playerCount = approvedPlayers.length;
+    const recommendedRounds = getRecommendedRounds(playerCount);
+
+    try {
+      // Update tournament with recommended rounds first
+      await tournamentService.updateTournament(id!, {
+        numberOfRounds: recommendedRounds,
+      });
+
+      // Invalidate queries to refresh tournament data
+      await queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+
+      // Then start the tournament
+      setShowRoundsValidationDialog(false);
+      startMutation.mutate();
+    } catch (error: any) {
+      showToast(error.response?.data?.error || t.tournaments.admin.updateError, 'error');
+    }
+  };
+
+  const handleStartAnyway = () => {
+    setShowRoundsValidationDialog(false);
+    startMutation.mutate();
+  };
+
+  const handleCancel = () => {
+    setShowCancelDialog(true);
+  };
+
+  const handleConfirmCancel = () => {
+    setShowCancelDialog(false);
+    cancelMutation.mutate();
+  };
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+    setTimeout(() => setIsRefreshing(false), 500);
+  };
+
+  const handleViewDecklist = (tournamentDeckId: string, playerName: string) => {
+    setSelectedTournamentDeckId(tournamentDeckId);
+    setSelectedPlayerName(playerName);
+    setShowDecklistModal(true);
+  };
+
+  const handlePublish = () => {
+    setShowPublishDialog(true);
+  };
+
+  const handleConfirmPublish = () => {
+    setShowPublishDialog(false);
+    publishMutation.mutate();
+  };
+
+  const getRoleIcon = (role: ParticipantRole) => {
+    switch (role) {
+      case ParticipantRole.PLAYER:
+        return <Users size={18} className="text-cyan-400" />;
+      case ParticipantRole.JUDGE:
+        return <Award size={18} className="text-yellow-400" />;
+      case ParticipantRole.STREAMER:
+        return <Video size={18} className="text-pink-400" />;
+      default:
+        return null;
+    }
+  };
+
+  const getStatusBadge = (status: ParticipantStatus) => {
+    const badges = {
+      [ParticipantStatus.PENDING]: { icon: <Clock size={14} />, text: t.tournaments.participantStatuses.pending, color: 'bg-yellow-600' },
+      [ParticipantStatus.APPROVED]: { icon: <CheckCircle size={14} />, text: t.tournaments.participantStatuses.approved, color: 'bg-green-600' },
+      [ParticipantStatus.WAITLISTED]: { icon: <Clock size={14} />, text: t.tournaments.participantStatuses.waitlisted, color: 'bg-orange-600' },
+      [ParticipantStatus.REJECTED]: { icon: <XCircle size={14} />, text: t.tournaments.participantStatuses.rejected, color: 'bg-red-600' },
+      [ParticipantStatus.WITHDRAWN]: { icon: <XCircle size={14} />, text: t.tournaments.participantStatuses.withdrawn, color: 'bg-gray-600' },
+    };
+    const badge = badges[status];
+    return (
+      <span className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold text-white ${badge.color}`}>
+        {badge.icon}
+        {badge.text}
+      </span>
+    );
+  };
+
+  const getRoleLabel = (role: ParticipantRole) => {
+    const labels = {
+      [ParticipantRole.PLAYER]: t.tournaments.roles.player,
+      [ParticipantRole.JUDGE]: t.tournaments.roles.judge,
+      [ParticipantRole.STREAMER]: t.tournaments.roles.streamer,
+    };
+    return labels[role];
+  };
+
+  const groupedParticipants = participants?.reduce((acc, p) => {
+    if (!acc[p.role]) acc[p.role] = [];
+    acc[p.role].push(p);
+    return acc;
+  }, {} as Record<ParticipantRole, TournamentParticipant[]>);
+
+  if (tournamentLoading || participantsLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (!tournament) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+        <Header />
+        <main className="flex-1 container mx-auto px-4 py-8">
+          <div className="bg-red-900/20 border border-red-700 rounded-xl p-6 text-center">
+            <p className="text-red-400 text-lg">{t.tournaments.admin.tournamentNotFound}</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <SEO
+        title={`Admin - ${tournament.name}`}
+        description={t.tournaments.admin.pageTitle}
+        path={`/tournaments/${id}/admin`}
+      />
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+        <Header />
+
+        <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
+          {/* Back Button */}
+          <button
+            onClick={() => navigate(`/tournaments/${id}`)}
+            className="text-gray-400 hover:text-white mb-4 flex items-center gap-2"
+          >
+            {t.tournaments.admin.backToTournament}
+          </button>
+
+          {/* Header */}
+          <div className="mb-6">
+            <h1 className="text-3xl font-bold text-white mb-2">{tournament.name}</h1>
+            <p className="text-gray-400">{t.tournaments.admin.pageTitle}</p>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.admin.actions}</h2>
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => navigate(`/tournaments/${id}`)}
+                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
+              >
+                <Eye size={18} />
+                {t.tournaments.admin.view}
+              </button>
+
+              {!isJudgeOnly && tournament.status !== TournamentStatus.COMPLETED && tournament.status !== TournamentStatus.CANCELLED && (
+                <button
+                  onClick={() => navigate(`/tournaments/${id}/edit`)}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                >
+                  <Edit size={18} />
+                  {t.tournaments.admin.edit}
+                </button>
+              )}
+
+              {!isJudgeOnly && tournament.status === TournamentStatus.DRAFT && (
+                <button
+                  onClick={handlePublish}
+                  disabled={publishMutation.isPending}
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                >
+                  <CheckCircle size={18} />
+                  {t.tournaments.admin.publish}
+                </button>
+              )}
+
+              {!isJudgeOnly && tournament.status === TournamentStatus.PUBLISHED && (
+                <button
+                  onClick={handleStart}
+                  disabled={startMutation.isPending}
+                  className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                >
+                  <PlayCircle size={18} />
+                  {t.tournaments.admin.start}
+                </button>
+              )}
+
+              {!isJudgeOnly && tournament.status !== TournamentStatus.COMPLETED && tournament.status !== TournamentStatus.CANCELLED && (
+                <button
+                  onClick={handleCancel}
+                  disabled={cancelMutation.isPending}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                >
+                  <Ban size={18} />
+                  {t.tournaments.admin.cancel}
+                </button>
+              )}
+
+              {isJudgeOnly && (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-900/30 border border-blue-600/50 rounded-lg">
+                  <Eye size={16} className="text-blue-400" />
+                  <span className="text-sm font-medium text-blue-300">{t.tournaments.admin.judgeViewMode}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex gap-2 mb-6 border-b border-gray-700">
+            <button
+              onClick={() => setActiveTab('participants')}
+              className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                activeTab === 'participants'
+                  ? 'text-purple-400 border-b-2 border-purple-400'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <Users size={20} />
+              {t.tournaments.admin.participantsTab}
+            </button>
+            {tournament.status === TournamentStatus.ONGOING && (
+              <button
+                onClick={() => setActiveTab('rounds')}
+                className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                  activeTab === 'rounds'
+                    ? 'text-purple-400 border-b-2 border-purple-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Target size={20} />
+                {t.tournaments.admin.roundsTab}
+              </button>
+            )}
+            {(tournament.tournamentOrganizer || tournament.headJudge) && (
+              <button
+                onClick={() => setActiveTab('staff')}
+                className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                  activeTab === 'staff'
+                    ? 'text-purple-400 border-b-2 border-purple-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Trophy size={20} />
+                {t.tournaments.admin.staffTab}
+              </button>
+            )}
+            <button
+              onClick={() => setActiveTab('history')}
+              className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                activeTab === 'history'
+                  ? 'text-purple-400 border-b-2 border-purple-400'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <History size={20} />
+              {t.tournaments.admin.historyTab}
+            </button>
+          </div>
+
+          {/* Staff Tab Content */}
+          {activeTab === 'staff' && (tournament.tournamentOrganizer || tournament.headJudge) && (
+            <div className={`grid gap-6 mb-6 ${
+              tournament.tournamentOrganizer && tournament.headJudge
+                ? 'md:grid-cols-2'
+                : 'md:grid-cols-1'
+            }`}>
+              {/* Tournament Organizer */}
+              {tournament.tournamentOrganizer && (
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <Trophy size={24} className="text-blue-400" />
+                    {t.tournaments.admin.tournamentOrganizerTitle}
+                  </h2>
+                  <div className="flex items-center gap-4">
+                    <Avatar
+                      src={tournament.tournamentOrganizer.avatar}
+                      username={tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername}
+                      size="lg"
+                    />
+                    <div>
+                      <p className="text-lg font-semibold text-white">
+                        {tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername || 'Unknown'}
+                        {tournament.tournamentOrganizerId === user?.id && (
+                          <span className="text-sm text-purple-400 ml-2">{t.tournaments.admin.you}</span>
+                        )}
+                      </p>
+                      <p className="text-sm text-gray-400">
+                        {t.tournaments.admin.organizerResponsibilities}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Head Judge */}
+              {tournament.headJudge && (
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <Gavel size={24} className="text-amber-400" />
+                    {t.tournaments.admin.headJudgeTitle}
+                  </h2>
+                  <div className="flex items-center gap-4">
+                    <Avatar
+                      src={tournament.headJudge.avatar}
+                      username={tournament.headJudge.username || tournament.headJudge.discordUsername}
+                      size="lg"
+                    />
+                    <div>
+                      <p className="text-lg font-semibold text-white">
+                        {tournament.headJudge.username || tournament.headJudge.discordUsername || 'Unknown'}
+                        {tournament.headJudgeId === user?.id && (
+                          <span className="text-sm text-purple-400 ml-2">{t.tournaments.admin.you}</span>
+                        )}
+                      </p>
+                      <p className="text-sm text-gray-400">
+                        {t.tournaments.admin.headJudgeResponsibilities}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Rounds Tab Content */}
+          {activeTab === 'rounds' && tournament.status === TournamentStatus.ONGOING && (
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+              <RoundsView
+                tournament={tournament}
+                currentUserId={user?.id}
+                currentUserRole={user?.role}
+                canManage={!isJudgeOnly}
+              />
+            </div>
+          )}
+
+          {/* Participants Tab Content */}
+          {activeTab === 'participants' && groupedParticipants && Object.keys(groupedParticipants).length > 0 ? (
+            <div className="space-y-6">
+              {/* Info Banner */}
+              {tournament.requireDeckRegistration && (
+                <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <Eye size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm text-blue-300 font-medium">
+                        {t.tournaments.admin.decklistVisibility}
+                      </p>
+                      <p className="text-xs text-blue-200 mt-1">
+                        {t.tournaments.admin.decklistVisibilityHelp}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Refresh Button */}
+              <div className="flex justify-end">
+                <button
+                  onClick={handleRefresh}
+                  disabled={isRefreshing}
+                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                >
+                  <RefreshCw size={18} className={isRefreshing ? 'animate-spin' : ''} />
+                  {t.tournaments.admin.refreshDecklists}
+                </button>
+              </div>
+
+              {Object.entries(groupedParticipants).map(([role, roleParticipants]) => (
+                <div key={role} className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    {getRoleIcon(role as ParticipantRole)}
+                    {getRoleLabel(role as ParticipantRole)}s ({roleParticipants.length})
+                  </h2>
+
+                  <div className="space-y-3">
+                    {roleParticipants.map((participant) => {
+                      // Check if player is dropped (only for players in ONGOING/COMPLETED tournaments)
+                      const playerStanding = participant.role === ParticipantRole.PLAYER
+                        ? standings.find(s => s.participantId === participant.id)
+                        : null;
+                      const isDropped = playerStanding?.isDropped || false;
+
+                      return (
+                        <div
+                          key={participant.id}
+                          className={`bg-gray-700 rounded-lg p-4 flex items-center justify-between transition-opacity ${
+                            isDropped ? 'opacity-50' : ''
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 flex-1">
+                            <Avatar
+                              src={participant.user.avatar}
+                              username={participant.user.username || participant.user.discordUsername}
+                              size="md"
+                            />
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <p className="text-white font-semibold">
+                                  {participant.user.username || participant.user.discordUsername || 'Unknown'}
+                                </p>
+                                {isDropped && (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-900/30 text-red-400">
+                                    {t.tournaments.admin.droppedAfterRound} {playerStanding?.droppedAfterRound ? `(R${playerStanding.droppedAfterRound})` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className="text-sm text-gray-400">{participant.tournamentDeck.name}</span>
+                                <div className="flex gap-0.5">
+                                  {participant.tournamentDeck.colors.map(color => (
+                                    <ColorIcon key={color} color={color} size="sm" />
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {participant.streamUrl && (
+                              <a
+                                href={participant.streamUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-sm text-blue-400 hover:text-blue-300 flex items-center gap-1 truncate transition-colors"
+                              >
+                                <span className="truncate">Stream: {participant.streamUrl}</span>
+                                <ExternalLink size={14} className="flex-shrink-0" />
+                              </a>
+                            )}
+                            {participant.notes && (
+                              <p className="text-sm text-gray-400 italic">
+                                {t.tournaments.admin.note}{participant.notes}
+                              </p>
+                            )}
+                          </div>
+                          <div>
+                            {getStatusBadge(participant.status)}
+                          </div>
+                        </div>
+
+                        <div className="flex gap-2 ml-4">
+                          {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeckId && (
+                            <button
+                              onClick={() => handleViewDecklist(
+                                participant.tournamentDeckId!,
+                                participant.user.username || participant.user.discordUsername || 'Unknown'
+                              )}
+                              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition flex items-center gap-2 text-sm font-medium"
+                              title={t.tournaments.admin.viewDecklist}
+                            >
+                              <Eye size={16} />
+                              {t.tournaments.admin.viewDecklist}
+                            </button>
+                          )}
+                          {!isJudgeOnly &&
+                            tournament?.status === TournamentStatus.ONGOING &&
+                            participant.role === ParticipantRole.PLAYER &&
+                            participant.status === ParticipantStatus.APPROVED &&
+                            (() => {
+                              const playerStanding = standings.find(s => s.participantId === participant.id);
+                              return !playerStanding?.isDropped;
+                            })() && (
+                            <button
+                              onClick={() => handleDrop(participant.id)}
+                              disabled={dropMutation.isPending}
+                              className="p-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg transition disabled:opacity-50"
+                              title={t.tournaments.admin.dropFromTournament}
+                            >
+                              <LogOut size={18} />
+                            </button>
+                          )}
+                          {!isJudgeOnly && (participant.status === ParticipantStatus.PENDING ||
+                            participant.status === ParticipantStatus.WAITLISTED) && (
+                            <>
+                              <button
+                                onClick={() => handleApprove(participant.id)}
+                                disabled={approveMutation.isPending}
+                                className="p-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50"
+                                title={t.tournaments.admin.approve}
+                              >
+                                <CheckCircle size={18} />
+                              </button>
+                              <button
+                                onClick={() => handleReject(participant.id)}
+                                disabled={rejectMutation.isPending}
+                                className="p-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition disabled:opacity-50"
+                                title={t.tournaments.admin.reject}
+                              >
+                                <XCircle size={18} />
+                              </button>
+                            </>
+                          )}
+                          {!isJudgeOnly && (participant.status === ParticipantStatus.APPROVED ||
+                            participant.status === ParticipantStatus.REJECTED ||
+                            participant.status === ParticipantStatus.WITHDRAWN) && (() => {
+                              // Cannot remove participant if tournament is completed
+                              // or if tournament is ongoing with rounds already generated
+                              const cannotRemove = tournament?.status === TournamentStatus.COMPLETED ||
+                                (tournament?.status === TournamentStatus.ONGOING && rounds.length > 0);
+
+                              return !cannotRemove;
+                            })() && (
+                            <button
+                              onClick={() => handleRemove(participant.id)}
+                              disabled={removeMutation.isPending}
+                              className="p-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition disabled:opacity-50"
+                              title={t.tournaments.admin.remove}
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : activeTab === 'participants' ? (
+            <div className="bg-gray-800 rounded-xl p-12 text-center border border-gray-700">
+              <Users size={48} className="mx-auto mb-4 text-gray-600" />
+              <p className="text-gray-400 text-lg">{t.tournaments.admin.noParticipants}</p>
+            </div>
+          ) : null}
+
+          {/* History Tab Content */}
+          {activeTab === 'history' && (
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+              <TournamentHistory tournamentId={id!} />
+            </div>
+          )}
+        </main>
+
+        <Footer />
+      </div>
+
+      {/* Decklist View Modal */}
+      {showDecklistModal && selectedTournamentDeckId && (
+        <DecklistViewModal
+          tournamentDeckId={selectedTournamentDeckId}
+          playerName={selectedPlayerName}
+          onClose={() => {
+            setShowDecklistModal(false);
+            setSelectedTournamentDeckId(null);
+            setSelectedPlayerName('');
+          }}
+        />
+      )}
+
+      {/* Publish Dialog */}
+      <ConfirmDialog
+        isOpen={showPublishDialog}
+        onClose={() => setShowPublishDialog(false)}
+        onConfirm={handleConfirmPublish}
+        title={t.tournaments.admin.publishDialog.title}
+        message={t.tournaments.admin.publishDialog.message}
+        confirmLabel={t.tournaments.admin.publishDialog.confirm}
+        cancelLabel={t.tournaments.admin.publishDialog.cancel}
+        variant="info"
+      />
+
+      {/* Start Dialog */}
+      <ConfirmDialog
+        isOpen={showStartDialog}
+        onClose={() => setShowStartDialog(false)}
+        onConfirm={handleConfirmStart}
+        title={t.tournaments.admin.startDialog.title}
+        message={t.tournaments.admin.startDialog.message}
+        confirmLabel={t.tournaments.admin.startDialog.confirm}
+        cancelLabel={t.tournaments.admin.startDialog.cancel}
+        variant="warning"
+      />
+
+      {/* Rounds Validation Dialog */}
+      {tournament && participants && (
+        <RoundsValidationModal
+          isOpen={showRoundsValidationDialog}
+          onClose={() => setShowRoundsValidationDialog(false)}
+          onStartAnyway={handleStartAnyway}
+          onStartWithRecommended={handleStartWithRecommended}
+          currentRounds={tournament.numberOfRounds ?? null}
+          recommendedRounds={getRecommendedRounds(
+            participants.filter(
+              p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
+            ).length
+          )}
+          playerCount={
+            participants.filter(
+              p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
+            ).length
+          }
+        />
+      )}
+
+      {/* Cancel Dialog */}
+      <ConfirmDialog
+        isOpen={showCancelDialog}
+        onClose={() => setShowCancelDialog(false)}
+        onConfirm={handleConfirmCancel}
+        title={t.tournaments.admin.cancelDialog.title}
+        message={t.tournaments.admin.cancelDialog.message}
+        confirmLabel={t.tournaments.admin.cancelDialog.confirm}
+        cancelLabel={t.tournaments.admin.cancelDialog.cancel}
+        variant="danger"
+      />
+
+      {/* Approve Participant Dialog */}
+      <ConfirmDialog
+        isOpen={showApproveDialog}
+        onClose={() => {
+          setShowApproveDialog(false);
+          setSelectedParticipantId(null);
+        }}
+        onConfirm={handleConfirmApprove}
+        title={t.tournaments.admin.approveDialog.title}
+        message={t.tournaments.admin.approveDialog.message}
+        confirmLabel={t.tournaments.admin.approveDialog.confirm}
+        cancelLabel={t.tournaments.admin.approveDialog.cancel}
+        variant="info"
+      />
+
+      {/* Reject Participant Dialog */}
+      <ConfirmDialog
+        isOpen={showRejectDialog}
+        onClose={() => {
+          setShowRejectDialog(false);
+          setSelectedParticipantId(null);
+        }}
+        onConfirm={handleConfirmReject}
+        title={t.tournaments.admin.rejectDialog.title}
+        message={t.tournaments.admin.rejectDialog.message}
+        confirmLabel={t.tournaments.admin.rejectDialog.confirm}
+        cancelLabel={t.tournaments.admin.rejectDialog.cancel}
+        variant="warning"
+      />
+
+      {/* Remove Participant Dialog */}
+      <ConfirmDialog
+        isOpen={showRemoveDialog}
+        onClose={() => {
+          setShowRemoveDialog(false);
+          setSelectedParticipantId(null);
+        }}
+        onConfirm={handleConfirmRemove}
+        title={t.tournaments.admin.removeDialog.title}
+        message={t.tournaments.admin.removeDialog.message}
+        confirmLabel={t.tournaments.admin.removeDialog.confirm}
+        cancelLabel={t.tournaments.admin.removeDialog.cancel}
+        variant="danger"
+      />
+
+      {/* Drop Player Dialog */}
+      <ConfirmDialog
+        isOpen={showDropDialog}
+        onClose={() => {
+          setShowDropDialog(false);
+          setSelectedParticipantId(null);
+        }}
+        onConfirm={handleConfirmDrop}
+        title={t.tournaments.admin.dropDialog.title}
+        message={t.tournaments.admin.dropDialog.message}
+        confirmLabel={t.tournaments.admin.dropDialog.confirm}
+        cancelLabel={t.tournaments.admin.dropDialog.cancel}
+        variant="danger"
+      />
+    </>
+  );
+}

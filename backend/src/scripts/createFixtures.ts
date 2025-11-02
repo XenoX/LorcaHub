@@ -16,23 +16,20 @@ dotenv.config({ path: path.resolve(process.cwd(), envFile) });
 
 const execAsync = promisify(exec);
 
-// ⚠️ SECURITY CHECK: Only allow fixtures creation in development
-if (process.env.NODE_ENV !== 'development') {
+// ⚠️ SECURITY CHECK: Prevent fixtures creation in production
+if (process.env.NODE_ENV === 'production') {
   console.error('');
-  console.error('❌ ERROR: This script can only be run in development mode!');
+  console.error('❌ ERROR: This script cannot be run in production mode!');
   console.error('');
   console.error('🔒 Security Protection:');
   console.error('   This script creates test data and should NEVER run in production.');
   console.error('');
-  console.error('💡 To run this script, set NODE_ENV=development:');
-  console.error('   NODE_ENV=development npm run fixtures');
-  console.error('');
-  console.error(`📊 Current environment: ${process.env.NODE_ENV || 'not set'}`);
+  console.error(`📊 Current environment: ${process.env.NODE_ENV}`);
   console.error('');
   process.exit(1);
 }
 
-console.log('✅ Environment check passed: Running in development mode');
+console.log('✅ Environment check passed: Not running in production mode');
 console.log('');
 
 const prisma = new PrismaClient({

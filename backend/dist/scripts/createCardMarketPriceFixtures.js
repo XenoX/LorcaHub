@@ -1,6 +1,18 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const client_1 = require("@prisma/client");
+// ⚠️ SECURITY CHECK: Prevent fixtures creation in production
+if (process.env.NODE_ENV === 'production') {
+    console.error('');
+    console.error('❌ ERROR: This script cannot be run in production mode!');
+    console.error('');
+    console.error('🔒 Security Protection:');
+    console.error('   This script creates test data and should NEVER run in production.');
+    console.error('');
+    console.error(`📊 Current environment: ${process.env.NODE_ENV}`);
+    console.error('');
+    process.exit(1);
+}
 const prisma = new client_1.PrismaClient();
 /**
  * Génère des prix réalistes basés sur la rareté de la carte

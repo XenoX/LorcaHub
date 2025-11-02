@@ -772,5 +772,165 @@ export declare class DeckService {
      * Removes the card from sideboard and adds it to main deck with same quantity
      */
     static moveCardToDeck(deckId: string, cardId: string, quantity?: number): Promise<boolean>;
+    /**
+     * Get a tournament deck snapshot by ID
+     * Used by judges/admins to view player decklists
+     */
+    static getTournamentDeckById(tournamentDeckId: string, language?: string): Promise<{
+        id: string;
+        name: string;
+        format: import(".prisma/client").$Enums.DeckFormat;
+        colors: string[];
+        archetypes: never[];
+        isValid: boolean;
+        isPublic: boolean;
+        description: null;
+        youtubeUrl: null;
+        userId: string;
+        createdAt: Date;
+        updatedAt: Date;
+        cards: {
+            id: string;
+            deckId: string;
+            cardId: string;
+            quantity: number;
+            isSideboard: boolean;
+            card: {
+                name: string;
+                version: string | null;
+                fullName: string;
+                text: string;
+                flavorText: string | null;
+                story: string | null;
+                translations: {
+                    id: string;
+                    name: string;
+                    language: string;
+                    imageUrl: string;
+                    cardId: string;
+                    version: string | null;
+                    fullName: string;
+                    text: string;
+                    flavorText: string | null;
+                    story: string | null;
+                    cardIdentifier: string | null;
+                    thumbnailUrl: string | null;
+                    abilities: string[];
+                    keywordAbilities: string[];
+                }[];
+                cardMarketPrices: {
+                    id: string;
+                    language: string;
+                    cardId: string;
+                    productId: number;
+                    sell: import("@prisma/client/runtime/library").Decimal | null;
+                    low: import("@prisma/client/runtime/library").Decimal | null;
+                    lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                    lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    avg: import("@prisma/client/runtime/library").Decimal | null;
+                    trend: import("@prisma/client/runtime/library").Decimal | null;
+                    trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    lastUpdated: Date;
+                }[];
+                number: number;
+                type: import(".prisma/client").$Enums.CardType;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                cost: number;
+                rarity: import(".prisma/client").$Enums.CardRarity;
+                inkwell: boolean;
+                setCode: string;
+                subtypes: string[];
+                globalId: number;
+                variant: string | null;
+                colors: string[];
+                strength: number | null;
+                willpower: number | null;
+                lore: number | null;
+                moveCost: number | null;
+                imageUrl: string;
+                imageFoilUrl: string | null;
+                cardMarketUrl: string | null;
+                cardMarketProductId: number | null;
+                coreAllowed: boolean;
+                coreBannedSince: Date | null;
+                infinityAllowed: boolean;
+                infinityBannedSince: Date | null;
+                artists: string[];
+            };
+        }[];
+        deckCards: {
+            id: string;
+            deckId: string;
+            cardId: string;
+            quantity: number;
+            isSideboard: boolean;
+            card: {
+                name: string;
+                version: string | null;
+                fullName: string;
+                text: string;
+                flavorText: string | null;
+                story: string | null;
+                translations: {
+                    id: string;
+                    name: string;
+                    language: string;
+                    imageUrl: string;
+                    cardId: string;
+                    version: string | null;
+                    fullName: string;
+                    text: string;
+                    flavorText: string | null;
+                    story: string | null;
+                    cardIdentifier: string | null;
+                    thumbnailUrl: string | null;
+                    abilities: string[];
+                    keywordAbilities: string[];
+                }[];
+                cardMarketPrices: {
+                    id: string;
+                    language: string;
+                    cardId: string;
+                    productId: number;
+                    sell: import("@prisma/client/runtime/library").Decimal | null;
+                    low: import("@prisma/client/runtime/library").Decimal | null;
+                    lowExPlus: import("@prisma/client/runtime/library").Decimal | null;
+                    lowFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    avg: import("@prisma/client/runtime/library").Decimal | null;
+                    trend: import("@prisma/client/runtime/library").Decimal | null;
+                    trendFoil: import("@prisma/client/runtime/library").Decimal | null;
+                    lastUpdated: Date;
+                }[];
+                number: number;
+                type: import(".prisma/client").$Enums.CardType;
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                cost: number;
+                rarity: import(".prisma/client").$Enums.CardRarity;
+                inkwell: boolean;
+                setCode: string;
+                subtypes: string[];
+                globalId: number;
+                variant: string | null;
+                colors: string[];
+                strength: number | null;
+                willpower: number | null;
+                lore: number | null;
+                moveCost: number | null;
+                imageUrl: string;
+                imageFoilUrl: string | null;
+                cardMarketUrl: string | null;
+                cardMarketProductId: number | null;
+                coreAllowed: boolean;
+                coreBannedSince: Date | null;
+                infinityAllowed: boolean;
+                infinityBannedSince: Date | null;
+                artists: string[];
+            };
+        }[];
+    } | null>;
 }
 //# sourceMappingURL=DeckService.d.ts.map

@@ -1,0 +1,312 @@
+import { api } from './api';
+import type {
+  Tournament,
+  CreateTournamentData,
+  UpdateTournamentData,
+  TournamentFilters,
+  TournamentsResponse,
+  RegisterParticipantData,
+  TournamentParticipant,
+  TournamentRound,
+  TournamentMatch,
+  TournamentStanding,
+  TournamentActionHistory,
+  ReportResultData,
+  OverrideResultData,
+  EditMatchData,
+  TournamentMatchIncident,
+  CreateIncidentData,
+} from '../types/tournament.types';
+
+export const tournamentService = {
+  /**
+   * Get tournaments list with filters
+   */
+  async getTournaments(filters: TournamentFilters): Promise<TournamentsResponse> {
+    const response = await api.get<TournamentsResponse>('/tournaments', { params: filters });
+    return response.data;
+  },
+
+  /**
+   * Get tournament by ID
+   */
+  async getTournamentById(id: string): Promise<Tournament> {
+    const response = await api.get<Tournament>(`/tournaments/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Create a new tournament
+   */
+  async createTournament(data: CreateTournamentData): Promise<Tournament> {
+    const response = await api.post<Tournament>('/tournaments', data);
+    return response.data;
+  },
+
+  /**
+   * Update tournament (creator/TO only)
+   */
+  async updateTournament(id: string, data: UpdateTournamentData): Promise<Tournament> {
+    const response = await api.patch<Tournament>(`/tournaments/${id}`, data);
+    return response.data;
+  },
+
+  /**
+   * Delete tournament (creator only)
+   */
+  async deleteTournament(id: string): Promise<{ success: boolean }> {
+    const response = await api.delete<{ success: boolean }>(`/tournaments/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Register for tournament
+   */
+  async registerForTournament(id: string, data: RegisterParticipantData): Promise<TournamentParticipant> {
+    const response = await api.post<TournamentParticipant>(`/tournaments/${id}/register`, data);
+    return response.data;
+  },
+
+  /**
+   * Withdraw from tournament
+   */
+  async withdrawFromTournament(id: string): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(`/tournaments/${id}/withdraw`);
+    return response.data;
+  },
+
+  /**
+   * Start tournament (creator/TO only)
+   */
+  async startTournament(id: string): Promise<Tournament> {
+    const response = await api.post<Tournament>(`/tournaments/${id}/start`);
+    return response.data;
+  },
+
+  /**
+   * Cancel tournament (creator only)
+   */
+  async cancelTournament(id: string): Promise<Tournament> {
+    const response = await api.post<Tournament>(`/tournaments/${id}/cancel`);
+    return response.data;
+  },
+
+  /**
+   * Get tournament participants (creator/TO/Head Judge only)
+   */
+  async getParticipants(id: string): Promise<TournamentParticipant[]> {
+    const response = await api.get<TournamentParticipant[]>(`/tournaments/${id}/participants`);
+    return response.data;
+  },
+
+  /**
+   * Approve participant (creator/TO only)
+   */
+  async approveParticipant(tournamentId: string, participantId: string): Promise<TournamentParticipant> {
+    const response = await api.post<TournamentParticipant>(
+      `/tournaments/${tournamentId}/participants/${participantId}/approve`
+    );
+    return response.data;
+  },
+
+  /**
+   * Reject participant (creator/TO only)
+   */
+  async rejectParticipant(tournamentId: string, participantId: string): Promise<TournamentParticipant> {
+    const response = await api.post<TournamentParticipant>(
+      `/tournaments/${tournamentId}/participants/${participantId}/reject`
+    );
+    return response.data;
+  },
+
+  /**
+   * Remove participant (creator/TO only)
+   */
+  async removeParticipant(tournamentId: string, participantId: string): Promise<{ success: boolean }> {
+    const response = await api.delete<{ success: boolean }>(
+      `/tournaments/${tournamentId}/participants/${participantId}`
+    );
+    return response.data;
+  },
+
+  // ============================================
+  // TOURNAMENT MATCH SYSTEM
+  // ============================================
+
+  /**
+   * Generate next round (creator/TO only)
+   */
+  async generateRound(tournamentId: string): Promise<TournamentRound> {
+    const response = await api.post<TournamentRound>(`/tournaments/${tournamentId}/rounds`);
+    return response.data;
+  },
+
+  /**
+   * Complete a tournament (creator/TO only)
+   */
+  async completeTournament(tournamentId: string): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(`/tournaments/${tournamentId}/complete`);
+    return response.data;
+  },
+
+  /**
+   * Get all rounds for a tournament
+   */
+  async getRounds(tournamentId: string): Promise<TournamentRound[]> {
+    const response = await api.get<TournamentRound[]>(`/tournaments/${tournamentId}/rounds`);
+    return response.data;
+  },
+
+  /**
+   * Get round with matches
+   */
+  async getRoundWithMatches(tournamentId: string, roundId: string): Promise<TournamentRound> {
+    const response = await api.get<TournamentRound>(`/tournaments/${tournamentId}/rounds/${roundId}`);
+    return response.data;
+  },
+
+  /**
+   * Publish round (make matches visible to players)
+   */
+  async publishRound(tournamentId: string, roundId: string): Promise<TournamentRound> {
+    const response = await api.post<TournamentRound>(
+      `/tournaments/${tournamentId}/rounds/${roundId}/publish`
+    );
+    return response.data;
+  },
+
+  /**
+   * Delete round (only unpublished rounds)
+   */
+  async deleteRound(tournamentId: string, roundId: string): Promise<void> {
+    await api.delete(`/tournaments/${tournamentId}/rounds/${roundId}`);
+  },
+
+  /**
+   * Get matches for a tournament (optionally filtered by round)
+   */
+  async getMatches(tournamentId: string, roundId?: string): Promise<TournamentMatch[]> {
+    const response = await api.get<TournamentMatch[]>(`/tournaments/${tournamentId}/matches`, {
+      params: roundId ? { roundId } : undefined,
+    });
+    return response.data;
+  },
+
+  /**
+   * Edit match before publication (creator/TO only)
+   */
+  async editMatch(tournamentId: string, matchId: string, data: EditMatchData): Promise<TournamentMatch> {
+    const response = await api.patch<TournamentMatch>(
+      `/tournaments/${tournamentId}/matches/${matchId}`,
+      data
+    );
+    return response.data;
+  },
+
+  /**
+   * Report match result (both players, creator, TO, judges)
+   */
+  async reportResult(tournamentId: string, matchId: string, data: ReportResultData): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(
+      `/tournaments/${tournamentId}/matches/${matchId}/result`,
+      data
+    );
+    return response.data;
+  },
+
+  /**
+   * Override match result (creator/TO/judges only)
+   */
+  async overrideResult(
+    tournamentId: string,
+    matchId: string,
+    data: OverrideResultData
+  ): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(
+      `/tournaments/${tournamentId}/matches/${matchId}/override`,
+      data
+    );
+    return response.data;
+  },
+
+  /**
+   * Get tournament standings
+   */
+  async getStandings(tournamentId: string): Promise<TournamentStanding[]> {
+    const response = await api.get<TournamentStanding[]>(`/tournaments/${tournamentId}/standings`);
+    return response.data;
+  },
+
+  /**
+   * Drop player from tournament (creator/TO only, or player themselves)
+   */
+  async dropPlayer(tournamentId: string, participantId: string): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(
+      `/tournaments/${tournamentId}/players/${participantId}/drop`
+    );
+    return response.data;
+  },
+
+  /**
+   * Get tournament action history
+   */
+  async getHistory(tournamentId: string): Promise<TournamentActionHistory[]> {
+    const response = await api.get<TournamentActionHistory[]>(`/tournaments/${tournamentId}/history`);
+    return response.data;
+  },
+
+  // ============================================
+  // MATCH INCIDENTS
+  // ============================================
+
+  /**
+   * Create incident for a match (player only)
+   */
+  async createMatchIncident(
+    tournamentId: string,
+    matchId: string,
+    data: CreateIncidentData
+  ): Promise<TournamentMatchIncident> {
+    const response = await api.post<TournamentMatchIncident>(
+      `/tournaments/${tournamentId}/matches/${matchId}/incidents`,
+      data
+    );
+    return response.data;
+  },
+
+  /**
+   * Get incidents for a match (admin/judge only)
+   */
+  async getMatchIncidents(tournamentId: string, matchId: string): Promise<TournamentMatchIncident[]> {
+    const response = await api.get<TournamentMatchIncident[]>(
+      `/tournaments/${tournamentId}/matches/${matchId}/incidents`
+    );
+    return response.data;
+  },
+
+  /**
+   * Resolve all incidents for a match (admin/judge only)
+   */
+  async resolveMatchIncidents(tournamentId: string, matchId: string): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(
+      `/tournaments/${tournamentId}/matches/${matchId}/incidents/resolve`
+    );
+    return response.data;
+  },
+
+  /**
+   * Get all unresolved incidents for a tournament (admin/judge only)
+   */
+  async getTournamentIncidents(tournamentId: string): Promise<TournamentMatchIncident[]> {
+    const response = await api.get<TournamentMatchIncident[]>(`/tournaments/${tournamentId}/incidents`);
+    return response.data;
+  },
+
+  /**
+   * Get match IDs with unresolved incidents for current player
+   */
+  async getMyMatchIncidents(tournamentId: string): Promise<string[]> {
+    const response = await api.get<string[]>(`/tournaments/${tournamentId}/my-incidents`);
+    return response.data;
+  },
+};

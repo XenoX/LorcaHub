@@ -19,11 +19,11 @@ const SUPPORTED_LANGUAGES: Language[] = ['en', 'fr', 'de', 'it'];
 
 /**
  * Détecte la langue du navigateur et retourne une langue supportée
- * Fallback sur 'en' si la langue du navigateur n'est pas supportée
+ * Fallback sur 'fr' si la langue du navigateur n'est pas supportée
  */
 function detectBrowserLanguage(): Language {
   // Essayer de récupérer la langue du navigateur
-  const browserLang = navigator.language || navigator.languages?.[0] || 'en';
+  const browserLang = navigator.language || navigator.languages?.[0] || 'fr';
 
   // Extraire le code de langue (ex: "fr-FR" -> "fr", "en-US" -> "en")
   const langCode = browserLang.split('-')[0].toLowerCase();
@@ -33,8 +33,8 @@ function detectBrowserLanguage(): Language {
     return langCode as Language;
   }
 
-  // Fallback sur anglais
-  return 'en';
+  // Fallback sur français
+  return 'fr';
 }
 
 export function LanguageProvider({ children, defaultLanguage }: LanguageProviderProps) {
@@ -75,6 +75,11 @@ export function useLanguage() {
     throw new Error('useLanguage must be used within a LanguageProvider');
   }
   return context;
+}
+
+export function useTranslation(): TranslationKeys {
+  const { t } = useLanguage();
+  return t;
 }
 
 export type { TranslationKeys };

@@ -33,11 +33,17 @@ import { HomePage } from './pages/HomePage'
 import { TeamsPage } from './pages/TeamsPage'
 import { TeamDetailPage } from './pages/TeamDetailPage'
 import { TeamInvitePage } from './pages/TeamInvitePage'
+import { TournamentsPage } from './pages/TournamentsPage'
+import { TournamentDetailPage } from './pages/TournamentDetailPage'
+import { TournamentCreatePage } from './pages/TournamentCreatePage'
+import { TournamentEditPage } from './pages/TournamentEditPage'
+import { TournamentAdminPage } from './pages/TournamentAdminPage'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { AdminUserDetailPage } from './pages/admin/AdminUserDetailPage'
 import { AdminDecksPage } from './pages/admin/AdminDecksPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
+import { AdminTournamentsPage } from './pages/admin/AdminTournamentsPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -128,6 +134,12 @@ function App() {
                 <Route path="/teams" element={<TeamsPage />} />
                 <Route path="/teams/invite/:code" element={<TeamInvitePage />} />
                 <Route path="/teams/:id" element={<TeamDetailPage />} />
+                {/* Tournaments routes */}
+                <Route path="/tournaments" element={<TournamentsPage />} />
+                <Route path="/tournaments/new" element={<TournamentCreatePage />} />
+                <Route path="/tournaments/:id/edit" element={<TournamentEditPage />} />
+                <Route path="/tournaments/:id/admin" element={<TournamentAdminPage />} />
+                <Route path="/tournaments/:id" element={<TournamentDetailPage />} />
                 {/* Admin routes */}
                 <Route
                   path="/admin"
@@ -166,6 +178,14 @@ function App() {
                   element={
                     <AdminRoute>
                       <AdminTeamsPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/tournaments"
+                  element={
+                    <AdminRoute>
+                      <AdminTournamentsPage />
                     </AdminRoute>
                   }
                 />

@@ -1,0 +1,244 @@
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertCircle, CheckCircle, XCircle } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { deckService } from '../../services/deckService';
+import { TournamentFormat } from '../../types/tournament.types';
+import { DeckFormat } from '../../types/deck.types';
+
+interface DeckSelectorProps {
+  tournamentFormat: TournamentFormat;
+  selectedDeckId: string | undefined;
+  onDeckSelect: (deckId: string | undefined) => void;
+}
+
+export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect }: DeckSelectorProps) {
+  const t = useTranslation();
+
+  // Fetch all user's decks (we'll filter client-side)
+  const { data: decksData, isLoading, error } = useQuery({
+    queryKey: ['user-decks'],
+    queryFn: () => deckService.getAllDecks({}),
+  });
+
+  // Filter decks based on tournament format
+  // CORE tournaments: only CORE decks
+  // INFINITY tournaments: CORE and INFINITY decks
+  const allDecks = decksData?.decks || [];
+  const decks = allDecks.filter((deck) => {
+    if (tournamentFormat === TournamentFormat.CORE) {
+      return deck.format === DeckFormat.CORE;
+    } else {
+      // INFINITY tournaments accept both CORE and INFINITY decks
+      return deck.format === DeckFormat.CORE || deck.format === DeckFormat.INFINITY;
+    }
+  });
+
+  // Auto-select if only one valid deck
+  useEffect(() => {
+    if (decks.length === 1 && decks[0].isValid && !selectedDeckId) {
+      onDeckSelect(decks[0].id);
+    }
+  }, [decks, selectedDeckId, onDeckSelect]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        <label className="block text-sm font-medium text-gray-300">
+          {t.tournaments.deckSelector.deckRequired}
+        </label>
+        <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 text-center text-gray-400">
+          {t.tournaments.deckSelector.loadingDecks}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-2">
+        <label className="block text-sm font-medium text-gray-300">
+          {t.tournaments.deckSelector.deckRequired}
+        </label>
+        <div className="bg-red-900/20 border border-red-800 rounded-lg p-4 text-center text-red-400">
+          {t.tournaments.deckSelector.errorLoadingDecks}
+        </div>
+      </div>
+    );
+  }
+
+  if (decks.length === 0) {
+    const formatText = tournamentFormat === TournamentFormat.CORE
+      ? t.tournaments.deckSelector.formatCore
+      : t.tournaments.deckSelector.formatCoreOrInfinity;
+
+    return (
+      <div className="space-y-2">
+        <label className="block text-sm font-medium text-gray-300">
+          {t.tournaments.deckSelector.deckRequired}
+        </label>
+        <div className="bg-yellow-900/20 border border-yellow-800 rounded-lg p-4">
+          <div className="flex items-start gap-2">
+            <AlertCircle size={20} className="text-yellow-500 flex-shrink-0 mt-0.5" />
+            <div className="text-sm text-yellow-300">
+              <p className="font-medium mb-1">{t.tournaments.deckSelector.noDeckFound}</p>
+              <p className="text-yellow-400">
+                {t.tournaments.deckSelector.noDeckFoundHelp.replace('{format}', formatText)}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-blue-900/20 border border-blue-800 rounded-lg p-3">
+          <p className="text-xs text-blue-300">
+            <strong>{t.tournaments.deckSelector.deckCopyNotice}</strong> {t.tournaments.deckSelector.deckCopyNoticeText}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // If there are 2 or more decks, show a dropdown
+  if (decks.length >= 2) {
+    const selectedDeck = decks.find((d) => d.id === selectedDeckId);
+    const validDecks = decks.filter((d) => d.isValid);
+    const invalidDecks = decks.filter((d) => !d.isValid);
+
+    return (
+      <div className="space-y-2">
+        <label htmlFor="deck-select" className="block text-sm font-medium text-gray-300">
+          {t.tournaments.deckSelector.deckRequired}
+        </label>
+        <select
+          id="deck-select"
+          value={selectedDeckId || ''}
+          onChange={(e) => onDeckSelect(e.target.value || undefined)}
+          className="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:border-indigo-500"
+        >
+          <option value="">{t.tournaments.deckSelector.selectDeck}</option>
+          {validDecks.length > 0 && (
+            <optgroup label={t.tournaments.deckSelector.validDecks}>
+              {validDecks.map((deck) => (
+                <option key={deck.id} value={deck.id}>
+                  {deck.name} ({deck.format}){deck.colors.length > 0 && ` - ${deck.colors.join(' / ')}`}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {invalidDecks.length > 0 && (
+            <optgroup label={t.tournaments.deckSelector.invalidDecks}>
+              {invalidDecks.map((deck) => (
+                <option key={deck.id} value={deck.id} disabled>
+                  {deck.name} ({deck.format}){deck.colors.length > 0 && ` - ${deck.colors.join(' / ')}`}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+        {selectedDeck && (
+          <div className="bg-gray-800 border border-gray-700 rounded-lg p-3 mt-2">
+            <div className="flex items-center gap-2">
+              <h4 className="font-medium text-white">{selectedDeck.name}</h4>
+              {selectedDeck.isValid ? (
+                <CheckCircle size={16} className="text-green-500" />
+              ) : (
+                <XCircle size={16} className="text-red-500" />
+              )}
+            </div>
+            <div className="flex items-center gap-3 mt-1 text-sm text-gray-400">
+              <span>{selectedDeck.format}</span>
+              {selectedDeck.colors.length > 0 && (
+                <>
+                  <span>•</span>
+                  <span>{selectedDeck.colors.join(' / ')}</span>
+                </>
+              )}
+            </div>
+            {!selectedDeck.isValid && (
+              <p className="text-xs text-red-400 mt-1">
+                {t.tournaments.deckSelector.invalidDeckWarning}
+              </p>
+            )}
+          </div>
+        )}
+        <p className="text-xs text-gray-400 mt-2">
+          {tournamentFormat === TournamentFormat.CORE
+            ? t.tournaments.deckSelector.coreOnlyHelp
+            : t.tournaments.deckSelector.coreAndInfinityHelp}
+        </p>
+        <div className="bg-blue-900/20 border border-blue-800 rounded-lg p-3 mt-2">
+          <p className="text-xs text-blue-300">
+            <strong>{t.tournaments.deckSelector.deckCopyNotice}</strong> {t.tournaments.deckSelector.deckCopyNoticeText}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // If there's only 1 deck, show it as a button
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-medium text-gray-300">
+        {t.tournaments.deckSelector.deckRequired}
+      </label>
+      <div className="space-y-2">
+        {decks.map((deck) => {
+          const isSelected = selectedDeckId === deck.id;
+          const isValid = deck.isValid;
+
+          return (
+            <button
+              key={deck.id}
+              type="button"
+              onClick={() => onDeckSelect(deck.id)}
+              disabled={!isValid}
+              className={`w-full text-left p-3 rounded-lg border transition-all ${
+                isSelected
+                  ? 'bg-indigo-900/30 border-indigo-600'
+                  : isValid
+                  ? 'bg-gray-800 border-gray-700 hover:border-gray-600'
+                  : 'bg-gray-900 border-gray-800 opacity-60 cursor-not-allowed'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-medium text-white truncate">{deck.name}</h4>
+                    {isValid ? (
+                      <CheckCircle size={16} className="text-green-500 flex-shrink-0" />
+                    ) : (
+                      <XCircle size={16} className="text-red-500 flex-shrink-0" />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 mt-1 text-sm text-gray-400">
+                    <span>{deck.format}</span>
+                    {deck.colors.length > 0 && (
+                      <>
+                        <span>•</span>
+                        <span>{deck.colors.join(' / ')}</span>
+                      </>
+                    )}
+                  </div>
+                  {!isValid && (
+                    <p className="text-xs text-red-400 mt-1">
+                      {t.tournaments.deckSelector.invalidDeckWarning}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-gray-400 mt-2">
+        {tournamentFormat === TournamentFormat.CORE
+          ? t.tournaments.deckSelector.coreOnlyHelp
+          : t.tournaments.deckSelector.coreAndInfinityHelp}
+      </p>
+      <div className="bg-blue-900/20 border border-blue-800 rounded-lg p-3 mt-2">
+        <p className="text-xs text-blue-300">
+          <strong>{t.tournaments.deckSelector.deckCopyNotice}</strong> {t.tournaments.deckSelector.deckCopyNoticeText}
+        </p>
+      </div>
+    </div>
+  );
+}

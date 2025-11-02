@@ -54,7 +54,7 @@ describe('Users Routes', () => {
       mockFindUnique.mockResolvedValue(mockUser);
 
       const { default: router } = await import('./users.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -94,7 +94,7 @@ describe('Users Routes', () => {
       mockFindUnique.mockResolvedValue(userWithoutCustomUsername);
 
       const { default: router } = await import('./users.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -123,7 +123,7 @@ describe('Users Routes', () => {
       mockFindUnique.mockResolvedValue(userWithoutUsernames);
 
       const { default: router } = await import('./users.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -151,7 +151,7 @@ describe('Users Routes', () => {
       mockFindUnique.mockResolvedValue(userWithPrivateCollection);
 
       const { default: router } = await import('./users.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -172,7 +172,7 @@ describe('Users Routes', () => {
       mockFindUnique.mockResolvedValue(null);
 
       const { default: router } = await import('./users.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -191,7 +191,7 @@ describe('Users Routes', () => {
       mockFindUnique.mockRejectedValue(error);
 
       const { default: router } = await import('./users.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[1]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
