@@ -9,9 +9,10 @@ export function deriveCoreAllowed(rotationState?: string | null): boolean {
 
 /**
  * Derives infinityAllowed flag from official API's set_rotation_state
+ * Cards allowed in Core are also allowed in Infinity
  */
 export function deriveInfinityAllowed(rotationState?: string | null): boolean {
-  return rotationState === 'InfinityConstructed';
+  return rotationState === 'InfinityConstructed' || rotationState === 'CoreConstructed';
 }
 
 /**
