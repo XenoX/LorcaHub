@@ -269,6 +269,8 @@ export const de = {
     userNotFound: 'Benutzer nicht gefunden',
     userNotFoundDesc: 'Der gesuchte Benutzer existiert nicht.',
     backToDecks: 'Zurück zu den Decks',
+    deckNotFound: 'Deck nicht gefunden',
+    deckNotFoundDescription: 'Dieses Deck existiert nicht oder ist nicht mehr verfügbar. Es wurde möglicherweise gelöscht oder ist privat.',
   },
 
   // Card types
@@ -832,6 +834,7 @@ export const de = {
     scry: 'X Karten ansehen',
     scryTitle: 'Karten vom Deck ansehen',
     scryInstruction: 'Ziehen Sie Karten zu ihrem Ziel',
+    scryInstructionMobile: 'Tippen Sie auf eine Karte, um ihr Ziel auszuwählen',
     scryViewedCards: 'Karten zum Sortieren',
     scryToHand: 'Hand',
     scryToTop: 'Oben im Deck',
@@ -839,8 +842,10 @@ export const de = {
     scryValidate: 'Bestätigen',
     scryCancel: 'Abbrechen',
     scryChooseCount: 'Wie viele Karten?',
+    scryChooseDestination: 'Ziel auswählen',
     scryMustSortAll: 'Alle Karten müssen sortiert werden',
     scryDropHere: 'Karten hier ablegen',
+    scryClickHere: 'Tippen zum Sortieren',
     scryTopHint: 'Oben zurücklegen (1. Karte = oben)',
     scryBottomHint: 'Unten zurücklegen (1. Karte = unten)',
     card: 'Karte',

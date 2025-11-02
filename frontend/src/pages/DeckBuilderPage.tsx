@@ -665,10 +665,62 @@ export function DeckBuilderPage() {
 
   if (!deck) {
     return (
-      <div className="min-h-screen bg-gray-900">
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
         <Header />
-        <div className="container mx-auto px-4 py-8 text-center text-white">
-          Deck not found
+        <div className="flex-1 flex items-center justify-center px-4">
+          <div className="max-w-2xl w-full text-center">
+            {/* Animated Icon */}
+            <div className="mb-8 animate-bounce">
+              <svg
+                className="w-32 h-32 mx-auto text-gray-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                  className="text-red-500"
+                />
+              </svg>
+            </div>
+
+            {/* Title with Gradient */}
+            <h1 className="text-5xl md:text-6xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-gray-400 via-gray-500 to-gray-600">
+              {t.userProfile.deckNotFound || 'Deck Not Found'}
+            </h1>
+
+            {/* Description */}
+            <p className="text-xl text-gray-400 mb-8 leading-relaxed">
+              {t.userProfile.deckNotFoundDescription || 'This deck doesn\'t exist or is no longer available. It may have been deleted or is private.'}
+            </p>
+
+            {/* Action Button */}
+            <button
+              onClick={() => navigate('/decks')}
+              className="px-8 py-4 bg-gradient-to-r from-amber-600 to-purple-600 hover:from-amber-700 hover:to-purple-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-3"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              {t.userProfile.backToDecks || 'Back to My Decks'}
+            </button>
+
+            {/* Decorative Elements */}
+            <div className="mt-12 flex justify-center gap-2">
+              <div className="w-2 h-2 bg-gray-600 rounded-full animate-pulse" style={{ animationDelay: '0ms' }}></div>
+              <div className="w-2 h-2 bg-gray-600 rounded-full animate-pulse" style={{ animationDelay: '150ms' }}></div>
+              <div className="w-2 h-2 bg-gray-600 rounded-full animate-pulse" style={{ animationDelay: '300ms' }}></div>
+            </div>
+          </div>
         </div>
       </div>
     );

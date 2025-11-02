@@ -269,6 +269,8 @@ export const it = {
     userNotFound: 'Utente non trovato',
     userNotFoundDesc: 'L\'utente che stai cercando non esiste.',
     backToDecks: 'Torna ai mazzi',
+    deckNotFound: 'Mazzo non trovato',
+    deckNotFoundDescription: 'Questo mazzo non esiste o non è più disponibile. Potrebbe essere stato eliminato o è privato.',
   },
 
   // Card types
@@ -832,6 +834,7 @@ export const it = {
     scry: 'Guarda X carte',
     scryTitle: 'Guarda le carte del mazzo',
     scryInstruction: 'Trascina le carte verso la loro destinazione',
+    scryInstructionMobile: 'Tocca una carta per scegliere la sua destinazione',
     scryViewedCards: 'Carte da ordinare',
     scryToHand: 'Mano',
     scryToTop: 'Cima del mazzo',
@@ -839,8 +842,10 @@ export const it = {
     scryValidate: 'Conferma',
     scryCancel: 'Annulla',
     scryChooseCount: 'Quante carte?',
+    scryChooseDestination: 'Scegli destinazione',
     scryMustSortAll: 'Tutte le carte devono essere ordinate',
     scryDropHere: 'Rilascia le carte qui',
+    scryClickHere: 'Tocca per ordinare',
     scryTopHint: 'Rimetti in cima (1ª carta = cima)',
     scryBottomHint: 'Rimetti in fondo (1ª carta = fondo)',
     card: 'carta',

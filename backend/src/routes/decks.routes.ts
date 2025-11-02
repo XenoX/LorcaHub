@@ -47,7 +47,7 @@ router.get('/public', async (req: Request, res: Response) => {
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
 
     const result = await DeckService.getPublicDecks(
-      format as 'INFINITY' | 'CORE',
+      format as 'INFINITY' | 'CORE' | undefined,
       userId,
       colorArray,
       archetypeArray,
@@ -166,7 +166,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
     const result = await DeckService.getUserDecks(
       req.userId!,
-      format as 'INFINITY' | 'CORE',
+      format as 'INFINITY' | 'CORE' | undefined,
       colorArray,
       archetypeArray,
       offset ? parseInt(offset as string) : 0,
