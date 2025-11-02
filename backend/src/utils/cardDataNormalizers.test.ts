@@ -42,8 +42,11 @@ describe('cardDataNormalizers', () => {
       expect(deriveInfinityAllowed('InfinityConstructed')).toBe(true);
     });
 
+    it('should return true when rotation state is CoreConstructed (Core cards are allowed in Infinity)', () => {
+      expect(deriveInfinityAllowed('CoreConstructed')).toBe(true);
+    });
+
     it('should return false for other rotation states', () => {
-      expect(deriveInfinityAllowed('CoreConstructed')).toBe(false);
       expect(deriveInfinityAllowed('NotLegal')).toBe(false);
       expect(deriveInfinityAllowed('Other')).toBe(false);
     });
