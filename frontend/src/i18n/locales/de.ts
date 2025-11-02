@@ -269,6 +269,8 @@ export const de = {
     userNotFound: 'Benutzer nicht gefunden',
     userNotFoundDesc: 'Der gesuchte Benutzer existiert nicht.',
     backToDecks: 'Zurück zu den Decks',
+    deckNotFound: 'Deck nicht gefunden',
+    deckNotFoundDescription: 'Dieses Deck existiert nicht oder ist nicht mehr verfügbar. Es wurde möglicherweise gelöscht oder ist privat.',
   },
 
   // Card types

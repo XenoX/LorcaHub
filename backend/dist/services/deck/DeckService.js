@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DeckService = void 0;
 const database_1 = require("../../config/database");
+const client_1 = require("@prisma/client");
 const DeckValidator_1 = require("./DeckValidator");
 const DeckCollectionService_1 = require("./DeckCollectionService");
 class DeckService {
@@ -85,9 +86,17 @@ class DeckService {
         if (!deck) {
             return null;
         }
-        // Check ownership if userId provided
+        // Check access permissions
         if (userId && deck.userId !== userId && !deck.isPublic) {
-            return null;
+            // Check if user is ADMIN or MODERATOR
+            const user = await database_1.prisma.user.findUnique({
+                where: { id: userId },
+                select: { role: true },
+            });
+            // Only allow access if user is ADMIN or MODERATOR
+            if (!user || (user.role !== client_1.UserRole.ADMIN && user.role !== client_1.UserRole.MODERATOR)) {
+                return null;
+            }
         }
         return deck;
     }
