@@ -12,7 +12,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
-import { TournamentFormat, TournamentPlayType, TournamentStatus, MatchFormat } from '../types/tournament.types';
+import { TournamentFormat, TournamentPlayType, TournamentStatus, MatchFormat, TournamentStructure } from '../types/tournament.types';
 import { Calendar, MapPin, Users, Trophy, DollarSign } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC, convertUTCToTimezoneLocal } from '../utils/dateUtils';
 
@@ -50,6 +50,10 @@ export function TournamentEditPage() {
     imageUrl: '',
     tournamentOrganizerId: '',
     headJudgeId: '',
+    structure: TournamentStructure.SWISS,
+    topCutSize: null as number | null,
+    topCutMatchFormat: null as MatchFormat | null,
+    thirdPlaceMatch: true,
     numberOfRounds: null as number | null,
     matchFormat: MatchFormat.BO3,
     roundDurationMinutes: null as number | null,
@@ -112,6 +116,10 @@ export function TournamentEditPage() {
         imageUrl: tournament.imageUrl || '',
         tournamentOrganizerId: tournament.tournamentOrganizerId || '',
         headJudgeId: tournament.headJudgeId || '',
+        structure: tournament.structure || TournamentStructure.SWISS,
+        topCutSize: tournament.topCutSize || null,
+        topCutMatchFormat: tournament.topCutMatchFormat || null,
+        thirdPlaceMatch: tournament.thirdPlaceMatch ?? true,
         numberOfRounds: tournament.numberOfRounds || null,
         matchFormat: tournament.matchFormat || MatchFormat.BO3,
         roundDurationMinutes: tournament.roundDurationMinutes || null,
@@ -136,6 +144,10 @@ export function TournamentEditPage() {
         imageUrl: formData.imageUrl || null,
         tournamentOrganizerId: formData.tournamentOrganizerId || undefined,
         headJudgeId: formData.headJudgeId || undefined,
+        structure: formData.structure,
+        topCutSize: formData.topCutSize || null,
+        topCutMatchFormat: formData.topCutMatchFormat || null,
+        thirdPlaceMatch: formData.thirdPlaceMatch,
         numberOfRounds: formData.numberOfRounds || null,
         matchFormat: formData.matchFormat,
         roundDurationMinutes: formData.roundDurationMinutes || null,
@@ -518,7 +530,114 @@ export function TournamentEditPage() {
                     </div>
                   </div>
 
-                  {/* Number of Rounds */}
+                  {/* Tournament Structure */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      {t.tournaments.form.structureRequired || 'Tournament Structure *'}
+                    </label>
+                    <select
+                      value={formData.structure}
+                      onChange={(e) => {
+                        const newStructure = e.target.value as TournamentStructure;
+                        setFormData({
+                          ...formData,
+                          structure: newStructure,
+                          // Reset top cut fields if switching away from Hybrid
+                          topCutSize: newStructure === TournamentStructure.HYBRID ? formData.topCutSize : null,
+                          topCutMatchFormat: newStructure === TournamentStructure.HYBRID ? formData.topCutMatchFormat : null,
+                        });
+                      }}
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      required
+                      disabled={tournament?.status !== 'DRAFT'}
+                    >
+                      <option value={TournamentStructure.SWISS}>{t.tournaments.form.structureSwiss || 'Swiss Rounds'}</option>
+                      <option value={TournamentStructure.SINGLE_ELIMINATION}>{t.tournaments.form.structureSingleElimination || 'Single Elimination'}</option>
+                      <option value={TournamentStructure.HYBRID}>{t.tournaments.form.structureHybrid || 'Hybrid (Swiss + Top Cut)'}</option>
+                    </select>
+                    <p className="text-xs text-gray-400 mt-1">
+                      {formData.structure === TournamentStructure.SWISS && (t.tournaments.form.structureSwissHelp || 'Traditional Swiss pairing system')}
+                      {formData.structure === TournamentStructure.SINGLE_ELIMINATION && (t.tournaments.form.structureSingleEliminationHelp || 'Direct elimination bracket tournament')}
+                      {formData.structure === TournamentStructure.HYBRID && (t.tournaments.form.structureHybridHelp || 'Swiss rounds followed by elimination bracket for top players')}
+                    </p>
+                    {tournament?.status !== 'DRAFT' && (
+                      <p className="text-xs text-yellow-400 mt-1">Cannot change structure after tournament is published</p>
+                    )}
+                  </div>
+
+                  {/* Top Cut Size (only for Hybrid) */}
+                  {formData.structure === TournamentStructure.HYBRID && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">
+                        {t.tournaments.form.topCutSizeRequired || 'Top Cut Size *'}
+                      </label>
+                      <select
+                        value={formData.topCutSize || ''}
+                        onChange={(e) => setFormData({ ...formData, topCutSize: e.target.value ? parseInt(e.target.value) : null })}
+                        className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        required
+                        disabled={tournament?.status !== 'DRAFT'}
+                      >
+                        <option value="">{t.tournaments.form.topCutSizePlaceholder || 'Select Top Cut size'}</option>
+                        <option value="4">Top 4</option>
+                        <option value="8">Top 8</option>
+                        <option value="16">Top 16</option>
+                        <option value="32">Top 32</option>
+                        <option value="64">Top 64</option>
+                      </select>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {t.tournaments.form.topCutSizeHelp || 'Number of top players advancing to elimination bracket (max 50% of max players)'}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Top Cut Match Format (only for Hybrid) */}
+                  {formData.structure === TournamentStructure.HYBRID && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">
+                        {t.tournaments.form.topCutMatchFormatOptional || 'Top Cut Match Format'}
+                      </label>
+                      <select
+                        value={formData.topCutMatchFormat || ''}
+                        onChange={(e) => setFormData({ ...formData, topCutMatchFormat: e.target.value as MatchFormat | null })}
+                        className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        disabled={tournament?.status !== 'DRAFT'}
+                      >
+                        <option value="">{t.tournaments.form.topCutMatchFormatPlaceholder || 'Same as Swiss rounds'}</option>
+                        <option value={MatchFormat.BO1}>{t.tournaments.form.bestOf1}</option>
+                        <option value={MatchFormat.BO3}>{t.tournaments.form.bestOf3}</option>
+                        <option value={MatchFormat.BO5}>{t.tournaments.form.bestOf5}</option>
+                      </select>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {t.tournaments.form.topCutMatchFormatHelp || 'Match format for Top Cut elimination rounds (defaults to Swiss format if not set)'}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Third Place Match (for Single Elimination and Hybrid) */}
+                  {(formData.structure === TournamentStructure.SINGLE_ELIMINATION || formData.structure === TournamentStructure.HYBRID) && (
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        id="thirdPlaceMatch"
+                        checked={formData.thirdPlaceMatch}
+                        onChange={(e) => setFormData({ ...formData, thirdPlaceMatch: e.target.checked })}
+                        className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
+                        disabled={tournament?.status !== 'DRAFT'}
+                      />
+                      <div>
+                        <label htmlFor="thirdPlaceMatch" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                          {t.tournaments.form.thirdPlaceMatch || 'Include Third Place Match'}
+                        </label>
+                        <p className="text-xs text-gray-400 mt-1">
+                          {t.tournaments.form.thirdPlaceMatchHelp || 'Add a match between semifinal losers to determine 3rd place'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Number of Rounds (only for Swiss and Hybrid) */}
+                  {(formData.structure === TournamentStructure.SWISS || formData.structure === TournamentStructure.HYBRID) && (
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-2">
                       {t.tournaments.form.numberOfRoundsOptional}
@@ -557,6 +676,7 @@ export function TournamentEditPage() {
                       </div>
                     </div>
                   </div>
+                  )}
 
                   {/* Round Duration */}
                   <div>
