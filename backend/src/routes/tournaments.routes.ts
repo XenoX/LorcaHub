@@ -62,10 +62,17 @@ const createTournamentSchema = z.object({
   imageUrl: imageUrlSchema.optional().nullable(),
   tournamentOrganizerId: z.string().optional(),
   headJudgeId: z.string().optional(),
+  structure: z.enum(['SWISS', 'SINGLE_ELIMINATION', 'HYBRID']).optional().default('SWISS'),
   numberOfRounds: z.number().int().min(1).max(15).optional(),
   matchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional().default('BO3'),
   roundDurationMinutes: z.number().int().min(1).max(600).optional(),
   requireDeckRegistration: z.boolean().optional().default(true),
+  topCutSize: z.number().int().min(4).max(64).optional().refine(
+    (n) => !n || (n & (n - 1)) === 0,
+    { message: 'Top Cut size must be a power of 2 (4, 8, 16, 32, 64)' }
+  ),
+  topCutMatchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional(),
+  thirdPlaceMatch: z.boolean().optional().default(true),
 });
 
 const updateTournamentSchema = z.object({
@@ -87,10 +94,17 @@ const updateTournamentSchema = z.object({
   tournamentOrganizerId: z.string().optional().nullable(),
   headJudgeId: z.string().optional().nullable(),
   status: z.enum(['DRAFT', 'PUBLISHED', 'ONGOING', 'COMPLETED', 'CANCELLED']).optional(),
+  structure: z.enum(['SWISS', 'SINGLE_ELIMINATION', 'HYBRID']).optional(),
   numberOfRounds: z.number().int().min(1).max(15).optional().nullable(),
   matchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional(),
   roundDurationMinutes: z.number().int().min(1).max(600).optional().nullable(),
   requireDeckRegistration: z.boolean().optional(),
+  topCutSize: z.number().int().min(4).max(64).optional().nullable().refine(
+    (n) => !n || (n & (n - 1)) === 0,
+    { message: 'Top Cut size must be a power of 2 (4, 8, 16, 32, 64)' }
+  ),
+  topCutMatchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional().nullable(),
+  thirdPlaceMatch: z.boolean().optional(),
 });
 
 const registerParticipantSchema = z.object({
@@ -431,6 +445,18 @@ router.post('/:id/rounds', authenticate, async (req: AuthRequest, res: Response)
 
     const round = await TournamentMatchService.generateRound(id, userId);
     res.status(201).json(round);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Démarrer le Top Cut (mode Hybride uniquement)
+router.post('/:id/start-top-cut', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.userId!;
+    const result = await TournamentMatchService.startTopCut(id, userId);
+    res.status(200).json(result);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
