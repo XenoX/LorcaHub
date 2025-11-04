@@ -256,8 +256,10 @@ export enum MatchResultType {
 
 export enum TournamentActionType {
   TOURNAMENT_CREATED = 'TOURNAMENT_CREATED',
+  TOURNAMENT_UPDATED = 'TOURNAMENT_UPDATED',
   TOURNAMENT_PUBLISHED = 'TOURNAMENT_PUBLISHED',
   TOURNAMENT_STARTED = 'TOURNAMENT_STARTED',
+  TOURNAMENT_START_CANCELLED = 'TOURNAMENT_START_CANCELLED',
   ROUND_GENERATED = 'ROUND_GENERATED',
   ROUND_PUBLISHED = 'ROUND_PUBLISHED',
   ROUND_DELETED = 'ROUND_DELETED',
@@ -331,6 +333,7 @@ export interface TournamentStanding {
   ogwPercent: number;
   isDropped: boolean;
   droppedAfterRound: number | null;
+  finalPlacement: number | null;
   createdAt: Date;
   updatedAt: Date;
   participant?: TournamentParticipant;

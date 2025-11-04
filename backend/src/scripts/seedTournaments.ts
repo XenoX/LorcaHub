@@ -1,5 +1,5 @@
 import { prisma } from '../config/database';
-import { TournamentStatus, TournamentPlayType, TournamentFormat, ParticipantRole, ParticipantStatus, DeckFormat, UserRole } from '@prisma/client';
+import { TournamentStatus, TournamentPlayType, TournamentFormat, ParticipantRole, ParticipantStatus, DeckFormat, UserRole, TournamentStructure, MatchFormat } from '@prisma/client';
 import bcrypt from 'bcrypt';
 
 async function seedTournaments() {
@@ -201,30 +201,34 @@ async function seedTournaments() {
   }
 
   // ========================================
-  // TOURNAMENT 1: DRAFT (Non publié)
+  // TOURNAMENT 1: DRAFT Single Elimination (Non publié)
   // ========================================
-  console.log('📝 Creating DRAFT tournament...');
+  console.log('📝 Creating DRAFT Single Elimination tournament...');
   const tournament1 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi Brouillon - En préparation',
+      name: 'Tournoi Brouillon - Single Elimination 8 joueurs',
       startDate: new Date('2025-12-01T10:00:00Z'),
       playType: TournamentPlayType.PHYSICAL,
       location: 'Paris, France',
-      description: '<p>Ce tournoi est encore en préparation. Il sera publié bientôt.</p>',
-      maxPlayers: 16,
+      description: '<p>Tournoi en élimination directe pour 8 joueurs. Encore en préparation.</p>',
+      maxPlayers: 8,
       format: TournamentFormat.CORE,
       proxiesAllowed: false,
       isPublic: false,
       status: TournamentStatus.DRAFT,
       creatorId: organizer.id,
       timezone: 'Europe/Paris',
+      structure: TournamentStructure.SINGLE_ELIMINATION,
+      matchFormat: MatchFormat.BO3,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 50,
     },
   });
 
   // ========================================
-  // TOURNAMENT 2: PUBLISHED sans PAF (Auto-approve)
+  // TOURNAMENT 2: PUBLISHED Swiss sans PAF (Auto-approve)
   // ========================================
-  console.log('🎮 Creating PUBLISHED tournament without entry fee...');
+  console.log('🎮 Creating PUBLISHED Swiss tournament without entry fee...');
   const tournament2 = await prisma.tournament.create({
     data: {
       name: 'Tournoi Core Gratuit - Inscriptions Ouvertes',
@@ -243,6 +247,10 @@ async function seedTournaments() {
       headJudgeId: judges[0].id,
       timezone: 'Europe/Paris',
       imageUrl: 'https://placehold.co/800x400/4338ca/ffffff?text=Core+Tournament',
+      structure: TournamentStructure.SWISS,
+      numberOfRounds: 5,
+      matchFormat: MatchFormat.BO3,
+      roundDurationMinutes: 50,
     },
   });
 
@@ -287,18 +295,18 @@ async function seedTournaments() {
   });
 
   // ========================================
-  // TOURNAMENT 3: PUBLISHED avec PAF (Require approval)
+  // TOURNAMENT 3: PUBLISHED Hybrid avec PAF (Require approval)
   // ========================================
-  console.log('💰 Creating PUBLISHED tournament with entry fee...');
+  console.log('💰 Creating PUBLISHED Hybrid tournament with entry fee...');
   const tournament3 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi Infinity Compétitif - PAF 10€',
+      name: 'Tournoi Infinity Compétitif Hybrid - PAF 10€',
       startDate: new Date('2025-11-20T09:00:00Z'),
       endDate: new Date('2025-11-20T18:00:00Z'),
       playType: TournamentPlayType.PHYSICAL,
       location: 'Lyon, France',
-      description: '<p>Tournoi compétitif avec dotation ! PAF : 10€</p><ul><li>1er : 100€</li><li>2ème : 50€</li><li>3ème : 25€</li></ul>',
-      maxPlayers: 16,
+      description: '<p>Tournoi compétitif Hybrid avec dotation ! PAF : 10€</p><p>4 rondes Swiss + Top 8 en élimination directe</p><ul><li>1er : 100€</li><li>2ème : 50€</li><li>3ème : 25€</li></ul>',
+      maxPlayers: 32,
       entryFee: 10,
       format: TournamentFormat.INFINITY,
       proxiesAllowed: false,
@@ -307,6 +315,13 @@ async function seedTournaments() {
       creatorId: admin.id,
       timezone: 'Europe/Paris',
       organizedBy: 'Association Lorcana Lyon',
+      structure: TournamentStructure.HYBRID,
+      numberOfRounds: 4,
+      matchFormat: MatchFormat.BO3,
+      topCutSize: 8,
+      topCutMatchFormat: MatchFormat.BO5,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 60,
     },
   });
 
@@ -396,17 +411,17 @@ async function seedTournaments() {
   });
 
   // ========================================
-  // TOURNAMENT 4: Tournoi avec liste d'attente COMPLÈTE
+  // TOURNAMENT 4: Single Elimination COMPLET avec liste d'attente
   // ========================================
-  console.log('📋 Creating tournament with FULL waitlist...');
+  console.log('📋 Creating Single Elimination tournament FULL with waitlist...');
   const tournament4 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi Core Complet - Liste d\'attente',
+      name: 'Tournoi Single Elimination Complet - 16 joueurs',
       startDate: new Date('2025-11-25T10:00:00Z'),
       playType: TournamentPlayType.PHYSICAL,
       location: 'Marseille, France',
-      description: '<p>Tournoi complet ! 8 places + 2 en liste d\'attente</p>',
-      maxPlayers: 8,
+      description: '<p>Tournoi Single Elimination BO1 ! 16 places + 4 en liste d\'attente</p>',
+      maxPlayers: 16,
       entryFee: 5,
       format: TournamentFormat.CORE,
       proxiesAllowed: true,
@@ -414,11 +429,15 @@ async function seedTournaments() {
       status: TournamentStatus.PUBLISHED,
       creatorId: organizer.id,
       timezone: 'Europe/Paris',
+      structure: TournamentStructure.SINGLE_ELIMINATION,
+      matchFormat: MatchFormat.BO1,
+      thirdPlaceMatch: false,
+      roundDurationMinutes: 40,
     },
   });
 
-  // Add 8 approved players (FULL) - Filter only players with CORE decks
-  const corePlayerDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(0, 8);
+  // Add 15 approved players (ALMOST FULL) - Filter only players with CORE decks
+  const corePlayerDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(0, 15);
   for (let i = 0; i < corePlayerDecks.length; i++) {
     const playerDeck = corePlayerDecks[i];
     const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
@@ -436,8 +455,8 @@ async function seedTournaments() {
     });
   }
 
-  // Add 2 WAITLISTED players (liste d'attente complète: 8 * 0.25 = 2)
-  const waitlistPlayerDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(8, 10);
+  // Add 0 WAITLISTED players (presque complet, 15/16)
+  const waitlistPlayerDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(15, 15);
   for (let i = 0; i < waitlistPlayerDecks.length; i++) {
     const playerDeck = waitlistPlayerDecks[i];
     const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
@@ -456,17 +475,17 @@ async function seedTournaments() {
   }
 
   // ========================================
-  // TOURNAMENT 5: ONGOING (En cours)
+  // TOURNAMENT 5: ONGOING Hybrid (En cours)
   // ========================================
-  console.log('▶️  Creating ONGOING tournament...');
+  console.log('▶️  Creating ONGOING Hybrid tournament...');
   const tournament5 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi en Cours - Round 3/5',
+      name: 'Tournoi Hybrid en Cours - Phase Swiss',
       startDate: new Date('2025-11-08T09:00:00Z'),
       endDate: new Date('2025-11-08T18:00:00Z'),
       playType: TournamentPlayType.PHYSICAL,
       location: 'Toulouse, France',
-      description: '<p>Tournoi en cours ! Round 3 sur 5</p>',
+      description: '<p>Tournoi Hybrid en cours ! Phase Swiss 3/4 rondes, puis Top 4 en élimination</p>',
       maxPlayers: 12,
       format: TournamentFormat.INFINITY,
       proxiesAllowed: false,
@@ -475,6 +494,13 @@ async function seedTournaments() {
       creatorId: organizer.id,
       streamUrl: 'https://twitch.tv/lorcana_toulouse',
       timezone: 'Europe/Paris',
+      structure: TournamentStructure.HYBRID,
+      numberOfRounds: 4,
+      matchFormat: MatchFormat.BO3,
+      topCutSize: 4,
+      topCutMatchFormat: MatchFormat.BO5,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 55,
     },
   });
 
@@ -518,31 +544,36 @@ async function seedTournaments() {
   });
 
   // ========================================
-  // TOURNAMENT 6: COMPLETED (Terminé)
+  // TOURNAMENT 6: COMPLETED Single Elimination (Terminé)
   // ========================================
-  console.log('✅ Creating COMPLETED tournament...');
+  console.log('✅ Creating COMPLETED Single Elimination tournament...');
   const tournament6 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi Core Terminé - Champion connu',
+      name: 'Tournoi Single Elimination Terminé - Champion connu',
       startDate: new Date('2025-11-01T10:00:00Z'),
       endDate: new Date('2025-11-01T19:00:00Z'),
       playType: TournamentPlayType.REMOTE,
       location: 'https://discord.gg/lorcana-finished',
-      description: '<p>Tournoi terminé ! Félicitations aux participants.</p><p><strong>Champion : Player1</strong></p>',
-      maxPlayers: 16,
+      description: '<p>Tournoi Single Elimination terminé ! Félicitations aux participants.</p><p><strong>Champion : Player1</strong></p>',
+      maxPlayers: 8,
       format: TournamentFormat.CORE,
       proxiesAllowed: true,
       isPublic: true,
       status: TournamentStatus.COMPLETED,
       creatorId: admin.id,
       timezone: 'Europe/Paris',
+      structure: TournamentStructure.SINGLE_ELIMINATION,
+      matchFormat: MatchFormat.BO3,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 50,
     },
   });
 
-  // Add 15 approved players (CORE format)
-  const tournament6CoreDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(10, 15);
+  // Add 8 approved players (CORE format) - reuse players from earlier
+  const tournament6CoreDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(0, 8);
   for (let i = 0; i < tournament6CoreDecks.length; i++) {
     const playerDeck = tournament6CoreDecks[i];
+    // Check if deck was already used - if so, create a new snapshot
     const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
 
     await prisma.tournamentParticipant.create({
@@ -558,56 +589,14 @@ async function seedTournaments() {
     });
   }
 
-  // ========================================
-  // TOURNAMENT 7: CANCELLED (Annulé)
-  // ========================================
-  console.log('❌ Creating CANCELLED tournament...');
-  const tournament7 = await prisma.tournament.create({
-    data: {
-      name: 'Tournoi Annulé - Météo défavorable',
-      startDate: new Date('2025-11-12T14:00:00Z'),
-      playType: TournamentPlayType.PHYSICAL,
-      location: 'Bordeaux, France',
-      description: '<p>⚠️ Tournoi annulé en raison de conditions météorologiques défavorables.</p><p>Remboursement intégral pour tous les inscrits.</p>',
-      maxPlayers: 20,
-      entryFee: 8,
-      format: TournamentFormat.INFINITY,
-      proxiesAllowed: false,
-      isPublic: true,
-      status: TournamentStatus.CANCELLED,
-      creatorId: organizer.id,
-      timezone: 'Europe/Paris',
-    },
-  });
-
-  // Add some participants who were registered before cancellation (INFINITY format)
-  const tournament7InfinityDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.INFINITY).slice(12, 15);
-  for (let i = 0; i < tournament7InfinityDecks.length; i++) {
-    const playerDeck = tournament7InfinityDecks[i];
-    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
-
-    await prisma.tournamentParticipant.create({
-      data: {
-        tournamentId: tournament7.id,
-        userId: playerDeck.playerId,
-        role: ParticipantRole.PLAYER,
-        status: ParticipantStatus.APPROVED,
-        approvalOrder: i + 1,
-        deckId: playerDeck.deck.id,
-        tournamentDeckId: tournamentDeck.id,
-      },
-    });
-  }
-
   console.log('✨ Tournament fixtures completed!');
   console.log('\n📊 Summary:');
   console.log(`- Users created: ${players.length + judges.length + streamers.length + 2}`);
-  console.log(`- Tournaments created: 7`);
-  console.log('  - DRAFT: 1');
-  console.log('  - PUBLISHED: 3');
-  console.log('  - ONGOING: 1');
-  console.log('  - COMPLETED: 1');
-  console.log('  - CANCELLED: 1');
+  console.log(`- Tournaments created: 6`);
+  console.log('  - DRAFT: 1 (Single Elimination)');
+  console.log('  - PUBLISHED: 3 (1 Swiss, 1 Hybrid, 1 Single Elimination)');
+  console.log('  - ONGOING: 1 (Hybrid)');
+  console.log('  - COMPLETED: 1 (Single Elimination)');
   console.log('\n🔐 Test accounts:');
   console.log('- Organizer: organizer@test.com / password123');
   console.log('- Admin: admin@test.com / password123');

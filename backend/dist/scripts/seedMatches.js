@@ -543,6 +543,7 @@ async function seedMatches() {
     console.log('\n✨ Match fixtures completed!');
     console.log('\n📊 Summary:');
     console.log(`- Tournament: ${ongoingTournament.name}`);
+    console.log(`- Structure: ${ongoingTournament.structure}`);
     console.log(`- Rounds created: 4 (2 completed, 1 in progress, 1 draft)`);
     console.log(`- Total matches: 24`);
     console.log('  - Round 1: 6 matches (all completed)');
@@ -556,6 +557,12 @@ async function seedMatches() {
     console.log('\n💡 You can now test the result reporting modal with:');
     console.log('   - Round 3 matches (in progress and pending)');
     console.log('   - Round 4 matches (draft, can be edited before publishing)');
+    if (ongoingTournament.structure === 'HYBRID') {
+        console.log('\n🏆 Hybrid Tournament:');
+        console.log(`   - Swiss phase: ${ongoingTournament.numberOfRounds} rounds`);
+        console.log(`   - Top Cut: Top ${ongoingTournament.topCutSize} elimination bracket`);
+        console.log(`   - Top Cut format: ${ongoingTournament.topCutMatchFormat || ongoingTournament.matchFormat}`);
+    }
 }
 seedMatches()
     .catch((e) => {

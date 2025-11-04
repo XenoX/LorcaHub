@@ -1,12 +1,13 @@
 import { Trophy, Medal, Star } from 'lucide-react';
 import { Avatar } from '../common/Avatar';
-import type { TournamentStanding } from '../../types/tournament.types';
+import type { TournamentStanding, TournamentStructure } from '../../types/tournament.types';
 
 interface PodiumProps {
   standings: TournamentStanding[];
+  tournamentStructure: TournamentStructure;
 }
 
-export function Podium({ standings }: PodiumProps) {
+export function Podium({ standings, tournamentStructure }: PodiumProps) {
   // Get top 3
   const top3 = standings.slice(0, 3);
 
@@ -88,9 +89,11 @@ export function Podium({ standings }: PodiumProps) {
                   <p className={`font-bold ${position === 1 ? 'text-lg' : 'text-base'} text-white`}>
                     {standing.participant?.user?.username || standing.participant?.user?.discordUsername}
                   </p>
-                  <p className="text-sm text-gray-400">
-                    {standing.matchPoints} pts
-                  </p>
+                  {tournamentStructure === 'SWISS' && (
+                    <p className="text-sm text-gray-400">
+                      {standing.matchPoints} pts
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

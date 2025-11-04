@@ -55,10 +55,14 @@ const createTournamentSchema = zod_1.z.object({
     imageUrl: imageUrlSchema.optional().nullable(),
     tournamentOrganizerId: zod_1.z.string().optional(),
     headJudgeId: zod_1.z.string().optional(),
+    structure: zod_1.z.enum(['SWISS', 'SINGLE_ELIMINATION', 'HYBRID']).optional().default('SWISS'),
     numberOfRounds: zod_1.z.number().int().min(1).max(15).optional(),
     matchFormat: zod_1.z.enum(['BO1', 'BO3', 'BO5']).optional().default('BO3'),
     roundDurationMinutes: zod_1.z.number().int().min(1).max(600).optional(),
     requireDeckRegistration: zod_1.z.boolean().optional().default(true),
+    topCutSize: zod_1.z.number().int().min(4).max(64).optional().refine((n) => !n || (n & (n - 1)) === 0, { message: 'Top Cut size must be a power of 2 (4, 8, 16, 32, 64)' }),
+    topCutMatchFormat: zod_1.z.enum(['BO1', 'BO3', 'BO5']).optional(),
+    thirdPlaceMatch: zod_1.z.boolean().optional().default(true),
 });
 const updateTournamentSchema = zod_1.z.object({
     name: zod_1.z.string().min(1).max(100).optional(),
@@ -79,10 +83,14 @@ const updateTournamentSchema = zod_1.z.object({
     tournamentOrganizerId: zod_1.z.string().optional().nullable(),
     headJudgeId: zod_1.z.string().optional().nullable(),
     status: zod_1.z.enum(['DRAFT', 'PUBLISHED', 'ONGOING', 'COMPLETED', 'CANCELLED']).optional(),
+    structure: zod_1.z.enum(['SWISS', 'SINGLE_ELIMINATION', 'HYBRID']).optional(),
     numberOfRounds: zod_1.z.number().int().min(1).max(15).optional().nullable(),
     matchFormat: zod_1.z.enum(['BO1', 'BO3', 'BO5']).optional(),
     roundDurationMinutes: zod_1.z.number().int().min(1).max(600).optional().nullable(),
     requireDeckRegistration: zod_1.z.boolean().optional(),
+    topCutSize: zod_1.z.number().int().min(4).max(64).optional().nullable().refine((n) => !n || (n & (n - 1)) === 0, { message: 'Top Cut size must be a power of 2 (4, 8, 16, 32, 64)' }),
+    topCutMatchFormat: zod_1.z.enum(['BO1', 'BO3', 'BO5']).optional().nullable(),
+    thirdPlaceMatch: zod_1.z.boolean().optional(),
 });
 const registerParticipantSchema = zod_1.z.object({
     role: zod_1.z.enum(['PLAYER', 'JUDGE', 'STREAMER']),
@@ -271,12 +279,13 @@ router.post('/:id/start', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
-// Protected route: Cancel tournament (creator only)
+// Protected route: Cancel tournament (creator only, ADMIN for ongoing)
 router.post('/:id/cancel', auth_1.authenticate, async (req, res) => {
     try {
         const { id } = req.params;
         const userId = req.user.id;
-        const tournament = await TournamentService_1.TournamentService.cancelTournament(id, userId);
+        const userRole = req.user.role;
+        const tournament = await TournamentService_1.TournamentService.cancelTournament(id, userId, userRole);
         res.json(tournament);
     }
     catch (error) {
@@ -288,6 +297,9 @@ router.post('/:id/cancel', auth_1.authenticate, async (req, res) => {
         }
         if (error.message === 'TOURNAMENT_ALREADY_COMPLETED') {
             return res.status(400).json({ error: 'TOURNAMENT_ALREADY_COMPLETED' });
+        }
+        if (error.message === 'ONLY_ADMIN_CAN_CANCEL_ONGOING') {
+            return res.status(403).json({ error: 'ONLY_ADMIN_CAN_CANCEL_ONGOING_TOURNAMENT' });
         }
         res.status(500).json({ error: error.message });
     }
@@ -392,6 +404,18 @@ router.post('/:id/rounds', auth_1.authenticate, async (req, res) => {
         const userId = req.userId;
         const round = await TournamentMatchService_1.TournamentMatchService.generateRound(id, userId);
         res.status(201).json(round);
+    }
+    catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+// Démarrer le Top Cut (mode Hybride uniquement)
+router.post('/:id/start-top-cut', auth_1.authenticate, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.userId;
+        const result = await TournamentMatchService_1.TournamentMatchService.startTopCut(id, userId);
+        res.status(200).json(result);
     }
     catch (error) {
         res.status(400).json({ error: error.message });

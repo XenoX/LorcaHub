@@ -15,7 +15,10 @@ import { RoundsValidationModal } from '../components/tournaments/RoundsValidatio
 import { TournamentHistory } from '../components/tournaments/TournamentHistory';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { useTranslation } from '../i18n/LanguageContext';
+import { useTranslation, useLanguage } from '../i18n/LanguageContext';
+import { useApiError } from '../utils/apiErrors';
+import { format } from 'date-fns';
+import { fr, enUS, de, it } from 'date-fns/locale';
 import {
   TournamentStatus,
   ParticipantRole,
@@ -41,6 +44,7 @@ import {
   History,
   Target,
   LogOut,
+  Undo2,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -50,11 +54,24 @@ export function TournamentAdminPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const t = useTranslation();
+  const { language } = useLanguage();
+  const { translateError } = useApiError();
+
+  const getDateFnsLocale = () => {
+    switch (language) {
+      case 'fr': return fr;
+      case 'en': return enUS;
+      case 'de': return de;
+      case 'it': return it;
+      default: return enUS;
+    }
+  };
 
   // Dialog states
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showStartDialog, setShowStartDialog] = useState(false);
+  const [showCancelStartDialog, setShowCancelStartDialog] = useState(false);
   const [showRoundsValidationDialog, setShowRoundsValidationDialog] = useState(false);
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
@@ -103,6 +120,13 @@ export function TournamentAdminPage() {
     isApprovedJudge
   );
 
+  // Check if user can edit tournament (only creator, TO, and ADMIN)
+  const canEditTournament = tournament && user && (
+    tournament.creatorId === user.id ||
+    tournament.tournamentOrganizerId === user.id ||
+    user.role === 'ADMIN'
+  );
+
   // Determine if user is only a judge (read-only access)
   const isJudgeOnly = isApprovedJudge && !(
     tournament?.creatorId === user?.id ||
@@ -146,7 +170,7 @@ export function TournamentAdminPage() {
       showToast(t.tournaments.admin.participantApproved, 'success');
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.admin.approvalError, 'error');
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.approvalError), 'error');
     },
   });
 
@@ -158,7 +182,7 @@ export function TournamentAdminPage() {
       showToast(t.tournaments.admin.participantRejected, 'success');
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.admin.rejectionError, 'error');
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.rejectionError), 'error');
     },
   });
 
@@ -171,7 +195,7 @@ export function TournamentAdminPage() {
       showToast(t.tournaments.admin.participantRemoved, 'success');
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.admin.removalError, 'error');
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.removalError), 'error');
     },
   });
 
@@ -186,7 +210,7 @@ export function TournamentAdminPage() {
       showToast(t.tournaments.admin.playerDropped, 'success');
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.admin.dropError, 'error');
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.dropError), 'error');
     },
   });
 
@@ -199,7 +223,22 @@ export function TournamentAdminPage() {
       showToast(t.tournaments.admin.tournamentStarted, 'success');
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.admin.startError, 'error');
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.startError), 'error');
+    },
+  });
+
+  // Cancel tournament start mutation (revert ONGOING -> PUBLISHED)
+  const cancelStartMutation = useMutation({
+    mutationFn: () => tournamentService.cancelTournamentStart(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+      setShowCancelStartDialog(false);
+      showToast(t.tournaments.admin.tournamentStarted, 'success');
+    },
+    onError: (error: any) => {
+      setShowCancelStartDialog(false);
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.cancelStartError), 'error');
     },
   });
 
@@ -212,7 +251,7 @@ export function TournamentAdminPage() {
       showToast(t.tournaments.admin.tournamentCancelled, 'success');
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.admin.cancelError, 'error');
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.cancelError), 'error');
     },
   });
 
@@ -225,7 +264,7 @@ export function TournamentAdminPage() {
       showToast(t.tournaments.admin.tournamentPublished, 'success');
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.admin.publishError, 'error');
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.publishError), 'error');
     },
   });
 
@@ -344,7 +383,7 @@ export function TournamentAdminPage() {
       setShowRoundsValidationDialog(false);
       startMutation.mutate();
     } catch (error: any) {
-      showToast(error.response?.data?.error || t.tournaments.admin.updateError, 'error');
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.updateError), 'error');
     }
   };
 
@@ -360,6 +399,14 @@ export function TournamentAdminPage() {
   const handleConfirmCancel = () => {
     setShowCancelDialog(false);
     cancelMutation.mutate();
+  };
+
+  const handleCancelStart = () => {
+    setShowCancelStartDialog(true);
+  };
+
+  const handleConfirmCancelStart = () => {
+    cancelStartMutation.mutate();
   };
 
   const handleRefresh = async () => {
@@ -422,7 +469,12 @@ export function TournamentAdminPage() {
     return labels[role];
   };
 
-  const groupedParticipants = participants?.reduce((acc, p) => {
+  // Sort participants by registration date (oldest first) before grouping
+  const sortedParticipants = participants?.slice().sort((a, b) => {
+    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+  });
+
+  const groupedParticipants = sortedParticipants?.reduce((acc, p) => {
     if (!acc[p.role]) acc[p.role] = [];
     acc[p.role].push(p);
     return acc;
@@ -478,63 +530,93 @@ export function TournamentAdminPage() {
           {/* Action Buttons */}
           <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
             <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.admin.actions}</h2>
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={() => navigate(`/tournaments/${id}`)}
-                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
-              >
-                <Eye size={18} />
-                {t.tournaments.admin.view}
-              </button>
-
-              {!isJudgeOnly && tournament.status !== TournamentStatus.COMPLETED && tournament.status !== TournamentStatus.CANCELLED && (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap gap-3 flex-1">
                 <button
-                  onClick={() => navigate(`/tournaments/${id}/edit`)}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  onClick={() => navigate(`/tournaments/${id}`)}
+                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
                 >
-                  <Edit size={18} />
-                  {t.tournaments.admin.edit}
+                  <Eye size={18} />
+                  {t.tournaments.admin.view}
                 </button>
-              )}
 
-              {!isJudgeOnly && tournament.status === TournamentStatus.DRAFT && (
-                <button
-                  onClick={handlePublish}
-                  disabled={publishMutation.isPending}
-                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
-                >
-                  <CheckCircle size={18} />
-                  {t.tournaments.admin.publish}
-                </button>
-              )}
+                {canEditTournament && tournament.status !== TournamentStatus.COMPLETED && tournament.status !== TournamentStatus.CANCELLED && (
+                  <button
+                    onClick={() => navigate(`/tournaments/${id}/edit`)}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  >
+                    <Edit size={18} />
+                    {t.tournaments.admin.edit}
+                  </button>
+                )}
 
-              {!isJudgeOnly && tournament.status === TournamentStatus.PUBLISHED && (
-                <button
-                  onClick={handleStart}
-                  disabled={startMutation.isPending}
-                  className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
-                >
-                  <PlayCircle size={18} />
-                  {t.tournaments.admin.start}
-                </button>
-              )}
+                {canEditTournament && tournament.status === TournamentStatus.DRAFT && (
+                  <button
+                    onClick={handlePublish}
+                    disabled={publishMutation.isPending}
+                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <CheckCircle size={18} />
+                    {t.tournaments.admin.publish}
+                  </button>
+                )}
 
-              {!isJudgeOnly && tournament.status !== TournamentStatus.COMPLETED && tournament.status !== TournamentStatus.CANCELLED && (
-                <button
-                  onClick={handleCancel}
-                  disabled={cancelMutation.isPending}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
-                >
-                  <Ban size={18} />
-                  {t.tournaments.admin.cancel}
-                </button>
-              )}
+                {canEditTournament && tournament.status === TournamentStatus.PUBLISHED && (() => {
+                  const approvedPlayersCount = participants?.filter(
+                    p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
+                  ).length || 0;
+                  const canStart = approvedPlayersCount >= 2;
 
-              {isJudgeOnly && (
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-900/30 border border-blue-600/50 rounded-lg">
-                  <Eye size={16} className="text-blue-400" />
-                  <span className="text-sm font-medium text-blue-300">{t.tournaments.admin.judgeViewMode}</span>
-                </div>
+                  return (
+                    <div className="relative group">
+                      <button
+                        onClick={handleStart}
+                        disabled={startMutation.isPending || !canStart}
+                        className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <PlayCircle size={18} />
+                        {t.tournaments.admin.start}
+                      </button>
+                      {!canStart && (
+                        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                          {t.tournaments.admin.minimumTwoPlayers || 'Minimum 2 joueurs approuvés requis'}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {canEditTournament && tournament.status === TournamentStatus.ONGOING && rounds.length === 0 && (
+                  <button
+                    onClick={handleCancelStart}
+                    disabled={cancelStartMutation.isPending}
+                    className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <Undo2 size={18} />
+                    {t.tournaments.admin.cancelStart}
+                  </button>
+                )}
+
+                {isJudgeOnly && (
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-900/30 border border-blue-600/50 rounded-lg">
+                    <Eye size={16} className="text-blue-400" />
+                    <span className="text-sm font-medium text-blue-300">{t.tournaments.admin.judgeViewMode}</span>
+                  </div>
+                )}
+              </div>
+
+              {canEditTournament && tournament.status !== TournamentStatus.COMPLETED && tournament.status !== TournamentStatus.CANCELLED && (
+                // Only ADMIN can cancel ongoing tournaments
+                (tournament.status !== TournamentStatus.ONGOING || user?.role === 'ADMIN') && (
+                  <button
+                    onClick={handleCancel}
+                    disabled={cancelMutation.isPending}
+                    className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5 disabled:opacity-50 ml-auto"
+                  >
+                    <Ban size={14} />
+                    {t.tournaments.admin.cancel}
+                  </button>
+                )
               )}
             </div>
           </div>
@@ -669,11 +751,11 @@ export function TournamentAdminPage() {
           )}
 
           {/* Participants Tab Content */}
-          {activeTab === 'participants' && groupedParticipants && Object.keys(groupedParticipants).length > 0 ? (
-            <div className="space-y-6">
+          {activeTab === 'participants' && (
+            <>
               {/* Info Banner */}
               {tournament.requireDeckRegistration && (
-                <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4">
+                <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4 mb-6">
                   <div className="flex items-start gap-3">
                     <Eye size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
                     <div>
@@ -689,7 +771,7 @@ export function TournamentAdminPage() {
               )}
 
               {/* Refresh Button */}
-              <div className="flex justify-end">
+              <div className="flex justify-end mb-6">
                 <button
                   onClick={handleRefresh}
                   disabled={isRefreshing}
@@ -699,7 +781,11 @@ export function TournamentAdminPage() {
                   {t.tournaments.admin.refreshDecklists}
                 </button>
               </div>
+            </>
+          )}
 
+          {activeTab === 'participants' && groupedParticipants && Object.keys(groupedParticipants).length > 0 ? (
+            <div className="space-y-6">
               {Object.entries(groupedParticipants).map(([role, roleParticipants]) => (
                 <div key={role} className="bg-gray-800 rounded-xl p-6 border border-gray-700">
                   <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
@@ -739,6 +825,9 @@ export function TournamentAdminPage() {
                                   </span>
                                 )}
                               </div>
+                              <p className="text-xs text-gray-500 mt-0.5">
+                                {t.tournaments.admin.registeredOn || 'Inscrit le'} {format(new Date(participant.createdAt), 'PPpp', { locale: getDateFnsLocale() })}
+                              </p>
                             {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
                               <div className="flex items-center gap-2 mt-1">
                                 <span className="text-sm text-gray-400">{participant.tournamentDeck.name}</span>
@@ -902,6 +991,18 @@ export function TournamentAdminPage() {
         message={t.tournaments.admin.startDialog.message}
         confirmLabel={t.tournaments.admin.startDialog.confirm}
         cancelLabel={t.tournaments.admin.startDialog.cancel}
+        variant="warning"
+      />
+
+      {/* Cancel Start Dialog */}
+      <ConfirmDialog
+        isOpen={showCancelStartDialog}
+        onClose={() => setShowCancelStartDialog(false)}
+        onConfirm={handleConfirmCancelStart}
+        title={t.tournaments.admin.cancelStartDialog.title}
+        message={t.tournaments.admin.cancelStartDialog.message}
+        confirmLabel={t.tournaments.admin.cancelStartDialog.confirm}
+        cancelLabel={t.tournaments.admin.cancelStartDialog.cancel}
         variant="warning"
       />
 

@@ -280,6 +280,68 @@ class AuthService {
             displayName: this.getDisplayName(user),
         };
     }
+    /**
+     * Get all users (development only)
+     */
+    static async getAllUsers() {
+        const users = await database_1.prisma.user.findMany({
+            select: {
+                id: true,
+                username: true,
+                email: true,
+                discordId: true,
+                discordUsername: true,
+                avatar: true,
+                role: true,
+                createdAt: true,
+            },
+            orderBy: {
+                createdAt: 'desc',
+            },
+        });
+        return users.map((user) => ({
+            ...user,
+            displayName: this.getDisplayName(user),
+        }));
+    }
+    /**
+     * Impersonate a user (development only)
+     * @param identifier - User ID, email, or username
+     */
+    static async impersonateUser(identifier) {
+        // Find user by ID, email, or username
+        const user = await database_1.prisma.user.findFirst({
+            where: {
+                OR: [
+                    { id: identifier },
+                    { email: identifier },
+                    { username: identifier },
+                    { discordUsername: identifier },
+                ],
+            },
+        });
+        if (!user) {
+            throw new Error('User not found');
+        }
+        // Generate token
+        const token = this.generateToken(user.id, this.getDisplayName(user), user.email, user.role);
+        return {
+            user: {
+                id: user.id,
+                username: user.username,
+                email: user.email,
+                discordId: user.discordId,
+                discordUsername: user.discordUsername,
+                avatar: user.avatar,
+                preferredLanguage: user.preferredLanguage,
+                isPublicCollection: user.isPublicCollection,
+                role: user.role,
+                createdAt: user.createdAt,
+                displayName: this.getDisplayName(user),
+            },
+            token,
+        };
+    }
 }
 exports.AuthService = AuthService;
 //# sourceMappingURL=AuthService.js.map

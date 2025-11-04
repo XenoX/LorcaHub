@@ -21,7 +21,11 @@ export function GoogleMap({ address, className = '' }: GoogleMapProps) {
       <iframe
         width="100%"
         height="100%"
-        style={{ border: 0, minHeight: '300px' }}
+        style={{
+          border: 0,
+          minHeight: '300px',
+          filter: 'invert(90%) hue-rotate(180deg) brightness(95%) contrast(90%)'
+        }}
         loading="lazy"
         allowFullScreen
         referrerPolicy="no-referrer-when-downgrade"

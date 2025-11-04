@@ -1,10 +1,44 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TournamentService = void 0;
 const database_1 = require("../../config/database");
 const client_1 = require("@prisma/client");
 const sanitizeHtml_1 = require("../../utils/sanitizeHtml");
 const library_1 = require("@prisma/client/runtime/library");
+const TournamentHistoryService_1 = require("./TournamentHistoryService");
 class TournamentService {
     /**
      * Check if user has permission to manage tournament (creator, TO, or ADMIN)
@@ -107,10 +141,16 @@ class TournamentService {
             ],
         };
         // If user is authenticated, also show their own tournaments (regardless of status/visibility)
-        // and tournaments where they are registered as a participant
+        // and tournaments where they are registered as a participant, TO, or head judge
         if (filters.userId) {
             where.OR.push({
                 creatorId: filters.userId,
+            });
+            where.OR.push({
+                tournamentOrganizerId: filters.userId,
+            });
+            where.OR.push({
+                headJudgeId: filters.userId,
             });
             where.OR.push({
                 participants: {
@@ -231,22 +271,9 @@ class TournamentService {
         });
         if (!tournament)
             return null;
-        // Check if tournament is accessible (public or user has permission)
-        if (!tournament.isPublic) {
-            if (!userId)
-                return null;
-            // Check if user is ADMIN
-            const user = await database_1.prisma.user.findUnique({
-                where: { id: userId },
-                select: { role: true },
-            });
-            const canAccess = user?.role === client_1.UserRole.ADMIN ||
-                tournament.creatorId === userId ||
-                tournament.tournamentOrganizerId === userId ||
-                tournament.headJudgeId === userId;
-            if (!canAccess)
-                return null;
-        }
+        // Note: Anyone with the direct link can access the tournament,
+        // even if it's in DRAFT status or marked as private (isPublic=false).
+        // This allows organizers to share the tournament URL before publishing it.
         // Get user's participation status if authenticated
         // Only return active participations (not WITHDRAWN or REJECTED)
         let userParticipation = null;
@@ -271,6 +298,19 @@ class TournamentService {
      * Create a new tournament
      */
     static async createTournament(userId, data) {
+        // Import SingleEliminationService for validation
+        const { SingleEliminationService } = await Promise.resolve().then(() => __importStar(require('./SingleEliminationService')));
+        // Validate topCutSize if provided
+        if (data.topCutSize) {
+            const validation = SingleEliminationService.validateTopCutSize(data.topCutSize, data.maxPlayers);
+            if (!validation.valid) {
+                throw new Error(validation.error);
+            }
+        }
+        // Validate structure and topCutSize consistency
+        if (data.structure === 'HYBRID' && !data.topCutSize) {
+            throw new Error('Top Cut size is required for Hybrid tournaments');
+        }
         const tournament = await database_1.prisma.tournament.create({
             data: {
                 name: data.name,
@@ -292,10 +332,14 @@ class TournamentService {
                 creatorId: userId,
                 tournamentOrganizerId: data.tournamentOrganizerId,
                 headJudgeId: data.headJudgeId,
+                structure: data.structure,
                 numberOfRounds: data.numberOfRounds,
                 matchFormat: data.matchFormat,
                 roundDurationMinutes: data.roundDurationMinutes,
                 requireDeckRegistration: data.requireDeckRegistration ?? true,
+                topCutSize: data.topCutSize,
+                topCutMatchFormat: data.topCutMatchFormat,
+                thirdPlaceMatch: data.thirdPlaceMatch ?? true,
             },
             include: {
                 creator: {
@@ -308,6 +352,8 @@ class TournamentService {
                 },
             },
         });
+        // Log tournament creation
+        await TournamentHistoryService_1.TournamentHistoryService.logAction(tournament.id, userId, client_1.TournamentActionType.TOURNAMENT_CREATED);
         return {
             ...tournament,
             entryFee: tournament.entryFee ? parseFloat(tournament.entryFee.toString()) : null,
@@ -328,59 +374,108 @@ class TournamentService {
         if (!canManage) {
             throw new Error('UNAUTHORIZED');
         }
-        // Cannot update if tournament already started
-        if (tournament.status === client_1.TournamentStatus.ONGOING || tournament.status === client_1.TournamentStatus.COMPLETED) {
-            throw new Error('TOURNAMENT_ALREADY_STARTED');
+        // Define fields that can be updated even when tournament is ongoing
+        const allowedOngoingFields = [
+            'headJudgeId',
+            'tournamentOrganizerId',
+            'streamUrl',
+            'imageUrl',
+            'description',
+            'organizedBy',
+            'endDate',
+        ];
+        // Check if tournament is already started
+        const isStarted = tournament.status === client_1.TournamentStatus.ONGOING || tournament.status === client_1.TournamentStatus.COMPLETED;
+        // Filter data to only include allowed fields for ongoing tournaments
+        let filteredData = data;
+        if (isStarted) {
+            // For started tournaments, only keep allowed fields
+            filteredData = Object.keys(data).reduce((acc, key) => {
+                if (allowedOngoingFields.includes(key)) {
+                    acc[key] = data[key];
+                }
+                return acc;
+            }, {});
+            // If no valid fields to update, throw error
+            if (Object.keys(filteredData).length === 0) {
+                throw new Error('TOURNAMENT_ALREADY_STARTED');
+            }
         }
         // Cannot update requireDeckRegistration if tournament is already published
-        if (data.requireDeckRegistration !== undefined && tournament.status !== client_1.TournamentStatus.DRAFT) {
+        if (filteredData.requireDeckRegistration !== undefined && tournament.status !== client_1.TournamentStatus.DRAFT) {
             throw new Error('CANNOT_UPDATE_DECK_REGISTRATION_REQUIREMENT');
         }
+        // Import SingleEliminationService for validation (only if not started)
+        if (!isStarted) {
+            const { SingleEliminationService } = await Promise.resolve().then(() => __importStar(require('./SingleEliminationService')));
+            // Validate topCutSize if provided
+            if (filteredData.topCutSize) {
+                const maxPlayers = filteredData.maxPlayers || tournament.maxPlayers;
+                const validation = SingleEliminationService.validateTopCutSize(filteredData.topCutSize, maxPlayers);
+                if (!validation.valid) {
+                    throw new Error(validation.error);
+                }
+            }
+            // Validate structure and topCutSize consistency
+            const newStructure = filteredData.structure || tournament.structure;
+            const newTopCutSize = filteredData.topCutSize !== undefined ? filteredData.topCutSize : tournament.topCutSize;
+            if (newStructure === 'HYBRID' && !newTopCutSize) {
+                throw new Error('Top Cut size is required for Hybrid tournaments');
+            }
+        }
         const updateData = {};
-        if (data.name)
-            updateData.name = data.name;
-        if (data.startDate)
-            updateData.startDate = new Date(data.startDate);
-        if (data.endDate !== undefined)
-            updateData.endDate = data.endDate ? new Date(data.endDate) : null;
-        if (data.playType)
-            updateData.playType = data.playType;
-        if (data.location !== undefined)
-            updateData.location = data.location;
-        if (data.description !== undefined)
-            updateData.description = data.description ? (0, sanitizeHtml_1.sanitizeTeamDescription)(data.description) : null;
-        if (data.maxPlayers)
-            updateData.maxPlayers = data.maxPlayers;
-        if (data.entryFee !== undefined)
-            updateData.entryFee = data.entryFee ? new library_1.Decimal(data.entryFee) : null;
-        if (data.format)
-            updateData.format = data.format;
-        if (data.proxiesAllowed !== undefined)
-            updateData.proxiesAllowed = data.proxiesAllowed;
-        if (data.streamUrl !== undefined)
-            updateData.streamUrl = data.streamUrl;
-        if (data.isPublic !== undefined)
-            updateData.isPublic = data.isPublic;
-        if (data.organizedBy !== undefined)
-            updateData.organizedBy = data.organizedBy;
-        if (data.timezone !== undefined)
-            updateData.timezone = data.timezone;
-        if (data.imageUrl !== undefined)
-            updateData.imageUrl = data.imageUrl;
-        if (data.tournamentOrganizerId !== undefined)
-            updateData.tournamentOrganizerId = data.tournamentOrganizerId;
-        if (data.headJudgeId !== undefined)
-            updateData.headJudgeId = data.headJudgeId;
-        if (data.status !== undefined)
-            updateData.status = data.status;
-        if (data.numberOfRounds !== undefined)
-            updateData.numberOfRounds = data.numberOfRounds;
-        if (data.matchFormat !== undefined)
-            updateData.matchFormat = data.matchFormat;
-        if (data.roundDurationMinutes !== undefined)
-            updateData.roundDurationMinutes = data.roundDurationMinutes;
-        if (data.requireDeckRegistration !== undefined)
-            updateData.requireDeckRegistration = data.requireDeckRegistration;
+        if (filteredData.name)
+            updateData.name = filteredData.name;
+        if (filteredData.startDate)
+            updateData.startDate = new Date(filteredData.startDate);
+        if (filteredData.endDate !== undefined)
+            updateData.endDate = filteredData.endDate ? new Date(filteredData.endDate) : null;
+        if (filteredData.playType)
+            updateData.playType = filteredData.playType;
+        if (filteredData.location !== undefined)
+            updateData.location = filteredData.location;
+        if (filteredData.description !== undefined)
+            updateData.description = filteredData.description ? (0, sanitizeHtml_1.sanitizeTeamDescription)(filteredData.description) : null;
+        if (filteredData.maxPlayers)
+            updateData.maxPlayers = filteredData.maxPlayers;
+        if (filteredData.entryFee !== undefined)
+            updateData.entryFee = filteredData.entryFee ? new library_1.Decimal(filteredData.entryFee) : null;
+        if (filteredData.format)
+            updateData.format = filteredData.format;
+        if (filteredData.proxiesAllowed !== undefined)
+            updateData.proxiesAllowed = filteredData.proxiesAllowed;
+        if (filteredData.streamUrl !== undefined)
+            updateData.streamUrl = filteredData.streamUrl;
+        if (filteredData.isPublic !== undefined)
+            updateData.isPublic = filteredData.isPublic;
+        if (filteredData.organizedBy !== undefined)
+            updateData.organizedBy = filteredData.organizedBy;
+        if (filteredData.timezone !== undefined)
+            updateData.timezone = filteredData.timezone;
+        if (filteredData.imageUrl !== undefined)
+            updateData.imageUrl = filteredData.imageUrl;
+        if (filteredData.tournamentOrganizerId !== undefined)
+            updateData.tournamentOrganizerId = filteredData.tournamentOrganizerId;
+        if (filteredData.headJudgeId !== undefined)
+            updateData.headJudgeId = filteredData.headJudgeId;
+        if (filteredData.status !== undefined)
+            updateData.status = filteredData.status;
+        if (filteredData.structure !== undefined)
+            updateData.structure = filteredData.structure;
+        if (filteredData.numberOfRounds !== undefined)
+            updateData.numberOfRounds = filteredData.numberOfRounds;
+        if (filteredData.matchFormat !== undefined)
+            updateData.matchFormat = filteredData.matchFormat;
+        if (filteredData.roundDurationMinutes !== undefined)
+            updateData.roundDurationMinutes = filteredData.roundDurationMinutes;
+        if (filteredData.requireDeckRegistration !== undefined)
+            updateData.requireDeckRegistration = filteredData.requireDeckRegistration;
+        if (filteredData.topCutSize !== undefined)
+            updateData.topCutSize = filteredData.topCutSize;
+        if (filteredData.topCutMatchFormat !== undefined)
+            updateData.topCutMatchFormat = filteredData.topCutMatchFormat;
+        if (filteredData.thirdPlaceMatch !== undefined)
+            updateData.thirdPlaceMatch = filteredData.thirdPlaceMatch;
         const updated = await database_1.prisma.tournament.update({
             where: { id: tournamentId },
             data: updateData,
@@ -395,6 +490,12 @@ class TournamentService {
                 },
             },
         });
+        // Log tournament update
+        await TournamentHistoryService_1.TournamentHistoryService.logAction(tournamentId, userId, client_1.TournamentActionType.TOURNAMENT_UPDATED);
+        // If status changed to PUBLISHED, log that too
+        if (updateData.status === client_1.TournamentStatus.PUBLISHED && tournament.status !== client_1.TournamentStatus.PUBLISHED) {
+            await TournamentHistoryService_1.TournamentHistoryService.logAction(tournamentId, userId, client_1.TournamentActionType.TOURNAMENT_PUBLISHED);
+        }
         return {
             ...updated,
             entryFee: updated.entryFee ? parseFloat(updated.entryFee.toString()) : null,
@@ -676,6 +777,11 @@ class TournamentService {
         if (tournament.status !== client_1.TournamentStatus.PUBLISHED) {
             throw new Error('TOURNAMENT_NOT_PUBLISHED');
         }
+        // Check minimum player count
+        const approvedPlayerCount = await this.getApprovedPlayerCount(tournamentId);
+        if (approvedPlayerCount < 2) {
+            throw new Error('MINIMUM_TWO_PLAYERS_REQUIRED');
+        }
         const updated = await database_1.prisma.tournament.update({
             where: { id: tournamentId },
             data: { status: client_1.TournamentStatus.ONGOING },
@@ -690,6 +796,8 @@ class TournamentService {
                 },
             },
         });
+        // Log tournament start
+        await TournamentHistoryService_1.TournamentHistoryService.logAction(tournamentId, userId, client_1.TournamentActionType.TOURNAMENT_STARTED);
         return {
             ...updated,
             entryFee: updated.entryFee ? parseFloat(updated.entryFee.toString()) : null,
@@ -698,7 +806,7 @@ class TournamentService {
     /**
      * Cancel tournament
      */
-    static async cancelTournament(tournamentId, userId) {
+    static async cancelTournament(tournamentId, userId, userRole) {
         const tournament = await database_1.prisma.tournament.findUnique({
             where: { id: tournamentId },
         });
@@ -713,6 +821,10 @@ class TournamentService {
         // Cannot cancel if completed
         if (tournament.status === client_1.TournamentStatus.COMPLETED) {
             throw new Error('TOURNAMENT_ALREADY_COMPLETED');
+        }
+        // Only ADMIN can cancel ongoing tournaments
+        if (tournament.status === client_1.TournamentStatus.ONGOING && userRole !== 'ADMIN') {
+            throw new Error('ONLY_ADMIN_CAN_CANCEL_ONGOING');
         }
         const updated = await database_1.prisma.tournament.update({
             where: { id: tournamentId },

@@ -99,6 +99,65 @@ export declare class TournamentStandingsService {
         ogwPercent: number;
         isDropped: boolean;
         droppedAfterRound: number | null;
+        finalPlacement: number | null;
+    })[]>;
+    /**
+     * Calcule et met à jour les placements finaux basés sur les résultats du bracket d'élimination
+     */
+    static calculateFinalPlacements(tournamentId: string): Promise<void>;
+    /**
+     * Récupère les X meilleurs joueurs pour le Top Cut (mode Hybride)
+     * Les joueurs sont triés selon les standings suisses (matchPoints, OMW%, GW%, OGW%)
+     */
+    static getTopCutPlayers(tournamentId: string, topCutSize: number): Promise<({
+        participant: {
+            user: {
+                discordUsername: string | null;
+                avatar: string | null;
+                id: string;
+                username: string | null;
+            };
+            tournamentDeck: {
+                id: string;
+                createdAt: Date;
+                name: string;
+                format: import(".prisma/client").$Enums.DeckFormat;
+                colors: string[];
+                isValid: boolean;
+                originalDeckId: string | null;
+            } | null;
+        } & {
+            role: import(".prisma/client").$Enums.ParticipantRole;
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            userId: string;
+            status: import(".prisma/client").$Enums.ParticipantStatus;
+            deckId: string | null;
+            tournamentId: string;
+            approvalOrder: number | null;
+            tournamentDeckId: string | null;
+            streamUrl: string | null;
+            notes: string | null;
+        };
+    } & {
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        tournamentId: string;
+        participantId: string;
+        matchPoints: number;
+        matchWins: number;
+        matchLosses: number;
+        matchDraws: number;
+        gameWins: number;
+        gameLosses: number;
+        omwPercent: number;
+        gwPercent: number;
+        ogwPercent: number;
+        isDropped: boolean;
+        droppedAfterRound: number | null;
+        finalPlacement: number | null;
     })[]>;
 }
 //# sourceMappingURL=TournamentStandingsService.d.ts.map

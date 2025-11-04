@@ -63,16 +63,19 @@ export declare class TournamentMatchIncidentService {
             updatedAt: Date;
             status: import(".prisma/client").$Enums.TournamentMatchStatus;
             tournamentId: string;
+            isThirdPlaceMatch: boolean;
             tableNumber: number | null;
+            isBye: boolean;
+            resultType: import(".prisma/client").$Enums.MatchResultType | null;
+            reportedAt: Date | null;
+            canBeOverridden: boolean;
+            bracketPosition: number | null;
+            nextMatchId: string | null;
             roundId: string;
             player1Id: string | null;
             player2Id: string | null;
-            isBye: boolean;
             winnerId: string | null;
-            resultType: import(".prisma/client").$Enums.MatchResultType | null;
             reportedById: string | null;
-            reportedAt: Date | null;
-            canBeOverridden: boolean;
         };
         reportedBy: {
             discordUsername: string | null;

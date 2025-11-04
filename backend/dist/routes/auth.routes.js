@@ -158,5 +158,40 @@ router.get('/discord/callback', async (req, res) => {
         res.redirect(`${env_1.env.FRONTEND_URL}/login?error=authentication_failed`);
     }
 });
+// ============================================
+// DEVELOPMENT ONLY ROUTES
+// ============================================
+// Get all users (development only)
+router.get('/dev-users', async (req, res) => {
+    try {
+        // Only allow in development
+        if (env_1.env.NODE_ENV !== 'development') {
+            return res.status(403).json({ error: 'This endpoint is only available in development mode' });
+        }
+        const users = await AuthService_1.AuthService.getAllUsers();
+        res.json(users);
+    }
+    catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+// Impersonate a user (development only)
+router.post('/dev-impersonate', async (req, res) => {
+    try {
+        // Only allow in development
+        if (env_1.env.NODE_ENV !== 'development') {
+            return res.status(403).json({ error: 'This endpoint is only available in development mode' });
+        }
+        const { identifier } = req.body;
+        if (!identifier || typeof identifier !== 'string') {
+            return res.status(400).json({ error: 'identifier is required (userId, email, username, or discordUsername)' });
+        }
+        const result = await AuthService_1.AuthService.impersonateUser(identifier);
+        res.json(result);
+    }
+    catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
 exports.default = router;
 //# sourceMappingURL=auth.routes.js.map

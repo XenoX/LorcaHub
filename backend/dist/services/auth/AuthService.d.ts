@@ -125,5 +125,39 @@ export declare class AuthService {
         isPublicCollection: boolean;
         createdAt: Date;
     } | null>;
+    /**
+     * Get all users (development only)
+     */
+    static getAllUsers(): Promise<{
+        displayName: string;
+        role: import(".prisma/client").$Enums.UserRole;
+        discordId: string | null;
+        discordUsername: string | null;
+        avatar: string | null;
+        email: string | null;
+        id: string;
+        username: string | null;
+        createdAt: Date;
+    }[]>;
+    /**
+     * Impersonate a user (development only)
+     * @param identifier - User ID, email, or username
+     */
+    static impersonateUser(identifier: string): Promise<{
+        user: {
+            id: string;
+            username: string | null;
+            email: string | null;
+            discordId: string | null;
+            discordUsername: string | null;
+            avatar: string | null;
+            preferredLanguage: string;
+            isPublicCollection: boolean;
+            role: import(".prisma/client").$Enums.UserRole;
+            createdAt: Date;
+            displayName: string;
+        };
+        token: string;
+    }>;
 }
 //# sourceMappingURL=AuthService.d.ts.map

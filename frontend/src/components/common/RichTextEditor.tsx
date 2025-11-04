@@ -228,10 +228,15 @@ export function RichTextEditor({ content, onChange, maxLength = 1000 }: RichText
       </div>
 
       {/* Editor */}
-      <EditorContent
-        editor={editor}
-        className="prose prose-invert max-w-none p-4 min-h-[150px] max-h-[600px] focus:outline-none resize-y overflow-auto"
-      />
+      <div
+        onClick={() => editor.chain().focus().run()}
+        className="min-h-[250px] max-h-[600px] overflow-auto cursor-text"
+      >
+        <EditorContent
+          editor={editor}
+          className="prose prose-invert max-w-none p-4 focus:outline-none h-full"
+        />
+      </div>
 
       {/* Character count */}
       {maxLength && (

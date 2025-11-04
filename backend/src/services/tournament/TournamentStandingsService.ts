@@ -394,12 +394,127 @@ export class TournamentStandingsService {
         },
       },
       orderBy: [
+        { finalPlacement: 'asc' }, // 1er d'abord (si défini)
         { matchPoints: 'desc' },
         { omwPercent: 'desc' },
         { gwPercent: 'desc' },
         { ogwPercent: 'desc' },
       ],
     });
+  }
+
+  /**
+   * Calcule et met à jour les placements finaux basés sur les résultats du bracket d'élimination
+   */
+  static async calculateFinalPlacements(tournamentId: string) {
+    // Récupérer toutes les rondes d'élimination
+    const eliminationRounds = await prisma.tournamentRound.findMany({
+      where: {
+        tournamentId,
+        roundType: 'ELIMINATION',
+      },
+      include: {
+        matches: {
+          include: {
+            player1: true,
+            player2: true,
+            winner: true,
+          },
+        },
+      },
+      orderBy: {
+        roundNumber: 'desc', // Commence par les rondes finales
+      },
+    });
+
+    if (eliminationRounds.length === 0) return;
+
+    const placements = new Map<string, number>();
+
+    for (const round of eliminationRounds) {
+      for (const match of round.matches) {
+        // Finale (FINALS)
+        if (round.eliminationRound === 'FINALS') {
+          if (match.winnerId && match.player1Id && match.player2Id) {
+            placements.set(match.winnerId, 1); // 1er
+            const loserId = match.player1Id === match.winnerId ? match.player2Id : match.player1Id;
+            placements.set(loserId, 2); // 2ème
+          }
+        }
+
+        // Match pour la 3ème place
+        else if (round.eliminationRound === 'THIRD_PLACE') {
+          if (match.winnerId && match.player1Id && match.player2Id) {
+            placements.set(match.winnerId, 3); // 3ème
+            const loserId = match.player1Id === match.winnerId ? match.player2Id : match.player1Id;
+            placements.set(loserId, 4); // 4ème
+          }
+        }
+
+        // Demi-finales (SEMIFINALS)
+        else if (round.eliminationRound === 'SEMIFINALS') {
+          // Les perdants des demi-finales sont 3-4 (si pas de match 3ème place) ou 5-6
+          if (match.winnerId && match.player1Id && match.player2Id) {
+            const loserId = match.player1Id === match.winnerId ? match.player2Id : match.player1Id;
+            // Si pas déjà placé (par le match 3ème place), placer en 3-4
+            if (!placements.has(loserId)) {
+              const existingPlacement3or4 = Array.from(placements.values()).filter(p => p === 3 || p === 4).length;
+              if (existingPlacement3or4 === 0) {
+                placements.set(loserId, 3);
+              } else {
+                placements.set(loserId, 4);
+              }
+            }
+          }
+        }
+
+        // Quarts de finale (QUARTERFINALS)
+        else if (round.eliminationRound === 'QUARTERFINALS') {
+          if (match.winnerId && match.player1Id && match.player2Id) {
+            const loserId = match.player1Id === match.winnerId ? match.player2Id : match.player1Id;
+            if (!placements.has(loserId)) {
+              // Les perdants des quarts sont 5-8
+              const existingTop8 = Array.from(placements.values()).filter(p => p >= 5 && p <= 8).length;
+              placements.set(loserId, 5 + existingTop8);
+            }
+          }
+        }
+
+        // Round of 16
+        else if (round.eliminationRound === 'ROUND_OF_16') {
+          if (match.winnerId && match.player1Id && match.player2Id) {
+            const loserId = match.player1Id === match.winnerId ? match.player2Id : match.player1Id;
+            if (!placements.has(loserId)) {
+              // Les perdants des R16 sont 9-16
+              const existingTop16 = Array.from(placements.values()).filter(p => p >= 9 && p <= 16).length;
+              placements.set(loserId, 9 + existingTop16);
+            }
+          }
+        }
+      }
+    }
+
+    // Mettre à jour les standings avec les placements finaux
+    for (const [userId, placement] of placements.entries()) {
+      const participant = await prisma.tournamentParticipant.findFirst({
+        where: {
+          tournamentId,
+          userId,
+          role: 'PLAYER',
+        },
+      });
+
+      if (participant) {
+        await prisma.tournamentStanding.updateMany({
+          where: {
+            participantId: participant.id,
+          },
+          data: {
+            finalPlacement: placement,
+          },
+        });
+      }
+    }
   }
 
   /**

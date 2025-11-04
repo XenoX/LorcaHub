@@ -312,13 +312,40 @@ router.post('/:id/start', authenticate, async (req: AuthRequest, res: Response) 
   }
 });
 
-// Protected route: Cancel tournament (creator only)
-router.post('/:id/cancel', authenticate, async (req: AuthRequest, res: Response) => {
+// Protected route: Cancel tournament start (revert to PUBLISHED)
+router.post('/:id/cancel-start', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const userId = req.user!.id;
 
-    const tournament = await TournamentService.cancelTournament(id, userId);
+    const tournament = await TournamentService.cancelTournamentStart(id, userId);
+
+    res.json(tournament);
+  } catch (error: any) {
+    if (error.message === 'TOURNAMENT_NOT_FOUND') {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+    if (error.message === 'TOURNAMENT_NOT_ONGOING') {
+      return res.status(400).json({ error: 'TOURNAMENT_NOT_ONGOING' });
+    }
+    if (error.message === 'CANNOT_CANCEL_START_WITH_ROUNDS') {
+      return res.status(400).json({ error: 'CANNOT_CANCEL_START_WITH_ROUNDS' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Cancel tournament (creator only, ADMIN for ongoing)
+router.post('/:id/cancel', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const userRole = req.user!.role;
+
+    const tournament = await TournamentService.cancelTournament(id, userId, userRole);
 
     res.json(tournament);
   } catch (error: any) {
@@ -330,6 +357,9 @@ router.post('/:id/cancel', authenticate, async (req: AuthRequest, res: Response)
     }
     if (error.message === 'TOURNAMENT_ALREADY_COMPLETED') {
       return res.status(400).json({ error: 'TOURNAMENT_ALREADY_COMPLETED' });
+    }
+    if (error.message === 'ONLY_ADMIN_CAN_CANCEL_ONGOING') {
+      return res.status(403).json({ error: 'ONLY_ADMIN_CAN_CANCEL_ONGOING_TOURNAMENT' });
     }
     res.status(500).json({ error: error.message });
   }

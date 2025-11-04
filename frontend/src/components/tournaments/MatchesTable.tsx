@@ -6,7 +6,7 @@ import { ResultModal } from './ResultModal';
 import { EditMatchModal } from './EditMatchModal';
 import { MatchIncidentModal } from './MatchIncidentModal';
 import type { TournamentMatch, Tournament } from '../../types/tournament.types';
-import { TournamentMatchStatus, MatchResultType } from '../../types/tournament.types';
+import { TournamentMatchStatus, MatchResultType, RoundType } from '../../types/tournament.types';
 import { tournamentService } from '../../services/tournamentService';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -131,6 +131,9 @@ export function MatchesTable({
   const duplicatePlayers = getDuplicatePlayers();
   const missingPlayers = getMissingPlayers();
 
+  // Check if this is an elimination round
+  const isEliminationRound = matches.length > 0 && matches[0].round?.roundType === RoundType.ELIMINATION;
+
   const canReportResult = (match: TournamentMatch): boolean => {
     if (!currentUserId) return false;
     if (match.status === TournamentMatchStatus.COMPLETED) return false;
@@ -243,8 +246,8 @@ export function MatchesTable({
         </div>
       )}
 
-      {/* Warning for missing players (admin only) */}
-      {canEdit && missingPlayers.length > 0 && (
+      {/* Warning for missing players (admin only, not for elimination rounds) */}
+      {canEdit && missingPlayers.length > 0 && !isEliminationRound && (
         <div className="mb-4 p-4 bg-orange-900/20 border border-orange-700 rounded-lg">
           <div className="flex items-start gap-3">
             <div className="text-orange-400 text-xl">⚠️</div>

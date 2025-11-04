@@ -7,9 +7,10 @@ import { useTranslation } from '../../i18n/LanguageContext';
 interface StandingsTableProps {
   standings: TournamentStanding[];
   tournamentStatus?: TournamentStatus;
+  disableSort?: boolean; // If true, use standings as-is without sorting
 }
 
-export function StandingsTable({ standings, tournamentStatus }: StandingsTableProps) {
+export function StandingsTable({ standings, tournamentStatus, disableSort = false }: StandingsTableProps) {
   const t = useTranslation();
   const formatPercentage = (value: number): string => {
     return `${(value * 100).toFixed(1)}%`;
@@ -47,8 +48,17 @@ export function StandingsTable({ standings, tournamentStatus }: StandingsTablePr
     );
   };
 
-  // Sort standings by points, then tie-breakers
-  const sortedStandings = [...standings].sort((a, b) => {
+  // Sort standings - if final placements exist (elimination/hybrid tournaments), use those first
+  const sortedStandings = disableSort ? standings : [...standings].sort((a, b) => {
+    // If both have final placements, sort by placement
+    if (a.finalPlacement !== null && b.finalPlacement !== null) {
+      return a.finalPlacement - b.finalPlacement;
+    }
+    // If only one has a placement, it comes first
+    if (a.finalPlacement !== null) return -1;
+    if (b.finalPlacement !== null) return 1;
+
+    // Otherwise, use Swiss sorting
     // First by match points
     if (b.matchPoints !== a.matchPoints) {
       return b.matchPoints - a.matchPoints;

@@ -113,15 +113,31 @@ describe('TournamentCreatePage', () => {
     const user = userEvent.setup();
     renderComponent();
 
-    // Change to remote by selecting the option
-    const playTypeSelect = screen.getAllByRole('combobox')[1]; // Second select is playType
-    await user.selectOptions(playTypeSelect, 'REMOTE');
+    // Find all selects and identify play type by its options
+    const selects = screen.getAllByRole('combobox');
+    let playTypeSelect: HTMLElement | null = null;
 
-    await waitFor(() => {
-      // Should now show Discord link field instead - appears multiple times
-      const discordElements = screen.getAllByText(/Discord/i);
-      expect(discordElements.length).toBeGreaterThan(0);
-    });
+    for (const select of selects) {
+      const options = select.querySelectorAll('option');
+      const hasPhysical = Array.from(options).some(opt => opt.value === 'PHYSICAL');
+      const hasRemote = Array.from(options).some(opt => opt.value === 'REMOTE');
+      if (hasPhysical && hasRemote) {
+        playTypeSelect = select;
+        break;
+      }
+    }
+
+    expect(playTypeSelect).toBeInTheDocument();
+
+    if (playTypeSelect) {
+      await user.selectOptions(playTypeSelect, 'REMOTE');
+
+      await waitFor(() => {
+        // Should now show Discord link field instead - appears multiple times
+        const discordElements = screen.getAllByText(/Discord/i);
+        expect(discordElements.length).toBeGreaterThan(0);
+      });
+    }
   });
 
   it('displays max players field', () => {

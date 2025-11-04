@@ -17,10 +17,14 @@ interface CreateTournamentData {
     imageUrl?: string | null;
     tournamentOrganizerId?: string;
     headJudgeId?: string;
+    structure?: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID';
     numberOfRounds?: number;
     matchFormat?: 'BO1' | 'BO3' | 'BO5';
     roundDurationMinutes?: number;
     requireDeckRegistration?: boolean;
+    topCutSize?: number;
+    topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5';
+    thirdPlaceMatch?: boolean;
 }
 interface UpdateTournamentData {
     name?: string;
@@ -41,10 +45,14 @@ interface UpdateTournamentData {
     tournamentOrganizerId?: string | null;
     headJudgeId?: string | null;
     status?: 'DRAFT' | 'PUBLISHED' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+    structure?: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID';
     numberOfRounds?: number | null;
     matchFormat?: 'BO1' | 'BO3' | 'BO5';
     roundDurationMinutes?: number | null;
     requireDeckRegistration?: boolean;
+    topCutSize?: number | null;
+    topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5' | null;
+    thirdPlaceMatch?: boolean;
 }
 interface TournamentFilters {
     query?: string;
@@ -116,6 +124,10 @@ export declare class TournamentService {
             matchFormat: import(".prisma/client").$Enums.MatchFormat;
             roundDurationMinutes: number | null;
             requireDeckRegistration: boolean;
+            topCutSize: number | null;
+            topCutMatchFormat: import(".prisma/client").$Enums.MatchFormat | null;
+            eliminationStartRound: number | null;
+            thirdPlaceMatch: boolean;
             creatorId: string;
             tournamentOrganizerId: string | null;
             headJudgeId: string | null;
@@ -216,6 +228,10 @@ export declare class TournamentService {
         matchFormat: import(".prisma/client").$Enums.MatchFormat;
         roundDurationMinutes: number | null;
         requireDeckRegistration: boolean;
+        topCutSize: number | null;
+        topCutMatchFormat: import(".prisma/client").$Enums.MatchFormat | null;
+        eliminationStartRound: number | null;
+        thirdPlaceMatch: boolean;
         creatorId: string;
         tournamentOrganizerId: string | null;
         headJudgeId: string | null;
@@ -255,6 +271,10 @@ export declare class TournamentService {
         matchFormat: import(".prisma/client").$Enums.MatchFormat;
         roundDurationMinutes: number | null;
         requireDeckRegistration: boolean;
+        topCutSize: number | null;
+        topCutMatchFormat: import(".prisma/client").$Enums.MatchFormat | null;
+        eliminationStartRound: number | null;
+        thirdPlaceMatch: boolean;
         creatorId: string;
         tournamentOrganizerId: string | null;
         headJudgeId: string | null;
@@ -294,6 +314,10 @@ export declare class TournamentService {
         matchFormat: import(".prisma/client").$Enums.MatchFormat;
         roundDurationMinutes: number | null;
         requireDeckRegistration: boolean;
+        topCutSize: number | null;
+        topCutMatchFormat: import(".prisma/client").$Enums.MatchFormat | null;
+        eliminationStartRound: number | null;
+        thirdPlaceMatch: boolean;
         creatorId: string;
         tournamentOrganizerId: string | null;
         headJudgeId: string | null;
@@ -377,6 +401,10 @@ export declare class TournamentService {
         matchFormat: import(".prisma/client").$Enums.MatchFormat;
         roundDurationMinutes: number | null;
         requireDeckRegistration: boolean;
+        topCutSize: number | null;
+        topCutMatchFormat: import(".prisma/client").$Enums.MatchFormat | null;
+        eliminationStartRound: number | null;
+        thirdPlaceMatch: boolean;
         creatorId: string;
         tournamentOrganizerId: string | null;
         headJudgeId: string | null;
@@ -384,7 +412,7 @@ export declare class TournamentService {
     /**
      * Cancel tournament
      */
-    static cancelTournament(tournamentId: string, userId: string): Promise<{
+    static cancelTournament(tournamentId: string, userId: string, userRole?: string): Promise<{
         entryFee: number | null;
         creator: {
             discordUsername: string | null;
@@ -416,6 +444,10 @@ export declare class TournamentService {
         matchFormat: import(".prisma/client").$Enums.MatchFormat;
         roundDurationMinutes: number | null;
         requireDeckRegistration: boolean;
+        topCutSize: number | null;
+        topCutMatchFormat: import(".prisma/client").$Enums.MatchFormat | null;
+        eliminationStartRound: number | null;
+        thirdPlaceMatch: boolean;
         creatorId: string;
         tournamentOrganizerId: string | null;
         headJudgeId: string | null;
@@ -550,22 +582,27 @@ export declare class TournamentService {
             updatedAt: Date;
             status: import(".prisma/client").$Enums.TournamentMatchStatus;
             tournamentId: string;
+            isThirdPlaceMatch: boolean;
             tableNumber: number | null;
+            isBye: boolean;
+            resultType: import(".prisma/client").$Enums.MatchResultType | null;
+            reportedAt: Date | null;
+            canBeOverridden: boolean;
+            bracketPosition: number | null;
+            nextMatchId: string | null;
             roundId: string;
             player1Id: string | null;
             player2Id: string | null;
-            isBye: boolean;
             winnerId: string | null;
-            resultType: import(".prisma/client").$Enums.MatchResultType | null;
             reportedById: string | null;
-            reportedAt: Date | null;
-            canBeOverridden: boolean;
         })[];
     } & {
         id: string;
         createdAt: Date;
         tournamentId: string;
         roundNumber: number;
+        roundType: import(".prisma/client").$Enums.RoundType;
+        eliminationRound: string | null;
         isPublished: boolean;
         publishedAt: Date | null;
         startedAt: Date | null;
@@ -600,6 +637,10 @@ export declare class TournamentService {
             matchFormat: import(".prisma/client").$Enums.MatchFormat;
             roundDurationMinutes: number | null;
             requireDeckRegistration: boolean;
+            topCutSize: number | null;
+            topCutMatchFormat: import(".prisma/client").$Enums.MatchFormat | null;
+            eliminationStartRound: number | null;
+            thirdPlaceMatch: boolean;
             creatorId: string;
             tournamentOrganizerId: string | null;
             headJudgeId: string | null;
@@ -635,22 +676,27 @@ export declare class TournamentService {
             updatedAt: Date;
             status: import(".prisma/client").$Enums.TournamentMatchStatus;
             tournamentId: string;
+            isThirdPlaceMatch: boolean;
             tableNumber: number | null;
+            isBye: boolean;
+            resultType: import(".prisma/client").$Enums.MatchResultType | null;
+            reportedAt: Date | null;
+            canBeOverridden: boolean;
+            bracketPosition: number | null;
+            nextMatchId: string | null;
             roundId: string;
             player1Id: string | null;
             player2Id: string | null;
-            isBye: boolean;
             winnerId: string | null;
-            resultType: import(".prisma/client").$Enums.MatchResultType | null;
             reportedById: string | null;
-            reportedAt: Date | null;
-            canBeOverridden: boolean;
         })[];
     } & {
         id: string;
         createdAt: Date;
         tournamentId: string;
         roundNumber: number;
+        roundType: import(".prisma/client").$Enums.RoundType;
+        eliminationRound: string | null;
         isPublished: boolean;
         publishedAt: Date | null;
         startedAt: Date | null;
@@ -664,6 +710,8 @@ export declare class TournamentService {
             createdAt: Date;
             tournamentId: string;
             roundNumber: number;
+            roundType: import(".prisma/client").$Enums.RoundType;
+            eliminationRound: string | null;
             isPublished: boolean;
             publishedAt: Date | null;
             startedAt: Date | null;
@@ -698,16 +746,19 @@ export declare class TournamentService {
         updatedAt: Date;
         status: import(".prisma/client").$Enums.TournamentMatchStatus;
         tournamentId: string;
+        isThirdPlaceMatch: boolean;
         tableNumber: number | null;
+        isBye: boolean;
+        resultType: import(".prisma/client").$Enums.MatchResultType | null;
+        reportedAt: Date | null;
+        canBeOverridden: boolean;
+        bracketPosition: number | null;
+        nextMatchId: string | null;
         roundId: string;
         player1Id: string | null;
         player2Id: string | null;
-        isBye: boolean;
         winnerId: string | null;
-        resultType: import(".prisma/client").$Enums.MatchResultType | null;
         reportedById: string | null;
-        reportedAt: Date | null;
-        canBeOverridden: boolean;
     })[]>;
 }
 export {};

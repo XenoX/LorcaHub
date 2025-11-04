@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Trophy, UserX } from 'lucide-react';
+import { X, Trophy, UserX, AlertTriangle } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { Avatar } from '../common/Avatar';
 import type { TournamentMatch, Tournament } from '../../types/tournament.types';
-import { MatchResultType } from '../../types/tournament.types';
+import { MatchResultType, RoundType } from '../../types/tournament.types';
 
 interface ResultModalProps {
   match: TournamentMatch;
@@ -23,7 +23,17 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
   const { showToast } = useToast();
   const { user } = useAuth();
   const t = useTranslation();
-  const [activeTab] = useState<BestOfFormat>(tournament.matchFormat as BestOfFormat);
+
+  // Determine match format based on round type
+  const getMatchFormat = (): BestOfFormat => {
+    const isEliminationRound = match.round?.roundType === RoundType.ELIMINATION;
+    if (isEliminationRound && tournament.topCutMatchFormat) {
+      return tournament.topCutMatchFormat as BestOfFormat;
+    }
+    return tournament.matchFormat as BestOfFormat;
+  };
+
+  const [activeTab] = useState<BestOfFormat>(getMatchFormat());
   const [isOverride, setIsOverride] = useState(false);
   const [overrideReason, setOverrideReason] = useState('');
 
@@ -87,6 +97,8 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
     let resultType: MatchResultType | null = null;
     let winnerId: string | null = null;
 
+    const isEliminationRound = match.round?.roundType === RoundType.ELIMINATION;
+
     if (activeTab === 'BO1') {
       if (player1Wins === 1) {
         resultType = MatchResultType.WIN_1_0;
@@ -94,8 +106,8 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
       } else if (player2Wins === 1) {
         resultType = MatchResultType.WIN_1_0;
         winnerId = match.player2Id;
-      } else if (draws === 1) {
-        // BO1 avec draw = match nul
+      } else if (draws === 1 && !isEliminationRound) {
+        // BO1 avec draw = match nul (non autorisé en élimination)
         resultType = MatchResultType.DRAW;
         winnerId = null;
       }
@@ -112,8 +124,8 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
       } else if (player2Wins === 2 && player1Wins === 1) {
         resultType = MatchResultType.WIN_2_1;
         winnerId = match.player2Id;
-      } else if (player1Wins === 1 && player2Wins === 1 && draws === 1) {
-        // 1-1-1 = égalité
+      } else if (player1Wins === 1 && player2Wins === 1 && draws === 1 && !isEliminationRound) {
+        // 1-1-1 = égalité (non autorisé en élimination)
         resultType = MatchResultType.DRAW;
         winnerId = null;
       }
@@ -136,8 +148,8 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
       } else if (player2Wins === 3 && player1Wins === 2) {
         resultType = MatchResultType.WIN_3_2;
         winnerId = match.player2Id;
-      } else if (player1Wins === 2 && player2Wins === 2 && draws === 1) {
-        // 2-2-1 = égalité
+      } else if (player1Wins === 2 && player2Wins === 2 && draws === 1 && !isEliminationRound) {
+        // 2-2-1 = égalité (non autorisé en élimination)
         resultType = MatchResultType.DRAW;
         winnerId = null;
       }
@@ -177,20 +189,30 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
     const selectedGames = games.filter(g => g !== null).length;
     const player1Wins = games.filter(g => g === match.player1Id).length;
     const player2Wins = games.filter(g => g === match.player2Id).length;
+    const isEliminationRound = match.round?.roundType === RoundType.ELIMINATION;
 
     if (activeTab === 'BO1') {
       // BO1 : 1 sélection suffit
-      return selectedGames < 1;
+      if (selectedGames < 1) return true;
+      // En élimination, il faut un gagnant (pas de match nul)
+      if (isEliminationRound && player1Wins === 0 && player2Wins === 0) return true;
+      return false;
     } else if (activeTab === 'BO3') {
       // BO3 : un joueur a 2 victoires OU les 3 parties sont renseignées
       const hasWinner = player1Wins >= 2 || player2Wins >= 2;
       const allGamesPlayed = selectedGames === 3;
-      return !hasWinner && !allGamesPlayed;
+      if (!hasWinner && !allGamesPlayed) return true;
+      // En élimination, il faut un gagnant (pas 1-1-1)
+      if (isEliminationRound && player1Wins === 1 && player2Wins === 1) return true;
+      return false;
     } else if (activeTab === 'BO5') {
       // BO5 : un joueur a 3 victoires OU les 5 parties sont renseignées
       const hasWinner = player1Wins >= 3 || player2Wins >= 3;
       const allGamesPlayed = selectedGames === 5;
-      return !hasWinner && !allGamesPlayed;
+      if (!hasWinner && !allGamesPlayed) return true;
+      // En élimination, il faut un gagnant (pas 2-2-1)
+      if (isEliminationRound && player1Wins === 2 && player2Wins === 2) return true;
+      return false;
     }
 
     return true;
@@ -423,6 +445,21 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
               </div>
             </div>
           </div>
+
+          {/* Elimination Round Warning */}
+          {match.round?.roundType === RoundType.ELIMINATION && (
+            <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle size={20} className="text-amber-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-amber-300 font-medium">{t.tournaments.resultModal.eliminationWarning}</p>
+                  <p className="text-amber-200/80 text-sm mt-1">
+                    {t.tournaments.resultModal.eliminationWarningMessage}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Game Results */}
           {renderGameSelector()}

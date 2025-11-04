@@ -33,8 +33,8 @@ export class TournamentMatchService {
       throw new Error('Tournament not found');
     }
 
-    if (tournament.structure !== TournamentStructure.SWISS) {
-      throw new Error('Only Swiss tournaments are supported');
+    if (tournament.structure !== TournamentStructure.SWISS && tournament.structure !== TournamentStructure.HYBRID) {
+      throw new Error('Only Swiss and Hybrid tournaments are supported');
     }
 
     // Déterminer le numéro de la prochaine ronde
@@ -175,6 +175,11 @@ export class TournamentMatchService {
 
     if (round.isPublished) {
       throw new Error('Cannot delete a published round');
+    }
+
+    // Cannot delete elimination rounds (Top Cut)
+    if (round.roundType === RoundType.ELIMINATION) {
+      throw new Error('Cannot delete elimination rounds');
     }
 
     // Supprimer tous les matchs de la ronde
@@ -321,6 +326,9 @@ export class TournamentMatchService {
       if (match.round.eliminationRound === 'SEMIFINALS') {
         await this.checkAndSetupThirdPlaceMatch(match.tournamentId);
       }
+
+      // Recalculer les placements finaux après chaque match d'élimination
+      await TournamentStandingsService.calculateFinalPlacements(match.tournamentId);
     }
 
     // Récupérer les informations des joueurs pour l'historique
@@ -422,6 +430,11 @@ export class TournamentMatchService {
     await TournamentStandingsService.recalculateAllStandings(
       match.tournamentId
     );
+
+    // Si c'est un match d'élimination, recalculer aussi les placements finaux
+    if (match.round.roundType === RoundType.ELIMINATION) {
+      await TournamentStandingsService.calculateFinalPlacements(match.tournamentId);
+    }
 
     // Récupérer les informations des joueurs pour l'historique
     const matchWithPlayers = await prisma.tournamentMatch.findUnique({
@@ -659,6 +672,18 @@ export class TournamentMatchService {
     const isCompleted = await this.isTournamentCompleted(tournamentId);
     if (!isCompleted) {
       throw new Error('All rounds must be completed before finishing the tournament');
+    }
+
+    // Calculer les placements finaux si le tournoi a des rondes d'élimination
+    const hasEliminationRounds = await prisma.tournamentRound.findFirst({
+      where: {
+        tournamentId,
+        roundType: RoundType.ELIMINATION,
+      },
+    });
+
+    if (hasEliminationRounds) {
+      await TournamentStandingsService.calculateFinalPlacements(tournamentId);
     }
 
     // Mettre à jour le statut du tournoi

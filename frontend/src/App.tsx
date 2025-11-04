@@ -36,6 +36,7 @@ import { TeamInvitePage } from './pages/TeamInvitePage'
 import { TournamentsPage } from './pages/TournamentsPage'
 import { TournamentDetailPage } from './pages/TournamentDetailPage'
 import { TournamentCreatePage } from './pages/TournamentCreatePage'
+import { TournamentGuidePage } from './pages/TournamentGuidePage'
 import { TournamentEditPage } from './pages/TournamentEditPage'
 import { TournamentAdminPage } from './pages/TournamentAdminPage'
 import { AdminDashboard } from './pages/admin/AdminDashboard'
@@ -44,6 +45,7 @@ import { AdminUserDetailPage } from './pages/admin/AdminUserDetailPage'
 import { AdminDecksPage } from './pages/admin/AdminDecksPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
 import { AdminTournamentsPage } from './pages/admin/AdminTournamentsPage'
+import { DevImpersonatePage } from './pages/DevImpersonatePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -88,6 +90,7 @@ function App() {
                 <Route path="/cards" element={<CardsPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/auth/callback" element={<DiscordCallback />} />
+                <Route path="/dev" element={<DevImpersonatePage />} />
                 <Route
                   path="/profile"
                   element={
@@ -136,6 +139,7 @@ function App() {
                 <Route path="/teams/:id" element={<TeamDetailPage />} />
                 {/* Tournaments routes */}
                 <Route path="/tournaments" element={<TournamentsPage />} />
+                <Route path="/tournaments/guide" element={<TournamentGuidePage />} />
                 <Route path="/tournaments/new" element={<TournamentCreatePage />} />
                 <Route path="/tournaments/:id/edit" element={<TournamentEditPage />} />
                 <Route path="/tournaments/:id/admin" element={<TournamentAdminPage />} />

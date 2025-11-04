@@ -663,8 +663,10 @@ enum MatchResultType {
 
 enum TournamentActionType {
   TOURNAMENT_CREATED
+  TOURNAMENT_UPDATED
   TOURNAMENT_PUBLISHED
   TOURNAMENT_STARTED
+  TOURNAMENT_START_CANCELLED
   ROUND_GENERATED
   ROUND_PUBLISHED
   ROUND_DELETED
@@ -868,6 +870,9 @@ model TournamentStanding {
   // Drop système
   isDropped         Boolean                 @default(false)
   droppedAfterRound Int?                    // Après quelle ronde le joueur a drop
+
+  // Placement final (pour tournois Hybrid/Single Elimination)
+  finalPlacement    Int?                    // 1 = 1er, 2 = 2ème, 3 = 3ème, etc.
 
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt

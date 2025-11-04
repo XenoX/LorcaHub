@@ -14,7 +14,9 @@ import {
   UserMinus,
   Trophy,
   XCircle,
-  Trash2
+  Trash2,
+  Pencil,
+  Undo2
 } from 'lucide-react';
 import { TournamentActionType } from '../../types/tournament.types';
 import { formatDistanceToNow } from 'date-fns';
@@ -47,10 +49,14 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
     switch (actionType) {
       case TournamentActionType.TOURNAMENT_CREATED:
         return <Plus size={18} className="text-blue-400" />;
+      case TournamentActionType.TOURNAMENT_UPDATED:
+        return <Pencil size={18} className="text-blue-400" />;
       case TournamentActionType.TOURNAMENT_PUBLISHED:
         return <Eye size={18} className="text-green-400" />;
       case TournamentActionType.TOURNAMENT_STARTED:
         return <PlayCircle size={18} className="text-yellow-400" />;
+      case TournamentActionType.TOURNAMENT_START_CANCELLED:
+        return <Undo2 size={18} className="text-orange-400" />;
       case TournamentActionType.ROUND_GENERATED:
         return <Plus size={18} className="text-purple-400" />;
       case TournamentActionType.ROUND_PUBLISHED:
@@ -85,10 +91,14 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
     switch (actionType) {
       case TournamentActionType.TOURNAMENT_CREATED:
         return t.tournaments.history.tournamentCreated;
+      case TournamentActionType.TOURNAMENT_UPDATED:
+        return t.tournaments.history.tournamentUpdated;
       case TournamentActionType.TOURNAMENT_PUBLISHED:
         return t.tournaments.history.tournamentPublished;
       case TournamentActionType.TOURNAMENT_STARTED:
         return t.tournaments.history.tournamentStarted;
+      case TournamentActionType.TOURNAMENT_START_CANCELLED:
+        return t.tournaments.history.tournamentStartCancelled;
       case TournamentActionType.ROUND_GENERATED:
         return t.tournaments.history.roundGenerated.replace('{number}', String(actionData?.roundNumber || ''));
       case TournamentActionType.ROUND_PUBLISHED:

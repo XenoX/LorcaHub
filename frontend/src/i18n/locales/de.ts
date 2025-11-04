@@ -7,6 +7,28 @@ export const de = {
     it: 'Italienisch',
   },
 
+  // API Error codes
+  apiErrors: {
+    // Tournament errors
+    TOURNAMENT_NOT_FOUND: 'Turnier nicht gefunden',
+    TOURNAMENT_FULL: 'Das Turnier ist voll',
+    TOURNAMENT_NOT_PUBLISHED: 'Das Turnier ist noch nicht veröffentlicht',
+    TOURNAMENT_ALREADY_STARTED: 'Das Turnier hat bereits begonnen',
+    TOURNAMENT_ALREADY_COMPLETED: 'Das Turnier ist bereits beendet',
+    UNAUTHORIZED_TOURNAMENT_UPDATE: 'Sie sind nicht berechtigt, dieses Turnier zu aktualisieren',
+    UNAUTHORIZED_TOURNAMENT_DELETE: 'Sie sind nicht berechtigt, dieses Turnier zu löschen',
+    UNAUTHORIZED_START_TOURNAMENT: 'Sie sind nicht berechtigt, dieses Turnier zu starten',
+    UNAUTHORIZED_CANCEL_TOURNAMENT: 'Sie sind nicht berechtigt, dieses Turnier abzusagen',
+    ONLY_ADMIN_CAN_CANCEL_ONGOING_TOURNAMENT: 'Nur ein Administrator kann ein laufendes Turnier abbrechen',
+    MINIMUM_TWO_PLAYERS_REQUIRED: 'Mindestens 2 genehmigte Spieler erforderlich, um das Turnier zu starten',
+    // Generic errors
+    UNAUTHORIZED: 'Sie sind nicht berechtigt, diese Aktion auszuführen',
+    FORBIDDEN: 'Zugriff verweigert',
+    NOT_FOUND: 'Ressource nicht gefunden',
+    BAD_REQUEST: 'Ungültige Anfrage',
+    INTERNAL_SERVER_ERROR: 'Interner Serverfehler',
+  },
+
   // Navigation
   nav: {
     cards: 'Karten',
@@ -1460,6 +1482,7 @@ export const de = {
       proxiesAllowed: 'Proxies erlaubt',
       proxiesForbidden: 'Proxies verboten',
       createTournament: '+ Turnier erstellen',
+      organizerGuide: 'Organisator-Leitfaden',
       players: 'Spieler',
       entryFee: 'Eintritt',
       organizedBy: 'Organisiert von',
@@ -1479,10 +1502,14 @@ export const de = {
       withdraw: 'Zurückziehen',
       drop: 'Turnier aufgeben',
 
+      // Draft warning
+      draftWarning: 'Dieses Turnier befindet sich derzeit im Entwurfsmodus und ist nicht öffentlich sichtbar. Veröffentlichen Sie es, damit sich Spieler anmelden können.',
+
       // Tabs
       infoTab: 'Informationen',
       roundsTab: 'Runden',
       standingsTab: 'Rangliste',
+      bracketTab: 'Bracket',
 
       // My participation section
       myParticipation: 'Meine Teilnahme',
@@ -1517,6 +1544,8 @@ export const de = {
       bestOf1: 'Best of 1',
       bestOf3: 'Best of 3',
       bestOf5: 'Best of 5',
+      structure: 'Turnierstruktur',
+      topCutPlayers: 'Spieler',
       rounds: 'Anzahl der Runden',
       roundDuration: 'Rundendauer',
       minutes: 'Minuten',
@@ -1588,10 +1617,19 @@ export const de = {
       modifyTitle: 'Bearbeiten - {name}',
       backToTournaments: '← Zurück zu Turnieren',
       backToAdmin: '← Zurück zur Administration',
+      needHelp: 'Benötigen Sie Hilfe bei der Erstellung Ihres Turniers?',
+      consultGuide: 'Sehen Sie sich unseren vollständigen Leitfaden an',
 
       // Sections
       generalInfo: 'Allgemeine Informationen',
       settings: 'Einstellungen',
+      tournamentConfiguration: 'Turnierkonfiguration',
+      locationOrganization: 'Ort & Organisation',
+      matchSettings: 'Match-Einstellungen',
+      gameRules: 'Spielregeln',
+      playerCapacity: 'Spielerkapazität',
+      locationTitle: 'Standort',
+      organizationTitle: 'Organisation',
 
       // Fields
       name: 'Turniername',
@@ -1647,6 +1685,25 @@ export const de = {
       description: 'Beschreibung',
       descriptionPlaceholder: 'Turnierbeschreibung (optional)...',
 
+      structure: 'Turnierstruktur',
+      structureRequired: 'Turnierstruktur *',
+      structureSwiss: 'Schweizer Runden',
+      structureSingleElimination: 'Einzelausscheidung',
+      structureHybrid: 'Hybrid (Schweizer + Top Cut)',
+      structureSwissHelp: 'Alle Spieler treten in mehreren Runden gegeneinander an. Die Paarungen werden nach dem Schweizer System berechnet.',
+      structureSingleEliminationHelp: 'Direkte Ausscheidung: Einmal verlieren und Sie sind raus. Ideal für kurze Turniere.',
+      structureHybridHelp: 'Beginnen Sie mit Schweizer Runden und führen Sie dann ein Top Cut-Ausscheidungsturnier mit den besten Spielern durch.',
+      topCutSize: 'Top Cut Größe',
+      topCutSizeRequired: 'Top Cut Größe *',
+      topCutSizePlaceholder: 'Top Cut Größe auswählen',
+      topCutSizeHelp: 'Anzahl der Spieler, die nach den Schweizer Runden in die Ausscheidungsrunde aufsteigen (muss eine Zweierpotenz sein)',
+      topCutMatchFormat: 'Top Cut Match-Format',
+      topCutMatchFormatOptional: 'Top Cut Match-Format (optional)',
+      topCutMatchFormatPlaceholder: 'Gleiches Format wie Hauptformat, falls nicht angegeben',
+      topCutMatchFormatHelp: 'Match-Format für die Ausscheidungsrunde. Falls nicht angegeben, wird dasselbe Format wie bei den Schweizer Runden verwendet.',
+      thirdPlaceMatch: 'Spiel um Platz 3',
+      thirdPlaceMatchHelp: 'Ein Spiel zwischen den Halbfinal-Verlierern einschließen, um Platz 3 zu bestimmen',
+
       maxPlayers: 'Maximale Spieleranzahl',
       maxPlayersRequired: 'Maximale Spieleranzahl *',
       maxPlayersValidation: 'Die Anzahl der Spieler muss mindestens 2 betragen',
@@ -1659,6 +1716,8 @@ export const de = {
       numberOfRoundsOptional: 'Anzahl der Runden (optional)',
       numberOfRoundsPlaceholder: 'Leer lassen für Empfehlung',
       numberOfRoundsHelp: 'Falls nicht angegeben, wird die Anzahl der Runden automatisch nach Swiss-System-Empfehlungen berechnet',
+      numberOfSwissRoundsOptional: 'Anzahl der Schweizer Runden (optional)',
+      numberOfSwissRoundsHelp: 'Anzahl der Schweizer Runden vor dem Top Cut (wird automatisch berechnet, falls nicht angegeben)',
       swissRecommendations: '📊 Swiss-System-Empfehlungen:',
       swissTable: {
         players: 'Spieler',
@@ -1669,6 +1728,9 @@ export const de = {
       roundDurationOptional: 'Rundendauer in Minuten (optional)',
       roundDurationPlaceholder: '50',
       roundDurationHelp: 'Falls angegeben, erscheint ein Countdown oben auf der Seite während des Turniers',
+
+      estimatedDuration: 'Geschätzte Dauer',
+      estimatedDurationHelp: 'Ungefähre Gesamtzeit basierend auf Anzahl der Runden, Match-Format und Rundendauer. Die tatsächliche Dauer kann variieren.',
 
       requireDeck: 'Deck-Anmeldung erforderlich',
       requireDeckHelp: 'Falls aktiviert, müssen Spieler bei der Anmeldung ein Deck auswählen',
@@ -1799,10 +1861,13 @@ export const de = {
     rounds: {
       loading: 'Runden laden...',
       title: 'Turnierrunden',
+      swissRoundsTab: 'Schweizer Runden',
+      playoffsTab: 'Playoffs',
       roundsCreated: '{count} Runde(n) erstellt',
       noRounds: 'Keine Runden erstellt',
       updatedAgo: 'Vor {seconds}s aktualisiert',
       finishTournament: 'Turnier beenden',
+      startTopCut: 'Top Cut starten',
       generateNext: 'Nächste Runde generieren',
       noRoundsYet: 'Es wurden noch keine Runden generiert',
       clickToGenerate: 'Klicken Sie auf "Nächste Runde generieren", um zu beginnen',
@@ -1813,6 +1878,14 @@ export const de = {
       ongoing: 'Läuft',
       completed: 'Abgeschlossen',
       draft: 'Entwurf',
+      finals: 'Finale',
+      semifinals: 'Halbfinale',
+      quarterfinals: 'Viertelfinale',
+      roundOf16: 'Achtelfinale',
+      roundOf32: 'Sechzehntelfinale',
+      roundOf64: 'Zweiunddreißigstelfinale',
+      thirdPlace: 'Spiel um Platz 3',
+      eliminationRound: 'Ausscheidung',
       publish: 'Veröffentlichen',
       delete: 'Löschen',
       deleteTooltip: 'Diese Runde löschen',
@@ -1827,6 +1900,8 @@ export const de = {
       deleteError: 'Fehler beim Löschen der Runde',
       finishSuccess: 'Turnier erfolgreich beendet',
       finishError: 'Fehler beim Beenden des Turniers',
+      startTopCutSuccess: 'Top Cut erfolgreich gestartet',
+      startTopCutError: 'Fehler beim Starten des Top Cuts',
 
       // Dialogs
       generateTitle: 'Neue Runde generieren',
@@ -1848,6 +1923,11 @@ export const de = {
       finishMessage: 'Sind Sie sicher, dass Sie dieses Turnier beenden möchten? Alle Runden sind abgeschlossen und die Endwertung wird gesperrt. Diese Aktion ist unumkehrbar.',
       finishConfirm: 'Turnier beenden',
       finishCancel: 'Abbrechen',
+
+      startTopCutTitle: 'Top Cut starten',
+      startTopCutMessage: 'Sind Sie sicher, dass Sie die Top {topCutSize}-Phase starten möchten? Die besten {topCutSize} Spieler werden in die K.O.-Runde aufgenommen. Diese Aktion kann nicht rückgängig gemacht werden.',
+      startTopCutConfirm: 'Top Cut starten',
+      startTopCutCancel: 'Abbrechen',
     },
 
     // Matches table component
@@ -1944,6 +2024,10 @@ export const de = {
       noStandings: 'Keine Rangliste verfügbar',
       afterFirstMatch: 'Die Rangliste erscheint nach dem ersten Match',
 
+      // Tabs (for Hybrid tournaments)
+      roundsStandingsTab: 'Runden Rangliste',
+      finalStandingsTab: 'Endrangliste',
+
       // Headers
       rank: 'Rang',
       player: 'Spieler',
@@ -1999,6 +2083,12 @@ export const de = {
       points: '{points} Pkt',
     },
 
+    // Bracket component
+    bracket: {
+      noEliminationYet: 'Noch keine Ausscheidungsrunden',
+      eliminationBracket: 'Ausscheidungsturnier',
+    },
+
     // Tournament admin page
     admin: {
       // Page metadata
@@ -2017,6 +2107,8 @@ export const de = {
       edit: 'Bearbeiten',
       publish: 'Veröffentlichen',
       start: 'Starten',
+      cancelStart: 'Start abbrechen',
+      startTopCut: 'Top Cut starten',
       cancel: 'Abbrechen',
       judgeViewMode: 'Anzeigemodus (Schiedsrichter)',
 
@@ -2032,6 +2124,7 @@ export const de = {
       decklistVisibilityHelp: 'Hauptschiedsrichter und genehmigte Schiedsrichter können die Decklisten der registrierten Spieler einsehen.',
       refreshDecklists: 'Listen aktualisieren',
       droppedAfterRound: 'Ausgeschieden',
+      registeredOn: 'Registriert am',
       note: 'Hinweis: ',
       viewDecklist: 'Deckliste ansehen',
       dropFromTournament: 'Vom Turnier zurückziehen',
@@ -2048,6 +2141,7 @@ export const de = {
       tournamentStarted: 'Turnier gestartet',
       tournamentCancelled: 'Turnier abgesagt',
       tournamentPublished: 'Turnier veröffentlicht',
+      topCutStarted: 'Top Cut erfolgreich gestartet',
 
       // Toast messages - Errors
       noAccess: 'Sie haben keinen Zugriff auf diese Seite',
@@ -2056,10 +2150,14 @@ export const de = {
       removalError: 'Fehler beim Entfernen',
       dropError: 'Fehler beim Zurückziehen',
       startError: 'Fehler beim Starten',
+      cancelStartError: 'Fehler beim Abbrechen des Starts',
+      cannotCancelStartWithRounds: 'Start kann nicht abgebrochen werden: Runden wurden bereits generiert',
       cancelError: 'Fehler beim Absagen',
       publishError: 'Fehler beim Veröffentlichen',
+      topCutStartError: 'Fehler beim Starten des Top Cut',
       updateError: 'Fehler beim Aktualisieren',
       noApprovedPlayers: 'Keine genehmigten Spieler zum Starten des Turniers',
+      minimumTwoPlayers: 'Mindestens 2 genehmigte Spieler erforderlich',
       tournamentNotFound: 'Turnier nicht gefunden',
 
       // Dialogs
@@ -2074,6 +2172,12 @@ export const de = {
         message: 'Sind Sie sicher, dass Sie das Turnier starten möchten? Die Registrierung wird geschlossen und Sie können sie nicht mehr ändern.',
         confirm: 'Starten',
         cancel: 'Abbrechen',
+      },
+      cancelStartDialog: {
+        title: 'Start abbrechen',
+        message: 'Sind Sie sicher, dass Sie den Turnierstart abbrechen möchten? Das Turnier wird wieder veröffentlicht und die Registrierung wird wieder geöffnet.',
+        confirm: 'Start abbrechen',
+        cancel: 'Zurück',
       },
       cancelDialog: {
         title: 'Turnier absagen',
@@ -2105,6 +2209,12 @@ export const de = {
         confirm: 'Zurückziehen',
         cancel: 'Abbrechen',
       },
+      topCutDialog: {
+        title: 'Top Cut starten',
+        message: 'Alle Schweizer Runden sind abgeschlossen. Möchten Sie das Ausscheidungsturnier mit den besten {size} Spielern basierend auf der Rangliste starten?',
+        confirm: 'Top Cut starten',
+        cancel: 'Abbrechen',
+      },
     },
 
     // Result modal
@@ -2130,6 +2240,10 @@ export const de = {
       bestOf1: 'Best of 1',
       bestOf3: 'Best of 3',
       bestOf5: 'Best of 5',
+
+      // Elimination warning
+      eliminationWarning: 'Ausscheidungsmatch',
+      eliminationWarningMessage: 'Dieses Match kann nicht unentschieden enden. Ein Spiel kann unentschieden sein, aber das Match muss einen Gewinner haben.',
 
       // Game selection
       selectWinner: 'Wählen Sie den Gewinner jedes Spiels',
@@ -2245,8 +2359,10 @@ export const de = {
 
       // Action types
       tournamentCreated: 'Turnier erstellt',
+      tournamentUpdated: 'Turnier aktualisiert',
       tournamentPublished: 'Turnier veröffentlicht',
       tournamentStarted: 'Turnier gestartet',
+      tournamentStartCancelled: 'Turnierstart abgebrochen',
       tournamentCompleted: 'Turnier abgeschlossen',
       tournamentCancelled: 'Turnier abgesagt',
       roundGenerated: 'Runde {number} generiert',
@@ -2265,6 +2381,112 @@ export const de = {
       // Result details
       type: 'Typ',
       reason: 'Grund',
+    },
+
+    // Tournament Guide
+    tournamentGuide: {
+      title: 'Turnierorganisator-Leitfaden',
+      description: 'Erfahren Sie, wie Sie ein Lorcana-Turnier auf LorcaHub erstellen und verwalten',
+      subtitle: 'Vollständiger Leitfaden zur erfolgreichen Organisation und Durchführung Ihres Lorcana-Turniers',
+      backToTournaments: 'Zurück zu Turnieren',
+      tableOfContents: 'Inhaltsverzeichnis',
+      tipsLabel: 'Tipps',
+      sections: {
+        introduction: 'Einführung',
+        beforeStarting: 'Bevor Sie beginnen',
+        creating: 'Turnier erstellen',
+        during: 'Während des Turniers',
+        after: 'Nach dem Turnier',
+        glossary: 'Glossar',
+        faq: 'Häufig gestellte Fragen',
+      },
+      introduction: {
+        paragraphs: [
+          'Willkommen beim vollständigen Leitfaden für die Organisation von Lorcana-Turnieren auf LorcaHub!',
+          'LorcaHub bietet ein umfassendes Turnierverwaltungssystem mit mehreren Formaten: Schweizer System, Single Elimination und Hybrid.',
+          'Dieser Leitfaden bietet Ihnen alle Informationen für ein erfolgreiches Turnier.',
+        ],
+      },
+      beforeStarting: {
+        items: [
+          { title: 'Format definieren', description: 'Wählen Sie zwischen CORE oder INFINITY.' },
+          { title: 'Struktur bestimmen', description: 'Schweizer Runden, Single Elimination oder Hybrid.' },
+          { title: 'Match-Format wählen', description: 'Best of 1, 3 oder 5.' },
+          { title: 'Logistik planen', description: 'Venue buchen, Dauer berechnen.' },
+          { title: 'Schiedsrichterteam vorbereiten', description: 'Head Judge und Floor Judges bestimmen.' },
+        ],
+      },
+      creating: {
+        steps: [
+          { title: 'Allgemeine Informationen', description: 'Basisinformationen eingeben.', tips: ['Beschreibenden Namen wählen'] },
+          { title: 'Turnierkonfiguration', description: 'Spieleinstellungen konfigurieren.', tips: ['Empfehlungstabelle verwenden'] },
+          { title: 'Ort und Organisation', description: 'Ort und Team angeben.', tips: ['Vollständige Adresse verwenden'] },
+          { title: 'Kapazität', description: 'Max. Spieler und Teilnahmegebühr.', tips: ['Spieler begrenzen'] },
+          { title: 'Hybrid-Konfiguration', description: 'Top Cut Größe konfigurieren.', tips: ['Top Cut muss Potenz von 2 sein'] },
+          { title: 'Präsentation', description: 'Beschreibung und Bild hinzufügen.', tips: ['Preisinformationen einbeziehen'] },
+          { title: 'Veröffentlichung', description: 'Turnier veröffentlichen.', tips: ['Alle Einstellungen prüfen'] },
+        ],
+      },
+      during: {
+        tasks: [
+          { title: 'Turnier starten', description: 'Von Admin-Seite starten.', actions: ['Decks prüfen', 'Spieler bestätigen'] },
+          { title: 'Rundenverwaltung', description: 'Jede Runde verwalten.', actions: ['Runde veröffentlichen', 'Timer startet automatisch (falls konfiguriert)'] },
+          { title: 'Vorfallmanagement', description: 'Besondere Situationen handhaben.', actions: ['Vorfall-System verwenden'] },
+          { title: 'Top Cut', description: 'Eliminationsphase starten.', actions: ['Schweizer Endstand prüfen'] },
+          { title: 'Kommunikation', description: 'Klare Kommunikation pflegen.', actions: ['Rundenstart ankündigen'] },
+        ],
+      },
+      after: {
+        items: [
+          'Turnier beenden',
+          'Endstand wird automatisch berechnet',
+          'Spieler können Verlauf einsehen',
+          'Ergebnisse exportieren',
+          'Spielern danken',
+        ],
+      },
+      glossary: {
+        terms: [
+          { term: 'Schweizer Runden', definition: 'Paarungssystem mit ähnlichen Scores.' },
+          { term: 'Single Elimination', definition: 'Bracket-Format mit Ausscheiden.' },
+          { term: 'Hybrid', definition: 'Kombination aus Schweizer Runden und Top Cut.' },
+          { term: 'Top Cut', definition: 'Eliminationsphase mit Top X Spielern.' },
+          { term: 'BYE', definition: 'Spieler spielt nicht, erhält automatischen Sieg.' },
+          { term: 'Match Points', definition: '3 für Sieg, 1 für Unentschieden, 0 für Niederlage.' },
+          { term: 'OMW%', definition: 'Siegprozentsatz der Gegner.' },
+          { term: 'GW%', definition: 'Spielgewinn-Prozentsatz.' },
+          { term: 'OGW%', definition: 'Spielgewinn-Prozentsatz der Gegner.' },
+          { term: 'Best of 1 (BO1)', definition: 'Ein Spiel entscheidet.' },
+          { term: 'Best of 3 (BO3)', definition: 'Erster mit 2 Siegen gewinnt.' },
+          { term: 'Best of 5 (BO5)', definition: 'Erster mit 3 Siegen gewinnt.' },
+          { term: 'CORE', definition: 'Nur reguläre Set-Karten.' },
+          { term: 'INFINITY', definition: 'Alle verfügbaren Karten.' },
+          { term: 'Proxies', definition: 'Ersatzkarten.' },
+          { term: 'Drop', definition: 'Spieler zieht sich zurück.' },
+          { term: 'Vorfall', definition: 'Ereignis erfordert Schiedsrichter.' },
+          { term: 'Game Loss', definition: 'Strafe: Spielverlust.' },
+          { term: 'Match Loss', definition: 'Strafe: Match-Verlust.' },
+        ],
+      },
+      faq: {
+        questions: [
+          { question: 'Wie viele Schweizer Runden?', answer: 'Verwenden Sie die Empfehlungstabelle.' },
+          { question: 'Was bei ungerader Spielerzahl?', answer: 'Ein Spieler erhält automatisch BYE.' },
+          { question: 'Einstellungen nach Veröffentlichung ändern?', answer: 'Einige Einstellungen können geändert werden.' },
+          { question: 'Wie funktionieren Schweizer Paarungen?', answer: 'Spieler mit ähnlichen Scores werden gepaart.' },
+          { question: 'Gleichstand?', answer: 'System verwendet Tiebreaker: OMW% > GW% > OGW%.' },
+          { question: 'Betrüger handhaben?', answer: 'Vorfall-System verwenden.' },
+          { question: 'Wann Top Cut starten?', answer: 'Nach allen Schweizer Runden.' },
+          { question: 'Deck während Turnier ändern?', answer: 'Nein, es sei denn explizit erlaubt.' },
+          { question: 'Gestartetes Turnier abbrechen?', answer: 'Ja, aber nur Admin kann laufendes Turnier abbrechen.' },
+          { question: 'Rundendauer?', answer: '30-40min für BO1, 50-60min für BO3, 80-100min für BO5.' },
+        ],
+      },
+      cta: {
+        title: 'Bereit, Ihr Turnier zu erstellen?',
+        description: 'Sie haben jetzt alle Informationen für ein erfolgreiches Turnier!',
+        button: 'Turnier erstellen',
+      },
     },
 
     // Common translations

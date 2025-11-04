@@ -8,6 +8,8 @@ export declare class TournamentMatchService {
         createdAt: Date;
         tournamentId: string;
         roundNumber: number;
+        roundType: import(".prisma/client").$Enums.RoundType;
+        eliminationRound: string | null;
         isPublished: boolean;
         publishedAt: Date | null;
         startedAt: Date | null;
@@ -37,6 +39,8 @@ export declare class TournamentMatchService {
             createdAt: Date;
             tournamentId: string;
             roundNumber: number;
+            roundType: import(".prisma/client").$Enums.RoundType;
+            eliminationRound: string | null;
             isPublished: boolean;
             publishedAt: Date | null;
             startedAt: Date | null;
@@ -47,16 +51,19 @@ export declare class TournamentMatchService {
         updatedAt: Date;
         status: import(".prisma/client").$Enums.TournamentMatchStatus;
         tournamentId: string;
+        isThirdPlaceMatch: boolean;
         tableNumber: number | null;
+        isBye: boolean;
+        resultType: import(".prisma/client").$Enums.MatchResultType | null;
+        reportedAt: Date | null;
+        canBeOverridden: boolean;
+        bracketPosition: number | null;
+        nextMatchId: string | null;
         roundId: string;
         player1Id: string | null;
         player2Id: string | null;
-        isBye: boolean;
         winnerId: string | null;
-        resultType: import(".prisma/client").$Enums.MatchResultType | null;
         reportedById: string | null;
-        reportedAt: Date | null;
-        canBeOverridden: boolean;
     }>;
     /**
      * Override le résultat d'un match (arbitres seulement)
@@ -79,6 +86,26 @@ export declare class TournamentMatchService {
      */
     static completeTournament(tournamentId: string, userId: string): Promise<{
         success: boolean;
+    }>;
+    /**
+     * Vérifie si les deux demi-finales sont terminées et configure le match de 3e place
+     */
+    private static checkAndSetupThirdPlaceMatch;
+    /**
+     * Génère toutes les rondes d'élimination pour un tournoi Single Elimination
+     */
+    static generateEliminationRounds(tournamentId: string, userId: string, isRandomSeeded?: boolean): Promise<{
+        success: boolean;
+        roundCount: number;
+    }>;
+    /**
+     * Démarre la phase de Top Cut pour un tournoi Hybrid
+     */
+    static startTopCut(tournamentId: string, userId: string): Promise<{
+        success: boolean;
+        eliminationStartRound: number;
+        topCutSize: number;
+        qualifiedPlayers: string[];
     }>;
 }
 //# sourceMappingURL=TournamentMatchService.d.ts.map

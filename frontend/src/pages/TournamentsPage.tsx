@@ -10,7 +10,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { TournamentFormat, TournamentPlayType, TournamentStatus } from '../types/tournament.types';
-import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X } from 'lucide-react';
+import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Sparkles, Circle, BookOpen } from 'lucide-react';
 import { formatTournamentDate } from '../utils/dateUtils';
 
 export function TournamentsPage() {
@@ -181,6 +181,15 @@ export function TournamentsPage() {
                     </select>
                   </div>
 
+                  {/* Organizer Guide Button */}
+                  <button
+                    onClick={() => navigate('/tournaments/guide')}
+                    className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold transition-all flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <BookOpen size={18} />
+                    {t.tournaments.list.organizerGuide || 'Guide Organisateur'}
+                  </button>
+
                   {/* Create Tournament Button */}
                   {user && (
                     <button
@@ -252,7 +261,11 @@ export function TournamentsPage() {
                     {/* Format & Play Type */}
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2">
-                        <Trophy size={18} className="text-amber-400 flex-shrink-0" />
+                        {tournament.format === TournamentFormat.INFINITY ? (
+                          <Sparkles size={18} className="text-purple-400 flex-shrink-0" />
+                        ) : (
+                          <Circle size={18} className="text-blue-400 flex-shrink-0" />
+                        )}
                         <span className="text-sm font-semibold">{tournament.format}</span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -271,7 +284,7 @@ export function TournamentsPage() {
                     </div>
 
                     {/* Location */}
-                    {tournament.location && (
+                    {tournament.location && tournament.playType !== TournamentPlayType.REMOTE && (
                       <div className="flex items-center gap-2">
                         <MapPin size={18} className="text-red-400 flex-shrink-0" />
                         <span className="text-sm truncate">{tournament.location}</span>

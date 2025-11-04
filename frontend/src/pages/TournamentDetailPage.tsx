@@ -14,7 +14,8 @@ import {
   ParticipantRole,
   ParticipantStatus,
   TournamentPlayType,
-  TournamentFormat
+  TournamentFormat,
+  TournamentStructure
 } from '../types/tournament.types';
 import {
   Calendar,
@@ -27,6 +28,7 @@ import {
   CheckCircle,
   XCircle,
   Clock,
+  AlertCircle,
   ExternalLink,
   Printer,
   User,
@@ -37,6 +39,8 @@ import {
   LogOut,
   Flag,
   Edit2,
+  Sparkles,
+  Circle,
   Share2,
   Copy,
   Check,
@@ -51,6 +55,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { TournamentRegistrationModal } from '../components/tournaments/TournamentRegistrationModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
 import { StandingsTable } from '../components/tournaments/StandingsTable';
+import { StandingsView } from '../components/tournaments/StandingsView';
 import { Podium } from '../components/tournaments/Podium';
 import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
@@ -400,6 +405,18 @@ export function TournamentDetailPage() {
             {t.tournaments.detail.backToTournaments}
           </button>
 
+          {/* Draft Warning Banner */}
+          {tournament.status === TournamentStatus.DRAFT && (
+            <div className="bg-amber-900/30 border border-amber-700 rounded-lg p-4 mb-6">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="text-amber-400 flex-shrink-0 mt-0.5" size={20} />
+                <p className="text-amber-200 text-sm">
+                  {t.tournaments.detail.draftWarning}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Tournament Image */}
           <div className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 mb-6">
             <div className="relative h-64 md:h-80 w-full overflow-hidden">
@@ -709,7 +726,11 @@ export function TournamentDetailPage() {
           {activeTab === 'standings' && (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
             <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
-              <StandingsTable standings={standings} tournamentStatus={tournament.status} />
+              <StandingsView
+                standings={standings}
+                tournamentStatus={tournament.status}
+                tournamentStructure={tournament.structure}
+              />
             </div>
           )}
 
@@ -718,7 +739,7 @@ export function TournamentDetailPage() {
             <>
               {/* Podium - Only show when tournament is completed */}
               {tournament.status === TournamentStatus.COMPLETED && standings.length > 0 && (
-                <Podium standings={standings} />
+                <Podium standings={standings} tournamentStructure={tournament.structure} />
               )}
 
           {/* Main Content Grid: Info on left, Map on right (large screens) */}
@@ -783,7 +804,11 @@ export function TournamentDetailPage() {
               )}
 
               <div className="flex items-center gap-3">
-                <Trophy size={20} className="text-amber-400" />
+                {tournament.format === TournamentFormat.INFINITY ? (
+                  <Sparkles size={20} className="text-purple-400" />
+                ) : (
+                  <Circle size={20} className="text-blue-400" />
+                )}
                 <div>
                   <p className="text-sm text-gray-400">{t.tournaments.detail.format}</p>
                   <p className="font-semibold">{tournament.format}</p>
@@ -815,6 +840,27 @@ export function TournamentDetailPage() {
               </div>
 
               <div className="flex items-center gap-3">
+                <Trophy size={20} className="text-yellow-400" />
+                <div>
+                  <p className="text-sm text-gray-400">{t.tournaments.detail.structure || 'Structure'}</p>
+                  <p className="font-semibold">
+                    {tournament.structure === TournamentStructure.SWISS && (t.tournaments.form.structureSwiss || 'Swiss Rounds')}
+                    {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && (t.tournaments.form.structureSingleElimination || 'Single Elimination')}
+                    {tournament.structure === TournamentStructure.HYBRID && (t.tournaments.form.structureHybrid || 'Hybrid (Swiss + Top Cut)')}
+                  </p>
+                  {tournament.structure === TournamentStructure.HYBRID && tournament.topCutSize && (
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      Top {tournament.topCutSize} {t.tournaments.detail.topCutPlayers || 'players'}
+                      {tournament.topCutMatchFormat && tournament.topCutMatchFormat !== tournament.matchFormat && (
+                        <span> • {tournament.topCutMatchFormat === 'BO1' ? t.tournaments.detail.bestOf1 : tournament.topCutMatchFormat === 'BO3' ? t.tournaments.detail.bestOf3 : t.tournaments.detail.bestOf5}</span>
+                      )}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {(tournament.structure === TournamentStructure.SWISS || tournament.structure === TournamentStructure.HYBRID) && (
+              <div className="flex items-center gap-3">
                 <Hash size={20} className="text-pink-400" />
                 <div>
                   <p className="text-sm text-gray-400">{t.tournaments.detail.rounds}</p>
@@ -834,6 +880,7 @@ export function TournamentDetailPage() {
                   </p>
                 </div>
               </div>
+              )}
 
               {tournament.roundDurationMinutes && (
                 <div className="flex items-center gap-3">
