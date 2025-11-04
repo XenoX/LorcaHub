@@ -95,6 +95,11 @@ export interface Tournament {
   matchFormat: MatchFormat;
   roundDurationMinutes?: number | null;
   requireDeckRegistration: boolean;
+  structure: TournamentStructure;
+  topCutSize?: number | null;
+  topCutMatchFormat?: MatchFormat | null;
+  eliminationStartRound?: number | null;
+  thirdPlaceMatch: boolean;
   creatorId: string;
   tournamentOrganizerId?: string;
   headJudgeId?: string;
@@ -149,6 +154,10 @@ export interface CreateTournamentData {
   roundDurationMinutes?: number;
   requireDeckRegistration?: boolean;
   allowLateRegistration?: boolean;
+  structure?: TournamentStructure;
+  topCutSize?: number;
+  topCutMatchFormat?: MatchFormat;
+  thirdPlaceMatch?: boolean;
 }
 
 export interface UpdateTournamentData {
@@ -173,6 +182,10 @@ export interface UpdateTournamentData {
   numberOfRounds?: number | null;
   matchFormat?: MatchFormat;
   roundDurationMinutes?: number | null;
+  structure?: TournamentStructure;
+  topCutSize?: number | null;
+  topCutMatchFormat?: MatchFormat | null;
+  thirdPlaceMatch?: boolean;
 }
 
 export interface RegisterParticipantData {
@@ -204,7 +217,24 @@ export interface TournamentsResponse {
 
 export enum TournamentStructure {
   SWISS = 'SWISS',
+  SINGLE_ELIMINATION = 'SINGLE_ELIMINATION',
+  HYBRID = 'HYBRID',
 }
+
+export enum RoundType {
+  SWISS = 'SWISS',
+  ELIMINATION = 'ELIMINATION',
+}
+
+export type EliminationRound =
+  | 'FINALS'
+  | 'SEMIFINALS'
+  | 'QUARTERFINALS'
+  | 'ROUND_OF_16'
+  | 'ROUND_OF_32'
+  | 'ROUND_OF_64'
+  | 'THIRD_PLACE'
+  | string;
 
 export enum TournamentMatchStatus {
   PENDING = 'PENDING',
@@ -260,6 +290,9 @@ export interface TournamentMatch {
   reportedById: string | null;
   reportedAt: Date | null;
   canBeOverridden: boolean;
+  bracketPosition: number | null;
+  nextMatchId: string | null;
+  isThirdPlaceMatch: boolean;
   createdAt: Date;
   updatedAt: Date;
   player1?: User | null;
@@ -273,6 +306,8 @@ export interface TournamentRound {
   id: string;
   tournamentId: string;
   roundNumber: number;
+  roundType: RoundType;
+  eliminationRound: EliminationRound | null;
   isPublished: boolean;
   createdAt: Date;
   publishedAt: Date | null;

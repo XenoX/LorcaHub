@@ -84,6 +84,14 @@ export const tournamentService = {
   },
 
   /**
+   * Start Top Cut phase for Hybrid tournament (creator/TO only)
+   */
+  async startTopCut(id: string): Promise<{ qualifiedPlayerIds: string[] }> {
+    const response = await api.post<{ qualifiedPlayerIds: string[] }>(`/tournaments/${id}/start-top-cut`);
+    return response.data;
+  },
+
+  /**
    * Cancel tournament (creator only)
    */
   async cancelTournament(id: string): Promise<Tournament> {
