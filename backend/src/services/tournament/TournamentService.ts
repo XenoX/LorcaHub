@@ -21,10 +21,14 @@ interface CreateTournamentData {
   imageUrl?: string | null;
   tournamentOrganizerId?: string;
   headJudgeId?: string;
+  structure?: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID';
   numberOfRounds?: number;
   matchFormat?: 'BO1' | 'BO3' | 'BO5';
   roundDurationMinutes?: number;
   requireDeckRegistration?: boolean;
+  topCutSize?: number;
+  topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5';
+  thirdPlaceMatch?: boolean;
 }
 
 interface UpdateTournamentData {
@@ -46,10 +50,14 @@ interface UpdateTournamentData {
   tournamentOrganizerId?: string | null;
   headJudgeId?: string | null;
   status?: 'DRAFT' | 'PUBLISHED' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
+  structure?: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID';
   numberOfRounds?: number | null;
   matchFormat?: 'BO1' | 'BO3' | 'BO5';
   roundDurationMinutes?: number | null;
   requireDeckRegistration?: boolean;
+  topCutSize?: number | null;
+  topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5' | null;
+  thirdPlaceMatch?: boolean;
 }
 
 interface TournamentFilters {
@@ -361,6 +369,22 @@ export class TournamentService {
    * Create a new tournament
    */
   static async createTournament(userId: string, data: CreateTournamentData) {
+    // Import SingleEliminationService for validation
+    const { SingleEliminationService } = await import('./SingleEliminationService');
+
+    // Validate topCutSize if provided
+    if (data.topCutSize) {
+      const validation = SingleEliminationService.validateTopCutSize(data.topCutSize, data.maxPlayers);
+      if (!validation.valid) {
+        throw new Error(validation.error);
+      }
+    }
+
+    // Validate structure and topCutSize consistency
+    if (data.structure === 'HYBRID' && !data.topCutSize) {
+      throw new Error('Top Cut size is required for Hybrid tournaments');
+    }
+
     const tournament = await prisma.tournament.create({
       data: {
         name: data.name,
@@ -382,10 +406,14 @@ export class TournamentService {
         creatorId: userId,
         tournamentOrganizerId: data.tournamentOrganizerId,
         headJudgeId: data.headJudgeId,
+        structure: data.structure as any,
         numberOfRounds: data.numberOfRounds,
         matchFormat: data.matchFormat as any,
         roundDurationMinutes: data.roundDurationMinutes,
         requireDeckRegistration: data.requireDeckRegistration ?? true,
+        topCutSize: data.topCutSize,
+        topCutMatchFormat: data.topCutMatchFormat as any,
+        thirdPlaceMatch: data.thirdPlaceMatch ?? true,
       },
       include: {
         creator: {
@@ -433,6 +461,25 @@ export class TournamentService {
       throw new Error('CANNOT_UPDATE_DECK_REGISTRATION_REQUIREMENT');
     }
 
+    // Import SingleEliminationService for validation
+    const { SingleEliminationService } = await import('./SingleEliminationService');
+
+    // Validate topCutSize if provided
+    if (data.topCutSize) {
+      const maxPlayers = data.maxPlayers || tournament.maxPlayers;
+      const validation = SingleEliminationService.validateTopCutSize(data.topCutSize, maxPlayers);
+      if (!validation.valid) {
+        throw new Error(validation.error);
+      }
+    }
+
+    // Validate structure and topCutSize consistency
+    const newStructure = data.structure || tournament.structure;
+    const newTopCutSize = data.topCutSize !== undefined ? data.topCutSize : tournament.topCutSize;
+    if (newStructure === 'HYBRID' && !newTopCutSize) {
+      throw new Error('Top Cut size is required for Hybrid tournaments');
+    }
+
     const updateData: any = {};
     if (data.name) updateData.name = data.name;
     if (data.startDate) updateData.startDate = new Date(data.startDate);
@@ -452,10 +499,14 @@ export class TournamentService {
     if (data.tournamentOrganizerId !== undefined) updateData.tournamentOrganizerId = data.tournamentOrganizerId;
     if (data.headJudgeId !== undefined) updateData.headJudgeId = data.headJudgeId;
     if (data.status !== undefined) updateData.status = data.status as TournamentStatus;
+    if (data.structure !== undefined) updateData.structure = data.structure as any;
     if (data.numberOfRounds !== undefined) updateData.numberOfRounds = data.numberOfRounds;
     if (data.matchFormat !== undefined) updateData.matchFormat = data.matchFormat as any;
     if (data.roundDurationMinutes !== undefined) updateData.roundDurationMinutes = data.roundDurationMinutes;
     if (data.requireDeckRegistration !== undefined) updateData.requireDeckRegistration = data.requireDeckRegistration;
+    if (data.topCutSize !== undefined) updateData.topCutSize = data.topCutSize;
+    if (data.topCutMatchFormat !== undefined) updateData.topCutMatchFormat = data.topCutMatchFormat as any;
+    if (data.thirdPlaceMatch !== undefined) updateData.thirdPlaceMatch = data.thirdPlaceMatch;
 
     const updated = await prisma.tournament.update({
       where: { id: tournamentId },

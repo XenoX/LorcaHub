@@ -401,4 +401,41 @@ export class TournamentStandingsService {
       ],
     });
   }
+
+  /**
+   * Récupère les X meilleurs joueurs pour le Top Cut (mode Hybride)
+   * Les joueurs sont triés selon les standings suisses (matchPoints, OMW%, GW%, OGW%)
+   */
+  static async getTopCutPlayers(tournamentId: string, topCutSize: number) {
+    const standings = await prisma.tournamentStanding.findMany({
+      where: {
+        tournamentId,
+        isDropped: false,
+      },
+      include: {
+        participant: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                username: true,
+                discordUsername: true,
+                avatar: true,
+              },
+            },
+            tournamentDeck: true,
+          },
+        },
+      },
+      orderBy: [
+        { matchPoints: 'desc' },
+        { omwPercent: 'desc' },
+        { gwPercent: 'desc' },
+        { ogwPercent: 'desc' },
+      ],
+      take: topCutSize,
+    });
+
+    return standings;
+  }
 }

@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database';
 import { SwissPairingService } from './SwissPairingService';
+import { SingleEliminationService } from './SingleEliminationService';
 import { TournamentStandingsService } from './TournamentStandingsService';
 import { TournamentHistoryService } from './TournamentHistoryService';
 import {
@@ -9,6 +10,7 @@ import {
   TournamentActionType,
   ParticipantRole,
   ParticipantStatus,
+  RoundType,
 } from '@prisma/client';
 
 export class TournamentMatchService {
@@ -306,8 +308,20 @@ export class TournamentMatchService {
       },
     });
 
-    // Mettre à jour les standings
-    await TournamentStandingsService.updateStandingsForMatch(matchId);
+    // Mettre à jour les standings (seulement pour les rondes suisses)
+    if (match.round.roundType === RoundType.SWISS) {
+      await TournamentStandingsService.updateStandingsForMatch(matchId);
+    }
+
+    // Si c'est un match d'élimination avec un gagnant, avancer automatiquement au match suivant
+    if (match.round.roundType === RoundType.ELIMINATION && match.nextMatchId && winnerId) {
+      await SingleEliminationService.advanceWinner(matchId, winnerId, match.nextMatchId);
+
+      // Si c'est une demi-finale, gérer le match de 3e place
+      if (match.round.eliminationRound === 'SEMIFINALS') {
+        await this.checkAndSetupThirdPlaceMatch(match.tournamentId);
+      }
+    }
 
     // Récupérer les informations des joueurs pour l'historique
     const matchWithPlayers = await prisma.tournamentMatch.findUnique({
@@ -664,5 +678,219 @@ export class TournamentMatchService {
     );
 
     return { success: true };
+  }
+
+  /**
+   * Vérifie si les deux demi-finales sont terminées et configure le match de 3e place
+   */
+  private static async checkAndSetupThirdPlaceMatch(tournamentId: string) {
+    // Récupérer toutes les demi-finales
+    const semifinals = await prisma.tournamentMatch.findMany({
+      where: {
+        tournamentId,
+        round: {
+          eliminationRound: 'SEMIFINALS',
+        },
+      },
+    });
+
+    // Vérifier que les deux demi-finales sont terminées
+    const allComplete = semifinals.every(sf => sf.status === TournamentMatchStatus.COMPLETED);
+    if (!allComplete || semifinals.length !== 2) {
+      return; // Pas encore prêt
+    }
+
+    // Récupérer les IDs des perdants
+    const loser1Id = semifinals[0].player1Id === semifinals[0].winnerId
+      ? semifinals[0].player2Id
+      : semifinals[0].player1Id;
+
+    const loser2Id = semifinals[1].player1Id === semifinals[1].winnerId
+      ? semifinals[1].player2Id
+      : semifinals[1].player1Id;
+
+    if (!loser1Id || !loser2Id) {
+      return; // Pas de perdants identifiables
+    }
+
+    // Configurer le match de 3e place
+    await SingleEliminationService.handleThirdPlaceMatch(
+      tournamentId,
+      loser1Id,
+      loser2Id
+    );
+  }
+
+  /**
+   * Génère toutes les rondes d'élimination pour un tournoi Single Elimination
+   */
+  static async generateEliminationRounds(
+    tournamentId: string,
+    userId: string,
+    isRandomSeeded: boolean = true
+  ) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      include: {
+        participants: {
+          where: { status: ParticipantStatus.APPROVED },
+          select: { userId: true },
+        },
+      },
+    });
+
+    if (!tournament) {
+      throw new Error('Tournament not found');
+    }
+
+    if (tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
+      throw new Error('This method is only for Single Elimination tournaments');
+    }
+
+    // Récupérer les joueurs approuvés
+    const playerIds = tournament.participants.map(p => p.userId);
+
+    if (playerIds.length < 4) {
+      throw new Error('At least 4 players required for Single Elimination');
+    }
+
+    // Générer le bracket
+    const bracket = SingleEliminationService.generateBracket(
+      playerIds,
+      isRandomSeeded,
+      tournament.thirdPlaceMatch
+    );
+
+    // Déterminer le format de match (utiliser topCutMatchFormat si défini, sinon matchFormat)
+    const matchFormat = tournament.topCutMatchFormat || tournament.matchFormat;
+
+    // Créer toutes les rondes et matches
+    await SingleEliminationService.createEliminationRounds(
+      tournamentId,
+      bracket,
+      matchFormat,
+      1
+    );
+
+    // Logger l'action
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      userId,
+      TournamentActionType.ROUND_GENERATED,
+      { roundCount: bracket.totalRounds }
+    );
+
+    return { success: true, roundCount: bracket.totalRounds };
+  }
+
+  /**
+   * Démarre la phase de Top Cut pour un tournoi Hybrid
+   */
+  static async startTopCut(tournamentId: string, userId: string) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      include: {
+        rounds: {
+          where: { roundType: RoundType.SWISS },
+          orderBy: { roundNumber: 'desc' },
+          take: 1,
+        },
+      },
+    });
+
+    if (!tournament) {
+      throw new Error('Tournament not found');
+    }
+
+    if (tournament.structure !== TournamentStructure.HYBRID) {
+      throw new Error('This method is only for Hybrid tournaments');
+    }
+
+    if (tournament.eliminationStartRound !== null) {
+      throw new Error('Top Cut has already been started');
+    }
+
+    if (!tournament.topCutSize) {
+      throw new Error('Top Cut size is not configured');
+    }
+
+    // Vérifier que toutes les rondes suisses sont terminées
+    const swissRounds = await prisma.tournamentRound.findMany({
+      where: {
+        tournamentId,
+        roundType: RoundType.SWISS,
+      },
+      include: {
+        matches: true,
+      },
+    });
+
+    const allSwissRoundsComplete = swissRounds.every(round =>
+      round.matches.every(match => match.status === TournamentMatchStatus.COMPLETED)
+    );
+
+    if (!allSwissRoundsComplete) {
+      throw new Error('All Swiss rounds must be completed before starting Top Cut');
+    }
+
+    // Récupérer les top X joueurs selon les standings
+    const standings = await TournamentStandingsService.getTopCutPlayers(
+      tournamentId,
+      tournament.topCutSize
+    );
+
+    if (standings.length < tournament.topCutSize) {
+      throw new Error(`Not enough players for Top ${tournament.topCutSize}. Found: ${standings.length}`);
+    }
+
+    // Générer le bracket avec seeding basé sur les standings
+    const playerIds = standings.map(s => s.participant.userId);
+
+    const bracket = SingleEliminationService.generateBracket(
+      playerIds,
+      false, // Pas aléatoire, utiliser l'ordre des standings
+      tournament.thirdPlaceMatch
+    );
+
+    // Déterminer le format de match pour le top cut
+    const matchFormat = tournament.topCutMatchFormat || tournament.matchFormat;
+
+    // Calculer le numéro de ronde de départ (après les rondes suisses)
+    const lastSwissRoundNumber = tournament.rounds[0]?.roundNumber || 0;
+    const eliminationStartRound = lastSwissRoundNumber + 1;
+
+    // Créer toutes les rondes d'élimination
+    await SingleEliminationService.createEliminationRounds(
+      tournamentId,
+      bracket,
+      matchFormat,
+      eliminationStartRound
+    );
+
+    // Mettre à jour le tournoi
+    await prisma.tournament.update({
+      where: { id: tournamentId },
+      data: {
+        eliminationStartRound,
+      },
+    });
+
+    // Logger l'action
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      userId,
+      TournamentActionType.ROUND_GENERATED,
+      {
+        message: `Top ${tournament.topCutSize} started`,
+        eliminationStartRound,
+      }
+    );
+
+    return {
+      success: true,
+      eliminationStartRound,
+      topCutSize: tournament.topCutSize,
+      qualifiedPlayers: playerIds,
+    };
   }
 }

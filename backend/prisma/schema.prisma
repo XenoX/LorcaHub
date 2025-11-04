@@ -627,7 +627,8 @@ enum ParticipantStatus {
 
 enum TournamentStructure {
   SWISS                // Rondes suisses (Swiss rounds)
-  // SINGLE_ELIMINATION  // À implémenter plus tard
+  SINGLE_ELIMINATION  // Élimination directe (Single Elimination bracket)
+  HYBRID              // Hybride: Rondes suisses puis Top Cut en élimination directe
   // DOUBLE_ELIMINATION  // À implémenter plus tard
 }
 
@@ -635,6 +636,11 @@ enum MatchFormat {
   BO1  // Best of 1
   BO3  // Best of 3
   BO5  // Best of 5
+}
+
+enum RoundType {
+  SWISS         // Ronde suisse avec pairings
+  ELIMINATION   // Ronde d'élimination directe (bracket)
 }
 
 enum TournamentMatchStatus {
@@ -697,6 +703,12 @@ model Tournament {
   roundDurationMinutes Int?          // Durée d'une ronde en minutes (optionnel, pour afficher un timer)
   requireDeckRegistration Boolean    @default(true) // Si true, les joueurs doivent s'inscrire avec un deck
 
+  // Champs spécifiques pour Single Elimination et Hybrid
+  topCutSize      Int?               // Nombre de joueurs pour le top cut (mode HYBRID) - Doit être puissance de 2 (4, 8, 16, 32...)
+  topCutMatchFormat MatchFormat?     // Format de match pour le top cut (optionnel, par défaut = matchFormat)
+  eliminationStartRound Int?         // Numéro de ronde où l'élimination commence (mode HYBRID)
+  thirdPlaceMatch Boolean            @default(true) // Si true, créer un match pour la 3e place
+
   // Rôles officiels
   creatorId       String
   tournamentOrganizerId String?       // TO (peut être différent du créateur)
@@ -758,6 +770,8 @@ model TournamentRound {
   id            String          @id @default(cuid())
   tournamentId  String
   roundNumber   Int             // 1, 2, 3, etc.
+  roundType     RoundType       @default(SWISS) // Type de ronde (SWISS ou ELIMINATION)
+  eliminationRound String?      // Pour les rondes d'élimination: FINALS, SEMIFINALS, QUARTERFINALS, ROUND_OF_16, THIRD_PLACE
   isPublished   Boolean         @default(false) // Permet édition avant publication
   createdAt     DateTime        @default(now())
   publishedAt   DateTime?
@@ -785,6 +799,12 @@ model TournamentMatch {
   reportedById    String?         // Qui a reporté le résultat
   reportedAt      DateTime?
   canBeOverridden Boolean         @default(true)
+
+  // Champs spécifiques pour Single Elimination
+  bracketPosition Int?            // Position dans le bracket pour l'affichage UI
+  nextMatchId     String?         // ID du match suivant où avance le gagnant
+  isThirdPlaceMatch Boolean       @default(false) // True si c'est le match pour la 3e place
+
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -803,6 +823,7 @@ model TournamentMatch {
   @@index([player1Id])
   @@index([player2Id])
   @@index([status])
+  @@index([nextMatchId])
 }
 
 model TournamentMatchResultOverride {
