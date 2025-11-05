@@ -118,6 +118,7 @@ export const tournaments = {
       structure: 'Struttura del torneo',
       topCutPlayers: 'giocatori',
       rounds: 'Numero di Round',
+      roundsFlexible: 'Può essere inferiore in base al numero di partecipanti',
       roundDuration: 'Durata Round',
       minutes: 'minuti',
       participants: 'Partecipanti',
@@ -536,6 +537,20 @@ export const tournaments = {
       callJudge: 'Chiama un arbitro',
       reportResult: 'Comunica risultato',
       reportResultButton: 'Risultato',
+
+      // Edit match modal
+      tableNumber: 'Numero tavolo',
+      selectPlayer: '-- Seleziona un giocatore --',
+      byeOption: '-- Bye (nessun avversario) --',
+      player: 'Giocatore',
+      warning: 'Attenzione',
+      editWarning: 'I match possono essere modificati solo prima della pubblicazione del round.',
+      edit: 'Modifica',
+      editing: 'Modifica in corso...',
+      editSuccess: 'Match modificato con successo',
+      editError: 'Errore durante la modifica del match',
+      selectPlayer1: 'Seleziona il giocatore 1',
+      playersMustBeDifferent: 'I due giocatori devono essere diversi',
     },
 
     // Result modal component
@@ -632,20 +647,29 @@ export const tournaments = {
 
     // Match incidents component
     incidents: {
-      titlePlural: 'Incidenti del Match',
-      titleSingular: 'Chiama un Arbitro',
+      callJudge: 'Chiama un arbitro',
+      matchIncidents: 'Incidenti del match',
       match: 'Match',
       player1: 'Giocatore 1',
       player2: 'Giocatore 2',
-      table: 'Tavolo {number}',
-      incidentsReported: 'Incidenti Segnalati ({count})',
-      resolveAll: 'Risolvi Tutto',
-
-      // Messages
-      reportSuccess: 'Incidente segnalato con successo. Un arbitro sarà informato.',
-      reportError: 'Errore nella segnalazione',
-      resolveSuccess: 'Incidente/i risolto/i con successo',
-      resolveError: 'Errore nella risoluzione',
+      reportedIncidents: 'Incidenti segnalati ({count})',
+      resolveAll: 'Risolvi tutto',
+      noUnresolvedIncidents: 'Nessun incidente non risolto per questo match',
+      describeIssue: 'Descrivi il problema riscontrato',
+      placeholder: 'Es: Il mio avversario ha giocato una carta vietata, c\'è un disaccordo sulle regole, etc.',
+      characterCount: '{current}/500 caratteri',
+      noteLabel: 'Nota',
+      noteText: 'La tua segnalazione sarà visibile agli arbitri e organizzatori. Un arbitro ti contatterà a breve per risolvere il problema.',
+      sending: 'Invio...',
+      reportIncident: 'Segnala incidente',
+      mustBePlayer: 'Devi essere un giocatore in questo match per segnalare un incidente',
+      resolveTitle: 'Risolvi incidenti',
+      resolveMessage: 'Sei sicuro di voler risolvere tutti gli incidenti di questo match? Questa azione segnerà tutti gli incidenti come risolti.',
+      resolveConfirm: 'Risolvi',
+      createSuccess: 'Incidente segnalato con successo. Un arbitro sarà notificato.',
+      createError: 'Errore durante la segnalazione',
+      resolveSuccess: 'Incidente(i) risolto(i) con successo',
+      resolveError: 'Errore durante la risoluzione',
     },
 
     // Podium component

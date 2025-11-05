@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 import { Avatar } from '../common/Avatar';
 import type { TournamentMatch, Tournament, TournamentParticipant } from '../../types/tournament.types';
 import { ParticipantRole, ParticipantStatus } from '../../types/tournament.types';
@@ -17,6 +18,7 @@ interface EditMatchModalProps {
 export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMatchModalProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const t = useTranslation();
   const [player1Id, setPlayer1Id] = useState<string>(match.player1Id || '');
   const [player2Id, setPlayer2Id] = useState<string>(match.player2Id || '');
   const [tableNumber, setTableNumber] = useState<number>(match.tableNumber || 0);
@@ -35,13 +37,13 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
         tableNumber: tableNumber || undefined,
       }),
     onSuccess: () => {
-      showToast('Match modifié avec succès', 'success');
+      showToast(t.tournaments.matches.editSuccess, 'success');
       queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
       onSuccess();
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || 'Erreur lors de la modification du match', 'error');
+      showToast(error.response?.data?.error || t.tournaments.matches.editError, 'error');
     },
   });
 
@@ -49,13 +51,13 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
     e.preventDefault();
 
     if (!player1Id) {
-      showToast('Veuillez sélectionner le joueur 1', 'error');
+      showToast(t.tournaments.matches.selectPlayer1, 'error');
       return;
     }
 
     // Only check for same players if player2 is selected (not a BYE)
     if (player2Id && player1Id === player2Id) {
-      showToast('Les deux joueurs doivent être différents', 'error');
+      showToast(t.tournaments.matches.playersMustBeDifferent, 'error');
       return;
     }
 
@@ -63,7 +65,7 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
   };
 
   const getPlayerDisplay = (participant: TournamentParticipant) => {
-    return participant.user.username || participant.user.discordUsername || 'Joueur';
+    return participant.user.username || participant.user.discordUsername || t.tournaments.matches.player;
   };
 
   return (
@@ -72,9 +74,9 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-800">
           <div>
-            <h2 className="text-2xl font-bold text-white">Modifier le match</h2>
+            <h2 className="text-2xl font-bold text-white">{t.tournaments.matches.editMatch}</h2>
             <p className="text-gray-400 mt-1">
-              Table {match.tableNumber || '-'}
+              {t.tournaments.matches.table} {match.tableNumber || '-'}
             </p>
           </div>
           <button
@@ -90,14 +92,14 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
           {/* Warning */}
           <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-4">
             <p className="text-amber-300 text-sm">
-              <strong>Attention :</strong> Les matchs ne peuvent être modifiés qu'avant la publication de la ronde.
+              <strong>{t.tournaments.matches.warning}:</strong> {t.tournaments.matches.editWarning}
             </p>
           </div>
 
           {/* Table Number */}
           <div className="space-y-2">
             <label htmlFor="tableNumber" className="block text-sm font-medium text-gray-300">
-              Numéro de table
+              {t.tournaments.matches.tableNumber}
             </label>
             <input
               type="number"
@@ -112,7 +114,7 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
           {/* Player 1 */}
           <div className="space-y-2">
             <label htmlFor="player1" className="block text-sm font-medium text-gray-300">
-              Joueur 1 *
+              {t.tournaments.matches.player1} *
             </label>
             <select
               id="player1"
@@ -121,7 +123,7 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
               className="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500"
               required
             >
-              <option value="">-- Sélectionner un joueur --</option>
+              <option value="">{t.tournaments.matches.selectPlayer}</option>
               {approvedPlayers.map((participant) => (
                 <option key={participant.id} value={participant.userId}>
                   {getPlayerDisplay(participant)}
@@ -145,7 +147,7 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
           {/* Player 2 */}
           <div className="space-y-2">
             <label htmlFor="player2" className="block text-sm font-medium text-gray-300">
-              Joueur 2
+              {t.tournaments.matches.player2}
             </label>
             <select
               id="player2"
@@ -153,7 +155,7 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
               onChange={(e) => setPlayer2Id(e.target.value)}
               className="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500"
             >
-              <option value="">-- Bye (aucun adversaire) --</option>
+              <option value="">{t.tournaments.matches.byeOption}</option>
               {approvedPlayers
                 .filter(p => p.userId !== player1Id)
                 .map((participant) => (
@@ -184,14 +186,14 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
               disabled={editMutation.isPending}
               className="flex-1 px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Annuler
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={editMutation.isPending}
               className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {editMutation.isPending ? 'Modification...' : 'Modifier'}
+              {editMutation.isPending ? t.tournaments.matches.editing : t.tournaments.matches.edit}
             </button>
           </div>
         </form>

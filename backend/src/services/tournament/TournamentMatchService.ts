@@ -43,7 +43,19 @@ export class TournamentMatchService {
       : 1;
 
     // Vérifier qu'on ne dépasse pas le nombre de rondes
-    const maxRounds = tournament.numberOfRounds || SwissPairingService.calculateNumberOfRounds(tournament.maxPlayers);
+    // Si numberOfRounds n'est pas défini, calculer basé sur le nombre de joueurs RÉELS, pas maxPlayers
+    let maxRounds = tournament.numberOfRounds;
+    if (!maxRounds) {
+      const approvedPlayerCount = await prisma.tournamentParticipant.count({
+        where: {
+          tournamentId,
+          role: ParticipantRole.PLAYER,
+          status: ParticipantStatus.APPROVED,
+        },
+      });
+      maxRounds = SwissPairingService.calculateNumberOfRounds(approvedPlayerCount);
+    }
+
     if (nextRoundNumber > maxRounds) {
       throw new Error('All rounds have been completed');
     }
@@ -654,7 +666,18 @@ export class TournamentMatchService {
       return false;
     }
 
-    const maxRounds = tournament.numberOfRounds || SwissPairingService.calculateNumberOfRounds(tournament.maxPlayers);
+    // Calculer le nombre de rondes basé sur le nombre de joueurs RÉELS, pas maxPlayers
+    let maxRounds = tournament.numberOfRounds;
+    if (!maxRounds) {
+      const approvedPlayerCount = await prisma.tournamentParticipant.count({
+        where: {
+          tournamentId,
+          role: ParticipantRole.PLAYER,
+          status: ParticipantStatus.APPROVED,
+        },
+      });
+      maxRounds = SwissPairingService.calculateNumberOfRounds(approvedPlayerCount);
+    }
     const currentRound = tournament.currentRound || 0;
 
     if (currentRound < maxRounds) {

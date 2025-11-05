@@ -17,7 +17,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation, useLanguage } from '../i18n/LanguageContext';
 import { useApiError } from '../utils/apiErrors';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import { fr, enUS, de, it } from 'date-fns/locale';
 import {
   TournamentStatus,
@@ -869,7 +869,13 @@ export function TournamentAdminPage() {
                                 )}
                               </div>
                               <p className="text-xs text-gray-500 mt-0.5">
-                                {t.tournaments.admin.registeredOn || 'Inscrit le'} {format(new Date(participant.createdAt), 'PPpp', { locale: getDateFnsLocale() })}
+                                {t.tournaments.admin.registeredOn || 'Inscrit le'} {
+                                  (() => {
+                                    if (!participant.createdAt) return 'N/A';
+                                    const date = new Date(participant.createdAt);
+                                    return isValid(date) ? format(date, 'PPpp', { locale: getDateFnsLocale() }) : 'N/A';
+                                  })()
+                                }
                               </p>
                             {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
                               <div className="flex items-center gap-2 mt-1">

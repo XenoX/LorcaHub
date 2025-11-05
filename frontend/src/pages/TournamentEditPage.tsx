@@ -92,20 +92,33 @@ export function TournamentEditPage() {
       const tournamentTimezone = tournament.timezone || 'Europe/Paris';
 
       // Convert start date and split into date and time
-      const startDateTime = convertUTCToTimezoneLocal(
-        typeof tournament.startDate === 'string' ? tournament.startDate : tournament.startDate.toISOString(),
-        tournamentTimezone
-      );
+      // Dates come as strings from the API after JSON serialization
+      let startDateStr: string;
+      if (tournament.startDate instanceof Date) {
+        startDateStr = tournament.startDate.toISOString();
+      } else if (typeof tournament.startDate === 'string') {
+        startDateStr = tournament.startDate;
+      } else {
+        // Fallback if the date is in an unexpected format
+        startDateStr = String(tournament.startDate);
+      }
+      const startDateTime = convertUTCToTimezoneLocal(startDateStr, tournamentTimezone);
       const [startDate, startTime] = startDateTime.split('T');
 
       // Convert end date and split into date and time if exists
       let endDate = '';
       let endTime = '18:00';
       if (tournament.endDate) {
-        const endDateTime = convertUTCToTimezoneLocal(
-          typeof tournament.endDate === 'string' ? tournament.endDate : tournament.endDate.toISOString(),
-          tournamentTimezone
-        );
+        let endDateStr: string;
+        if (tournament.endDate instanceof Date) {
+          endDateStr = tournament.endDate.toISOString();
+        } else if (typeof tournament.endDate === 'string') {
+          endDateStr = tournament.endDate;
+        } else {
+          // Fallback if the date is in an unexpected format
+          endDateStr = String(tournament.endDate);
+        }
+        const endDateTime = convertUTCToTimezoneLocal(endDateStr, tournamentTimezone);
         [endDate, endTime] = endDateTime.split('T');
       }
 

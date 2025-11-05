@@ -7,9 +7,11 @@ interface StandingsViewProps {
   standings: TournamentStanding[];
   tournamentStatus: TournamentStatus;
   tournamentStructure: TournamentStructure;
+  onViewDecklist?: (tournamentDeckId: string, playerName: string) => void;
+  showDecklistButton?: boolean;
 }
 
-export function StandingsView({ standings, tournamentStatus, tournamentStructure }: StandingsViewProps) {
+export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton }: StandingsViewProps) {
   const t = useTranslation();
   const [activeTab, setActiveTab] = useState<'rounds' | 'final'>('rounds');
 
@@ -73,12 +75,16 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
             standings={swissStandings}
             tournamentStatus={tournamentStatus}
             disableSort={true}
+            onViewDecklist={onViewDecklist}
+            showDecklistButton={showDecklistButton}
           />
         ) : (
           <StandingsTable
             standings={finalStandings}
             tournamentStatus={tournamentStatus}
             disableSort={true}
+            onViewDecklist={onViewDecklist}
+            showDecklistButton={showDecklistButton}
           />
         )}
       </div>
@@ -90,6 +96,8 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
     <StandingsTable
       standings={standings}
       tournamentStatus={tournamentStatus}
+      onViewDecklist={onViewDecklist}
+      showDecklistButton={showDecklistButton}
     />
   );
 }

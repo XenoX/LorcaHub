@@ -1,4 +1,5 @@
-import { Trophy, Award, TrendingUp } from 'lucide-react';
+import { Trophy, Award, TrendingUp, Eye } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../common/Avatar';
 import { ColorIcons } from '../cards/ColorIcon';
 import type { TournamentStanding, TournamentStatus } from '../../types/tournament.types';
@@ -8,10 +9,13 @@ interface StandingsTableProps {
   standings: TournamentStanding[];
   tournamentStatus?: TournamentStatus;
   disableSort?: boolean; // If true, use standings as-is without sorting
+  onViewDecklist?: (tournamentDeckId: string, playerName: string) => void;
+  showDecklistButton?: boolean;
 }
 
-export function StandingsTable({ standings, tournamentStatus, disableSort = false }: StandingsTableProps) {
+export function StandingsTable({ standings, tournamentStatus, disableSort = false, onViewDecklist, showDecklistButton = false }: StandingsTableProps) {
   const t = useTranslation();
+  const navigate = useNavigate();
   const formatPercentage = (value: number): string => {
     return `${(value * 100).toFixed(1)}%`;
   };
@@ -140,10 +144,26 @@ export function StandingsTable({ standings, tournamentStatus, disableSort = fals
                         size="sm"
                       />
                       <div className="flex items-center gap-2">
-                        <span className="text-white font-medium">
+                        <button
+                          onClick={() => navigate(`/profile/${standing.participant?.userId}`)}
+                          className="text-white font-medium hover:text-indigo-400 transition-colors"
+                        >
                           {standing.participant.user.username || standing.participant.user.discordUsername}
-                        </span>
-                        {tournamentStatus === 'COMPLETED' && standing.participant.tournamentDeck?.colors && (
+                        </button>
+                        {showDecklistButton && standing.participant?.tournamentDeck?.colors && standing.participant?.tournamentDeckId && onViewDecklist && (
+                          <button
+                            onClick={() => onViewDecklist(
+                              standing.participant!.tournamentDeckId!,
+                              standing.participant!.user.username || standing.participant!.user.discordUsername || 'Unknown'
+                            )}
+                            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 transition-colors group"
+                            title={t.tournaments.admin.viewDecklist}
+                          >
+                            <ColorIcons colors={standing.participant!.tournamentDeck!.colors} size="sm" />
+                            <Eye size={12} className="text-gray-400 group-hover:text-blue-400 transition-colors" />
+                          </button>
+                        )}
+                        {!showDecklistButton && tournamentStatus === 'COMPLETED' && standing.participant.tournamentDeck?.colors && (
                           <ColorIcons colors={standing.participant.tournamentDeck.colors} size="sm" />
                         )}
                       </div>

@@ -8,6 +8,7 @@ import { TournamentStandingsService } from '../services/tournament/TournamentSta
 import { TournamentHistoryService } from '../services/tournament/TournamentHistoryService';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { MatchResultType } from '@prisma/client';
+import { sanitizeNestedUsers } from '../utils/userSanitizer';
 
 const router = Router();
 
@@ -130,7 +131,7 @@ router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) =>
       userId: req.user?.id,
     });
 
-    res.json(result);
+    res.json(sanitizeNestedUsers(result));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -148,7 +149,7 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
       return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
     }
 
-    res.json(tournament);
+    res.json(sanitizeNestedUsers(tournament));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -373,7 +374,7 @@ router.get('/:id/participants', authenticate, async (req: AuthRequest, res: Resp
 
     const participants = await TournamentService.getParticipants(id, userId);
 
-    res.json(participants);
+    res.json(sanitizeNestedUsers(participants));
   } catch (error: any) {
     if (error.message === 'TOURNAMENT_NOT_FOUND') {
       return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
@@ -510,7 +511,7 @@ router.get('/:id/rounds', async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
 
     const rounds = await TournamentService.getRounds(id);
-    res.json(rounds);
+    res.json(sanitizeNestedUsers(rounds));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -561,7 +562,7 @@ router.get('/:id/matches', async (req: AuthRequest, res: Response) => {
     const { roundId } = req.query;
 
     const matches = await TournamentService.getMatches(id, roundId as string | undefined);
-    res.json(matches);
+    res.json(sanitizeNestedUsers(matches));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -664,7 +665,7 @@ router.get('/:id/matches/:matchId/incidents', authenticate, async (req: AuthRequ
     const userId = req.userId!;
 
     const incidents = await TournamentMatchIncidentService.getMatchIncidents(id, matchId, userId);
-    res.json(incidents);
+    res.json(sanitizeNestedUsers(incidents));
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -690,7 +691,7 @@ router.get('/:id/incidents', authenticate, async (req: AuthRequest, res: Respons
     const userId = req.userId!;
 
     const incidents = await TournamentMatchIncidentService.getTournamentIncidents(id, userId);
-    res.json(incidents);
+    res.json(sanitizeNestedUsers(incidents));
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -732,8 +733,31 @@ router.get('/:id/standings', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
+    // Get tournament status
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
     const standings = await TournamentStandingsService.getStandings(id);
-    res.json(standings);
+
+    // If tournament is not completed, remove tournamentDeck to prevent cheating
+    if (tournament.status !== 'COMPLETED') {
+      const sanitizedStandings = standings.map(standing => ({
+        ...standing,
+        participant: standing.participant ? {
+          ...standing.participant,
+          tournamentDeck: undefined,
+        } : standing.participant,
+      }));
+      return res.json(sanitizeNestedUsers(sanitizedStandings));
+    }
+
+    res.json(sanitizeNestedUsers(standings));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -758,7 +782,7 @@ router.get('/:id/history', async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
 
     const history = await TournamentHistoryService.getHistory(id);
-    res.json(history);
+    res.json(sanitizeNestedUsers(history));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

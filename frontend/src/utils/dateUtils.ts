@@ -212,6 +212,13 @@ export function convertUTCToTimezoneLocal(
 ): string {
   const date = new Date(isoString);
 
+  // Validate date
+  if (isNaN(date.getTime())) {
+    console.error('Invalid date string:', isoString);
+    // Return a fallback value instead of crashing
+    return new Date().toISOString().slice(0, 16);
+  }
+
   // Format the date in the target timezone
   const formatter = new Intl.DateTimeFormat('en-US', {
     timeZone: timezone,

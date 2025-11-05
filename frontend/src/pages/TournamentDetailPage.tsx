@@ -44,7 +44,8 @@ import {
   Share2,
   Copy,
   Check,
-  X
+  X,
+  Eye
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -59,6 +60,7 @@ import { Podium } from '../components/tournaments/Podium';
 import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
 import { RoundTimer } from '../components/tournaments/RoundTimer';
+import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
 
 export function TournamentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -78,6 +80,9 @@ export function TournamentDetailPage() {
   const [canShare, setCanShare] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'rounds' | 'standings'>('info');
+  const [showDecklistModal, setShowDecklistModal] = useState(false);
+  const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
+  const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
 
   // Check if Web Share API is available
   useEffect(() => {
@@ -322,6 +327,12 @@ export function TournamentDetailPage() {
       // User cancelled or sharing failed
       console.error('Native share failed:', error);
     }
+  };
+
+  const handleViewDecklist = (tournamentDeckId: string, playerName: string) => {
+    setSelectedTournamentDeckId(tournamentDeckId);
+    setSelectedPlayerName(playerName);
+    setShowDecklistModal(true);
   };
 
   const getTournamentImage = (tournament: any) => {
@@ -583,17 +594,23 @@ export function TournamentDetailPage() {
                             alt={myCurrentMatch.player1?.username || myCurrentMatch.player1?.discordUsername || ''}
                             size="md"
                           />
-                          <span className="text-white font-medium">
+                          <button
+                            onClick={() => navigate(`/profile/${myCurrentMatch.player1Id}`)}
+                            className="text-white font-medium hover:text-indigo-400 transition-colors"
+                          >
                             {myCurrentMatch.player1?.username || myCurrentMatch.player1?.discordUsername}
                             {myCurrentMatch.player1Id === user.id && <span className="text-indigo-400 ml-2">{t.tournaments.detail.you}</span>}
-                          </span>
+                          </button>
                         </div>
                         <span className="text-gray-400 text-xl font-bold">{t.tournaments.detail.vs}</span>
                         <div className="flex items-center gap-3">
-                          <span className="text-white font-medium">
+                          <button
+                            onClick={() => navigate(`/profile/${myCurrentMatch.player2Id}`)}
+                            className="text-white font-medium hover:text-indigo-400 transition-colors"
+                          >
                             {myCurrentMatch.player2Id === user.id && <span className="text-indigo-400 mr-2">{t.tournaments.detail.you}</span>}
                             {myCurrentMatch.player2?.username || myCurrentMatch.player2?.discordUsername}
-                          </span>
+                          </button>
                           <Avatar
                             src={myCurrentMatch.player2?.avatar}
                             alt={myCurrentMatch.player2?.username || myCurrentMatch.player2?.discordUsername || ''}
@@ -704,9 +721,9 @@ export function TournamentDetailPage() {
                         </div>
                         <button
                           onClick={() => setShowDropDialog(true)}
-                          className="flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors"
+                          className="flex items-center gap-2 px-3 py-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-700/50 rounded-lg text-sm font-normal transition-colors"
                         >
-                          <LogOut size={18} />
+                          <LogOut size={16} />
                           {t.tournaments.detail.dropButton}
                         </button>
                       </div>
@@ -739,6 +756,8 @@ export function TournamentDetailPage() {
                   standings={standings}
                   tournamentStatus={tournament.status}
                   tournamentStructure={tournament.structure}
+                  onViewDecklist={handleViewDecklist}
+                  showDecklistButton={tournament.status === TournamentStatus.COMPLETED && tournament.requireDeckRegistration}
                 />
               ) : (
                 <div className="text-center py-12">
@@ -894,6 +913,11 @@ export function TournamentDetailPage() {
                       return 9;
                     })()}
                   </p>
+                  {!tournament.numberOfRounds && (
+                    <p className="text-xs text-gray-500 italic mt-0.5">
+                      {t.tournaments.detail.roundsFlexible}
+                    </p>
+                  )}
                 </div>
               </div>
               )}
@@ -1130,13 +1154,13 @@ export function TournamentDetailPage() {
                           />
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="text-white font-semibold">
+                              <button
+                                onClick={() => navigate(`/profile/${participant.userId}`)}
+                                className="text-white font-semibold hover:text-indigo-400 transition-colors text-left"
+                              >
                                 {participant.user.username || participant.user.discordUsername || 'Unknown'}
                                 {isCurrentUser && <span className="text-xs text-purple-400 ml-2">{t.tournaments.detail.you}</span>}
-                              </p>
-                              {tournament?.status === TournamentStatus.COMPLETED && participant.tournamentDeck?.colors && (
-                                <ColorIcons colors={participant.tournamentDeck.colors} size="sm" />
-                              )}
+                              </button>
                             </div>
                             <div className="flex items-center gap-2 flex-wrap">
                               {getParticipantRoleBadge(participant.role, isHeadJudge)}
@@ -1154,6 +1178,25 @@ export function TournamentDetailPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
+                          {/* Show decklist button for completed tournaments with deck requirement */}
+                          {tournament?.status === TournamentStatus.COMPLETED &&
+                            tournament?.requireDeckRegistration &&
+                            participant.role === ParticipantRole.PLAYER &&
+                            participant.status === ParticipantStatus.APPROVED &&
+                            participant.tournamentDeckId &&
+                            participant.tournamentDeck?.colors && (
+                            <button
+                              onClick={() => handleViewDecklist(
+                                participant.tournamentDeckId!,
+                                participant.user.username || participant.user.discordUsername || 'Unknown'
+                              )}
+                              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 transition-colors group"
+                              title={t.tournaments.admin.viewDecklist}
+                            >
+                              <ColorIcons colors={participant.tournamentDeck.colors} size="sm" />
+                              <Eye size={12} className="text-gray-400 group-hover:text-blue-400 transition-colors" />
+                            </button>
+                          )}
                           {getParticipantStatusIcon(participant.status)}
                         </div>
                       </div>
@@ -1207,6 +1250,19 @@ export function TournamentDetailPage() {
           onClose={() => {
             setShowIncidentModal(false);
             setSelectedMatch(null);
+          }}
+        />
+      )}
+
+      {/* Decklist Modal */}
+      {showDecklistModal && selectedTournamentDeckId && (
+        <DecklistViewModal
+          tournamentDeckId={selectedTournamentDeckId}
+          playerName={selectedPlayerName}
+          onClose={() => {
+            setShowDecklistModal(false);
+            setSelectedTournamentDeckId(null);
+            setSelectedPlayerName('');
           }}
         />
       )}

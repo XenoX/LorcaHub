@@ -32,6 +32,13 @@ export class TournamentStandingsService {
   static async updateStandingsForMatch(matchId: string) {
     const match = await prisma.tournamentMatch.findUnique({
       where: { id: matchId },
+      include: {
+        tournament: {
+          select: {
+            matchFormat: true,
+          },
+        },
+      },
     });
 
     if (!match || !match.resultType) {
@@ -53,8 +60,24 @@ export class TournamentStandingsService {
       : null;
 
     // Calculer les points en fonction du résultat
-    const { player1Points, player2Points, player1GameWins, player2GameWins, player1GameLosses, player2GameLosses } =
-      this.calculatePoints(match.resultType, match.isBye);
+    let { player1Points, player2Points, player1GameWins, player2GameWins, player1GameLosses, player2GameLosses } =
+      this.calculatePoints(match.resultType, match.isBye, match.tournament.matchFormat);
+
+    // Si player2 a gagné, inverser les points et games
+    // (calculatePoints assume toujours que player1 gagne)
+    if (match.winnerId && player2Id && match.winnerId === player2Id) {
+      const temp = {
+        points: player1Points,
+        gameWins: player1GameWins,
+        gameLosses: player1GameLosses,
+      };
+      player1Points = player2Points;
+      player1GameWins = player2GameWins;
+      player1GameLosses = player2GameLosses;
+      player2Points = temp.points;
+      player2GameWins = temp.gameWins;
+      player2GameLosses = temp.gameLosses;
+    }
 
     // Mettre à jour player1
     await this.updatePlayerStanding(
@@ -81,12 +104,14 @@ export class TournamentStandingsService {
   /**
    * Calcule les points d'un match
    */
-  private static calculatePoints(resultType: MatchResultType, isBye: boolean) {
+  private static calculatePoints(resultType: MatchResultType, isBye: boolean, matchFormat: 'BO1' | 'BO3' | 'BO5') {
     if (isBye) {
+      // Pour un BYE, donner autant de games que nécessaire pour gagner le match
+      const gamesForBye = matchFormat === 'BO1' ? 1 : matchFormat === 'BO3' ? 2 : 3;
       return {
         player1Points: 3,
         player2Points: 0,
-        player1GameWins: 2,
+        player1GameWins: gamesForBye,
         player2GameWins: 0,
         player1GameLosses: 0,
         player2GameLosses: 0,
@@ -156,6 +181,17 @@ export class TournamentStandingsService {
           player2GameWins: 1,
           player1GameLosses: 1,
           player2GameLosses: 1,
+        };
+      case MatchResultType.WIN_BY_FORFEIT:
+        // Victoire par forfait: 3 points, autant de games que nécessaire pour gagner
+        const gamesForForfeit = matchFormat === 'BO1' ? 1 : matchFormat === 'BO3' ? 2 : 3;
+        return {
+          player1Points: 3,
+          player2Points: 0,
+          player1GameWins: gamesForForfeit,
+          player2GameWins: 0,
+          player1GameLosses: 0,
+          player2GameLosses: gamesForForfeit,
         };
       default:
         return {

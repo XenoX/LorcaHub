@@ -4,6 +4,7 @@ import { AuthService } from '../services/auth/AuthService';
 import { DiscordOAuthService } from '../services/auth/DiscordOAuthService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { env } from '../config/env';
+import { sanitizeUser } from '../utils/userSanitizer';
 
 const router = Router();
 
@@ -38,7 +39,11 @@ router.post('/register', async (req: Request, res: Response) => {
 
     const result = await AuthService.register(username, email, password);
 
-    res.status(201).json(result);
+    // Sanitize user object (remove email) but keep token
+    res.status(201).json({
+      token: result.token,
+      user: sanitizeUser(result.user),
+    });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -51,7 +56,11 @@ router.post('/login', async (req: Request, res: Response) => {
 
     const result = await AuthService.login(usernameOrEmail, password);
 
-    res.json(result);
+    // Sanitize user object (remove email) but keep token
+    res.json({
+      token: result.token,
+      user: sanitizeUser(result.user),
+    });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -203,7 +212,8 @@ router.get('/dev-users', async (req: Request, res: Response) => {
 
     const users = await AuthService.getAllUsers();
 
-    res.json(users);
+    // Sanitize all users
+    res.json(users.map(u => sanitizeUser(u)));
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -225,7 +235,11 @@ router.post('/dev-impersonate', async (req: Request, res: Response) => {
 
     const result = await AuthService.impersonateUser(identifier);
 
-    res.json(result);
+    // Sanitize user object but keep token
+    res.json({
+      token: result.token,
+      user: sanitizeUser(result.user),
+    });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }

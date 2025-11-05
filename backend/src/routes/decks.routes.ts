@@ -135,14 +135,25 @@ router.get('/user/:userId/likes', async (req: Request, res: Response) => {
   }
 });
 
-// All other deck routes require authentication
-router.use(authenticate);
-
-// Get tournament deck snapshot (for judges/admins)
-router.get('/tournament/:tournamentDeckId', async (req: AuthRequest, res: Response) => {
+// Get tournament deck snapshot (public if tournament completed, restricted otherwise)
+router.get('/tournament/:tournamentDeckId', async (req: Request, res: Response) => {
   try {
     const { tournamentDeckId } = req.params;
     const { language } = req.query;
+
+    // Try to get userId from token if present (optional authentication)
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    let userId: string | undefined;
+
+    if (token) {
+      try {
+        const jwt = require('jsonwebtoken');
+        const decoded = jwt.verify(token, env.JWT_SECRET) as { userId: string };
+        userId = decoded.userId;
+      } catch (e) {
+        // Token invalid or expired, continue without userId
+      }
+    }
 
     // Fetch the tournament deck with participant and tournament info
     const tournamentDeck = await DeckService.getTournamentDeckById(tournamentDeckId, language as string);
@@ -165,7 +176,17 @@ router.get('/tournament/:tournamentDeckId', async (req: AuthRequest, res: Respon
     }
 
     const tournament = participant.tournament;
-    const userId = req.userId!;
+    const isTournamentCompleted = tournament.status === 'COMPLETED';
+
+    // If tournament is completed, allow public access
+    if (isTournamentCompleted) {
+      return res.json(tournamentDeck);
+    }
+
+    // Tournament not completed - check if user has special permission
+    if (!userId) {
+      return res.status(403).json({ error: 'You do not have permission to view this deck' });
+    }
 
     // Check if user has permission to view this deck
     // User must be: approved judge, head judge, tournament creator, organizer, or admin
@@ -199,6 +220,9 @@ router.get('/tournament/:tournamentDeckId', async (req: AuthRequest, res: Respon
     res.status(500).json({ error: error.message });
   }
 });
+
+// All other deck routes require authentication
+router.use(authenticate);
 
 const addCardSchema = z.object({
   cardId: z.string(),
