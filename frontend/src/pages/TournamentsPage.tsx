@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
@@ -42,6 +42,23 @@ export function TournamentsPage() {
         limit: 50,
       }),
   });
+
+  // Sort tournaments: COMPLETED tournaments go last
+  const sortedTournaments = useMemo(() => {
+    if (!tournamentsData?.tournaments) return [];
+
+    return [...tournamentsData.tournaments].sort((a, b) => {
+      // COMPLETED tournaments go to the end
+      if (a.status === TournamentStatus.COMPLETED && b.status !== TournamentStatus.COMPLETED) {
+        return 1;
+      }
+      if (a.status !== TournamentStatus.COMPLETED && b.status === TournamentStatus.COMPLETED) {
+        return -1;
+      }
+      // Keep original order for other tournaments
+      return 0;
+    });
+  }, [tournamentsData]);
 
   const handleTournamentClick = (tournamentId: string) => {
     navigate(`/tournaments/${tournamentId}`);
@@ -213,9 +230,9 @@ export function TournamentsPage() {
             <div className="bg-red-900/20 border border-red-700 rounded-xl p-6 text-center">
               <p className="text-red-400 text-lg">{t.tournaments.list.errorLoading}</p>
             </div>
-          ) : tournamentsData && tournamentsData.tournaments.length > 0 ? (
+          ) : sortedTournaments.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {tournamentsData.tournaments.map((tournament) => (
+              {sortedTournaments.map((tournament) => (
                 <div
                   key={tournament.id}
                   onClick={() => handleTournamentClick(tournament.id)}
