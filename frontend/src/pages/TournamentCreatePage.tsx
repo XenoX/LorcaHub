@@ -32,9 +32,9 @@ export function TournamentCreatePage() {
   const [formData, setFormData] = useState({
     name: '',
     startDate: '',
-    startTime: '10:00',
+    startTime: '19:00',
     endDate: '',
-    endTime: '18:00',
+    endTime: '23:00',
     playType: TournamentPlayType.PHYSICAL,
     location: '',
     description: '',
