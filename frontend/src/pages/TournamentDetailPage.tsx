@@ -245,6 +245,14 @@ export function TournamentDetailPage() {
     isApprovedJudge
   );
 
+  // Referees can manage incidents and results, but cannot generate rounds or start top cut
+  const canGenerateRounds = tournament && user && (
+    tournament.creatorId === user.id ||
+    tournament.tournamentOrganizerId === user.id ||
+    tournament.headJudgeId === user.id ||
+    user.role === 'ADMIN'
+  );
+
   const handleRegister = () => {
     setShowRegistrationModal(true);
   };
@@ -716,7 +724,8 @@ export function TournamentDetailPage() {
                 tournament={tournament}
                 currentUserId={user?.id}
                 currentUserRole={user?.role}
-                canManage={false}
+                canManage={canManageTournament || false}
+                canGenerateRounds={canGenerateRounds || false}
               />
             </div>
           )}

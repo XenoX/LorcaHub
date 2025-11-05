@@ -15,9 +15,10 @@ interface RoundsViewProps {
   currentUserId: string | undefined;
   currentUserRole?: string;
   canManage: boolean;
+  canGenerateRounds?: boolean; // Separate permission for generating rounds and starting top cut
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
@@ -416,7 +417,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
           )}
 
           {/* Show "Start Top Cut" button for Hybrid tournaments when Swiss rounds are complete */}
-          {canManage && tournament.status === 'ONGOING' && canStartTopCut() && (!isHybridTournament || activeTab === 'swiss') && (
+          {canGenerateRounds && tournament.status === 'ONGOING' && canStartTopCut() && (!isHybridTournament || activeTab === 'swiss') && (
             <button
               onClick={() => setShowTopCutDialog(true)}
               disabled={startTopCutMutation.isPending}
@@ -440,7 +441,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
           )}
 
           {/* Show "Generate Round" button only if not all rounds are created yet */}
-          {canManage && tournament.status === 'ONGOING' && !allRoundsCreated() && !hasTopCutStarted() && (!isHybridTournament || activeTab === 'swiss') && (
+          {canGenerateRounds && tournament.status === 'ONGOING' && !allRoundsCreated() && !hasTopCutStarted() && (!isHybridTournament || activeTab === 'swiss') && (
             <button
               onClick={handleGenerateRound}
               disabled={generateRoundMutation.isPending}

@@ -746,6 +746,7 @@ export function TournamentAdminPage() {
                 currentUserId={user?.id}
                 currentUserRole={user?.role}
                 canManage={!isJudgeOnly}
+                canGenerateRounds={!isJudgeOnly}
               />
             </div>
           )}
