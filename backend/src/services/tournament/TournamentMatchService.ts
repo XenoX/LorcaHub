@@ -237,14 +237,31 @@ export class TournamentMatchService {
       throw new Error('Cannot edit match after round is published');
     }
 
+    // Determine if the match is now a BYE
+    const isNowBye = data.player2Id === null;
+
+    // Prepare update data
+    const updateData: any = {
+      player1Id: data.player1Id,
+      player2Id: data.player2Id,
+      tableNumber: data.tableNumber,
+      isBye: isNowBye,
+    };
+
+    // If converting to BYE, set result to BYE and winner to player1
+    if (isNowBye && data.player1Id) {
+      updateData.result = 'BYE';
+      updateData.winnerId = data.player1Id;
+    }
+    // If converting from BYE to normal match, clear result and winner
+    else if (!isNowBye && match.isBye) {
+      updateData.result = null;
+      updateData.winnerId = null;
+    }
+
     await prisma.tournamentMatch.update({
       where: { id: matchId },
-      data: {
-        player1Id: data.player1Id,
-        player2Id: data.player2Id,
-        tableNumber: data.tableNumber,
-        isBye: data.player2Id === null,
-      },
+      data: updateData,
     });
 
     await TournamentHistoryService.logAction(
