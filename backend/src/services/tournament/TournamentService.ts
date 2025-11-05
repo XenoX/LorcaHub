@@ -992,6 +992,11 @@ export class TournamentService {
       });
     }
 
+    // Delete all standings to reset the tournament
+    await prisma.tournamentStanding.deleteMany({
+      where: { tournamentId },
+    });
+
     // Revert to PUBLISHED status
     const updated = await prisma.tournament.update({
       where: { id: tournamentId },
