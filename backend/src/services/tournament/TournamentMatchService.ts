@@ -240,35 +240,34 @@ export class TournamentMatchService {
     // Determine if the match is now a BYE
     const isNowBye = data.player2Id === null;
 
-    // Prepare update data with proper Prisma relation syntax
+    // Prepare base update data using direct ID fields (not relations)
     const updateData: any = {
-      tableNumber: data.tableNumber,
       isBye: isNowBye,
     };
 
-    // Update player1 if provided
+    // Update tableNumber if provided
+    if (data.tableNumber !== undefined) {
+      updateData.tableNumber = data.tableNumber;
+    }
+
+    // Update player IDs directly (Prisma allows this for optional foreign keys)
     if (data.player1Id !== undefined) {
-      updateData.player1 = data.player1Id
-        ? { connect: { id: data.player1Id } }
-        : { disconnect: true };
+      updateData.player1Id = data.player1Id;
     }
 
-    // Update player2 if provided
     if (data.player2Id !== undefined) {
-      updateData.player2 = data.player2Id
-        ? { connect: { id: data.player2Id } }
-        : { disconnect: true };
+      updateData.player2Id = data.player2Id;
     }
 
-    // If converting to BYE, set result to BYE and winner to player1
+    // Handle result and winner based on BYE status
     if (isNowBye && data.player1Id) {
-      updateData.result = 'BYE';
-      updateData.winner = { connect: { id: data.player1Id } };
-    }
-    // If converting from BYE to normal match, clear result and winner
-    else if (!isNowBye && match.isBye) {
-      updateData.result = null;
-      updateData.winner = { disconnect: true };
+      // Converting to BYE: set result to BYE and winner to player1
+      updateData.resultType = 'BYE';
+      updateData.winnerId = data.player1Id;
+    } else if (!isNowBye && match.isBye) {
+      // Converting from BYE to normal match: clear result and winner
+      updateData.resultType = null;
+      updateData.winnerId = null;
     }
 
     await prisma.tournamentMatch.update({
