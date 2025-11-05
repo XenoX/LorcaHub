@@ -734,11 +734,19 @@ export function TournamentDetailPage() {
           {activeTab === 'standings' && (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
             <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
-              <StandingsView
-                standings={standings}
-                tournamentStatus={tournament.status}
-                tournamentStructure={tournament.structure}
-              />
+              {rounds.some(r => r.isPublished) ? (
+                <StandingsView
+                  standings={standings}
+                  tournamentStatus={tournament.status}
+                  tournamentStructure={tournament.structure}
+                />
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-gray-400 text-lg">
+                    {t.tournaments.detail.noPublishedRounds || 'Aucune ronde publiée pour le moment.'}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 

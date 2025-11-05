@@ -102,6 +102,7 @@ export const tournaments = {
 
     // Tournament standings
     tournamentStandings: 'Turnierrangliste',
+    noPublishedRounds: 'Noch keine veröffentlichten Runden.',
 
     // Tournament information
     startDate: 'Startdatum',
