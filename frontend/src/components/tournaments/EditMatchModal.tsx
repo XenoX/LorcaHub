@@ -31,7 +31,7 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
     mutationFn: () =>
       tournamentService.editMatch(tournament.id, match.id, {
         player1Id: player1Id || undefined,
-        player2Id: player2Id || undefined,
+        player2Id: player2Id ? player2Id : null, // Send null for BYE, not undefined
         tableNumber: tableNumber || undefined,
       }),
     onSuccess: () => {
@@ -53,7 +53,8 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
       return;
     }
 
-    if (player1Id === player2Id) {
+    // Only check for same players if player2 is selected (not a BYE)
+    if (player2Id && player1Id === player2Id) {
       showToast('Les deux joueurs doivent être différents', 'error');
       return;
     }

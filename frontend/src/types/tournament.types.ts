@@ -362,7 +362,7 @@ export interface OverrideResultData {
 
 export interface EditMatchData {
   player1Id?: string;
-  player2Id?: string;
+  player2Id?: string | null; // null for BYE
   tableNumber?: number;
 }
 
