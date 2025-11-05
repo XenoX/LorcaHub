@@ -11,6 +11,10 @@ export const apiErrors = {
     UNAUTHORIZED_CANCEL_TOURNAMENT: 'Non sei autorizzato ad annullare questo torneo',
     ONLY_ADMIN_CAN_CANCEL_ONGOING_TOURNAMENT: 'Solo un amministratore può annullare un torneo in corso',
     MINIMUM_TWO_PLAYERS_REQUIRED: 'Minimo 2 giocatori approvati richiesti per avviare il torneo',
+    MAX_PLAYERS_BELOW_APPROVED_COUNT: 'Il numero massimo di partecipanti non può essere inferiore al numero di giocatori già approvati',
+    ONLY_PLAYERS_CAN_BE_WAITLISTED: 'Solo i giocatori possono essere messi in lista d\'attesa',
+    PARTICIPANT_NOT_APPROVED: 'Il partecipante non è approvato',
+    UNAUTHORIZED_WAITLIST_PARTICIPANT: 'Non sei autorizzato a mettere questo partecipante in lista d\'attesa',
     // Generic errors
     UNAUTHORIZED: 'Non sei autorizzato a eseguire questa azione',
     FORBIDDEN: 'Accesso negato',

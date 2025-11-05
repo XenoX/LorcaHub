@@ -11,6 +11,10 @@ export const apiErrors = {
   UNAUTHORIZED_CANCEL_TOURNAMENT: 'You are not authorized to cancel this tournament',
   ONLY_ADMIN_CAN_CANCEL_ONGOING_TOURNAMENT: 'Only an administrator can cancel an ongoing tournament',
   MINIMUM_TWO_PLAYERS_REQUIRED: 'Minimum 2 approved players required to start the tournament',
+  MAX_PLAYERS_BELOW_APPROVED_COUNT: 'Maximum number of participants cannot be lower than the number of already approved players',
+  ONLY_PLAYERS_CAN_BE_WAITLISTED: 'Only players can be waitlisted',
+  PARTICIPANT_NOT_APPROVED: 'Participant is not approved',
+  UNAUTHORIZED_WAITLIST_PARTICIPANT: 'You are not authorized to waitlist this participant',
   // Generic errors
   UNAUTHORIZED: 'You are not authorized to perform this action',
   FORBIDDEN: 'Access denied',

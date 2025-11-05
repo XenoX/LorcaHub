@@ -192,6 +192,9 @@ router.patch('/:id', authenticate, async (req: AuthRequest, res: Response) => {
     if (error.message === 'TOURNAMENT_ALREADY_STARTED') {
       return res.status(400).json({ error: 'TOURNAMENT_ALREADY_STARTED' });
     }
+    if (error.message === 'MAX_PLAYERS_BELOW_APPROVED_COUNT') {
+      return res.status(400).json({ error: 'MAX_PLAYERS_BELOW_APPROVED_COUNT' });
+    }
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
@@ -390,9 +393,10 @@ router.get('/:id/participants', authenticate, async (req: AuthRequest, res: Resp
 router.post('/:id/participants/:participantId/approve', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id, participantId } = req.params;
+    const { overwriteStreamUrl } = req.body;
     const userId = req.user!.id;
 
-    const participant = await TournamentService.approveParticipant(id, participantId, userId);
+    const participant = await TournamentService.approveParticipant(id, participantId, userId, overwriteStreamUrl);
 
     res.json(participant);
   } catch (error: any) {
@@ -436,6 +440,38 @@ router.post('/:id/participants/:participantId/reject', authenticate, async (req:
     }
     if (error.message === 'PARTICIPANT_NOT_PENDING') {
       return res.status(400).json({ error: 'PARTICIPANT_NOT_PENDING' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Waitlist participant (creator/TO/ADMIN only, PUBLISHED tournaments only)
+router.post('/:id/participants/:participantId/waitlist', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, participantId } = req.params;
+    const userId = req.user!.id;
+
+    const participant = await TournamentService.waitlistParticipant(id, participantId, userId);
+
+    res.json(participant);
+  } catch (error: any) {
+    if (error.message === 'TOURNAMENT_NOT_FOUND') {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+    if (error.message === 'TOURNAMENT_NOT_PUBLISHED') {
+      return res.status(400).json({ error: 'TOURNAMENT_NOT_PUBLISHED' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_WAITLIST_PARTICIPANT' });
+    }
+    if (error.message === 'PARTICIPANT_NOT_FOUND') {
+      return res.status(404).json({ error: 'PARTICIPANT_NOT_FOUND' });
+    }
+    if (error.message === 'ONLY_PLAYERS_CAN_BE_WAITLISTED') {
+      return res.status(400).json({ error: 'ONLY_PLAYERS_CAN_BE_WAITLISTED' });
+    }
+    if (error.message === 'PARTICIPANT_NOT_APPROVED') {
+      return res.status(400).json({ error: 'PARTICIPANT_NOT_APPROVED' });
     }
     res.status(500).json({ error: error.message });
   }

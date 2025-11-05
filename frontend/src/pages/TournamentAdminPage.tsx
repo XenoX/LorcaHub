@@ -13,6 +13,7 @@ import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
 import { RoundsValidationModal } from '../components/tournaments/RoundsValidationModal';
 import { TournamentHistory } from '../components/tournaments/TournamentHistory';
+import { PermissionsTable } from '../components/tournaments/PermissionsTable';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation, useLanguage } from '../i18n/LanguageContext';
@@ -45,6 +46,8 @@ import {
   Target,
   LogOut,
   Undo2,
+  ListX,
+  Shield,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -78,11 +81,12 @@ export function TournamentAdminPage() {
   const [showRemoveDialog, setShowRemoveDialog] = useState(false);
   const [showDropDialog, setShowDropDialog] = useState(false);
   const [selectedParticipantId, setSelectedParticipantId] = useState<string | null>(null);
+  const [overwriteStreamLink, setOverwriteStreamLink] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'staff' | 'history'>('participants');
+  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'staff' | 'history' | 'permissions'>('participants');
 
   // Fetch tournament
   const { data: tournament, isLoading: tournamentLoading } = useQuery({
@@ -163,7 +167,8 @@ export function TournamentAdminPage() {
 
   // Approve mutation
   const approveMutation = useMutation({
-    mutationFn: (participantId: string) => tournamentService.approveParticipant(id!, participantId),
+    mutationFn: ({ participantId, overwriteStreamUrl }: { participantId: string, overwriteStreamUrl?: boolean }) =>
+      tournamentService.approveParticipant(id!, participantId, overwriteStreamUrl),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
@@ -183,6 +188,19 @@ export function TournamentAdminPage() {
     },
     onError: (error: any) => {
       showToast(translateError(error.response?.data?.error, t.tournaments.admin.rejectionError), 'error');
+    },
+  });
+
+  // Waitlist mutation
+  const waitlistMutation = useMutation({
+    mutationFn: (participantId: string) => tournamentService.waitlistParticipant(id!, participantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      showToast(t.tournaments.admin.participantWaitlisted, 'success');
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.waitlistError), 'error');
     },
   });
 
@@ -275,9 +293,10 @@ export function TournamentAdminPage() {
 
   const handleConfirmApprove = () => {
     if (selectedParticipantId) {
-      approveMutation.mutate(selectedParticipantId);
+      approveMutation.mutate({ participantId: selectedParticipantId, overwriteStreamUrl: overwriteStreamLink });
       setShowApproveDialog(false);
       setSelectedParticipantId(null);
+      setOverwriteStreamLink(false);
     }
   };
 
@@ -671,6 +690,17 @@ export function TournamentAdminPage() {
               <History size={20} />
               {t.tournaments.admin.historyTab}
             </button>
+            <button
+              onClick={() => setActiveTab('permissions')}
+              className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                activeTab === 'permissions'
+                  ? 'text-purple-400 border-b-2 border-purple-400'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <Shield size={20} />
+              {t.tournaments.admin.permissionsTab || 'Permissions'}
+            </button>
           </div>
 
           {/* Staff Tab Content */}
@@ -833,7 +863,8 @@ export function TournamentAdminPage() {
                 <div key={role} className="bg-gray-800 rounded-xl p-6 border border-gray-700">
                   <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                     {getRoleIcon(role as ParticipantRole)}
-                    {getRoleLabel(role as ParticipantRole)}s ({roleParticipants.length})
+                    {getRoleLabel(role as ParticipantRole)}s ({roleParticipants.length}
+                    {role === ParticipantRole.PLAYER && tournament?.maxPlayers && ` / ${tournament.maxPlayers}`})
                   </h2>
 
                   <div className="space-y-3">
@@ -940,6 +971,18 @@ export function TournamentAdminPage() {
                               <LogOut size={18} />
                             </button>
                           )}
+                          {!isJudgeOnly && participant.role === ParticipantRole.PLAYER &&
+                            participant.status === ParticipantStatus.APPROVED &&
+                            tournament?.status === TournamentStatus.PUBLISHED && (
+                            <button
+                              onClick={() => waitlistMutation.mutate(participant.id)}
+                              disabled={waitlistMutation.isPending}
+                              className="p-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition disabled:opacity-50"
+                              title={t.tournaments.admin.waitlist}
+                            >
+                              <ListX size={18} />
+                            </button>
+                          )}
                           {!isJudgeOnly && (participant.status === ParticipantStatus.PENDING ||
                             participant.status === ParticipantStatus.WAITLISTED) && (
                             <>
@@ -999,6 +1042,18 @@ export function TournamentAdminPage() {
           {activeTab === 'history' && (
             <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
               <TournamentHistory tournamentId={id!} />
+            </div>
+          )}
+
+          {/* Permissions Tab Content */}
+          {activeTab === 'permissions' && (
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+                <Shield size={24} className="text-purple-400" />
+                {t.tournaments.admin.permissionsTitle || 'Tableau des permissions'}
+              </h2>
+
+              <PermissionsTable />
             </div>
           )}
         </main>
@@ -1094,6 +1149,7 @@ export function TournamentAdminPage() {
         onClose={() => {
           setShowApproveDialog(false);
           setSelectedParticipantId(null);
+          setOverwriteStreamLink(false);
         }}
         onConfirm={handleConfirmApprove}
         title={t.tournaments.admin.approveDialog.title}
@@ -1101,7 +1157,29 @@ export function TournamentAdminPage() {
         confirmLabel={t.tournaments.admin.approveDialog.confirm}
         cancelLabel={t.tournaments.admin.approveDialog.cancel}
         variant="info"
-      />
+      >
+        {/* Show checkbox only for streamers with streamUrl */}
+        {(() => {
+          const selectedParticipant = participants?.find(p => p.id === selectedParticipantId);
+          if (selectedParticipant?.role === ParticipantRole.STREAMER && selectedParticipant?.streamUrl) {
+            return (
+              <div className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  id="overwrite-stream"
+                  checked={overwriteStreamLink}
+                  onChange={(e) => setOverwriteStreamLink(e.target.checked)}
+                  className="mt-1 w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 rounded focus:ring-blue-500"
+                />
+                <label htmlFor="overwrite-stream" className="text-sm text-gray-300">
+                  {t.tournaments.admin.approveDialog.overwriteStreamUrl || 'Écraser le lien du stream du tournoi avec celui du streamer'}
+                </label>
+              </div>
+            );
+          }
+          return null;
+        })()}
+      </ConfirmDialog>
 
       {/* Reject Participant Dialog */}
       <ConfirmDialog

@@ -11,6 +11,10 @@ export const apiErrors = {
   UNAUTHORIZED_CANCEL_TOURNAMENT: 'Sie sind nicht berechtigt, dieses Turnier abzusagen',
   ONLY_ADMIN_CAN_CANCEL_ONGOING_TOURNAMENT: 'Nur ein Administrator kann ein laufendes Turnier abbrechen',
   MINIMUM_TWO_PLAYERS_REQUIRED: 'Mindestens 2 genehmigte Spieler erforderlich, um das Turnier zu starten',
+  MAX_PLAYERS_BELOW_APPROVED_COUNT: 'Die maximale Teilnehmerzahl kann nicht niedriger sein als die Anzahl der bereits genehmigten Spieler',
+  ONLY_PLAYERS_CAN_BE_WAITLISTED: 'Nur Spieler können auf die Warteliste gesetzt werden',
+  PARTICIPANT_NOT_APPROVED: 'Der Teilnehmer ist nicht genehmigt',
+  UNAUTHORIZED_WAITLIST_PARTICIPANT: 'Sie sind nicht berechtigt, diesen Teilnehmer auf die Warteliste zu setzen',
   // Generic errors
   UNAUTHORIZED: 'Sie sind nicht berechtigt, diese Aktion auszuführen',
   FORBIDDEN: 'Zugriff verweigert',

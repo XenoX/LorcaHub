@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -12,7 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { TournamentFormat, TournamentPlayType, MatchFormat, TournamentStructure } from '../types/tournament.types';
-import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, BookOpen, ExternalLink } from 'lucide-react';
+import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, BookOpen, ExternalLink, Info } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC } from '../utils/dateUtils';
 
 export function TournamentCreatePage() {
@@ -904,6 +904,23 @@ export function TournamentCreatePage() {
                         />
                         <p className="text-xs text-gray-400 mt-1">
                           {t.tournaments.form.headJudgeHelp}
+                        </p>
+                      </div>
+
+                      {/* Permissions Info */}
+                      <div className="bg-blue-900/20 border border-blue-700/50 rounded-lg p-3 flex items-start gap-3">
+                        <Info size={18} className="text-blue-400 flex-shrink-0 mt-0.5" />
+                        <p className="text-sm text-blue-200">
+                          {t.tournaments.form.permissionsInfo || 'Un tableau détaillé des permissions est disponible dans le'}{' '}
+                          <Link
+                            to="/tournaments/guide#permissions"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-400 hover:text-blue-300 underline inline-flex items-center gap-1"
+                          >
+                            {t.tournaments.form.permissionsGuideLink || 'guide des tournois'}
+                            <ExternalLink size={14} />
+                          </Link>
                         </p>
                       </div>
                     </div>

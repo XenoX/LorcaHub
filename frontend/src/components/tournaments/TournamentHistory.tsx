@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { tournamentService } from '../../services/tournamentService';
 import { useTranslation, useLanguage } from '../../i18n/LanguageContext';
@@ -16,7 +17,8 @@ import {
   XCircle,
   Trash2,
   Pencil,
-  Undo2
+  Undo2,
+  RefreshCw
 } from 'lucide-react';
 import { TournamentActionType } from '../../types/tournament.types';
 import { formatDistanceToNow } from 'date-fns';
@@ -29,11 +31,22 @@ interface TournamentHistoryProps {
 export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
   const t = useTranslation();
   const { language } = useLanguage();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const { data: history = [], isLoading } = useQuery({
+  const { data: history = [], isLoading, refetch } = useQuery({
     queryKey: ['tournament-history', tournamentId],
     queryFn: () => tournamentService.getHistory(tournamentId),
+    staleTime: 0, // Always refetch on manual refresh
   });
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refetch();
+    // Keep the animation for at least 1 second
+    setTimeout(() => {
+      setIsRefreshing(false);
+    }, 1000);
+  };
 
   const getDateFnsLocale = () => {
     switch (language) {
@@ -166,8 +179,22 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
   }
 
   return (
-    <div className="space-y-3">
-      {history.map((action) => (
+    <div className="space-y-4">
+      {/* Refresh Button */}
+      <div className="flex justify-end">
+        <button
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          className="flex items-center gap-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition disabled:opacity-50"
+        >
+          <RefreshCw size={18} className={isRefreshing ? 'animate-spin' : ''} />
+          {t.tournaments.admin.refreshHistory || 'Rafraîchir'}
+        </button>
+      </div>
+
+      {/* History List */}
+      <div className="space-y-3">
+        {history.map((action) => (
         <div
           key={action.id}
           className="bg-gray-700 rounded-lg p-4 flex items-start gap-4 hover:bg-gray-600/50 transition-colors"
@@ -219,6 +246,7 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
           </div>
         </div>
       ))}
+      </div>
     </div>
   );
 }

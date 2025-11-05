@@ -507,6 +507,21 @@ export class TournamentService {
       }
     }
 
+    // Validate maxPlayers reduction
+    if (filteredData.maxPlayers && filteredData.maxPlayers < tournament.maxPlayers) {
+      const approvedPlayerCount = await prisma.tournamentParticipant.count({
+        where: {
+          tournamentId,
+          role: ParticipantRole.PLAYER,
+          status: ParticipantStatus.APPROVED,
+        },
+      });
+
+      if (filteredData.maxPlayers < approvedPlayerCount) {
+        throw new Error('MAX_PLAYERS_BELOW_APPROVED_COUNT');
+      }
+    }
+
     const updateData: any = {};
     if (filteredData.name) updateData.name = filteredData.name;
     if (filteredData.startDate) updateData.startDate = new Date(filteredData.startDate);
@@ -1167,7 +1182,7 @@ export class TournamentService {
   /**
    * Approve participant
    */
-  static async approveParticipant(tournamentId: string, participantId: string, userId: string) {
+  static async approveParticipant(tournamentId: string, participantId: string, userId: string, overwriteStreamUrl?: boolean) {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
     });
@@ -1214,6 +1229,14 @@ export class TournamentService {
       });
 
       approvalOrder = (maxOrderParticipant?.approvalOrder ?? 0) + 1;
+    }
+
+    // If streamer and overwriteStreamUrl is true, update tournament streamUrl
+    if (participant.role === ParticipantRole.STREAMER && overwriteStreamUrl && participant.streamUrl) {
+      await prisma.tournament.update({
+        where: { id: tournamentId },
+        data: { streamUrl: participant.streamUrl },
+      });
     }
 
     const updated = await prisma.tournamentParticipant.update({
@@ -1277,6 +1300,73 @@ export class TournamentService {
     const updated = await prisma.tournamentParticipant.update({
       where: { id: participantId },
       data: { status: ParticipantStatus.REJECTED },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+        deck: {
+          select: {
+            id: true,
+            name: true,
+            format: true,
+          },
+        },
+      },
+    });
+
+    return updated;
+  }
+
+  /**
+   * Waitlist an approved participant (only for PUBLISHED tournaments)
+   */
+  static async waitlistParticipant(tournamentId: string, participantId: string, userId: string) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Only allow waitlisting in PUBLISHED status
+    if (tournament.status !== TournamentStatus.PUBLISHED) {
+      throw new Error('TOURNAMENT_NOT_PUBLISHED');
+    }
+
+    // Check permissions
+    const canManage = await this.canManageTournament(tournamentId, userId);
+    if (!canManage) {
+      throw new Error('UNAUTHORIZED');
+    }
+
+    const participant = await prisma.tournamentParticipant.findUnique({
+      where: { id: participantId },
+    });
+
+    if (!participant || participant.tournamentId !== tournamentId) {
+      throw new Error('PARTICIPANT_NOT_FOUND');
+    }
+
+    if (participant.role !== ParticipantRole.PLAYER) {
+      throw new Error('ONLY_PLAYERS_CAN_BE_WAITLISTED');
+    }
+
+    if (participant.status !== ParticipantStatus.APPROVED) {
+      throw new Error('PARTICIPANT_NOT_APPROVED');
+    }
+
+    const updated = await prisma.tournamentParticipant.update({
+      where: { id: participantId },
+      data: {
+        status: ParticipantStatus.WAITLISTED,
+        approvalOrder: null, // Reset approval order
+      },
       include: {
         user: {
           select: {

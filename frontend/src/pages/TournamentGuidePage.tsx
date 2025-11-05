@@ -4,6 +4,7 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
 import { useTranslation } from '../i18n/LanguageContext';
+import { PermissionsTable } from '../components/tournaments/PermissionsTable';
 import {
   BookOpen,
   ChevronRight,
@@ -14,7 +15,8 @@ import {
   AlertCircle,
   HelpCircle,
   FileText,
-  Target
+  Target,
+  Shield
 } from 'lucide-react';
 
 export function TournamentGuidePage() {
@@ -35,6 +37,7 @@ export function TournamentGuidePage() {
     const sections = [
       'introduction',
       'before-starting',
+      'permissions',
       'creating',
       'during',
       'after',
@@ -119,6 +122,7 @@ export function TournamentGuidePage() {
                   {[
                     { id: 'introduction', label: t.tournaments.tournamentGuide.sections.introduction, icon: Target },
                     { id: 'before-starting', label: t.tournaments.tournamentGuide.sections.beforeStarting, icon: AlertCircle },
+                    { id: 'permissions', label: t.tournaments.admin.permissionsTitle || 'Tableau des permissions', icon: Shield },
                     { id: 'creating', label: t.tournaments.tournamentGuide.sections.creating, icon: Trophy },
                     { id: 'during', label: t.tournaments.tournamentGuide.sections.during, icon: Play },
                     { id: 'after', label: t.tournaments.tournamentGuide.sections.after, icon: CheckCircle },
@@ -177,6 +181,15 @@ export function TournamentGuidePage() {
                     </div>
                   ))}
                 </div>
+              </section>
+
+              {/* Permissions */}
+              <section id="permissions" className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+                  <Shield size={28} className="text-purple-400" />
+                  {t.tournaments.admin.permissionsTitle || 'Tableau des permissions'}
+                </h2>
+                <PermissionsTable />
               </section>
 
               {/* Creating a Tournament */}

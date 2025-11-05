@@ -118,9 +118,10 @@ export const tournamentService = {
   /**
    * Approve participant (creator/TO only)
    */
-  async approveParticipant(tournamentId: string, participantId: string): Promise<TournamentParticipant> {
+  async approveParticipant(tournamentId: string, participantId: string, overwriteStreamUrl?: boolean): Promise<TournamentParticipant> {
     const response = await api.post<TournamentParticipant>(
-      `/tournaments/${tournamentId}/participants/${participantId}/approve`
+      `/tournaments/${tournamentId}/participants/${participantId}/approve`,
+      { overwriteStreamUrl }
     );
     return response.data;
   },
@@ -131,6 +132,16 @@ export const tournamentService = {
   async rejectParticipant(tournamentId: string, participantId: string): Promise<TournamentParticipant> {
     const response = await api.post<TournamentParticipant>(
       `/tournaments/${tournamentId}/participants/${participantId}/reject`
+    );
+    return response.data;
+  },
+
+  /**
+   * Waitlist participant (creator/TO/ADMIN only, PUBLISHED tournaments only)
+   */
+  async waitlistParticipant(tournamentId: string, participantId: string): Promise<TournamentParticipant> {
+    const response = await api.post<TournamentParticipant>(
+      `/tournaments/${tournamentId}/participants/${participantId}/waitlist`
     );
     return response.data;
   },

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -13,8 +13,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { TournamentFormat, TournamentPlayType, TournamentStatus, MatchFormat, TournamentStructure } from '../types/tournament.types';
-import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock } from 'lucide-react';
+import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, Info, ExternalLink } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC, convertUTCToTimezoneLocal } from '../utils/dateUtils';
+import { useApiError } from '../utils/apiErrors';
 
 export function TournamentEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +24,7 @@ export function TournamentEditPage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
+  const { translateError } = useApiError();
 
   // Get current date in YYYY-MM-DD format
   const getMinDate = () => {
@@ -214,7 +216,7 @@ export function TournamentEditPage() {
           errorMessage = firstError.message;
         }
       } else if (errorData?.error) {
-        errorMessage = errorData.error;
+        errorMessage = translateError(errorData.error, t.tournaments.form.updateError);
         setFieldErrors({});
       }
 
@@ -626,7 +628,7 @@ export function TournamentEditPage() {
                         checked={formData.thirdPlaceMatch}
                         onChange={(e) => setFormData({ ...formData, thirdPlaceMatch: e.target.checked })}
                         className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
-                        disabled={tournament?.status !== 'DRAFT'}
+                        disabled={tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED}
                       />
                       <div>
                         <label htmlFor="thirdPlaceMatch" className="block text-sm font-medium text-gray-300 cursor-pointer">
@@ -1030,6 +1032,23 @@ export function TournamentEditPage() {
                         />
                         <p className="text-xs text-gray-400 mt-1">
                           {t.tournaments.form.headJudgeHelp}
+                        </p>
+                      </div>
+
+                      {/* Permissions Info */}
+                      <div className="bg-blue-900/20 border border-blue-700/50 rounded-lg p-3 flex items-start gap-3">
+                        <Info size={18} className="text-blue-400 flex-shrink-0 mt-0.5" />
+                        <p className="text-sm text-blue-200">
+                          {t.tournaments.form.permissionsInfo || 'Un tableau détaillé des permissions est disponible dans le'}{' '}
+                          <Link
+                            to="/tournaments/guide#permissions"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-400 hover:text-blue-300 underline inline-flex items-center gap-1"
+                          >
+                            {t.tournaments.form.permissionsGuideLink || 'guide des tournois'}
+                            <ExternalLink size={14} />
+                          </Link>
                         </p>
                       </div>
                     </div>
