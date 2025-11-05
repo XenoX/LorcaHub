@@ -1,0 +1,20 @@
+export const apiErrors = {
+  // Tournament errors
+  TOURNAMENT_NOT_FOUND: 'Turnier nicht gefunden',
+  TOURNAMENT_FULL: 'Das Turnier ist voll',
+  TOURNAMENT_NOT_PUBLISHED: 'Das Turnier ist noch nicht veröffentlicht',
+  TOURNAMENT_ALREADY_STARTED: 'Das Turnier hat bereits begonnen',
+  TOURNAMENT_ALREADY_COMPLETED: 'Das Turnier ist bereits beendet',
+  UNAUTHORIZED_TOURNAMENT_UPDATE: 'Sie sind nicht berechtigt, dieses Turnier zu aktualisieren',
+  UNAUTHORIZED_TOURNAMENT_DELETE: 'Sie sind nicht berechtigt, dieses Turnier zu löschen',
+  UNAUTHORIZED_START_TOURNAMENT: 'Sie sind nicht berechtigt, dieses Turnier zu starten',
+  UNAUTHORIZED_CANCEL_TOURNAMENT: 'Sie sind nicht berechtigt, dieses Turnier abzusagen',
+  ONLY_ADMIN_CAN_CANCEL_ONGOING_TOURNAMENT: 'Nur ein Administrator kann ein laufendes Turnier abbrechen',
+  MINIMUM_TWO_PLAYERS_REQUIRED: 'Mindestens 2 genehmigte Spieler erforderlich, um das Turnier zu starten',
+  // Generic errors
+  UNAUTHORIZED: 'Sie sind nicht berechtigt, diese Aktion auszuführen',
+  FORBIDDEN: 'Zugriff verweigert',
+  NOT_FOUND: 'Ressource nicht gefunden',
+  BAD_REQUEST: 'Ungültige Anfrage',
+  INTERNAL_SERVER_ERROR: 'Interner Serverfehler',
+};

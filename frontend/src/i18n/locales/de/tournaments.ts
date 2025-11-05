@@ -1,0 +1,1077 @@
+export const tournaments = {
+  // Common statuses
+  statuses: {
+    draft: 'Entwurf',
+    published: 'Anmeldungen geöffnet',
+    ongoing: 'Läuft',
+    completed: 'Abgeschlossen',
+    cancelled: 'Abgesagt',
+  },
+
+  // Participant roles
+  roles: {
+    player: 'Spieler',
+    judge: 'Schiedsrichter',
+    headJudge: 'Hauptschiedsrichter',
+    streamer: 'Streamer',
+  },
+
+  // Participant statuses
+  participantStatuses: {
+    approved: 'Genehmigt',
+    pending: 'Ausstehende Genehmigung',
+    waitlisted: 'Warteliste',
+    rejected: 'Abgelehnt',
+    withdrawn: 'Zurückgezogen',
+    dropped: 'Aufgegeben',
+    droppedAfterRound: 'Nach Runde {round} aufgegeben',
+    active: 'Aktiv',
+  },
+
+  // Match results
+  matchResults: {
+    win: 'Sieg',
+    draw: 'Unentschieden',
+    bye: 'Freilos',
+    forfeit: 'Aufgabe',
+  },
+
+  // Tournament list page
+  list: {
+    title: 'Turniere',
+    description: 'Lorcana-Turniere entdecken und daran teilnehmen',
+    searchPlaceholder: 'Turnier suchen...',
+    clearSearch: 'Suche löschen',
+    locationPlaceholder: 'Nach Standort filtern...',
+    clearLocation: 'Standortfilter löschen',
+    allFormats: 'Alle Formate',
+    allTypes: 'Alle Typen',
+    physical: 'Vor Ort',
+    remote: 'Remote',
+    proxiesAll: 'Proxies (alle)',
+    proxiesAllowed: 'Proxies erlaubt',
+    proxiesForbidden: 'Proxies verboten',
+    createTournament: '+ Turnier erstellen',
+    organizerGuide: 'Organisator-Leitfaden',
+    players: 'Spieler',
+    entryFee: 'Eintritt',
+    organizedBy: 'Organisiert von',
+    noTournaments: 'Keine Turniere verfügbar',
+    beFirstToCreate: 'Seien Sie der Erste, der ein Turnier erstellt!',
+    loginToCreate: 'Melden Sie sich an, um ein Turnier zu erstellen',
+    errorLoading: 'Fehler beim Laden der Turniere',
+  },
+
+  // Tournament detail page
+  detail: {
+    backToTournaments: '← Zurück zu Turnieren',
+    tournamentNotFound: 'Turnier nicht gefunden',
+    share: 'Teilen',
+    manageTournament: 'Turnier verwalten',
+    register: 'Anmelden',
+    withdraw: 'Zurückziehen',
+    drop: 'Turnier aufgeben',
+
+    // Draft warning
+    draftWarning: 'Dieses Turnier befindet sich derzeit im Entwurfsmodus und ist nicht öffentlich sichtbar. Veröffentlichen Sie es, damit sich Spieler anmelden können.',
+
+    // Tabs
+    infoTab: 'Informationen',
+    roundsTab: 'Runden',
+    standingsTab: 'Rangliste',
+    bracketTab: 'Bracket',
+
+    // My participation section
+    myParticipation: 'Meine Teilnahme',
+    currentMatch: 'Aktuelles Spiel - Runde {round}',
+    table: 'Tisch',
+    vs: 'VS',
+    you: '(Sie)',
+    reportResult: 'Ergebnis melden',
+    callJudge: 'Schiedsrichter rufen',
+    registeredDeck: 'Angemeldetes Deck',
+    matchPoints: 'Matchpunkte',
+    matches: 'Matches',
+    games: 'Spiele',
+    active: 'Aktiv',
+    droppedAfterRound: 'Ausgeschieden nach Runde {round}',
+    dropped: 'Ausgeschieden',
+    dropTournament: 'Vom Turnier zurückziehen',
+    dropDescription: 'Möchten Sie nicht mehr am Turnier teilnehmen? Sie können sich zurückziehen.',
+    dropButton: 'Aufgeben',
+
+    // Tournament standings
+    tournamentStandings: 'Turnierrangliste',
+
+    // Tournament information
+    startDate: 'Startdatum',
+    endDate: 'Enddatum',
+    format: 'Format',
+    type: 'Typ',
+    typePhysical: 'Vor Ort',
+    typeRemote: 'Online',
+    matchFormat: 'Match-Format',
+    bestOf1: 'Best of 1',
+    bestOf3: 'Best of 3',
+    bestOf5: 'Best of 5',
+    structure: 'Turnierstruktur',
+    topCutPlayers: 'Spieler',
+    rounds: 'Anzahl der Runden',
+    roundDuration: 'Rundendauer',
+    minutes: 'Minuten',
+    participants: 'Teilnehmer',
+    spots: 'Plätze',
+    spot: 'Platz',
+    waitlist: 'auf Warteliste',
+    proxies: 'Proxies',
+    allowed: 'Erlaubt',
+    forbidden: 'Verboten',
+    entryFee: 'Eintritt',
+    free: 'Kostenlos',
+    location: 'Ort',
+    streamUrl: 'Stream',
+    watchStream: 'Stream ansehen',
+    locationTitle: 'Standort',
+    description: 'Beschreibung',
+
+    // Staff section
+    creator: 'Ersteller',
+    organizer: 'Organisator',
+    createdBy: 'Erstellt von',
+    tournamentOrganizer: 'Turnierorganisator',
+    organizationManager: 'Verantwortlich für Organisation und Turnierlogistik',
+    headJudge: 'Hauptschiedsrichter',
+    chiefJudge: 'Chef-Schiedsrichter des Turniers, verantwortlich für die Regelanwendung',
+
+    // Participants section
+    participantsList: 'Teilnehmer',
+    pendingApproval: 'Ausstehende Genehmigung',
+    waitlistedStatus: 'Warteliste',
+
+    // Messages
+    withdrawnSuccess: 'Sie haben sich vom Turnier zurückgezogen',
+    withdrawnError: 'Fehler beim Zurückziehen',
+    droppedSuccess: 'Sie haben das Turnier aufgegeben',
+    droppedError: 'Fehler beim Aufgeben',
+    incidentReported: 'Vorfall dem Schiedsrichter gemeldet',
+
+    // Share modal
+    shareTitle: 'Turnier teilen',
+    linkLabel: 'Turnierlink',
+    copyButton: 'Kopieren',
+    copied: 'Kopiert',
+    shareOnSocial: 'In sozialen Medien teilen',
+    nativeShare: 'Teilen',
+    shareMessage: 'Nehmen Sie am Turnier {name} auf LorcaHub teil!',
+    linkCopied: 'Link in die Zwischenablage kopiert!',
+    linkCopyError: 'Fehler beim Kopieren des Links',
+    discordCopyMessage: 'Link kopiert! Fügen Sie ihn in Discord ein',
+    close: 'Schließen',
+
+    // Dialogs
+    withdrawTitle: 'Vom Turnier zurückziehen',
+    withdrawMessage: 'Sind Sie sicher, dass Sie sich vom Turnier zurückziehen möchten?',
+    withdrawConfirm: 'Zurückziehen',
+    withdrawCancel: 'Abbrechen',
+    dropTitle: 'Turnier aufgeben',
+    dropMessage: 'Sind Sie sicher, dass Sie dieses Turnier aufgeben möchten? Diese Aktion ist unumkehrbar. Alle Ihre ausstehenden Matches werden als Aufgabe gewertet und Sie bleiben in der Rangliste, werden aber als ausgeschieden markiert.',
+    dropConfirm: 'Aufgeben',
+    dropCancel: 'Abbrechen',
+  },
+
+  // Tournament create/edit page
+  form: {
+    // Titles
+    createTitle: 'Turnier erstellen',
+    editTitle: 'Turnier bearbeiten',
+    modifyTitle: 'Bearbeiten - {name}',
+    backToTournaments: '← Zurück zu Turnieren',
+    backToAdmin: '← Zurück zur Administration',
+    needHelp: 'Benötigen Sie Hilfe bei der Erstellung Ihres Turniers?',
+    consultGuide: 'Sehen Sie sich unseren vollständigen Leitfaden an',
+
+    // Sections
+    generalInfo: 'Allgemeine Informationen',
+    settings: 'Einstellungen',
+    tournamentConfiguration: 'Turnierkonfiguration',
+    locationOrganization: 'Ort & Organisation',
+    matchSettings: 'Match-Einstellungen',
+    gameRules: 'Spielregeln',
+    playerCapacity: 'Spielerkapazität',
+    locationTitle: 'Standort',
+    organizationTitle: 'Organisation',
+
+    // Fields
+    name: 'Turniername',
+    nameRequired: 'Turniername *',
+    namePlaceholder: 'Sonntags-Lorcana-Turnier',
+    nameValidation: 'Turniername ist erforderlich',
+
+    format: 'Format',
+    formatRequired: 'Format *',
+    formatCannotChange: 'Format kann nach Veröffentlichung des Turniers nicht geändert werden',
+
+    type: 'Typ',
+    typeRequired: 'Typ *',
+    physical: 'Vor Ort',
+    remote: 'Remote',
+
+    matchFormat: 'Match-Format',
+    matchFormatRequired: 'Match-Format *',
+    matchFormatCannotChange: 'Match-Format kann nach Veröffentlichung des Turniers nicht geändert werden',
+    bestOf1: 'Best of 1',
+    bestOf3: 'Best of 3',
+    bestOf5: 'Best of 5',
+
+    startDate: 'Startdatum',
+    startDateRequired: 'Startdatum *',
+    startDateValidation: 'Startdatum ist erforderlich',
+    startDatePastValidation: 'Startdatum kann nicht in der Vergangenheit liegen',
+    startDateCannotChange: 'Datum kann für laufendes oder abgeschlossenes Turnier nicht geändert werden',
+
+    endDate: 'Enddatum',
+    endDateOptional: 'Enddatum (optional)',
+    endDateValidation: 'Enddatum kann nicht vor Startdatum liegen',
+
+    location: 'Veranstaltungsort',
+    locationPlaceholder: 'Vollständige Adresse oder Geschäftsname',
+    discordLink: 'Discord-Link',
+    discordPlaceholder: 'https://discord.gg/...',
+
+    organizedBy: 'Organisiert von',
+    organizedByOptional: 'Organisiert von (optional)',
+    organizedByPlaceholder: 'Name des Vereins, Unternehmens, usw.',
+    organizedByHelp: 'Falls ausgefüllt, ersetzt dieser Name Ihren Benutzernamen als Organisatorname',
+
+    organizer: 'Turnierorganisator',
+    organizerOptional: 'Turnierorganisator (optional)',
+    organizerPlaceholder: 'Benutzer suchen...',
+    organizerHelp: 'Benutzer, der Organisatorrechte für das Turnier erhält',
+
+    headJudge: 'Hauptschiedsrichter',
+    headJudgeOptional: 'Hauptschiedsrichter (optional)',
+    headJudgeHelp: 'Hauptschiedsrichter mit erweiterten Rechten zur Verwaltung von Runden und Vorfällen',
+
+    description: 'Beschreibung',
+    descriptionPlaceholder: 'Turnierbeschreibung (optional)...',
+
+    structure: 'Turnierstruktur',
+    structureRequired: 'Turnierstruktur *',
+    structureSwiss: 'Schweizer Runden',
+    structureSingleElimination: 'Einzelausscheidung',
+    structureHybrid: 'Hybrid (Schweizer + Top Cut)',
+    structureSwissHelp: 'Alle Spieler treten in mehreren Runden gegeneinander an. Die Paarungen werden nach dem Schweizer System berechnet.',
+    structureSingleEliminationHelp: 'Direkte Ausscheidung: Einmal verlieren und Sie sind raus. Ideal für kurze Turniere.',
+    structureHybridHelp: 'Beginnen Sie mit Schweizer Runden und führen Sie dann ein Top Cut-Ausscheidungsturnier mit den besten Spielern durch.',
+    topCutSize: 'Top Cut Größe',
+    topCutSizeRequired: 'Top Cut Größe *',
+    topCutSizePlaceholder: 'Top Cut Größe auswählen',
+    topCutSizeHelp: 'Anzahl der Spieler, die nach den Schweizer Runden in die Ausscheidungsrunde aufsteigen (muss eine Zweierpotenz sein)',
+    topCutMatchFormat: 'Top Cut Match-Format',
+    topCutMatchFormatOptional: 'Top Cut Match-Format (optional)',
+    topCutMatchFormatPlaceholder: 'Gleiches Format wie Hauptformat, falls nicht angegeben',
+    topCutMatchFormatHelp: 'Match-Format für die Ausscheidungsrunde. Falls nicht angegeben, wird dasselbe Format wie bei den Schweizer Runden verwendet.',
+    thirdPlaceMatch: 'Spiel um Platz 3',
+    thirdPlaceMatchHelp: 'Ein Spiel zwischen den Halbfinal-Verlierern einschließen, um Platz 3 zu bestimmen',
+
+    maxPlayers: 'Maximale Spieleranzahl',
+    maxPlayersRequired: 'Maximale Spieleranzahl *',
+    maxPlayersValidation: 'Die Anzahl der Spieler muss mindestens 2 betragen',
+
+    entryFee: 'Eintrittsgebühr (€)',
+    entryFeePlaceholder: '0',
+    entryFeeHelp: 'Eintrittspreis in Euro. Bei kostenlos werden Anmeldungen automatisch genehmigt.',
+
+    numberOfRounds: 'Anzahl der Runden',
+    numberOfRoundsOptional: 'Anzahl der Runden (optional)',
+    numberOfRoundsPlaceholder: 'Leer lassen für Empfehlung',
+    numberOfRoundsHelp: 'Falls nicht angegeben, wird die Anzahl der Runden automatisch nach Swiss-System-Empfehlungen berechnet',
+    numberOfSwissRoundsOptional: 'Anzahl der Schweizer Runden (optional)',
+    numberOfSwissRoundsHelp: 'Anzahl der Schweizer Runden vor dem Top Cut (wird automatisch berechnet, falls nicht angegeben)',
+    swissRecommendations: '📊 Swiss-System-Empfehlungen:',
+    swissTable: {
+      players: 'Spieler',
+      rounds: 'Runden',
+    },
+
+    roundDuration: 'Rundendauer in Minuten',
+    roundDurationOptional: 'Rundendauer in Minuten (optional)',
+    roundDurationPlaceholder: '50',
+    roundDurationHelp: 'Falls angegeben, erscheint ein Countdown oben auf der Seite während des Turniers',
+
+    estimatedDuration: 'Geschätzte Dauer',
+    estimatedDurationHelp: 'Ungefähre Gesamtzeit basierend auf Anzahl der Runden, Match-Format und Rundendauer. Die tatsächliche Dauer kann variieren.',
+
+    requireDeck: 'Deck-Anmeldung erforderlich',
+    requireDeckHelp: 'Falls aktiviert, müssen Spieler bei der Anmeldung ein Deck auswählen',
+    requireDeckCannotChange: 'Diese Einstellung kann nur vor der Turnierveröffentlichung geändert werden',
+
+    timezone: 'Zeitzone',
+    timezoneRequired: 'Zeitzone *',
+    timezoneWarning: '⚠️ Turnierdaten werden in dieser Zeitzone interpretiert',
+
+    imageUrl: 'Turnierbild-URL',
+    imageUrlOptional: 'Turnierbild-URL (optional)',
+    imageUrlPlaceholder: 'https://...',
+    imageError: '❌ URL muss auf ein Bild zeigen, das auf einem der folgenden Dienste gehostet wird:',
+    allowedServices: 'Zugelassene Dienste:',
+    imageServices: [
+      'Imgur (imgur.com)',
+      'Discord (cdn.discordapp.com)',
+      'Imgbb (i.ibb.co)',
+      'Google Drive (drive.google.com)',
+      'Dropbox (dropbox.com)',
+      'Cloudinary (res.cloudinary.com)'
+    ],
+    imageHelp: 'Falls nicht angegeben, wird ein Standardbild angezeigt',
+
+    streamUrl: 'Stream-Link',
+    streamUrlOptional: 'Stream-Link (optional)',
+    streamUrlPlaceholder: 'https://twitch.tv/...',
+
+    proxiesAllowed: 'Proxies erlaubt',
+
+    isPublic: 'Öffentliches Turnier',
+
+    // Buttons
+    cancel: 'Abbrechen',
+    create: 'Turnier erstellen',
+    creating: 'Erstellen...',
+    save: 'Änderungen speichern',
+    saving: 'Speichern...',
+
+    // Messages
+    createSuccess: 'Turnier erfolgreich erstellt',
+    createError: 'Fehler beim Erstellen des Turniers',
+    updateSuccess: 'Turnier erfolgreich aktualisiert',
+    updateError: 'Fehler beim Aktualisieren des Turniers',
+    noPermission: 'Sie haben keine Berechtigung, dieses Turnier zu bearbeiten',
+    notFound: 'Turnier nicht gefunden',
+  },
+
+  // Admin tournaments list page
+  adminList: {
+    title: 'Turniere',
+    subtitle: 'Plattform-Turniere verwalten',
+    backToDashboard: 'Zurück zum Dashboard',
+
+    // Filters
+    search: 'Suche',
+    searchPlaceholder: 'Turniername...',
+    status: 'Status',
+    allStatuses: 'Alle',
+    format: 'Format',
+    allFormats: 'Alle',
+    type: 'Typ',
+    allTypes: 'Alle',
+    physical: 'Vor Ort',
+    remote: 'Remote',
+
+    // Table
+    showing: '{count} von {total} Turnieren angezeigt',
+    name: 'Name',
+    creator: 'Ersteller',
+    startDate: 'Start',
+    statusCol: 'Status',
+    formatCol: 'Format',
+    typeCol: 'Typ',
+    participants: 'Teilnehmer',
+    actions: 'Aktionen',
+    by: 'Von',
+    view: 'Ansehen',
+    edit: 'Bearbeiten',
+    manage: 'Verwalten',
+
+    // Messages
+    loading: 'Laden...',
+    error: 'Fehler beim Laden der Turniere',
+    retry: 'Erneut versuchen',
+    noTournaments: 'Keine Turniere gefunden',
+  },
+
+  // Registration modal
+  registration: {
+    title: 'Turnieranmeldung',
+    fullWarning: 'Warnung: Das Turnier ist voll. Sie werden auf die Warteliste gesetzt.',
+
+    // Role selection
+    role: 'Rolle',
+    roleRequired: 'Rolle *',
+    roleFullWarning: 'Turnier voll: Alle Spielerplätze sind belegt. Sie werden auf die Warteliste gesetzt.',
+    roleHeadJudgeWarning: 'Hauptschiedsrichter: Sie sind bereits Hauptschiedsrichter dieses Turniers.',
+    player: 'Spieler',
+    full: '(Voll)',
+    alreadyHeadJudge: '(Hauptschiedsrichter)',
+
+    // Stream URL
+    streamUrl: 'Stream-URL',
+    streamUrlRequired: 'Stream-URL *',
+    streamUrlPlaceholder: 'https://twitch.tv/ihr-kanal',
+    streamUrlHelp: 'URL Ihres Twitch-, YouTube- oder anderen Streaming-Kanals',
+
+    // Notes
+    notes: 'Notizen',
+    notesOptional: 'Notizen (optional)',
+    notesPlaceholder: 'Zusätzliche Informationen...',
+    notesHelp: 'Zusätzliche Informationen für den Organisator (Transport, Unterkunft, etc.)',
+
+    // Buttons
+    cancel: 'Abbrechen',
+    register: 'Anmelden',
+    registering: 'Anmelden...',
+
+    // Messages
+    success: 'Anmeldung erfolgreich!',
+    error: 'Anmeldefehler',
+    deckRequired: 'Bitte wählen Sie ein Deck aus',
+    streamUrlValidation: 'Bitte geben Sie Ihre Stream-URL an',
+  },
+
+  // Rounds view component
+  rounds: {
+    loading: 'Runden laden...',
+    title: 'Turnierrunden',
+    swissRoundsTab: 'Schweizer Runden',
+    playoffsTab: 'Playoffs',
+    roundsCreated: '{count} Runde(n) erstellt',
+    noRounds: 'Keine Runden erstellt',
+    updatedAgo: 'Vor {seconds}s aktualisiert',
+    finishTournament: 'Turnier beenden',
+    startTopCut: 'Top Cut starten',
+    generateNext: 'Nächste Runde generieren',
+    noRoundsYet: 'Es wurden noch keine Runden generiert',
+    clickToGenerate: 'Klicken Sie auf "Nächste Runde generieren", um zu beginnen',
+
+    // Round card
+    round: 'Runde {number}',
+    matchesCompletedWithPercent: '{completed}/{total} Matches abgeschlossen ({percent}%)',
+    ongoing: 'Läuft',
+    completed: 'Abgeschlossen',
+    draft: 'Entwurf',
+    finals: 'Finale',
+    semifinals: 'Halbfinale',
+    quarterfinals: 'Viertelfinale',
+    roundOf16: 'Achtelfinale',
+    roundOf32: 'Sechzehntelfinale',
+    roundOf64: 'Zweiunddreißigstelfinale',
+    thirdPlace: 'Spiel um Platz 3',
+    eliminationRound: 'Ausscheidung',
+    publish: 'Veröffentlichen',
+    delete: 'Löschen',
+    deleteTooltip: 'Diese Runde löschen',
+    notPublishedWarning: 'Diese Runde ist noch nicht veröffentlicht. Spieler können sie nicht sehen. Sie können die Matches noch ändern.',
+
+    // Messages
+    generateSuccess: 'Neue Runde erfolgreich generiert',
+    generateError: 'Fehler beim Generieren der Runde',
+    publishSuccess: 'Runde erfolgreich veröffentlicht',
+    publishError: 'Fehler beim Veröffentlichen der Runde',
+    deleteSuccess: 'Runde erfolgreich gelöscht',
+    deleteError: 'Fehler beim Löschen der Runde',
+    finishSuccess: 'Turnier erfolgreich beendet',
+    finishError: 'Fehler beim Beenden des Turniers',
+    startTopCutSuccess: 'Top Cut erfolgreich gestartet',
+    startTopCutError: 'Fehler beim Starten des Top Cuts',
+
+    // Dialogs
+    generateTitle: 'Neue Runde generieren',
+    generateMessage: 'Sind Sie sicher, dass Sie die nächste Runde generieren möchten? Die Paarungen werden automatisch nach dem Schweizer System berechnet.',
+    generateConfirm: 'Generieren',
+    generateCancel: 'Abbrechen',
+
+    publishTitle: 'Runde veröffentlichen',
+    publishMessage: 'Sind Sie sicher, dass Sie diese Runde veröffentlichen möchten? Nach der Veröffentlichung können Sie die Paarungen nicht mehr ändern und Spieler können ihre Matches sehen.',
+    publishConfirm: 'Veröffentlichen',
+    publishCancel: 'Abbrechen',
+
+    deleteTitle: 'Runde löschen',
+    deleteMessage: 'Sind Sie sicher, dass Sie diese Runde löschen möchten? Alle Matches in dieser Runde werden ebenfalls gelöscht. Diese Aktion ist unumkehrbar.',
+    deleteConfirm: 'Löschen',
+    deleteCancel: 'Abbrechen',
+
+    finishTitle: 'Turnier beenden',
+    finishMessage: 'Sind Sie sicher, dass Sie dieses Turnier beenden möchten? Alle Runden sind abgeschlossen und die Endwertung wird gesperrt. Diese Aktion ist unumkehrbar.',
+    finishConfirm: 'Turnier beenden',
+    finishCancel: 'Abbrechen',
+
+    startTopCutTitle: 'Top Cut starten',
+    startTopCutMessage: 'Sind Sie sicher, dass Sie die Top {topCutSize}-Phase starten möchten? Die besten {topCutSize} Spieler werden in die K.O.-Runde aufgenommen. Diese Aktion kann nicht rückgängig gemacht werden.',
+    startTopCutConfirm: 'Top Cut starten',
+    startTopCutCancel: 'Abbrechen',
+  },
+
+  // Matches table component
+  matches: {
+    noMatches: 'Keine Matches für diese Runde',
+
+    // Warnings
+    pairingErrorTitle: 'Paarungsfehler erkannt',
+    pairingErrorMessage: 'Ein oder mehrere Spieler erscheinen in mehreren Matches dieser Runde. Dies sollte nicht passieren. Betroffene Spieler sind unten hervorgehoben.',
+    missingPlayersTitle: 'Spieler ohne Match in dieser Runde',
+    missingPlayersMessage: '{count} genehmigte(r) Spieler hat/haben kein Match in dieser Runde zugewiesen:',
+
+    // Table headers
+    table: 'Tisch',
+    player1: 'Spieler 1',
+    vs: 'VS',
+    player2: 'Spieler 2',
+    result: 'Ergebnis',
+    status: 'Status',
+    actions: 'Aktionen',
+
+    // Match statuses
+    completed: 'Abgeschlossen',
+    inProgress: 'Läuft',
+    pending: 'Ausstehend',
+
+    // Result types
+    bye: 'Bye',
+    draw: 'Unentschieden',
+    forfeit: 'Aufgabe',
+
+    // Actions
+    editMatch: 'Match bearbeiten',
+    viewIncidents: 'Vorfälle anzeigen',
+    callJudge: 'Schiedsrichter rufen',
+    reportResult: 'Ergebnis melden',
+    reportResultButton: 'Ergebnis',
+  },
+
+  // Result modal component
+  result: {
+    title: 'Ergebnis melden',
+    editTitle: 'Ergebnis bearbeiten',
+    tableNumber: 'Tisch {number}',
+    currentResult: 'Aktuelles Ergebnis: {result}',
+    reportedBy: 'Gemeldet von: {name}',
+    judgeEditWarning: 'Als Schiedsrichter/Organisator können Sie das von Spielern gemeldete Ergebnis korrigieren.',
+
+    // Match format
+    matchFormat: 'Match-Format',
+    bestOf1: 'Best of 1',
+    bestOf3: 'Best of 3',
+    bestOf5: 'Best of 5',
+
+    // Game selection
+    selectWinner: 'Wählen Sie den Gewinner jedes Spiels',
+    currentScore: 'Aktueller Stand: {p1}-{p2}-{draws}',
+    game: 'Spiel {number}',
+    draw: 'Unentschieden',
+
+    // Forfeit
+    orDeclareForfeit: 'oder eine Aufgabe erklären',
+    declareForfeit: 'Aufgabe erklären',
+    forfeitHelp: 'Ein Spieler ist nicht erschienen oder hat aufgegeben? Wählen Sie den Gewinner durch Aufgabe.',
+    forfeit: 'Aufgabe',
+
+    // Edit reason
+    editReason: 'Grund für Bearbeitung',
+    editReasonRequired: 'Grund für Bearbeitung *',
+    editReasonPlaceholder: 'Z.B. Eingabefehler, Spielerbeschwerde...',
+
+    // Buttons
+    cancel: 'Abbrechen',
+    submit: 'Ergebnis speichern',
+    update: 'Ergebnis aktualisieren',
+    submitting: 'Speichern...',
+
+    // Messages
+    success: 'Ergebnis erfolgreich gespeichert',
+    error: 'Fehler beim Speichern des Ergebnisses',
+    updateSuccess: 'Ergebnis erfolgreich aktualisiert',
+    updateError: 'Fehler beim Aktualisieren des Ergebnisses',
+    reasonRequired: 'Bitte geben Sie einen Grund für die Bearbeitung an',
+    invalidResult: 'Ungültiges Ergebnis. Bitte überprüfen Sie Ihre Auswahl.',
+
+    // Result types
+    bye: 'Freilos',
+    drawResult: 'Unentschieden',
+    forfeitResult: 'Aufgabe',
+  },
+
+  // Standings table component
+  standings: {
+    noStandings: 'Keine Rangliste verfügbar',
+    afterFirstMatch: 'Die Rangliste erscheint nach dem ersten Match',
+
+    // Tabs (for Hybrid tournaments)
+    roundsStandingsTab: 'Runden Rangliste',
+    finalStandingsTab: 'Endrangliste',
+
+    // Headers
+    rank: 'Rang',
+    player: 'Spieler',
+    points: 'Punkte',
+    record: 'S-N-U',
+    gamesRecord: 'Spiele',
+    omw: 'OMW%',
+    gw: 'GW%',
+    ogw: 'OGW%',
+    status: 'Status',
+
+    // Tooltips
+    omwTooltip: 'Opponent Match Win Percentage',
+    gwTooltip: 'Game Win Percentage',
+    ogwTooltip: 'Opponent Game Win Percentage',
+    tiebreaker1: '(Tie-breaker 1)',
+    tiebreaker2: '(Tie-breaker 2)',
+    tiebreaker3: '(Tie-breaker 3)',
+
+    // Status
+    active: 'Aktiv',
+    dropped: 'Ausgeschieden',
+
+    // Legend
+    legend: 'Tiebreaker-Legende:',
+    omwDescription: 'Siegprozentsatz Ihrer Gegner (mindestens 33,33% pro Gegner)',
+    gwDescription: 'Gewonnene Spiele in Prozent (mindestens 33,33%)',
+    ogwDescription: 'Spiel-Siegprozentsatz Ihrer Gegner',
+    tiebreakOrder: 'Bei Punktegleichstand wird die Rangliste bestimmt durch OMW%, dann GW%, dann OGW%',
+  },
+
+  // Match incidents component
+  incidents: {
+    titlePlural: 'Match-Vorfälle',
+    titleSingular: 'Schiedsrichter rufen',
+    match: 'Match',
+    player1: 'Spieler 1',
+    player2: 'Spieler 2',
+    table: 'Tisch {number}',
+    incidentsReported: 'Gemeldete Vorfälle ({count})',
+    resolveAll: 'Alle lösen',
+
+    // Messages
+    reportSuccess: 'Vorfall erfolgreich gemeldet. Ein Schiedsrichter wird informiert.',
+    reportError: 'Fehler beim Melden des Vorfalls',
+    resolveSuccess: 'Vorfall(e) erfolgreich gelöst',
+    resolveError: 'Fehler beim Lösen der Vorfälle',
+  },
+
+  // Podium component
+  podium: {
+    title: 'Podium',
+    points: '{points} Pkt',
+  },
+
+  // Bracket component
+  bracket: {
+    noEliminationYet: 'Noch keine Ausscheidungsrunden',
+    eliminationBracket: 'Ausscheidungsturnier',
+  },
+
+  // Tournament admin page
+  admin: {
+    // Page metadata
+    pageTitle: 'Turnierverwaltung',
+    backToTournament: '← Zurück zum Turnier',
+
+    // Tabs
+    participantsTab: 'Teilnehmer',
+    roundsTab: 'Runden',
+    staffTab: 'Personal',
+    historyTab: 'Verlauf',
+
+    // Actions
+    actions: 'Aktionen',
+    view: 'Ansehen',
+    edit: 'Bearbeiten',
+    publish: 'Veröffentlichen',
+    start: 'Starten',
+    cancelStart: 'Start abbrechen',
+    startTopCut: 'Top Cut starten',
+    cancel: 'Abbrechen',
+    judgeViewMode: 'Anzeigemodus (Schiedsrichter)',
+
+    // Staff section
+    tournamentOrganizerTitle: 'Turnierveranstalter',
+    you: '(Sie)',
+    organizerResponsibilities: 'Verantwortlich für die Organisation',
+    headJudgeTitle: 'Hauptschiedsrichter',
+    headJudgeResponsibilities: 'Chefschiedsrichter des Turniers',
+
+    // Participants section
+    decklistVisibility: 'Sichtbarkeit der Decklisten',
+    decklistVisibilityHelp: 'Hauptschiedsrichter und genehmigte Schiedsrichter können die Decklisten der registrierten Spieler einsehen.',
+    refreshDecklists: 'Listen aktualisieren',
+    droppedAfterRound: 'Ausgeschieden',
+    registeredOn: 'Registriert am',
+    note: 'Hinweis: ',
+    viewDecklist: 'Deckliste ansehen',
+    dropFromTournament: 'Vom Turnier zurückziehen',
+    approve: 'Genehmigen',
+    reject: 'Ablehnen',
+    remove: 'Entfernen',
+    noParticipants: 'Noch keine Teilnehmer',
+
+    // Toast messages - Success
+    participantApproved: 'Teilnehmer genehmigt',
+    participantRejected: 'Teilnehmer abgelehnt',
+    participantRemoved: 'Teilnehmer entfernt',
+    playerDropped: 'Spieler vom Turnier zurückgezogen',
+    tournamentStarted: 'Turnier gestartet',
+    tournamentCancelled: 'Turnier abgesagt',
+    tournamentPublished: 'Turnier veröffentlicht',
+    topCutStarted: 'Top Cut erfolgreich gestartet',
+
+    // Toast messages - Errors
+    noAccess: 'Sie haben keinen Zugriff auf diese Seite',
+    approvalError: 'Fehler beim Genehmigen',
+    rejectionError: 'Fehler beim Ablehnen',
+    removalError: 'Fehler beim Entfernen',
+    dropError: 'Fehler beim Zurückziehen',
+    startError: 'Fehler beim Starten',
+    cancelStartError: 'Fehler beim Abbrechen des Starts',
+    cannotCancelStartWithRounds: 'Start kann nicht abgebrochen werden: Runden wurden bereits generiert',
+    cancelError: 'Fehler beim Absagen',
+    publishError: 'Fehler beim Veröffentlichen',
+    topCutStartError: 'Fehler beim Starten des Top Cut',
+    updateError: 'Fehler beim Aktualisieren',
+    noApprovedPlayers: 'Keine genehmigten Spieler zum Starten des Turniers',
+    minimumTwoPlayers: 'Mindestens 2 genehmigte Spieler erforderlich',
+    tournamentNotFound: 'Turnier nicht gefunden',
+
+    // Dialogs
+    publishDialog: {
+      title: 'Turnier veröffentlichen',
+      message: 'Sind Sie sicher, dass Sie das Turnier veröffentlichen möchten? Die Registrierung wird geöffnet und das Turnier wird öffentlich sichtbar sein.',
+      confirm: 'Veröffentlichen',
+      cancel: 'Abbrechen',
+    },
+    startDialog: {
+      title: 'Turnier starten',
+      message: 'Sind Sie sicher, dass Sie das Turnier starten möchten? Die Registrierung wird geschlossen und Sie können sie nicht mehr ändern.',
+      confirm: 'Starten',
+      cancel: 'Abbrechen',
+    },
+    cancelStartDialog: {
+      title: 'Start abbrechen',
+      message: 'Sind Sie sicher, dass Sie den Turnierstart abbrechen möchten? Das Turnier wird wieder veröffentlicht und die Registrierung wird wieder geöffnet.',
+      confirm: 'Start abbrechen',
+      cancel: 'Zurück',
+    },
+    cancelDialog: {
+      title: 'Turnier absagen',
+      message: 'Sind Sie sicher, dass Sie das Turnier absagen möchten? Diese Aktion ist unwiderruflich.',
+      confirm: 'Ja, absagen',
+      cancel: 'Nein, behalten',
+    },
+    approveDialog: {
+      title: 'Teilnehmer genehmigen',
+      message: 'Sind Sie sicher, dass Sie diesen Teilnehmer genehmigen möchten?',
+      confirm: 'Genehmigen',
+      cancel: 'Abbrechen',
+    },
+    rejectDialog: {
+      title: 'Teilnehmer ablehnen',
+      message: 'Sind Sie sicher, dass Sie diesen Teilnehmer ablehnen möchten?',
+      confirm: 'Ablehnen',
+      cancel: 'Abbrechen',
+    },
+    removeDialog: {
+      title: 'Teilnehmer entfernen',
+      message: 'Sind Sie sicher, dass Sie diesen Teilnehmer entfernen möchten?',
+      confirm: 'Entfernen',
+      cancel: 'Abbrechen',
+    },
+    dropDialog: {
+      title: 'Vom Turnier zurückziehen',
+      message: 'Sind Sie sicher, dass Sie diesen Spieler vom Turnier zurückziehen möchten? Diese Aktion ist unwiderruflich. Alle ausstehenden Matches werden als Forfeit gewertet und der Spieler bleibt in der Rangliste, wird aber als ausgeschieden markiert.',
+      confirm: 'Zurückziehen',
+      cancel: 'Abbrechen',
+    },
+    topCutDialog: {
+      title: 'Top Cut starten',
+      message: 'Alle Schweizer Runden sind abgeschlossen. Möchten Sie das Ausscheidungsturnier mit den besten {size} Spielern basierend auf der Rangliste starten?',
+      confirm: 'Top Cut starten',
+      cancel: 'Abbrechen',
+    },
+  },
+
+  // Result modal
+  resultModal: {
+    // Titles
+    reportResult: 'Ergebnis melden',
+    editResult: 'Ergebnis bearbeiten',
+    table: 'Tisch',
+
+    // Current result section
+    currentResult: 'Aktuelles Ergebnis:',
+    reportedBy: 'Gemeldet von:',
+
+    // Override section
+    overrideCheckbox: 'Bestehendes Ergebnis überschreiben',
+    overrideHelp: 'Als Schiedsrichter/Organisator können Sie das gemeldete Ergebnis korrigieren',
+    overrideReasonLabel: 'Grund für die Überschreibung',
+    overrideReasonRequired: 'Grund für die Überschreibung *',
+    overrideReasonPlaceholder: 'Z.B.: Eingabefehler, Spielerbeschwerde...',
+
+    // Format section
+    matchFormat: 'Match-Format',
+    bestOf1: 'Best of 1',
+    bestOf3: 'Best of 3',
+    bestOf5: 'Best of 5',
+
+    // Elimination warning
+    eliminationWarning: 'Ausscheidungsmatch',
+    eliminationWarningMessage: 'Dieses Match kann nicht unentschieden enden. Ein Spiel kann unentschieden sein, aber das Match muss einen Gewinner haben.',
+
+    // Game selection
+    selectWinner: 'Wählen Sie den Gewinner jedes Spiels',
+    currentScore: 'Aktueller Punktestand: {score}',
+    game: 'Spiel {number}',
+    draw: 'Unentschieden',
+    you: '(Sie)',
+
+    // Forfeit section
+    orDeclare: 'oder ein Forfeit erklären',
+    declareForfeit: 'Forfeit erklären',
+    forfeitHelp: 'Ein Spieler ist nicht erschienen oder hat aufgegeben? Klicken Sie auf seinen Namen, um seine Niederlage durch Forfeit zu erklären.',
+    forfeit: 'Forfeit',
+
+    // Actions
+    cancel: 'Abbrechen',
+    submit: 'Ergebnis melden',
+    submitEdit: 'Ergebnis bearbeiten',
+    submitting: 'Speichern...',
+
+    // Toast messages
+    successReport: 'Ergebnis erfolgreich gemeldet',
+    successEdit: 'Ergebnis erfolgreich bearbeitet',
+    errorReport: 'Fehler beim Melden des Ergebnisses',
+    errorEdit: 'Fehler beim Bearbeiten des Ergebnisses',
+    errorReasonRequired: 'Bitte geben Sie einen Grund für die Überschreibung an',
+    errorInvalidResult: 'Ungültiges Ergebnis. Bitte überprüfen Sie Ihre Auswahl.',
+  },
+
+  // Registration modal
+  registrationModal: {
+    // Title
+    title: 'Turnieranmeldung',
+
+    // Warnings
+    waitlistWarning: 'Das Turnier ist voll. Sie werden auf die Warteliste gesetzt.',
+    waitlistWarningStrong: 'Achtung:',
+    fullWarning: 'Alle Spielerplätze (einschließlich Warteliste) sind belegt. Sie können sich als Schiedsrichter oder Streamer anmelden.',
+    fullWarningStrong: 'Turnier voll:',
+    headJudgeWarning: 'Sie sind bereits Hauptschiedsrichter dieses Turniers. Sie können sich nicht als Schiedsrichter anmelden.',
+    headJudgeWarningStrong: 'Hauptschiedsrichter:',
+
+    // Role section
+    roleLabel: 'Rolle',
+    roleRequired: 'Rolle *',
+    playerRole: 'Spieler',
+    playerDescription: 'Am Turnier als Spieler teilnehmen',
+    judgeRole: 'Schiedsrichter',
+    judgeDescription: 'Turnierspiele schiedsrichtern',
+    streamerRole: 'Streamer',
+    streamerDescription: 'Das Turnier streamen',
+    fullBadge: '(Voll)',
+    headJudgeBadge: '(Hauptschiedsrichter)',
+
+    // Stream URL section
+    streamUrlLabel: 'Stream-URL',
+    streamUrlRequired: 'Stream-URL *',
+    streamUrlPlaceholder: 'https://twitch.tv/ihr-kanal',
+    streamUrlHelp: 'URL Ihres Twitch-, YouTube- oder anderen Streaming-Plattform-Kanals',
+
+    // Notes section
+    notesLabel: 'Anmerkungen (optional)',
+    notesPlaceholder: 'Zusätzliche Informationen...',
+    notesHelp: 'Zusätzliche Informationen für den Organisator (Verfügbarkeit, Präferenzen, usw.)',
+
+    // Actions
+    cancel: 'Abbrechen',
+    register: 'Anmelden',
+    registering: 'Anmeldung...',
+
+    // Toast messages
+    successRegister: 'Anmeldung erfolgreich!',
+    errorRegister: 'Fehler bei der Anmeldung',
+    errorDeckRequired: 'Bitte wählen Sie ein Deck',
+    errorStreamUrlRequired: 'Bitte geben Sie Ihre Stream-URL an',
+  },
+
+  // Deck selector
+  deckSelector: {
+    // Label
+    deckLabel: 'Deck',
+    deckRequired: 'Deck *',
+
+    // Loading & Error states
+    loadingDecks: 'Laden Ihrer Decks...',
+    errorLoadingDecks: 'Fehler beim Laden der Decks',
+
+    // No decks found
+    noDeckFound: 'Kein kompatibles Deck gefunden',
+    noDeckFoundHelp: 'Sie müssen ein Deck im {format}-Format erstellen, um an diesem Turnier teilzunehmen.',
+    formatCore: 'CORE',
+    formatCoreOrInfinity: 'CORE oder INFINITY',
+
+    // Dropdown
+    selectDeck: 'Wählen Sie ein Deck',
+    validDecks: 'Gültige Decks',
+    invalidDecks: 'Ungültige Decks (nicht auswählbar)',
+
+    // Deck info
+    invalidDeckWarning: 'Dieses Deck ist für das Turnier nicht gültig',
+    coreOnlyHelp: 'Nur gültige Decks im CORE-Format können ausgewählt werden',
+    coreAndInfinityHelp: 'Gültige CORE- und INFINITY-Decks können ausgewählt werden',
+
+    // Info notice
+    deckCopyNotice: 'Hinweis:',
+    deckCopyNoticeText: 'Bei der Anmeldung wird eine Kopie Ihres Decks für das Turnier erstellt. Zukünftige Änderungen an Ihrem Deck werden nicht berücksichtigt.',
+  },
+
+  // Tournament history
+  history: {
+    noActions: 'Noch keine Aktionen aufgezeichnet',
+    system: 'System',
+
+    // Action types
+    tournamentCreated: 'Turnier erstellt',
+    tournamentUpdated: 'Turnier aktualisiert',
+    tournamentPublished: 'Turnier veröffentlicht',
+    tournamentStarted: 'Turnier gestartet',
+    tournamentStartCancelled: 'Turnierstart abgebrochen',
+    tournamentCompleted: 'Turnier abgeschlossen',
+    tournamentCancelled: 'Turnier abgesagt',
+    roundGenerated: 'Runde {number} generiert',
+    roundPublished: 'Runde {number} veröffentlicht',
+    roundDeleted: 'Runde {number} gelöscht ({count} Match{plural})',
+    matchEdited: 'Match bearbeitet (Runde {number})',
+    resultReported: 'Ergebnis gemeldet (Runde {number}){players}',
+    resultOverridden: 'Ergebnis vom Schiedsrichter überschrieben (Runde {number}){players}',
+    playerDropped: 'DROP (R{number}) "{name}"',
+
+    // Player labels
+    player1: 'Spieler 1',
+    vs: 'vs',
+    bye: 'BYE',
+
+    // Result details
+    type: 'Typ',
+    reason: 'Grund',
+  },
+
+  // Tournament Guide
+  tournamentGuide: {
+    title: 'Turnierorganisator-Leitfaden',
+    description: 'Erfahren Sie, wie Sie ein Lorcana-Turnier auf LorcaHub erstellen und verwalten',
+    subtitle: 'Vollständiger Leitfaden zur erfolgreichen Organisation und Durchführung Ihres Lorcana-Turniers',
+    backToTournaments: 'Zurück zu Turnieren',
+    tableOfContents: 'Inhaltsverzeichnis',
+    tipsLabel: 'Tipps',
+    sections: {
+      introduction: 'Einführung',
+      beforeStarting: 'Bevor Sie beginnen',
+      creating: 'Turnier erstellen',
+      during: 'Während des Turniers',
+      after: 'Nach dem Turnier',
+      glossary: 'Glossar',
+      faq: 'Häufig gestellte Fragen',
+    },
+    introduction: {
+      paragraphs: [
+        'Willkommen beim vollständigen Leitfaden für die Organisation von Lorcana-Turnieren auf LorcaHub!',
+        'LorcaHub bietet ein umfassendes Turnierverwaltungssystem mit mehreren Formaten: Schweizer System, Single Elimination und Hybrid.',
+        'Dieser Leitfaden bietet Ihnen alle Informationen für ein erfolgreiches Turnier.',
+      ],
+    },
+    beforeStarting: {
+      items: [
+        { title: 'Format definieren', description: 'Wählen Sie zwischen CORE oder INFINITY.' },
+        { title: 'Struktur bestimmen', description: 'Schweizer Runden, Single Elimination oder Hybrid.' },
+        { title: 'Match-Format wählen', description: 'Best of 1, 3 oder 5.' },
+        { title: 'Logistik planen', description: 'Venue buchen, Dauer berechnen.' },
+        { title: 'Schiedsrichterteam vorbereiten', description: 'Head Judge und Floor Judges bestimmen.' }
+      ],
+    },
+    creating: {
+      steps: [
+        { title: 'Allgemeine Informationen', description: 'Basisinformationen eingeben.', tips: ['Beschreibenden Namen wählen'] },
+        { title: 'Turnierkonfiguration', description: 'Spieleinstellungen konfigurieren.', tips: ['Empfehlungstabelle verwenden'] },
+        { title: 'Ort und Organisation', description: 'Ort und Team angeben.', tips: ['Vollständige Adresse verwenden'] },
+        { title: 'Kapazität', description: 'Max. Spieler und Teilnahmegebühr.', tips: ['Spieler begrenzen'] },
+        { title: 'Hybrid-Konfiguration', description: 'Top Cut Größe konfigurieren.', tips: ['Top Cut muss Potenz von 2 sein'] },
+        { title: 'Präsentation', description: 'Beschreibung und Bild hinzufügen.', tips: ['Preisinformationen einbeziehen'] },
+        { title: 'Veröffentlichung', description: 'Turnier veröffentlichen.', tips: ['Alle Einstellungen prüfen'] }
+      ],
+    },
+    during: {
+      tasks: [
+        { title: 'Turnier starten', description: 'Von Admin-Seite starten.', actions: ['Decks prüfen', 'Spieler bestätigen'] },
+        { title: 'Rundenverwaltung', description: 'Jede Runde verwalten.', actions: ['Runde veröffentlichen', 'Timer startet automatisch (falls konfiguriert)'] },
+        { title: 'Vorfallmanagement', description: 'Besondere Situationen handhaben.', actions: ['Vorfall-System verwenden'] },
+        { title: 'Top Cut', description: 'Eliminationsphase starten.', actions: ['Schweizer Endstand prüfen'] },
+        { title: 'Kommunikation', description: 'Klare Kommunikation pflegen.', actions: ['Rundenstart ankündigen'] }
+      ],
+    },
+    after: {
+      items: [
+        'Turnier beenden',
+        'Endstand wird automatisch berechnet',
+        'Spieler können Verlauf einsehen',
+        'Ergebnisse exportieren',
+        'Spielern danken',
+      ],
+    },
+    glossary: {
+      terms: [
+        { term: 'Schweizer Runden', definition: 'Paarungssystem mit ähnlichen Scores.' },
+        { term: 'Single Elimination', definition: 'Bracket-Format mit Ausscheiden.' },
+        { term: 'Hybrid', definition: 'Kombination aus Schweizer Runden und Top Cut.' },
+        { term: 'Top Cut', definition: 'Eliminationsphase mit Top X Spielern.' },
+        { term: 'BYE', definition: 'Spieler spielt nicht, erhält automatischen Sieg.' },
+        { term: 'Match Points', definition: '3 für Sieg, 1 für Unentschieden, 0 für Niederlage.' },
+        { term: 'OMW%', definition: 'Siegprozentsatz der Gegner.' },
+        { term: 'GW%', definition: 'Spielgewinn-Prozentsatz.' },
+        { term: 'OGW%', definition: 'Spielgewinn-Prozentsatz der Gegner.' },
+        { term: 'Best of 1 (BO1)', definition: 'Ein Spiel entscheidet.' },
+        { term: 'Best of 3 (BO3)', definition: 'Erster mit 2 Siegen gewinnt.' },
+        { term: 'Best of 5 (BO5)', definition: 'Erster mit 3 Siegen gewinnt.' },
+        { term: 'CORE', definition: 'Nur reguläre Set-Karten.' },
+        { term: 'INFINITY', definition: 'Alle verfügbaren Karten.' },
+        { term: 'Proxies', definition: 'Ersatzkarten.' },
+        { term: 'Drop', definition: 'Spieler zieht sich zurück.' },
+        { term: 'Vorfall', definition: 'Ereignis erfordert Schiedsrichter.' },
+        { term: 'Game Loss', definition: 'Strafe: Spielverlust.' },
+        { term: 'Match Loss', definition: 'Strafe: Match-Verlust.' }
+      ],
+    },
+    faq: {
+      questions: [
+        { question: 'Wie viele Schweizer Runden?', answer: 'Verwenden Sie die Empfehlungstabelle.' },
+        { question: 'Was bei ungerader Spielerzahl?', answer: 'Ein Spieler erhält automatisch BYE.' },
+        { question: 'Einstellungen nach Veröffentlichung ändern?', answer: 'Einige Einstellungen können geändert werden.' },
+        { question: 'Wie funktionieren Schweizer Paarungen?', answer: 'Spieler mit ähnlichen Scores werden gepaart.' },
+        { question: 'Gleichstand?', answer: 'System verwendet Tiebreaker: OMW% > GW% > OGW%.' },
+        { question: 'Betrüger handhaben?', answer: 'Vorfall-System verwenden.' },
+        { question: 'Wann Top Cut starten?', answer: 'Nach allen Schweizer Runden.' },
+        { question: 'Deck während Turnier ändern?', answer: 'Nein, es sei denn explizit erlaubt.' },
+        { question: 'Gestartetes Turnier abbrechen?', answer: 'Ja, aber nur Admin kann laufendes Turnier abbrechen.' },
+        { question: 'Rundendauer?', answer: '30-40min für BO1, 50-60min für BO3, 80-100min für BO5.' }
+      ],
+    },
+    cta: {
+      title: 'Bereit, Ihr Turnier zu erstellen?',
+      description: 'Sie haben jetzt alle Informationen für ein erfolgreiches Turnier!',
+      button: 'Turnier erstellen',
+    },
+  },
+
+  // Common translations
+  common: {
+    loading: 'Laden...',
+    error: 'Fehler',
+    retry: 'Erneut versuchen',
+    close: 'Schließen',
+    cancel: 'Abbrechen',
+    confirm: 'Bestätigen',
+    save: 'Speichern',
+    delete: 'Löschen',
+    edit: 'Bearbeiten',
+    view: 'Ansehen',
+    back: 'Zurück',
+    warning: 'Warnung',
+  }
+};
