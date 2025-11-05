@@ -262,10 +262,11 @@ export function TournamentEditPage() {
   };
 
   // Calculate number of elimination rounds needed
-  const getEliminationRounds = (playerCount: number, hasThirdPlace: boolean): number => {
+  const getEliminationRounds = (playerCount: number, _hasThirdPlace: boolean): number => {
     if (!playerCount || playerCount < 2) return 0;
     const rounds = Math.ceil(Math.log2(playerCount));
-    return hasThirdPlace ? rounds + 1 : rounds;
+    // Third place match runs in parallel with the final, so it doesn't add duration
+    return rounds;
   };
 
   // Get match format multiplier
