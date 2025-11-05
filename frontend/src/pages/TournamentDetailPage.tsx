@@ -54,7 +54,6 @@ import { ColorIcons } from '../components/cards/ColorIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { TournamentRegistrationModal } from '../components/tournaments/TournamentRegistrationModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
-import { StandingsTable } from '../components/tournaments/StandingsTable';
 import { StandingsView } from '../components/tournaments/StandingsView';
 import { Podium } from '../components/tournaments/Podium';
 import { ResultModal } from '../components/tournaments/ResultModal';

@@ -697,7 +697,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
       <ConfirmDialog
         isOpen={showTopCutDialog}
         title={t.tournaments.rounds.startTopCutTitle}
-        message={t.tournaments.rounds.startTopCutMessage.replaceAll('{topCutSize}', (tournament.topCutSize || 8).toString())}
+        message={t.tournaments.rounds.startTopCutMessage.replace(/{topCutSize}/g, (tournament.topCutSize || 8).toString())}
         confirmLabel={t.tournaments.rounds.startTopCutConfirm}
         cancelLabel={t.tournaments.rounds.startTopCutCancel}
         variant="warning"
