@@ -675,67 +675,109 @@ export function TournamentAdminPage() {
 
           {/* Staff Tab Content */}
           {activeTab === 'staff' && (tournament.tournamentOrganizer || tournament.headJudge) && (
-            <div className={`grid gap-6 mb-6 ${
-              tournament.tournamentOrganizer && tournament.headJudge
-                ? 'md:grid-cols-2'
-                : 'md:grid-cols-1'
-            }`}>
-              {/* Tournament Organizer */}
-              {tournament.tournamentOrganizer && (
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-                  <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                    <Trophy size={24} className="text-blue-400" />
-                    {t.tournaments.admin.tournamentOrganizerTitle}
-                  </h2>
-                  <div className="flex items-center gap-4">
-                    <Avatar
-                      src={tournament.tournamentOrganizer.avatar}
-                      username={tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername}
-                      size="lg"
-                    />
-                    <div>
-                      <p className="text-lg font-semibold text-white">
-                        {tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername || 'Unknown'}
-                        {tournament.tournamentOrganizerId === user?.id && (
-                          <span className="text-sm text-purple-400 ml-2">{t.tournaments.admin.you}</span>
-                        )}
-                      </p>
-                      <p className="text-sm text-gray-400">
-                        {t.tournaments.admin.organizerResponsibilities}
-                      </p>
+            <>
+              <div className={`grid gap-6 mb-6 ${
+                tournament.tournamentOrganizer && tournament.headJudge
+                  ? 'md:grid-cols-2'
+                  : 'md:grid-cols-1'
+              }`}>
+                {/* Tournament Organizer */}
+                {tournament.tournamentOrganizer && (
+                  <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                    <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                      <Trophy size={24} className="text-blue-400" />
+                      {t.tournaments.admin.tournamentOrganizerTitle}
+                    </h2>
+                    <div className="flex items-center gap-4">
+                      <Avatar
+                        src={tournament.tournamentOrganizer.avatar}
+                        username={tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername}
+                        size="lg"
+                      />
+                      <div>
+                        <p className="text-lg font-semibold text-white">
+                          {tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername || 'Unknown'}
+                          {tournament.tournamentOrganizerId === user?.id && (
+                            <span className="text-sm text-purple-400 ml-2">{t.tournaments.admin.you}</span>
+                          )}
+                        </p>
+                        <p className="text-sm text-gray-400">
+                          {t.tournaments.admin.organizerResponsibilities}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Head Judge */}
-              {tournament.headJudge && (
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-                  <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                    <Gavel size={24} className="text-amber-400" />
-                    {t.tournaments.admin.headJudgeTitle}
-                  </h2>
-                  <div className="flex items-center gap-4">
-                    <Avatar
-                      src={tournament.headJudge.avatar}
-                      username={tournament.headJudge.username || tournament.headJudge.discordUsername}
-                      size="lg"
-                    />
-                    <div>
-                      <p className="text-lg font-semibold text-white">
-                        {tournament.headJudge.username || tournament.headJudge.discordUsername || 'Unknown'}
-                        {tournament.headJudgeId === user?.id && (
-                          <span className="text-sm text-purple-400 ml-2">{t.tournaments.admin.you}</span>
-                        )}
-                      </p>
-                      <p className="text-sm text-gray-400">
-                        {t.tournaments.admin.headJudgeResponsibilities}
-                      </p>
+                {/* Head Judge */}
+                {tournament.headJudge && (
+                  <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                    <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                      <Gavel size={24} className="text-amber-400" />
+                      {t.tournaments.admin.headJudgeTitle}
+                    </h2>
+                    <div className="flex items-center gap-4">
+                      <Avatar
+                        src={tournament.headJudge.avatar}
+                        username={tournament.headJudge.username || tournament.headJudge.discordUsername}
+                        size="lg"
+                      />
+                      <div>
+                        <p className="text-lg font-semibold text-white">
+                          {tournament.headJudge.username || tournament.headJudge.discordUsername || 'Unknown'}
+                          {tournament.headJudgeId === user?.id && (
+                            <span className="text-sm text-purple-400 ml-2">{t.tournaments.admin.you}</span>
+                          )}
+                        </p>
+                        <p className="text-sm text-gray-400">
+                          {t.tournaments.admin.headJudgeResponsibilities}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+
+              {/* Approved Judges */}
+              {(() => {
+                const approvedJudges = participants?.filter(
+                  p => p.role === ParticipantRole.JUDGE && p.status === ParticipantStatus.APPROVED
+                ) || [];
+
+                if (approvedJudges.length === 0) return null;
+
+                return (
+                  <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+                    <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                      <Gavel size={24} className="text-gray-400" />
+                      {t.tournaments.admin.judgesTitle || 'Arbitres'} ({approvedJudges.length})
+                    </h2>
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {approvedJudges.map((judge) => (
+                        <div key={judge.id} className="flex items-center gap-3 p-3 bg-gray-700/50 rounded-lg">
+                          <Avatar
+                            src={judge.user.avatar}
+                            username={judge.user.username || judge.user.discordUsername}
+                            size="md"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold text-white truncate">
+                              {judge.user.username || judge.user.discordUsername || 'Unknown'}
+                              {judge.userId === user?.id && (
+                                <span className="text-xs text-purple-400 ml-1">{t.tournaments.admin.you}</span>
+                              )}
+                            </p>
+                            <p className="text-xs text-gray-400">
+                              {t.tournaments.roles.judge || 'Arbitre'}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+            </>
           )}
 
           {/* Rounds Tab Content */}

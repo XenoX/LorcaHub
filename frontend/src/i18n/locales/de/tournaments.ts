@@ -688,6 +688,7 @@ export const tournaments = {
     organizerResponsibilities: 'Verantwortlich für die Organisation',
     headJudgeTitle: 'Hauptschiedsrichter',
     headJudgeResponsibilities: 'Chefschiedsrichter des Turniers',
+    judgesTitle: 'Schiedsrichter',
 
     // Participants section
     decklistVisibility: 'Sichtbarkeit der Decklisten',

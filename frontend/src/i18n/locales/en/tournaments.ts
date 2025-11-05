@@ -688,6 +688,7 @@ export const tournaments = {
     organizerResponsibilities: 'In charge of organization',
     headJudgeTitle: 'Head Judge',
     headJudgeResponsibilities: 'Chief judge of the tournament',
+    judgesTitle: 'Judges',
 
     // Participants section
     decklistVisibility: 'Decklist Visibility',
