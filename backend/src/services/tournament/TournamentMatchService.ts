@@ -259,15 +259,17 @@ export class TournamentMatchService {
       updateData.player2Id = data.player2Id;
     }
 
-    // Handle result and winner based on BYE status
+    // Handle result, winner and status based on BYE status
     if (isNowBye && data.player1Id) {
-      // Converting to BYE: set result to BYE and winner to player1
+      // Converting to BYE: set result to BYE, winner to player1, and mark as COMPLETED
       updateData.resultType = 'BYE';
       updateData.winnerId = data.player1Id;
+      updateData.status = 'COMPLETED';
     } else if (!isNowBye && match.isBye) {
-      // Converting from BYE to normal match: clear result and winner
+      // Converting from BYE to normal match: clear result, winner, and reset to PENDING
       updateData.resultType = null;
       updateData.winnerId = null;
+      updateData.status = 'PENDING';
     }
 
     await prisma.tournamentMatch.update({
