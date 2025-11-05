@@ -950,13 +950,46 @@ export class TournamentService {
       throw new Error('TOURNAMENT_NOT_ONGOING');
     }
 
-    // Check if any rounds exist
-    const roundCount = await prisma.tournamentRound.count({
-      where: { tournamentId },
+    // Check if any published rounds exist
+    const publishedRoundCount = await prisma.tournamentRound.count({
+      where: {
+        tournamentId,
+        isPublished: true,
+      },
     });
 
-    if (roundCount > 0) {
+    if (publishedRoundCount > 0) {
       throw new Error('CANNOT_CANCEL_START_WITH_ROUNDS');
+    }
+
+    // Delete all unpublished rounds and their matches
+    // First, get unpublished rounds
+    const unpublishedRounds = await prisma.tournamentRound.findMany({
+      where: {
+        tournamentId,
+        isPublished: false,
+      },
+      select: { id: true },
+    });
+
+    // Delete matches for unpublished rounds
+    if (unpublishedRounds.length > 0) {
+      await prisma.tournamentMatch.deleteMany({
+        where: {
+          roundId: {
+            in: unpublishedRounds.map(r => r.id),
+          },
+        },
+      });
+
+      // Delete the unpublished rounds
+      await prisma.tournamentRound.deleteMany({
+        where: {
+          id: {
+            in: unpublishedRounds.map(r => r.id),
+          },
+        },
+      });
     }
 
     // Revert to PUBLISHED status
