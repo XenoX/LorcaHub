@@ -259,6 +259,16 @@ export function TournamentDetailPage() {
     user.role === 'ADMIN'
   );
 
+  // Can access the admin page
+  // Includes judges and head judge who can view and perform their specific actions
+  const canAccessAdminPage = tournament && user && (
+    tournament.creatorId === user.id ||
+    tournament.tournamentOrganizerId === user.id ||
+    tournament.headJudgeId === user.id ||
+    user.role === 'ADMIN' ||
+    isApprovedJudge
+  );
+
   const handleRegister = () => {
     setShowRegistrationModal(true);
   };
@@ -471,7 +481,7 @@ export function TournamentDetailPage() {
                       <Share2 size={18} />
                       {t.tournaments.detail.share}
                     </button>
-                    {canManageTournament && (
+                    {canAccessAdminPage && (
                       <button
                         onClick={() => navigate(`/tournaments/${id}/admin`)}
                         className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
