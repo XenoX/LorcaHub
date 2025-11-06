@@ -28,7 +28,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.editTournament || 'Modifier le tournoi'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -44,7 +44,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.publishTournament || 'Publier le tournoi'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -52,7 +52,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.startTournament || 'Démarrer le tournoi'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -60,7 +60,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.cancelTournamentDraft || 'Annuler le tournoi (Brouillon/Publié)'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -76,7 +76,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.cancelStart || 'Annuler le démarrage'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -91,7 +91,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.approveParticipant || 'Approuver un participant'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -99,7 +99,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.rejectParticipant || 'Refuser un participant'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -107,7 +107,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.waitlistParticipant || 'Mettre en liste d\'attente'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -115,7 +115,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.removeParticipant || 'Retirer un participant'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
@@ -123,7 +123,7 @@ export function PermissionsTable() {
             <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.dropPlayer || 'Drop un joueur'}</td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
-            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
