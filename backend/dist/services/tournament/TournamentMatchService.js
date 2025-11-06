@@ -483,11 +483,27 @@ class TournamentMatchService {
             }
         }
         // Marquer le participant comme dropped dans les standings
-        await database_1.prisma.tournamentStanding.update({
+        // Use upsert in case standings don't exist yet (e.g., before first round)
+        await database_1.prisma.tournamentStanding.upsert({
             where: { participantId },
-            data: {
+            update: {
                 isDropped: true,
                 droppedAfterRound: currentRound,
+            },
+            create: {
+                participantId,
+                tournamentId,
+                isDropped: true,
+                droppedAfterRound: currentRound,
+                matchPoints: 0,
+                matchWins: 0,
+                matchLosses: 0,
+                matchDraws: 0,
+                gameWins: 0,
+                gameLosses: 0,
+                omwPercent: 0,
+                gwPercent: 0,
+                ogwPercent: 0,
             },
         });
         // Logger l'action de drop
