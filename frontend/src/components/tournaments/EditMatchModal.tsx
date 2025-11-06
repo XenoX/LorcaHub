@@ -11,11 +11,12 @@ import { ParticipantRole, ParticipantStatus } from '../../types/tournament.types
 interface EditMatchModalProps {
   match: TournamentMatch;
   tournament: Tournament;
+  matches: TournamentMatch[]; // All matches in this round
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMatchModalProps) {
+export function EditMatchModal({ match, tournament, matches, onClose, onSuccess }: EditMatchModalProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
@@ -28,6 +29,20 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
     p => p.role === ParticipantRole.PLAYER &&
          p.status === ParticipantStatus.APPROVED
   ) || [];
+
+  // Get set of players already in this round (excluding the current match being edited)
+  const playersInRound = new Set<string>();
+  matches.forEach(m => {
+    if (m.id !== match.id) { // Don't count players from the match being edited
+      if (m.player1Id) playersInRound.add(m.player1Id);
+      if (m.player2Id) playersInRound.add(m.player2Id);
+    }
+  });
+
+  // Check if a player is missing from the round
+  const isPlayerMissing = (userId: string) => {
+    return !playersInRound.has(userId);
+  };
 
   const editMutation = useMutation({
     mutationFn: () =>
@@ -64,8 +79,12 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
     editMutation.mutate();
   };
 
-  const getPlayerDisplay = (participant: TournamentParticipant) => {
-    return participant.user.username || participant.user.discordUsername || t.tournaments.matches.player;
+  const getPlayerDisplay = (participant: TournamentParticipant, showMissingTag: boolean = false) => {
+    const name = participant.user.username || participant.user.discordUsername || t.tournaments.matches.player;
+    if (showMissingTag && isPlayerMissing(participant.userId)) {
+      return `${name} ⚠️ Manquant`;
+    }
+    return name;
   };
 
   return (
@@ -126,7 +145,7 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
               <option value="">{t.tournaments.matches.selectPlayer}</option>
               {approvedPlayers.map((participant) => (
                 <option key={participant.id} value={participant.userId}>
-                  {getPlayerDisplay(participant)}
+                  {getPlayerDisplay(participant, true)}
                 </option>
               ))}
             </select>
@@ -160,7 +179,7 @@ export function EditMatchModal({ match, tournament, onClose, onSuccess }: EditMa
                 .filter(p => p.userId !== player1Id)
                 .map((participant) => (
                   <option key={participant.id} value={participant.userId}>
-                    {getPlayerDisplay(participant)}
+                    {getPlayerDisplay(participant, true)}
                   </option>
                 ))}
             </select>

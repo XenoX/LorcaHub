@@ -461,6 +461,7 @@ export function MatchesTable({
         <EditMatchModal
           match={selectedMatch}
           tournament={tournament}
+          matches={matches}
           onClose={() => {
             setShowEditModal(false);
             setSelectedMatch(null);
