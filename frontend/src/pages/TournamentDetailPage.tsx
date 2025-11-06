@@ -612,37 +612,40 @@ export function TournamentDetailPage() {
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={myCurrentMatch.player1?.avatar}
-                            alt={myCurrentMatch.player1?.username || myCurrentMatch.player1?.discordUsername || ''}
-                            size="md"
-                          />
-                          <button
-                            onClick={() => navigate(`/profile/${myCurrentMatch.player1Id}`)}
-                            className="text-white font-medium hover:text-indigo-400 transition-colors"
-                          >
-                            {myCurrentMatch.player1?.username || myCurrentMatch.player1?.discordUsername}
-                            {myCurrentMatch.player1Id === user.id && <span className="text-indigo-400 ml-2">{t.tournaments.detail.you}</span>}
-                          </button>
+                      {/* Players info - Only show for non-BYE matches */}
+                      {!myCurrentMatch.isBye && (
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-3">
+                            <Avatar
+                              src={myCurrentMatch.player1?.avatar}
+                              alt={myCurrentMatch.player1?.username || myCurrentMatch.player1?.discordUsername || ''}
+                              size="md"
+                            />
+                            <button
+                              onClick={() => navigate(`/profile/${myCurrentMatch.player1Id}`)}
+                              className="text-white font-medium hover:text-indigo-400 transition-colors"
+                            >
+                              {myCurrentMatch.player1?.username || myCurrentMatch.player1?.discordUsername}
+                              {myCurrentMatch.player1Id === user.id && <span className="text-indigo-400 ml-2">{t.tournaments.detail.you}</span>}
+                            </button>
+                          </div>
+                          <span className="text-gray-400 text-xl font-bold">{t.tournaments.detail.vs}</span>
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => navigate(`/profile/${myCurrentMatch.player2Id}`)}
+                              className="text-white font-medium hover:text-indigo-400 transition-colors"
+                            >
+                              {myCurrentMatch.player2Id === user.id && <span className="text-indigo-400 mr-2">{t.tournaments.detail.you}</span>}
+                              {myCurrentMatch.player2?.username || myCurrentMatch.player2?.discordUsername}
+                            </button>
+                            <Avatar
+                              src={myCurrentMatch.player2?.avatar}
+                              alt={myCurrentMatch.player2?.username || myCurrentMatch.player2?.discordUsername || ''}
+                              size="md"
+                            />
+                          </div>
                         </div>
-                        <span className="text-gray-400 text-xl font-bold">{t.tournaments.detail.vs}</span>
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => navigate(`/profile/${myCurrentMatch.player2Id}`)}
-                            className="text-white font-medium hover:text-indigo-400 transition-colors"
-                          >
-                            {myCurrentMatch.player2Id === user.id && <span className="text-indigo-400 mr-2">{t.tournaments.detail.you}</span>}
-                            {myCurrentMatch.player2?.username || myCurrentMatch.player2?.discordUsername}
-                          </button>
-                          <Avatar
-                            src={myCurrentMatch.player2?.avatar}
-                            alt={myCurrentMatch.player2?.username || myCurrentMatch.player2?.discordUsername || ''}
-                            size="md"
-                          />
-                        </div>
-                      </div>
+                      )}
 
                       {/* Action Buttons - Hidden for BYE matches */}
                       {!myCurrentMatch.isBye && (
