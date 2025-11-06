@@ -15,7 +15,7 @@ import {
 
 export class TournamentMatchService {
   /**
-   * Génère une nouvelle ronde pour un tournoi Swiss
+   * Génère une nouvelle ronde pour un tournoi Swiss ou Single Elimination
    */
   static async generateRound(tournamentId: string, userId: string) {
     // Vérifier que le tournoi existe et est en cours
@@ -33,8 +33,22 @@ export class TournamentMatchService {
       throw new Error('Tournament not found');
     }
 
+    // Pour les tournois Single Elimination, appeler la méthode dédiée
+    if (tournament.structure === TournamentStructure.SINGLE_ELIMINATION) {
+      const result = await this.generateEliminationRounds(tournamentId, userId, true);
+      // Retourner la première ronde créée pour compatibilité avec l'interface
+      const firstRound = await prisma.tournamentRound.findFirst({
+        where: { tournamentId },
+        orderBy: { roundNumber: 'asc' },
+        include: {
+          matches: true,
+        },
+      });
+      return firstRound;
+    }
+
     if (tournament.structure !== TournamentStructure.SWISS && tournament.structure !== TournamentStructure.HYBRID) {
-      throw new Error('Only Swiss and Hybrid tournaments are supported');
+      throw new Error('Only Swiss, Hybrid and Single Elimination tournaments are supported');
     }
 
     // Déterminer le numéro de la prochaine ronde

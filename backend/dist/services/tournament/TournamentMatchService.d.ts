@@ -1,7 +1,7 @@
 import { MatchResultType } from '@prisma/client';
 export declare class TournamentMatchService {
     /**
-     * Génère une nouvelle ronde pour un tournoi Swiss
+     * Génère une nouvelle ronde pour un tournoi Swiss ou Single Elimination
      */
     static generateRound(tournamentId: string, userId: string): Promise<{
         id: string;
@@ -13,7 +13,7 @@ export declare class TournamentMatchService {
         isPublished: boolean;
         publishedAt: Date | null;
         startedAt: Date | null;
-    }>;
+    } | null>;
     /**
      * Publie une ronde (la rend visible aux joueurs)
      */

@@ -9,7 +9,7 @@ const TournamentHistoryService_1 = require("./TournamentHistoryService");
 const client_1 = require("@prisma/client");
 class TournamentMatchService {
     /**
-     * Génère une nouvelle ronde pour un tournoi Swiss
+     * Génère une nouvelle ronde pour un tournoi Swiss ou Single Elimination
      */
     static async generateRound(tournamentId, userId) {
         // Vérifier que le tournoi existe et est en cours
@@ -25,15 +25,39 @@ class TournamentMatchService {
         if (!tournament) {
             throw new Error('Tournament not found');
         }
+        // Pour les tournois Single Elimination, appeler la méthode dédiée
+        if (tournament.structure === client_1.TournamentStructure.SINGLE_ELIMINATION) {
+            const result = await this.generateEliminationRounds(tournamentId, userId, true);
+            // Retourner la première ronde créée pour compatibilité avec l'interface
+            const firstRound = await database_1.prisma.tournamentRound.findFirst({
+                where: { tournamentId },
+                orderBy: { roundNumber: 'asc' },
+                include: {
+                    matches: true,
+                },
+            });
+            return firstRound;
+        }
         if (tournament.structure !== client_1.TournamentStructure.SWISS && tournament.structure !== client_1.TournamentStructure.HYBRID) {
-            throw new Error('Only Swiss and Hybrid tournaments are supported');
+            throw new Error('Only Swiss, Hybrid and Single Elimination tournaments are supported');
         }
         // Déterminer le numéro de la prochaine ronde
         const nextRoundNumber = tournament.rounds[0]?.roundNumber
             ? tournament.rounds[0].roundNumber + 1
             : 1;
         // Vérifier qu'on ne dépasse pas le nombre de rondes
-        const maxRounds = tournament.numberOfRounds || SwissPairingService_1.SwissPairingService.calculateNumberOfRounds(tournament.maxPlayers);
+        // Si numberOfRounds n'est pas défini, calculer basé sur le nombre de joueurs RÉELS, pas maxPlayers
+        let maxRounds = tournament.numberOfRounds;
+        if (!maxRounds) {
+            const approvedPlayerCount = await database_1.prisma.tournamentParticipant.count({
+                where: {
+                    tournamentId,
+                    role: client_1.ParticipantRole.PLAYER,
+                    status: client_1.ParticipantStatus.APPROVED,
+                },
+            });
+            maxRounds = SwissPairingService_1.SwissPairingService.calculateNumberOfRounds(approvedPlayerCount);
+        }
         if (nextRoundNumber > maxRounds) {
             throw new Error('All rounds have been completed');
         }
@@ -167,14 +191,39 @@ class TournamentMatchService {
         if (match.round.isPublished) {
             throw new Error('Cannot edit match after round is published');
         }
+        // Determine if the match is now a BYE
+        const isNowBye = data.player2Id === null;
+        // Prepare base update data using direct ID fields (not relations)
+        const updateData = {
+            isBye: isNowBye,
+        };
+        // Update tableNumber if provided
+        if (data.tableNumber !== undefined) {
+            updateData.tableNumber = data.tableNumber;
+        }
+        // Update player IDs directly (Prisma allows this for optional foreign keys)
+        if (data.player1Id !== undefined) {
+            updateData.player1Id = data.player1Id;
+        }
+        if (data.player2Id !== undefined) {
+            updateData.player2Id = data.player2Id;
+        }
+        // Handle result, winner and status based on BYE status
+        if (isNowBye && data.player1Id) {
+            // Converting to BYE: set result to BYE, winner to player1, and mark as COMPLETED
+            updateData.resultType = 'BYE';
+            updateData.winnerId = data.player1Id;
+            updateData.status = 'COMPLETED';
+        }
+        else if (!isNowBye && match.isBye) {
+            // Converting from BYE to normal match: clear result, winner, and reset to PENDING
+            updateData.resultType = null;
+            updateData.winnerId = null;
+            updateData.status = 'PENDING';
+        }
         await database_1.prisma.tournamentMatch.update({
             where: { id: matchId },
-            data: {
-                player1Id: data.player1Id,
-                player2Id: data.player2Id,
-                tableNumber: data.tableNumber,
-                isBye: data.player2Id === null,
-            },
+            data: updateData,
         });
         await TournamentHistoryService_1.TournamentHistoryService.logAction(match.tournamentId, userId, client_1.TournamentActionType.MATCH_EDITED, { matchId, roundNumber: match.round.roundNumber });
     }
@@ -473,7 +522,18 @@ class TournamentMatchService {
         if (!tournament) {
             return false;
         }
-        const maxRounds = tournament.numberOfRounds || SwissPairingService_1.SwissPairingService.calculateNumberOfRounds(tournament.maxPlayers);
+        // Calculer le nombre de rondes basé sur le nombre de joueurs RÉELS, pas maxPlayers
+        let maxRounds = tournament.numberOfRounds;
+        if (!maxRounds) {
+            const approvedPlayerCount = await database_1.prisma.tournamentParticipant.count({
+                where: {
+                    tournamentId,
+                    role: client_1.ParticipantRole.PLAYER,
+                    status: client_1.ParticipantStatus.APPROVED,
+                },
+            });
+            maxRounds = SwissPairingService_1.SwissPairingService.calculateNumberOfRounds(approvedPlayerCount);
+        }
         const currentRound = tournament.currentRound || 0;
         if (currentRound < maxRounds) {
             return false;

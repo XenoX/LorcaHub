@@ -74,6 +74,7 @@ interface RegisterParticipantData {
 export declare class TournamentService {
     /**
      * Check if user has permission to manage tournament (creator, TO, or ADMIN)
+     * Head Judge does NOT have management permissions (only rounds/results)
      */
     private static canManageTournament;
     /**
@@ -410,6 +411,49 @@ export declare class TournamentService {
         headJudgeId: string | null;
     }>;
     /**
+     * Cancel tournament start (revert ONGOING to PUBLISHED)
+     */
+    static cancelTournamentStart(tournamentId: string, userId: string): Promise<{
+        entryFee: number | null;
+        creator: {
+            discordUsername: string | null;
+            avatar: string | null;
+            id: string;
+            username: string | null;
+        };
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        name: string;
+        status: import(".prisma/client").$Enums.TournamentStatus;
+        isPublic: boolean;
+        format: import(".prisma/client").$Enums.TournamentFormat;
+        imageUrl: string | null;
+        description: string | null;
+        streamUrl: string | null;
+        startDate: Date;
+        endDate: Date | null;
+        playType: import(".prisma/client").$Enums.TournamentPlayType;
+        location: string | null;
+        maxPlayers: number;
+        proxiesAllowed: boolean;
+        organizedBy: string | null;
+        timezone: string;
+        structure: import(".prisma/client").$Enums.TournamentStructure;
+        numberOfRounds: number | null;
+        currentRound: number | null;
+        matchFormat: import(".prisma/client").$Enums.MatchFormat;
+        roundDurationMinutes: number | null;
+        requireDeckRegistration: boolean;
+        topCutSize: number | null;
+        topCutMatchFormat: import(".prisma/client").$Enums.MatchFormat | null;
+        eliminationStartRound: number | null;
+        thirdPlaceMatch: boolean;
+        creatorId: string;
+        tournamentOrganizerId: string | null;
+        headJudgeId: string | null;
+    }>;
+    /**
      * Cancel tournament
      */
     static cancelTournament(tournamentId: string, userId: string, userRole?: string): Promise<{
@@ -494,7 +538,7 @@ export declare class TournamentService {
     /**
      * Approve participant
      */
-    static approveParticipant(tournamentId: string, participantId: string, userId: string): Promise<{
+    static approveParticipant(tournamentId: string, participantId: string, userId: string, overwriteStreamUrl?: boolean): Promise<{
         user: {
             discordUsername: string | null;
             avatar: string | null;
@@ -524,6 +568,35 @@ export declare class TournamentService {
      * Reject participant
      */
     static rejectParticipant(tournamentId: string, participantId: string, userId: string): Promise<{
+        user: {
+            discordUsername: string | null;
+            avatar: string | null;
+            id: string;
+            username: string | null;
+        };
+        deck: {
+            id: string;
+            name: string;
+            format: import(".prisma/client").$Enums.DeckFormat;
+        } | null;
+    } & {
+        role: import(".prisma/client").$Enums.ParticipantRole;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        status: import(".prisma/client").$Enums.ParticipantStatus;
+        deckId: string | null;
+        tournamentId: string;
+        approvalOrder: number | null;
+        tournamentDeckId: string | null;
+        streamUrl: string | null;
+        notes: string | null;
+    }>;
+    /**
+     * Waitlist an approved participant (only for PUBLISHED tournaments)
+     */
+    static waitlistParticipant(tournamentId: string, participantId: string, userId: string): Promise<{
         user: {
             discordUsername: string | null;
             avatar: string | null;
@@ -705,17 +778,6 @@ export declare class TournamentService {
      * Récupère tous les matchs d'un tournoi, optionnellement filtrés par ronde
      */
     static getMatches(tournamentId: string, roundId?: string): Promise<({
-        round: {
-            id: string;
-            createdAt: Date;
-            tournamentId: string;
-            roundNumber: number;
-            roundType: import(".prisma/client").$Enums.RoundType;
-            eliminationRound: string | null;
-            isPublished: boolean;
-            publishedAt: Date | null;
-            startedAt: Date | null;
-        };
         player1: {
             discordUsername: string | null;
             avatar: string | null;
@@ -740,6 +802,17 @@ export declare class TournamentService {
             id: string;
             username: string | null;
         } | null;
+        round: {
+            id: string;
+            createdAt: Date;
+            tournamentId: string;
+            roundNumber: number;
+            roundType: import(".prisma/client").$Enums.RoundType;
+            eliminationRound: string | null;
+            isPublished: boolean;
+            publishedAt: Date | null;
+            startedAt: Date | null;
+        };
     } & {
         id: string;
         createdAt: Date;

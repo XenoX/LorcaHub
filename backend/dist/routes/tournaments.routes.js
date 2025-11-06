@@ -9,6 +9,7 @@ const TournamentMatchIncidentService_1 = require("../services/tournament/Tournam
 const TournamentStandingsService_1 = require("../services/tournament/TournamentStandingsService");
 const TournamentHistoryService_1 = require("../services/tournament/TournamentHistoryService");
 const auth_1 = require("../middleware/auth");
+const userSanitizer_1 = require("../utils/userSanitizer");
 const router = (0, express_1.Router)();
 // Validation schemas
 // Whitelist of allowed image hosting domains for security
@@ -112,7 +113,7 @@ router.get('/', auth_1.optionalAuthenticate, async (req, res) => {
             offset: offset ? parseInt(offset) : 0,
             userId: req.user?.id,
         });
-        res.json(result);
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(result));
     }
     catch (error) {
         res.status(500).json({ error: error.message });
@@ -127,7 +128,7 @@ router.get('/:id', auth_1.optionalAuthenticate, async (req, res) => {
         if (!tournament) {
             return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
         }
-        res.json(tournament);
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(tournament));
     }
     catch (error) {
         res.status(500).json({ error: error.message });
@@ -166,6 +167,9 @@ router.patch('/:id', auth_1.authenticate, async (req, res) => {
         }
         if (error.message === 'TOURNAMENT_ALREADY_STARTED') {
             return res.status(400).json({ error: 'TOURNAMENT_ALREADY_STARTED' });
+        }
+        if (error.message === 'MAX_PLAYERS_BELOW_APPROVED_COUNT') {
+            return res.status(400).json({ error: 'MAX_PLAYERS_BELOW_APPROVED_COUNT' });
         }
         if (error.name === 'ZodError') {
             return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
@@ -279,6 +283,30 @@ router.post('/:id/start', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
+// Protected route: Cancel tournament start (revert to PUBLISHED)
+router.post('/:id/cancel-start', auth_1.authenticate, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+        const tournament = await TournamentService_1.TournamentService.cancelTournamentStart(id, userId);
+        res.json(tournament);
+    }
+    catch (error) {
+        if (error.message === 'TOURNAMENT_NOT_FOUND') {
+            return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+        }
+        if (error.message === 'UNAUTHORIZED') {
+            return res.status(403).json({ error: 'UNAUTHORIZED' });
+        }
+        if (error.message === 'TOURNAMENT_NOT_ONGOING') {
+            return res.status(400).json({ error: 'TOURNAMENT_NOT_ONGOING' });
+        }
+        if (error.message === 'CANNOT_CANCEL_START_WITH_ROUNDS') {
+            return res.status(400).json({ error: 'CANNOT_CANCEL_START_WITH_ROUNDS' });
+        }
+        res.status(500).json({ error: error.message });
+    }
+});
 // Protected route: Cancel tournament (creator only, ADMIN for ongoing)
 router.post('/:id/cancel', auth_1.authenticate, async (req, res) => {
     try {
@@ -310,7 +338,7 @@ router.get('/:id/participants', auth_1.authenticate, async (req, res) => {
         const { id } = req.params;
         const userId = req.user.id;
         const participants = await TournamentService_1.TournamentService.getParticipants(id, userId);
-        res.json(participants);
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(participants));
     }
     catch (error) {
         if (error.message === 'TOURNAMENT_NOT_FOUND') {
@@ -326,8 +354,9 @@ router.get('/:id/participants', auth_1.authenticate, async (req, res) => {
 router.post('/:id/participants/:participantId/approve', auth_1.authenticate, async (req, res) => {
     try {
         const { id, participantId } = req.params;
+        const { overwriteStreamUrl } = req.body;
         const userId = req.user.id;
-        const participant = await TournamentService_1.TournamentService.approveParticipant(id, participantId, userId);
+        const participant = await TournamentService_1.TournamentService.approveParticipant(id, participantId, userId, overwriteStreamUrl);
         res.json(participant);
     }
     catch (error) {
@@ -369,6 +398,36 @@ router.post('/:id/participants/:participantId/reject', auth_1.authenticate, asyn
         }
         if (error.message === 'PARTICIPANT_NOT_PENDING') {
             return res.status(400).json({ error: 'PARTICIPANT_NOT_PENDING' });
+        }
+        res.status(500).json({ error: error.message });
+    }
+});
+// Protected route: Waitlist participant (creator/TO/ADMIN only, PUBLISHED tournaments only)
+router.post('/:id/participants/:participantId/waitlist', auth_1.authenticate, async (req, res) => {
+    try {
+        const { id, participantId } = req.params;
+        const userId = req.user.id;
+        const participant = await TournamentService_1.TournamentService.waitlistParticipant(id, participantId, userId);
+        res.json(participant);
+    }
+    catch (error) {
+        if (error.message === 'TOURNAMENT_NOT_FOUND') {
+            return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+        }
+        if (error.message === 'TOURNAMENT_NOT_PUBLISHED') {
+            return res.status(400).json({ error: 'TOURNAMENT_NOT_PUBLISHED' });
+        }
+        if (error.message === 'UNAUTHORIZED') {
+            return res.status(403).json({ error: 'UNAUTHORIZED_WAITLIST_PARTICIPANT' });
+        }
+        if (error.message === 'PARTICIPANT_NOT_FOUND') {
+            return res.status(404).json({ error: 'PARTICIPANT_NOT_FOUND' });
+        }
+        if (error.message === 'ONLY_PLAYERS_CAN_BE_WAITLISTED') {
+            return res.status(400).json({ error: 'ONLY_PLAYERS_CAN_BE_WAITLISTED' });
+        }
+        if (error.message === 'PARTICIPANT_NOT_APPROVED') {
+            return res.status(400).json({ error: 'PARTICIPANT_NOT_APPROVED' });
         }
         res.status(500).json({ error: error.message });
     }
@@ -438,7 +497,7 @@ router.get('/:id/rounds', async (req, res) => {
     try {
         const { id } = req.params;
         const rounds = await TournamentService_1.TournamentService.getRounds(id);
-        res.json(rounds);
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(rounds));
     }
     catch (error) {
         res.status(500).json({ error: error.message });
@@ -485,7 +544,7 @@ router.get('/:id/matches', async (req, res) => {
         const { id } = req.params;
         const { roundId } = req.query;
         const matches = await TournamentService_1.TournamentService.getMatches(id, roundId);
-        res.json(matches);
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(matches));
     }
     catch (error) {
         res.status(500).json({ error: error.message });
@@ -568,7 +627,7 @@ router.get('/:id/matches/:matchId/incidents', auth_1.authenticate, async (req, r
         const { id, matchId } = req.params;
         const userId = req.userId;
         const incidents = await TournamentMatchIncidentService_1.TournamentMatchIncidentService.getMatchIncidents(id, matchId, userId);
-        res.json(incidents);
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(incidents));
     }
     catch (error) {
         res.status(400).json({ error: error.message });
@@ -592,7 +651,7 @@ router.get('/:id/incidents', auth_1.authenticate, async (req, res) => {
         const { id } = req.params;
         const userId = req.userId;
         const incidents = await TournamentMatchIncidentService_1.TournamentMatchIncidentService.getTournamentIncidents(id, userId);
-        res.json(incidents);
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(incidents));
     }
     catch (error) {
         res.status(400).json({ error: error.message });
@@ -631,8 +690,27 @@ router.get('/:id/my-incidents', auth_1.authenticate, async (req, res) => {
 router.get('/:id/standings', async (req, res) => {
     try {
         const { id } = req.params;
+        // Get tournament status
+        const tournament = await database_1.prisma.tournament.findUnique({
+            where: { id },
+            select: { status: true },
+        });
+        if (!tournament) {
+            return res.status(404).json({ error: 'Tournament not found' });
+        }
         const standings = await TournamentStandingsService_1.TournamentStandingsService.getStandings(id);
-        res.json(standings);
+        // If tournament is not completed, remove tournamentDeck to prevent cheating
+        if (tournament.status !== 'COMPLETED') {
+            const sanitizedStandings = standings.map(standing => ({
+                ...standing,
+                participant: standing.participant ? {
+                    ...standing.participant,
+                    tournamentDeck: undefined,
+                } : standing.participant,
+            }));
+            return res.json((0, userSanitizer_1.sanitizeNestedUsers)(sanitizedStandings));
+        }
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(standings));
     }
     catch (error) {
         res.status(500).json({ error: error.message });
@@ -655,7 +733,7 @@ router.get('/:id/history', async (req, res) => {
     try {
         const { id } = req.params;
         const history = await TournamentHistoryService_1.TournamentHistoryService.getHistory(id);
-        res.json(history);
+        res.json((0, userSanitizer_1.sanitizeNestedUsers)(history));
     }
     catch (error) {
         res.status(500).json({ error: error.message });

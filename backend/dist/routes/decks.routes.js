@@ -100,13 +100,24 @@ router.get('/user/:userId/likes', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
-// All other deck routes require authentication
-router.use(auth_1.authenticate);
-// Get tournament deck snapshot (for judges/admins)
+// Get tournament deck snapshot (public if tournament completed, restricted otherwise)
 router.get('/tournament/:tournamentDeckId', async (req, res) => {
     try {
         const { tournamentDeckId } = req.params;
         const { language } = req.query;
+        // Try to get userId from token if present (optional authentication)
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        let userId;
+        if (token) {
+            try {
+                const jwt = require('jsonwebtoken');
+                const decoded = jwt.verify(token, env_1.env.JWT_SECRET);
+                userId = decoded.userId;
+            }
+            catch (e) {
+                // Token invalid or expired, continue without userId
+            }
+        }
         // Fetch the tournament deck with participant and tournament info
         const tournamentDeck = await DeckService_1.DeckService.getTournamentDeckById(tournamentDeckId, language);
         if (!tournamentDeck) {
@@ -124,7 +135,15 @@ router.get('/tournament/:tournamentDeckId', async (req, res) => {
             return res.status(404).json({ error: 'Tournament not found' });
         }
         const tournament = participant.tournament;
-        const userId = req.userId;
+        const isTournamentCompleted = tournament.status === 'COMPLETED';
+        // If tournament is completed, allow public access
+        if (isTournamentCompleted) {
+            return res.json(tournamentDeck);
+        }
+        // Tournament not completed - check if user has special permission
+        if (!userId) {
+            return res.status(403).json({ error: 'You do not have permission to view this deck' });
+        }
         // Check if user has permission to view this deck
         // User must be: approved judge, head judge, tournament creator, organizer, or admin
         const userParticipation = await database_1.prisma.tournamentParticipant.findFirst({
@@ -152,6 +171,8 @@ router.get('/tournament/:tournamentDeckId', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
+// All other deck routes require authentication
+router.use(auth_1.authenticate);
 const addCardSchema = zod_1.z.object({
     cardId: zod_1.z.string(),
     quantity: zod_1.z.number().min(1).max(99).default(1),
