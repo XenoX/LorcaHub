@@ -43,7 +43,7 @@ export function TournamentsPage() {
       }),
   });
 
-  // Sort tournaments: COMPLETED tournaments go last
+  // Sort tournaments: COMPLETED tournaments go last, sorted by most recent first
   const sortedTournaments = useMemo(() => {
     if (!tournamentsData?.tournaments) return [];
 
@@ -54,6 +54,10 @@ export function TournamentsPage() {
       }
       if (a.status !== TournamentStatus.COMPLETED && b.status === TournamentStatus.COMPLETED) {
         return -1;
+      }
+      // Among COMPLETED tournaments, sort by startDate descending (most recent first)
+      if (a.status === TournamentStatus.COMPLETED && b.status === TournamentStatus.COMPLETED) {
+        return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
       }
       // Keep original order for other tournaments
       return 0;

@@ -12,9 +12,10 @@ interface StandingsTableProps {
   disableSort?: boolean; // If true, use standings as-is without sorting
   onViewDecklist?: (tournamentDeckId: string, playerName: string) => void;
   showDecklistButton?: boolean;
+  hideMatchPoints?: boolean; // If true, hide the match points column
 }
 
-export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false }: StandingsTableProps) {
+export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false }: StandingsTableProps) {
   const t = useTranslation();
   const navigate = useNavigate();
   const formatPercentage = (value: number): string => {
@@ -57,13 +58,13 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
       if (aHasTopPlacement) return -1;
       if (bHasTopPlacement) return 1;
 
-      // For all other players, sort by W-L record only
+      // For all other players, sort by W-L record only (using elimination stats)
       // First by wins (descending)
-      if (b.matchWins !== a.matchWins) {
-        return b.matchWins - a.matchWins;
+      if (b.eliminationWins !== a.eliminationWins) {
+        return b.eliminationWins - a.eliminationWins;
       }
       // Then by losses (ascending - fewer losses is better)
-      return a.matchLosses - b.matchLosses;
+      return a.eliminationLosses - b.eliminationLosses;
     }
 
     // For Swiss/Hybrid tournaments, use finalPlacement and tie-breakers
@@ -118,13 +119,13 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
       return (index + 1).toString();
     }
 
-    // For all other players in SE tournaments, group by W-L record
+    // For all other players in SE tournaments, group by W-L record (using elimination stats)
     const sameRecord = sortedStandings.filter(
       s => {
         // Exclude top 4 from grouping
         if (s.finalPlacement !== null && s.finalPlacement <= 4) return false;
-        // Group by same W-L record
-        return s.matchWins === standing.matchWins && s.matchLosses === standing.matchLosses;
+        // Group by same W-L record (using elimination stats)
+        return s.eliminationWins === standing.eliminationWins && s.eliminationLosses === standing.eliminationLosses;
       }
     );
 
@@ -136,7 +137,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
     const firstIndex = sortedStandings.findIndex(
       s => {
         if (s.finalPlacement !== null && s.finalPlacement <= 4) return false;
-        return s.matchWins === standing.matchWins && s.matchLosses === standing.matchLosses;
+        return s.eliminationWins === standing.eliminationWins && s.eliminationLosses === standing.eliminationLosses;
       }
     );
     const lastIndex = firstIndex + sameRecord.length - 1;
@@ -161,7 +162,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
           <tr className="border-b border-gray-800">
             <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.rank}</th>
             <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.player}</th>
-            {showSwissColumns && (
+            {showSwissColumns && !hideMatchPoints && (
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.points}</th>
             )}
             <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">
@@ -246,7 +247,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
               </td>
 
               {/* Points */}
-              {showSwissColumns && (
+              {showSwissColumns && !hideMatchPoints && (
                 <td className="py-3 px-4 text-center">
                   <span className="text-white font-bold text-lg">
                     {standing.matchPoints}
@@ -257,7 +258,10 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
               {/* W-L-D */}
               <td className="py-3 px-4 text-center">
                 <span className="text-gray-300 font-mono text-sm">
-                  {standing.matchWins}-{standing.matchLosses}{showSwissColumns ? `-${standing.matchDraws}` : ''}
+                  {isSingleElimination
+                    ? `${standing.eliminationWins}-${standing.eliminationLosses}`
+                    : `${standing.matchWins}-${standing.matchLosses}${showSwissColumns ? `-${standing.matchDraws}` : ''}`
+                  }
                 </span>
               </td>
 

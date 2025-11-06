@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, List, GitBranch } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { MatchesTable } from './MatchesTable';
-import { BracketView } from './BracketView';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { RoundTimer } from './RoundTimer';
 import type { Tournament } from '../../types/tournament.types';
@@ -32,7 +31,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
   const [secondsSinceLastUpdate, setSecondsSinceLastUpdate] = useState(0);
   const [activeTab, setActiveTab] = useState<'swiss' | 'playoffs'>('swiss');
-  const [playoffsView, setPlayoffsView] = useState<'list' | 'bracket'>('list');
   const hasAutoExpandedRef = useRef(false);
   const hasAutoSelectedTabRef = useRef(false);
   const lastUpdateRef = useRef<number>(Date.now());
@@ -444,34 +442,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
         </div>
       )}
 
-      {/* List/Bracket sub-tabs for Hybrid playoffs */}
-      {isHybridTournament && activeTab === 'playoffs' && rounds.length > 0 && (
-        <div className="flex gap-2 px-4 py-3 bg-gray-800/50 border-b border-gray-700">
-          <button
-            onClick={() => setPlayoffsView('list')}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
-              playoffsView === 'list'
-                ? 'bg-gray-700 text-white'
-                : 'text-gray-400 hover:text-gray-300 hover:bg-gray-800'
-            }`}
-          >
-            <List size={18} />
-            {t.tournaments.rounds.listView || 'List'}
-          </button>
-          <button
-            onClick={() => setPlayoffsView('bracket')}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
-              playoffsView === 'bracket'
-                ? 'bg-gray-700 text-white'
-                : 'text-gray-400 hover:text-gray-300 hover:bg-gray-800'
-            }`}
-          >
-            <GitBranch size={18} />
-            {t.tournaments.rounds.bracketView || 'Bracket'}
-          </button>
-        </div>
-      )}
-
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -537,16 +507,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
               {t.tournaments.rounds.clickToGenerate}
             </p>
           )}
-        </div>
-      ) : isHybridTournament && activeTab === 'playoffs' && playoffsView === 'bracket' ? (
-        // Bracket View for Hybrid Playoffs
-        <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
-          <BracketView
-            rounds={rounds}
-            matches={matches}
-            canManage={canManage}
-            dataUpdatedAt={matchesUpdatedAt}
-          />
         </div>
       ) : (
         <div className="space-y-3">

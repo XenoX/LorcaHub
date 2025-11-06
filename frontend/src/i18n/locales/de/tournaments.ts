@@ -634,6 +634,7 @@ export const tournaments = {
 
     // Tabs (for Hybrid tournaments)
     roundsStandingsTab: 'Runden Rangliste',
+    playoffStandingsTab: 'Playoff Rangliste',
     finalStandingsTab: 'Endrangliste',
 
     // Headers

@@ -13,7 +13,7 @@ interface StandingsViewProps {
 
 export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton }: StandingsViewProps) {
   const t = useTranslation();
-  const [activeTab, setActiveTab] = useState<'rounds' | 'final'>('rounds');
+  const [activeTab, setActiveTab] = useState<'rounds' | 'playoff' | 'final'>('rounds');
 
   const isHybrid = tournamentStructure === 'HYBRID';
   const hasTopCutStarted = standings.some(s => s.finalPlacement !== null);
@@ -38,10 +38,44 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
       return b.ogwPercent - a.ogwPercent;
     });
 
-    // Final standings: only players with finalPlacement
-    const finalStandings = standings
+    // Playoff standings: only players with finalPlacement
+    const playoffStandings = standings
       .filter(s => s.finalPlacement !== null)
       .sort((a, b) => (a.finalPlacement || 0) - (b.finalPlacement || 0));
+
+    // Final standings: merged view
+    // Top X players (with finalPlacement) sorted by finalPlacement
+    const topCutPlayers = standings
+      .filter(s => s.finalPlacement !== null)
+      .sort((a, b) => (a.finalPlacement || 0) - (b.finalPlacement || 0))
+      .map(s => ({
+        ...s,
+        // Combine Swiss + Elimination stats for display
+        matchWins: s.matchWins + s.eliminationWins,
+        matchLosses: s.matchLosses + s.eliminationLosses,
+      }));
+
+    // Rest of players (no finalPlacement) sorted by Swiss standings
+    const restOfPlayers = standings
+      .filter(s => s.finalPlacement === null)
+      .sort((a, b) => {
+        // First by match points
+        if (b.matchPoints !== a.matchPoints) {
+          return b.matchPoints - a.matchPoints;
+        }
+        // Then by OMW%
+        if (b.omwPercent !== a.omwPercent) {
+          return b.omwPercent - a.omwPercent;
+        }
+        // Then by GW%
+        if (b.gwPercent !== a.gwPercent) {
+          return b.gwPercent - a.gwPercent;
+        }
+        // Finally by OGW%
+        return b.ogwPercent - a.ogwPercent;
+      });
+
+    const mergedStandings = [...topCutPlayers, ...restOfPlayers];
 
     return (
       <div className="space-y-6">
@@ -58,15 +92,28 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
             {t.tournaments.standings.roundsStandingsTab}
           </button>
           <button
-            onClick={() => setActiveTab('final')}
+            onClick={() => setActiveTab('playoff')}
             className={`px-6 py-3 font-medium transition-colors relative ${
-              activeTab === 'final'
-                ? 'text-amber-400 border-b-2 border-amber-400'
+              activeTab === 'playoff'
+                ? 'text-purple-400 border-b-2 border-purple-400'
                 : 'text-gray-400 hover:text-gray-300'
             }`}
           >
-            {t.tournaments.standings.finalStandingsTab}
+            {t.tournaments.standings.playoffStandingsTab || 'Classement Playoff'}
           </button>
+          {/* Only show final standings tab when tournament is completed */}
+          {tournamentStatus === 'COMPLETED' && (
+            <button
+              onClick={() => setActiveTab('final')}
+              className={`px-6 py-3 font-medium transition-colors relative ${
+                activeTab === 'final'
+                  ? 'text-amber-400 border-b-2 border-amber-400'
+                  : 'text-gray-400 hover:text-gray-300'
+              }`}
+            >
+              {t.tournaments.standings.finalStandingsTab}
+            </button>
+          )}
         </div>
 
         {/* Tab Content */}
@@ -79,14 +126,24 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
             onViewDecklist={onViewDecklist}
             showDecklistButton={showDecklistButton}
           />
+        ) : activeTab === 'playoff' ? (
+          <StandingsTable
+            standings={playoffStandings}
+            tournamentStatus={tournamentStatus}
+            tournamentStructure={'SINGLE_ELIMINATION' as TournamentStructure} // Display as SE tournament for playoff standings
+            disableSort={true}
+            onViewDecklist={onViewDecklist}
+            showDecklistButton={showDecklistButton}
+          />
         ) : (
           <StandingsTable
-            standings={finalStandings}
+            standings={mergedStandings}
             tournamentStatus={tournamentStatus}
             tournamentStructure={tournamentStructure}
             disableSort={true}
             onViewDecklist={onViewDecklist}
             showDecklistButton={showDecklistButton}
+            hideMatchPoints={true}
           />
         )}
       </div>

@@ -334,6 +334,8 @@ export interface TournamentStanding {
   isDropped: boolean;
   droppedAfterRound: number | null;
   finalPlacement: number | null;
+  eliminationWins: number;
+  eliminationLosses: number;
   createdAt: Date;
   updatedAt: Date;
   participant?: TournamentParticipant;
