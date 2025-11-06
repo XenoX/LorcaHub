@@ -89,6 +89,8 @@ export const tournaments = {
     you: '(Sie)',
     reportResult: 'Ergebnis melden',
     callJudge: 'Schiedsrichter rufen',
+    byeMatchTitle: 'BYE - Automatischer Sieg',
+    byeMatchMessage: 'Sie haben ein BYE für diese Runde. Sie gewinnen automatisch und kommen in die nächste Runde. Bitte warten Sie auf das nächste Spiel.',
     registeredDeck: 'Angemeldetes Deck',
     matchPoints: 'Matchpunkte',
     matches: 'Matches',

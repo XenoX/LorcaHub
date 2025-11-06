@@ -597,6 +597,21 @@ export function TournamentDetailPage() {
                         </h3>
                       </div>
 
+                      {/* BYE Match Info */}
+                      {myCurrentMatch.isBye && (
+                        <div className="mb-4 p-4 bg-green-900/20 border border-green-700 rounded-lg">
+                          <div className="flex items-start gap-3">
+                            <div className="text-green-400 text-xl">✓</div>
+                            <div className="flex-1">
+                              <p className="text-green-300 font-medium">{t.tournaments.detail.byeMatchTitle || 'BYE - Victoire automatique'}</p>
+                              <p className="text-green-200 text-sm mt-1">
+                                {t.tournaments.detail.byeMatchMessage || 'Vous avez un BYE pour ce tour. Vous gagnez automatiquement et passez au tour suivant. Veuillez attendre le prochain match.'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-3">
                           <Avatar
@@ -629,29 +644,31 @@ export function TournamentDetailPage() {
                         </div>
                       </div>
 
-                      {/* Action Buttons */}
-                      <div className="flex gap-3">
-                        <button
-                          onClick={() => {
-                            setSelectedMatch(myCurrentMatch);
-                            setShowResultModal(true);
-                          }}
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors"
-                        >
-                          <Edit2 size={18} />
-                          {t.tournaments.detail.reportResult}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedMatch(myCurrentMatch);
-                            setShowIncidentModal(true);
-                          }}
-                          className="flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors"
-                        >
-                          <Flag size={18} />
-                          {t.tournaments.detail.callJudge}
-                        </button>
-                      </div>
+                      {/* Action Buttons - Hidden for BYE matches */}
+                      {!myCurrentMatch.isBye && (
+                        <div className="flex gap-3">
+                          <button
+                            onClick={() => {
+                              setSelectedMatch(myCurrentMatch);
+                              setShowResultModal(true);
+                            }}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors"
+                          >
+                            <Edit2 size={18} />
+                            {t.tournaments.detail.reportResult}
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSelectedMatch(myCurrentMatch);
+                              setShowIncidentModal(true);
+                            }}
+                            className="flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors"
+                          >
+                            <Flag size={18} />
+                            {t.tournaments.detail.callJudge}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 

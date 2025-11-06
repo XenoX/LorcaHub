@@ -89,6 +89,8 @@ export const tournaments = {
       you: '(Tu)',
       reportResult: 'Comunica Risultato',
       callJudge: 'Chiama un Arbitro',
+      byeMatchTitle: 'BYE - Vittoria Automatica',
+      byeMatchMessage: 'Hai un BYE per questo round. Vinci automaticamente e passi al round successivo. Attendi il prossimo match.',
       registeredDeck: 'Deck Registrato',
       matchPoints: 'Punti Match',
       matches: 'Match',

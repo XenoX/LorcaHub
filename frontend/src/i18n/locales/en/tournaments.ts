@@ -89,6 +89,8 @@ export const tournaments = {
     you: '(You)',
     reportResult: 'Report Result',
     callJudge: 'Call a Judge',
+    byeMatchTitle: 'BYE - Automatic Win',
+    byeMatchMessage: 'You have a BYE for this round. You automatically win and advance to the next round. Please wait for the next match.',
     registeredDeck: 'Registered Deck',
     matchPoints: 'Match Points',
     matches: 'Matches',
