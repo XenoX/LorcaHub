@@ -632,7 +632,10 @@ class TournamentMatchService {
             where: { id: tournamentId },
             include: {
                 participants: {
-                    where: { status: client_1.ParticipantStatus.APPROVED },
+                    where: {
+                        status: client_1.ParticipantStatus.APPROVED,
+                        role: client_1.ParticipantRole.PLAYER,
+                    },
                     select: { userId: true },
                 },
             },

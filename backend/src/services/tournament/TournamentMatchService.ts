@@ -823,7 +823,10 @@ export class TournamentMatchService {
       where: { id: tournamentId },
       include: {
         participants: {
-          where: { status: ParticipantStatus.APPROVED },
+          where: {
+            status: ParticipantStatus.APPROVED,
+            role: ParticipantRole.PLAYER,
+          },
           select: { userId: true },
         },
       },

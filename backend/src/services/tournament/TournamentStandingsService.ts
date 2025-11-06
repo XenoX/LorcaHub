@@ -562,6 +562,9 @@ export class TournamentStandingsService {
       where: {
         tournamentId,
         isDropped: false,
+        participant: {
+          role: 'PLAYER',
+        },
       },
       include: {
         participant: {
