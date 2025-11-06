@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
@@ -84,6 +84,10 @@ export function TournamentDetailPage() {
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
 
+  // Timer for "My Participation" section
+  const [secondsSinceMatchUpdate, setSecondsSinceMatchUpdate] = useState(0);
+  const matchUpdateRef = useRef<number>(Date.now());
+
   // Check if Web Share API is available
   useEffect(() => {
     setCanShare(!!navigator.share);
@@ -113,12 +117,29 @@ export function TournamentDetailPage() {
   });
 
   // Fetch matches (only for ONGOING or COMPLETED tournaments)
-  const { data: matches = [] } = useQuery({
+  const { data: matches = [], dataUpdatedAt: matchesUpdatedAt } = useQuery({
     queryKey: ['matches', id],
     queryFn: () => tournamentService.getMatches(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
     refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 10000 : false, // Refresh every 10 seconds only if ONGOING
   });
+
+  // Update matchUpdateRef when matches data changes
+  useEffect(() => {
+    if (matchesUpdatedAt) {
+      matchUpdateRef.current = matchesUpdatedAt;
+      setSecondsSinceMatchUpdate(0);
+    }
+  }, [matchesUpdatedAt]);
+
+  // Timer to update seconds since last match update
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - matchUpdateRef.current) / 1000);
+      setSecondsSinceMatchUpdate(elapsed);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Set default tab to "rounds" if tournament is ongoing and user is a participating player
   // If tournament is completed, keep default tab as "info" to show the podium
@@ -573,7 +594,15 @@ export function TournamentDetailPage() {
 
               return (
                 <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
-                  <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.myParticipation}</h2>
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-xl font-bold text-white">{t.tournaments.detail.myParticipation}</h2>
+                    {tournament.status === TournamentStatus.ONGOING && (
+                      <span className="text-xs text-gray-500 flex items-center gap-1.5">
+                        <Clock size={14} />
+                        {t.tournaments.rounds.updatedAgo.replace('{seconds}', secondsSinceMatchUpdate.toString())}
+                      </span>
+                    )}
+                  </div>
 
                   {/* Timer - Only show if round has duration */}
                   {currentRound && tournament.roundDurationMinutes && (
