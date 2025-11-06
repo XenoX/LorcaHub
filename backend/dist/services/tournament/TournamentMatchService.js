@@ -436,9 +436,8 @@ class TournamentMatchService {
         const droppedPlayerId = participant.userId;
         const playerName = participant.user.username || participant.user.discordUsername || 'Unknown';
         // Trouver tous les matchs non terminés du joueur qui drop
-        // 1. Matchs dans la ronde actuelle (publiée) avec statut PENDING ou IN_PROGRESS
-        // 2. Matchs dans les rondes brouillon (non publiées) avec statut PENDING
-        const affectedMatches = await database_1.prisma.tournamentMatch.findMany({
+        // Only in PUBLISHED rounds - we'll handle unpublished rounds separately
+        const publishedRoundMatches = await database_1.prisma.tournamentMatch.findMany({
             where: {
                 tournamentId,
                 OR: [
@@ -448,13 +447,16 @@ class TournamentMatchService {
                 status: {
                     in: [client_1.TournamentMatchStatus.PENDING, client_1.TournamentMatchStatus.IN_PROGRESS],
                 },
+                round: {
+                    isPublished: true,
+                },
             },
             include: {
                 round: true,
             },
         });
-        // Traiter chaque match affecté
-        for (const match of affectedMatches) {
+        // Traiter les matchs des rondes publiées (marquer comme forfait)
+        for (const match of publishedRoundMatches) {
             // Déterminer l'adversaire (celui qui va gagner par forfait)
             const opponentId = match.player1Id === droppedPlayerId ? match.player2Id : match.player1Id;
             // Si l'adversaire existe (pas un BYE)
@@ -479,6 +481,43 @@ class TournamentMatchService {
                     winnerId: opponentId,
                     resultType: client_1.MatchResultType.WIN_BY_FORFEIT,
                     reason: 'Opponent dropped from tournament',
+                });
+            }
+        }
+        // For unpublished rounds, remove the player from future matches
+        // This is especially important for Single Elimination tournaments
+        const unpublishedRoundMatches = await database_1.prisma.tournamentMatch.findMany({
+            where: {
+                tournamentId,
+                OR: [
+                    { player1Id: droppedPlayerId },
+                    { player2Id: droppedPlayerId },
+                ],
+                round: {
+                    isPublished: false,
+                },
+            },
+        });
+        // Remove player from unpublished matches (convert to BYE for opponent)
+        for (const match of unpublishedRoundMatches) {
+            if (match.player1Id === droppedPlayerId) {
+                // Player is player1, set to null (BYE for player2)
+                await database_1.prisma.tournamentMatch.update({
+                    where: { id: match.id },
+                    data: {
+                        player1Id: null,
+                        isBye: match.player2Id !== null, // Only set BYE if there's an opponent
+                    },
+                });
+            }
+            else if (match.player2Id === droppedPlayerId) {
+                // Player is player2, set to null (BYE for player1)
+                await database_1.prisma.tournamentMatch.update({
+                    where: { id: match.id },
+                    data: {
+                        player2Id: null,
+                        isBye: match.player1Id !== null, // Only set BYE if there's an opponent
+                    },
                 });
             }
         }
@@ -511,7 +550,8 @@ class TournamentMatchService {
             participantId,
             playerName,
             roundNumber: currentRound,
-            affectedMatches: affectedMatches.length,
+            affectedPublishedMatches: publishedRoundMatches.length,
+            affectedUnpublishedMatches: unpublishedRoundMatches.length,
         });
     }
     /**
