@@ -18,6 +18,7 @@ import proxyRoutes from './routes/proxy.routes';
 import collectionRoutes from './routes/collection.routes';
 import usersRoutes from './routes/users.routes';
 import teamsRoutes from './routes/teams.routes';
+import tournamentsRoutes from './routes/tournaments.routes';
 import adminRoutes from './routes/admin.routes';
 
 const app = express();
@@ -94,6 +95,7 @@ app.use('/api/proxy', proxyRoutes);
 app.use('/api/collection', collectionRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/teams', teamsRoutes);
+app.use('/api/tournaments', tournamentsRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Error handling

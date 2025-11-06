@@ -1,0 +1,15 @@
+export const time = {
+    justNow: 'Proprio ora',
+    minuteAgo: '{count} minuto fa',
+    minutesAgo: '{count} minuti fa',
+    hourAgo: '{count} ora fa',
+    hoursAgo: '{count} ore fa',
+    today: 'Oggi',
+    yesterday: 'Ieri',
+    dayAgo: '{count} giorno fa',
+    daysAgo: '{count} giorni fa',
+    monthAgo: '{count} mese fa',
+    monthsAgo: '{count} mesi fa',
+    yearAgo: '{count} anno fa',
+    yearsAgo: '{count} anni fa',
+  };
