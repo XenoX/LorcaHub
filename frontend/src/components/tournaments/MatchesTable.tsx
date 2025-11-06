@@ -134,6 +134,12 @@ export function MatchesTable({
   // Check if this is an elimination round
   const isEliminationRound = matches.length > 0 && matches[0].round?.roundType === RoundType.ELIMINATION;
 
+  // Check if this is the first round of a Single Elimination tournament
+  const isFirstEliminationRound = isEliminationRound &&
+    matches.length > 0 &&
+    matches[0].round?.roundNumber === 1 &&
+    tournament.structure === 'SINGLE_ELIMINATION';
+
   const canReportResult = (match: TournamentMatch): boolean => {
     if (!currentUserId) return false;
     if (match.status === TournamentMatchStatus.COMPLETED) return false;
@@ -246,8 +252,8 @@ export function MatchesTable({
         </div>
       )}
 
-      {/* Warning for missing players (admin only, not for elimination rounds) */}
-      {canEdit && missingPlayers.length > 0 && !isEliminationRound && (
+      {/* Warning for missing players (admin only, for Swiss rounds and first round of Single Elimination) */}
+      {canEdit && missingPlayers.length > 0 && (!isEliminationRound || isFirstEliminationRound) && (
         <div className="mb-4 p-4 bg-orange-900/20 border border-orange-700 rounded-lg">
           <div className="flex items-start gap-3">
             <div className="text-orange-400 text-xl">⚠️</div>
