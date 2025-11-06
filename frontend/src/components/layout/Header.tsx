@@ -79,6 +79,16 @@ export function Header() {
             >
               {t.nav.teams}
             </Link>
+            <Link
+              to="/tournaments"
+              className={`text-sm font-medium transition ${
+                location.pathname.startsWith('/tournaments')
+                  ? 'text-amber-400'
+                  : 'text-gray-300 hover:text-white'
+              }`}
+            >
+              {t.nav.tournaments}
+            </Link>
           </nav>
 
           {/* Actions Desktop + Mobile */}
@@ -308,6 +318,17 @@ export function Header() {
                     }`}
                   >
                     {t.nav.teams}
+                  </Link>
+                  <Link
+                    to="/tournaments"
+                    onClick={() => setShowMobileMenu(false)}
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                      location.pathname.startsWith('/tournaments')
+                        ? 'bg-amber-600 text-white'
+                        : 'text-gray-300 hover:bg-gray-700'
+                    }`}
+                  >
+                    {t.nav.tournaments}
                   </Link>
                 </nav>
 

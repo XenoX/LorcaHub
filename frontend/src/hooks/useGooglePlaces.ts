@@ -58,6 +58,51 @@ export async function fetchPlaceAutocomplete(
   }
 }
 
+// Helper function for full address autocomplete (including establishments)
+export async function fetchAddressAutocomplete(
+  input: string,
+  sessionToken: string
+): Promise<Array<{ placeId: string; description: string }>> {
+  if (!GOOGLE_MAPS_API_KEY || !input) {
+    return [];
+  }
+
+  try {
+    const response = await fetch(
+      'https://places.googleapis.com/v1/places:autocomplete',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
+        },
+        body: JSON.stringify({
+          input,
+          sessionToken,
+          languageCode: 'fr',
+          // Ne pas spécifier includedPrimaryTypes pour obtenir tous les types
+          // (adresses, établissements, boutiques, etc.)
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    return (
+      data.suggestions?.map((suggestion: any) => ({
+        placeId: suggestion.placePrediction.placeId,
+        description: suggestion.placePrediction.text.text,
+      })) || []
+    );
+  } catch (error) {
+    console.error('Error fetching address autocomplete:', error);
+    return [];
+  }
+}
+
 // Helper to generate a session token (UUID v4)
 export function generateSessionToken(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {

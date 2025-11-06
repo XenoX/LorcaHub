@@ -1,0 +1,20 @@
+export const auth = {
+    loginTitle: 'Accedi a LorcaHub',
+    loginSubtitle: 'Accedi per accedere ai tuoi mazzi e giocare online',
+    loginWithDiscord: 'Accedi con Discord',
+    or: 'Oppure',
+    emailPasswordSoon: 'L\'autenticazione via email/password sarà presto disponibile',
+    securityNotice: 'Effettuando l\'accesso, accetti i nostri termini di servizio. I tuoi dati Discord (username, avatar, email) verranno utilizzati solo per il tuo account LorcaHub.',
+    connecting: 'Connessione in corso...',
+    finalizing: 'Stiamo finalizzando la tua autenticazione',
+    loading: 'Caricamento...',
+    errorTitle: 'Errore',
+    redirecting: 'Reindirizzamento alla pagina di accesso...',
+    errors: {
+      missingParameters: 'Parametri mancanti durante l\'autenticazione Discord',
+      invalidState: 'Errore di sicurezza: stato non valido',
+      authenticationFailed: 'Autenticazione fallita. Riprova',
+      missingToken: 'Token mancante',
+      generic: 'Si è verificato un errore',
+    },
+  };

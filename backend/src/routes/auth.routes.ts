@@ -4,6 +4,7 @@ import { AuthService } from '../services/auth/AuthService';
 import { DiscordOAuthService } from '../services/auth/DiscordOAuthService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { env } from '../config/env';
+import { sanitizeUser } from '../utils/userSanitizer';
 
 const router = Router();
 
@@ -38,7 +39,11 @@ router.post('/register', async (req: Request, res: Response) => {
 
     const result = await AuthService.register(username, email, password);
 
-    res.status(201).json(result);
+    // Sanitize user object (remove email) but keep token
+    res.status(201).json({
+      token: result.token,
+      user: sanitizeUser(result.user),
+    });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -51,7 +56,11 @@ router.post('/login', async (req: Request, res: Response) => {
 
     const result = await AuthService.login(usernameOrEmail, password);
 
-    res.json(result);
+    // Sanitize user object (remove email) but keep token
+    res.json({
+      token: result.token,
+      user: sanitizeUser(result.user),
+    });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -186,6 +195,53 @@ router.get('/discord/callback', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Error in Discord callback:', error);
     res.redirect(`${env.FRONTEND_URL}/login?error=authentication_failed`);
+  }
+});
+
+// ============================================
+// DEVELOPMENT ONLY ROUTES
+// ============================================
+
+// Get all users (development only)
+router.get('/dev-users', async (req: Request, res: Response) => {
+  try {
+    // Only allow in development
+    if (env.NODE_ENV !== 'development') {
+      return res.status(403).json({ error: 'This endpoint is only available in development mode' });
+    }
+
+    const users = await AuthService.getAllUsers();
+
+    // Sanitize all users
+    res.json(users.map(u => sanitizeUser(u)));
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Impersonate a user (development only)
+router.post('/dev-impersonate', async (req: Request, res: Response) => {
+  try {
+    // Only allow in development
+    if (env.NODE_ENV !== 'development') {
+      return res.status(403).json({ error: 'This endpoint is only available in development mode' });
+    }
+
+    const { identifier } = req.body;
+
+    if (!identifier || typeof identifier !== 'string') {
+      return res.status(400).json({ error: 'identifier is required (userId, email, username, or discordUsername)' });
+    }
+
+    const result = await AuthService.impersonateUser(identifier);
+
+    // Sanitize user object but keep token
+    res.json({
+      token: result.token,
+      user: sanitizeUser(result.user),
+    });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
   }
 });
 

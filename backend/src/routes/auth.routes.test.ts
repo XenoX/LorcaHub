@@ -83,7 +83,6 @@ describe('Auth Routes', () => {
       user: {
         id: 'user-123',
         username: 'testuser',
-        email: 'test@example.com',
         preferredLanguage: 'en',
       },
       token: 'jwt-token-123',
@@ -203,7 +202,6 @@ describe('Auth Routes', () => {
       user: {
         id: 'user-123',
         username: 'testuser',
-        email: 'test@example.com',
         preferredLanguage: 'en',
       },
       token: 'jwt-token-123',

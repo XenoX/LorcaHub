@@ -4,7 +4,59 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-// Get public user profile
+// Search users by username or discordUsername
+router.get('/search', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { query } = req.query;
+
+    if (!query || typeof query !== 'string' || query.length < 2) {
+      return res.json([]);
+    }
+
+    const searchQuery = query.toLowerCase().trim();
+
+    const users = await prisma.user.findMany({
+      where: {
+        OR: [
+          {
+            username: {
+              contains: searchQuery,
+              mode: 'insensitive',
+            },
+          },
+          {
+            discordUsername: {
+              contains: searchQuery,
+              mode: 'insensitive',
+            },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        username: true,
+        discordUsername: true,
+        avatar: true,
+      },
+      take: 10,
+    });
+
+    const results = users.map((user) => ({
+      id: user.id,
+      displayName: user.username || user.discordUsername || 'Unknown User',
+      username: user.username,
+      discordUsername: user.discordUsername,
+      avatar: user.avatar,
+    }));
+
+    res.json(results);
+  } catch (error: any) {
+    console.error('Error searching users:', error);
+    res.status(500).json({ error: 'Failed to search users' });
+  }
+});
+
+// Get public user profile (must come before /:userId to avoid matching conflict)
 router.get('/:userId/public-profile', async (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
@@ -43,6 +95,40 @@ router.get('/:userId/public-profile', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Error fetching public user profile:', error);
     res.status(500).json({ error: 'Failed to fetch user profile' });
+  }
+});
+
+// Get user by ID (for autocomplete)
+router.get('/:userId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { userId } = req.params;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        username: true,
+        discordUsername: true,
+        avatar: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const result = {
+      id: user.id,
+      displayName: user.username || user.discordUsername || 'Unknown User',
+      username: user.username,
+      discordUsername: user.discordUsername,
+      avatar: user.avatar,
+    };
+
+    res.json(result);
+  } catch (error: any) {
+    console.error('Error fetching user:', error);
+    res.status(500).json({ error: 'Failed to fetch user' });
   }
 });
 

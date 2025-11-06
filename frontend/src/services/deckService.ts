@@ -181,4 +181,14 @@ export const deckService = {
     const response = await api.get<DeckCollectionStats>(`/decks/${deckId}/collection-stats`);
     return response.data;
   },
+
+  /**
+   * Get a tournament deck snapshot by ID (for judges/admins)
+   */
+  async getTournamentDeck(tournamentDeckId: string, language?: string): Promise<DeckWithCards> {
+    const response = await api.get<DeckWithCards>(`/decks/tournament/${tournamentDeckId}`, {
+      params: { language },
+    });
+    return response.data;
+  },
 };
