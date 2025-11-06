@@ -47,9 +47,7 @@ export class TournamentMatchService {
       return firstRound;
     }
 
-    if (tournament.structure !== TournamentStructure.SWISS && tournament.structure !== TournamentStructure.HYBRID) {
-      throw new Error('Only Swiss, Hybrid and Single Elimination tournaments are supported');
-    }
+    // Les tournois Swiss et Hybrid utilisent le système de génération ci-dessous
 
     // Déterminer le numéro de la prochaine ronde
     const nextRoundNumber = tournament.rounds[0]?.roundNumber
