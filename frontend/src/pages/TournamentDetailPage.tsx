@@ -559,10 +559,11 @@ export function TournamentDetailPage() {
               const isDropped = myStanding?.isDropped || false;
 
               // Find current match for this player
+              // Include COMPLETED BYE matches to show the BYE message
               const myCurrentMatch = matches.find(m =>
                 (m.player1Id === user.id || m.player2Id === user.id) &&
                 m.round?.isPublished &&
-                (m.status === 'PENDING' || m.status === 'IN_PROGRESS')
+                (m.status === 'PENDING' || m.status === 'IN_PROGRESS' || (m.status === 'COMPLETED' && m.isBye))
               );
 
               // Find current published round
