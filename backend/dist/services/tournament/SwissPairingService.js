@@ -31,7 +31,18 @@ class SwissPairingService {
         const previousMatches = await database_1.prisma.tournamentMatch.findMany({
             where: {
                 tournamentId,
-                isBye: false, // Ignorer les byes pour l'historique
+                isBye: false, // Ignorer les byes pour l'historique des opposants
+            },
+            select: {
+                player1Id: true,
+                player2Id: true,
+            },
+        });
+        // 2b. Récupérer l'historique des BYE séparément
+        const previousByes = await database_1.prisma.tournamentMatch.findMany({
+            where: {
+                tournamentId,
+                isBye: true,
             },
             select: {
                 player1Id: true,
@@ -52,8 +63,8 @@ class SwissPairingService {
                 }
             });
             // Vérifier si le joueur a déjà eu un bye
-            const hasHadBye = previousMatches.some((match) => (match.player1Id === participant.userId && !match.player2Id) ||
-                (match.player2Id === participant.userId && !match.player1Id));
+            const hasHadBye = previousByes.some((match) => match.player1Id === participant.userId ||
+                match.player2Id === participant.userId);
             return {
                 id: participant.id,
                 participantId: participant.id,
@@ -82,30 +93,43 @@ class SwissPairingService {
     static pairPlayers(players) {
         const pairings = [];
         const unpaired = new Set(players.map((p) => p.userId));
+        // Si le nombre de joueurs est impair, assigner le BYE dès le début
+        // Prioriser les joueurs avec le moins de points qui n'ont jamais eu de BYE
+        if (players.length % 2 === 1) {
+            // Trier par points (ascendant) pour donner le BYE au joueur le plus bas
+            const sortedForBye = [...players].sort((a, b) => {
+                // D'abord, prioriser ceux qui n'ont jamais eu de BYE
+                if (a.hasHadBye !== b.hasHadBye) {
+                    return a.hasHadBye ? 1 : -1;
+                }
+                // Ensuite, donner le BYE au joueur avec le moins de points
+                return a.matchPoints - b.matchPoints;
+            });
+            const byePlayer = sortedForBye[0];
+            pairings.push({
+                player1Id: byePlayer.userId,
+                player2Id: null, // bye
+            });
+            unpaired.delete(byePlayer.userId);
+        }
         // Grouper les joueurs par brackets (même nombre de points)
         const brackets = new Map();
         players.forEach((player) => {
-            if (!brackets.has(player.matchPoints)) {
-                brackets.set(player.matchPoints, []);
+            if (unpaired.has(player.userId)) {
+                if (!brackets.has(player.matchPoints)) {
+                    brackets.set(player.matchPoints, []);
+                }
+                brackets.get(player.matchPoints).push(player);
             }
-            brackets.get(player.matchPoints).push(player);
         });
         // Pairer dans chaque bracket, en commençant par le plus haut
         const sortedBrackets = Array.from(brackets.entries()).sort(([a], [b]) => b - a);
         for (const [_, bracketPlayers] of sortedBrackets) {
             this.pairBracket(bracketPlayers, unpaired, pairings);
         }
-        // S'il reste un joueur impair, assigner un bye
-        if (unpaired.size === 1) {
-            const byePlayer = players.find((p) => unpaired.has(p.userId));
-            pairings.push({
-                player1Id: byePlayer.userId,
-                player2Id: null, // bye
-            });
-        }
-        else if (unpaired.size > 1) {
-            // Si plusieurs joueurs restent, c'est qu'on n'a pas réussi à les pairer
-            // On les appaire de force (peut arriver dans de petits tournois)
+        // Gérer les joueurs restants (ne devrait plus arriver avec le BYE assigné au début)
+        if (unpaired.size > 1) {
+            // Si plusieurs joueurs restent, on les appaire de force
             const remainingPlayers = players.filter((p) => unpaired.has(p.userId));
             for (let i = 0; i < remainingPlayers.length - 1; i += 2) {
                 pairings.push({
@@ -113,13 +137,23 @@ class SwissPairingService {
                     player2Id: remainingPlayers[i + 1].userId,
                 });
             }
-            // S'il en reste un, bye
+            // S'il en reste un, bye (ne devrait pas arriver)
             if (remainingPlayers.length % 2 === 1) {
+                const playerWithoutBye = remainingPlayers.find(p => !p.hasHadBye);
+                const byePlayer = playerWithoutBye || remainingPlayers[remainingPlayers.length - 1];
                 pairings.push({
-                    player1Id: remainingPlayers[remainingPlayers.length - 1].userId,
+                    player1Id: byePlayer.userId,
                     player2Id: null,
                 });
             }
+        }
+        else if (unpaired.size === 1) {
+            // Un seul joueur reste (ne devrait pas arriver avec le BYE assigné au début)
+            const byePlayer = players.find((p) => unpaired.has(p.userId));
+            pairings.push({
+                player1Id: byePlayer.userId,
+                player2Id: null,
+            });
         }
         return pairings;
     }

@@ -100,6 +100,8 @@ export declare class TournamentStandingsService {
         isDropped: boolean;
         droppedAfterRound: number | null;
         finalPlacement: number | null;
+        eliminationWins: number;
+        eliminationLosses: number;
     })[]>;
     /**
      * Calcule et met à jour les placements finaux basés sur les résultats du bracket d'élimination
@@ -158,6 +160,8 @@ export declare class TournamentStandingsService {
         isDropped: boolean;
         droppedAfterRound: number | null;
         finalPlacement: number | null;
+        eliminationWins: number;
+        eliminationLosses: number;
     })[]>;
 }
 //# sourceMappingURL=TournamentStandingsService.d.ts.map

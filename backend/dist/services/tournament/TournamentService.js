@@ -130,11 +130,11 @@ class TournamentService {
         const where = {
             ...baseFilters,
             OR: [
-                // Public tournaments that are published or ongoing
+                // Public tournaments that are published, ongoing, or completed
                 {
                     isPublic: true,
                     status: {
-                        in: [client_1.TournamentStatus.PUBLISHED, client_1.TournamentStatus.ONGOING],
+                        in: [client_1.TournamentStatus.PUBLISHED, client_1.TournamentStatus.ONGOING, client_1.TournamentStatus.COMPLETED],
                     },
                 },
             ],

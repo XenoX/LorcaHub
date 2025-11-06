@@ -389,6 +389,14 @@ class TournamentMatchService {
         if (match.isBye) {
             throw new Error('Cannot override BYE matches');
         }
+        // Check if tournament is COMPLETED
+        const tournament = await database_1.prisma.tournament.findUnique({
+            where: { id: match.tournamentId },
+            select: { status: true },
+        });
+        if (tournament?.status === client_1.TournamentStatus.COMPLETED) {
+            throw new Error('Cannot override results after tournament is completed');
+        }
         if (!match.canBeOverridden) {
             throw new Error('This match cannot be overridden');
         }
@@ -812,6 +820,16 @@ class TournamentMatchService {
             where: { id: tournamentId },
             data: {
                 status: 'COMPLETED',
+            },
+        });
+        // Mettre à jour tous les matchs pour qu'ils ne puissent plus être overridden
+        await database_1.prisma.tournamentMatch.updateMany({
+            where: {
+                tournamentId,
+                status: client_1.TournamentMatchStatus.COMPLETED,
+            },
+            data: {
+                canBeOverridden: false,
             },
         });
         // Logger l'action

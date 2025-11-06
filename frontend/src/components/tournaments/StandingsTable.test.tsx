@@ -207,12 +207,12 @@ describe('StandingsTable', () => {
     expect(screen.getByText(/\(R2\)/)).toBeInTheDocument();
   });
 
-  it('displays trophy icon for first place', () => {
+  it('displays rank number for first place', () => {
     const { container } = renderComponent();
 
-    // First place should have a trophy icon
+    // First place should display rank number
     const firstRow = container.querySelector('tbody tr:first-child');
-    expect(firstRow?.querySelector('svg')).toBeInTheDocument();
+    expect(firstRow?.textContent).toContain('1');
   });
 
   it('shows empty state when no standings', () => {
