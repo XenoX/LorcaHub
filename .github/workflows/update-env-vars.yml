@@ -1,0 +1,118 @@
+name: Update Environment Variables
+
+# Ce workflow est manuel - il ne se déclenche que quand vous le lancez manuellement
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target environment (backend, frontend, or both)'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - backend
+          - frontend
+          - both
+
+jobs:
+  update-env:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Update environment variables on server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          script: |
+            cd ${{ secrets.PROD_APP_PATH }}
+
+            # Backup existing .env files
+            echo "Backing up existing .env files..."
+            [ -f backend/.env ] && cp backend/.env backend/.env.backup-$(date +%Y%m%d-%H%M%S) || true
+            [ -f frontend/.env.production ] && cp frontend/.env.production frontend/.env.production.backup-$(date +%Y%m%d-%H%M%S) || true
+
+            # Update Backend .env
+            if [ "${{ github.event.inputs.target }}" == "backend" ] || [ "${{ github.event.inputs.target }}" == "both" ]; then
+              echo "Updating backend .env..."
+              cat > backend/.env << 'EOF'
+            NODE_ENV=production
+            PORT=3001
+
+            # Database
+            DATABASE_URL=${{ secrets.PROD_DATABASE_URL }}
+
+            # JWT
+            JWT_SECRET=${{ secrets.PROD_JWT_SECRET }}
+            JWT_EXPIRES_IN=7d
+
+            # CORS
+            FRONTEND_URL=${{ secrets.PROD_FRONTEND_URL }}
+
+            # Optional: Add more variables as needed
+            # DISCORD_CLIENT_ID=${{ secrets.PROD_DISCORD_CLIENT_ID }}
+            # DISCORD_CLIENT_SECRET=${{ secrets.PROD_DISCORD_CLIENT_SECRET }}
+            # SENTRY_DSN=${{ secrets.PROD_SENTRY_DSN }}
+            EOF
+              echo "✅ Backend .env updated"
+            fi
+
+            # Update Frontend .env.production (if needed)
+            if [ "${{ github.event.inputs.target }}" == "frontend" ] || [ "${{ github.event.inputs.target }}" == "both" ]; then
+              echo "Updating frontend .env.production..."
+              cat > frontend/.env.production << 'EOF'
+            VITE_API_URL=${{ secrets.PROD_BACKEND_URL }}
+            VITE_APP_ENV=production
+            # Add more frontend variables as needed
+            EOF
+              echo "✅ Frontend .env.production updated"
+            fi
+
+            echo "Environment variables updated successfully!"
+            echo ""
+            echo "⚠️  Remember to restart the services for changes to take effect:"
+            echo "  Backend: pm2 restart lorcahub-backend"
+            echo "  Frontend: Usually no restart needed (variables are built into the bundle)"
+
+      - name: Restart backend service
+        if: github.event.inputs.target == 'backend' || github.event.inputs.target == 'both'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          script: |
+            cd ${{ secrets.PROD_APP_PATH }}
+
+            # Restart backend to apply new env vars
+            echo "Restarting backend service..."
+
+            # Option 1: PM2
+            pm2 restart lorcahub-backend
+
+            # Option 2: systemd (uncomment if you use systemd)
+            # sudo systemctl restart lorcahub-backend
+
+            # Option 3: docker (uncomment if you use docker)
+            # docker compose restart backend
+
+            echo "✅ Backend restarted successfully"
+
+      - name: Rebuild frontend if needed
+        if: github.event.inputs.target == 'frontend' || github.event.inputs.target == 'both'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_SSH_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          script: |
+            cd ${{ secrets.PROD_APP_PATH }}/frontend
+
+            echo "⚠️  Note: Frontend environment variables are bundled during build."
+            echo "If you changed frontend variables, you need to trigger a new deployment"
+            echo "by pushing to main branch, or manually rebuild with: npm run build"

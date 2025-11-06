@@ -3,6 +3,7 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
+import { Trophy } from 'lucide-react';
 
 export function HomePage() {
   const { t } = useLanguage();
@@ -150,7 +151,27 @@ export function HomePage() {
             </p>
           </div>
 
-          {/* Feature 4: Collection Manager */}
+          {/* Feature 4: Tournaments */}
+          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-yellow-500 transition-all duration-300 hover:shadow-xl hover:shadow-yellow-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
+            <div className="w-full h-48 bg-gradient-to-br from-yellow-500/10 to-amber-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
+              <Trophy size={96} className="text-yellow-400" />
+            </div>
+            <h3 className="text-2xl font-bold mb-3 text-yellow-400">{t.home.tournamentsTitle}</h3>
+            <p className="text-gray-300 mb-4">
+              {t.home.tournamentsDesc}
+            </p>
+            <Link
+              to="/tournaments"
+              className="text-yellow-400 hover:text-yellow-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
+            >
+              {t.home.tournamentsCta}
+              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </Link>
+          </div>
+
+          {/* Feature 5: Collection Manager */}
           <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-green-500 transition-all duration-300 hover:shadow-xl hover:shadow-green-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
             <div className="w-full h-48 bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
               <svg className="w-24 h-24 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -172,7 +193,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          {/* Feature 5: Import/Export */}
+          {/* Feature 6: Import/Export */}
           <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-orange-500 transition-all duration-300 hover:shadow-xl hover:shadow-orange-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
             <div className="w-full h-48 bg-gradient-to-br from-orange-500/10 to-red-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
               <svg className="w-24 h-24 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -192,44 +213,22 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Feature 6: CardMarket Prices */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-yellow-500 transition-all duration-300 hover:shadow-xl hover:shadow-yellow-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-yellow-500/10 to-amber-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {/* Feature 7: CardMarket Prices */}
+          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-rose-500 transition-all duration-300 hover:shadow-xl hover:shadow-rose-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
+            <div className="w-full h-48 bg-gradient-to-br from-rose-500/10 to-pink-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
+              <svg className="w-24 h-24 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <h3 className="text-2xl font-bold mb-3 text-yellow-400">{t.home.cardMarketTitle}</h3>
+            <h3 className="text-2xl font-bold mb-3 text-rose-400">{t.home.cardMarketTitle}</h3>
             <p className="text-gray-300 mb-4">
               {t.home.cardMarketDesc}
             </p>
             <Link
               to="/cards"
-              className="text-yellow-400 hover:text-yellow-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
+              className="text-rose-400 hover:text-rose-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
             >
               {t.home.cardMarketCta}
-              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          </div>
-
-          {/* Feature 7: Advanced Search */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-indigo-500 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-indigo-500/10 to-violet-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-indigo-400">{t.home.advancedSearchTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.advancedSearchDesc}
-            </p>
-            <Link
-              to="/cards"
-              className="text-indigo-400 hover:text-indigo-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-            >
-              {t.home.advancedSearchCta}
               <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
@@ -259,19 +258,19 @@ export function HomePage() {
           </div>
 
           {/* Feature 9: Teams */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-rose-500 transition-all duration-300 hover:shadow-xl hover:shadow-rose-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-rose-500/10 to-pink-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-indigo-500 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
+            <div className="w-full h-48 bg-gradient-to-br from-indigo-500/10 to-violet-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
+              <svg className="w-24 h-24 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            <h3 className="text-2xl font-bold mb-3 text-rose-400">{t.home.teamsTitle}</h3>
+            <h3 className="text-2xl font-bold mb-3 text-indigo-400">{t.home.teamsTitle}</h3>
             <p className="text-gray-300 mb-4">
               {t.home.teamsDesc}
             </p>
             <Link
               to="/teams"
-              className="text-rose-400 hover:text-rose-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
+              className="text-indigo-400 hover:text-indigo-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
             >
               {t.home.teamsCta}
               <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">

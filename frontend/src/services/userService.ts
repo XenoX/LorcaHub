@@ -9,6 +9,14 @@ export interface PublicUserProfile {
   authProvider: 'discord' | 'email';
 }
 
+export interface UserSearchResult {
+  id: string;
+  displayName: string;
+  username: string | null;
+  discordUsername: string | null;
+  avatar: string | null;
+}
+
 export interface PersonalDataExport {
   account: {
     id: string;
@@ -67,8 +75,23 @@ export interface PersonalDataExport {
 }
 
 class UserService {
+  async searchUsers(query: string): Promise<UserSearchResult[]> {
+    if (!query || query.length < 2) {
+      return [];
+    }
+    const response = await api.get<UserSearchResult[]>('/users/search', {
+      params: { query },
+    });
+    return response.data;
+  }
+
   async getPublicProfile(userId: string): Promise<PublicUserProfile> {
     const response = await api.get<PublicUserProfile>(`/users/${userId}/public-profile`);
+    return response.data;
+  }
+
+  async getUserById(userId: string): Promise<UserSearchResult> {
+    const response = await api.get<UserSearchResult>(`/users/${userId}`);
     return response.data;
   }
 

@@ -4,6 +4,7 @@ import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 import { getGlobalStats, getRecentActivity, type GlobalStats, type RecentActivity } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { Trophy } from 'lucide-react';
 
 export function AdminDashboard() {
   const { t } = useLanguage();
@@ -71,6 +72,12 @@ export function AdminDashboard() {
             <svg className="w-5 h-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
+          </div>
+        );
+      case 'tournament_created':
+        return (
+          <div className="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center">
+            <Trophy size={20} className="text-yellow-400" />
           </div>
         );
     }
@@ -145,7 +152,7 @@ export function AdminDashboard() {
         </div>
 
         {/* Navigation */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
           <Link
             to="/admin/users"
             className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
@@ -191,6 +198,19 @@ export function AdminDashboard() {
             </div>
           </Link>
 
+          <Link
+            to="/admin/tournaments"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.tournaments || 'Tournois'}</p>
+                <p className="text-2xl font-bold text-white">{stats.overview.totalTournaments}</p>
+              </div>
+              <Trophy size={32} className="text-yellow-400" />
+            </div>
+          </Link>
+
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
             <div className="flex items-center justify-between">
               <div>
@@ -205,20 +225,25 @@ export function AdminDashboard() {
         </div>
 
         {/* Recent Activity Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.newUsersLast7Days}</h3>
-            <p className="text-3xl font-bold text-blue-400">{stats.recentActivity.newUsersLast7Days}</p>
+            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.users}</h3>
+            <p className="text-3xl font-bold text-blue-400">+{stats.recentActivity.newUsersLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
           </div>
 
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.newDecksLast7Days}</h3>
-            <p className="text-3xl font-bold text-purple-400">{stats.recentActivity.newDecksLast7Days}</p>
+            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.decks}</h3>
+            <p className="text-3xl font-bold text-purple-400">+{stats.recentActivity.newDecksLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
           </div>
 
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.newTeamsLast7Days}</h3>
-            <p className="text-3xl font-bold text-green-400">{stats.recentActivity.newTeamsLast7Days}</p>
+            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.teams}</h3>
+            <p className="text-3xl font-bold text-green-400">+{stats.recentActivity.newTeamsLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
+          </div>
+
+          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.tournaments || 'Tournois'}</h3>
+            <p className="text-3xl font-bold text-yellow-400">+{stats.recentActivity.newTournamentsLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
           </div>
         </div>
 

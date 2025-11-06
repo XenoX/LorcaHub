@@ -6,6 +6,7 @@ const AuthService_1 = require("../services/auth/AuthService");
 const DiscordOAuthService_1 = require("../services/auth/DiscordOAuthService");
 const auth_1 = require("../middleware/auth");
 const env_1 = require("../config/env");
+const userSanitizer_1 = require("../utils/userSanitizer");
 const router = (0, express_1.Router)();
 // Validation schemas
 const registerSchema = zod_1.z.object({
@@ -31,7 +32,11 @@ router.post('/register', async (req, res) => {
     try {
         const { username, email, password } = registerSchema.parse(req.body);
         const result = await AuthService_1.AuthService.register(username, email, password);
-        res.status(201).json(result);
+        // Sanitize user object (remove email) but keep token
+        res.status(201).json({
+            token: result.token,
+            user: (0, userSanitizer_1.sanitizeUser)(result.user),
+        });
     }
     catch (error) {
         res.status(400).json({ error: error.message });
@@ -42,7 +47,11 @@ router.post('/login', async (req, res) => {
     try {
         const { usernameOrEmail, password } = loginSchema.parse(req.body);
         const result = await AuthService_1.AuthService.login(usernameOrEmail, password);
-        res.json(result);
+        // Sanitize user object (remove email) but keep token
+        res.json({
+            token: result.token,
+            user: (0, userSanitizer_1.sanitizeUser)(result.user),
+        });
     }
     catch (error) {
         res.status(400).json({ error: error.message });
@@ -156,6 +165,46 @@ router.get('/discord/callback', async (req, res) => {
     catch (error) {
         console.error('Error in Discord callback:', error);
         res.redirect(`${env_1.env.FRONTEND_URL}/login?error=authentication_failed`);
+    }
+});
+// ============================================
+// DEVELOPMENT ONLY ROUTES
+// ============================================
+// Get all users (development only)
+router.get('/dev-users', async (req, res) => {
+    try {
+        // Only allow in development
+        if (env_1.env.NODE_ENV !== 'development') {
+            return res.status(403).json({ error: 'This endpoint is only available in development mode' });
+        }
+        const users = await AuthService_1.AuthService.getAllUsers();
+        // Sanitize all users
+        res.json(users.map(u => (0, userSanitizer_1.sanitizeUser)(u)));
+    }
+    catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+// Impersonate a user (development only)
+router.post('/dev-impersonate', async (req, res) => {
+    try {
+        // Only allow in development
+        if (env_1.env.NODE_ENV !== 'development') {
+            return res.status(403).json({ error: 'This endpoint is only available in development mode' });
+        }
+        const { identifier } = req.body;
+        if (!identifier || typeof identifier !== 'string') {
+            return res.status(400).json({ error: 'identifier is required (userId, email, username, or discordUsername)' });
+        }
+        const result = await AuthService_1.AuthService.impersonateUser(identifier);
+        // Sanitize user object but keep token
+        res.json({
+            token: result.token,
+            user: (0, userSanitizer_1.sanitizeUser)(result.user),
+        });
+    }
+    catch (error) {
+        res.status(400).json({ error: error.message });
     }
 });
 exports.default = router;

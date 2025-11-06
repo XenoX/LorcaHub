@@ -1,0 +1,18 @@
+export const userProfile = {
+  title: 'Profil utilisateur',
+  memberSince: 'Membre depuis',
+  authenticatedWith: 'Authentifié avec',
+  discord: 'Discord',
+  emailPassword: 'Email/Mot de passe',
+  publicDecks: 'Decks publics',
+  likedDecks: 'Decks aimés',
+  noPublicDecks: 'Aucun deck public pour le moment.',
+  noLikedDecks: 'Aucun deck aimé pour le moment.',
+  viewPublicCollection: 'Voir la collection publique',
+  collectionPrivate: 'Collection privée',
+  userNotFound: 'Utilisateur introuvable',
+  userNotFoundDesc: 'L\'utilisateur que vous recherchez n\'existe pas.',
+  backToDecks: 'Retour aux decks',
+  deckNotFound: 'Deck introuvable',
+  deckNotFoundDescription: 'Ce deck n\'existe pas ou n\'est plus disponible. Il a peut-être été supprimé ou est privé.',
+};

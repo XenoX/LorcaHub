@@ -1,0 +1,20 @@
+export const auth = {
+  loginTitle: 'Connexion à LorcaHub',
+  loginSubtitle: 'Connectez-vous pour accéder à vos decks et jouer en ligne',
+  loginWithDiscord: 'Se connecter avec Discord',
+  or: 'Ou',
+  emailPasswordSoon: 'L\'authentification par email/mot de passe sera bientôt disponible',
+  securityNotice: 'En vous connectant, vous acceptez nos conditions d\'utilisation. Vos données Discord (pseudo, avatar, email) seront utilisées uniquement pour votre compte LorcaHub.',
+  connecting: 'Connexion en cours...',
+  finalizing: 'Nous finalisons votre authentification',
+  loading: 'Chargement...',
+  errorTitle: 'Erreur',
+  redirecting: 'Redirection vers la page de connexion...',
+  errors: {
+    missingParameters: 'Paramètres manquants lors de l\'authentification Discord',
+    invalidState: 'Erreur de sécurité : état invalide',
+    authenticationFailed: 'L\'authentification a échoué. Veuillez réessayer',
+    missingToken: 'Token manquant',
+    generic: 'Une erreur est survenue',
+  },
+};
