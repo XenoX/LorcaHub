@@ -250,12 +250,11 @@ export function TournamentDetailPage() {
     user.role === 'ADMIN'
   );
 
-  // Can manage rounds and results (generate, publish, edit matches)
-  // Head Judge CAN do these actions
+  // Can manage rounds and results (generate, publish, delete rounds, edit matches)
+  // Head Judge and Judges do NOT have these permissions (read-only access)
   const canGenerateRounds = tournament && user && (
     tournament.creatorId === user.id ||
     tournament.tournamentOrganizerId === user.id ||
-    tournament.headJudgeId === user.id ||
     user.role === 'ADMIN'
   );
 

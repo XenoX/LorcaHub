@@ -134,11 +134,10 @@ export function TournamentAdminPage() {
   );
 
   // Determine if user is only a judge (read-only access)
-  // Head Judge is NOT read-only (can manage rounds/results)
-  const isJudgeOnly = isApprovedJudge && !(
+  // Head Judge and regular judges both have read-only access
+  const isJudgeOnly = (isApprovedJudge || tournament?.headJudgeId === user?.id) && !(
     tournament?.creatorId === user?.id ||
     tournament?.tournamentOrganizerId === user?.id ||
-    tournament?.headJudgeId === user?.id ||
     user?.role === 'ADMIN'
   );
 
@@ -820,8 +819,8 @@ export function TournamentAdminPage() {
                 tournament={tournament}
                 currentUserId={user?.id}
                 currentUserRole={user?.role}
-                canManage={!isJudgeOnly}
-                canGenerateRounds={!isJudgeOnly}
+                canManage={canEditTournament}
+                canGenerateRounds={canEditTournament}
               />
             </div>
           )}
