@@ -116,6 +116,7 @@ export function TournamentAdminPage() {
     userParticipation.status === ParticipantStatus.APPROVED;
 
   // Check permissions (judges can only view)
+  // Can access the admin page (view)
   const canManage = tournament && user && (
     tournament.creatorId === user.id ||
     tournament.tournamentOrganizerId === user.id ||
@@ -124,7 +125,8 @@ export function TournamentAdminPage() {
     isApprovedJudge
   );
 
-  // Check if user can edit tournament (only creator, TO, and ADMIN)
+  // Can edit tournament settings (edit, publish, start, cancel, manage participants)
+  // Head Judge does NOT have these permissions
   const canEditTournament = tournament && user && (
     tournament.creatorId === user.id ||
     tournament.tournamentOrganizerId === user.id ||
@@ -132,6 +134,7 @@ export function TournamentAdminPage() {
   );
 
   // Determine if user is only a judge (read-only access)
+  // Head Judge is NOT read-only (can manage rounds/results)
   const isJudgeOnly = isApprovedJudge && !(
     tournament?.creatorId === user?.id ||
     tournament?.tournamentOrganizerId === user?.id ||
@@ -954,7 +957,7 @@ export function TournamentAdminPage() {
                               {t.tournaments.admin.viewDecklist}
                             </button>
                           )}
-                          {!isJudgeOnly &&
+                          {canEditTournament &&
                             tournament?.status === TournamentStatus.ONGOING &&
                             participant.role === ParticipantRole.PLAYER &&
                             participant.status === ParticipantStatus.APPROVED &&
@@ -971,7 +974,7 @@ export function TournamentAdminPage() {
                               <LogOut size={18} />
                             </button>
                           )}
-                          {!isJudgeOnly && participant.role === ParticipantRole.PLAYER &&
+                          {canEditTournament && participant.role === ParticipantRole.PLAYER &&
                             participant.status === ParticipantStatus.APPROVED &&
                             tournament?.status === TournamentStatus.PUBLISHED && (
                             <button
@@ -983,7 +986,7 @@ export function TournamentAdminPage() {
                               <ListX size={18} />
                             </button>
                           )}
-                          {!isJudgeOnly && (participant.status === ParticipantStatus.PENDING ||
+                          {canEditTournament && (participant.status === ParticipantStatus.PENDING ||
                             participant.status === ParticipantStatus.WAITLISTED) && (
                             <>
                               <button
@@ -1004,7 +1007,7 @@ export function TournamentAdminPage() {
                               </button>
                             </>
                           )}
-                          {!isJudgeOnly && (participant.status === ParticipantStatus.APPROVED ||
+                          {canEditTournament && (participant.status === ParticipantStatus.APPROVED ||
                             participant.status === ParticipantStatus.REJECTED ||
                             participant.status === ParticipantStatus.WITHDRAWN) && (() => {
                               // Cannot remove participant if tournament is completed

@@ -83,6 +83,7 @@ interface RegisterParticipantData {
 export class TournamentService {
   /**
    * Check if user has permission to manage tournament (creator, TO, or ADMIN)
+   * Head Judge does NOT have management permissions (only rounds/results)
    */
   private static async canManageTournament(tournamentId: string, userId: string): Promise<boolean> {
     const [tournament, user] = await Promise.all([
@@ -91,7 +92,6 @@ export class TournamentService {
         select: {
           creatorId: true,
           tournamentOrganizerId: true,
-          headJudgeId: true,
         },
       }),
       prisma.user.findUnique({
@@ -107,8 +107,7 @@ export class TournamentService {
 
     return (
       tournament.creatorId === userId ||
-      tournament.tournamentOrganizerId === userId ||
-      tournament.headJudgeId === userId
+      tournament.tournamentOrganizerId === userId
     );
   }
 

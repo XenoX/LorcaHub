@@ -242,15 +242,16 @@ export function TournamentDetailPage() {
     userParticipation.role === ParticipantRole.JUDGE &&
     userParticipation.status === ParticipantStatus.APPROVED;
 
+  // Can manage tournament settings (edit, publish, start, cancel)
+  // Head Judge does NOT have these permissions
   const canManageTournament = tournament && user && (
     tournament.creatorId === user.id ||
     tournament.tournamentOrganizerId === user.id ||
-    tournament.headJudgeId === user.id ||
-    user.role === 'ADMIN' ||
-    isApprovedJudge
+    user.role === 'ADMIN'
   );
 
-  // Referees can manage incidents and results, but cannot generate rounds or start top cut
+  // Can manage rounds and results (generate, publish, edit matches)
+  // Head Judge CAN do these actions
   const canGenerateRounds = tournament && user && (
     tournament.creatorId === user.id ||
     tournament.tournamentOrganizerId === user.id ||
