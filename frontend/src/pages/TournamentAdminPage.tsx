@@ -607,7 +607,7 @@ export function TournamentAdminPage() {
                   );
                 })()}
 
-                {canEditTournament && tournament.status === TournamentStatus.ONGOING && rounds.length === 0 && (
+                {canEditTournament && tournament.status === TournamentStatus.ONGOING && !rounds.some(r => r.isPublished) && (
                   <button
                     onClick={handleCancelStart}
                     disabled={cancelStartMutation.isPending}
