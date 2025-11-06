@@ -347,6 +347,30 @@ class TournamentStandingsService {
      * Récupère les standings triés d'un tournoi
      */
     static async getStandings(tournamentId) {
+        // Get tournament structure to determine sort order
+        const tournament = await database_1.prisma.tournament.findUnique({
+            where: { id: tournamentId },
+            select: { structure: true },
+        });
+        // For Single Elimination tournaments, only sort by finalPlacement
+        // For Swiss/Hybrid, use Swiss tiebreakers (matchPoints, OMW%, etc.)
+        if (tournament?.structure === 'SINGLE_ELIMINATION') {
+            return await database_1.prisma.tournamentStanding.findMany({
+                where: { tournamentId },
+                include: {
+                    participant: {
+                        include: {
+                            user: true,
+                            tournamentDeck: true,
+                        },
+                    },
+                },
+                orderBy: [
+                    { finalPlacement: 'asc' }, // Only sort by placement for SE
+                ],
+            });
+        }
+        // For Swiss/Hybrid tournaments
         return await database_1.prisma.tournamentStanding.findMany({
             where: { tournamentId },
             include: {
@@ -451,7 +475,7 @@ class TournamentStandingsService {
                 }
             }
         }
-        // Mettre à jour les standings avec les placements finaux
+        // Mettre à jour les standings avec les placements finaux et recalculer les wins/losses
         for (const [userId, placement] of placements.entries()) {
             const participant = await database_1.prisma.tournamentParticipant.findFirst({
                 where: {
@@ -461,14 +485,79 @@ class TournamentStandingsService {
                 },
             });
             if (participant) {
-                await database_1.prisma.tournamentStanding.updateMany({
+                // Count total wins and losses in elimination matches
+                const allMatches = await database_1.prisma.tournamentMatch.findMany({
                     where: {
-                        participantId: participant.id,
-                    },
-                    data: {
-                        finalPlacement: placement,
+                        tournamentId,
+                        OR: [
+                            { player1Id: userId },
+                            { player2Id: userId },
+                        ],
+                        round: {
+                            roundType: 'ELIMINATION',
+                        },
+                        status: 'COMPLETED',
                     },
                 });
+                let eliminationWins = 0;
+                let eliminationLosses = 0;
+                for (const match of allMatches) {
+                    if (match.winnerId === userId) {
+                        eliminationWins++;
+                    }
+                    else if (match.winnerId && !match.isBye) {
+                        // Lost the match (and it's not a bye)
+                        eliminationLosses++;
+                    }
+                }
+                // Get current standing to preserve Swiss stats
+                const currentStanding = await database_1.prisma.tournamentStanding.findUnique({
+                    where: { participantId: participant.id },
+                });
+                if (currentStanding) {
+                    // Calculate total wins/losses including elimination matches
+                    // We need to recalculate from scratch for elimination tournaments
+                    const tournament = await database_1.prisma.tournament.findUnique({
+                        where: { id: tournamentId },
+                    });
+                    let totalWins = eliminationWins;
+                    let totalLosses = eliminationLosses;
+                    // For Hybrid tournaments, include Swiss round stats
+                    if (tournament?.structure === 'HYBRID') {
+                        // Get Swiss matches
+                        const swissMatches = await database_1.prisma.tournamentMatch.findMany({
+                            where: {
+                                tournamentId,
+                                OR: [
+                                    { player1Id: userId },
+                                    { player2Id: userId },
+                                ],
+                                round: {
+                                    roundType: 'SWISS',
+                                },
+                                status: 'COMPLETED',
+                            },
+                        });
+                        for (const match of swissMatches) {
+                            if (match.winnerId === userId) {
+                                totalWins++;
+                            }
+                            else if (match.winnerId && !match.isBye) {
+                                totalLosses++;
+                            }
+                        }
+                    }
+                    await database_1.prisma.tournamentStanding.updateMany({
+                        where: {
+                            participantId: participant.id,
+                        },
+                        data: {
+                            finalPlacement: placement,
+                            matchWins: totalWins,
+                            matchLosses: totalLosses,
+                        },
+                    });
+                }
             }
         }
     }

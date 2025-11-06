@@ -196,6 +196,8 @@ class SingleEliminationService {
         for (const roundNumber of sortedRoundNumbers) {
             const matchesInRound = matchesByRound.get(roundNumber);
             const roundId = rounds.get(roundNumber);
+            // Assign table numbers sequentially for each round
+            let tableNumber = 1;
             for (const match of matchesInRound) {
                 // Determine if this match has a BYE (player1 but no player2)
                 const isBye = match.player1 && !match.player2;
@@ -208,11 +210,14 @@ class SingleEliminationService {
                         player2Id: match.player2?.id,
                         isBye,
                         bracketPosition: match.bracketPosition,
+                        tableNumber: tableNumber++,
                         isThirdPlaceMatch: match.isThirdPlaceMatch || false,
                         // If BYE, automatically complete the match
                         status: isBye ? 'COMPLETED' : 'PENDING',
                         winnerId: isBye ? match.player1.id : null,
                         resultType: isBye ? 'BYE' : null,
+                        // BYE matches cannot be overridden
+                        canBeOverridden: !isBye,
                     },
                 });
                 createdMatches.set(match.bracketPosition, createdMatch.id);
@@ -238,25 +243,21 @@ class SingleEliminationService {
      * Advance winner to next match
      */
     static async advanceWinner(completedMatchId, winnerId, nextMatchId) {
-        const nextMatch = await database_1.prisma.tournamentMatch.findUnique({
-            where: { id: nextMatchId },
-            select: { player1Id: true, player2Id: true },
+        // Récupérer la position du match actuel pour déterminer le slot correct
+        const currentMatch = await database_1.prisma.tournamentMatch.findUnique({
+            where: { id: completedMatchId },
+            select: { bracketPosition: true },
         });
-        if (!nextMatch)
+        if (!currentMatch || currentMatch.bracketPosition === null)
             return;
-        // Assign winner to the next available slot
-        if (!nextMatch.player1Id) {
-            await database_1.prisma.tournamentMatch.update({
-                where: { id: nextMatchId },
-                data: { player1Id: winnerId },
-            });
-        }
-        else if (!nextMatch.player2Id) {
-            await database_1.prisma.tournamentMatch.update({
-                where: { id: nextMatchId },
-                data: { player2Id: winnerId },
-            });
-        }
+        // Déterminer le slot correct dans le match suivant
+        // Les matchs avec position impaire (1, 3, 5, 7) vont dans player1
+        // Les matchs avec position paire (2, 4, 6, 8) vont dans player2
+        const isOddPosition = currentMatch.bracketPosition % 2 === 1;
+        await database_1.prisma.tournamentMatch.update({
+            where: { id: nextMatchId },
+            data: isOddPosition ? { player1Id: winnerId } : { player2Id: winnerId },
+        });
     }
     /**
      * Handle third place match setup when semifinals are complete

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Trophy, Edit2, Flag, AlertTriangle } from 'lucide-react';
+import { Trophy, Edit2, AlertTriangle } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../common/Avatar';
 import { ResultModal } from './ResultModal';
 import { EditMatchModal } from './EditMatchModal';
 import { MatchIncidentModal } from './MatchIncidentModal';
 import type { TournamentMatch, Tournament } from '../../types/tournament.types';
-import { TournamentMatchStatus, MatchResultType, RoundType } from '../../types/tournament.types';
+import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType } from '../../types/tournament.types';
 import { tournamentService } from '../../services/tournamentService';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -35,6 +35,7 @@ export function MatchesTable({
   const [showEditModal, setShowEditModal] = useState(false);
   const [showIncidentModal, setShowIncidentModal] = useState(false);
   const [selectedIncidentMatch, setSelectedIncidentMatch] = useState<TournamentMatch | null>(null);
+  const [openInOverrideMode, setOpenInOverrideMode] = useState(false);
 
   // Fetch standings to check for dropped players
   const { data: standings = [] } = useQuery({
@@ -131,6 +132,13 @@ export function MatchesTable({
   const duplicatePlayers = getDuplicatePlayers();
   const missingPlayers = getMissingPlayers();
 
+  // Check if a player is dropped
+  const isPlayerDropped = (playerId: string | null): boolean => {
+    if (!playerId) return false;
+    const playerStanding = standings.find(s => s.participant?.userId === playerId);
+    return playerStanding?.isDropped || false;
+  };
+
   // Check if this is an elimination round
   const isEliminationRound = matches.length > 0 && matches[0].round?.roundType === RoundType.ELIMINATION;
 
@@ -140,34 +148,57 @@ export function MatchesTable({
     matches[0].round?.roundNumber === 1 &&
     tournament.structure === 'SINGLE_ELIMINATION';
 
-  const canReportResult = (match: TournamentMatch): boolean => {
-    if (!currentUserId) return false;
-    if (match.status === TournamentMatchStatus.COMPLETED) return false;
-    if (!match.round?.isPublished) return false;
+  const canEditMatch = (match: TournamentMatch): boolean => {
+    if (!currentUserId || !canEdit) return false;
 
-    // ADMIN can always report
+    // ADMIN can always edit
     if (currentUserRole === 'ADMIN') return true;
 
-    // Players in the match can report
-    if (match.player1Id === currentUserId || match.player2Id === currentUserId) return true;
+    // Can only edit before round is published
+    if (match.round?.isPublished) return false;
 
-    // Creator, TO, approved judges, head judge can report
+    // For Single Elimination tournaments, can only edit first round
+    if (match.round?.roundType === 'ELIMINATION' && match.round?.roundNumber !== 1) {
+      return false;
+    }
+
+    return true;
+  };
+
+  const canReportResult = (match: TournamentMatch): boolean => {
+    // Only admins/TO/judges can report results
+    if (!canEdit || !currentUserId) return false;
+
+    // Cannot report for BYE matches
+    if (match.isBye) return false;
+
+    // Can only report for PENDING or IN_PROGRESS matches
+    if (match.status !== TournamentMatchStatus.PENDING && match.status !== TournamentMatchStatus.IN_PROGRESS) {
+      return false;
+    }
+
+    // Must have both players
+    if (!match.player1Id || !match.player2Id) return false;
+
+    return true;
+  };
+
+  const canOverrideResult = (match: TournamentMatch): boolean => {
+    if (!currentUserId) return false;
+    // Cannot override BYE matches
+    if (match.isBye) return false;
+    // Can only override completed matches that have canBeOverridden flag
+    if (match.status !== TournamentMatchStatus.COMPLETED || !match.canBeOverridden) return false;
+
+    // ADMIN can always override
+    if (currentUserRole === 'ADMIN') return true;
+
+    // Only Creator, TO, and Head Judge can override (NOT regular judges)
     const isCreator = tournament.creatorId === currentUserId;
     const isTO = tournament.tournamentOrganizerId === currentUserId;
     const isHeadJudge = tournament.headJudgeId === currentUserId;
-    const isApprovedJudge = tournament.participants?.some(
-      p => p.userId === currentUserId &&
-           p.role === 'JUDGE' &&
-           p.status === 'APPROVED'
-    );
 
-    return isCreator || isTO || isHeadJudge || !!isApprovedJudge;
-  };
-
-  const canEditMatch = (match: TournamentMatch): boolean => {
-    if (!currentUserId || !canEdit) return false;
-    // Can only edit before round is published
-    return !match.round?.isPublished;
+    return isCreator || isTO || isHeadJudge;
   };
 
   const getResultBadge = (match: TournamentMatch) => {
@@ -207,6 +238,13 @@ export function MatchesTable({
 
   const handleReportClick = (match: TournamentMatch) => {
     setSelectedMatch(match);
+    setOpenInOverrideMode(false);
+    setShowResultModal(true);
+  };
+
+  const handleOverrideClick = (match: TournamentMatch) => {
+    setSelectedMatch(match);
+    setOpenInOverrideMode(true);
     setShowResultModal(true);
   };
 
@@ -294,7 +332,9 @@ export function MatchesTable({
               <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.player2}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.result}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.status}</th>
-              <th className="text-right py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.actions}</th>
+              {canEdit && tournament.status !== TournamentStatus.COMPLETED && (
+                <th className="text-right py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.actions}</th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -320,7 +360,15 @@ export function MatchesTable({
                           alt={match.player1.username || match.player1.discordUsername || 'Player 1'}
                           size="sm"
                         />
-                        <span className={`${match.winnerId === match.player1Id ? 'text-white font-semibold' : match.player1Id && duplicatePlayers.has(match.player1Id) ? 'text-red-300 font-semibold' : 'text-gray-300'}`}>
+                        <span className={`${
+                          match.winnerId === match.player1Id
+                            ? 'text-white font-semibold'
+                            : match.player1Id && duplicatePlayers.has(match.player1Id)
+                            ? 'text-red-300 font-semibold'
+                            : isPlayerDropped(match.player1Id)
+                            ? 'text-red-400'
+                            : 'text-gray-300'
+                        } ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
                           {match.player1.username || match.player1.discordUsername}
                         </span>
                         {match.winnerId === match.player1Id && (
@@ -352,7 +400,15 @@ export function MatchesTable({
                         alt={match.player2.username || match.player2.discordUsername || 'Player 2'}
                         size="sm"
                       />
-                      <span className={`${match.winnerId === match.player2Id ? 'text-white font-semibold' : match.player2Id && duplicatePlayers.has(match.player2Id) ? 'text-red-300 font-semibold' : 'text-gray-300'}`}>
+                      <span className={`${
+                        match.winnerId === match.player2Id
+                          ? 'text-white font-semibold'
+                          : match.player2Id && duplicatePlayers.has(match.player2Id)
+                          ? 'text-red-300 font-semibold'
+                          : isPlayerDropped(match.player2Id)
+                          ? 'text-red-400'
+                          : 'text-gray-300'
+                      } ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
                         {match.player2.username || match.player2.discordUsername}
                       </span>
                       {match.winnerId === match.player2Id && (
@@ -388,56 +444,56 @@ export function MatchesTable({
                 </td>
 
                 {/* Actions */}
-                <td className="py-3 px-4">
-                  <div className="flex items-center justify-end gap-2">
-                    {canEditMatch(match) && (
-                      <button
-                        onClick={() => handleEditClick(match)}
-                        className="p-2 text-gray-400 hover:text-indigo-400 transition-colors"
-                        title={t.tournaments.matches.editMatch}
-                      >
-                        <Edit2 size={16} />
-                      </button>
-                    )}
-                    {/* View Incidents button - visible for admins/judges */}
-                    {canEdit && hasUnresolvedIncidents(match) && (
-                      <button
-                        onClick={() => {
-                          setSelectedIncidentMatch(match);
-                          setShowIncidentModal(true);
-                        }}
-                        className="p-2 text-orange-400 hover:bg-orange-900/20 rounded transition-colors relative"
-                        title={t.tournaments.matches.viewIncidents}
-                      >
-                        <AlertTriangle size={18} />
-                        <span className="absolute -top-1 -right-1 w-3 h-3 bg-orange-500 rounded-full"></span>
-                      </button>
-                    )}
-                    {/* Call Judge button - visible for players in the match (not for admins/organizers) */}
-                    {!canEdit && currentUserId && (match.player1Id === currentUserId || match.player2Id === currentUserId) && match.round?.isPublished && (
-                      <button
-                        onClick={() => {
-                          setSelectedIncidentMatch(match);
-                          setShowIncidentModal(true);
-                        }}
-                        className="p-2 text-orange-400 hover:bg-orange-900/20 rounded transition-colors"
-                        title={t.tournaments.matches.callJudge}
-                      >
-                        <AlertTriangle size={18} />
-                      </button>
-                    )}
-                    {canReportResult(match) && (
-                      <button
-                        onClick={() => handleReportClick(match)}
-                        className="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
-                        title={t.tournaments.matches.reportResult}
-                      >
-                        <Flag size={14} />
-                        {t.tournaments.matches.reportResultButton}
-                      </button>
-                    )}
-                  </div>
-                </td>
+                {canEdit && tournament.status !== TournamentStatus.COMPLETED && (
+                  <td className="py-3 px-4">
+                    <div className="flex items-center justify-end gap-2">
+                      {/* Report Result button - for PENDING/IN_PROGRESS matches */}
+                      {canReportResult(match) && (
+                        <button
+                          onClick={() => handleReportClick(match)}
+                          className="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
+                          title={t.tournaments.matches.reportResult}
+                        >
+                          <Trophy size={14} />
+                          {t.tournaments.matches.reportResult}
+                        </button>
+                      )}
+                      {canEditMatch(match) && (
+                        <button
+                          onClick={() => handleEditClick(match)}
+                          className="p-2 text-gray-400 hover:text-indigo-400 transition-colors"
+                          title={t.tournaments.matches.editMatch}
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                      )}
+                      {/* View Incidents button - visible for admins/judges */}
+                      {hasUnresolvedIncidents(match) && (
+                        <button
+                          onClick={() => {
+                            setSelectedIncidentMatch(match);
+                            setShowIncidentModal(true);
+                          }}
+                          className="p-2 text-orange-400 hover:bg-orange-900/20 rounded transition-colors relative"
+                          title={t.tournaments.matches.viewIncidents}
+                        >
+                          <AlertTriangle size={18} />
+                          <span className="absolute -top-1 -right-1 w-3 h-3 bg-orange-500 rounded-full"></span>
+                        </button>
+                      )}
+                      {canOverrideResult(match) && (
+                        <button
+                          onClick={() => handleOverrideClick(match)}
+                          className="px-3 py-1.5 bg-amber-600 text-white text-sm rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-1.5"
+                          title={t.tournaments.matches.overrideResult || 'Override Result'}
+                        >
+                          <Edit2 size={14} />
+                          {t.tournaments.matches.overrideResultButton || 'Override'}
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -449,9 +505,11 @@ export function MatchesTable({
         <ResultModal
           match={selectedMatch}
           tournament={tournament}
+          openInOverrideMode={openInOverrideMode}
           onClose={() => {
             setShowResultModal(false);
             setSelectedMatch(null);
+            setOpenInOverrideMode(false);
           }}
           onSuccess={handleResultReported}
         />

@@ -89,12 +89,24 @@ export const tournaments = {
     you: '(You)',
     reportResult: 'Report Result',
     callJudge: 'Call a Judge',
+    contestResult: 'Contest Result',
+    completedMatch: 'Completed Match',
+    winner: 'Winner',
     byeMatchTitle: 'BYE - Automatic Win',
     byeMatchMessage: 'You have a BYE for this round. You automatically win and advance to the next round. Please wait for the next match.',
+    roundCompletedTitle: 'Round Completed',
+    roundCompletedMessage: 'The round is complete. Please wait for the organizer to start the next round.',
+    lastRoundCompletedMessage: 'The final round is complete. Please wait for the organizer to end the tournament.',
+    tournamentFinishedTitle: 'Tournament Finished',
+    tournamentFinishedMessage: 'Your tournament is over. Thank you for participating!',
+    eliminatedTitle: 'You have been eliminated',
+    eliminatedMessage: 'Your tournament is over. Thank you for participating!',
     registeredDeck: 'Registered Deck',
     matchPoints: 'Match Points',
     matches: 'Matches',
     games: 'Games',
+    wl: 'W-L',
+    wld: 'W-L-D',
     active: 'Active',
     droppedAfterRound: 'Dropped after round {round}',
     dropped: 'Dropped',
@@ -151,6 +163,7 @@ export const tournaments = {
     participantsList: 'Participants',
     pendingApproval: 'Pending Approval',
     waitlistedStatus: 'Waitlist',
+    droppedStatus: 'Dropped',
 
     // Messages
     withdrawnSuccess: 'You have withdrawn from the tournament',
@@ -440,6 +453,8 @@ export const tournaments = {
     title: 'Tournament Rounds',
     swissRoundsTab: 'Swiss Rounds',
     playoffsTab: 'Playoffs',
+    listView: 'List',
+    bracketView: 'Bracket',
     roundsCreated: '{count} round(s) created',
     noRounds: 'No rounds created',
     updatedAgo: 'Updated {seconds}s ago',
@@ -542,6 +557,8 @@ export const tournaments = {
     callJudge: 'Call a judge',
     reportResult: 'Report result',
     reportResultButton: 'Result',
+    overrideResult: 'Override result',
+    overrideResultButton: 'Override',
 
     // Edit match modal
     tableNumber: 'Table number',
@@ -624,6 +641,7 @@ export const tournaments = {
     player: 'Player',
     points: 'Points',
     record: 'W-L-D',
+    recordSE: 'W-L',
     gamesRecord: 'Games',
     omw: 'OMW%',
     gw: 'GW%',
@@ -687,6 +705,11 @@ export const tournaments = {
   bracket: {
     noEliminationYet: 'No elimination rounds yet',
     eliminationBracket: 'Elimination Bracket',
+    bye: 'Bye',
+    forfeit: 'Forfeit',
+    draw: 'Draw',
+    notStartedYet: 'The bracket will be available once the first round is started',
+    waitForOrganizer: 'Please wait for the organizer to start the first elimination round.',
   },
 
   // Tournament admin page
@@ -698,6 +721,7 @@ export const tournaments = {
     // Tabs
     participantsTab: 'Participants',
     roundsTab: 'Rounds',
+    bracketTab: 'Bracket',
     staffTab: 'Staff',
     historyTab: 'History',
     permissionsTab: 'Permissions',
@@ -855,6 +879,7 @@ export const tournaments = {
       editMatches: 'Edit matches',
       resultReporting: 'Result Reporting',
       reportResults: 'Report results',
+      overrideResults: 'Override completed results',
       consultation: 'Consultation',
       viewDecklists: 'View decklists',
       viewDecklistsDuringTournament: 'View decklists (during tournament)',
@@ -874,6 +899,7 @@ export const tournaments = {
 
     // Current result section
     currentResult: 'Current result:',
+    winner: 'Winner',
     reportedBy: 'Reported by:',
 
     // Override section

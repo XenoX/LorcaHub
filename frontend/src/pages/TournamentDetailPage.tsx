@@ -29,6 +29,7 @@ import {
   XCircle,
   Clock,
   AlertCircle,
+  Info,
   ExternalLink,
   Printer,
   User,
@@ -56,6 +57,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { TournamentRegistrationModal } from '../components/tournaments/TournamentRegistrationModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
 import { StandingsView } from '../components/tournaments/StandingsView';
+import { BracketView } from '../components/tournaments/BracketView';
 import { Podium } from '../components/tournaments/Podium';
 import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
@@ -79,7 +81,7 @@ export function TournamentDetailPage() {
   const [linkCopied, setLinkCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'info' | 'rounds' | 'standings'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'rounds' | 'standings' | 'bracket'>('info');
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
@@ -101,19 +103,26 @@ export function TournamentDetailPage() {
   });
 
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
-  const { data: standings = [] } = useQuery({
-    queryKey: ['standings', id],
-    queryFn: () => tournamentService.getStandings(id!),
-    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 10000 : false, // Refresh every 10 seconds for "Ma participation" only if ONGOING
-  });
-
   // Fetch rounds (only for ONGOING or COMPLETED tournaments)
   const { data: rounds = [] } = useQuery({
     queryKey: ['rounds', id],
     queryFn: () => tournamentService.getRounds(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
     refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 10000 : false, // Refresh every 10 seconds for "Ma participation" only if ONGOING
+  });
+
+  const { data: standings = [] } = useQuery({
+    queryKey: ['standings', id],
+    queryFn: () => tournamentService.getStandings(id!),
+    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
+    refetchInterval: () => {
+      if (tournament?.status !== TournamentStatus.ONGOING) return false;
+      // No polling during elimination rounds (standings don't change during playoffs/SE)
+      const hasPublishedEliminationRound = rounds.some(r => r.isPublished && r.roundType === 'ELIMINATION');
+      if (hasPublishedEliminationRound) return false;
+      // Refresh every 10 seconds for Swiss rounds
+      return 10000;
+    },
   });
 
   // Fetch matches (only for ONGOING or COMPLETED tournaments)
@@ -532,44 +541,6 @@ export function TournamentDetailPage() {
             </div>
           </div>
 
-          {/* Tabs (for ONGOING or COMPLETED tournaments) */}
-          {(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
-            <div className="bg-gray-800 rounded-xl border border-gray-700 mb-6">
-              <div className="flex border-b border-gray-700">
-                <button
-                  onClick={() => setActiveTab('info')}
-                  className={`px-6 py-4 font-semibold transition-colors ${
-                    activeTab === 'info'
-                      ? 'text-white border-b-2 border-indigo-500'
-                      : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {t.tournaments.detail.infoTab}
-                </button>
-                <button
-                  onClick={() => setActiveTab('rounds')}
-                  className={`px-6 py-4 font-semibold transition-colors ${
-                    activeTab === 'rounds'
-                      ? 'text-white border-b-2 border-indigo-500'
-                      : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {t.tournaments.detail.roundsTab}
-                </button>
-                <button
-                  onClick={() => setActiveTab('standings')}
-                  className={`px-6 py-4 font-semibold transition-colors ${
-                    activeTab === 'standings'
-                      ? 'text-white border-b-2 border-indigo-500'
-                      : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {t.tournaments.detail.standingsTab}
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* Ma Participation - Only for approved players during ONGOING tournament */}
           {tournament.status === TournamentStatus.ONGOING &&
            user &&
@@ -579,18 +550,67 @@ export function TournamentDetailPage() {
               const myStanding = standings.find(s => s.participant?.userId === user.id);
               const isDropped = myStanding?.isDropped || false;
 
-              // Find current match for this player
-              // Include COMPLETED BYE matches to show the BYE message
-              const myCurrentMatch = matches.find(m =>
-                (m.player1Id === user.id || m.player2Id === user.id) &&
-                m.round?.isPublished &&
-                (m.status === 'PENDING' || m.status === 'IN_PROGRESS' || (m.status === 'COMPLETED' && m.isBye))
-              );
-
               // Find current published round
               const currentRound = rounds
                 .filter(r => r.isPublished)
                 .sort((a, b) => b.roundNumber - a.roundNumber)[0];
+
+              // Find current match for this player in the current round
+              const myCurrentMatch = currentRound ? matches.find(m =>
+                (m.player1Id === user.id || m.player2Id === user.id) &&
+                m.roundId === currentRound.id &&
+                (m.status === 'PENDING' || m.status === 'IN_PROGRESS')
+              ) : undefined;
+
+              // Check for BYE match to show the BYE message
+              const myByeMatch = currentRound ? matches.find(m =>
+                (m.player1Id === user.id || m.player2Id === user.id) &&
+                m.roundId === currentRound.id &&
+                m.status === 'COMPLETED' &&
+                m.isBye
+              ) : undefined;
+
+              // Check if player has any future matches (in any round, published or not)
+              const hasFutureMatch = matches.some(m => {
+                if (m.player1Id !== user.id && m.player2Id !== user.id) return false;
+                const matchRound = rounds.find(r => r.id === m.roundId);
+                return matchRound && matchRound.roundNumber > (currentRound?.roundNumber || 0);
+              });
+
+              // Find completed match in current round that can be contested
+              const myCompletedMatch = currentRound ? matches.find(m =>
+                (m.player1Id === user.id || m.player2Id === user.id) &&
+                m.roundId === currentRound.id &&
+                m.status === 'COMPLETED' &&
+                !m.isBye
+              ) : undefined;
+
+              // Check if next round is published (if so, cannot contest anymore)
+              const nextRound = currentRound ? rounds.find(r => r.roundNumber === currentRound.roundNumber + 1) : undefined;
+              const canContestMatch = myCompletedMatch &&
+                tournament.status === TournamentStatus.ONGOING &&
+                (!nextRound || !nextRound.isPublished);
+
+              // Check if player is eliminated (no match in an ELIMINATION round)
+              // Exclude players with BYE matches or future matches - they are not eliminated
+              const isEliminated = currentRound?.roundType === 'ELIMINATION' && !myCurrentMatch && !myByeMatch && !hasFutureMatch && !isDropped;
+
+              // Check if current round is completed (all matches in the round are completed)
+              const isRoundFullyCompleted = currentRound && matches
+                .filter(m => m.roundId === currentRound.id)
+                .every(m => m.status === 'COMPLETED');
+
+              // Check if this is the last round of a Swiss tournament
+              const isLastSwissRound = currentRound &&
+                tournament.structure === TournamentStructure.SWISS &&
+                tournament.numberOfRounds &&
+                currentRound.roundNumber >= tournament.numberOfRounds;
+
+              // Show "round completed" message when:
+              // - Round is fully completed (all matches done)
+              // - Player is not eliminated
+              // - Either player has no active match OR player had a BYE (already completed)
+              const isCurrentRoundCompleted = currentRound && isRoundFullyCompleted && !isEliminated;
 
               return (
                 <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
@@ -604,8 +624,125 @@ export function TournamentDetailPage() {
                     )}
                   </div>
 
-                  {/* Timer - Only show if round has duration */}
-                  {currentRound && tournament.roundDurationMinutes && (
+                  {/* Eliminated message - Show when player is eliminated in an ELIMINATION round */}
+                  {isEliminated && (
+                    <div className="mb-6 p-4 rounded-lg border bg-blue-900/20 border-blue-500/50">
+                      <div className="flex items-start gap-3">
+                        <Trophy size={24} className="text-blue-400 flex-shrink-0" />
+                        <div className="flex-1">
+                          <p className="text-blue-300 font-medium">
+                            {t.tournaments.detail.tournamentFinishedTitle || 'Tournoi terminé'}
+                          </p>
+                          <p className="text-blue-200 text-sm mt-1">
+                            {t.tournaments.detail.tournamentFinishedMessage || 'Votre tournoi est terminé. Merci d\'avoir participé !'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Round completed message - Show when round is done but next one isn't published */}
+                  {isCurrentRoundCompleted && (
+                    <div className="mb-6 p-4 rounded-lg border bg-blue-900/20 border-blue-500/50">
+                      <div className="flex items-start gap-3">
+                        <Info size={24} className="text-blue-400 flex-shrink-0" />
+                        <div className="flex-1">
+                          <p className="text-blue-300 font-medium">
+                            {t.tournaments.detail.roundCompletedTitle || 'Ronde terminée'}
+                          </p>
+                          <p className="text-blue-200 text-sm mt-1">
+                            {isLastSwissRound
+                              ? (t.tournaments.detail.lastRoundCompletedMessage || 'La dernière ronde est terminée. Veuillez attendre que l\'organisateur termine le tournoi.')
+                              : (t.tournaments.detail.roundCompletedMessage || 'La ronde est terminée. Veuillez attendre que l\'organisateur lance la prochaine ronde.')
+                            }
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* BYE Match Info - Show when player has BYE but round is not completed */}
+                  {myByeMatch && !isRoundFullyCompleted && !isDropped && (
+                    <div className="mb-6 p-4 bg-green-900/20 border border-green-700 rounded-lg">
+                      <div className="flex items-start gap-3">
+                        <div className="text-green-400 text-xl">✓</div>
+                        <div className="flex-1">
+                          <p className="text-green-300 font-medium">{t.tournaments.detail.byeMatchTitle || 'BYE - Victoire automatique'}</p>
+                          <p className="text-green-200 text-sm mt-1">
+                            {t.tournaments.detail.byeMatchMessage || 'Vous avez un BYE pour ce tour. Vous gagnez automatiquement et passez au tour suivant. Veuillez attendre le prochain match.'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Completed Match with Contest Button - Show when match is completed and can be contested */}
+                  {canContestMatch && myCompletedMatch && !isDropped && (
+                    <div className="mb-6 p-4 bg-gray-700/50 rounded-lg border border-gray-600">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                          <Trophy size={20} className="text-green-400" />
+                          {t.tournaments.detail.completedMatch || 'Match terminé'}
+                        </h3>
+                      </div>
+
+                      {/* Players info */}
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            src={myCompletedMatch.player1?.avatar}
+                            alt={myCompletedMatch.player1?.username || myCompletedMatch.player1?.discordUsername || ''}
+                            size="md"
+                          />
+                          <div>
+                            <p className="text-white font-medium">
+                              {myCompletedMatch.player1?.username || myCompletedMatch.player1?.discordUsername}
+                              {myCompletedMatch.player1Id === user.id && <span className="text-indigo-400 ml-2">{t.tournaments.detail.you}</span>}
+                            </p>
+                            {myCompletedMatch.winnerId === myCompletedMatch.player1Id && (
+                              <span className="text-green-400 text-sm flex items-center gap-1">
+                                <Trophy size={14} /> {t.tournaments.detail.winner || 'Vainqueur'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="text-gray-400 text-xl font-bold">{t.tournaments.detail.vs}</span>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <p className="text-white font-medium">
+                              {myCompletedMatch.player2Id === user.id && <span className="text-indigo-400 mr-2">{t.tournaments.detail.you}</span>}
+                              {myCompletedMatch.player2?.username || myCompletedMatch.player2?.discordUsername}
+                            </p>
+                            {myCompletedMatch.winnerId === myCompletedMatch.player2Id && (
+                              <span className="text-green-400 text-sm flex items-center gap-1 justify-end">
+                                <Trophy size={14} /> {t.tournaments.detail.winner || 'Vainqueur'}
+                              </span>
+                            )}
+                          </div>
+                          <Avatar
+                            src={myCompletedMatch.player2?.avatar}
+                            alt={myCompletedMatch.player2?.username || myCompletedMatch.player2?.discordUsername || ''}
+                            size="md"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Contest Button */}
+                      <button
+                        onClick={() => {
+                          setSelectedMatch(myCompletedMatch);
+                          setShowIncidentModal(true);
+                        }}
+                        className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors"
+                      >
+                        <Flag size={18} />
+                        {t.tournaments.detail.contestResult || 'Contester le résultat'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Timer - Only show if round has duration and match is active (not BYE) */}
+                  {currentRound && tournament.roundDurationMinutes && myCurrentMatch && !isRoundFullyCompleted && (
                     <div className="mb-6">
                       <RoundTimer
                         tournament={tournament as any}
@@ -614,7 +751,7 @@ export function TournamentDetailPage() {
                     </div>
                   )}
 
-                  {/* Current Match */}
+                  {/* Current Match - Only show for active matches (PENDING/IN_PROGRESS) */}
                   {myCurrentMatch && !isDropped && (
                     <div className="mb-6 p-4 bg-gray-700/50 rounded-lg border border-indigo-500/30">
                       <div className="flex items-center justify-between mb-3">
@@ -627,23 +764,8 @@ export function TournamentDetailPage() {
                         </h3>
                       </div>
 
-                      {/* BYE Match Info */}
-                      {myCurrentMatch.isBye && (
-                        <div className="mb-4 p-4 bg-green-900/20 border border-green-700 rounded-lg">
-                          <div className="flex items-start gap-3">
-                            <div className="text-green-400 text-xl">✓</div>
-                            <div className="flex-1">
-                              <p className="text-green-300 font-medium">{t.tournaments.detail.byeMatchTitle || 'BYE - Victoire automatique'}</p>
-                              <p className="text-green-200 text-sm mt-1">
-                                {t.tournaments.detail.byeMatchMessage || 'Vous avez un BYE pour ce tour. Vous gagnez automatiquement et passez au tour suivant. Veuillez attendre le prochain match.'}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Players info - Only show for non-BYE matches */}
-                      {!myCurrentMatch.isBye && (
+                      {/* Players info */}
+                      {(
                         <div className="flex items-center justify-between mb-4">
                           <div className="flex items-center gap-3">
                             <Avatar
@@ -705,93 +827,163 @@ export function TournamentDetailPage() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Player Info */}
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-3">
-                        <Avatar
-                          src={user.avatar}
-                          alt={user.username || user.discordUsername || 'Player'}
-                          size="md"
-                        />
-                        <div>
-                          <p className="text-white font-medium">
-                            {user.username || user.discordUsername}
-                          </p>
-                          <p className="text-sm text-gray-400">
-                            {isDropped ? (
-                              <span className="text-red-400">
-                                {myStanding?.droppedAfterRound
-                                  ? t.tournaments.detail.droppedAfterRound.replace('{round}', myStanding.droppedAfterRound.toString())
-                                  : t.tournaments.detail.dropped
-                                }
-                              </span>
-                            ) : (
-                              <span className="text-green-400">{t.tournaments.detail.active}</span>
-                            )}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Deck Info */}
-                      {tournament.requireDeckRegistration && tournament.userParticipation?.deck && (
-                        <div className="p-3 bg-gray-900/50 rounded-lg">
-                          <p className="text-xs text-gray-400 mb-1">{t.tournaments.detail.registeredDeck}</p>
-                          <p className="text-white font-medium">{tournament.userParticipation.deck.name}</p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Stats */}
-                    <div className="space-y-3">
-                      {myStanding && (
-                        <>
-                          <div className="p-3 bg-gray-900/50 rounded-lg">
-                            <p className="text-xs text-gray-400 mb-1">{t.tournaments.detail.matchPoints}</p>
-                            <p className="text-2xl font-bold text-white">{myStanding.matchPoints}</p>
-                          </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className="p-3 bg-gray-900/50 rounded-lg">
-                              <p className="text-xs text-gray-400 mb-1">{t.tournaments.detail.matches}</p>
+                  {/* Player Stats - Hide if eliminated */}
+                  {!isEliminated && (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* Player Info */}
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-3">
+                            <Avatar
+                              src={user.avatar}
+                              alt={user.username || user.discordUsername || 'Player'}
+                              size="md"
+                            />
+                            <div>
                               <p className="text-white font-medium">
-                                {myStanding.matchWins}-{myStanding.matchLosses}-{myStanding.matchDraws}
+                                {user.username || user.discordUsername}
                               </p>
-                            </div>
-                            <div className="p-3 bg-gray-900/50 rounded-lg">
-                              <p className="text-xs text-gray-400 mb-1">{t.tournaments.detail.games}</p>
-                              <p className="text-white font-medium">
-                                {myStanding.gameWins}-{myStanding.gameLosses}
+                              <p className="text-sm text-gray-400">
+                                {isDropped ? (
+                                  <span className="text-red-400">
+                                    {myStanding?.droppedAfterRound
+                                      ? t.tournaments.detail.droppedAfterRound.replace('{round}', myStanding.droppedAfterRound.toString())
+                                      : t.tournaments.detail.dropped
+                                    }
+                                  </span>
+                                ) : (
+                                  <span className="text-green-400">{t.tournaments.detail.active}</span>
+                                )}
                               </p>
                             </div>
                           </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
 
-                  {/* Drop Button */}
-                  {!isDropped && (
-                    <div className="mt-6 pt-6 border-t border-gray-700">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-white font-medium">{t.tournaments.detail.dropTournament}</p>
-                          <p className="text-sm text-gray-400 mt-1">
-                            {t.tournaments.detail.dropDescription}
-                          </p>
+                          {/* Deck Info */}
+                          {tournament.requireDeckRegistration && tournament.userParticipation?.deck && (
+                            <div className="p-3 bg-gray-900/50 rounded-lg">
+                              <p className="text-xs text-gray-400 mb-1">{t.tournaments.detail.registeredDeck}</p>
+                              <p className="text-white font-medium">{tournament.userParticipation.deck.name}</p>
+                            </div>
+                          )}
                         </div>
-                        <button
-                          onClick={() => setShowDropDialog(true)}
-                          className="flex items-center gap-2 px-3 py-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-700/50 rounded-lg text-sm font-normal transition-colors"
-                        >
-                          <LogOut size={16} />
-                          {t.tournaments.detail.dropButton}
-                        </button>
+
+                        {/* Stats */}
+                        <div className="space-y-3">
+                          {myStanding && (
+                            <>
+                              {/* Don't show Match Points for SE-only tournaments */}
+                              {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
+                                <div className="p-3 bg-gray-900/50 rounded-lg">
+                                  <p className="text-xs text-gray-400 mb-1">{t.tournaments.detail.matchPoints}</p>
+                                  <p className="text-2xl font-bold text-white">{myStanding.matchPoints}</p>
+                                </div>
+                              )}
+                              <div className="grid grid-cols-2 gap-3">
+                                <div className="p-3 bg-gray-900/50 rounded-lg">
+                                  <p className="text-xs text-gray-400 mb-1">
+                                    {t.tournaments.detail.matches} ({tournament.structure === TournamentStructure.SINGLE_ELIMINATION ? t.tournaments.detail.wl : t.tournaments.detail.wld})
+                                  </p>
+                                  <p className="text-white font-medium">
+                                    {tournament.structure === TournamentStructure.SINGLE_ELIMINATION
+                                      ? `${myStanding.matchWins}-${myStanding.matchLosses}`
+                                      : `${myStanding.matchWins}-${myStanding.matchLosses}-${myStanding.matchDraws}`
+                                    }
+                                  </p>
+                                </div>
+                                <div className="p-3 bg-gray-900/50 rounded-lg">
+                                  <p className="text-xs text-gray-400 mb-1">
+                                    {t.tournaments.detail.games} ({t.tournaments.detail.wl})
+                                  </p>
+                                  <p className="text-white font-medium">
+                                    {myStanding.gameWins}-{myStanding.gameLosses}
+                                  </p>
+                                </div>
+                              </div>
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </div>
+
+                      {/* Drop Button */}
+                      {!isDropped && (
+                        <div className="mt-6 pt-6 border-t border-gray-700">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-white font-medium">{t.tournaments.detail.dropTournament}</p>
+                              <p className="text-sm text-gray-400 mt-1">
+                                {t.tournaments.detail.dropDescription}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => setShowDropDialog(true)}
+                              className="flex items-center gap-2 px-3 py-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-700/50 rounded-lg text-sm font-normal transition-colors"
+                            >
+                              <LogOut size={16} />
+                              {t.tournaments.detail.dropButton}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               );
             })()
+          )}
+
+          {/* Tabs (for ONGOING or COMPLETED tournaments) */}
+          {(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
+            <div className="bg-gray-800 rounded-xl border border-gray-700 mb-6">
+              <div className="flex border-b border-gray-700">
+                <button
+                  onClick={() => setActiveTab('info')}
+                  className={`px-6 py-4 font-semibold transition-colors ${
+                    activeTab === 'info'
+                      ? 'text-white border-b-2 border-indigo-500'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {t.tournaments.detail.infoTab}
+                </button>
+                <button
+                  onClick={() => setActiveTab('rounds')}
+                  className={`px-6 py-4 font-semibold transition-colors ${
+                    activeTab === 'rounds'
+                      ? 'text-white border-b-2 border-indigo-500'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {t.tournaments.detail.roundsTab}
+                </button>
+                {/* Bracket tab for SE/Hybrid tournaments */}
+                {(tournament.structure === TournamentStructure.SINGLE_ELIMINATION ||
+                  (tournament.structure === TournamentStructure.HYBRID && rounds.some(r => r.roundType === 'ELIMINATION'))) && (
+                  <button
+                    onClick={() => setActiveTab('bracket')}
+                    className={`px-6 py-4 font-semibold transition-colors ${
+                      activeTab === 'bracket'
+                        ? 'text-white border-b-2 border-indigo-500'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {t.tournaments.detail.bracketTab || 'Bracket'}
+                  </button>
+                )}
+                {/* Hide standings tab for SE-only tournaments until completed */}
+                {!(tournament.structure === TournamentStructure.SINGLE_ELIMINATION && tournament.status !== TournamentStatus.COMPLETED) && (
+                  <button
+                    onClick={() => setActiveTab('standings')}
+                    className={`px-6 py-4 font-semibold transition-colors ${
+                      activeTab === 'standings'
+                        ? 'text-white border-b-2 border-indigo-500'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {t.tournaments.detail.standingsTab}
+                  </button>
+                )}
+              </div>
+            </div>
           )}
 
           {/* Rounds Tab Content */}
@@ -807,8 +999,31 @@ export function TournamentDetailPage() {
             </div>
           )}
 
-          {/* Standings Tab Content */}
-          {activeTab === 'standings' && (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
+          {/* Bracket Tab Content */}
+          {activeTab === 'bracket' && (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+              {rounds.some(r => r.roundType === 'ELIMINATION' && r.isPublished) ? (
+                <BracketView
+                  rounds={rounds}
+                  matches={matches}
+                  canManage={canManageTournament || false}
+                  dataUpdatedAt={matchesUpdatedAt}
+                  currentUserId={user?.id}
+                />
+              ) : (
+                <div className="text-center py-12">
+                  <Trophy size={48} className="mx-auto mb-4 text-gray-600" />
+                  <p className="text-gray-400 text-lg mb-2">{t.tournaments.bracket.notStartedYet || 'Le bracket sera disponible une fois la première ronde lancée'}</p>
+                  <p className="text-gray-500 text-sm">{t.tournaments.bracket.waitForOrganizer || 'Veuillez attendre que l\'organisateur lance la première ronde d\'élimination.'}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Standings Tab Content - Hide for SE-only tournaments until completed */}
+          {activeTab === 'standings' &&
+           (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
+           !(tournament.structure === TournamentStructure.SINGLE_ELIMINATION && tournament.status !== TournamentStatus.COMPLETED) && (
             <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
               {rounds.some(r => r.isPublished) ? (
@@ -1195,6 +1410,12 @@ export function TournamentDetailPage() {
                     const isWaitlisted = participant.status === ParticipantStatus.WAITLISTED;
                     const isHeadJudge = tournament.headJudgeId === participant.userId && participant.role === ParticipantRole.JUDGE;
 
+                    // Check if player is dropped (only for ongoing/completed tournaments)
+                    const playerStanding = participant.role === ParticipantRole.PLAYER
+                      ? standings.find(s => s.participantId === participant.id)
+                      : null;
+                    const isDropped = playerStanding?.isDropped || false;
+
                     return (
                       <div
                         key={participant.id}
@@ -1203,6 +1424,8 @@ export function TournamentDetailPage() {
                             ? 'bg-yellow-900/20 border border-yellow-800'
                             : isWaitlisted
                             ? 'bg-orange-900/20 border border-orange-800'
+                            : isDropped
+                            ? 'bg-red-900/20 border border-red-800 opacity-70'
                             : 'bg-gray-700'
                         }`}
                       >
@@ -1232,6 +1455,13 @@ export function TournamentDetailPage() {
                               {isWaitlisted && (
                                 <span className="text-xs px-2 py-0.5 bg-orange-600 text-white rounded">
                                   {t.tournaments.detail.waitlistedStatus}
+                                </span>
+                              )}
+                              {isDropped && (
+                                <span className="text-xs px-2 py-0.5 bg-red-600 text-white rounded flex items-center gap-1">
+                                  <LogOut size={12} />
+                                  {t.tournaments.detail.droppedStatus || 'Abandon'}
+                                  {playerStanding?.droppedAfterRound !== null && playerStanding?.droppedAfterRound !== undefined && ` (R${playerStanding.droppedAfterRound})`}
                                 </span>
                               )}
                             </div>

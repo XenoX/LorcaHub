@@ -8,14 +8,26 @@ interface PodiumProps {
 }
 
 export function Podium({ standings, tournamentStructure }: PodiumProps) {
-  // Get top 3
-  const top3 = standings.slice(0, 3);
+  // For SE tournaments, check if there are multiple players at 3rd place (no third place match)
+  const isSingleElimination = tournamentStructure === 'SINGLE_ELIMINATION';
+  let podiumPlayers = standings.slice(0, 3);
 
-  if (top3.length === 0) {
+  if (isSingleElimination && standings.length >= 4) {
+    // Check if 3rd and 4th have the same finalPlacement (both losers of semifinals)
+    const third = standings[2];
+    const fourth = standings[3];
+
+    if (third.finalPlacement !== null && third.finalPlacement === fourth.finalPlacement) {
+      // No third place match - show all 4 players
+      podiumPlayers = standings.slice(0, 4);
+    }
+  }
+
+  if (podiumPlayers.length === 0) {
     return null;
   }
 
-  const getPositionStyle = (position: number) => {
+  const getPositionStyle = (position: number, hasTwoThirdPlace: boolean) => {
     switch (position) {
       case 1:
         return {
@@ -24,7 +36,7 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
           icon: Trophy,
           iconColor: 'text-yellow-500',
           height: 'h-48',
-          order: 'order-2',
+          order: hasTwoThirdPlace ? 'order-2' : 'order-2',
         };
       case 2:
         return {
@@ -33,7 +45,7 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
           icon: Medal,
           iconColor: 'text-gray-400',
           height: 'h-40',
-          order: 'order-1',
+          order: hasTwoThirdPlace ? 'order-1' : 'order-1',
         };
       case 3:
         return {
@@ -41,8 +53,18 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
           bg: 'bg-amber-700/10',
           icon: Star,
           iconColor: 'text-amber-700',
-          height: 'h-40',
-          order: 'order-3',
+          height: 'h-32',
+          order: hasTwoThirdPlace ? 'order-3' : 'order-3',
+        };
+      case 4:
+        // Same style as 3rd for tied third place
+        return {
+          border: 'border-amber-700',
+          bg: 'bg-amber-700/10',
+          icon: Star,
+          iconColor: 'text-amber-700',
+          height: 'h-32',
+          order: 'order-4',
         };
       default:
         return {
@@ -64,9 +86,10 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
       </div>
 
       <div className="flex items-end justify-center gap-4 md:gap-8 mb-8">
-        {top3.map((standing, index) => {
+        {podiumPlayers.map((standing, index) => {
           const position = index + 1;
-          const style = getPositionStyle(position);
+          const hasTwoThirdPlace = podiumPlayers.length === 4;
+          const style = getPositionStyle(position, hasTwoThirdPlace);
 
           return (
             <div
@@ -79,7 +102,7 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
               >
                 {position === 1 && <Trophy size={32} className={style.iconColor} />}
                 {position === 2 && <Medal size={24} className={style.iconColor} />}
-                {position === 3 && <Medal size={24} className={style.iconColor} />}
+                {(position === 3 || position === 4) && <Medal size={20} className={style.iconColor} />}
                 <Avatar
                   src={standing.participant?.user?.avatar || null}
                   alt={standing.participant?.user?.username || standing.participant?.user?.discordUsername || 'Player'}

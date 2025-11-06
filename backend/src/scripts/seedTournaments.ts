@@ -55,9 +55,9 @@ async function seedTournaments() {
     },
   });
 
-  // Create 15 player users
+  // Create 50 player users (for large tournaments)
   const players = [];
-  for (let i = 1; i <= 15; i++) {
+  for (let i = 1; i <= 50; i++) {
     const player = await prisma.user.upsert({
       where: { email: `player${i}@test.com` },
       update: {},
@@ -201,16 +201,19 @@ async function seedTournaments() {
   }
 
   // ========================================
-  // TOURNAMENT 1: DRAFT Single Elimination (Non publié)
+  // DRAFT TOURNAMENTS
   // ========================================
-  console.log('📝 Creating DRAFT Single Elimination tournament...');
-  const tournament1 = await prisma.tournament.create({
+
+  console.log('📝 Creating DRAFT tournaments...');
+
+  // DRAFT 1: SE 8 joueurs BO3 CORE sans deck requis
+  const draftT1 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi Brouillon - Single Elimination 8 joueurs',
+      name: '[DRAFT] SE 8 Slots BO3 CORE Sans Deck',
       startDate: new Date('2025-12-01T10:00:00Z'),
       playType: TournamentPlayType.PHYSICAL,
       location: 'Paris, France',
-      description: '<p>Tournoi en élimination directe pour 8 joueurs. Encore en préparation.</p>',
+      description: '<p>Tournoi brouillon - Single Elimination 8 joueurs</p>',
       maxPlayers: 8,
       format: TournamentFormat.CORE,
       proxiesAllowed: false,
@@ -220,209 +223,76 @@ async function seedTournaments() {
       timezone: 'Europe/Paris',
       structure: TournamentStructure.SINGLE_ELIMINATION,
       matchFormat: MatchFormat.BO3,
+      requireDeckRegistration: false,
       thirdPlaceMatch: true,
       roundDurationMinutes: 50,
     },
   });
 
-  // ========================================
-  // TOURNAMENT 2: PUBLISHED Swiss sans PAF (Auto-approve)
-  // ========================================
-  console.log('🎮 Creating PUBLISHED Swiss tournament without entry fee...');
-  const tournament2 = await prisma.tournament.create({
+  // DRAFT 2: Swiss 16 joueurs BO1 INFINITY avec deck requis
+  const draftT2 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi Core Gratuit - Inscriptions Ouvertes',
-      startDate: new Date('2025-11-15T14:00:00Z'),
-      endDate: new Date('2025-11-15T20:00:00Z'),
+      name: '[DRAFT] Swiss 16 Slots BO1 INFINITY Avec Deck',
+      startDate: new Date('2025-12-05T14:00:00Z'),
       playType: TournamentPlayType.REMOTE,
-      location: 'https://discord.gg/lorcana',
-      description: '<p>Tournoi gratuit en ligne ! Inscriptions automatiques, venez nombreux !</p>',
-      maxPlayers: 32,
-      format: TournamentFormat.CORE,
+      location: 'Discord',
+      description: '<p>Tournoi brouillon - Swiss INFINITY avec enregistrement de deck obligatoire</p>',
+      maxPlayers: 16,
+      format: TournamentFormat.INFINITY,
       proxiesAllowed: true,
       isPublic: true,
-      status: TournamentStatus.PUBLISHED,
-      creatorId: organizer.id,
-      tournamentOrganizerId: organizer.id,
-      headJudgeId: judges[0].id,
-      timezone: 'Europe/Paris',
-      imageUrl: 'https://placehold.co/800x400/4338ca/ffffff?text=Core+Tournament',
-      structure: TournamentStructure.SWISS,
-      numberOfRounds: 5,
-      matchFormat: MatchFormat.BO3,
-      roundDurationMinutes: 50,
-    },
-  });
-
-  // Add 5 approved players
-  const tournament2CoreDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(0, 5);
-  for (let i = 0; i < tournament2CoreDecks.length; i++) {
-    const playerDeck = tournament2CoreDecks[i];
-    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
-
-    await prisma.tournamentParticipant.create({
-      data: {
-        tournamentId: tournament2.id,
-        userId: playerDeck.playerId,
-        role: ParticipantRole.PLAYER,
-        status: ParticipantStatus.APPROVED,
-        approvalOrder: i + 1,
-        deckId: playerDeck.deck.id,
-        tournamentDeckId: tournamentDeck.id,
-      },
-    });
-  }
-
-  // Add 1 approved judge
-  await prisma.tournamentParticipant.create({
-    data: {
-      tournamentId: tournament2.id,
-      userId: judges[1].id,
-      role: ParticipantRole.JUDGE,
-      status: ParticipantStatus.APPROVED,
-    },
-  });
-
-  // Add 1 approved streamer
-  await prisma.tournamentParticipant.create({
-    data: {
-      tournamentId: tournament2.id,
-      userId: streamers[0].id,
-      role: ParticipantRole.STREAMER,
-      status: ParticipantStatus.APPROVED,
-      streamUrl: 'https://twitch.tv/lorcanastreamer1',
-    },
-  });
-
-  // ========================================
-  // TOURNAMENT 3: PUBLISHED Hybrid avec PAF (Require approval)
-  // ========================================
-  console.log('💰 Creating PUBLISHED Hybrid tournament with entry fee...');
-  const tournament3 = await prisma.tournament.create({
-    data: {
-      name: 'Tournoi Infinity Compétitif Hybrid - PAF 10€',
-      startDate: new Date('2025-11-20T09:00:00Z'),
-      endDate: new Date('2025-11-20T18:00:00Z'),
-      playType: TournamentPlayType.PHYSICAL,
-      location: 'Lyon, France',
-      description: '<p>Tournoi compétitif Hybrid avec dotation ! PAF : 10€</p><p>4 rondes Swiss + Top 8 en élimination directe</p><ul><li>1er : 100€</li><li>2ème : 50€</li><li>3ème : 25€</li></ul>',
-      maxPlayers: 32,
-      entryFee: 10,
-      format: TournamentFormat.INFINITY,
-      proxiesAllowed: false,
-      isPublic: true,
-      status: TournamentStatus.PUBLISHED,
+      status: TournamentStatus.DRAFT,
       creatorId: admin.id,
       timezone: 'Europe/Paris',
-      organizedBy: 'Association Lorcana Lyon',
-      structure: TournamentStructure.HYBRID,
+      structure: TournamentStructure.SWISS,
       numberOfRounds: 4,
+      matchFormat: MatchFormat.BO1,
+      requireDeckRegistration: true,
+      roundDurationMinutes: 40,
+    },
+  });
+
+  // DRAFT 3: Hybrid 32 joueurs BO3 CORE
+  const draftT3 = await prisma.tournament.create({
+    data: {
+      name: '[DRAFT] Hybrid 32 Slots BO3 CORE',
+      startDate: new Date('2025-12-10T09:00:00Z'),
+      playType: TournamentPlayType.PHYSICAL,
+      location: 'Lyon, France',
+      description: '<p>Tournoi brouillon - Hybrid 32 joueurs</p>',
+      maxPlayers: 32,
+      format: TournamentFormat.CORE,
+      proxiesAllowed: false,
+      isPublic: true,
+      status: TournamentStatus.DRAFT,
+      creatorId: organizer.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.HYBRID,
+      numberOfRounds: 5,
       matchFormat: MatchFormat.BO3,
       topCutSize: 8,
       topCutMatchFormat: MatchFormat.BO5,
+      requireDeckRegistration: true,
       thirdPlaceMatch: true,
       roundDurationMinutes: 60,
     },
   });
 
-  // Add 3 approved players (INFINITY format)
-  const tournament3InfinityDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.INFINITY).slice(0, 3);
-  for (let i = 0; i < tournament3InfinityDecks.length; i++) {
-    const playerDeck = tournament3InfinityDecks[i];
-    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
-
-    await prisma.tournamentParticipant.create({
-      data: {
-        tournamentId: tournament3.id,
-        userId: playerDeck.playerId,
-        role: ParticipantRole.PLAYER,
-        status: ParticipantStatus.APPROVED,
-        approvalOrder: i + 1,
-        deckId: playerDeck.deck.id,
-        tournamentDeckId: tournamentDeck.id,
-      },
-    });
-  }
-
-  // Add 2 pending players (waiting approval)
-  const tournament3PendingDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.INFINITY).slice(3, 5);
-  for (let i = 0; i < tournament3PendingDecks.length; i++) {
-    const playerDeck = tournament3PendingDecks[i];
-    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
-
-    await prisma.tournamentParticipant.create({
-      data: {
-        tournamentId: tournament3.id,
-        userId: playerDeck.playerId,
-        role: ParticipantRole.PLAYER,
-        status: ParticipantStatus.PENDING,
-        deckId: playerDeck.deck.id,
-        tournamentDeckId: tournamentDeck.id,
-        notes: 'En attente de validation du paiement',
-      },
-    });
-  }
-
-  // Add 1 rejected player
-  const rejectedPlayerDeck = playerDecks.find(pd => pd.deck.format === DeckFormat.INFINITY &&
-    !tournament3InfinityDecks.some(d => d.deck.id === pd.deck.id) &&
-    !tournament3PendingDecks.some(d => d.deck.id === pd.deck.id));
-  if (rejectedPlayerDeck) {
-    const tournamentDeck = await createTournamentDeckSnapshot(rejectedPlayerDeck.deck.id);
-
-    await prisma.tournamentParticipant.create({
-      data: {
-        tournamentId: tournament3.id,
-        userId: rejectedPlayerDeck.playerId,
-        role: ParticipantRole.PLAYER,
-        status: ParticipantStatus.REJECTED,
-        deckId: rejectedPlayerDeck.deck.id,
-        tournamentDeckId: tournamentDeck.id,
-      },
-    });
-  }
-
-  // Add 1 withdrawn player
-  const withdrawnPlayerDeck = playerDecks.filter(pd => pd.deck.format === DeckFormat.INFINITY).slice(6, 7)[0];
-  if (withdrawnPlayerDeck) {
-    const tournamentDeck = await createTournamentDeckSnapshot(withdrawnPlayerDeck.deck.id);
-
-    await prisma.tournamentParticipant.create({
-      data: {
-        tournamentId: tournament3.id,
-        userId: withdrawnPlayerDeck.playerId,
-        role: ParticipantRole.PLAYER,
-        status: ParticipantStatus.WITHDRAWN,
-        deckId: withdrawnPlayerDeck.deck.id,
-        tournamentDeckId: tournamentDeck.id,
-      },
-    });
-  }
-
-  // Add pending judge
-  await prisma.tournamentParticipant.create({
-    data: {
-      tournamentId: tournament3.id,
-      userId: judges[2].id,
-      role: ParticipantRole.JUDGE,
-      status: ParticipantStatus.PENDING,
-      notes: 'Disponible tout le week-end',
-    },
-  });
-
   // ========================================
-  // TOURNAMENT 4: Single Elimination COMPLET avec liste d'attente
+  // PUBLISHED TOURNAMENTS - Sans participants
   // ========================================
-  console.log('📋 Creating Single Elimination tournament FULL with waitlist...');
-  const tournament4 = await prisma.tournament.create({
+
+  console.log('📢 Creating PUBLISHED tournaments without participants...');
+
+  // PUB NO PART 1: SE 8 BO1 CORE
+  const pubNoPartT1 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi Single Elimination Complet - 16 joueurs',
-      startDate: new Date('2025-11-25T10:00:00Z'),
+      name: '[PUBLISHED] SE 8 Slots BO1 CORE - Inscriptions Ouvertes',
+      startDate: new Date('2025-11-20T10:00:00Z'),
       playType: TournamentPlayType.PHYSICAL,
-      location: 'Marseille, France',
-      description: '<p>Tournoi Single Elimination BO1 ! 16 places + 4 en liste d\'attente</p>',
-      maxPlayers: 16,
-      entryFee: 5,
+      location: 'Bordeaux, France',
+      description: '<p>Tournoi Single Elimination BO1 - Aucune inscription pour le moment</p>',
+      maxPlayers: 8,
       format: TournamentFormat.CORE,
       proxiesAllowed: true,
       isPublic: true,
@@ -431,88 +301,120 @@ async function seedTournaments() {
       timezone: 'Europe/Paris',
       structure: TournamentStructure.SINGLE_ELIMINATION,
       matchFormat: MatchFormat.BO1,
+      requireDeckRegistration: false,
       thirdPlaceMatch: false,
-      roundDurationMinutes: 40,
+      roundDurationMinutes: 30,
     },
   });
 
-  // Add 15 approved players (ALMOST FULL) - Filter only players with CORE decks
-  const corePlayerDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(0, 15);
-  for (let i = 0; i < corePlayerDecks.length; i++) {
-    const playerDeck = corePlayerDecks[i];
-    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
+  // PUB NO PART 2: Swiss 16 BO3 INFINITY avec deck
+  const pubNoPartT2 = await prisma.tournament.create({
+    data: {
+      name: '[PUBLISHED] Swiss 16 Slots BO3 INFINITY - Deck Requis',
+      startDate: new Date('2025-11-22T14:00:00Z'),
+      playType: TournamentPlayType.REMOTE,
+      location: 'Discord #tournoi',
+      description: '<p>Tournoi Swiss INFINITY en ligne - Deck obligatoire !</p>',
+      maxPlayers: 16,
+      entryFee: 5,
+      format: TournamentFormat.INFINITY,
+      proxiesAllowed: true,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: admin.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.SWISS,
+      numberOfRounds: 4,
+      matchFormat: MatchFormat.BO3,
+      requireDeckRegistration: true,
+      roundDurationMinutes: 50,
+    },
+  });
 
+  // ========================================
+  // PUBLISHED TOURNAMENTS - Avec participants
+  // ========================================
+
+  console.log('👥 Creating PUBLISHED tournaments with participants...');
+
+  // PUB WITH PART 1: Swiss 16 BO3 CORE avec 10 joueurs
+  const pubWithT1 = await prisma.tournament.create({
+    data: {
+      name: '[PUBLISHED] Swiss 16 Slots BO3 CORE - 10/16 inscrits',
+      startDate: new Date('2025-11-25T14:00:00Z'),
+      playType: TournamentPlayType.REMOTE,
+      location: 'https://discord.gg/lorcana',
+      description: '<p>Tournoi gratuit en ligne ! Il reste des places !</p>',
+      maxPlayers: 16,
+      format: TournamentFormat.CORE,
+      proxiesAllowed: true,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: organizer.id,
+      tournamentOrganizerId: organizer.id,
+      headJudgeId: judges[0].id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.SWISS,
+      numberOfRounds: 4,
+      matchFormat: MatchFormat.BO3,
+      requireDeckRegistration: false,
+      roundDurationMinutes: 50,
+    },
+  });
+
+  // Add 10 approved players
+  const pubWithT1CoreDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(0, 10);
+  for (let i = 0; i < pubWithT1CoreDecks.length; i++) {
+    const playerDeck = pubWithT1CoreDecks[i];
     await prisma.tournamentParticipant.create({
       data: {
-        tournamentId: tournament4.id,
+        tournamentId: pubWithT1.id,
         userId: playerDeck.playerId,
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.APPROVED,
         approvalOrder: i + 1,
-        deckId: playerDeck.deck.id,
-        tournamentDeckId: tournamentDeck.id,
       },
     });
   }
 
-  // Add 0 WAITLISTED players (presque complet, 15/16)
-  const waitlistPlayerDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(15, 15);
-  for (let i = 0; i < waitlistPlayerDecks.length; i++) {
-    const playerDeck = waitlistPlayerDecks[i];
-    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
-
-    await prisma.tournamentParticipant.create({
-      data: {
-        tournamentId: tournament4.id,
-        userId: playerDeck.playerId,
-        role: ParticipantRole.PLAYER,
-        status: ParticipantStatus.WAITLISTED,
-        deckId: playerDeck.deck.id,
-        tournamentDeckId: tournamentDeck.id,
-        notes: 'Sur liste d\'attente',
-      },
-    });
-  }
-
-  // ========================================
-  // TOURNAMENT 5: ONGOING Hybrid (En cours)
-  // ========================================
-  console.log('▶️  Creating ONGOING Hybrid tournament...');
-  const tournament5 = await prisma.tournament.create({
+  // PUB WITH PART 2: SE 64 BO1 INFINITY GROS TOURNOI avec 40 joueurs approuvés
+  const pubWithT2 = await prisma.tournament.create({
     data: {
-      name: 'Tournoi Hybrid en Cours - Phase Swiss',
-      startDate: new Date('2025-11-08T09:00:00Z'),
-      endDate: new Date('2025-11-08T18:00:00Z'),
+      name: '[PUBLISHED] SE 64 Slots BO1 INFINITY - GROS TOURNOI 40/64',
+      startDate: new Date('2025-11-28T09:00:00Z'),
+      endDate: new Date('2025-11-28T20:00:00Z'),
       playType: TournamentPlayType.PHYSICAL,
-      location: 'Toulouse, France',
-      description: '<p>Tournoi Hybrid en cours ! Phase Swiss 3/4 rondes, puis Top 4 en élimination</p>',
-      maxPlayers: 12,
+      location: 'Convention Center Paris, France',
+      description: '<p>GROS TOURNOI Single Elimination 64 joueurs ! Format INFINITY, BO1 rapide</p><ul><li>PAF: 10€</li><li>Dotation: 500€</li><li>Stream live</li></ul>',
+      maxPlayers: 64,
+      entryFee: 10,
       format: TournamentFormat.INFINITY,
       proxiesAllowed: false,
       isPublic: true,
-      status: TournamentStatus.ONGOING,
-      creatorId: organizer.id,
-      streamUrl: 'https://twitch.tv/lorcana_toulouse',
+      status: TournamentStatus.PUBLISHED,
+      creatorId: admin.id,
+      tournamentOrganizerId: organizer.id,
+      headJudgeId: judges[0].id,
       timezone: 'Europe/Paris',
-      structure: TournamentStructure.HYBRID,
-      numberOfRounds: 4,
-      matchFormat: MatchFormat.BO3,
-      topCutSize: 4,
-      topCutMatchFormat: MatchFormat.BO5,
-      thirdPlaceMatch: true,
-      roundDurationMinutes: 55,
+      organizedBy: 'Lorcana France Championship',
+      streamUrl: 'https://twitch.tv/lorcana_championship',
+      structure: TournamentStructure.SINGLE_ELIMINATION,
+      matchFormat: MatchFormat.BO1,
+      requireDeckRegistration: true,
+      thirdPlaceMatch: false,
+      roundDurationMinutes: 35,
     },
   });
 
-  // Add 12 approved players (INFINITY format)
-  const tournament5InfinityDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.INFINITY).slice(0, 12);
-  for (let i = 0; i < tournament5InfinityDecks.length; i++) {
-    const playerDeck = tournament5InfinityDecks[i];
+  // Add 40 approved players (INFINITY format)
+  const pubWithT2InfinityDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.INFINITY).slice(0, 40);
+  for (let i = 0; i < pubWithT2InfinityDecks.length; i++) {
+    const playerDeck = pubWithT2InfinityDecks[i];
     const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
 
     await prisma.tournamentParticipant.create({
       data: {
-        tournamentId: tournament5.id,
+        tournamentId: pubWithT2.id,
         userId: playerDeck.playerId,
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.APPROVED,
@@ -526,8 +428,8 @@ async function seedTournaments() {
   // Add judges and streamers
   await prisma.tournamentParticipant.create({
     data: {
-      tournamentId: tournament5.id,
-      userId: judges[0].id,
+      tournamentId: pubWithT2.id,
+      userId: judges[1].id,
       role: ParticipantRole.JUDGE,
       status: ParticipantStatus.APPROVED,
     },
@@ -535,50 +437,60 @@ async function seedTournaments() {
 
   await prisma.tournamentParticipant.create({
     data: {
-      tournamentId: tournament5.id,
-      userId: streamers[1].id,
-      role: ParticipantRole.STREAMER,
+      tournamentId: pubWithT2.id,
+      userId: judges[2].id,
+      role: ParticipantRole.JUDGE,
       status: ParticipantStatus.APPROVED,
-      streamUrl: 'https://youtube.com/lorcana_toulouse',
     },
   });
 
-  // ========================================
-  // TOURNAMENT 6: COMPLETED Single Elimination (Terminé)
-  // ========================================
-  console.log('✅ Creating COMPLETED Single Elimination tournament...');
-  const tournament6 = await prisma.tournament.create({
+  await prisma.tournamentParticipant.create({
     data: {
-      name: 'Tournoi Single Elimination Terminé - Champion connu',
-      startDate: new Date('2025-11-01T10:00:00Z'),
-      endDate: new Date('2025-11-01T19:00:00Z'),
-      playType: TournamentPlayType.REMOTE,
-      location: 'https://discord.gg/lorcana-finished',
-      description: '<p>Tournoi Single Elimination terminé ! Félicitations aux participants.</p><p><strong>Champion : Player1</strong></p>',
-      maxPlayers: 8,
+      tournamentId: pubWithT2.id,
+      userId: streamers[0].id,
+      role: ParticipantRole.STREAMER,
+      status: ParticipantStatus.APPROVED,
+      streamUrl: 'https://twitch.tv/lorcana_championship',
+    },
+  });
+
+  // PUB WITH PART 3: Hybrid 32 BO3 CORE avec 25 joueurs + 5 pending
+  const pubWithT3 = await prisma.tournament.create({
+    data: {
+      name: '[PUBLISHED] Hybrid 32 Slots BO3 CORE - 25 approuvés + 5 en attente',
+      startDate: new Date('2025-11-30T09:00:00Z'),
+      endDate: new Date('2025-11-30T18:00:00Z'),
+      playType: TournamentPlayType.PHYSICAL,
+      location: 'Marseille, France',
+      description: '<p>Tournoi Hybrid CORE ! Swiss 5 rondes puis Top 8</p>',
+      maxPlayers: 32,
+      entryFee: 8,
       format: TournamentFormat.CORE,
       proxiesAllowed: true,
       isPublic: true,
-      status: TournamentStatus.COMPLETED,
-      creatorId: admin.id,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: organizer.id,
       timezone: 'Europe/Paris',
-      structure: TournamentStructure.SINGLE_ELIMINATION,
+      structure: TournamentStructure.HYBRID,
+      numberOfRounds: 5,
       matchFormat: MatchFormat.BO3,
+      topCutSize: 8,
+      topCutMatchFormat: MatchFormat.BO5,
+      requireDeckRegistration: true,
       thirdPlaceMatch: true,
-      roundDurationMinutes: 50,
+      roundDurationMinutes: 55,
     },
   });
 
-  // Add 8 approved players (CORE format) - reuse players from earlier
-  const tournament6CoreDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(0, 8);
-  for (let i = 0; i < tournament6CoreDecks.length; i++) {
-    const playerDeck = tournament6CoreDecks[i];
-    // Check if deck was already used - if so, create a new snapshot
+  // Add 25 approved players
+  const pubWithT3CoreDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(10, 35);
+  for (let i = 0; i < 25; i++) {
+    const playerDeck = pubWithT3CoreDecks[i];
     const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
 
     await prisma.tournamentParticipant.create({
       data: {
-        tournamentId: tournament6.id,
+        tournamentId: pubWithT3.id,
         userId: playerDeck.playerId,
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.APPROVED,
@@ -589,18 +501,102 @@ async function seedTournaments() {
     });
   }
 
+  // Add 5 pending players
+  for (let i = 25; i < 30; i++) {
+    const playerDeck = pubWithT3CoreDecks[i];
+    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
+
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: pubWithT3.id,
+        userId: playerDeck.playerId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.PENDING,
+        deckId: playerDeck.deck.id,
+        tournamentDeckId: tournamentDeck.id,
+        notes: 'En attente de validation du paiement',
+      },
+    });
+  }
+
+  // PUB WITH PART 4: SE 32 BO3 INFINITY avec 32 joueurs COMPLET
+  const pubWithT4 = await prisma.tournament.create({
+    data: {
+      name: '[PUBLISHED] SE 32 Slots BO3 INFINITY - COMPLET 32/32',
+      startDate: new Date('2025-12-02T10:00:00Z'),
+      playType: TournamentPlayType.PHYSICAL,
+      location: 'Nice, France',
+      description: '<p>Tournoi COMPLET ! Liste d\'attente disponible</p>',
+      maxPlayers: 32,
+      entryFee: 12,
+      format: TournamentFormat.INFINITY,
+      proxiesAllowed: false,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: admin.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.SINGLE_ELIMINATION,
+      matchFormat: MatchFormat.BO3,
+      requireDeckRegistration: true,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 50,
+    },
+  });
+
+  // Add 32 approved players (FULL)
+  const pubWithT4InfinityDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.INFINITY).slice(0, 32);
+  for (let i = 0; i < pubWithT4InfinityDecks.length; i++) {
+    const playerDeck = pubWithT4InfinityDecks[i];
+    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
+
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: pubWithT4.id,
+        userId: playerDeck.playerId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: i + 1,
+        deckId: playerDeck.deck.id,
+        tournamentDeckId: tournamentDeck.id,
+      },
+    });
+  }
+
+  // Add 3 waitlisted players
+  const pubWithT4WaitlistDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.INFINITY).slice(32, 35);
+  for (const playerDeck of pubWithT4WaitlistDecks) {
+    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
+
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: pubWithT4.id,
+        userId: playerDeck.playerId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.WAITLISTED,
+        deckId: playerDeck.deck.id,
+        tournamentDeckId: tournamentDeck.id,
+        notes: 'Sur liste d\'attente',
+      },
+    });
+  }
+
   console.log('✨ Tournament fixtures completed!');
   console.log('\n📊 Summary:');
   console.log(`- Users created: ${players.length + judges.length + streamers.length + 2}`);
-  console.log(`- Tournaments created: 6`);
-  console.log('  - DRAFT: 1 (Single Elimination)');
-  console.log('  - PUBLISHED: 3 (1 Swiss, 1 Hybrid, 1 Single Elimination)');
-  console.log('  - ONGOING: 1 (Hybrid)');
-  console.log('  - COMPLETED: 1 (Single Elimination)');
+  console.log(`- Tournaments created: 10`);
+  console.log('  - DRAFT: 3 (SE, Swiss, Hybrid)');
+  console.log('  - PUBLISHED without participants: 2');
+  console.log('  - PUBLISHED with participants: 5 (including 1 large 40/64 tournament)');
+  console.log('\n🎯 Tournament configurations:');
+  console.log('  - Structures: SE, Swiss, Hybrid');
+  console.log('  - Formats: CORE, INFINITY');
+  console.log('  - Match formats: BO1, BO3, BO5');
+  console.log('  - Sizes: 8, 16, 32, 64 slots');
+  console.log('  - Deck registration: Required and Optional');
   console.log('\n🔐 Test accounts:');
   console.log('- Organizer: organizer@test.com / password123');
   console.log('- Admin: admin@test.com / password123');
-  console.log('- Players: player1@test.com to player15@test.com / password123');
+  console.log(`- Players: player1@test.com to player${players.length}@test.com / password123`);
   console.log('- Judges: judge1@test.com to judge3@test.com / password123');
   console.log('- Streamers: streamer1@test.com to streamer2@test.com / password123');
 }

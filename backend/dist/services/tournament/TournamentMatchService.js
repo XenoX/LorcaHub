@@ -129,6 +129,27 @@ class TournamentMatchService {
                 startedAt: new Date(), // Démarre le timer automatiquement
             },
         });
+        // Si c'est une ronde d'élimination, marquer les matchs de la ronde précédente comme non-overridable
+        if (round.roundType === client_1.RoundType.ELIMINATION) {
+            // Trouver tous les matchs qui pointent vers cette ronde (via nextMatchId)
+            const matchesInThisRound = await database_1.prisma.tournamentMatch.findMany({
+                where: { roundId },
+                select: { id: true },
+            });
+            const matchIds = matchesInThisRound.map(m => m.id);
+            if (matchIds.length > 0) {
+                // Mettre à jour tous les matchs dont nextMatchId pointe vers un match de cette ronde
+                await database_1.prisma.tournamentMatch.updateMany({
+                    where: {
+                        nextMatchId: { in: matchIds },
+                        status: client_1.TournamentMatchStatus.COMPLETED,
+                    },
+                    data: {
+                        canBeOverridden: false,
+                    },
+                });
+            }
+        }
         await TournamentHistoryService_1.TournamentHistoryService.logAction(tournamentId, userId, client_1.TournamentActionType.ROUND_PUBLISHED, { roundNumber: round.roundNumber });
     }
     /**
@@ -186,8 +207,21 @@ class TournamentMatchService {
         if (!match) {
             throw new Error('Match not found');
         }
-        if (match.round.isPublished) {
-            throw new Error('Cannot edit match after round is published');
+        // Get user role
+        const user = await database_1.prisma.user.findUnique({
+            where: { id: userId },
+            select: { role: true },
+        });
+        const isAdmin = user?.role === 'ADMIN';
+        // ADMIN can always edit, others have restrictions
+        if (!isAdmin) {
+            if (match.round.isPublished) {
+                throw new Error('Cannot edit match after round is published');
+            }
+            // For Single Elimination tournaments, can only edit first round
+            if (match.round.roundType === client_1.RoundType.ELIMINATION && match.round.roundNumber !== 1) {
+                throw new Error('Cannot edit elimination matches after first round');
+            }
         }
         // Determine if the match is now a BYE
         const isNowBye = data.player2Id === null;
@@ -264,6 +298,20 @@ class TournamentMatchService {
                 winnerId = userId === match.player1Id ? match.player1Id : match.player2Id;
             }
         }
+        // Déterminer si le match peut être override plus tard
+        // Pour Swiss: toujours autorisé (n'affecte que le classement)
+        // Pour Elimination: seulement si la ronde suivante n'est pas publiée
+        let canBeOverridden = true;
+        if (match.round.roundType === client_1.RoundType.ELIMINATION && match.nextMatchId) {
+            // Vérifier si la ronde suivante est publiée
+            const nextMatch = await database_1.prisma.tournamentMatch.findUnique({
+                where: { id: match.nextMatchId },
+                include: { round: true },
+            });
+            if (nextMatch?.round?.isPublished) {
+                canBeOverridden = false;
+            }
+        }
         // Mettre à jour le match
         await database_1.prisma.tournamentMatch.update({
             where: { id: matchId },
@@ -273,6 +321,7 @@ class TournamentMatchService {
                 winnerId,
                 reportedById: userId,
                 reportedAt: new Date(),
+                canBeOverridden,
             },
         });
         // Mettre à jour les standings (seulement pour les rondes suisses)
@@ -337,6 +386,9 @@ class TournamentMatchService {
         if (!match) {
             throw new Error('Match not found');
         }
+        if (match.isBye) {
+            throw new Error('Cannot override BYE matches');
+        }
         if (!match.canBeOverridden) {
             throw new Error('This match cannot be overridden');
         }
@@ -364,6 +416,36 @@ class TournamentMatchService {
                 status: client_1.TournamentMatchStatus.COMPLETED,
             },
         });
+        // Si c'est un match d'élimination avec un nextMatchId et que le gagnant a changé
+        if (match.round.roundType === client_1.RoundType.ELIMINATION && match.nextMatchId && previousWinnerId !== newWinnerId) {
+            // Récupérer le match suivant pour savoir quelle position mettre à jour
+            const nextMatch = await database_1.prisma.tournamentMatch.findUnique({
+                where: { id: match.nextMatchId },
+            });
+            if (nextMatch) {
+                // Déterminer quelle position de joueur à mettre à jour dans le match suivant
+                // Si l'ancien gagnant était player1 du match suivant, mettre à jour player1
+                // Si l'ancien gagnant était player2 du match suivant, mettre à jour player2
+                const updateData = {};
+                if (nextMatch.player1Id === previousWinnerId) {
+                    updateData.player1Id = newWinnerId;
+                }
+                else if (nextMatch.player2Id === previousWinnerId) {
+                    updateData.player2Id = newWinnerId;
+                }
+                // Mettre à jour le match suivant si nécessaire
+                if (Object.keys(updateData).length > 0) {
+                    // Vérifier si le nouveau match devient un BYE
+                    const isNowBye = (updateData.player1Id === null && nextMatch.player2Id === null) ||
+                        (nextMatch.player1Id === null && updateData.player2Id === null);
+                    updateData.isBye = isNowBye;
+                    await database_1.prisma.tournamentMatch.update({
+                        where: { id: match.nextMatchId },
+                        data: updateData,
+                    });
+                }
+            }
+        }
         // Recalculer les standings
         await TournamentStandingsService_1.TournamentStandingsService.recalculateAllStandings(match.tournamentId);
         // Si c'est un match d'élimination, recalculer aussi les placements finaux
@@ -417,7 +499,6 @@ class TournamentMatchService {
         if (!tournament) {
             throw new Error('Tournament not found');
         }
-        const currentRound = tournament.currentRound || 0;
         // Récupérer le participant pour obtenir son userId et son nom
         const participant = await database_1.prisma.tournamentParticipant.findUnique({
             where: { id: participantId },
@@ -435,6 +516,27 @@ class TournamentMatchService {
         }
         const droppedPlayerId = participant.userId;
         const playerName = participant.user.username || participant.user.discordUsername || 'Unknown';
+        // Find the last completed match of the player to determine the round after which they dropped
+        const lastCompletedMatch = await database_1.prisma.tournamentMatch.findFirst({
+            where: {
+                tournamentId,
+                OR: [
+                    { player1Id: droppedPlayerId },
+                    { player2Id: droppedPlayerId },
+                ],
+                status: client_1.TournamentMatchStatus.COMPLETED,
+            },
+            include: {
+                round: true,
+            },
+            orderBy: {
+                round: {
+                    roundNumber: 'desc',
+                },
+            },
+        });
+        // Use the round number of the last completed match, or 0 if no match was completed
+        const droppedAfterRound = lastCompletedMatch?.round.roundNumber || 0;
         // Trouver tous les matchs non terminés du joueur qui drop
         // Only in PUBLISHED rounds - we'll handle unpublished rounds separately
         const publishedRoundMatches = await database_1.prisma.tournamentMatch.findMany({
@@ -474,6 +576,11 @@ class TournamentMatchService {
                 });
                 // Mettre à jour les standings pour ce match
                 await TournamentStandingsService_1.TournamentStandingsService.updateStandingsForMatch(match.id);
+                // Pour les matchs d'élimination, faire avancer le gagnant au prochain match
+                if (match.round.roundType === client_1.RoundType.ELIMINATION && match.nextMatchId) {
+                    const { SingleEliminationService } = require('./SingleEliminationService');
+                    await SingleEliminationService.advanceWinner(match.id, opponentId, match.nextMatchId);
+                }
                 // Logger la victoire automatique
                 await TournamentHistoryService_1.TournamentHistoryService.logAction(tournamentId, userId, client_1.TournamentActionType.RESULT_REPORTED, {
                     matchId: match.id,
@@ -502,21 +609,25 @@ class TournamentMatchService {
         for (const match of unpublishedRoundMatches) {
             if (match.player1Id === droppedPlayerId) {
                 // Player is player1, set to null (BYE for player2)
+                const isBye = match.player2Id !== null;
                 await database_1.prisma.tournamentMatch.update({
                     where: { id: match.id },
                     data: {
                         player1Id: null,
-                        isBye: match.player2Id !== null, // Only set BYE if there's an opponent
+                        isBye, // Only set BYE if there's an opponent
+                        canBeOverridden: !isBye, // BYE matches cannot be overridden
                     },
                 });
             }
             else if (match.player2Id === droppedPlayerId) {
                 // Player is player2, set to null (BYE for player1)
+                const isBye = match.player1Id !== null;
                 await database_1.prisma.tournamentMatch.update({
                     where: { id: match.id },
                     data: {
                         player2Id: null,
-                        isBye: match.player1Id !== null, // Only set BYE if there's an opponent
+                        isBye, // Only set BYE if there's an opponent
+                        canBeOverridden: !isBye, // BYE matches cannot be overridden
                     },
                 });
             }
@@ -527,13 +638,13 @@ class TournamentMatchService {
             where: { participantId },
             update: {
                 isDropped: true,
-                droppedAfterRound: currentRound,
+                droppedAfterRound: droppedAfterRound,
             },
             create: {
                 participantId,
                 tournamentId,
                 isDropped: true,
-                droppedAfterRound: currentRound,
+                droppedAfterRound: droppedAfterRound,
                 matchPoints: 0,
                 matchWins: 0,
                 matchLosses: 0,
@@ -549,7 +660,7 @@ class TournamentMatchService {
         await TournamentHistoryService_1.TournamentHistoryService.logAction(tournamentId, userId, client_1.TournamentActionType.PLAYER_DROPPED, {
             participantId,
             playerName,
-            roundNumber: currentRound,
+            roundNumber: droppedAfterRound,
             affectedPublishedMatches: publishedRoundMatches.length,
             affectedUnpublishedMatches: unpublishedRoundMatches.length,
         });
@@ -576,6 +687,64 @@ class TournamentMatchService {
         if (!tournament) {
             return false;
         }
+        // For Single Elimination tournaments
+        if (tournament.structure === client_1.TournamentStructure.SINGLE_ELIMINATION) {
+            // Check if FINALS is completed
+            const finalsRound = await database_1.prisma.tournamentRound.findFirst({
+                where: {
+                    tournamentId,
+                    eliminationRound: 'FINALS',
+                },
+            });
+            if (!finalsRound || !(await this.isRoundCompleted(finalsRound.id))) {
+                return false;
+            }
+            // Check if THIRD_PLACE exists and is completed
+            const thirdPlaceRound = await database_1.prisma.tournamentRound.findFirst({
+                where: {
+                    tournamentId,
+                    eliminationRound: 'THIRD_PLACE',
+                },
+            });
+            if (thirdPlaceRound && !(await this.isRoundCompleted(thirdPlaceRound.id))) {
+                return false;
+            }
+            return true;
+        }
+        // For Hybrid tournaments
+        if (tournament.structure === client_1.TournamentStructure.HYBRID) {
+            // Check if there are elimination rounds started
+            const hasEliminationRounds = await database_1.prisma.tournamentRound.findFirst({
+                where: {
+                    tournamentId,
+                    roundType: client_1.RoundType.ELIMINATION,
+                },
+            });
+            // If elimination rounds started, use same logic as SE
+            if (hasEliminationRounds) {
+                const finalsRound = await database_1.prisma.tournamentRound.findFirst({
+                    where: {
+                        tournamentId,
+                        eliminationRound: 'FINALS',
+                    },
+                });
+                if (!finalsRound || !(await this.isRoundCompleted(finalsRound.id))) {
+                    return false;
+                }
+                const thirdPlaceRound = await database_1.prisma.tournamentRound.findFirst({
+                    where: {
+                        tournamentId,
+                        eliminationRound: 'THIRD_PLACE',
+                    },
+                });
+                if (thirdPlaceRound && !(await this.isRoundCompleted(thirdPlaceRound.id))) {
+                    return false;
+                }
+                return true;
+            }
+            // If no elimination rounds, fall through to Swiss logic
+        }
+        // For Swiss tournaments (or Hybrid without elimination rounds started)
         // Calculer le nombre de rondes basé sur le nombre de joueurs RÉELS, pas maxPlayers
         let maxRounds = tournament.numberOfRounds;
         if (!maxRounds) {

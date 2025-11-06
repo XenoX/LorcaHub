@@ -11,6 +11,7 @@ import { Avatar } from '../components/common/Avatar';
 import { ColorIcon } from '../components/cards/ColorIcon';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
+import { BracketView } from '../components/tournaments/BracketView';
 import { RoundsValidationModal } from '../components/tournaments/RoundsValidationModal';
 import { TournamentHistory } from '../components/tournaments/TournamentHistory';
 import { PermissionsTable } from '../components/tournaments/PermissionsTable';
@@ -48,6 +49,7 @@ import {
   Undo2,
   ListX,
   Shield,
+  GitBranch,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -86,7 +88,7 @@ export function TournamentAdminPage() {
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'staff' | 'history' | 'permissions'>('participants');
+  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'staff' | 'history' | 'permissions'>('participants');
 
   // Fetch tournament
   const { data: tournament, isLoading: tournamentLoading } = useQuery({
@@ -99,13 +101,6 @@ export function TournamentAdminPage() {
   const { data: standings = [] } = useQuery({
     queryKey: ['standings', id],
     queryFn: () => tournamentService.getStandings(id!),
-    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-  });
-
-  // Fetch rounds to check if any rounds have been generated
-  const { data: rounds = [] } = useQuery({
-    queryKey: ['rounds', id],
-    queryFn: () => tournamentService.getRounds(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
   });
 
@@ -124,6 +119,35 @@ export function TournamentAdminPage() {
     user.role === 'ADMIN' ||
     isApprovedJudge
   );
+
+  // Fetch rounds to check if any rounds have been generated
+  const { data: rounds = [] } = useQuery({
+    queryKey: ['rounds', id],
+    queryFn: () => tournamentService.getRounds(id!),
+    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
+    // Auto-refresh when tournament is ongoing
+    refetchInterval: () => {
+      // Only refresh if tournament is ongoing and user can manage
+      if (tournament?.status !== TournamentStatus.ONGOING) return false;
+
+      // Refresh every 10 seconds for managers
+      if (canManage) return 10000;
+
+      return false;
+    },
+  });
+
+  // Fetch matches for bracket view
+  const { data: matches = [], dataUpdatedAt: matchesUpdatedAt } = useQuery({
+    queryKey: ['matches', id],
+    queryFn: () => tournamentService.getMatches(id!),
+    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED) && activeTab === 'bracket',
+    refetchInterval: () => {
+      if (tournament?.status !== TournamentStatus.ONGOING || activeTab !== 'bracket') return false;
+      if (canManage) return 10000;
+      return false;
+    },
+  });
 
   // Can edit tournament settings (edit, publish, start, cancel, manage participants)
   // Head Judge does NOT have these permissions
@@ -490,9 +514,9 @@ export function TournamentAdminPage() {
     return labels[role];
   };
 
-  // Sort participants by registration date (oldest first) before grouping
+  // Sort participants by registration date (newest first) before grouping
   const sortedParticipants = participants?.slice().sort((a, b) => {
-    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
   const groupedParticipants = sortedParticipants?.reduce((acc, p) => {
@@ -668,6 +692,22 @@ export function TournamentAdminPage() {
                 {t.tournaments.admin.roundsTab}
               </button>
             )}
+            {/* Bracket tab for SE/Hybrid tournaments */}
+            {tournament.status === TournamentStatus.ONGOING &&
+             (tournament.structure === 'SINGLE_ELIMINATION' ||
+              (tournament.structure === 'HYBRID' && rounds.some(r => r.roundType === 'ELIMINATION'))) && (
+              <button
+                onClick={() => setActiveTab('bracket')}
+                className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                  activeTab === 'bracket'
+                    ? 'text-purple-400 border-b-2 border-purple-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <GitBranch size={20} />
+                {t.tournaments.admin.bracketTab || 'Bracket'}
+              </button>
+            )}
             {(tournament.tournamentOrganizer || tournament.headJudge) && (
               <button
                 onClick={() => setActiveTab('staff')}
@@ -819,8 +859,20 @@ export function TournamentAdminPage() {
                 tournament={tournament}
                 currentUserId={user?.id}
                 currentUserRole={user?.role}
-                canManage={canEditTournament}
-                canGenerateRounds={canEditTournament}
+                canManage={!!canEditTournament}
+                canGenerateRounds={!!canEditTournament}
+              />
+            </div>
+          )}
+
+          {/* Bracket Tab Content */}
+          {activeTab === 'bracket' && tournament.status === TournamentStatus.ONGOING && (
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+              <BracketView
+                rounds={rounds}
+                matches={matches}
+                canManage={!!canEditTournament}
+                dataUpdatedAt={matchesUpdatedAt}
               />
             </div>
           )}

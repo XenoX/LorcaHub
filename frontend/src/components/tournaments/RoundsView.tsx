@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, List, GitBranch } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { MatchesTable } from './MatchesTable';
+import { BracketView } from './BracketView';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { RoundTimer } from './RoundTimer';
 import type { Tournament } from '../../types/tournament.types';
@@ -31,14 +32,34 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
   const [secondsSinceLastUpdate, setSecondsSinceLastUpdate] = useState(0);
   const [activeTab, setActiveTab] = useState<'swiss' | 'playoffs'>('swiss');
+  const [playoffsView, setPlayoffsView] = useState<'list' | 'bracket'>('list');
   const hasAutoExpandedRef = useRef(false);
   const hasAutoSelectedTabRef = useRef(false);
   const lastUpdateRef = useRef<number>(Date.now());
 
   // Fetch rounds
-  const { data: allRounds = [], isLoading } = useQuery({
+  const { data: allRounds = [], isLoading, dataUpdatedAt: roundsUpdatedAt } = useQuery({
     queryKey: ['rounds', tournament.id],
     queryFn: () => tournamentService.getRounds(tournament.id),
+    // Auto-refresh when tournament is ongoing
+    refetchInterval: () => {
+      // Only refresh if tournament is ongoing
+      if (tournament.status !== 'ONGOING') return false;
+
+      // For admin: always refresh every 10 seconds when tournament is ongoing
+      if (canManage) return 10000;
+
+      // For players: check if they are a participant
+      const isParticipant = !!currentUserId && (
+        !!tournament.userParticipation ||
+        tournament.participants?.some(p => p.userId === currentUserId)
+      );
+
+      if (!isParticipant) return false;
+
+      // Normal polling interval for players: 45 seconds
+      return 45000;
+    },
   });
 
   // Filter rounds: show only published rounds for players, all rounds for managers
@@ -55,7 +76,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   }
 
   // Fetch matches for tournament
-  const { data: matches = [], dataUpdatedAt } = useQuery({
+  const { data: matches = [], dataUpdatedAt: matchesUpdatedAt } = useQuery({
     queryKey: ['matches', tournament.id],
     queryFn: () => tournamentService.getMatches(tournament.id),
     // Auto-refresh when tournament is ongoing
@@ -187,13 +208,15 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     setShowDeleteDialog(true);
   };
 
-  // Update lastUpdateRef when data changes
+  // Update lastUpdateRef when data changes (either rounds or matches)
   useEffect(() => {
-    if (dataUpdatedAt) {
-      lastUpdateRef.current = dataUpdatedAt;
+    // Use the most recent update time between rounds and matches
+    const latestUpdate = Math.max(roundsUpdatedAt || 0, matchesUpdatedAt || 0);
+    if (latestUpdate > 0) {
+      lastUpdateRef.current = latestUpdate;
       setSecondsSinceLastUpdate(0);
     }
-  }, [dataUpdatedAt]);
+  }, [roundsUpdatedAt, matchesUpdatedAt]);
 
   // Timer to update seconds since last update
   useEffect(() => {
@@ -299,6 +322,28 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
   // Check if tournament can be completed
   const canCompleteTournament = () => {
+    // For Single Elimination tournaments, check if the finals are complete
+    if (tournament.structure === TournamentStructure.SINGLE_ELIMINATION) {
+      // Find the finals round (the last elimination round)
+      const finalsRound = rounds.find(r => r.eliminationRound === 'FINALS');
+      if (!finalsRound) return false;
+      if (!finalsRound.isPublished) return false;
+
+      // Check if the finals round is complete
+      const finalsStats = getRoundStats(finalsRound.id);
+      if (finalsStats.completed !== finalsStats.total) return false;
+
+      // Also check if third place match exists and is complete
+      const thirdPlaceRound = rounds.find(r => r.eliminationRound === 'THIRD_PLACE');
+      if (thirdPlaceRound) {
+        if (!thirdPlaceRound.isPublished) return false;
+        const thirdPlaceStats = getRoundStats(thirdPlaceRound.id);
+        if (thirdPlaceStats.completed !== thirdPlaceStats.total) return false;
+      }
+
+      return true;
+    }
+
     // For Hybrid tournaments, only check if Top Cut elimination rounds are complete
     if (tournament.structure === TournamentStructure.HYBRID) {
       const hasTopCutStarted = rounds.some(r => r.roundType === RoundType.ELIMINATION);
@@ -320,7 +365,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
       return allComplete;
     }
 
-    // For other tournament structures, use existing logic
+    // For other tournament structures (Swiss), use existing logic
     if (!lastRoundIsPublished()) return false;
 
     const maxRounds = getMaxRounds();
@@ -399,6 +444,34 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
         </div>
       )}
 
+      {/* List/Bracket sub-tabs for Hybrid playoffs */}
+      {isHybridTournament && activeTab === 'playoffs' && rounds.length > 0 && (
+        <div className="flex gap-2 px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+          <button
+            onClick={() => setPlayoffsView('list')}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
+              playoffsView === 'list'
+                ? 'bg-gray-700 text-white'
+                : 'text-gray-400 hover:text-gray-300 hover:bg-gray-800'
+            }`}
+          >
+            <List size={18} />
+            {t.tournaments.rounds.listView || 'List'}
+          </button>
+          <button
+            onClick={() => setPlayoffsView('bracket')}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 ${
+              playoffsView === 'bracket'
+                ? 'bg-gray-700 text-white'
+                : 'text-gray-400 hover:text-gray-300 hover:bg-gray-800'
+            }`}
+          >
+            <GitBranch size={18} />
+            {t.tournaments.rounds.bracketView || 'Bracket'}
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -454,7 +527,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
         </div>
       </div>
 
-      {/* Rounds List */}
+      {/* Rounds List or Bracket View */}
       {rounds.length === 0 ? (
         <div className="text-center py-12 bg-gray-800/30 rounded-lg">
           <Clock size={48} className="mx-auto mb-4 text-gray-600" />
@@ -464,6 +537,16 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
               {t.tournaments.rounds.clickToGenerate}
             </p>
           )}
+        </div>
+      ) : isHybridTournament && activeTab === 'playoffs' && playoffsView === 'bracket' ? (
+        // Bracket View for Hybrid Playoffs
+        <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
+          <BracketView
+            rounds={rounds}
+            matches={matches}
+            canManage={canManage}
+            dataUpdatedAt={matchesUpdatedAt}
+          />
         </div>
       ) : (
         <div className="space-y-3">

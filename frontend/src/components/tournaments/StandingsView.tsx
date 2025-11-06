@@ -74,6 +74,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
           <StandingsTable
             standings={swissStandings}
             tournamentStatus={tournamentStatus}
+            tournamentStructure={tournamentStructure}
             disableSort={true}
             onViewDecklist={onViewDecklist}
             showDecklistButton={showDecklistButton}
@@ -82,6 +83,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
           <StandingsTable
             standings={finalStandings}
             tournamentStatus={tournamentStatus}
+            tournamentStructure={tournamentStructure}
             disableSort={true}
             onViewDecklist={onViewDecklist}
             showDecklistButton={showDecklistButton}
@@ -96,6 +98,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
     <StandingsTable
       standings={standings}
       tournamentStatus={tournamentStatus}
+      tournamentStructure={tournamentStructure}
       onViewDecklist={onViewDecklist}
       showDecklistButton={showDecklistButton}
     />

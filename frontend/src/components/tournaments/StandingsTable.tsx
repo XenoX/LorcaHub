@@ -1,19 +1,20 @@
-import { Trophy, Award, TrendingUp, Eye } from 'lucide-react';
+import { TrendingUp, Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../common/Avatar';
 import { ColorIcons } from '../cards/ColorIcon';
-import type { TournamentStanding, TournamentStatus } from '../../types/tournament.types';
+import type { TournamentStanding, TournamentStatus, TournamentStructure } from '../../types/tournament.types';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 interface StandingsTableProps {
   standings: TournamentStanding[];
   tournamentStatus?: TournamentStatus;
+  tournamentStructure?: TournamentStructure;
   disableSort?: boolean; // If true, use standings as-is without sorting
   onViewDecklist?: (tournamentDeckId: string, playerName: string) => void;
   showDecklistButton?: boolean;
 }
 
-export function StandingsTable({ standings, tournamentStatus, disableSort = false, onViewDecklist, showDecklistButton = false }: StandingsTableProps) {
+export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false }: StandingsTableProps) {
   const t = useTranslation();
   const navigate = useNavigate();
   const formatPercentage = (value: number): string => {
@@ -23,37 +24,49 @@ export function StandingsTable({ standings, tournamentStatus, disableSort = fals
   // Show status column only if tournament is not completed
   const showStatusColumn = tournamentStatus !== 'COMPLETED';
 
-  const getRankBadge = (index: number) => {
-    if (index === 0) {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 bg-yellow-500/20 rounded-full">
-          <Trophy size={16} className="text-yellow-400" />
-        </div>
-      );
-    }
-    if (index === 1) {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 bg-gray-400/20 rounded-full">
-          <Award size={16} className="text-gray-400" />
-        </div>
-      );
-    }
-    if (index === 2) {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 bg-orange-600/20 rounded-full">
-          <Award size={16} className="text-orange-600" />
-        </div>
-      );
-    }
+  // For Single Elimination tournaments, hide Swiss-specific columns (points, tiebreakers)
+  const isSingleElimination = tournamentStructure === 'SINGLE_ELIMINATION';
+  const showSwissColumns = !isSingleElimination;
+
+  const getRankBadge = (rankDisplay: string) => {
     return (
-      <div className="flex items-center justify-center w-8 h-8 text-gray-400 font-medium">
-        {index + 1}
+      <div className="flex items-center justify-center min-w-[2rem] h-8 text-gray-400 font-medium">
+        {rankDisplay}
       </div>
     );
   };
 
-  // Sort standings - if final placements exist (elimination/hybrid tournaments), use those first
+  // Sort standings
   const sortedStandings = disableSort ? standings : [...standings].sort((a, b) => {
+    // For Single Elimination tournaments
+    if (isSingleElimination) {
+      // Use finalPlacement for top positions (1st, 2nd, and 3rd/4th if third place match exists)
+      // finalPlacement 1 = Champion
+      // finalPlacement 2 = Runner-up
+      // finalPlacement 3 = Third place winner (if third place match exists)
+      // finalPlacement 4 = Fourth place (if third place match exists)
+
+      const aHasTopPlacement = a.finalPlacement !== null && a.finalPlacement <= 4;
+      const bHasTopPlacement = b.finalPlacement !== null && b.finalPlacement <= 4;
+
+      // If both have top placements, sort by placement
+      if (aHasTopPlacement && bHasTopPlacement) {
+        return a.finalPlacement! - b.finalPlacement!;
+      }
+      // If only one has top placement, it comes first
+      if (aHasTopPlacement) return -1;
+      if (bHasTopPlacement) return 1;
+
+      // For all other players, sort by W-L record only
+      // First by wins (descending)
+      if (b.matchWins !== a.matchWins) {
+        return b.matchWins - a.matchWins;
+      }
+      // Then by losses (ascending - fewer losses is better)
+      return a.matchLosses - b.matchLosses;
+    }
+
+    // For Swiss/Hybrid tournaments, use finalPlacement and tie-breakers
     // If both have final placements, sort by placement
     if (a.finalPlacement !== null && b.finalPlacement !== null) {
       return a.finalPlacement - b.finalPlacement;
@@ -79,6 +92,58 @@ export function StandingsTable({ standings, tournamentStatus, disableSort = fals
     return b.ogwPercent - a.ogwPercent;
   });
 
+  // For SE tournaments, calculate grouped ranks based on W-L record
+  const getRankDisplay = (standing: TournamentStanding, index: number): string => {
+    if (!isSingleElimination) {
+      return (index + 1).toString();
+    }
+
+    // Check if multiple players share the same finalPlacement
+    // This happens when there's no third place match (both semifinal losers get finalPlacement=3)
+    if (standing.finalPlacement !== null && standing.finalPlacement <= 4) {
+      const sameFinalPlacement = sortedStandings.filter(
+        s => s.finalPlacement === standing.finalPlacement
+      );
+
+      // If multiple players have the same finalPlacement, they should be grouped
+      if (sameFinalPlacement.length > 1) {
+        const firstIndex = sortedStandings.findIndex(
+          s => s.finalPlacement === standing.finalPlacement
+        );
+        const lastIndex = firstIndex + sameFinalPlacement.length - 1;
+        return `${firstIndex + 1}-${lastIndex + 1}`;
+      }
+
+      // Single player with this finalPlacement, show individual rank
+      return (index + 1).toString();
+    }
+
+    // For all other players in SE tournaments, group by W-L record
+    const sameRecord = sortedStandings.filter(
+      s => {
+        // Exclude top 4 from grouping
+        if (s.finalPlacement !== null && s.finalPlacement <= 4) return false;
+        // Group by same W-L record
+        return s.matchWins === standing.matchWins && s.matchLosses === standing.matchLosses;
+      }
+    );
+
+    if (sameRecord.length === 1) {
+      return (index + 1).toString();
+    }
+
+    // Find the range of positions for this W-L record
+    const firstIndex = sortedStandings.findIndex(
+      s => {
+        if (s.finalPlacement !== null && s.finalPlacement <= 4) return false;
+        return s.matchWins === standing.matchWins && s.matchLosses === standing.matchLosses;
+      }
+    );
+    const lastIndex = firstIndex + sameRecord.length - 1;
+
+    return `${firstIndex + 1}-${lastIndex + 1}`;
+  };
+
   if (standings.length === 0) {
     return (
       <div className="text-center py-12 text-gray-400">
@@ -94,23 +159,31 @@ export function StandingsTable({ standings, tournamentStatus, disableSort = fals
       <table className="w-full">
         <thead>
           <tr className="border-b border-gray-800">
-            <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.rank}</th>
+            <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.rank}</th>
             <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.player}</th>
-            <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.points}</th>
-            <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.record}</th>
-            <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.gamesRecord}</th>
-            <th className="text-center py-3 px-4 text-sm font-medium text-gray-400 group cursor-help" title={t.tournaments.standings.omwTooltip}>
-              {t.tournaments.standings.omw}
-              <span className="hidden group-hover:inline text-xs ml-1">{t.tournaments.standings.tiebreaker1}</span>
+            {showSwissColumns && (
+              <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.points}</th>
+            )}
+            <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">
+              {isSingleElimination ? (t.tournaments.standings.recordSE || 'W-L') : t.tournaments.standings.record}
             </th>
-            <th className="text-center py-3 px-4 text-sm font-medium text-gray-400 group cursor-help" title={t.tournaments.standings.gwTooltip}>
-              {t.tournaments.standings.gw}
-              <span className="hidden group-hover:inline text-xs ml-1">{t.tournaments.standings.tiebreaker2}</span>
-            </th>
-            <th className="text-center py-3 px-4 text-sm font-medium text-gray-400 group cursor-help" title={t.tournaments.standings.ogwTooltip}>
-              {t.tournaments.standings.ogw}
-              <span className="hidden group-hover:inline text-xs ml-1">{t.tournaments.standings.tiebreaker3}</span>
-            </th>
+            {showSwissColumns && (
+              <>
+                <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.gamesRecord}</th>
+                <th className="text-center py-3 px-4 text-sm font-medium text-gray-400 group cursor-help" title={t.tournaments.standings.omwTooltip}>
+                  {t.tournaments.standings.omw}
+                  <span className="hidden group-hover:inline text-xs ml-1">{t.tournaments.standings.tiebreaker1}</span>
+                </th>
+                <th className="text-center py-3 px-4 text-sm font-medium text-gray-400 group cursor-help" title={t.tournaments.standings.gwTooltip}>
+                  {t.tournaments.standings.gw}
+                  <span className="hidden group-hover:inline text-xs ml-1">{t.tournaments.standings.tiebreaker2}</span>
+                </th>
+                <th className="text-center py-3 px-4 text-sm font-medium text-gray-400 group cursor-help" title={t.tournaments.standings.ogwTooltip}>
+                  {t.tournaments.standings.ogw}
+                  <span className="hidden group-hover:inline text-xs ml-1">{t.tournaments.standings.tiebreaker3}</span>
+                </th>
+              </>
+            )}
             {showStatusColumn && (
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.status}</th>
             )}
@@ -130,7 +203,7 @@ export function StandingsTable({ standings, tournamentStatus, disableSort = fals
             >
               {/* Rank */}
               <td className="py-3 px-4">
-                {getRankBadge(index)}
+                {getRankBadge(getRankDisplay(standing, index))}
               </td>
 
               {/* Player */}
@@ -173,46 +246,53 @@ export function StandingsTable({ standings, tournamentStatus, disableSort = fals
               </td>
 
               {/* Points */}
-              <td className="py-3 px-4 text-center">
-                <span className="text-white font-bold text-lg">
-                  {standing.matchPoints}
-                </span>
-              </td>
+              {showSwissColumns && (
+                <td className="py-3 px-4 text-center">
+                  <span className="text-white font-bold text-lg">
+                    {standing.matchPoints}
+                  </span>
+                </td>
+              )}
 
               {/* W-L-D */}
               <td className="py-3 px-4 text-center">
                 <span className="text-gray-300 font-mono text-sm">
-                  {standing.matchWins}-{standing.matchLosses}-{standing.matchDraws}
+                  {standing.matchWins}-{standing.matchLosses}{showSwissColumns ? `-${standing.matchDraws}` : ''}
                 </span>
               </td>
 
-              {/* Games W-L */}
-              <td className="py-3 px-4 text-center">
-                <span className="text-gray-300 font-mono text-sm">
-                  {standing.gameWins}-{standing.gameLosses}
-                </span>
-              </td>
+              {/* Games W-L and Tiebreakers (Swiss only) */}
+              {showSwissColumns && (
+                <>
+                  {/* Games W-L */}
+                  <td className="py-3 px-4 text-center">
+                    <span className="text-gray-300 font-mono text-sm">
+                      {standing.gameWins}-{standing.gameLosses}
+                    </span>
+                  </td>
 
-              {/* OMW% */}
-              <td className="py-3 px-4 text-center">
-                <span className="text-indigo-400 font-medium">
-                  {formatPercentage(standing.omwPercent)}
-                </span>
-              </td>
+                  {/* OMW% */}
+                  <td className="py-3 px-4 text-center">
+                    <span className="text-indigo-400 font-medium">
+                      {formatPercentage(standing.omwPercent)}
+                    </span>
+                  </td>
 
-              {/* GW% */}
-              <td className="py-3 px-4 text-center">
-                <span className="text-purple-400 font-medium">
-                  {formatPercentage(standing.gwPercent)}
-                </span>
-              </td>
+                  {/* GW% */}
+                  <td className="py-3 px-4 text-center">
+                    <span className="text-purple-400 font-medium">
+                      {formatPercentage(standing.gwPercent)}
+                    </span>
+                  </td>
 
-              {/* OGW% */}
-              <td className="py-3 px-4 text-center">
-                <span className="text-pink-400 font-medium">
-                  {formatPercentage(standing.ogwPercent)}
-                </span>
-              </td>
+                  {/* OGW% */}
+                  <td className="py-3 px-4 text-center">
+                    <span className="text-pink-400 font-medium">
+                      {formatPercentage(standing.ogwPercent)}
+                    </span>
+                  </td>
+                </>
+              )}
 
               {/* Status */}
               {showStatusColumn && (
@@ -233,24 +313,26 @@ export function StandingsTable({ standings, tournamentStatus, disableSort = fals
         </tbody>
       </table>
 
-      {/* Legend */}
-      <div className="mt-6 p-4 bg-gray-800/30 rounded-lg">
-        <h4 className="text-sm font-medium text-gray-300 mb-2">{t.tournaments.standings.legend}</h4>
-        <ul className="space-y-1 text-xs text-gray-400">
-          <li>
-            <strong className="text-indigo-400">{t.tournaments.standings.omw}</strong> : {t.tournaments.standings.omwDescription}
-          </li>
-          <li>
-            <strong className="text-purple-400">{t.tournaments.standings.gw}</strong> : {t.tournaments.standings.gwDescription}
-          </li>
-          <li>
-            <strong className="text-pink-400">{t.tournaments.standings.ogw}</strong> : {t.tournaments.standings.ogwDescription}
-          </li>
-        </ul>
-        <p className="text-xs text-gray-500 mt-2">
-          {t.tournaments.standings.tiebreakOrder}
-        </p>
-      </div>
+      {/* Legend - Only show for Swiss/Hybrid tournaments */}
+      {showSwissColumns && (
+        <div className="mt-6 p-4 bg-gray-800/30 rounded-lg">
+          <h4 className="text-sm font-medium text-gray-300 mb-2">{t.tournaments.standings.legend}</h4>
+          <ul className="space-y-1 text-xs text-gray-400">
+            <li>
+              <strong className="text-indigo-400">{t.tournaments.standings.omw}</strong> : {t.tournaments.standings.omwDescription}
+            </li>
+            <li>
+              <strong className="text-purple-400">{t.tournaments.standings.gw}</strong> : {t.tournaments.standings.gwDescription}
+            </li>
+            <li>
+              <strong className="text-pink-400">{t.tournaments.standings.ogw}</strong> : {t.tournaments.standings.ogwDescription}
+            </li>
+          </ul>
+          <p className="text-xs text-gray-500 mt-2">
+            {t.tournaments.standings.tiebreakOrder}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

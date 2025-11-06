@@ -419,6 +419,32 @@ export class TournamentStandingsService {
    * Récupère les standings triés d'un tournoi
    */
   static async getStandings(tournamentId: string) {
+    // Get tournament structure to determine sort order
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      select: { structure: true },
+    });
+
+    // For Single Elimination tournaments, only sort by finalPlacement
+    // For Swiss/Hybrid, use Swiss tiebreakers (matchPoints, OMW%, etc.)
+    if (tournament?.structure === 'SINGLE_ELIMINATION') {
+      return await prisma.tournamentStanding.findMany({
+        where: { tournamentId },
+        include: {
+          participant: {
+            include: {
+              user: true,
+              tournamentDeck: true,
+            },
+          },
+        },
+        orderBy: [
+          { finalPlacement: 'asc' }, // Only sort by placement for SE
+        ],
+      });
+    }
+
+    // For Swiss/Hybrid tournaments
     return await prisma.tournamentStanding.findMany({
       where: { tournamentId },
       include: {
@@ -467,6 +493,9 @@ export class TournamentStandingsService {
 
     const placements = new Map<string, number>();
 
+    // Check if THIRD_PLACE round exists
+    const hasThirdPlaceMatch = eliminationRounds.some(r => r.eliminationRound === 'THIRD_PLACE');
+
     for (const round of eliminationRounds) {
       for (const match of round.matches) {
         // Finale (FINALS)
@@ -489,16 +518,17 @@ export class TournamentStandingsService {
 
         // Demi-finales (SEMIFINALS)
         else if (round.eliminationRound === 'SEMIFINALS') {
-          // Les perdants des demi-finales sont 3-4 (si pas de match 3ème place) ou 5-6
+          // Les perdants des demi-finales
           if (match.winnerId && match.player1Id && match.player2Id) {
             const loserId = match.player1Id === match.winnerId ? match.player2Id : match.player1Id;
-            // Si pas déjà placé (par le match 3ème place), placer en 3-4
+            // Si pas déjà placé (par le match 3ème place)
             if (!placements.has(loserId)) {
-              const existingPlacement3or4 = Array.from(placements.values()).filter(p => p === 3 || p === 4).length;
-              if (existingPlacement3or4 === 0) {
-                placements.set(loserId, 3);
+              if (hasThirdPlaceMatch) {
+                // Si match 3ème place existe, attendre les résultats (ne rien faire ici)
+                // Les placements seront définis par le match THIRD_PLACE
               } else {
-                placements.set(loserId, 4);
+                // Si pas de match 3ème place, tous les perdants de demi-finale sont ex-aequo 3ème
+                placements.set(loserId, 3);
               }
             }
           }
@@ -530,7 +560,7 @@ export class TournamentStandingsService {
       }
     }
 
-    // Mettre à jour les standings avec les placements finaux
+    // Mettre à jour les standings avec les placements finaux et recalculer les wins/losses
     for (const [userId, placement] of placements.entries()) {
       const participant = await prisma.tournamentParticipant.findFirst({
         where: {
@@ -541,14 +571,90 @@ export class TournamentStandingsService {
       });
 
       if (participant) {
-        await prisma.tournamentStanding.updateMany({
+        // Count total wins and losses in elimination matches
+        const allMatches = await prisma.tournamentMatch.findMany({
           where: {
-            participantId: participant.id,
-          },
-          data: {
-            finalPlacement: placement,
+            tournamentId,
+            OR: [
+              { player1Id: userId },
+              { player2Id: userId },
+            ],
+            round: {
+              roundType: 'ELIMINATION',
+            },
+            status: 'COMPLETED',
           },
         });
+
+        let eliminationWins = 0;
+        let eliminationLosses = 0;
+
+        for (const match of allMatches) {
+          if (match.winnerId === userId) {
+            eliminationWins++;
+          } else if (match.winnerId && !match.isBye) {
+            // Lost the match (and it's not a bye)
+            eliminationLosses++;
+          }
+        }
+
+        // Get or create standing
+        const currentStanding = await prisma.tournamentStanding.upsert({
+          where: { participantId: participant.id },
+          create: {
+            tournamentId,
+            participantId: participant.id,
+          },
+          update: {},
+        });
+
+        if (currentStanding) {
+          // Calculate total wins/losses including elimination matches
+          // We need to recalculate from scratch for elimination tournaments
+          const tournament = await prisma.tournament.findUnique({
+            where: { id: tournamentId },
+          });
+
+          let totalWins = eliminationWins;
+          let totalLosses = eliminationLosses;
+
+          // For Hybrid tournaments, include Swiss round stats
+          if (tournament?.structure === 'HYBRID') {
+            // Get Swiss matches
+            const swissMatches = await prisma.tournamentMatch.findMany({
+              where: {
+                tournamentId,
+                OR: [
+                  { player1Id: userId },
+                  { player2Id: userId },
+                ],
+                round: {
+                  roundType: 'SWISS',
+                },
+                status: 'COMPLETED',
+              },
+            });
+
+            for (const match of swissMatches) {
+              if (match.winnerId === userId) {
+                totalWins++;
+              } else if (match.winnerId && !match.isBye) {
+                totalLosses++;
+              }
+            }
+          }
+
+          await prisma.tournamentStanding.updateMany({
+            where: {
+              participantId: participant.id,
+            },
+            data: {
+              finalPlacement: placement,
+              matchWins: totalWins,
+              matchLosses: totalLosses,
+            },
+          });
+        }
       }
     }
   }

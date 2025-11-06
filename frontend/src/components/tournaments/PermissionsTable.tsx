@@ -181,6 +181,14 @@ export function PermissionsTable() {
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
+          <tr className="border-b border-gray-700/30 hover:bg-gray-700/20">
+            <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.overrideResults || 'Modifier les résultats terminés'}</td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+          </tr>
 
           {/* Consultation */}
           <tr className="border-b border-gray-700/50">

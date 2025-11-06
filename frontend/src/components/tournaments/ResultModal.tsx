@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Trophy, UserX, AlertTriangle } from 'lucide-react';
+import { X, UserX, AlertTriangle, Trophy } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -12,13 +12,14 @@ import { MatchResultType, RoundType } from '../../types/tournament.types';
 interface ResultModalProps {
   match: TournamentMatch;
   tournament: Tournament;
+  openInOverrideMode?: boolean;
   onClose: () => void;
   onSuccess: () => void;
 }
 
 type BestOfFormat = 'BO1' | 'BO3' | 'BO5';
 
-export function ResultModal({ match, tournament, onClose, onSuccess }: ResultModalProps) {
+export function ResultModal({ match, tournament, openInOverrideMode = false, onClose, onSuccess }: ResultModalProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { user } = useAuth();
@@ -34,7 +35,7 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
   };
 
   const [activeTab] = useState<BestOfFormat>(getMatchFormat());
-  const [isOverride, setIsOverride] = useState(false);
+  const [isOverride, setIsOverride] = useState(openInOverrideMode);
   const [overrideReason, setOverrideReason] = useState('');
 
   // Game winners for each format (null = not played/selected yet, 'DRAW' = draw)
@@ -42,18 +43,19 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
   const [bo3Games, setBo3Games] = useState<(string | null)[]>([null, null, null]);
   const [bo5Games, setBo5Games] = useState<(string | null)[]>([null, null, null, null, null]);
 
-  // Check if user is judge/TO/creator
+  // Check if user can override results (Creator, TO, Head Judge, ADMIN only - NOT regular judges)
   const canOverride = user && (
     tournament.creatorId === user.id ||
     tournament.tournamentOrganizerId === user.id ||
     tournament.headJudgeId === user.id ||
-    tournament.participants?.some(
-      p => p.userId === user.id && p.role === 'JUDGE' && p.status === 'APPROVED'
-    )
+    user.role === 'ADMIN'
   );
 
   // Check if match already has a result (for override)
   const hasExistingResult = match.status === 'COMPLETED';
+
+  // Check if match can be overridden (backend determines this based on tournament type and next round status)
+  const canBeOverridden = match.canBeOverridden;
 
   const reportMutation = useMutation({
     mutationFn: ({ resultType, winnerId }: { resultType: MatchResultType; winnerId: string | null }) =>
@@ -386,7 +388,7 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
               {hasExistingResult && canOverride ? t.tournaments.resultModal.editResult : t.tournaments.resultModal.reportResult}
             </h2>
             <p className="text-gray-400 mt-1">
-              {t.tournaments.resultModal.table} {match.tableNumber || '-'}
+              {t.tournaments.resultModal.table} {match.tableNumber || '-'} - {activeTab === 'BO1' ? t.tournaments.resultModal.bestOf1 : activeTab === 'BO3' ? t.tournaments.resultModal.bestOf3 : t.tournaments.resultModal.bestOf5}
             </p>
           </div>
           <button
@@ -402,6 +404,9 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
           <div className="p-6 border-b border-gray-800 bg-gray-800/30">
             <p className="text-sm text-gray-400">
               {t.tournaments.resultModal.currentResult} <span className="text-white font-medium">{match.resultType}</span>
+              {match.winner && match.resultType !== MatchResultType.DRAW && (
+                <span className="text-gray-400"> - {t.tournaments.resultModal.winner || 'Gagnant'}: <span className="text-white">{match.winner.username || match.winner.discordUsername}</span></span>
+              )}
             </p>
             {match.reportedBy && (
               <p className="text-sm text-gray-400 mt-1">
@@ -413,8 +418,8 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {/* Override Toggle (for judges/TO/creator only) */}
-          {canOverride && hasExistingResult && (
+          {/* Override Toggle (for judges/TO/creator only) - Only show if NOT opened directly from Override button */}
+          {canOverride && hasExistingResult && canBeOverridden && !openInOverrideMode && (
             <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-4">
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
@@ -432,19 +437,6 @@ export function ResultModal({ match, tournament, onClose, onSuccess }: ResultMod
               </label>
             </div>
           )}
-
-          {/* Format Info */}
-          <div className="bg-indigo-900/20 border border-indigo-700 rounded-lg p-4">
-            <div className="flex items-center gap-2">
-              <Trophy size={18} className="text-indigo-400" />
-              <div>
-                <p className="text-sm text-gray-400">{t.tournaments.resultModal.matchFormat}</p>
-                <p className="text-white font-medium">
-                  {activeTab === 'BO1' ? t.tournaments.resultModal.bestOf1 : activeTab === 'BO3' ? t.tournaments.resultModal.bestOf3 : t.tournaments.resultModal.bestOf5}
-                </p>
-              </div>
-            </div>
-          </div>
 
           {/* Elimination Round Warning */}
           {match.round?.roundType === RoundType.ELIMINATION && (

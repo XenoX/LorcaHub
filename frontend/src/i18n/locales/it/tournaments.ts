@@ -89,12 +89,24 @@ export const tournaments = {
       you: '(Tu)',
       reportResult: 'Comunica Risultato',
       callJudge: 'Chiama un Arbitro',
+      contestResult: 'Contesta Risultato',
+      completedMatch: 'Match Completato',
+      winner: 'Vincitore',
       byeMatchTitle: 'BYE - Vittoria Automatica',
       byeMatchMessage: 'Hai un BYE per questo round. Vinci automaticamente e passi al round successivo. Attendi il prossimo match.',
+      roundCompletedTitle: 'Round Completato',
+      roundCompletedMessage: 'Il round è terminato. Attendi che l\'organizzatore avvii il prossimo round.',
+      lastRoundCompletedMessage: 'L\'ultimo round è terminato. Attendi che l\'organizzatore concluda il torneo.',
+      tournamentFinishedTitle: 'Torneo Terminato',
+      tournamentFinishedMessage: 'Il tuo torneo è finito. Grazie per aver partecipato!',
+      eliminatedTitle: 'Sei stato eliminato',
+      eliminatedMessage: 'Il tuo torneo è finito. Grazie per aver partecipato!',
       registeredDeck: 'Deck Registrato',
       matchPoints: 'Punti Match',
       matches: 'Match',
       games: 'Partite',
+      wl: 'V-S',
+      wld: 'V-S-P',
       active: 'Attivo',
       droppedAfterRound: 'Ritirato dopo il round {round}',
       dropped: 'Ritirato',
@@ -151,6 +163,7 @@ export const tournaments = {
       participantsList: 'Partecipanti',
       pendingApproval: 'In Attesa di Approvazione',
       waitlistedStatus: 'Lista d\'Attesa',
+      droppedStatus: 'Ritirato',
 
       // Messages
       withdrawnSuccess: 'Ti sei ritirato dal torneo',
@@ -440,6 +453,8 @@ export const tournaments = {
       title: 'Round del Torneo',
       swissRoundsTab: 'Round Svizzeri',
       playoffsTab: 'Playoff',
+      listView: 'Lista',
+      bracketView: 'Albero',
       roundsCreated: '{count} round creato/i',
       noRounds: 'Nessun round creato',
       updatedAgo: 'Aggiornato {seconds}s fa',
@@ -542,6 +557,8 @@ export const tournaments = {
       callJudge: 'Chiama un arbitro',
       reportResult: 'Comunica risultato',
       reportResultButton: 'Risultato',
+      overrideResult: 'Modifica risultato',
+      overrideResultButton: 'Modifica',
 
       // Edit match modal
       tableNumber: 'Numero tavolo',
@@ -624,6 +641,7 @@ export const tournaments = {
       player: 'Giocatore',
       points: 'Punti',
       record: 'V-S-P',
+      recordSE: 'V-S',
       gamesRecord: 'Partite',
       omw: 'OMW%',
       gw: 'GW%',
@@ -687,6 +705,11 @@ export const tournaments = {
     bracket: {
       noEliminationYet: 'Nessun round di eliminazione ancora',
       eliminationBracket: 'Tabellone di eliminazione',
+      bye: 'Bye',
+      forfeit: 'Forfait',
+      draw: 'Pareggio',
+      notStartedYet: 'Il tabellone sarà disponibile una volta iniziato il primo round',
+      waitForOrganizer: 'Attendi che l\'organizzatore avvii il primo round di eliminazione.',
     },
 
     // Tournament admin page
@@ -698,6 +721,7 @@ export const tournaments = {
       // Tabs
       participantsTab: 'Partecipanti',
       roundsTab: 'Round',
+      bracketTab: 'Tabellone',
       staffTab: 'Staff',
       historyTab: 'Cronologia',
       permissionsTab: 'Permessi',
@@ -855,6 +879,7 @@ export const tournaments = {
         editMatches: 'Modificare le partite',
         resultReporting: 'Inserimento dei Risultati',
         reportResults: 'Inserire i risultati',
+        overrideResults: 'Modificare risultati completati',
         consultation: 'Consultazione',
         viewDecklists: 'Visualizzare le decklist',
         viewDecklistsDuringTournament: 'Visualizzare le decklist (durante il torneo)',
@@ -874,6 +899,7 @@ export const tournaments = {
 
       // Current result section
       currentResult: 'Risultato attuale:',
+      winner: 'Vincitore',
       reportedBy: 'Segnalato da:',
 
       // Override section
