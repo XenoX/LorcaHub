@@ -69,14 +69,14 @@ export declare class TeamService {
         updatedAt: Date;
         name: string;
         description: string | null;
+        location: string | null;
+        creatorId: string;
         tag: string;
         tagNumber: number;
         shortDescription: string | null;
-        location: string | null;
         locationLat: import("@prisma/client/runtime/library").Decimal | null;
         locationLng: import("@prisma/client/runtime/library").Decimal | null;
         isRecruiting: boolean;
-        creatorId: string;
     }>;
     /**
      * Get team by ID
@@ -122,14 +122,14 @@ export declare class TeamService {
         updatedAt: Date;
         name: string;
         description: string | null;
+        location: string | null;
+        creatorId: string;
         tag: string;
         tagNumber: number;
         shortDescription: string | null;
-        location: string | null;
         locationLat: import("@prisma/client/runtime/library").Decimal | null;
         locationLng: import("@prisma/client/runtime/library").Decimal | null;
         isRecruiting: boolean;
-        creatorId: string;
     }) | null>;
     /**
      * Get teams list with filters
@@ -151,14 +151,14 @@ export declare class TeamService {
             updatedAt: Date;
             name: string;
             description: string | null;
+            location: string | null;
+            creatorId: string;
             tag: string;
             tagNumber: number;
             shortDescription: string | null;
-            location: string | null;
             locationLat: import("@prisma/client/runtime/library").Decimal | null;
             locationLng: import("@prisma/client/runtime/library").Decimal | null;
             isRecruiting: boolean;
-            creatorId: string;
         })[];
         total: number;
         limit: number;
@@ -198,14 +198,14 @@ export declare class TeamService {
         updatedAt: Date;
         name: string;
         description: string | null;
+        location: string | null;
+        creatorId: string;
         tag: string;
         tagNumber: number;
         shortDescription: string | null;
-        location: string | null;
         locationLat: import("@prisma/client/runtime/library").Decimal | null;
         locationLng: import("@prisma/client/runtime/library").Decimal | null;
         isRecruiting: boolean;
-        creatorId: string;
     }>;
     /**
      * Delete team (creator only)
@@ -345,14 +345,14 @@ export declare class TeamService {
             updatedAt: Date;
             name: string;
             description: string | null;
+            location: string | null;
+            creatorId: string;
             tag: string;
             tagNumber: number;
             shortDescription: string | null;
-            location: string | null;
             locationLat: import("@prisma/client/runtime/library").Decimal | null;
             locationLng: import("@prisma/client/runtime/library").Decimal | null;
             isRecruiting: boolean;
-            creatorId: string;
         };
     } & {
         role: import(".prisma/client").$Enums.TeamMemberRole;
@@ -381,14 +381,14 @@ export declare class TeamService {
             updatedAt: Date;
             name: string;
             description: string | null;
+            location: string | null;
+            creatorId: string;
             tag: string;
             tagNumber: number;
             shortDescription: string | null;
-            location: string | null;
             locationLat: import("@prisma/client/runtime/library").Decimal | null;
             locationLng: import("@prisma/client/runtime/library").Decimal | null;
             isRecruiting: boolean;
-            creatorId: string;
         };
         inviteCreator: {
             discordUsername: string | null;
@@ -412,14 +412,14 @@ export declare class TeamService {
             updatedAt: Date;
             name: string;
             description: string | null;
+            location: string | null;
+            creatorId: string;
             tag: string;
             tagNumber: number;
             shortDescription: string | null;
-            location: string | null;
             locationLat: import("@prisma/client/runtime/library").Decimal | null;
             locationLng: import("@prisma/client/runtime/library").Decimal | null;
             isRecruiting: boolean;
-            creatorId: string;
         }) | null;
         memberTeams: ({
             _count: {
@@ -437,14 +437,14 @@ export declare class TeamService {
             updatedAt: Date;
             name: string;
             description: string | null;
+            location: string | null;
+            creatorId: string;
             tag: string;
             tagNumber: number;
             shortDescription: string | null;
-            location: string | null;
             locationLat: import("@prisma/client/runtime/library").Decimal | null;
             locationLng: import("@prisma/client/runtime/library").Decimal | null;
             isRecruiting: boolean;
-            creatorId: string;
         })[];
     }>;
     /**

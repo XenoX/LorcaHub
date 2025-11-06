@@ -23,6 +23,7 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   login: (token: string) => Promise<void>;
+  loginWithToken: (token: string, user: User) => void;
   logout: () => void;
   updateUsername: (username: string | null) => Promise<void>;
   updateLanguage: (language: string) => Promise<void>;
@@ -94,6 +95,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  // Connexion directe avec token et données utilisateur (pour impersonation dev)
+  const loginWithToken = (newToken: string, userData: User) => {
+    // Stocker le token
+    localStorage.setItem('auth_token', newToken);
+    setToken(newToken);
+    setUser(userData);
+  };
+
   // Déconnexion : supprimer le token et les infos utilisateur
   const logout = () => {
     localStorage.removeItem('auth_token');
@@ -161,6 +170,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     token,
     loading,
     login,
+    loginWithToken,
     logout,
     updateUsername,
     updateLanguage,

@@ -9,6 +9,8 @@ const admin_1 = require("../middleware/admin");
 const AdminUserService_1 = require("../services/admin/AdminUserService");
 const AdminDeckService_1 = require("../services/admin/AdminDeckService");
 const AdminAnalyticsService_1 = require("../services/admin/AdminAnalyticsService");
+const client_1 = require("@prisma/client");
+const prisma = new client_1.PrismaClient();
 const router = express_1.default.Router();
 // All admin routes require authentication and moderator role
 router.use(auth_1.authenticate, admin_1.requireModerator);
@@ -272,6 +274,73 @@ router.get('/analytics/recent-activity', async (req, res) => {
     catch (error) {
         console.error('Error fetching recent activity:', error);
         res.status(500).json({ error: 'Failed to fetch recent activity' });
+    }
+});
+// ============================================
+// TOURNAMENTS
+// ============================================
+/**
+ * GET /api/admin/tournaments
+ * Get all tournaments without filters (admin only)
+ */
+router.get('/tournaments', async (req, res) => {
+    try {
+        const { query, format, playType, status, limit, offset } = req.query;
+        const filters = {};
+        if (query) {
+            filters.name = {
+                contains: query,
+                mode: 'insensitive',
+            };
+        }
+        if (format) {
+            filters.format = format;
+        }
+        if (playType) {
+            filters.playType = playType;
+        }
+        if (status) {
+            filters.status = status;
+        }
+        const [tournaments, total] = await Promise.all([
+            prisma.tournament.findMany({
+                where: filters,
+                take: limit ? parseInt(limit) : 20,
+                skip: offset ? parseInt(offset) : 0,
+                orderBy: { createdAt: 'desc' },
+                include: {
+                    creator: {
+                        select: {
+                            id: true,
+                            username: true,
+                            discordUsername: true,
+                            avatar: true,
+                        },
+                    },
+                    _count: {
+                        select: {
+                            participants: {
+                                where: {
+                                    role: 'PLAYER',
+                                    status: 'APPROVED',
+                                },
+                            },
+                        },
+                    },
+                },
+            }),
+            prisma.tournament.count({ where: filters }),
+        ]);
+        // Map to include approvedPlayers count
+        const result = tournaments.map((tournament) => ({
+            ...tournament,
+            approvedPlayers: tournament._count.participants,
+        }));
+        res.json({ tournaments: result, total });
+    }
+    catch (error) {
+        console.error('Error fetching tournaments:', error);
+        res.status(500).json({ error: 'Failed to fetch tournaments' });
     }
 });
 exports.default = router;

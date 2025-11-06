@@ -8,13 +8,15 @@ class AdminAnalyticsService {
      * Get global statistics for admin dashboard
      */
     static async getGlobalStats() {
-        const [totalUsers, totalDecks, totalTeams, totalCards, totalLikes, recentUsers, recentDecks, recentTeams,] = await Promise.all([
+        const [totalUsers, totalDecks, totalTeams, totalTournaments, totalCards, totalLikes, recentUsers, recentDecks, recentTeams, recentTournaments,] = await Promise.all([
             // User stats
             prisma.user.count(),
             // Deck stats
             prisma.deck.count(),
             // Team stats
             prisma.team.count(),
+            // Tournament stats
+            prisma.tournament.count(),
             // Card stats
             prisma.card.count(),
             // Total likes
@@ -41,12 +43,20 @@ class AdminAnalyticsService {
                     },
                 },
             }),
+            prisma.tournament.count({
+                where: {
+                    createdAt: {
+                        gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+                    },
+                },
+            }),
         ]);
         return {
             overview: {
                 totalUsers,
                 totalDecks,
                 totalTeams,
+                totalTournaments,
                 totalCards,
                 totalLikes,
             },
@@ -54,6 +64,7 @@ class AdminAnalyticsService {
                 newUsersLast7Days: recentUsers,
                 newDecksLast7Days: recentDecks,
                 newTeamsLast7Days: recentTeams,
+                newTournamentsLast7Days: recentTournaments,
             },
         };
     }
@@ -222,9 +233,10 @@ class AdminAnalyticsService {
      * Get recent activity log
      */
     static async getRecentActivity(limit = 20) {
-        const [recentUsers, recentDecks, recentTeams] = await Promise.all([
+        const itemsPerType = Math.ceil(limit / 4);
+        const [recentUsers, recentDecks, recentTeams, recentTournaments] = await Promise.all([
             prisma.user.findMany({
-                take: limit / 3,
+                take: itemsPerType,
                 orderBy: { createdAt: 'desc' },
                 select: {
                     id: true,
@@ -234,7 +246,7 @@ class AdminAnalyticsService {
                 },
             }),
             prisma.deck.findMany({
-                take: limit / 3,
+                take: itemsPerType,
                 orderBy: { createdAt: 'desc' },
                 select: {
                     id: true,
@@ -249,13 +261,28 @@ class AdminAnalyticsService {
                 },
             }),
             prisma.team.findMany({
-                take: limit / 3,
+                take: itemsPerType,
                 orderBy: { createdAt: 'desc' },
                 select: {
                     id: true,
                     name: true,
                     tag: true,
                     createdAt: true,
+                },
+            }),
+            prisma.tournament.findMany({
+                take: itemsPerType,
+                orderBy: { createdAt: 'desc' },
+                select: {
+                    id: true,
+                    name: true,
+                    createdAt: true,
+                    creator: {
+                        select: {
+                            username: true,
+                            discordUsername: true,
+                        },
+                    },
                 },
             }),
         ]);
@@ -278,6 +305,12 @@ class AdminAnalyticsService {
                 id: team.id,
                 description: `New team: ${team.name} [${team.tag}]`,
                 timestamp: team.createdAt,
+            })),
+            ...recentTournaments.map(tournament => ({
+                type: 'tournament_created',
+                id: tournament.id,
+                description: `New tournament: "${tournament.name}" by ${tournament.creator.username || tournament.creator.discordUsername || 'User'}`,
+                timestamp: tournament.createdAt,
             })),
         ];
         return activities

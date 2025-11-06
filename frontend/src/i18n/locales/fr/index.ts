@@ -1,0 +1,47 @@
+import { enums } from './enums';
+import { apiErrors } from './apiErrors';
+import { nav } from './nav';
+import { auth } from './auth';
+import { profile } from './profile';
+import { userProfile } from './userProfile';
+import { collection } from './collection';
+import { home } from './home';
+import { decks } from './decks';
+import { tournaments } from './tournaments';
+import { teams } from './teams';
+import { admin } from './admin';
+import { seo } from './seo';
+import { legal } from './legal';
+import { footer } from './footer';
+import { time } from './time';
+import { filters } from './filters';
+import { cardList } from './cardList';
+import { cardDetails } from './cardDetails';
+import { proxy } from './proxy';
+import { simulator } from './simulator';
+import { common } from './common';
+
+export const fr = {
+  ...enums,
+  apiErrors,
+  nav,
+  auth,
+  profile,
+  userProfile,
+  collection,
+  home,
+  decks,
+  tournaments,
+  teams,
+  admin,
+  seo,
+  legal,
+  footer,
+  time,
+  filters,
+  cardList,
+  cardDetails,
+  proxy,
+  simulator,
+  common,
+};

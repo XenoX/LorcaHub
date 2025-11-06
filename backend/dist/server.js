@@ -23,6 +23,7 @@ const proxy_routes_1 = __importDefault(require("./routes/proxy.routes"));
 const collection_routes_1 = __importDefault(require("./routes/collection.routes"));
 const users_routes_1 = __importDefault(require("./routes/users.routes"));
 const teams_routes_1 = __importDefault(require("./routes/teams.routes"));
+const tournaments_routes_1 = __importDefault(require("./routes/tournaments.routes"));
 const admin_routes_1 = __importDefault(require("./routes/admin.routes"));
 const app = (0, express_1.default)();
 const httpServer = (0, http_1.createServer)(app);
@@ -90,6 +91,7 @@ app.use('/api/proxy', proxy_routes_1.default);
 app.use('/api/collection', collection_routes_1.default);
 app.use('/api/users', users_routes_1.default);
 app.use('/api/teams', teams_routes_1.default);
+app.use('/api/tournaments', tournaments_routes_1.default);
 app.use('/api/admin', admin_routes_1.default);
 // Error handling
 app.use(errorHandler_1.errorHandler);

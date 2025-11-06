@@ -887,6 +887,97 @@ class DeckService {
         }
         return true;
     }
+    /**
+     * Get a tournament deck snapshot by ID
+     * Used by judges/admins to view player decklists
+     */
+    static async getTournamentDeckById(tournamentDeckId, language = 'en') {
+        const tournamentDeck = await database_1.prisma.tournamentDeck.findUnique({
+            where: { id: tournamentDeckId },
+            include: {
+                cards: {
+                    include: {
+                        card: {
+                            include: {
+                                translations: true,
+                                cardMarketPrices: true,
+                            },
+                        },
+                    },
+                },
+                tournamentParticipant: {
+                    include: {
+                        tournament: true,
+                    },
+                },
+            },
+        });
+        if (!tournamentDeck) {
+            return null;
+        }
+        // Transform TournamentDeck to DeckWithCards format expected by frontend
+        // We need to flatten the translations into the card object
+        return {
+            id: tournamentDeck.id,
+            name: tournamentDeck.name,
+            format: tournamentDeck.format,
+            colors: tournamentDeck.colors,
+            archetypes: [],
+            isValid: tournamentDeck.isValid,
+            isPublic: false,
+            description: null,
+            youtubeUrl: null,
+            userId: tournamentDeck.tournamentParticipant?.userId || '',
+            createdAt: tournamentDeck.createdAt,
+            updatedAt: tournamentDeck.createdAt,
+            cards: tournamentDeck.cards.map((tc) => {
+                // Get translation in requested language (or English, or first available)
+                const requestedTranslation = tc.card.translations?.find(t => t.language === language);
+                const enTranslation = tc.card.translations?.find(t => t.language === 'en');
+                const translation = requestedTranslation || enTranslation || tc.card.translations?.[0];
+                return {
+                    id: tc.id,
+                    deckId: tournamentDeck.id,
+                    cardId: tc.cardId,
+                    quantity: tc.quantity,
+                    isSideboard: tc.isSideboard,
+                    card: {
+                        ...tc.card,
+                        // Flatten translation fields into card object
+                        name: translation?.name || 'Unknown Card',
+                        version: translation?.version || null,
+                        fullName: translation?.fullName || '',
+                        text: translation?.text || '',
+                        flavorText: translation?.flavorText || null,
+                        story: translation?.story || null,
+                    },
+                };
+            }),
+            deckCards: tournamentDeck.cards.map((tc) => {
+                // Get translation in requested language (or English, or first available)
+                const requestedTranslation = tc.card.translations?.find(t => t.language === language);
+                const enTranslation = tc.card.translations?.find(t => t.language === 'en');
+                const translation = requestedTranslation || enTranslation || tc.card.translations?.[0];
+                return {
+                    id: tc.id,
+                    deckId: tournamentDeck.id,
+                    cardId: tc.cardId,
+                    quantity: tc.quantity,
+                    isSideboard: tc.isSideboard,
+                    card: {
+                        ...tc.card,
+                        // Flatten translation fields into card object
+                        name: translation?.name || 'Unknown Card',
+                        version: translation?.version || null,
+                        fullName: translation?.fullName || '',
+                        text: translation?.text || '',
+                        flavorText: translation?.flavorText || null,
+                        story: translation?.story || null,
+                    },
+                };
+            }),
+        };
+    }
 }
 exports.DeckService = DeckService;
 //# sourceMappingURL=DeckService.js.map

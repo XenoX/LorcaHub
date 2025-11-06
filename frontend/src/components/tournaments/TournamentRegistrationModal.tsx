@@ -1,0 +1,287 @@
+import { useState, useMemo } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { X } from 'lucide-react';
+import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { tournamentService } from '../../services/tournamentService';
+import { DeckSelector } from './DeckSelector';
+import { ParticipantRole, ParticipantStatus } from '../../types/tournament.types';
+import type { Tournament } from '../../types/tournament.types';
+
+interface TournamentRegistrationModalProps {
+  tournament: Tournament;
+  onClose: () => void;
+}
+
+export function TournamentRegistrationModal({ tournament, onClose }: TournamentRegistrationModalProps) {
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const { user } = useAuth();
+  const t = useTranslation();
+
+  // Check if user is head judge
+  const isHeadJudge = tournament.headJudgeId === user?.id;
+
+  // Check if tournament is completely full (including waitlist)
+  const isPlayerRoleFull = useMemo(() => {
+    const waitlistCapacity = Math.ceil(tournament.maxPlayers * 0.25);
+    const totalCapacity = tournament.maxPlayers + waitlistCapacity;
+    const totalActivePlayers = tournament.participants?.filter(
+      p => p.role === ParticipantRole.PLAYER &&
+      (p.status === ParticipantStatus.APPROVED ||
+       p.status === ParticipantStatus.PENDING ||
+       p.status === ParticipantStatus.WAITLISTED)
+    ).length || 0;
+    return totalActivePlayers >= totalCapacity;
+  }, [tournament]);
+
+  const [selectedRole, setSelectedRole] = useState<ParticipantRole>(() => {
+    // If player role is full and user is head judge, default to STREAMER
+    if (isPlayerRoleFull && isHeadJudge) {
+      return ParticipantRole.STREAMER;
+    }
+    // If player role is full but user is not head judge, default to JUDGE
+    if (isPlayerRoleFull) {
+      return ParticipantRole.JUDGE;
+    }
+    // If user is head judge but player role not full, default to PLAYER
+    if (isHeadJudge) {
+      return ParticipantRole.PLAYER;
+    }
+    // Default to PLAYER
+    return ParticipantRole.PLAYER;
+  });
+  const [selectedDeckId, setSelectedDeckId] = useState<string | undefined>(undefined);
+  const [streamUrl, setStreamUrl] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const registerMutation = useMutation({
+    mutationFn: () => tournamentService.registerForTournament(tournament.id, {
+      role: selectedRole,
+      deckId: selectedRole === ParticipantRole.PLAYER ? selectedDeckId : undefined,
+      streamUrl: selectedRole === ParticipantRole.STREAMER && streamUrl ? streamUrl : undefined,
+      notes: notes || undefined,
+    }),
+    onSuccess: async () => {
+      showToast(t.tournaments.registrationModal.successRegister, 'success');
+      // Wait for the queries to be invalidated and refetched before closing
+      await queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+      await queryClient.refetchQueries({ queryKey: ['tournament', tournament.id] });
+      await queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+      onClose();
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.registrationModal.errorRegister, 'error');
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validation
+    if (selectedRole === ParticipantRole.PLAYER && tournament.requireDeckRegistration && !selectedDeckId) {
+      showToast(t.tournaments.registrationModal.errorDeckRequired, 'error');
+      return;
+    }
+
+    if (selectedRole === ParticipantRole.STREAMER && !streamUrl) {
+      showToast(t.tournaments.registrationModal.errorStreamUrlRequired, 'error');
+      return;
+    }
+
+    registerMutation.mutate();
+  };
+
+  const roles = [
+    { value: ParticipantRole.PLAYER, label: t.tournaments.registrationModal.playerRole, description: t.tournaments.registrationModal.playerDescription },
+    { value: ParticipantRole.JUDGE, label: t.tournaments.registrationModal.judgeRole, description: t.tournaments.registrationModal.judgeDescription },
+    { value: ParticipantRole.STREAMER, label: t.tournaments.registrationModal.streamerRole, description: t.tournaments.registrationModal.streamerDescription },
+  ];
+
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+      <div className="bg-gray-900 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-800">
+          <div>
+            <h2 className="text-2xl font-bold text-white">{t.tournaments.registrationModal.title}</h2>
+            <p className="text-gray-400 mt-1">{tournament.name}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-white transition-colors"
+          >
+            <X size={24} />
+          </button>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {/* Waitlist Warning */}
+          {(() => {
+            const approvedPlayers = tournament.participants?.filter(
+              p => p.role === ParticipantRole.PLAYER && p.status === 'APPROVED'
+            ).length || 0;
+            const isWaitlist = approvedPlayers >= tournament.maxPlayers;
+
+            if (isWaitlist && selectedRole === ParticipantRole.PLAYER) {
+              return (
+                <div className="bg-orange-900/20 border border-orange-700 rounded-lg p-4">
+                  <p className="text-orange-300 text-sm">
+                    <strong>{t.tournaments.registrationModal.waitlistWarningStrong}</strong> {t.tournaments.registrationModal.waitlistWarning}
+                  </p>
+                </div>
+              );
+            }
+            return null;
+          })()}
+
+          {/* Role Selection */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              {t.tournaments.registrationModal.roleRequired}
+            </label>
+            {isPlayerRoleFull && (
+              <div className="bg-red-900/20 border border-red-700 rounded-lg p-3 mb-2">
+                <p className="text-red-300 text-sm">
+                  <strong>{t.tournaments.registrationModal.fullWarningStrong}</strong> {t.tournaments.registrationModal.fullWarning}
+                </p>
+              </div>
+            )}
+            {isHeadJudge && (
+              <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-3 mb-2">
+                <p className="text-amber-300 text-sm">
+                  <strong>{t.tournaments.registrationModal.headJudgeWarningStrong}</strong> {t.tournaments.registrationModal.headJudgeWarning}
+                </p>
+              </div>
+            )}
+            <div className="space-y-2">
+              {roles.map((role) => {
+                const isDisabled =
+                  (role.value === ParticipantRole.PLAYER && isPlayerRoleFull) ||
+                  (role.value === ParticipantRole.JUDGE && isHeadJudge);
+                return (
+                  <button
+                    key={role.value}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => {
+                      if (isDisabled) return;
+                      setSelectedRole(role.value);
+                      // Reset related fields when changing role
+                      if (role.value !== ParticipantRole.PLAYER) {
+                        setSelectedDeckId(undefined);
+                      }
+                      if (role.value !== ParticipantRole.STREAMER) {
+                        setStreamUrl('');
+                      }
+                    }}
+                    className={`w-full text-left p-4 rounded-lg border transition-all ${
+                      isDisabled
+                        ? 'bg-gray-900 border-gray-800 opacity-50 cursor-not-allowed'
+                        : selectedRole === role.value
+                        ? 'bg-indigo-900/30 border-indigo-600'
+                        : 'bg-gray-800 border-gray-700 hover:border-gray-600'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                        isDisabled
+                          ? 'border-gray-700'
+                          : selectedRole === role.value
+                          ? 'border-indigo-500'
+                          : 'border-gray-600'
+                      }`}>
+                        {selectedRole === role.value && !isDisabled && (
+                          <div className="w-3 h-3 rounded-full bg-indigo-500" />
+                        )}
+                      </div>
+                      <div>
+                        <div className={`font-medium ${isDisabled ? 'text-gray-600' : 'text-white'}`}>
+                          {role.label}
+                          {isDisabled && role.value === ParticipantRole.PLAYER && <span className="ml-2 text-xs">{t.tournaments.registrationModal.fullBadge}</span>}
+                          {isDisabled && role.value === ParticipantRole.JUDGE && <span className="ml-2 text-xs">{t.tournaments.registrationModal.headJudgeBadge}</span>}
+                        </div>
+                        <div className={`text-sm ${isDisabled ? 'text-gray-700' : 'text-gray-400'}`}>
+                          {role.description}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Deck Selection for PLAYER role */}
+          {selectedRole === ParticipantRole.PLAYER && tournament.requireDeckRegistration && (
+            <DeckSelector
+              tournamentFormat={tournament.format}
+              selectedDeckId={selectedDeckId}
+              onDeckSelect={setSelectedDeckId}
+            />
+          )}
+
+          {/* Stream URL for STREAMER role */}
+          {selectedRole === ParticipantRole.STREAMER && (
+            <div className="space-y-2">
+              <label htmlFor="streamUrl" className="block text-sm font-medium text-gray-300">
+                {t.tournaments.registrationModal.streamUrlRequired}
+              </label>
+              <input
+                type="url"
+                id="streamUrl"
+                value={streamUrl}
+                onChange={(e) => setStreamUrl(e.target.value)}
+                placeholder={t.tournaments.registrationModal.streamUrlPlaceholder}
+                className="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500"
+                required
+              />
+              <p className="text-xs text-gray-400">
+                {t.tournaments.registrationModal.streamUrlHelp}
+              </p>
+            </div>
+          )}
+
+          {/* Notes (optional for all roles) */}
+          <div className="space-y-2">
+            <label htmlFor="notes" className="block text-sm font-medium text-gray-300">
+              {t.tournaments.registrationModal.notesLabel}
+            </label>
+            <textarea
+              id="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder={t.tournaments.registrationModal.notesPlaceholder}
+              rows={3}
+              className="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500 resize-none"
+            />
+            <p className="text-xs text-gray-400">
+              {t.tournaments.registrationModal.notesHelp}
+            </p>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-3 pt-4 border-t border-gray-800">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={registerMutation.isPending}
+              className="flex-1 px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {t.tournaments.registrationModal.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={registerMutation.isPending}
+              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {registerMutation.isPending ? t.tournaments.registrationModal.registering : t.tournaments.registrationModal.register}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

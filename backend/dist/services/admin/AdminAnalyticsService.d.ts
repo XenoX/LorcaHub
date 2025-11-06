@@ -7,6 +7,7 @@ export declare class AdminAnalyticsService {
             totalUsers: number;
             totalDecks: number;
             totalTeams: number;
+            totalTournaments: number;
             totalCards: number;
             totalLikes: number;
         };
@@ -14,6 +15,7 @@ export declare class AdminAnalyticsService {
             newUsersLast7Days: number;
             newDecksLast7Days: number;
             newTeamsLast7Days: number;
+            newTournamentsLast7Days: number;
         };
     }>;
     /**

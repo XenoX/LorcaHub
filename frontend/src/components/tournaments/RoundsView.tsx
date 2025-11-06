@@ -1,0 +1,755 @@
+import { useState, useEffect, useRef } from 'react';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { tournamentService } from '../../services/tournamentService';
+import { useToast } from '../../contexts/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { MatchesTable } from './MatchesTable';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { RoundTimer } from './RoundTimer';
+import type { Tournament } from '../../types/tournament.types';
+import { TournamentStructure, RoundType } from '../../types/tournament.types';
+
+interface RoundsViewProps {
+  tournament: Tournament;
+  currentUserId: string | undefined;
+  currentUserRole?: string;
+  canManage: boolean;
+  canGenerateRounds?: boolean; // Separate permission for generating rounds and starting top cut
+}
+
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage }: RoundsViewProps) {
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const t = useTranslation();
+  const [expandedRounds, setExpandedRounds] = useState<Set<string>>(new Set());
+  const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [showPublishDialog, setShowPublishDialog] = useState(false);
+  const [showCompleteDialog, setShowCompleteDialog] = useState(false);
+  const [showTopCutDialog, setShowTopCutDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
+  const [secondsSinceLastUpdate, setSecondsSinceLastUpdate] = useState(0);
+  const [activeTab, setActiveTab] = useState<'swiss' | 'playoffs'>('swiss');
+  const hasAutoExpandedRef = useRef(false);
+  const hasAutoSelectedTabRef = useRef(false);
+  const lastUpdateRef = useRef<number>(Date.now());
+
+  // Fetch rounds
+  const { data: allRounds = [], isLoading, dataUpdatedAt: roundsUpdatedAt } = useQuery({
+    queryKey: ['rounds', tournament.id],
+    queryFn: () => tournamentService.getRounds(tournament.id),
+    // Auto-refresh when tournament is ongoing
+    refetchInterval: () => {
+      // Only refresh if tournament is ongoing
+      if (tournament.status !== 'ONGOING') return false;
+
+      // For admin: always refresh every 10 seconds when tournament is ongoing
+      if (canManage) return 10000;
+
+      // For players: check if they are a participant
+      const isParticipant = !!currentUserId && (
+        !!tournament.userParticipation ||
+        tournament.participants?.some(p => p.userId === currentUserId)
+      );
+
+      if (!isParticipant) return false;
+
+      // Normal polling interval for players: 45 seconds
+      return 45000;
+    },
+  });
+
+  // Filter rounds: show only published rounds for players, all rounds for managers
+  let rounds = canManage ? allRounds : allRounds.filter(r => r.isPublished);
+
+  // For Hybrid tournaments, filter by active tab
+  const isHybridTournament = tournament.structure === TournamentStructure.HYBRID;
+  if (isHybridTournament) {
+    if (activeTab === 'swiss') {
+      rounds = rounds.filter(r => r.roundType === RoundType.SWISS || !r.roundType);
+    } else {
+      rounds = rounds.filter(r => r.roundType === RoundType.ELIMINATION);
+    }
+  }
+
+  // Fetch matches for tournament
+  const { data: matches = [], dataUpdatedAt: matchesUpdatedAt } = useQuery({
+    queryKey: ['matches', tournament.id],
+    queryFn: () => tournamentService.getMatches(tournament.id),
+    // Auto-refresh when tournament is ongoing
+    refetchInterval: () => {
+      // Only refresh if tournament is ongoing
+      if (tournament.status !== 'ONGOING') return false;
+
+      // Check if there's at least one published round
+      const hasPublishedRound = allRounds.some(round => round.isPublished);
+      if (!hasPublishedRound) return false;
+
+      // For admin: always refresh every 10 seconds when tournament is ongoing
+      if (canManage) return 10000;
+
+      // For players: check if they are a participant
+      const isParticipant = !!currentUserId && (
+        !!tournament.userParticipation ||
+        tournament.participants?.some(p => p.userId === currentUserId)
+      );
+
+      if (!isParticipant) return false;
+
+      // Normal polling interval for players: 45 seconds
+      return 45000;
+    },
+  });
+
+  // Generate round mutation
+  const generateRoundMutation = useMutation({
+    mutationFn: () => tournamentService.generateRound(tournament.id),
+    onSuccess: () => {
+      showToast(t.tournaments.rounds.generateSuccess, 'success');
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+      setShowGenerateDialog(false);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.rounds.generateError, 'error');
+    },
+  });
+
+  // Publish round mutation
+  const publishRoundMutation = useMutation({
+    mutationFn: (roundId: string) => tournamentService.publishRound(tournament.id, roundId),
+    onSuccess: () => {
+      showToast(t.tournaments.rounds.publishSuccess, 'success');
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
+      setShowPublishDialog(false);
+      setSelectedRoundId(null);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.rounds.publishError, 'error');
+    },
+  });
+
+  // Delete round mutation
+  const deleteRoundMutation = useMutation({
+    mutationFn: (roundId: string) => tournamentService.deleteRound(tournament.id, roundId),
+    onSuccess: () => {
+      showToast(t.tournaments.rounds.deleteSuccess, 'success');
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+      setShowDeleteDialog(false);
+      setSelectedRoundId(null);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.rounds.deleteError, 'error');
+    },
+  });
+
+  // Complete tournament mutation
+  const completeTournamentMutation = useMutation({
+    mutationFn: () => tournamentService.completeTournament(tournament.id),
+    onSuccess: () => {
+      showToast(t.tournaments.rounds.finishSuccess, 'success');
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
+      setShowCompleteDialog(false);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.rounds.finishError, 'error');
+    },
+  });
+
+  // Start Top Cut mutation
+  const startTopCutMutation = useMutation({
+    mutationFn: () => tournamentService.startTopCut(tournament.id),
+    onSuccess: () => {
+      showToast(t.tournaments.rounds.startTopCutSuccess, 'success');
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
+      setShowTopCutDialog(false);
+      // Switch to playoffs tab for Hybrid tournaments
+      if (isHybridTournament) {
+        setActiveTab('playoffs');
+      }
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.rounds.startTopCutError, 'error');
+    },
+  });
+
+  const toggleRound = (roundId: string) => {
+    const newExpanded = new Set(expandedRounds);
+    if (newExpanded.has(roundId)) {
+      newExpanded.delete(roundId);
+    } else {
+      newExpanded.add(roundId);
+    }
+    setExpandedRounds(newExpanded);
+  };
+
+  const handleGenerateRound = () => {
+    setShowGenerateDialog(true);
+  };
+
+  const handlePublishRound = (roundId: string) => {
+    setSelectedRoundId(roundId);
+    setShowPublishDialog(true);
+  };
+
+  const handleDeleteRound = (roundId: string) => {
+    setSelectedRoundId(roundId);
+    setShowDeleteDialog(true);
+  };
+
+  // Update lastUpdateRef when data changes (either rounds or matches)
+  useEffect(() => {
+    // Use the most recent update time between rounds and matches
+    const latestUpdate = Math.max(roundsUpdatedAt || 0, matchesUpdatedAt || 0);
+    if (latestUpdate > 0) {
+      lastUpdateRef.current = latestUpdate;
+      setSecondsSinceLastUpdate(0);
+    }
+  }, [roundsUpdatedAt, matchesUpdatedAt]);
+
+  // Timer to update seconds since last update
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - lastUpdateRef.current) / 1000);
+      setSecondsSinceLastUpdate(elapsed);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const getMatchesForRound = (roundId: string) => {
+    return matches.filter(m => m.roundId === roundId);
+  };
+
+  const getRoundStats = (roundId: string) => {
+    const roundMatches = getMatchesForRound(roundId);
+    const completed = roundMatches.filter(m => m.status === 'COMPLETED').length;
+    const total = roundMatches.length;
+    const isInProgress = total > 0 && completed < total;
+    return { completed, total, percentage: total > 0 ? (completed / total) * 100 : 0, isInProgress };
+  };
+
+  // Auto-select the appropriate tab based on current round (only on initial load)
+  useEffect(() => {
+    if (!hasAutoSelectedTabRef.current && tournament.structure === TournamentStructure.HYBRID && allRounds.length > 0) {
+      // Check if there are any elimination rounds
+      const hasEliminationRounds = allRounds.some(r => r.roundType === RoundType.ELIMINATION);
+
+      if (hasEliminationRounds) {
+        // Find the current round (published and in progress or last published)
+        const publishedRounds = allRounds.filter(r => r.isPublished);
+
+        if (publishedRounds.length > 0) {
+          // Sort by round number descending to get the latest
+          const sortedRounds = [...publishedRounds].sort((a, b) => b.roundNumber - a.roundNumber);
+          const latestPublishedRound = sortedRounds[0];
+
+          // Set the appropriate tab based on the latest published round type
+          if (latestPublishedRound.roundType === RoundType.ELIMINATION) {
+            setActiveTab('playoffs');
+          }
+        }
+      }
+
+      hasAutoSelectedTabRef.current = true;
+    }
+  }, [allRounds, tournament.structure]);
+
+  // Auto-expand all current rounds (in progress) only on initial load
+  useEffect(() => {
+    if (!hasAutoExpandedRef.current && rounds.length > 0 && matches.length > 0) {
+      // Find all rounds that are published and in progress
+      const currentRounds = rounds.filter(round => {
+        if (!round.isPublished) return false;
+        const stats = getRoundStats(round.id);
+        return stats.isInProgress;
+      });
+
+      if (currentRounds.length > 0) {
+        // Create a set with all in-progress round IDs
+        const roundIds = currentRounds.map(r => r.id);
+        const newExpandedSet = new Set(roundIds);
+        setExpandedRounds(newExpandedSet);
+        hasAutoExpandedRef.current = true;
+      }
+    }
+  }, [rounds, matches]);
+
+  // Calculate maximum rounds for the tournament
+  const getMaxRounds = () => {
+    // Use numberOfRounds from tournament or calculate from maxPlayers
+    if (tournament.numberOfRounds) {
+      return tournament.numberOfRounds;
+    }
+
+    // Swiss system default calculation
+    const playerCount = tournament.maxPlayers;
+    if (playerCount <= 8) return 3;
+    if (playerCount <= 16) return 4;
+    if (playerCount <= 32) return 5;
+    if (playerCount <= 64) return 6;
+    if (playerCount <= 128) return 7;
+    if (playerCount <= 226) return 8;
+    return 9;
+  };
+
+  // Check if all rounds have been created
+  const allRoundsCreated = () => {
+    const maxRounds = getMaxRounds();
+    return rounds.length >= maxRounds;
+  };
+
+  // Check if the last round is published
+  const lastRoundIsPublished = () => {
+    if (rounds.length === 0) return false;
+    const maxRounds = getMaxRounds();
+    if (rounds.length < maxRounds) return false;
+
+    // Get the last round
+    const lastRound = rounds.find(r => r.roundNumber === maxRounds);
+    return lastRound?.isPublished || false;
+  };
+
+  // Check if tournament can be completed
+  const canCompleteTournament = () => {
+    // For Single Elimination tournaments, check if the finals are complete
+    if (tournament.structure === TournamentStructure.SINGLE_ELIMINATION) {
+      // Find the finals round (the last elimination round)
+      const finalsRound = rounds.find(r => r.eliminationRound === 'FINALS');
+      if (!finalsRound) return false;
+      if (!finalsRound.isPublished) return false;
+
+      // Check if the finals round is complete
+      const finalsStats = getRoundStats(finalsRound.id);
+      if (finalsStats.completed !== finalsStats.total) return false;
+
+      // Also check if third place match exists and is complete
+      const thirdPlaceRound = rounds.find(r => r.eliminationRound === 'THIRD_PLACE');
+      if (thirdPlaceRound) {
+        if (!thirdPlaceRound.isPublished) return false;
+        const thirdPlaceStats = getRoundStats(thirdPlaceRound.id);
+        if (thirdPlaceStats.completed !== thirdPlaceStats.total) return false;
+      }
+
+      return true;
+    }
+
+    // For Hybrid tournaments, only check if Top Cut elimination rounds are complete
+    if (tournament.structure === TournamentStructure.HYBRID) {
+      const hasTopCutStarted = rounds.some(r => r.roundType === RoundType.ELIMINATION);
+      if (!hasTopCutStarted) return false;
+
+      // Get all elimination rounds
+      const eliminationRounds = rounds.filter(r => r.roundType === RoundType.ELIMINATION);
+      if (eliminationRounds.length === 0) return false;
+
+      // Check if all elimination rounds are published and complete
+      const allPublished = eliminationRounds.every(r => r.isPublished);
+      if (!allPublished) return false;
+
+      const allComplete = eliminationRounds.every(r => {
+        const stats = getRoundStats(r.id);
+        return stats.completed === stats.total;
+      });
+
+      return allComplete;
+    }
+
+    // For other tournament structures (Swiss), use existing logic
+    if (!lastRoundIsPublished()) return false;
+
+    const maxRounds = getMaxRounds();
+    const lastRound = rounds.find(r => r.roundNumber === maxRounds);
+    if (!lastRound) return false;
+
+    const lastRoundStats = getRoundStats(lastRound.id);
+    return lastRoundStats.completed === lastRoundStats.total;
+  };
+
+  // Check if all Swiss rounds are complete (for Hybrid tournaments)
+  const allSwissRoundsComplete = () => {
+    if (tournament.structure !== TournamentStructure.HYBRID) return false;
+
+    const swissRounds = rounds.filter(r => r.roundType === RoundType.SWISS || !r.roundType);
+    if (swissRounds.length === 0) return false;
+
+    // Check if we have all Swiss rounds
+    const expectedRounds = tournament.numberOfRounds || 0;
+    if (swissRounds.length < expectedRounds) return false;
+
+    // Check if all Swiss rounds are published and complete
+    return swissRounds.every(r => {
+      if (!r.isPublished) return false;
+      const stats = getRoundStats(r.id);
+      return stats.completed === stats.total;
+    });
+  };
+
+  // Check if Top Cut has started
+  const hasTopCutStarted = () => {
+    return allRounds.some(r => r.roundType === RoundType.ELIMINATION);
+  };
+
+  // Check if can start Top Cut
+  const canStartTopCut = () => {
+    if (tournament.structure !== TournamentStructure.HYBRID) return false;
+    if (hasTopCutStarted()) return false;
+    return allSwissRoundsComplete();
+  };
+
+  if (isLoading) {
+    return (
+      <div className="text-center py-12">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500 mx-auto"></div>
+        <p className="text-gray-400 mt-4">{t.tournaments.rounds.loading}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Tabs for Hybrid tournaments */}
+      {isHybridTournament && (
+        <div className="flex border-b border-gray-700">
+          <button
+            onClick={() => setActiveTab('swiss')}
+            className={`px-6 py-3 font-medium transition-colors relative ${
+              activeTab === 'swiss'
+                ? 'text-indigo-400 border-b-2 border-indigo-400'
+                : 'text-gray-400 hover:text-gray-300'
+            }`}
+          >
+            {t.tournaments.rounds.swissRoundsTab}
+          </button>
+          <button
+            onClick={() => setActiveTab('playoffs')}
+            className={`px-6 py-3 font-medium transition-colors relative ${
+              activeTab === 'playoffs'
+                ? 'text-amber-400 border-b-2 border-amber-400'
+                : 'text-gray-400 hover:text-gray-300'
+            }`}
+          >
+            {t.tournaments.rounds.playoffsTab}
+          </button>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-xl font-bold text-white">{t.tournaments.rounds.title}</h3>
+          <p className="text-sm text-gray-400 mt-1">
+            {rounds.length > 0 ? t.tournaments.rounds.roundsCreated.replace('{count}', rounds.length.toString()) : t.tournaments.rounds.noRounds}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {/* Show last update indicator only if tournament is ongoing */}
+          {tournament.status === 'ONGOING' && (
+            <span className="text-xs text-gray-500 flex items-center gap-1.5">
+              <Clock size={14} />
+              {t.tournaments.rounds.updatedAgo.replace('{seconds}', secondsSinceLastUpdate.toString())}
+            </span>
+          )}
+
+          {/* Show "Start Top Cut" button for Hybrid tournaments when Swiss rounds are complete */}
+          {canGenerateRounds && tournament.status === 'ONGOING' && canStartTopCut() && (!isHybridTournament || activeTab === 'swiss') && (
+            <button
+              onClick={() => setShowTopCutDialog(true)}
+              disabled={startTopCutMutation.isPending}
+              className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              <CheckCircle size={18} />
+              {t.tournaments.rounds.startTopCut}
+            </button>
+          )}
+
+          {/* Show "Complete Tournament" button if all rounds are done */}
+          {canManage && tournament.status === 'ONGOING' && canCompleteTournament() && (!isHybridTournament || activeTab === 'playoffs') && (
+            <button
+              onClick={() => setShowCompleteDialog(true)}
+              disabled={completeTournamentMutation.isPending}
+              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              <CheckCircle size={18} />
+              {t.tournaments.rounds.finishTournament}
+            </button>
+          )}
+
+          {/* Show "Generate Round" button only if not all rounds are created yet */}
+          {canGenerateRounds && tournament.status === 'ONGOING' && !allRoundsCreated() && !hasTopCutStarted() && (!isHybridTournament || activeTab === 'swiss') && (
+            <button
+              onClick={handleGenerateRound}
+              disabled={generateRoundMutation.isPending}
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              <Plus size={18} />
+              {t.tournaments.rounds.generateNext}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Rounds List or Bracket View */}
+      {rounds.length === 0 ? (
+        <div className="text-center py-12 bg-gray-800/30 rounded-lg">
+          <Clock size={48} className="mx-auto mb-4 text-gray-600" />
+          <p className="text-gray-400">{t.tournaments.rounds.noRoundsYet}</p>
+          {canManage && tournament.status === 'ONGOING' && (
+            <p className="text-sm text-gray-500 mt-2">
+              {t.tournaments.rounds.clickToGenerate}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {rounds.map((round) => {
+            const stats = getRoundStats(round.id);
+            const isExpanded = expandedRounds.has(round.id);
+            const roundMatches = getMatchesForRound(round.id);
+
+            return (
+              <div
+                key={round.id}
+                className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden"
+              >
+                {/* Round Header */}
+                <div
+                  className="p-4 cursor-pointer hover:bg-gray-700/50 transition-colors"
+                  onClick={() => toggleRound(round.id)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <button
+                        className="text-gray-400 hover:text-white transition-colors"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleRound(round.id);
+                        }}
+                      >
+                        {isExpanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
+                      </button>
+                      <div>
+                        <h4 className="text-lg font-semibold text-white">
+                          {round.eliminationRound ? (
+                            <span>
+                              {round.eliminationRound === 'FINALS' && (t.tournaments.rounds.finals || 'Finals')}
+                              {round.eliminationRound === 'SEMIFINALS' && (t.tournaments.rounds.semifinals || 'Semifinals')}
+                              {round.eliminationRound === 'QUARTERFINALS' && (t.tournaments.rounds.quarterfinals || 'Quarterfinals')}
+                              {round.eliminationRound === 'ROUND_OF_16' && (t.tournaments.rounds.roundOf16 || 'Round of 16')}
+                              {round.eliminationRound === 'ROUND_OF_32' && (t.tournaments.rounds.roundOf32 || 'Round of 32')}
+                              {round.eliminationRound === 'ROUND_OF_64' && (t.tournaments.rounds.roundOf64 || 'Round of 64')}
+                              {round.eliminationRound === 'THIRD_PLACE' && (t.tournaments.rounds.thirdPlace || '3rd Place Match')}
+                              {!['FINALS', 'SEMIFINALS', 'QUARTERFINALS', 'ROUND_OF_16', 'ROUND_OF_32', 'ROUND_OF_64', 'THIRD_PLACE'].includes(round.eliminationRound) && round.eliminationRound}
+                            </span>
+                          ) : (
+                            t.tournaments.rounds.round.replace('{number}', round.roundNumber.toString())
+                          )}
+                        </h4>
+                        <p className="text-sm text-gray-400">
+                          {round.roundType === 'ELIMINATION' && (
+                            <span className="inline-flex items-center gap-1.5 mr-2">
+                              <span className="w-2 h-2 bg-amber-400 rounded-full"></span>
+                              {t.tournaments.rounds.eliminationRound || 'Elimination'}
+                            </span>
+                          )}
+                          {t.tournaments.rounds.matchesCompletedWithPercent
+                            .replace('{completed}', stats.completed.toString())
+                            .replace('{total}', stats.total.toString())
+                            .replace('{percent}', stats.percentage.toFixed(0))}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {/* Publication Status */}
+                      {round.isPublished ? (
+                        stats.isInProgress ? (
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-900/30 text-blue-400 gap-1.5">
+                            <Clock size={14} />
+                            {t.tournaments.rounds.ongoing}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-900/30 text-green-400 gap-1.5">
+                            <CheckCircle size={14} />
+                            {t.tournaments.rounds.completed}
+                          </span>
+                        )
+                      ) : (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-900/30 text-amber-400 gap-1.5">
+                          <Clock size={14} />
+                          {t.tournaments.rounds.draft}
+                        </span>
+                      )}
+
+                      {/* Round Timer */}
+                      {round.isPublished && round.startedAt && tournament.roundDurationMinutes && getRoundStats(round.id).isInProgress && (
+                        <RoundTimer
+                          startedAt={round.startedAt}
+                          durationMinutes={tournament.roundDurationMinutes}
+                        />
+                      )}
+
+                      {/* Publish and Delete Buttons */}
+                      {canManage && !round.isPublished && (
+                        <>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handlePublishRound(round.id);
+                            }}
+                            disabled={publishRoundMutation.isPending}
+                            className="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                          >
+                            <Eye size={14} />
+                            {t.tournaments.rounds.publish}
+                          </button>
+                          {/* Cannot delete elimination rounds */}
+                          {round.roundType !== RoundType.ELIMINATION && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteRound(round.id);
+                              }}
+                              disabled={deleteRoundMutation.isPending}
+                              className="px-3 py-1.5 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                              title={t.tournaments.rounds.deleteTooltip}
+                            >
+                              <Trash2 size={14} />
+                              {t.tournaments.rounds.delete}
+                            </button>
+                          )}
+                        </>
+                      )}
+
+                      {/* Progress Bar */}
+                      <div className="w-32 h-2 bg-gray-700 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-indigo-500 transition-all duration-300"
+                          style={{ width: `${stats.percentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Round Matches */}
+                {isExpanded && (
+                  <div className="border-t border-gray-700 p-4">
+                    {!round.isPublished && canManage && (
+                      <div className="mb-4 p-3 bg-amber-900/20 border border-amber-700 rounded-lg">
+                        <div className="flex items-center gap-2 text-amber-300 text-sm">
+                          <EyeOff size={16} />
+                          <span>
+                            {t.tournaments.rounds.notPublishedWarning}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    <MatchesTable
+                      matches={roundMatches}
+                      tournament={tournament}
+                      currentUserId={currentUserId}
+                      currentUserRole={currentUserRole}
+                      canEdit={canManage}
+                      onResultReported={() => {
+                        queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
+                        queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
+                      }}
+                      onMatchEdited={() => {
+                        queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Dialogs */}
+      <ConfirmDialog
+        isOpen={showGenerateDialog}
+        title={t.tournaments.rounds.generateTitle}
+        message={t.tournaments.rounds.generateMessage}
+        confirmLabel={t.tournaments.rounds.generateConfirm}
+        cancelLabel={t.tournaments.rounds.generateCancel}
+        variant="info"
+        onConfirm={() => {
+          generateRoundMutation.mutate();
+        }}
+        onClose={() => setShowGenerateDialog(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showPublishDialog && selectedRoundId !== null}
+        title={t.tournaments.rounds.publishTitle}
+        message={t.tournaments.rounds.publishMessage}
+        confirmLabel={t.tournaments.rounds.publishConfirm}
+        cancelLabel={t.tournaments.rounds.publishCancel}
+        variant="warning"
+        onConfirm={() => {
+          if (selectedRoundId) {
+            publishRoundMutation.mutate(selectedRoundId);
+          }
+        }}
+        onClose={() => {
+          setShowPublishDialog(false);
+          setSelectedRoundId(null);
+        }}
+      />
+
+      <ConfirmDialog
+        isOpen={showDeleteDialog && selectedRoundId !== null}
+        title={t.tournaments.rounds.deleteTitle}
+        message={t.tournaments.rounds.deleteMessage}
+        confirmLabel={t.tournaments.rounds.deleteConfirm}
+        cancelLabel={t.tournaments.rounds.deleteCancel}
+        variant="danger"
+        onConfirm={() => {
+          if (selectedRoundId) {
+            deleteRoundMutation.mutate(selectedRoundId);
+          }
+        }}
+        onClose={() => {
+          setShowDeleteDialog(false);
+          setSelectedRoundId(null);
+        }}
+      />
+
+      <ConfirmDialog
+        isOpen={showCompleteDialog}
+        title={t.tournaments.rounds.finishTitle}
+        message={t.tournaments.rounds.finishMessage}
+        confirmLabel={t.tournaments.rounds.finishConfirm}
+        cancelLabel={t.tournaments.rounds.finishCancel}
+        variant="warning"
+        onConfirm={() => {
+          completeTournamentMutation.mutate();
+        }}
+        onClose={() => setShowCompleteDialog(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showTopCutDialog}
+        title={t.tournaments.rounds.startTopCutTitle}
+        message={t.tournaments.rounds.startTopCutMessage.replace(/{topCutSize}/g, (tournament.topCutSize || 8).toString())}
+        confirmLabel={t.tournaments.rounds.startTopCutConfirm}
+        cancelLabel={t.tournaments.rounds.startTopCutCancel}
+        variant="warning"
+        onConfirm={() => {
+          startTopCutMutation.mutate();
+        }}
+        onClose={() => setShowTopCutDialog(false)}
+      />
+    </div>
+  );
+}

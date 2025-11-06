@@ -8,6 +8,7 @@ const DeckCollectionService_1 = require("../services/deck/DeckCollectionService"
 const auth_1 = require("../middleware/auth");
 const youtubeValidator_1 = require("../utils/youtubeValidator");
 const env_1 = require("../config/env");
+const database_1 = require("../config/database");
 const router = (0, express_1.Router)();
 // Validation schemas
 const createDeckSchema = zod_1.z.object({
@@ -94,6 +95,77 @@ router.get('/user/:userId/likes', async (req, res) => {
         // Get public decks liked by this user
         const result = await DeckService_1.DeckService.getUserLikedDecks(userId, format, offset ? parseInt(offset) : 0, limit ? parseInt(limit) : 20);
         res.json(result);
+    }
+    catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+// Get tournament deck snapshot (public if tournament completed, restricted otherwise)
+router.get('/tournament/:tournamentDeckId', async (req, res) => {
+    try {
+        const { tournamentDeckId } = req.params;
+        const { language } = req.query;
+        // Try to get userId from token if present (optional authentication)
+        const token = req.headers.authorization?.replace('Bearer ', '');
+        let userId;
+        if (token) {
+            try {
+                const jwt = require('jsonwebtoken');
+                const decoded = jwt.verify(token, env_1.env.JWT_SECRET);
+                userId = decoded.userId;
+            }
+            catch (e) {
+                // Token invalid or expired, continue without userId
+            }
+        }
+        // Fetch the tournament deck with participant and tournament info
+        const tournamentDeck = await DeckService_1.DeckService.getTournamentDeckById(tournamentDeckId, language);
+        if (!tournamentDeck) {
+            return res.status(404).json({ error: 'Tournament deck not found' });
+        }
+        // Get the tournament participant and tournament to verify permissions
+        const participant = await database_1.prisma.tournamentParticipant.findUnique({
+            where: { tournamentDeckId },
+            include: {
+                tournament: true,
+                user: true,
+            },
+        });
+        if (!participant || !participant.tournament) {
+            return res.status(404).json({ error: 'Tournament not found' });
+        }
+        const tournament = participant.tournament;
+        const isTournamentCompleted = tournament.status === 'COMPLETED';
+        // If tournament is completed, allow public access
+        if (isTournamentCompleted) {
+            return res.json(tournamentDeck);
+        }
+        // Tournament not completed - check if user has special permission
+        if (!userId) {
+            return res.status(403).json({ error: 'You do not have permission to view this deck' });
+        }
+        // Check if user has permission to view this deck
+        // User must be: approved judge, head judge, tournament creator, organizer, or admin
+        const userParticipation = await database_1.prisma.tournamentParticipant.findFirst({
+            where: {
+                tournamentId: tournament.id,
+                userId: userId,
+            },
+        });
+        const isApprovedJudge = userParticipation &&
+            userParticipation.role === 'JUDGE' &&
+            userParticipation.status === 'APPROVED';
+        const isCreatorOrOrganizer = tournament.creatorId === userId || tournament.tournamentOrganizerId === userId;
+        const isHeadJudge = tournament.headJudgeId === userId;
+        // Check if user is admin
+        const user = await database_1.prisma.user.findUnique({
+            where: { id: userId },
+        });
+        const isAdmin = user?.role === 'ADMIN';
+        if (!isApprovedJudge && !isCreatorOrOrganizer && !isHeadJudge && !isAdmin) {
+            return res.status(403).json({ error: 'You do not have permission to view this deck' });
+        }
+        res.json(tournamentDeck);
     }
     catch (error) {
         res.status(500).json({ error: error.message });
