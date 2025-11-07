@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
 import { cardService } from '@/services/cardService';
+import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { ColorIcons } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
@@ -30,8 +32,97 @@ function formatCardNumber(number: number, variant: string | null): string {
   }
 }
 
+// Quantity control component for a single card
+interface CardQuantityControlProps {
+  cardId: string;
+  initialQuantity: number;
+  initialFoilQuantity: number;
+  rarity: string;
+  queryClient: any;
+}
+
+function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, rarity, queryClient }: CardQuantityControlProps) {
+  const [quantity, setQuantity] = useState(initialQuantity);
+  const [foilQuantity, setFoilQuantity] = useState(initialFoilQuantity);
+
+  // Update local state when initial values change
+  useEffect(() => {
+    setQuantity(initialQuantity);
+    setFoilQuantity(initialFoilQuantity);
+  }, [initialQuantity, initialFoilQuantity]);
+
+  // Mutation for updating quantities
+  const updateMutation = useMutation({
+    mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {
+      return collectionService.updateCardQuantity(cardId, newQuantity, newFoilQuantity);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cardCollection'] });
+      queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
+    },
+  });
+
+  // Debounced update effect
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (quantity !== initialQuantity || foilQuantity !== initialFoilQuantity) {
+        updateMutation.mutate({ newQuantity: quantity, newFoilQuantity: foilQuantity });
+      }
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
+  }, [quantity, foilQuantity]);
+
+  const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(rarity);
+
+  return (
+    <div className="flex gap-2">
+      {/* Normal Quantity (only for non-special rarities) */}
+      {!isSpecialRarity && (
+        <div className="flex items-center gap-1 bg-gray-700 rounded-lg px-2 py-1">
+          <button
+            onClick={() => setQuantity(Math.max(0, quantity - 1))}
+            disabled={quantity === 0}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-white">{quantity}</span>
+          <button
+            onClick={() => setQuantity(quantity + 1)}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-600 text-white font-bold"
+          >
+            +
+          </button>
+        </div>
+      )}
+
+      {/* Foil Quantity (always shown) */}
+      <div className="flex items-center gap-1 rounded-lg px-2 py-1 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40">
+        <button
+          onClick={() => setFoilQuantity(Math.max(0, foilQuantity - 1))}
+          disabled={foilQuantity === 0}
+          className="w-6 h-6 flex items-center justify-center rounded disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+        >
+          −
+        </button>
+        <span className="w-8 text-center text-sm font-semibold text-white">{foilQuantity}</span>
+        <button
+          onClick={() => setFoilQuantity(foilQuantity + 1)}
+          className="w-6 h-6 flex items-center justify-center rounded text-white font-bold"
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
   const { language, t } = useLanguage();
+  const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
   const [isCopying, setIsCopying] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
 
@@ -52,6 +143,27 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
     queryFn: () => card ? cardService.getCardReprints(card.id, language) : Promise.resolve([]),
     enabled: !!card,
     staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Fetch collection info for all reprints (if authenticated)
+  const reprintQueries = useQueries({
+    queries: (reprints || []).map((reprint) => ({
+      queryKey: ['cardCollection', `${reprint.setCode}-${reprint.number}-${reprint.variant}`],
+      queryFn: async () => {
+        // Find the card ID for this reprint
+        const reprintCard = await cardService.searchCards({
+          setCodes: [reprint.setCode],
+          limit: 1000,
+        });
+        const matchingCard = reprintCard.cards.find(
+          (c) => c.number === reprint.number && c.variant === (reprint.variant || '')
+        );
+        if (!matchingCard) return null;
+        return collectionService.getCardWithCollectionInfo(matchingCard.id);
+      },
+      enabled: isAuthenticated && !!reprints && reprints.length > 0,
+      staleTime: 5 * 60 * 1000,
+    })),
   });
 
   // Copy image to clipboard
@@ -374,6 +486,60 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
               <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.rarity}</h3>
               <RarityIcon rarity={displayCard.rarity} size="md" />
             </div>
+
+            {/* Collection Section */}
+            {isAuthenticated ? (
+              <div>
+                <h3 className="font-bold text-gray-400 mb-2">{t.cardDetails.myCollection || 'My Collection'}</h3>
+                <div className="space-y-2">
+                  {reprints && reprints.length > 0 ? (
+                    reprints.map((reprint, index) => {
+                      const query = reprintQueries[index];
+                      const collectionInfo = query?.data;
+
+                      return (
+                        <div key={index} className="flex items-center justify-between bg-gray-800/50 rounded-lg p-2">
+                          <span className="text-sm font-mono">
+                            {formatSetReference(reprint.setCode)}{' '}
+                            <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                          </span>
+                          {collectionInfo && (
+                            <CardQuantityControl
+                              cardId={collectionInfo.card.id}
+                              initialQuantity={collectionInfo.quantity}
+                              initialFoilQuantity={collectionInfo.foilQuantity}
+                              rarity={collectionInfo.card.rarity}
+                              queryClient={queryClient}
+                            />
+                          )}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="flex items-center justify-between bg-gray-800/50 rounded-lg p-2">
+                      <span className="text-sm font-mono">
+                        {formatSetReference(displayCard.setCode)}{' '}
+                        <span className="text-gray-400">#{formatCardNumber(displayCard.number, displayCard.variant)}</span>
+                      </span>
+                      <CardQuantityControl
+                        cardId={displayCard.id}
+                        initialQuantity={0}
+                        initialFoilQuantity={0}
+                        rarity={displayCard.rarity}
+                        queryClient={queryClient}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <h3 className="font-bold text-gray-400 mb-2">{t.cardDetails.myCollection || 'My Collection'}</h3>
+                <p className="text-sm text-gray-400 italic">
+                  {t.cardDetails.signInToManageCollection || 'Sign in to manage your collection'}
+                </p>
+              </div>
+            )}
 
             <div>
               <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.set}</h3>
