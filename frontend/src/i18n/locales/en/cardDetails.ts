@@ -9,6 +9,8 @@ export const cardDetails = {
   flavorText: 'Flavor Text',
   keywords: 'Keywords',
   rarity: 'Rarity',
+  myCollection: 'My Collection',
+  signInToManageCollection: 'Sign in to manage your collection',
   set: 'Set(s)',
   cardIdentifier: 'Card Identifier',
   subtypes: 'Subtypes',

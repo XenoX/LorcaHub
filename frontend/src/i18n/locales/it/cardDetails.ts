@@ -9,6 +9,8 @@ export const cardDetails = {
     flavorText: 'Testo di Colore',
     keywords: 'Parole chiave',
     rarity: 'Rarità',
+    myCollection: 'La Mia Collezione',
+    signInToManageCollection: 'Accedi per gestire la tua collezione',
     set: 'Set(s)',
     cardIdentifier: 'Identificativo Carta',
     subtypes: 'Sottotipi',
