@@ -71,7 +71,7 @@ fi
 
 # Step 5: Build backend
 print_step "Building backend..."
-npm run build:prod
+npm run build
 if [ $? -ne 0 ]; then
     print_error "Backend build failed"
     exit 1

@@ -58,7 +58,7 @@ jobs:
           DISCORD_REDIRECT_URI: ${{ secrets.DISCORD_REDIRECT_URI }}
           FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
           NODE_ENV: production
-        run: npm run build:prod
+        run: npm run build
 
       - name: Deploy to production server
         uses: appleboy/ssh-action@v1.0.3
