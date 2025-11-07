@@ -74,7 +74,7 @@ jobs:
             echo "Environment variables updated successfully!"
             echo ""
             echo "⚠️  Remember to restart the services for changes to take effect:"
-            echo "  Backend: pm2 restart lorcahub-backend"
+            echo "  Backend: pm2 restart lorcahub-api"
             echo "  Frontend: Usually no restart needed (variables are built into the bundle)"
 
       - name: Restart backend service
@@ -92,7 +92,7 @@ jobs:
             echo "Restarting backend service..."
 
             # Option 1: PM2
-            pm2 restart lorcahub-backend
+            pm2 restart lorcahub-api
 
             # Option 2: systemd (uncomment if you use systemd)
             # sudo systemctl restart lorcahub-backend
