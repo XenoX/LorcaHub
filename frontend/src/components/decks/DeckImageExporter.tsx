@@ -22,13 +22,14 @@ interface DeckImageExporterProps {
   language: string;
   viewMode?: ExportViewMode;
   sortMode?: ExportSortMode;
+  columns?: number;
   onExportComplete?: () => void;
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   includeSideboard?: boolean;
 }
 
-export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false }: DeckImageExporterProps) {
+export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', columns = 6, onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false }: DeckImageExporterProps) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const t = translations[language as Language] || translations.fr;
 
@@ -246,9 +247,9 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
   // Helper to render cards based on view mode
   const renderCards = (cards: typeof sortedCards) => {
     if (viewMode === 'list') {
-      // List view - 2 cards per row
+      // List view - use columns parameter
       return (
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid gap-3`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
             const cardName = translation?.fullName || translation?.name || 'Card';
@@ -327,9 +328,9 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         </div>
       );
     } else if (viewMode === 'badge') {
-      // Badge view
+      // Badge view - use columns parameter
       return (
-        <div className="grid grid-cols-6 gap-4">
+        <div className={`grid gap-4`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
             const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -363,9 +364,9 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         </div>
       );
     } else {
-      // Stack view (default)
+      // Stack view (default) - use columns parameter
       return (
-        <div className="grid grid-cols-6 gap-4">
+        <div className={`grid gap-4`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
             const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;

@@ -69,7 +69,15 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# Step 5: Run migrations
+# Step 5: Build backend
+print_step "Building backend..."
+npm run build
+if [ $? -ne 0 ]; then
+    print_error "Backend build failed"
+    exit 1
+fi
+
+# Step 6: Run migrations
 print_step "Running database migrations..."
 npx prisma migrate deploy
 if [ $? -ne 0 ]; then
@@ -78,7 +86,7 @@ if [ $? -ne 0 ]; then
 fi
 cd ..
 
-# Step 6: Restart PM2 services
+# Step 7: Restart PM2 services
 print_step "Restarting PM2 services..."
 pm2 restart all
 if [ $? -ne 0 ]; then
