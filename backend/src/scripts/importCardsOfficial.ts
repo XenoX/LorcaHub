@@ -269,6 +269,12 @@ async function importCardsFromCategory(
           continue;
         }
 
+        // Skip quest sets for non-SPECIAL cards (reprints)
+        // Only import SPECIAL rarity cards from Quest sets (Q1, Q2, etc.)
+        if (setCode.toLowerCase().startsWith('q') && rarity !== 'SPECIAL') {
+          continue;
+        }
+
         // Check if card exists (by setCode, number, variant)
         const existingCard = await prisma.card.findFirst({
           where: {
