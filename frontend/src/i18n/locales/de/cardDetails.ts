@@ -10,6 +10,7 @@ export const cardDetails = {
   keywords: 'Schlüsselwörter',
   rarity: 'Seltenheit',
   set: 'Set(s)',
+  cardIdentifier: 'Kartenkennung',
   subtypes: 'Untertypen',
   story: 'Geschichte',
   artists: 'Künstler',

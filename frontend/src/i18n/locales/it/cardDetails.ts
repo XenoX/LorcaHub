@@ -10,6 +10,7 @@ export const cardDetails = {
     keywords: 'Parole chiave',
     rarity: 'Rarità',
     set: 'Set(s)',
+    cardIdentifier: 'Identificativo Carta',
     subtypes: 'Sottotipi',
     story: 'Storia',
     artists: 'Artisti',

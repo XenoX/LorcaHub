@@ -397,6 +397,13 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
               </div>
             </div>
 
+            {displayCard.translations[0]?.cardIdentifier && (
+              <div>
+                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cardIdentifier || 'Card Identifier'}</h3>
+                <p className="font-mono text-sm">{displayCard.translations[0].cardIdentifier}</p>
+              </div>
+            )}
+
             {displayCard.subtypes.length > 0 && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.subtypes}</h3>
