@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { ExportDeckModal } from './ExportDeckModal';
+import ExportDeckModal from './ExportDeckModal';
 import { LanguageProvider } from '../../i18n/LanguageContext';
 import * as deckExport from '../../utils/deckExport';
 import * as deckImageExport from '../../utils/deckImageExport';

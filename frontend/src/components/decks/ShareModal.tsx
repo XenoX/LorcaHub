@@ -13,6 +13,8 @@ interface ShareModalProps {
   onExportViewModeChange: (mode: ExportViewMode) => void;
   exportSortMode: ExportSortMode;
   onExportSortModeChange: (mode: ExportSortMode) => void;
+  exportColumns?: number;
+  onExportColumnsChange?: (columns: number) => void;
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   onExportOnlyMissingChange?: (value: boolean) => void;
@@ -20,7 +22,7 @@ interface ShareModalProps {
   onExportIncludeSideboardChange?: (value: boolean) => void;
 }
 
-export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, exportSortMode, onExportSortModeChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, exportSortMode, onExportSortModeChange, exportColumns = 6, onExportColumnsChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ShareModalProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         return null;
       });
     };
-  }, [isOpen, exportViewMode, exportSortMode, exportOnlyMissing, exportIncludeSideboard]);
+  }, [isOpen, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard]);
 
   if (!isOpen) return null;
 
@@ -462,6 +464,27 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
             </button>
           </div>
         </div>
+
+        {/* Columns selector */}
+        {onExportColumnsChange && (
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              {t.decks.chooseColumns || 'Nombre de colonnes'} : {exportColumns}
+            </label>
+            <input
+              type="range"
+              min="2"
+              max="10"
+              value={exportColumns}
+              onChange={(e) => onExportColumnsChange(Number(e.target.value))}
+              className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-600"
+            />
+            <div className="flex justify-between text-xs text-gray-400 mt-1">
+              <span>2</span>
+              <span>10</span>
+            </div>
+          </div>
+        )}
 
         {/* Export only missing cards option - only show if user has collection stats and is between 1-99% */}
         {collectionStats && onExportOnlyMissingChange && collectionStats.percentage > 0 && collectionStats.percentage < 100 && (
