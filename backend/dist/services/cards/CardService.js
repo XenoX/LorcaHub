@@ -371,10 +371,13 @@ class CardService {
             return [];
         }
         const fullName = card.translations[0].fullName;
-        // Find all cards with the same fullName
+        // Find all cards with the same fullName (case-insensitive)
         const reprints = await database_1.prisma.cardTranslation.findMany({
             where: {
-                fullName,
+                fullName: {
+                    equals: fullName,
+                    mode: 'insensitive',
+                },
                 language,
             },
             include: {

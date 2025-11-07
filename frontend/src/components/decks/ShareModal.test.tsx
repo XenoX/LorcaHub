@@ -145,6 +145,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -162,6 +164,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -179,6 +183,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -197,6 +203,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />,
         'en'
@@ -217,6 +225,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -245,6 +255,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -268,6 +280,8 @@ describe('ShareModal', () => {
           exportViewMode="badge"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -289,6 +303,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -310,6 +326,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -330,6 +348,8 @@ describe('ShareModal', () => {
           exportViewMode="badge"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -352,6 +372,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
           collectionStats={mockCollectionStats}
           exportOnlyMissing={false}
@@ -372,6 +394,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -390,6 +414,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
           collectionStats={statsAt0}
           exportOnlyMissing={false}
@@ -411,6 +437,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
           collectionStats={statsAt100}
           exportOnlyMissing={false}
@@ -432,6 +460,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
           collectionStats={mockCollectionStats}
           exportOnlyMissing={false}
@@ -458,6 +488,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -479,6 +511,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -502,6 +536,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -525,6 +561,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -547,6 +585,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -567,6 +607,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
@@ -609,6 +651,8 @@ describe('ShareModal', () => {
           exportViewMode="stack"
           onExportViewModeChange={mockOnExportViewModeChange}
           exportSortMode="cost"
+          exportColumns={6}
+          onExportColumnsChange={vi.fn()}
           onExportSortModeChange={mockOnExportSortModeChange}
         />
       );
