@@ -40,6 +40,7 @@ export interface CardTranslation {
   abilities: string[];
   keywordAbilities: string[];
   story?: string | null;
+  cardIdentifier?: string | null;
 }
 
 export interface CardMarketPrice {

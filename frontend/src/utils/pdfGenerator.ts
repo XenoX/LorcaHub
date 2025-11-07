@@ -14,8 +14,8 @@ const A4_HEIGHT = 841.89; // 297mm
 const CARD_WIDTH = 178.58; // 63mm
 const CARD_HEIGHT = 249.45; // 88mm
 
-// Spacing between cards in points (2mm)
-const SPACING = 5.67; // 2mm
+// Spacing between cards in points (0.5mm)
+const SPACING = 1.42; // 0.5mm
 
 // Calculate how many cards fit in a 3x3 grid
 const CARDS_PER_ROW = 3;
@@ -149,6 +149,17 @@ export async function generateProxyPDF(
           height: CARD_HEIGHT,
           borderColor: rgb(0.7, 0.7, 0.7),
           borderWidth: 0.5,
+        });
+
+        // Add watermark (positioned between center-bottom and bottom-right to avoid copyright)
+        const watermarkText = 'PROXY';
+        const watermarkSize = 10;
+        page.drawText(watermarkText, {
+          x: x + CARD_WIDTH * 0.55, // 55% from left (between center and right)
+          y: y + 5,
+          size: watermarkSize,
+          color: rgb(1, 1, 1),
+          opacity: 0.3,
         });
       } catch (error) {
         console.error(`Error processing card ${card.id}:`, error);

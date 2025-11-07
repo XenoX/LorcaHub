@@ -17,6 +17,15 @@ vi.mock('@/services/cardService', () => ({
   },
 }));
 
+// Mock AuthContext
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    user: null,
+    isAuthenticated: false,
+    loading: false,
+  }),
+}));
+
 const mockCards: Card[] = [
   {
     id: '1',

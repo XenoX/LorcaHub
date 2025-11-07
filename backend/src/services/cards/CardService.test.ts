@@ -842,7 +842,10 @@ describe('CardService', () => {
 
       expect((mockPrisma as any).cardTranslation.findMany).toHaveBeenCalledWith({
         where: {
-          fullName: 'Mickey Mouse - Brave Little Tailor',
+          fullName: {
+            equals: 'Mickey Mouse - Brave Little Tailor',
+            mode: 'insensitive',
+          },
           language: 'en',
         },
         include: {
@@ -890,6 +893,72 @@ describe('CardService', () => {
       expect((mockPrisma as any).cardTranslation.findMany).not.toHaveBeenCalled();
     });
 
+    it('should find reprints with different case (case-insensitive)', async () => {
+      const cardWithDifferentCase = {
+        id: 'card-1',
+        setCode: '1',
+        number: 12,
+        translations: [
+          {
+            id: 'trans-1',
+            cardId: 'card-1',
+            language: 'en',
+            fullName: 'Feu du dragon', // lowercase 'd' in dragon
+          },
+        ],
+      };
+
+      const mockReprintsWithDifferentCase = [
+        {
+          id: 'trans-1',
+          cardId: 'card-1',
+          fullName: 'Feu du dragon',
+          card: { setCode: '1', number: 12, variant: null },
+        },
+        {
+          id: 'trans-2',
+          cardId: 'card-2',
+          fullName: 'Feu du Dragon', // uppercase 'D' in Dragon
+          card: { setCode: '10', number: 25, variant: null },
+        },
+      ];
+
+      mockPrisma.card.findUnique.mockResolvedValue(cardWithDifferentCase);
+      (mockPrisma as any).cardTranslation.findMany.mockResolvedValue(mockReprintsWithDifferentCase);
+
+      const result = await CardService.getCardReprints('card-1', 'en');
+
+      expect((mockPrisma as any).cardTranslation.findMany).toHaveBeenCalledWith({
+        where: {
+          fullName: {
+            equals: 'Feu du dragon',
+            mode: 'insensitive',
+          },
+          language: 'en',
+        },
+        include: {
+          card: {
+            select: {
+              setCode: true,
+              number: true,
+              variant: true,
+            },
+          },
+        },
+        orderBy: {
+          card: {
+            setCode: 'asc',
+          },
+        },
+      });
+
+      expect(result).toEqual([
+        { setCode: '1', number: 12, variant: null },
+        { setCode: '10', number: 25, variant: null },
+      ]);
+      expect(result).toHaveLength(2);
+    });
+
     it('should use specified language for reprints', async () => {
       const frenchCard = {
         ...mockCard,
@@ -920,7 +989,10 @@ describe('CardService', () => {
       expect((mockPrisma as any).cardTranslation.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            fullName: 'Mickey Mouse - Petit Tailleur Courageux',
+            fullName: {
+              equals: 'Mickey Mouse - Petit Tailleur Courageux',
+              mode: 'insensitive',
+            },
             language: 'fr',
           }),
         })

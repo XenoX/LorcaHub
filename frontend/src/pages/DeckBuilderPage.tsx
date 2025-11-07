@@ -18,7 +18,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckStatistics } from '../components/decks/DeckStatistics';
 import { ShareModal } from '../components/decks/ShareModal';
 import { DeckImageExporter } from '../components/decks/DeckImageExporter';
-import { ExportDeckModal } from '../components/decks/ExportDeckModal';
+import ExportDeckModal from '../components/decks/ExportDeckModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
 import { CardWithLoader } from '../components/decks/CardWithLoader';
@@ -130,6 +130,9 @@ export function DeckBuilderPage() {
 
   // State for export sort mode
   const [exportSortMode, setExportSortMode] = useState<'type' | 'cost' | 'name'>('cost');
+
+  // State for export columns
+  const [exportColumns, setExportColumns] = useState<number>(6);
 
   // Synchronize export view mode with deck view mode when opening share modal
   useEffect(() => {
@@ -2147,6 +2150,8 @@ export function DeckBuilderPage() {
         onExportViewModeChange={setExportViewMode}
         exportSortMode={exportSortMode}
         onExportSortModeChange={setExportSortMode}
+        exportColumns={exportColumns}
+        onExportColumnsChange={setExportColumns}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}
@@ -2160,6 +2165,7 @@ export function DeckBuilderPage() {
         language={language}
         viewMode={exportViewMode}
         sortMode={exportSortMode}
+        columns={exportColumns}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         includeSideboard={exportIncludeSideboard}
@@ -2174,6 +2180,8 @@ export function DeckBuilderPage() {
         onExportViewModeChange={setExportViewMode}
         exportSortMode={exportSortMode}
         onExportSortModeChange={setExportSortMode}
+        exportColumns={exportColumns}
+        onExportColumnsChange={setExportColumns}
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         onExportOnlyMissingChange={setExportOnlyMissing}
