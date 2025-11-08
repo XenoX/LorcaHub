@@ -1,1 +1,3 @@
--- This is an empty migration.
+-- AlterTable
+ALTER TABLE "Card" ADD COLUMN "hasNonFoil" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "Card" ADD COLUMN "hasFoil" BOOLEAN NOT NULL DEFAULT false;
