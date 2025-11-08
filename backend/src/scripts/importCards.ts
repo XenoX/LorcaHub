@@ -53,6 +53,7 @@ interface LorcanaCard {
     full: string;
     foil?: string;
   };
+  foilTypes?: string[]; // Array of foil types (e.g., ["Standard", "Foil"])
   allowedInFormats: {
     Core: { allowed: boolean };
     Infinity: { allowed: boolean };
@@ -150,6 +151,26 @@ function extractAbilityTexts(abilities?: CardAbility[]): string[] {
   return abilities
     .map(ability => ability.fullText || ability.effect || '')
     .filter(text => text.trim() !== '');
+}
+
+// Helper function to determine if a card exists in non-foil version
+// LorcanaJSON: foilTypes includes "None" means non-foil exists
+function deriveHasNonFoil(card: LorcanaCard): boolean {
+  if (card.foilTypes && Array.isArray(card.foilTypes)) {
+    return card.foilTypes.some(type => type.toLowerCase() === 'none');
+  }
+  return true; // Default to true if no data
+}
+
+// Helper function to determine if a card exists in foil version
+// LorcanaJSON: foilTypes = ["None"] means no foil, ["None", "Silver"] means foil exists
+function deriveHasFoil(card: LorcanaCard): boolean {
+  if (card.foilTypes && Array.isArray(card.foilTypes)) {
+    // If foilTypes has more than just "None", the card has foil versions
+    return card.foilTypes.length > 1 ||
+           (card.foilTypes.length === 1 && card.foilTypes[0].toLowerCase() !== 'none');
+  }
+  return false;
 }
 
 async function fetchData(language: string): Promise<LorcanaJsonResponse> {
@@ -300,6 +321,8 @@ async function importCards() {
             rarity: cardRarityMap[card.rarity] || 'COMMON',
             imageUrl: card.images.full,
             imageFoilUrl: card.images.foil || null,
+            hasNonFoil: deriveHasNonFoil(card),
+            hasFoil: deriveHasFoil(card),
             cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
             coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
@@ -322,6 +345,8 @@ async function importCards() {
             rarity: cardRarityMap[card.rarity] || 'COMMON',
             imageUrl: card.images.full,
             imageFoilUrl: card.images.foil || null,
+            hasNonFoil: deriveHasNonFoil(card),
+            hasFoil: deriveHasFoil(card),
             cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
             coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,

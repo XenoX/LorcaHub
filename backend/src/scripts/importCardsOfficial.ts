@@ -21,6 +21,7 @@ import {
   extractCardNumberAndVariant,
 } from '../utils/cardDataNormalizers';
 import { selectBestImage } from '../services/cards/ImageSelector';
+import { deriveHasNonFoil, deriveHasFoil } from '../services/cards/CardDataMerger';
 
 // Load environment variables
 const envFile = process.env.NODE_ENV === 'production'
@@ -53,6 +54,7 @@ interface OfficialCardSet {
 
 interface OfficialCardVariant {
   internal_id: string;
+  variant_id: string; // e.g., "Standard" or "Foiled"
   regular_image_url?: string;
   detail_image_url?: string;
   is_foil: boolean;
@@ -244,6 +246,20 @@ async function importCardsFromCategory(
       const coreAllowed = deriveCoreAllowed(enCard.set_rotation_state);
       const infinityAllowed = deriveInfinityAllowed(enCard.set_rotation_state);
 
+      // Determine if card has non-foil and foil versions (no LorcanaJSON data, so pass null)
+      let hasNonFoil = deriveHasNonFoil(null, enCard);
+      const hasFoil = deriveHasFoil(null, enCard);
+
+      // Manual override: These C1 Challenge cards exist in both non-foil and foil versions
+      // Source: CardMarket listings confirm both versions exist
+      if (enCard.card_identifier) {
+        const cardIdentifierLower = enCard.card_identifier.toLowerCase();
+        const c1CardsWithNonFoil = ['3/c1', '4/c1', '8/c1', '9/c1', '10/c1'];
+        if (c1CardsWithNonFoil.some(id => cardIdentifierLower.includes(id))) {
+          hasNonFoil = true;
+        }
+      }
+
       // Extract card number and variant from card_identifier
       // Regular: "2/204 EN 1" → { number: 2, variant: null }
       // Promo: "8/C1 EN 1" → { number: 8, variant: "c1" }
@@ -302,6 +318,8 @@ async function importCardsFromCategory(
               rarity,
               imageUrl: imageSelection.imageUrl || '',
               imageFoilUrl: imageSelection.imageFoilUrl,
+              hasNonFoil,
+              hasFoil,
               cardMarketUrl: null, // Not provided by official API
               coreAllowed,
               infinityAllowed,
@@ -328,6 +346,8 @@ async function importCardsFromCategory(
               rarity,
               imageUrl: imageSelection.imageUrl || '',
               imageFoilUrl: imageSelection.imageFoilUrl,
+              hasNonFoil,
+              hasFoil,
               cardMarketUrl: null,
               coreAllowed,
               infinityAllowed,
