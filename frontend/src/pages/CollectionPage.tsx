@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/Footer';
 import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
 import { SetCollectionBlock } from '@/components/collection/SetCollectionBlock';
 import { CollectionVisibilityToggle } from '@/components/collection/CollectionVisibilityToggle';
+import { CollectionProgressBar } from '@/components/collection/CollectionProgressBar';
 import { ShareCollectionModal } from '@/components/collection/ShareCollectionModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { ImportCollectionModal } from '@/components/collection/ImportCollectionModal';
@@ -30,6 +31,13 @@ export function CollectionPage() {
     staleTime: 30000, // 30 seconds
   });
 
+  // Fetch special cards stats
+  const { data: specialCards } = useQuery({
+    queryKey: ['specialCards', language],
+    queryFn: () => collectionService.getSpecialCards(language),
+    staleTime: 30000, // 30 seconds
+  });
+
   const handleResetFilters = () => {
     resetFilters();
   };
@@ -46,6 +54,13 @@ export function CollectionPage() {
   ) || 0;
 
   const overallPercentage = totalCards > 0 ? Math.round((totalOwned / totalCards) * 100) : 0;
+
+  // Calculate special cards stats
+  const specialCardsTotal = specialCards?.reduce((acc, section) => acc + section.cards.length, 0) || 0;
+  const specialCardsOwned = specialCards?.reduce(
+    (acc, section) => acc + section.cards.filter(card => card.quantity > 0 || card.foilQuantity > 0).length,
+    0
+  ) || 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
@@ -184,7 +199,7 @@ export function CollectionPage() {
                 {/* Special Cards Category - Always last */}
                 <Link
                   to="/collection/special"
-                  className="block bg-gradient-to-br from-purple-900 via-purple-800 to-purple-700 rounded-xl p-6 shadow-xl border border-purple-600 transition-all hover:scale-105 hover:border-purple-500 flex flex-col"
+                  className="block bg-gradient-to-br from-gray-800 via-purple-900/40 to-gray-800 rounded-xl p-6 shadow-xl border border-purple-700/50 transition-all hover:scale-105 hover:border-purple-500 flex flex-col"
                 >
                   {/* Logo - Rarity SPECIAL icon */}
                   <div className="flex justify-center mb-4">
@@ -210,9 +225,14 @@ export function CollectionPage() {
                   {/* Spacer */}
                   <div className="flex-grow"></div>
 
-                  {/* Info text */}
-                  <div className="mt-4 text-center text-sm text-purple-200 italic">
-                    {t.collection?.clickToView || 'Cliquez pour voir'}
+                  {/* Progress bar */}
+                  <div className="mt-4">
+                    <CollectionProgressBar
+                      owned={specialCardsOwned}
+                      total={specialCardsTotal}
+                      label={t.collection?.cards || 'Cartes'}
+                      color="purple"
+                    />
                   </div>
                 </Link>
               </div>

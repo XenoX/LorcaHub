@@ -2,7 +2,7 @@ export const collection = {
     title: 'La Mia Collezione',
     subtitle: 'Segui i tuoi progressi attraverso tutti i capitoli',
     filters: 'Filtri',
-    cards: 'carte',
+    cards: 'Carte',
     cardsList: 'Elenco carte',
     setCode: 'Codice',
     standardCards: 'Carte standard',

@@ -23,8 +23,8 @@ export function SpecialCardsPage() {
 
   // Load all special cards
   const { data: sections, isLoading, isError, refetch } = useQuery({
-    queryKey: ['specialCards'],
-    queryFn: () => collectionService.getSpecialCards(),
+    queryKey: ['specialCards', language],
+    queryFn: () => collectionService.getSpecialCards(language),
   });
 
   // Flatten all cards from all sections

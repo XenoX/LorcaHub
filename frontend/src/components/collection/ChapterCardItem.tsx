@@ -40,6 +40,7 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
+      queryClient.invalidateQueries({ queryKey: ['specialCards'] });
       // Invalidate decks to refresh collection percentage
       queryClient.invalidateQueries({ queryKey: ['decks'] });
     },
