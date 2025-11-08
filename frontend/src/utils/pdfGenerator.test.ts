@@ -22,6 +22,8 @@ const mockCard: Card = {
   moveCost: null,
   imageUrl: 'https://example.com/card1.jpg',
   imageFoilUrl: null,
+  hasNonFoil: true,
+  hasFoil: false,
   artists: ['Artist Name'],
   subtypes: ['Hero'],
   coreAllowed: true,

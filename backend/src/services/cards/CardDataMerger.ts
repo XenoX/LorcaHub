@@ -47,6 +47,7 @@ interface LorcanaCard {
     full: string;
     foil?: string;
   };
+  foilTypes?: string[]; // Array of foil types (e.g., ["Standard", "Foil"])
   allowedInFormats: {
     Core: { allowed: boolean };
     Infinity: { allowed: boolean };
@@ -111,7 +112,7 @@ interface OfficialCard {
   sort_number?: number;
   thumbnail_url?: string;
   variants?: Array<{
-    variant_id: string;
+    variant_id: string; // e.g., "Standard" or "Foiled"
     detail_image_url?: string;
     foil_type?: string;
     foil_mask_url?: string;
@@ -209,6 +210,67 @@ export function normalizeLorcanaColors(color?: string | string[]): string[] {
 }
 
 // ============================================
+// Foil Detection Logic
+// ============================================
+
+/**
+ * Determines if a card exists in non-foil version
+ * Priority:
+ * - LorcanaJSON: Check if foilTypes array includes "None"
+ * - Official API: Check if variants array includes variant_id "Regular"
+ */
+export function deriveHasNonFoil(
+  lorcanaCard: LorcanaCard | null,
+  officialCard: OfficialCard
+): boolean {
+  // Check LorcanaJSON first (if available)
+  if (lorcanaCard?.foilTypes && Array.isArray(lorcanaCard.foilTypes)) {
+    return lorcanaCard.foilTypes.some(
+      type => type.toLowerCase() === 'none'
+    );
+  }
+
+  // Fallback to Official API variants
+  if (officialCard.variants && Array.isArray(officialCard.variants)) {
+    return officialCard.variants.some(
+      variant => variant.variant_id?.toLowerCase() === 'regular'
+    );
+  }
+
+  // Default to true if no data available
+  return true;
+}
+
+/**
+ * Determines if a card exists in foil version
+ * Priority:
+ * - LorcanaJSON: Check if foilTypes array has more than just "None"
+ *   e.g., ["None", "Silver"] means foil exists, ["None"] means no foil
+ * - Official API: Check if variants array includes variant_id "Foiled"
+ */
+export function deriveHasFoil(
+  lorcanaCard: LorcanaCard | null,
+  officialCard: OfficialCard
+): boolean {
+  // Check LorcanaJSON first (if available)
+  if (lorcanaCard?.foilTypes && Array.isArray(lorcanaCard.foilTypes)) {
+    // If foilTypes has more than just "None", the card has foil versions
+    // e.g., ["None", "Silver"] or ["None", "Foil"] means foil exists
+    return lorcanaCard.foilTypes.length > 1 ||
+           (lorcanaCard.foilTypes.length === 1 && lorcanaCard.foilTypes[0].toLowerCase() !== 'none');
+  }
+
+  // Fallback to Official API variants
+  if (officialCard.variants && Array.isArray(officialCard.variants)) {
+    return officialCard.variants.some(
+      variant => variant.variant_id?.toLowerCase() === 'foiled'
+    );
+  }
+
+  return false;
+}
+
+// ============================================
 // Merge Logic
 // ============================================
 
@@ -229,6 +291,8 @@ export interface MergedCardData {
   rarity: string;
   imageUrl: string;
   imageFoilUrl: string | null;
+  hasNonFoil: boolean; // Indicates if card exists in non-foil version
+  hasFoil: boolean; // Indicates if card exists in foil version
   cardMarketUrl: string | null;
   coreAllowed: boolean;
   infinityAllowed: boolean;
@@ -301,6 +365,20 @@ export function mergeCardData(
 
   // CardMarket URL only from LorcanaJSON
   const cardMarketUrl = lorcanaCard?.externalLinks?.cardmarketUrl || null;
+
+  // Determine if card has non-foil and foil versions
+  let hasNonFoil = deriveHasNonFoil(lorcanaCard, officialCard);
+  const hasFoil = deriveHasFoil(lorcanaCard, officialCard);
+
+  // Manual override: These C1 Challenge cards exist in both non-foil and foil versions
+  // Source: CardMarket listings confirm both versions exist
+  if (officialCard.card_identifier) {
+    const cardIdentifierLower = officialCard.card_identifier.toLowerCase();
+    const c1CardsWithNonFoil = ['3/c1', '4/c1', '8/c1', '9/c1', '10/c1'];
+    if (c1CardsWithNonFoil.some(id => cardIdentifierLower.includes(id))) {
+      hasNonFoil = true;
+    }
+  }
 
   // Extract card number and variant from card_identifier
   // Regular: "2/204 EN 1" → { number: 2, variant: null }
@@ -379,6 +457,8 @@ export function mergeCardData(
     rarity,
     imageUrl: imageSelection.imageUrl || '',
     imageFoilUrl: imageSelection.imageFoilUrl,
+    hasNonFoil,
+    hasFoil,
     cardMarketUrl,
     coreAllowed,
     infinityAllowed,

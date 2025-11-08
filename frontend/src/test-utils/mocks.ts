@@ -15,6 +15,8 @@ export const createMockCard = (
   variant: null,
   imageUrl: 'https://example.com/card.jpg',
   imageFoilUrl: null,
+  hasNonFoil: true,
+  hasFoil: false,
   cost: 2,
   inkwell: true,
   type: CardType.CHARACTER,

@@ -22,6 +22,8 @@ describe('deckComparison', () => {
     rarity: CardRarity.COMMON,
     imageUrl: `http://example.com/${id}.jpg`,
     imageFoilUrl: null,
+    hasNonFoil: true,
+    hasFoil: false,
     coreAllowed: true,
     coreBannedSince: null,
     infinityAllowed: true,

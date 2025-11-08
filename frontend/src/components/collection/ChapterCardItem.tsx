@@ -116,9 +116,9 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
     }
   };
 
-  // Determine card type: standard rarities have both normal and foil versions
-  // Special rarities are always foil only
-  const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(card.rarity);
+  // Determine which counters to show based on hasNonFoil and hasFoil
+  const showNonFoilCounter = card.hasNonFoil;
+  const showFoilCounter = card.hasFoil;
 
   // Build border classes based on card colors
   let borderClasses = 'border';
@@ -204,14 +204,14 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
             </div>
           </div>
 
-        {/* Normal quantity counter (only for standard rarities) */}
-        {!isSpecialRarity && (
+        {/* Normal quantity counter (only if card has non-foil version) */}
+        {showNonFoilCounter && (
           readOnly ? (
-            <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
+            <div className={`flex items-center gap-1 flex-shrink-0 ${!showFoilCounter ? 'ml-auto' : ''}`}>
               <span className="text-xs font-bold text-white text-center px-2">{quantity}</span>
             </div>
           ) : (
-            <div className="flex items-stretch gap-1 flex-shrink-0 ml-auto">
+            <div className={`flex items-stretch gap-1 flex-shrink-0 ${!showFoilCounter ? 'ml-auto' : ''}`}>
               <button
                 onClick={() => handleQuantityChange(quantity - 1)}
                 className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
@@ -232,32 +232,34 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
           )
         )}
 
-        {/* Foil quantity counter (for all cards) */}
-        {readOnly ? (
-          <div className={`flex items-center gap-1 flex-shrink-0 ${isSpecialRarity ? 'ml-auto' : ''}`}>
-            <span className="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400 text-center px-2">
-              {foilQuantity}
-            </span>
-          </div>
-        ) : (
-          <div className={`flex items-stretch gap-1 flex-shrink-0 ${isSpecialRarity ? 'ml-auto' : ''}`}>
-            <button
-              onClick={() => handleFoilQuantityChange(foilQuantity - 1)}
-              className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"
-              disabled={foilQuantity === 0}
-            >
-              −
-            </button>
-            <div className="flex items-center w-4 justify-center">
-              <span className="text-xs font-bold text-white text-center">{foilQuantity}</span>
+        {/* Foil quantity counter (only if card has foil version) */}
+        {showFoilCounter && (
+          readOnly ? (
+            <div className={`flex items-center gap-1 flex-shrink-0 ${!showNonFoilCounter ? 'ml-auto' : ''}`}>
+              <span className="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400 text-center px-2">
+                {foilQuantity}
+              </span>
             </div>
-            <button
-              onClick={() => handleFoilQuantityChange(foilQuantity + 1)}
-              className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"
-            >
-              +
-            </button>
-          </div>
+          ) : (
+            <div className={`flex items-stretch gap-1 flex-shrink-0 ${!showNonFoilCounter ? 'ml-auto' : ''}`}>
+              <button
+                onClick={() => handleFoilQuantityChange(foilQuantity - 1)}
+                className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"
+                disabled={foilQuantity === 0}
+              >
+                −
+              </button>
+              <div className="flex items-center w-4 justify-center">
+                <span className="text-xs font-bold text-white text-center">{foilQuantity}</span>
+              </div>
+              <button
+                onClick={() => handleFoilQuantityChange(foilQuantity + 1)}
+                className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"
+              >
+                +
+              </button>
+            </div>
+          )
         )}
         </div>
       </div>
