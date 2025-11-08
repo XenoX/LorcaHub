@@ -1,7 +1,7 @@
 # Makefile for LorcaHub Project
 
-.PHONY: help start stop test fresh install backend frontend docker-up docker-down clean fixtures fixtures-prices import-decks decks migrate
-.PHONY: rollback audit build pm2-start pm2-stop pm2-logs
+.PHONY: help start stop test fresh install backend frontend docker-up docker-down clean import-decks decks migrate
+.PHONY: rollback audit ts
 
 # Default target
 help:
@@ -27,18 +27,10 @@ help:
 	@echo "  make import-cards - Import cards from LorcanaJSON"
 	@echo "  make import-decks - Import official decks from LorcanaJSON"
 	@echo "  make decks        - Alias for import-decks"
-	@echo "  make fixtures     - Create test data (users, decks, likes)"
-	@echo "  make fixtures-prices - Create CardMarket price fixtures"
 	@echo ""
 	@echo "🚢 Deployment:"
-	@echo "  make build        - Build backend and frontend"
+	@echo "  make ts           - Check TypeScript compilation without building"
 	@echo "  make rollback     - Show available backups"
-	@echo ""
-	@echo "🔧 Production Services (PM2):"
-	@echo "  make pm2-start    - Start services with PM2"
-	@echo "  make pm2-stop     - Stop PM2 services"
-	@echo "  make pm2-logs     - View PM2 logs"
-	@echo "  make pm2-monit    - Monitor PM2 services"
 	@echo ""
 	@echo "🔒 Security:"
 	@echo "  make audit        - Run npm audit"
@@ -136,6 +128,11 @@ migrate:
 
 # Fresh database setup
 fresh:
+	@if [ "$(NODE_ENV)" = "production" ]; then \
+		echo "❌ ERROR: Cannot run 'make fresh' in production environment!"; \
+		echo "⚠️  This command will reset the database and should only be used in development."; \
+		exit 1; \
+	fi
 	@echo "🔄 Resetting database..."
 	cd backend && ./reset-db.sh
 	@echo ""
@@ -149,24 +146,12 @@ fresh:
 
 # Import cards
 import-cards:
-	@echo "📥 Importing cards from LorcanaJSON..."
+	@echo "📥 Importing cards..."
 	cd backend && npm run import:cards
 	@echo "✅ Cards imported!"
 
 # Alias for import-cards
 cards: import-cards
-
-# Create test fixtures
-fixtures:
-	@echo "🎲 Creating test fixtures..."
-	cd backend && npm run fixtures
-	@echo "✅ Fixtures created!"
-
-# Create CardMarket price fixtures
-fixtures-prices:
-	@echo "🎲 Creating CardMarket price fixtures..."
-	cd backend && npm run fixtures:cardmarket-prices
-	@echo "✅ Price fixtures created!"
 
 # Import official decks
 import-decks:
@@ -191,8 +176,8 @@ clean:
 # DEPLOYMENT COMMANDS
 # =============================================================================
 
-# Build for production
-build:
+# Type-check TypeScript files without building
+ts:
 	@echo "🔍 Checking TypeScript errors in backend..."
 	cd backend && npx tsc --noEmit
 	@echo "✅ Backend TypeScript check passed!"
@@ -201,53 +186,13 @@ build:
 	cd frontend && npx tsc --noEmit
 	@echo "✅ Frontend TypeScript check passed!"
 	@echo ""
-	@echo "🏗️  Building backend for production..."
-	cd backend && NODE_ENV=production npm run build
-	@echo ""
-	@echo "🏗️  Building frontend for production..."
-	cd frontend && NODE_ENV=production npm run build
-	@echo ""
-	@echo "✅ Production build completed!"
-	@echo "📦 Backend dist: backend/dist/"
-	@echo "📦 Frontend dist: frontend/dist/"
+	@echo "✅ All TypeScript checks passed!"
 
 # Rollback
 rollback:
 	@echo "⏮️  Available backups:"
 	chmod +x rollback.sh
 	./rollback.sh
-
-# =============================================================================
-# PM2 COMMANDS
-# =============================================================================
-
-pm2-start:
-	@echo "▶️  Starting services with PM2..."
-	pm2 start ecosystem.config.js --env production
-
-pm2-start-staging:
-	@echo "▶️  Starting services with PM2 (staging)..."
-	pm2 start ecosystem.config.js --env staging
-
-pm2-stop:
-	@echo "⏹️  Stopping PM2 services..."
-	pm2 stop all
-
-pm2-restart:
-	@echo "🔄 Restarting PM2 services..."
-	pm2 restart all
-
-pm2-logs:
-	@echo "📋 Viewing PM2 logs..."
-	pm2 logs
-
-pm2-monit:
-	@echo "📊 Opening PM2 monitor..."
-	pm2 monit
-
-pm2-status:
-	@echo "📊 PM2 status:"
-	pm2 list
 
 # =============================================================================
 # SECURITY

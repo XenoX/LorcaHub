@@ -99,4 +99,10 @@ export const collection = {
   cardsNotFound: 'Karte(n) nicht gefunden',
   importing: 'Importieren...',
   importNoContent: 'Bitte geben Sie Inhalt zum Importieren an.',
+  // Special cards
+  specialCategory: 'Spezielle',
+  allSpecialCards: 'Alle speziellen Karten',
+  clickToView: 'Klicken zum Ansehen',
+  section: 'Abschnitt',
+  otherCards: 'Andere',
 };

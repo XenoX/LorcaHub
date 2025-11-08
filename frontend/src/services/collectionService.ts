@@ -5,6 +5,7 @@ import {
   CollectionFilters,
   CardWithCollectionInfo,
   ChapterCardsResponse,
+  SpecialCardsSection,
 } from '../types/collection.types';
 
 class CollectionService {
@@ -137,6 +138,26 @@ class CollectionService {
    */
   async getPublicUserCollection(userId: string): Promise<UserCardCollection[]> {
     const response = await api.get<UserCardCollection[]>(`/collection/public/${userId}`);
+    return response.data;
+  }
+
+  /**
+   * Get all special cards grouped by section
+   */
+  async getSpecialCards(language: string = 'fr'): Promise<SpecialCardsSection[]> {
+    const response = await api.get<SpecialCardsSection[]>('/collection/special', {
+      params: { language }
+    });
+    return response.data;
+  }
+
+  /**
+   * Get public special cards grouped by section
+   */
+  async getPublicSpecialCards(userId: string, language: string = 'fr'): Promise<SpecialCardsSection[]> {
+    const response = await api.get<SpecialCardsSection[]>(`/collection/public/${userId}/special`, {
+      params: { language }
+    });
     return response.data;
   }
 
