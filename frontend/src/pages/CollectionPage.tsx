@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
 import { SetCollectionBlock } from '@/components/collection/SetCollectionBlock';
 import { CollectionVisibilityToggle } from '@/components/collection/CollectionVisibilityToggle';
+import { CollectionProgressBar } from '@/components/collection/CollectionProgressBar';
 import { ShareCollectionModal } from '@/components/collection/ShareCollectionModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { ImportCollectionModal } from '@/components/collection/ImportCollectionModal';
@@ -29,6 +31,13 @@ export function CollectionPage() {
     staleTime: 30000, // 30 seconds
   });
 
+  // Fetch special cards stats
+  const { data: specialCards } = useQuery({
+    queryKey: ['specialCards', language],
+    queryFn: () => collectionService.getSpecialCards(language),
+    staleTime: 30000, // 30 seconds
+  });
+
   const handleResetFilters = () => {
     resetFilters();
   };
@@ -45,6 +54,13 @@ export function CollectionPage() {
   ) || 0;
 
   const overallPercentage = totalCards > 0 ? Math.round((totalOwned / totalCards) * 100) : 0;
+
+  // Calculate special cards stats
+  const specialCardsTotal = specialCards?.reduce((acc, section) => acc + section.cards.length, 0) || 0;
+  const specialCardsOwned = specialCards?.reduce(
+    (acc, section) => acc + section.cards.filter(card => card.quantity > 0 || card.foilQuantity > 0).length,
+    0
+  ) || 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
@@ -179,6 +195,46 @@ export function CollectionPage() {
                       stats={setStats}
                     />
                   ))}
+
+                {/* Special Cards Category - Always last */}
+                <Link
+                  to="/collection/special"
+                  className="block bg-gradient-to-br from-gray-800 via-purple-900/40 to-gray-800 rounded-xl p-6 shadow-xl border border-purple-700/50 transition-all hover:scale-105 hover:border-purple-500 flex flex-col"
+                >
+                  {/* Logo - Rarity SPECIAL icon */}
+                  <div className="flex justify-center mb-4">
+                    <img
+                      src="/src/assets/icons/rarity/promo.webp"
+                      alt="Special"
+                      className="h-20 w-auto object-contain"
+                    />
+                  </div>
+
+                  {/* Header */}
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-xl font-bold text-white">
+                        {t.collection?.specialCategory || 'Spéciales'}
+                      </h3>
+                      <p className="text-sm text-purple-200 mt-1">
+                        {t.collection?.allSpecialCards || 'Toutes les cartes spéciales'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Spacer */}
+                  <div className="flex-grow"></div>
+
+                  {/* Progress bar */}
+                  <div className="mt-4">
+                    <CollectionProgressBar
+                      owned={specialCardsOwned}
+                      total={specialCardsTotal}
+                      label={t.collection?.cards || 'Cartes'}
+                      color="purple"
+                    />
+                  </div>
+                </Link>
               </div>
             )}
 

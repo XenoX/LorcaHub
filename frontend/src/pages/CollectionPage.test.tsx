@@ -18,6 +18,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/services/collectionService', () => ({
   collectionService: {
     getCollectionStats: vi.fn(),
+    getSpecialCards: vi.fn(),
   },
 }));
 
@@ -74,6 +75,8 @@ describe('CollectionPage', () => {
     vi.clearAllMocks();
     queryClient.clear();
     localStorage.clear(); // Clear localStorage to prevent filter persistence between tests
+    // Mock getSpecialCards to return empty array by default
+    vi.mocked(collectionService.collectionService.getSpecialCards).mockResolvedValue([]);
   });
 
   it('renders page title', async () => {
@@ -105,7 +108,7 @@ describe('CollectionPage', () => {
     renderWithProviders(<CollectionPage />);
 
     await waitFor(() => {
-      expect(screen.getByText('87 / 240 cards')).toBeInTheDocument();
+      expect(screen.getByText('87 / 240 Cards')).toBeInTheDocument();
     });
   });
 

@@ -23,8 +23,10 @@ import { DeckBuilderPage } from './pages/DeckBuilderPage'
 import { DeckSimulatorPage } from './pages/DeckSimulatorPage'
 import { CollectionPage } from './pages/CollectionPage'
 import { ChapterCardsPage } from './pages/ChapterCardsPage'
+import { SpecialCardsPage } from './pages/SpecialCardsPage'
 import { PublicCollectionPage } from './pages/PublicCollectionPage'
 import { PublicChapterCardsPage } from './pages/PublicChapterCardsPage'
+import { PublicSpecialCardsPage } from './pages/PublicSpecialCardsPage'
 import { CollectionNotFoundPage } from './pages/CollectionNotFoundPage'
 import { LegalNoticePage } from './pages/LegalNoticePage'
 import { TermsOfServicePage } from './pages/TermsOfServicePage'
@@ -120,6 +122,14 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="/collection/special"
+                  element={
+                    <ProtectedRoute>
+                      <SpecialCardsPage />
+                    </ProtectedRoute>
+                  }
+                />
                 {/* Public collection routes (no authentication required) */}
                 <Route
                   path="/collection/public/:userId"
@@ -128,6 +138,10 @@ function App() {
                 <Route
                   path="/collection/public/:userId/chapter/:setCode"
                   element={<PublicChapterCardsPage />}
+                />
+                <Route
+                  path="/collection/public/:userId/special"
+                  element={<PublicSpecialCardsPage />}
                 />
                 <Route
                   path="/collection/not-found"

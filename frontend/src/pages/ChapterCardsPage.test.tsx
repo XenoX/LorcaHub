@@ -222,7 +222,7 @@ describe('ChapterCardsPage', () => {
     renderWithProviders();
 
     await waitFor(() => {
-      expect(screen.getByText('1 / 1 cards')).toBeInTheDocument();
+      expect(screen.getByText('1 / 1 Cards')).toBeInTheDocument();
     });
   });
 
@@ -234,7 +234,7 @@ describe('ChapterCardsPage', () => {
     await waitFor(() => {
       // Card has quantity > 0, so it's owned
       expect(screen.getByText('100%')).toBeInTheDocument();
-      expect(screen.getByText('1 / 1 cards')).toBeInTheDocument();
+      expect(screen.getByText('1 / 1 Cards')).toBeInTheDocument();
     });
   });
 
@@ -350,7 +350,7 @@ describe('ChapterCardsPage', () => {
 
     await waitFor(() => {
       // Initially both cards should be visible (there may be multiple instances of this text)
-      const cardsCountElements = screen.getAllByText('2 / 2 cards');
+      const cardsCountElements = screen.getAllByText('2 / 2 Cards');
       expect(cardsCountElements.length).toBeGreaterThan(0);
     });
 
@@ -374,14 +374,14 @@ describe('ChapterCardsPage', () => {
     });
 
     // Initially in Master Set mode with 'All' show mode
-    expect(screen.getByText('1 / 1 cards')).toBeInTheDocument();
+    expect(screen.getByText('1 / 1 Cards')).toBeInTheDocument();
 
     // Change to owned mode
     await user.click(screen.getByText('Owned'));
 
     // Should still show 1/1 since card has quantity > 0
     await waitFor(() => {
-      expect(screen.getByText('1 / 1 cards')).toBeInTheDocument();
+      expect(screen.getByText('1 / 1 Cards')).toBeInTheDocument();
     });
   });
 

@@ -2,7 +2,7 @@ export const collection = {
     title: 'La Mia Collezione',
     subtitle: 'Segui i tuoi progressi attraverso tutti i capitoli',
     filters: 'Filtri',
-    cards: 'carte',
+    cards: 'Carte',
     cardsList: 'Elenco carte',
     setCode: 'Codice',
     standardCards: 'Carte standard',
@@ -99,4 +99,10 @@ export const collection = {
     cardsNotFound: 'carta/e non trovata/e',
     importing: 'Importazione...',
     importNoContent: 'Fornisci contenuto da importare.',
+    // Special cards
+    specialCategory: 'Speciali',
+    allSpecialCards: 'Tutte le carte speciali',
+    clickToView: 'Clicca per visualizzare',
+    section: 'Sezione',
+    otherCards: 'Altre',
   };

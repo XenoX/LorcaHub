@@ -130,6 +130,27 @@ router.get('/card/:cardId', authenticate, async (req: AuthRequest, res: Response
 });
 
 /**
+ * GET /api/collection/special
+ * Get all special cards grouped by section
+ * IMPORTANT: This route must come BEFORE /chapter/:setCode to avoid conflicts
+ */
+router.get('/special', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const sections = await collectionService.getSpecialCards(userId);
+
+    res.json(sections);
+  } catch (error) {
+    console.error('Error fetching special cards:', error);
+    res.status(500).json({ error: 'Failed to fetch special cards' });
+  }
+});
+
+/**
  * GET /api/collection/chapter/:setCode
  * Get all cards from a chapter with user's collection quantities
  */
@@ -254,6 +275,27 @@ router.get('/public/:userId/stats', async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Collection is not public' });
     }
     res.status(500).json({ error: 'Failed to fetch public collection stats' });
+  }
+});
+
+/**
+ * GET /api/collection/public/:userId/special
+ * Get all special cards grouped by section from user's public collection
+ * IMPORTANT: This route must come BEFORE /public/:userId/chapter/:setCode and /public/:userId
+ */
+router.get('/public/:userId/special', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+
+    const sections = await collectionService.getPublicSpecialCards(userId);
+
+    res.json(sections);
+  } catch (error: any) {
+    console.error('Error fetching public special cards:', error);
+    if (error.message === 'Collection is not public') {
+      return res.status(403).json({ error: 'Collection is not public' });
+    }
+    res.status(500).json({ error: 'Failed to fetch public special cards' });
   }
 });
 

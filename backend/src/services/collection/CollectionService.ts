@@ -460,6 +460,162 @@ export class CollectionService {
   }
 
   /**
+   * Get all special/promo cards grouped by section (variant: P1, P2, C1, D23, etc.)
+   * Includes all cards that belong to a promo section based on cardIdentifier
+   * Example: "24A/P2 FR 7" belongs to P2 section even though variant is "A"
+   */
+  async getSpecialCards(userId: string) {
+    // Get all cards with translations to check cardIdentifier
+    const allCards = await prisma.card.findMany({
+      where: {
+        variant: {
+          not: null,
+        },
+      },
+      include: {
+        translations: true,
+        cardMarketPrices: true,
+        set: {
+          include: {
+            translations: true,
+          },
+        },
+      },
+    });
+
+    // Filter cards that have a promo section in their cardIdentifier
+    // Promo sections: P1, P2, P3, C1, D23, Q1, Q2, etc.
+    const promoCards = allCards.filter(card => {
+      const frTranslation = card.translations.find(t => t.language === 'fr');
+      if (!frTranslation?.cardIdentifier) return false;
+
+      // Check if cardIdentifier contains a promo section
+      // Formats:
+      // - "24A/P2 FR 7" -> P2
+      // - "1/P1 EN 1" -> P1
+      // - "1TFC EN 1/P1" -> P1 (early format)
+      // - "1/31 FR Q1" -> Q1
+      const hasPromoSection =
+        /\/[PC]\d+(\s|$)/.test(frTranslation.cardIdentifier) || // P1, P2, C1, etc. (with / before)
+        /\s[QD]\d+$/.test(frTranslation.cardIdentifier) ||       // Q1, Q2, D23, etc. at the end
+        /\sD23$/.test(frTranslation.cardIdentifier);             // D23 specifically
+
+      return hasPromoSection;
+    });
+
+    const cards = promoCards.sort((a, b) => {
+      // Sort by variant, then setCode, then number
+      if (a.variant !== b.variant) {
+        return (a.variant || '').localeCompare(b.variant || '');
+      }
+      if (a.setCode !== b.setCode) {
+        return a.setCode.localeCompare(b.setCode);
+      }
+      return a.number - b.number;
+    });
+
+    // Get user's collection for these cards
+    const cardIds = cards.map(card => card.id);
+    const userCollection = await prisma.userCardCollection.findMany({
+      where: {
+        userId,
+        cardId: { in: cardIds },
+      },
+    });
+
+    // Create a map for quick lookup
+    const collectionMap = new Map(
+      userCollection.map(item => [item.cardId, item])
+    );
+
+    // Group cards by section (extracted from cardIdentifier)
+    const cardsBySection = new Map<string, any[]>();
+
+    for (const card of cards) {
+      // Extract section from cardIdentifier (e.g., "24A/P2 FR 7" -> "P2")
+      let section = 'OTHER';
+
+      // Try to find a French translation to extract the section
+      const frTranslation = card.translations.find(t => t.language === 'fr');
+      if (frTranslation?.cardIdentifier) {
+        // cardIdentifier formats:
+        // - "24A/P2 FR 7" -> section is P2 (after /)
+        // - "1/31 FR Q1" -> section is Q1 (at the end)
+        // - "1TFC EN 1/P1" -> section is P1 (after /)
+
+        // First try to match section at the end (for Q1, Q2, etc.)
+        const endMatch = frTranslation.cardIdentifier.match(/\s([A-Z][A-Z0-9]*)$/);
+        if (endMatch) {
+          section = endMatch[1]; // Extract "Q1", "Q2", etc.
+        } else {
+          // Otherwise try to match section after / (for P1, P2, C1, D23, etc.)
+          // Matches: /P1, /P2, /C1, /D23 (with optional space or end of string after)
+          const slashMatch = frTranslation.cardIdentifier.match(/\/([A-Z][A-Z0-9]*)(\s|$)/);
+          if (slashMatch) {
+            section = slashMatch[1]; // Extract "P1", "P2", "C1", "D23", etc.
+          }
+        }
+      }
+
+      // Fallback to variant if no section found in cardIdentifier
+      if (section === 'OTHER' && card.variant) {
+        section = card.variant.toUpperCase();
+      }
+
+      const collectionItem = collectionMap.get(card.id);
+
+      const cardWithCollection = {
+        card,
+        quantity: collectionItem?.quantity || 0,
+        foilQuantity: collectionItem?.foilQuantity || 0,
+      };
+
+      if (!cardsBySection.has(section)) {
+        cardsBySection.set(section, []);
+      }
+      cardsBySection.get(section)!.push(cardWithCollection);
+    }
+
+    // Sort cards within each section by card number (ascending), then by variant
+    for (const [section, sectionCards] of cardsBySection.entries()) {
+      sectionCards.sort((a, b) => {
+        // First sort by number
+        if (a.card.number !== b.card.number) {
+          return a.card.number - b.card.number;
+        }
+        // If same number, sort by variant (e.g., 24 before 24A, 24A before 24B)
+        const variantA = a.card.variant || '';
+        const variantB = b.card.variant || '';
+        return variantA.localeCompare(variantB);
+      });
+    }
+
+    // Convert map to array and sort sections
+    const sections = Array.from(cardsBySection.entries())
+      .map(([section, cards]) => ({
+        section,
+        cards,
+      }))
+      .sort((a, b) => {
+        // Sort sections alphabetically
+        return a.section.localeCompare(b.section);
+      });
+
+    return sections;
+  }
+
+  /**
+   * Get public special cards (only if collection is public)
+   */
+  async getPublicSpecialCards(userId: string) {
+    const isPublic = await this.isCollectionPublic(userId);
+    if (!isPublic) {
+      throw new Error('Collection is not public');
+    }
+    return this.getSpecialCards(userId);
+  }
+
+  /**
    * Maps a set identifier (number or code) to the actual setCode in database
    * Handles cases where CSV uses set numbers instead of set codes
    * Example: "7" might be set number 7 (gateway1) or setCode "7" (expansion 7)
