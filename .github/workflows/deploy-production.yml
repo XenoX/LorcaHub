@@ -12,6 +12,8 @@ jobs:
   # Vérifier que le build frontend a réussi
   check-build:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     outputs:
       build-status: ${{ steps.check.outputs.status }}
     steps:
