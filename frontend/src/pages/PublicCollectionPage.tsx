@@ -12,6 +12,7 @@ import { userService } from '@/services/userService';
 import { CollectionFilters } from '@/types/collection.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import specialIcon from '@/assets/icons/rarity/promo.webp';
 
 const DEFAULT_FILTERS: CollectionFilters = {
   foilMode: 'all',
@@ -206,7 +207,7 @@ export function PublicCollectionPage() {
                   {/* Logo - Rarity SPECIAL icon */}
                   <div className="flex justify-center mb-4">
                     <img
-                      src="/src/assets/icons/rarity/promo.webp"
+                      src={specialIcon}
                       alt="Special"
                       className="h-20 w-auto object-contain"
                     />
