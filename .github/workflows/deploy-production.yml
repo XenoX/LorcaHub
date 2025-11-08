@@ -32,7 +32,8 @@ jobs:
 
             if (runs.total_count === 0) {
               core.setFailed('❌ No Build Frontend workflow found. Please run build first.');
-              return 'not_found';
+              core.setOutput('status', 'not_found');
+              return;
             }
 
             const latestRun = runs.workflow_runs[0];
@@ -40,11 +41,12 @@ jobs:
 
             if (latestRun.conclusion !== 'success') {
               core.setFailed(`❌ Latest Build Frontend workflow failed or is pending. Status: ${latestRun.conclusion}`);
-              return 'failed';
+              core.setOutput('status', 'failed');
+              return;
             }
 
             console.log('✅ Build Frontend workflow succeeded');
-            return 'success';
+            core.setOutput('status', 'success');
 
   deploy:
     runs-on: ubuntu-latest
