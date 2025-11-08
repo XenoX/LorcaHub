@@ -15,6 +15,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useCollectionFilters } from '@/hooks/useCollectionFilters';
+import specialIcon from '@/assets/icons/rarity/promo.webp';
 
 export function CollectionPage() {
   const { t, language } = useLanguage();
@@ -204,7 +205,7 @@ export function CollectionPage() {
                   {/* Logo - Rarity SPECIAL icon */}
                   <div className="flex justify-center mb-4">
                     <img
-                      src="/src/assets/icons/rarity/promo.webp"
+                      src={specialIcon}
                       alt="Special"
                       className="h-20 w-auto object-contain"
                     />
