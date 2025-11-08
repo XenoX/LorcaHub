@@ -37,11 +37,12 @@ interface CardQuantityControlProps {
   cardId: string;
   initialQuantity: number;
   initialFoilQuantity: number;
-  rarity: string;
+  hasNonFoil: boolean;
+  hasFoil: boolean;
   queryClient: any;
 }
 
-function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, rarity, queryClient }: CardQuantityControlProps) {
+function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, hasNonFoil, hasFoil, queryClient }: CardQuantityControlProps) {
   const [quantity, setQuantity] = useState(initialQuantity);
   const [foilQuantity, setFoilQuantity] = useState(initialFoilQuantity);
 
@@ -74,12 +75,10 @@ function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, rar
     return () => clearTimeout(timeoutId);
   }, [quantity, foilQuantity]);
 
-  const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(rarity);
-
   return (
     <div className="flex gap-2">
-      {/* Normal Quantity (only for non-special rarities) */}
-      {!isSpecialRarity && (
+      {/* Normal Quantity (only if card has non-foil version) */}
+      {hasNonFoil && (
         <div className="flex items-center gap-1 bg-gray-700 rounded-lg px-2 py-1">
           <button
             onClick={() => setQuantity(Math.max(0, quantity - 1))}
@@ -98,23 +97,25 @@ function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, rar
         </div>
       )}
 
-      {/* Foil Quantity (always shown) */}
-      <div className="flex items-center gap-1 rounded-lg px-2 py-1 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40">
-        <button
-          onClick={() => setFoilQuantity(Math.max(0, foilQuantity - 1))}
-          disabled={foilQuantity === 0}
-          className="w-6 h-6 flex items-center justify-center rounded disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
-        >
-          −
-        </button>
-        <span className="w-8 text-center text-sm font-semibold text-white">{foilQuantity}</span>
-        <button
-          onClick={() => setFoilQuantity(foilQuantity + 1)}
-          className="w-6 h-6 flex items-center justify-center rounded text-white font-bold"
-        >
-          +
-        </button>
-      </div>
+      {/* Foil Quantity (only if card has foil version) */}
+      {hasFoil && (
+        <div className="flex items-center gap-1 rounded-lg px-2 py-1 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40">
+          <button
+            onClick={() => setFoilQuantity(Math.max(0, foilQuantity - 1))}
+            disabled={foilQuantity === 0}
+            className="w-6 h-6 flex items-center justify-center rounded disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-white">{foilQuantity}</span>
+          <button
+            onClick={() => setFoilQuantity(foilQuantity + 1)}
+            className="w-6 h-6 flex items-center justify-center rounded text-white font-bold"
+          >
+            +
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -508,7 +509,8 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                               cardId={collectionInfo.card.id}
                               initialQuantity={collectionInfo.quantity}
                               initialFoilQuantity={collectionInfo.foilQuantity}
-                              rarity={collectionInfo.card.rarity}
+                              hasNonFoil={collectionInfo.card.hasNonFoil}
+                              hasFoil={collectionInfo.card.hasFoil}
                               queryClient={queryClient}
                             />
                           )}
@@ -525,7 +527,8 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                         cardId={displayCard.id}
                         initialQuantity={0}
                         initialFoilQuantity={0}
-                        rarity={displayCard.rarity}
+                        hasNonFoil={displayCard.hasNonFoil}
+                        hasFoil={displayCard.hasFoil}
                         queryClient={queryClient}
                       />
                     </div>

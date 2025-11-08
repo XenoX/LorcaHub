@@ -69,6 +69,8 @@ model Card {
   rarity    CardRarity
   imageUrl  String   // URL image principale
   imageFoilUrl String? // URL foil si différente
+  hasNonFoil Boolean @default(true) // Indique si la carte existe en version non-foil
+  hasFoil    Boolean @default(false) // Indique si la carte existe en version foil
   cardMarketUrl String? // URL CardMarket pour achat/vente
   cardMarketProductId Int? // ID du produit CardMarket
 
