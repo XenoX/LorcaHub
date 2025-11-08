@@ -63,6 +63,8 @@ const mockCardInfo: CardWithCollectionInfo = {
     rarity: CardRarity.COMMON,
     imageUrl: 'http://example.com/card.jpg',
     imageFoilUrl: 'http://example.com/card-foil.jpg',
+    hasNonFoil: true,
+    hasFoil: true,
     coreAllowed: true,
     coreBannedSince: null,
     infinityAllowed: true,

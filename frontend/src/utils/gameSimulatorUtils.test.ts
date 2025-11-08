@@ -35,6 +35,8 @@ const createMockCard = (globalId: number, name: string, type: CardType = CardTyp
   rarity: CardRarity.COMMON,
   imageUrl: `/card-${globalId}.png`,
   imageFoilUrl: null,
+    hasNonFoil: true,
+    hasFoil: false,
   coreAllowed: true,
   coreBannedSince: null,
   infinityAllowed: true,

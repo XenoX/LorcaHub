@@ -227,12 +227,51 @@ export class CollectionService {
         },
       });
 
-      const allSpecialCards = await prisma.card.findMany({
-        where: {
-          setCode: set.setCode,
-          rarity: { in: specialRarities },
+      // For SPECIAL rarity cards, filter based on foilMode:
+      // - 'all': all cards (hasNonFoil OR hasFoil)
+      // - 'foil': only cards with hasFoil = true
+      // - 'non-foil': only cards with hasNonFoil = true
+      // For other special rarities (EPIC, ENCHANTED, ICONIC), count all
+      let specialCardFilters: any = {
+        setCode: set.setCode,
+        OR: [
+          // Other special rarities: all cards
+          {
+            rarity: { in: [CardRarity.EPIC, CardRarity.ENCHANTED, CardRarity.ICONIC] },
+            ...cardFilters,
+          },
+        ],
+      };
+
+      // Add SPECIAL card filter based on foilMode
+      if (foilMode === 'all') {
+        // Include all SPECIAL cards (with hasNonFoil OR hasFoil)
+        specialCardFilters.OR.push({
+          rarity: CardRarity.SPECIAL,
+          OR: [
+            { hasNonFoil: true },
+            { hasFoil: true },
+          ],
           ...cardFilters,
-        },
+        });
+      } else if (foilMode === 'foil') {
+        // Only SPECIAL cards with foil version
+        specialCardFilters.OR.push({
+          rarity: CardRarity.SPECIAL,
+          hasFoil: true,
+          ...cardFilters,
+        });
+      } else { // 'non-foil'
+        // Only SPECIAL cards with non-foil version
+        specialCardFilters.OR.push({
+          rarity: CardRarity.SPECIAL,
+          hasNonFoil: true,
+          ...cardFilters,
+        });
+      }
+
+      const allSpecialCards = await prisma.card.findMany({
+        where: specialCardFilters,
       });
 
       // Calculate owned counts based on filters
@@ -466,11 +505,28 @@ export class CollectionService {
    */
   async getSpecialCards(userId: string) {
     // Get all cards with translations to check cardIdentifier
+    // For SPECIAL rarity, include cards with hasNonFoil OR hasFoil
     const allCards = await prisma.card.findMany({
       where: {
         variant: {
           not: null,
         },
+        OR: [
+          // SPECIAL cards: only those with hasNonFoil or hasFoil
+          {
+            rarity: CardRarity.SPECIAL,
+            OR: [
+              { hasNonFoil: true },
+              { hasFoil: true },
+            ],
+          },
+          // Other rarities: all cards
+          {
+            rarity: {
+              not: CardRarity.SPECIAL,
+            },
+          },
+        ],
       },
       include: {
         translations: true,

@@ -37,6 +37,8 @@ const createMockCard = (partial: Partial<Card>): Card => ({
   rarity: partial.rarity || CardRarity.COMMON,
   imageUrl: partial.imageUrl || 'https://example.com/card.jpg',
   imageFoilUrl: partial.imageFoilUrl || null,
+  hasNonFoil: partial.hasNonFoil ?? true,
+  hasFoil: partial.hasFoil ?? false,
   coreAllowed: partial.coreAllowed ?? true,
   coreBannedSince: partial.coreBannedSince || null,
   infinityAllowed: partial.infinityAllowed ?? true,

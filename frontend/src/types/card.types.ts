@@ -81,6 +81,8 @@ export interface Card {
   rarity: CardRarity;
   imageUrl: string;
   imageFoilUrl: string | null;
+  hasNonFoil: boolean;
+  hasFoil: boolean;
   cardMarketUrl?: string | null;
   cardMarketProductId?: number | null;
 
