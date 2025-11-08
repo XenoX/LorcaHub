@@ -80,3 +80,8 @@ export interface ChapterCardsResponse {
   set: Set | null;
   cards: CardWithCollectionInfo[];
 }
+
+export interface SpecialCardsSection {
+  section: string;
+  cards: CardWithCollectionInfo[];
+}
