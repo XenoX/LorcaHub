@@ -144,16 +144,20 @@ class CollectionService {
   /**
    * Get all special cards grouped by section
    */
-  async getSpecialCards(): Promise<SpecialCardsSection[]> {
-    const response = await api.get<SpecialCardsSection[]>('/collection/special');
+  async getSpecialCards(language: string = 'fr'): Promise<SpecialCardsSection[]> {
+    const response = await api.get<SpecialCardsSection[]>('/collection/special', {
+      params: { language }
+    });
     return response.data;
   }
 
   /**
    * Get public special cards grouped by section
    */
-  async getPublicSpecialCards(userId: string): Promise<SpecialCardsSection[]> {
-    const response = await api.get<SpecialCardsSection[]>(`/collection/public/${userId}/special`);
+  async getPublicSpecialCards(userId: string, language: string = 'fr'): Promise<SpecialCardsSection[]> {
+    const response = await api.get<SpecialCardsSection[]>(`/collection/public/${userId}/special`, {
+      params: { language }
+    });
     return response.data;
   }
 

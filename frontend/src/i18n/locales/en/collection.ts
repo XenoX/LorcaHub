@@ -2,7 +2,7 @@ export const collection = {
   title: 'My Collection',
   subtitle: 'Track your progress across all chapters',
   filters: 'Filters',
-  cards: 'cards',
+  cards: 'Cards',
   cardsList: 'Cards list',
   setCode: 'Code',
   standardCards: 'Standard cards',
