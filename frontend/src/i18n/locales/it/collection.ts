@@ -99,4 +99,10 @@ export const collection = {
     cardsNotFound: 'carta/e non trovata/e',
     importing: 'Importazione...',
     importNoContent: 'Fornisci contenuto da importare.',
+    // Special cards
+    specialCategory: 'Speciali',
+    allSpecialCards: 'Tutte le carte speciali',
+    clickToView: 'Clicca per visualizzare',
+    section: 'Sezione',
+    otherCards: 'Altre',
   };

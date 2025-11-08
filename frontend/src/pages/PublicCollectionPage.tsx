@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
@@ -177,6 +177,41 @@ export function PublicCollectionPage() {
                       userId={userId}
                     />
                   ))}
+
+                {/* Special Cards Category - Always last */}
+                <Link
+                  to={`/collection/public/${userId}/special`}
+                  className="block bg-gradient-to-br from-purple-900 via-purple-800 to-purple-700 rounded-xl p-6 shadow-xl border border-purple-600 transition-all hover:scale-105 hover:border-purple-500 flex flex-col"
+                >
+                  {/* Logo - Rarity SPECIAL icon */}
+                  <div className="flex justify-center mb-4">
+                    <img
+                      src="/src/assets/icons/rarity/promo.webp"
+                      alt="Special"
+                      className="h-20 w-auto object-contain"
+                    />
+                  </div>
+
+                  {/* Header */}
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-xl font-bold text-white">
+                        {t.collection?.specialCategory || 'Spéciales'}
+                      </h3>
+                      <p className="text-sm text-purple-200 mt-1">
+                        {t.collection?.allSpecialCards || 'Toutes les cartes spéciales'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Spacer */}
+                  <div className="flex-grow"></div>
+
+                  {/* Info text */}
+                  <div className="mt-4 text-center text-sm text-purple-200 italic">
+                    {t.collection?.clickToView || 'Cliquez pour voir'}
+                  </div>
+                </Link>
               </div>
             )}
 

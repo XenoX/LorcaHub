@@ -99,4 +99,10 @@ export const collection = {
   cardsNotFound: 'card(s) not found',
   importing: 'Importing...',
   importNoContent: 'Please provide content to import.',
+  // Special cards
+  specialCategory: 'Specials',
+  allSpecialCards: 'All special cards',
+  clickToView: 'Click to view',
+  section: 'Section',
+  otherCards: 'Other',
 };
