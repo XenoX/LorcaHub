@@ -21,8 +21,8 @@ module.exports = {
   apps: [
     {
       name: 'lorcahub-api',
-      script: './backend/dist/server.js',
-      cwd: __dirname,
+      script: './dist/server.js',
+      cwd: __dirname + '/backend',
 
       // Instances
       instances: 1,
@@ -61,9 +61,6 @@ module.exports = {
         NODE_ENV: 'production',
         PORT: 3000,
       },
-
-      // Load environment variables from .env file
-      env_file: './backend/.env',
 
       // Advanced features
       listen_timeout: 10000,  // Time to wait for app to be ready (ms)
