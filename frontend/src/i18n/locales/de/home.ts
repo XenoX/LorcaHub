@@ -1,7 +1,7 @@
 export const home = {
   title: 'LorcaHub',
   subtitle: 'Ihre ultimative Plattform für Disney Lorcana Deck-Building, Sammlungsverwaltung und Spielsimulation',
-  freeBadge: '100% Kostenlos - Für Immer',
+  freeBadge: '100% kostenlos - für immer',
   betaBadge: 'Beta',
   browseCards: 'Karten durchsuchen',
   exploreDecks: 'Decks erkunden',
