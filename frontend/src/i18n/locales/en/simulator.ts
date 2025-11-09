@@ -84,9 +84,11 @@ export const simulator = {
   // Card action modal (mobile)
   playCard: 'Play',
   inkCard: 'Ink',
+  inkTopCard: 'Ink Top Card',
   discardCard: 'Discard',
   dragToPlay: 'Drag a card to play, ink, or discard',
   tapToPlay: 'Click on a card to play, ink, or discard',
+  actionInkTopCard: 'Top card inked',
   // History details
   detailInitialDraw: 'Drew initial hand of 7 cards',
   detailManualHandSelected: 'Manually selected starting hand',
@@ -126,6 +128,8 @@ export const simulator = {
   scryToHand: 'Hand',
   scryToTop: 'Top of deck',
   scryToBottom: 'Bottom of deck',
+  scryToInk: 'Ink',
+  scryToDiscard: 'Discard',
   scryValidate: 'Confirm',
   scryCancel: 'Cancel',
   scryChooseCount: 'How many cards?',

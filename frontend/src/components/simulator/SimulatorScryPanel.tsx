@@ -77,6 +77,18 @@ function DestinationModal({
         icon: '⬇️',
         color: 'bg-orange-500',
       },
+      {
+        id: 'ink',
+        label: t.simulator?.scryToInk || 'Encre',
+        icon: '💧',
+        color: 'bg-cyan-500',
+      },
+      {
+        id: 'discard',
+        label: t.simulator?.scryToDiscard || 'Défausse',
+        icon: '🗑️',
+        color: 'bg-red-500',
+      },
     ];
 
     return allDestinations.filter(dest => dest.id !== currentSource);
@@ -293,7 +305,7 @@ export function SimulatorScryPanel({
   const isMobile = useIsMobile();
   const [selectedCard, setSelectedCard] = useState<{ card: CardInGame; source: ScryDestination } | null>(null);
 
-  const { viewedCards, toHand, toTop, toBottom } = scryState;
+  const { viewedCards, toHand, toTop, toBottom, toInk, toDiscard } = scryState;
   const allSorted = viewedCards.length === 0;
 
   const handleCardClick = (card: CardInGame, source: ScryDestination) => {
@@ -400,6 +412,40 @@ export function SimulatorScryPanel({
               onCardClick={handleCardClick}
             >
               <span className="text-orange-400">{t.simulator?.scryBottomHint || 'Remettre dessous (1ère carte = dessous)'}</span>
+            </DroppableScryZone>
+
+            {/* To ink zone */}
+            <DroppableScryZone
+              id="scry_ink"
+              title={`💧 ${t.simulator?.scryToInk || 'Encre'}`}
+              cards={toInk}
+              bgColor="bg-cyan-400/10"
+              borderColor="border-cyan-400"
+              isMobile={isMobile}
+              onCardClick={handleCardClick}
+            >
+              <span className="text-cyan-400">
+                {isMobile
+                  ? t.simulator?.scryClickHere || 'Cliquez pour trier'
+                  : t.simulator?.scryDropHere || 'Déposez des cartes ici'}
+              </span>
+            </DroppableScryZone>
+
+            {/* To discard */}
+            <DroppableScryZone
+              id="scry_discard"
+              title={`🗑️ ${t.simulator?.scryToDiscard || 'Défausse'}`}
+              cards={toDiscard}
+              bgColor="bg-red-400/10"
+              borderColor="border-red-400"
+              isMobile={isMobile}
+              onCardClick={handleCardClick}
+            >
+              <span className="text-red-400">
+                {isMobile
+                  ? t.simulator?.scryClickHere || 'Cliquez pour trier'
+                  : t.simulator?.scryDropHere || 'Déposez des cartes ici'}
+              </span>
             </DroppableScryZone>
           </div>
 
