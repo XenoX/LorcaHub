@@ -62,6 +62,9 @@ module.exports = {
         PORT: 3000,
       },
 
+      // Load environment variables from .env file
+      env_file: './backend/.env',
+
       // Advanced features
       listen_timeout: 10000,  // Time to wait for app to be ready (ms)
       kill_timeout: 5000,     // Time to wait before force killing (ms)
