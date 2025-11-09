@@ -586,6 +586,8 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
             toHand: [],
             toTop: [],
             toBottom: [],
+            toInk: [],
+            toDiscard: [],
           },
           history: [
             ...prev.history,
@@ -610,13 +612,15 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
     setState((prev) => {
       if (!prev.scryState?.isActive) return prev;
 
-      const { viewedCards, toHand, toTop, toBottom } = prev.scryState;
+      const { viewedCards, toHand, toTop, toBottom, toInk, toDiscard } = prev.scryState;
 
       // Remove card from all zones
       const newViewedCards = viewedCards.filter((c) => c.instanceId !== card.instanceId);
       const newToHand = toHand.filter((c) => c.instanceId !== card.instanceId);
       const newToTop = toTop.filter((c) => c.instanceId !== card.instanceId);
       const newToBottom = toBottom.filter((c) => c.instanceId !== card.instanceId);
+      const newToInk = toInk.filter((c) => c.instanceId !== card.instanceId);
+      const newToDiscard = toDiscard.filter((c) => c.instanceId !== card.instanceId);
 
       // Add to destination zone
       let updatedScryState = { ...prev.scryState };
@@ -633,6 +637,12 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
         case 'bottom':
           updatedScryState.toBottom = [...newToBottom, card];
           break;
+        case 'ink':
+          updatedScryState.toInk = [...newToInk, card];
+          break;
+        case 'discard':
+          updatedScryState.toDiscard = [...newToDiscard, card];
+          break;
       }
 
       // Update other zones
@@ -640,6 +650,8 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       updatedScryState.toHand = destination === 'hand' ? updatedScryState.toHand : newToHand;
       updatedScryState.toTop = destination === 'top' ? updatedScryState.toTop : newToTop;
       updatedScryState.toBottom = destination === 'bottom' ? updatedScryState.toBottom : newToBottom;
+      updatedScryState.toInk = destination === 'ink' ? updatedScryState.toInk : newToInk;
+      updatedScryState.toDiscard = destination === 'discard' ? updatedScryState.toDiscard : newToDiscard;
 
       return {
         ...prev,
@@ -672,7 +684,7 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
     setState((prev) => {
       if (!prev.scryState?.isActive) return prev;
 
-      const { toHand, toTop, toBottom } = prev.scryState;
+      const { toHand, toTop, toBottom, toInk, toDiscard } = prev.scryState;
 
       // Mark cards going to top as seen (player has seen them during scry)
       const markedTopCards = toTop.map((card) => ({ ...card, isSeen: true, isSeenBottom: false }));
@@ -686,10 +698,18 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       // Add cards to hand
       const newHand = [...prev.hand, ...toHand];
 
+      // Add cards to ink zone
+      const newInkZone = [...prev.inkZone, ...toInk];
+
+      // Add cards to discard
+      const newDiscard = [...prev.discard, ...toDiscard];
+
       return {
         ...prev,
         deck: newDeck,
         hand: newHand,
+        inkZone: newInkZone,
+        discard: newDiscard,
         scryState: null,
         history: [
           ...prev.history,
@@ -699,7 +719,7 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
             turn: prev.turnCounter,
             translationKey: 'detailScryCompleted',
             params: {
-              count: toHand.length + toTop.length + toBottom.length,
+              count: toHand.length + toTop.length + toBottom.length + toInk.length + toDiscard.length,
             },
           },
         ],
@@ -714,8 +734,8 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
     setState((prev) => {
       if (!prev.scryState?.isActive) return prev;
 
-      const { viewedCards, toHand, toTop, toBottom } = prev.scryState;
-      const allCards = [...viewedCards, ...toHand, ...toTop, ...toBottom];
+      const { viewedCards, toHand, toTop, toBottom, toInk, toDiscard } = prev.scryState;
+      const allCards = [...viewedCards, ...toHand, ...toTop, ...toBottom, ...toInk, ...toDiscard];
 
       // Mark all scry cards as seen at top (player has seen them)
       const markedCards = allCards.map((card) => ({ ...card, isSeen: true, isSeenBottom: false }));

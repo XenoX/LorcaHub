@@ -68,7 +68,7 @@ export interface GameAction {
 /**
  * Scry destination zones
  */
-export type ScryDestination = 'viewed' | 'hand' | 'top' | 'bottom';
+export type ScryDestination = 'viewed' | 'hand' | 'top' | 'bottom' | 'ink' | 'discard';
 
 /**
  * State for the "scry" mechanic (look at top X cards)
@@ -84,6 +84,10 @@ export interface ScryState {
   toTop: CardInGame[];
   /** Cards to be placed on bottom of deck (ordered) */
   toBottom: CardInGame[];
+  /** Cards to be added to ink zone */
+  toInk: CardInGame[];
+  /** Cards to be discarded */
+  toDiscard: CardInGame[];
 }
 
 /**
@@ -150,4 +154,6 @@ export type DragDropZone =
   | 'scry_viewed'
   | 'scry_hand'
   | 'scry_top'
-  | 'scry_bottom';
+  | 'scry_bottom'
+  | 'scry_ink'
+  | 'scry_discard';
