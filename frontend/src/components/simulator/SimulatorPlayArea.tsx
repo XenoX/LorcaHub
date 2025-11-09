@@ -83,8 +83,8 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
 
   return (
     <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-      <div className="mb-4">
-        <h3 className="text-xl font-bold text-white mb-3">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-4 gap-3">
+        <h3 className="text-xl font-bold text-white">
           {t.simulator?.board || 'Board'}
         </h3>
 
