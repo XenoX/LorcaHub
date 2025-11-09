@@ -13,6 +13,7 @@ interface SimulatorPlayAreaProps {
   onShuffle: () => void;
   onNextTurn: () => void;
   onStartScry: (count: number) => void;
+  onInkTopCard: () => void;
   onBoardCardClick?: (card: CardInGame) => void;
   isMobile?: boolean;
 }
@@ -63,7 +64,7 @@ function DraggableBoardCard({ card, onBoardCardClick, isMobile }: { card: CardIn
   );
 }
 
-export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onBoardCardClick, isMobile }: SimulatorPlayAreaProps) {
+export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onInkTopCard, onBoardCardClick, isMobile }: SimulatorPlayAreaProps) {
   const { t, language } = useLanguage();
   const [showAllInk, setShowAllInk] = useState(false);
   const [showScryMenu, setShowScryMenu] = useState(false);
@@ -82,7 +83,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
 
   return (
     <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-4 gap-3">
         <h3 className="text-xl font-bold text-white">
           {t.simulator?.board || 'Board'}
         </h3>
@@ -106,6 +107,18 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl text-sm"
           >
             {t.simulator?.shuffle || 'Shuffle Deck'}
+          </button>
+
+          <button
+            onClick={onInkTopCard}
+            disabled={deckCount === 0}
+            className={`px-4 py-2 rounded-lg font-semibold transition-all text-sm ${
+              deckCount > 0
+                ? 'bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white shadow-lg hover:shadow-xl'
+                : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+            }`}
+          >
+            💧 {t.simulator?.inkTopCard || 'Ink Top Card'}
           </button>
 
           {/* Scry button with dropdown */}
