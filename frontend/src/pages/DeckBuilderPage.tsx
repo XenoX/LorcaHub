@@ -773,7 +773,7 @@ export function DeckBuilderPage() {
             </Link>
           </div>
 
-          <div className="flex justify-between items-center">
+          <div>
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">{deck.name}</h1>
@@ -838,7 +838,7 @@ export function DeckBuilderPage() {
             </div>
 
             {/* Actions and Like buttons */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-end gap-3 mt-4">
               {/* Like button - shown for public decks */}
               {deck.isPublic && (
                 <button

@@ -143,7 +143,7 @@ export function CardReferencedText({ text, className = '' }: CardReferencedTextP
   const segments = parseText(text);
 
   return (
-    <div className={className}>
+    <div className={`whitespace-pre-wrap ${className}`}>
       {segments.map((segment, index) => (
         <Fragment key={index}>
           {segment.type === 'text' ? (
