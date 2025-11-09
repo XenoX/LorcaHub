@@ -134,7 +134,9 @@ export const simulator = {
   card: 'carte',
   playCard: 'Jouer',
   inkCard: 'Encrer',
+  inkTopCard: 'Encrer le dessus',
   discardCard: 'Défausser',
   dragToPlay: 'Glissez une carte pour jouer, encrer ou défausser',
   tapToPlay: 'Cliquez sur une carte pour jouer, encrer ou défausser',
+  actionInkTopCard: 'Carte du dessus encrée',
 };

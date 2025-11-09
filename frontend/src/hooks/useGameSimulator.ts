@@ -425,6 +425,33 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
   );
 
   /**
+   * Ink the top card of the deck without looking at it
+   */
+  const inkTopCard = useCallback(() => {
+    setState((prev) => {
+      if (prev.deck.length === 0) return prev;
+
+      const [topCard, ...remainingDeck] = prev.deck;
+
+      return {
+        ...prev,
+        deck: remainingDeck,
+        inkZone: [...prev.inkZone, topCard],
+        history: [
+          ...prev.history,
+          {
+            type: 'ink_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'actionInkTopCard',
+            params: {},
+          },
+        ],
+      };
+    });
+  }, []);
+
+  /**
    * Return a card from board to hand
    */
   const returnFromBoardToHand = useCallback(
@@ -785,6 +812,7 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       playCard,
       completeActionCard,
       inkCard,
+      inkTopCard,
       inkFromBoard,
       returnFromBoardToHand,
       returnFromBoardToDeck,
