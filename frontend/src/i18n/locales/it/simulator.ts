@@ -120,6 +120,8 @@ export const simulator = {
     scryToHand: 'Mano',
     scryToTop: 'Cima del mazzo',
     scryToBottom: 'Fondo del mazzo',
+    scryToInk: 'Inchiostro',
+    scryToDiscard: 'Scarta',
     scryValidate: 'Conferma',
     scryCancel: 'Annulla',
     scryChooseCount: 'Quante carte?',

@@ -126,6 +126,8 @@ export const simulator = {
   scryToHand: 'Hand',
   scryToTop: 'Top of deck',
   scryToBottom: 'Bottom of deck',
+  scryToInk: 'Ink',
+  scryToDiscard: 'Discard',
   scryValidate: 'Confirm',
   scryCancel: 'Cancel',
   scryChooseCount: 'How many cards?',
