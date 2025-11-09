@@ -65,6 +65,28 @@ jobs:
           npx prisma generate
           npx prisma migrate deploy
 
+      - name: 🔍 Validate migrations are not empty
+        working-directory: ./backend
+        run: |
+          echo "Checking for empty or comment-only migrations..."
+          INVALID_MIGRATIONS=""
+
+          for migration in $(find prisma/migrations -name "migration.sql" -type f); do
+            # Remove comments (lines starting with --) and empty lines, then check if anything remains
+            CONTENT=$(grep -v '^\s*--' "$migration" | grep -v '^\s*$')
+            if [ -z "$CONTENT" ]; then
+              INVALID_MIGRATIONS="$INVALID_MIGRATIONS\n$migration"
+            fi
+          done
+
+          if [ -n "$INVALID_MIGRATIONS" ]; then
+            echo "❌ Empty or comment-only migration files found:"
+            echo -e "$INVALID_MIGRATIONS"
+            exit 1
+          fi
+
+          echo "✅ All migrations have valid SQL content"
+
       - name: 🔍 Check TypeScript compilation
         working-directory: ./backend
         run: npx tsc --project tsconfig.build.json --noEmit
