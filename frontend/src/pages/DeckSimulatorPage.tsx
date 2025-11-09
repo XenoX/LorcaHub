@@ -293,6 +293,7 @@ export function DeckSimulatorPage() {
                   onShuffle={actions.shuffle}
                   onNextTurn={actions.nextTurn}
                   onStartScry={actions.startScry}
+                  onInkTopCard={actions.inkTopCard}
                   onBoardCardClick={(card) => handleCardClick(card, 'board')}
                   isMobile={isMobile}
                 />

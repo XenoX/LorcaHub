@@ -134,7 +134,9 @@ export const simulator = {
   card: 'Karte',
   playCard: 'Spielen',
   inkCard: 'Färben',
+  inkTopCard: 'Oberste färben',
   discardCard: 'Abwerfen',
   dragToPlay: 'Ziehen Sie eine Karte zum Spielen, Färben oder Abwerfen',
   tapToPlay: 'Klicken Sie auf eine Karte zum Spielen, Färben oder Abwerfen',
+  actionInkTopCard: 'Oberste Karte gefärbt',
 };

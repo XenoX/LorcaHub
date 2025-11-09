@@ -134,7 +134,9 @@ export const simulator = {
     card: 'carta',
     playCard: 'Gioca',
     inkCard: 'Inchistra',
+    inkTopCard: 'Inchistra la cima',
     discardCard: 'Scarta',
     dragToPlay: 'Trascina una carta per giocare, inchistrare o scartare',
     tapToPlay: 'Clicca su una carta per giocare, inchistrare o scartare',
+    actionInkTopCard: 'Carta superiore inchiostrata',
   };
