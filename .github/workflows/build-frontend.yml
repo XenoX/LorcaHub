@@ -1,18 +1,26 @@
 name: Build Frontend
 
 on:
+  # Se déclenche après les tests CI
   workflow_run:
     workflows: ["Tests CI"]
     types:
       - completed
     branches:
       - main
+  # Se déclenche aussi sur push direct vers main (pour les merges sans PR)
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+      - '!frontend/dist/**'
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Ne build que si les tests ont réussi
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # Ne build que si les tests ont réussi (workflow_run) ou si c'est un push direct
+    if: ${{ github.event_name == 'push' || github.event.workflow_run.conclusion == 'success' }}
     permissions:
       contents: write
 
