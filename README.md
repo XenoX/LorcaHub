@@ -2,15 +2,6 @@
 
 An online platform for Disney Lorcana TCG with deck building, real-time gameplay, and competitive ranking.
 
-## 📚 Documentation
-
-**[📖 Documentation complète](./docs/)** - Consultez le dossier `docs/` pour la documentation détaillée :
-- **[Cartes](./docs/CARDS_FEATURE.md)** - Recherche et filtrage avancé
-- **[Decks](./docs/DECKS_FEATURE.md)** - Création et gestion de decks
-- **[Collection](./docs/COLLECTION_FEATURE.md)** - Gestion de collection personnelle
-- **[Scripts](./docs/SCRIPTS.md)** - Scripts npm disponibles
-- **[Direction artistique](./docs/lorcahub-direction-artistique.md)** - Charte graphique
-
 ## Tech Stack
 
 ### Backend
