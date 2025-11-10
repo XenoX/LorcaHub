@@ -22,6 +22,7 @@ import ExportDeckModal from '../components/decks/ExportDeckModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
 import { CardWithLoader } from '../components/decks/CardWithLoader';
+import { ReportButton } from '../components/reports/ReportButton';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
 import { useDeckFilters } from '../hooks/useDeckFilters';
@@ -831,6 +832,17 @@ export function DeckBuilderPage() {
                     <CardReferencedText
                       text={deck.description}
                       className="text-gray-300 text-sm leading-relaxed"
+                    />
+                  </div>
+                )}
+
+                {/* Report button - shown for public decks when not owner */}
+                {deck.isPublic && !isOwner && (
+                  <div className="mt-2">
+                    <ReportButton
+                      resourceType="DECK"
+                      resourceId={deck.id}
+                      resourceName={deck.name}
                     />
                   </div>
                 )}

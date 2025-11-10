@@ -12,6 +12,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { EditTeamModal } from '../components/teams/EditTeamModal';
 import { DeleteTeamModal } from '../components/teams/DeleteTeamModal';
+import { ReportButton } from '../components/reports/ReportButton';
 import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import type { Team, TeamMember } from '../types/team.types';
@@ -386,6 +387,17 @@ export function TeamDetailPage() {
                 <div
                   className="text-white prose prose-invert max-w-none"
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(team.description) }}
+                />
+              </div>
+            )}
+
+            {/* Report button - shown when not creator */}
+            {!isCreator && (
+              <div className="mb-4">
+                <ReportButton
+                  resourceType="TEAM"
+                  resourceId={team.id}
+                  resourceName={team.name}
                 />
               </div>
             )}

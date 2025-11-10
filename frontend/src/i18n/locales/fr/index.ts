@@ -21,6 +21,7 @@ import { proxy } from './proxy';
 import { simulator } from './simulator';
 import { common } from './common';
 import { brandKit } from './brandKit';
+import { reports } from './reports';
 
 export const fr = {
   ...enums,
@@ -46,4 +47,5 @@ export const fr = {
   simulator,
   common,
   brandKit,
+  reports,
 };

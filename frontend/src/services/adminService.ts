@@ -126,6 +126,48 @@ export interface RecentActivity {
   timestamp: string;
 }
 
+export type ReportableType = 'DECK' | 'TEAM' | 'TOURNAMENT';
+export type ReportStatus = 'PENDING' | 'UNDER_REVIEW' | 'RESOLVED' | 'DISMISSED';
+
+export interface AdminReport {
+  id: string;
+  reporterId: string;
+  reportableType: ReportableType;
+  reportableId: string;
+  reason: string | null;
+  status: ReportStatus;
+  resolvedById: string | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  reporter: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+    avatar: string | null;
+  };
+  resolvedBy: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+  } | null;
+  resource?: {
+    id: string;
+    name: string;
+    [key: string]: any;
+  };
+}
+
+export interface ReportStats {
+  total: number;
+  pending: number;
+  underReview: number;
+  resolvedToday: number;
+  byType: Record<ReportableType, number>;
+  byStatus: Record<ReportStatus, number>;
+}
+
 // ============================================
 // USERS
 // ============================================
@@ -274,6 +316,59 @@ export async function getTournaments(params?: {
   const response = await axios.get<{ tournaments: any[]; total: number }>(
     `${API_URL}/api/admin/tournaments`,
     { params }
+  );
+  return response.data;
+}
+
+// ============================================
+// REPORTS
+// ============================================
+
+export async function getReportStats() {
+  const response = await axios.get<ReportStats>(`${API_URL}/api/admin/reports/stats`);
+  return response.data;
+}
+
+export async function getReports(params?: {
+  status?: ReportStatus;
+  type?: ReportableType;
+  search?: string;
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const response = await axios.get<{ reports: AdminReport[]; pagination: Pagination }>(
+    `${API_URL}/api/admin/reports`,
+    { params }
+  );
+  return response.data;
+}
+
+export async function getReportById(reportId: string) {
+  const response = await axios.get<AdminReport>(`${API_URL}/api/admin/reports/${reportId}`);
+  return response.data;
+}
+
+export async function resolveReport(reportId: string, note?: string) {
+  const response = await axios.put<{ message: string; report: AdminReport }>(
+    `${API_URL}/api/admin/reports/${reportId}/resolve`,
+    { note }
+  );
+  return response.data;
+}
+
+export async function dismissReport(reportId: string, note?: string) {
+  const response = await axios.put<{ message: string; report: AdminReport }>(
+    `${API_URL}/api/admin/reports/${reportId}/dismiss`,
+    { note }
+  );
+  return response.data;
+}
+
+export async function markReportUnderReview(reportId: string) {
+  const response = await axios.put<{ message: string; report: AdminReport }>(
+    `${API_URL}/api/admin/reports/${reportId}/under-review`
   );
   return response.data;
 }

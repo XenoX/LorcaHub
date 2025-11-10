@@ -20,6 +20,7 @@ import usersRoutes from './routes/users.routes';
 import teamsRoutes from './routes/teams.routes';
 import tournamentsRoutes from './routes/tournaments.routes';
 import adminRoutes from './routes/admin.routes';
+import reportRoutes from './routes/reports.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -97,6 +98,7 @@ app.use('/api/users', usersRoutes);
 app.use('/api/teams', teamsRoutes);
 app.use('/api/tournaments', tournamentsRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/reports', reportRoutes);
 
 // Error handling
 app.use(errorHandler);

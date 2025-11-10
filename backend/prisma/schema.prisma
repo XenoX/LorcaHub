@@ -235,6 +235,10 @@ model User {
   reportedMatchIncidents   TournamentMatchIncident[]
   resolvedMatchIncidents   TournamentMatchIncident[] @relation("ResolvedIncidents")
 
+  // Reports
+  reportsCreated           Report[]                  @relation("ReportedBy")
+  reportsResolved          Report[]                  @relation("ResolvedReports")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -928,4 +932,44 @@ model TournamentMatchIncident {
   @@index([reportedById])
   @@index([resolvedById])
   @@index([resolved])
+}
+
+// ============================================
+// REPORTS / MODERATION
+// ============================================
+
+enum ReportableType {
+  DECK
+  TEAM
+  TOURNAMENT
+}
+
+enum ReportStatus {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model Report {
+  id              String          @id @default(cuid())
+  reporterId      String          // Utilisateur qui signale
+  reportableType  ReportableType  // Type de ressource signalée
+  reportableId    String          // ID de la ressource signalée
+  reason          String?         @db.Text // Raison optionnelle
+  status          ReportStatus    @default(PENDING)
+  resolvedById    String?         // Admin/modérateur qui a traité
+  resolvedAt      DateTime?
+  resolutionNote  String?         @db.Text // Note admin lors de la résolution
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Relations
+  reporter        User            @relation("ReportedBy", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolvedBy      User?           @relation("ResolvedReports", fields: [resolvedById], references: [id])
+
+  @@index([reportableType, reportableId])
+  @@index([reporterId])
+  @@index([status])
+  @@index([createdAt])
 }
