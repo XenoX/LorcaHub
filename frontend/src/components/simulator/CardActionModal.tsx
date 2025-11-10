@@ -1,12 +1,13 @@
 import type { CardInGame } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 
-export type CardActionSource = 'hand' | 'board';
+export type CardActionSource = 'hand' | 'board' | 'ink';
 
 export type CardAction =
   | 'play'
   | 'ink'
   | 'discard'
+  | 'hand'
   | 'deck-top'
   | 'deck-bottom'
   | 'deck-random';
@@ -17,9 +18,10 @@ interface CardActionModalProps {
   source: CardActionSource;
   onAction: (action: CardAction) => void;
   onClose: () => void;
+  hideCardInfo?: boolean;
 }
 
-export function CardActionModal({ isOpen, card, source, onAction, onClose }: CardActionModalProps) {
+export function CardActionModal({ isOpen, card, source, onAction, onClose, hideCardInfo = false }: CardActionModalProps) {
   const { t, language } = useLanguage();
 
   if (!isOpen || !card) return null;
@@ -37,12 +39,25 @@ export function CardActionModal({ isOpen, card, source, onAction, onClose }: Car
       <div className="bg-gray-900 rounded-2xl p-6 max-w-md w-full border border-gray-700" onClick={(e) => e.stopPropagation()}>
         {/* Card preview */}
         <div className="mb-6 flex flex-col items-center">
-          <img
-            src={card.card.imageUrl}
-            alt={cardName}
-            className="w-48 h-auto rounded-lg shadow-lg mb-3"
-          />
-          <h3 className="text-lg font-semibold text-white text-center">{cardName}</h3>
+          {hideCardInfo ? (
+            <>
+              <img
+                src="/card-back.png"
+                alt="Hidden card"
+                className="w-48 h-auto rounded-lg shadow-lg mb-3"
+              />
+              <h3 className="text-lg font-semibold text-white text-center">{t.simulator?.hiddenInkCard || 'Carte d\'encre masquée'}</h3>
+            </>
+          ) : (
+            <>
+              <img
+                src={card.card.imageUrl}
+                alt={cardName}
+                className="w-48 h-auto rounded-lg shadow-lg mb-3"
+              />
+              <h3 className="text-lg font-semibold text-white text-center">{cardName}</h3>
+            </>
+          )}
         </div>
 
         {/* Actions */}
@@ -60,15 +75,54 @@ export function CardActionModal({ isOpen, card, source, onAction, onClose }: Car
             </button>
           )}
 
-          <button
-            onClick={() => handleAction('ink')}
-            className="w-full px-6 py-4 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-3"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
-            </svg>
-            {t.simulator?.inkCard || 'Ink'}
-          </button>
+          {source !== 'hand' && source !== 'ink' && (
+            <button
+              onClick={() => handleAction('hand')}
+              className="w-full px-6 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-3"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+              </svg>
+              {t.simulator?.returnToHand || 'Return to hand'}
+            </button>
+          )}
+
+          {source === 'ink' && (
+            <>
+              <button
+                onClick={() => handleAction('hand')}
+                className="w-full px-6 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-3"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
+                </svg>
+                {t.simulator?.returnToHand || 'Return to hand'}
+              </button>
+
+              <button
+                onClick={() => handleAction('play')}
+                className="w-full px-6 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-3"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                {t.simulator?.moveToBoard || 'Move to board'}
+              </button>
+            </>
+          )}
+
+          {source !== 'ink' && (
+            <button
+              onClick={() => handleAction('ink')}
+              className="w-full px-6 py-4 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-3"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+              </svg>
+              {t.simulator?.inkCard || 'Ink'}
+            </button>
+          )}
 
           <button
             onClick={() => handleAction('discard')}
