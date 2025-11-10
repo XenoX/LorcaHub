@@ -15,6 +15,8 @@ on:
     paths:
       - 'frontend/**'
       - '!frontend/dist/**'
+  # Permet de déclencher manuellement le workflow
+  workflow_dispatch:
 
 jobs:
   build:
