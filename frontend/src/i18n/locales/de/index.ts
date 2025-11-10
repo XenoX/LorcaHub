@@ -20,6 +20,7 @@ import { cardDetails } from './cardDetails';
 import { proxy } from './proxy';
 import { simulator } from './simulator';
 import { common } from './common';
+import { brandKit } from './brandKit';
 
 export const de = {
   ...enums,
@@ -44,4 +45,5 @@ export const de = {
   proxy,
   simulator,
   common,
+  brandKit,
 };

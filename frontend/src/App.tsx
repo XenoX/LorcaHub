@@ -48,6 +48,7 @@ import { AdminDecksPage } from './pages/admin/AdminDecksPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
 import { AdminTournamentsPage } from './pages/admin/AdminTournamentsPage'
 import { DevImpersonatePage } from './pages/DevImpersonatePage'
+import { BrandKitPage } from './pages/BrandKitPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -211,6 +212,8 @@ function App() {
                 <Route path="/legal-notice" element={<LegalNoticePage />} />
                 <Route path="/terms-of-service" element={<TermsOfServicePage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                {/* Brand Kit */}
+                <Route path="/brand-kit" element={<BrandKitPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <ScrollToTop />
