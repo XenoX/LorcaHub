@@ -3,6 +3,7 @@ export const filters = {
   reset: 'Réinitialiser',
   search: 'Recherche',
   searchPlaceholder: 'Nom, texte de la carte...',
+  keywordPlaceholder: 'Mot-clé (ex: Rempart, Charge)...',
   colors: 'Couleurs',
   bicolorOnly: 'Bicolore uniquement',
   rarities: 'Raretés',
