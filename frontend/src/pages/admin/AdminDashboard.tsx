@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { getGlobalStats, getRecentActivity, type GlobalStats, type RecentActivity } from '../../services/adminService';
+import { getGlobalStats, getRecentActivity, getReportStats, type GlobalStats, type RecentActivity, type ReportStats } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { Trophy } from 'lucide-react';
 
 export function AdminDashboard() {
   const { t } = useLanguage();
   const [stats, setStats] = useState<GlobalStats | null>(null);
+  const [reportStats, setReportStats] = useState<ReportStats | null>(null);
   const [activity, setActivity] = useState<RecentActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,13 +23,15 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, activityData] = await Promise.all([
+      const [statsData, activityData, reportsData] = await Promise.all([
         getGlobalStats(),
         getRecentActivity(10),
+        getReportStats(),
       ]);
 
       setStats(statsData);
       setActivity(activityData);
+      setReportStats(reportsData);
     } catch (err: any) {
       console.error('Error loading dashboard data:', err);
       setError(err.response?.data?.error || t.admin.dashboard.error);
@@ -152,7 +155,7 @@ export function AdminDashboard() {
         </div>
 
         {/* Navigation */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
           <Link
             to="/admin/users"
             className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
@@ -208,6 +211,21 @@ export function AdminDashboard() {
                 <p className="text-2xl font-bold text-white">{stats.overview.totalTournaments}</p>
               </div>
               <Trophy size={32} className="text-yellow-400" />
+            </div>
+          </Link>
+
+          <Link
+            to="/admin/reports"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-400 text-sm">{t.admin.dashboard.reports}</p>
+                <p className="text-2xl font-bold text-white">{reportStats ? (reportStats.pending + reportStats.underReview) : 0}</p>
+              </div>
+              <svg className="w-8 h-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
             </div>
           </Link>
 
