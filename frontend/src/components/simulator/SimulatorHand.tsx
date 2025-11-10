@@ -1,4 +1,4 @@
-import { useDraggable } from '@dnd-kit/core';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
 import type { CardInGame } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 
@@ -57,17 +57,28 @@ function DraggableHandCard({ card, onCardClick, isMobile }: { card: CardInGame; 
 
 export function SimulatorHand({ hand, onCardClick, isMobile }: SimulatorHandProps) {
   const { t } = useLanguage();
+  const { setNodeRef: setHandRef, isOver: isHandOver } = useDroppable({ id: 'hand' });
 
   if (hand.length === 0) {
     return (
-      <div className="bg-gray-800 rounded-xl p-8 border border-gray-700">
+      <div
+        ref={setHandRef}
+        className={`bg-gray-800 rounded-xl p-8 border-2 transition-all ${
+          isHandOver && !isMobile ? 'border-green-400 bg-green-400/10' : 'border-gray-700'
+        }`}
+      >
         <p className="text-center text-gray-400">{t.simulator?.emptyHand || 'Your hand is empty'}</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+    <div
+      ref={setHandRef}
+      className={`bg-gray-800 rounded-xl p-6 border-2 transition-all ${
+        isHandOver && !isMobile ? 'border-green-400 bg-green-400/10' : 'border-gray-700'
+      }`}
+    >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-bold text-white">
           {t.simulator?.hand || 'Hand'} ({hand.length})

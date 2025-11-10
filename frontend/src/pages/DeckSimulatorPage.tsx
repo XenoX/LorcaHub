@@ -37,10 +37,12 @@ export function DeckSimulatorPage() {
     isOpen: boolean;
     card: CardInGame | null;
     source: CardActionSource;
+    hideCardInfo?: boolean;
   }>({
     isOpen: false,
     card: null,
     source: 'hand',
+    hideCardInfo: false,
   });
 
   // Fetch deck details
@@ -86,9 +88,17 @@ export function DeckSimulatorPage() {
 
   // Handle drag start
   const handleDragStart = (event: DragStartEvent) => {
-    const card = findCard(event.active.id as string);
-    if (card) {
-      setDraggingCard(card);
+    // Check if dragging from hidden ink zone
+    const isHiddenInk = event.active.data.current?.isHiddenInk;
+
+    if (isHiddenInk) {
+      // Don't show a specific card in the overlay for hidden ink
+      setDraggingCard(null);
+    } else {
+      const card = findCard(event.active.id as string);
+      if (card) {
+        setDraggingCard(card);
+      }
     }
   };
 
@@ -101,21 +111,49 @@ export function DeckSimulatorPage() {
 
     if (!over) return;
 
-    const card = findCard(active.id as string);
+    // Check if dragging from hidden ink zone
+    const isHiddenInk = active.data.current?.isHiddenInk;
+    const inkZone = active.data.current?.inkZone as CardInGame[] | undefined;
+
+    let card: CardInGame | null = null;
+
+    if (isHiddenInk && inkZone && inkZone.length > 0) {
+      // Select a random card from the ink zone
+      const randomIndex = Math.floor(Math.random() * inkZone.length);
+      card = inkZone[randomIndex];
+    } else {
+      card = findCard(active.id as string);
+    }
+
     if (!card) return;
 
     const sourceZone = active.data.current?.source as string;
     const targetZone = over.id as DragDropZone;
 
     // Handle drag to board (play card)
-    if (targetZone === 'board' && sourceZone === 'hand') {
-      if (isActionCard(card)) {
-        // ACTION card: show animation then discard
-        actions.playCard(card);
-        setAnimatingCard(card);
-      } else {
-        // CHARACTER/ITEM/LOCATION: goes to board
-        actions.playCard(card);
+    if (targetZone === 'board') {
+      if (sourceZone === 'hand') {
+        if (isActionCard(card)) {
+          // ACTION card: show animation then discard
+          actions.playCard(card);
+          setAnimatingCard(card);
+        } else {
+          // CHARACTER/ITEM/LOCATION: goes to board
+          actions.playCard(card);
+        }
+      } else if (sourceZone === 'inkZone') {
+        // Move from ink to board
+        actions.moveFromInkToBoard(card);
+      }
+      return;
+    }
+
+    // Handle drag to hand
+    if (targetZone === 'hand') {
+      if (sourceZone === 'board') {
+        actions.returnFromBoardToHand(card);
+      } else if (sourceZone === 'inkZone') {
+        actions.returnFromInkToHand(card);
       }
       return;
     }
@@ -136,11 +174,13 @@ export function DeckSimulatorPage() {
         actions.discard(card);
       } else if (sourceZone === 'board') {
         actions.discardFromBoard(card);
+      } else if (sourceZone === 'inkZone') {
+        actions.discardFromInk(card);
       }
       return;
     }
 
-    // Handle drag to deck (from hand or board)
+    // Handle drag to deck (from hand, board, or ink)
     if (targetZone.startsWith('deck_')) {
       const position = targetZone === 'deck_top' ? 'top'
                     : targetZone === 'deck_bottom' ? 'bottom'
@@ -150,6 +190,8 @@ export function DeckSimulatorPage() {
         actions.returnFromHandToDeck(card, position);
       } else if (sourceZone === 'board') {
         actions.returnFromBoardToDeck(card, position);
+      } else if (sourceZone === 'inkZone') {
+        actions.returnFromInkToDeck(card, position);
       }
       return;
     }
@@ -177,13 +219,14 @@ export function DeckSimulatorPage() {
   };
 
   // Handle card click (for mobile/touch devices)
-  const handleCardClick = (card: CardInGame, source: CardActionSource) => {
+  const handleCardClick = (card: CardInGame, source: CardActionSource, hideCardInfo: boolean = false) => {
     // Only open modal on mobile devices
     if (isMobile) {
       setActionModalState({
         isOpen: true,
         card,
         source,
+        hideCardInfo,
       });
     }
   };
@@ -197,7 +240,10 @@ export function DeckSimulatorPage() {
 
     switch (action) {
       case 'play':
-        if (isActionCard(card)) {
+        if (source === 'ink') {
+          // Move from ink to board
+          actions.moveFromInkToBoard(card);
+        } else if (isActionCard(card)) {
           actions.playCard(card);
           setAnimatingCard(card);
         } else {
@@ -213,11 +259,21 @@ export function DeckSimulatorPage() {
         }
         break;
 
+      case 'hand':
+        if (source === 'board') {
+          actions.returnFromBoardToHand(card);
+        } else if (source === 'ink') {
+          actions.returnFromInkToHand(card);
+        }
+        break;
+
       case 'discard':
         if (source === 'hand') {
           actions.discard(card);
         } else if (source === 'board') {
           actions.discardFromBoard(card);
+        } else if (source === 'ink') {
+          actions.discardFromInk(card);
         }
         break;
 
@@ -226,6 +282,8 @@ export function DeckSimulatorPage() {
           actions.returnFromHandToDeck(card, 'top');
         } else if (source === 'board') {
           actions.returnFromBoardToDeck(card, 'top');
+        } else if (source === 'ink') {
+          actions.returnFromInkToDeck(card, 'top');
         }
         break;
 
@@ -234,6 +292,8 @@ export function DeckSimulatorPage() {
           actions.returnFromHandToDeck(card, 'bottom');
         } else if (source === 'board') {
           actions.returnFromBoardToDeck(card, 'bottom');
+        } else if (source === 'ink') {
+          actions.returnFromInkToDeck(card, 'bottom');
         }
         break;
 
@@ -242,6 +302,8 @@ export function DeckSimulatorPage() {
           actions.returnFromHandToDeck(card, 'random');
         } else if (source === 'board') {
           actions.returnFromBoardToDeck(card, 'random');
+        } else if (source === 'ink') {
+          actions.returnFromInkToDeck(card, 'random');
         }
         break;
     }
@@ -295,6 +357,7 @@ export function DeckSimulatorPage() {
                   onStartScry={actions.startScry}
                   onInkTopCard={actions.inkTopCard}
                   onBoardCardClick={(card) => handleCardClick(card, 'board')}
+                  onInkCardClick={(card, isHidden) => handleCardClick(card, 'ink', isHidden)}
                   isMobile={isMobile}
                 />
 
@@ -356,6 +419,7 @@ export function DeckSimulatorPage() {
             source={actionModalState.source}
             onAction={handleCardAction}
             onClose={() => setActionModalState({ ...actionModalState, isOpen: false })}
+            hideCardInfo={actionModalState.hideCardInfo}
           />
         </div>
 
