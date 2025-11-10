@@ -19,6 +19,7 @@ export class CardService {
 
   static async searchCards(params: {
     query?: string;
+    keyword?: string;
     language?: string;
     color?: string | string[];
     bicolorOnly?: boolean;
@@ -49,6 +50,7 @@ export class CardService {
   }) {
     const {
       query,
+      keyword,
       language = 'en',
       color,
       bicolorOnly = false,
@@ -193,6 +195,7 @@ export class CardService {
 
     // Store query for post-filtering (will search in translations AND subtypes)
     const searchQuery = query;
+    const searchKeyword = keyword;
 
     const sortDirection = sortOrder.toLowerCase() as 'asc' | 'desc';
 
@@ -203,7 +206,7 @@ export class CardService {
 
     // Determine if we need post-filtering (Prisma doesn't support these filters natively)
     // Also need post-filtering for 'name' and 'color' sorts (JS-based)
-    const needsPostFiltering = selectedColors.length > 0 || searchQuery || bicolorOnly || sortBy === 'name' || sortBy === 'color';
+    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || bicolorOnly || sortBy === 'name' || sortBy === 'color';
 
     let filteredCards: any[];
     let total: number;
@@ -278,6 +281,18 @@ export class CardService {
             const matchesSubtype = queryWords.every(word => subtypesText.includes(word));
             return matchesTranslation || matchesSubtype;
           }
+        });
+      }
+
+      // Post-filter: keyword search (search only in keywordAbilities array from translations)
+      if (searchKeyword) {
+        const keywordLower = searchKeyword.toLowerCase();
+        filteredCards = filteredCards.filter(card => {
+          // Search in keywordAbilities from the card's translations
+          return card.translations.some((trans: any) => {
+            const keywordsText = trans.keywordAbilities?.join(' ').toLowerCase() || '';
+            return keywordsText.includes(keywordLower);
+          });
         });
       }
 

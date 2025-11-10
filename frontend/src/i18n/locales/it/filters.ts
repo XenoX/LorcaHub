@@ -3,6 +3,7 @@ export const filters = {
     reset: 'Ripristina',
     search: 'Cerca',
     searchPlaceholder: 'Nome, testo della carta...',
+    keywordPlaceholder: 'Parola chiave (es. Provocatore, Rapidità)...',
     colors: 'Colori',
     bicolorOnly: 'Solo bicolore',
     rarities: 'Rarità',

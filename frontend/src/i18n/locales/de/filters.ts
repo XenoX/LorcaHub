@@ -3,6 +3,7 @@ export const filters = {
   reset: 'Zurücksetzen',
   search: 'Suche',
   searchPlaceholder: 'Name, Kartentext...',
+  keywordPlaceholder: 'Stichwort (z.B. Herausforderer, Ansturm)...',
   colors: 'Farben',
   bicolorOnly: 'Nur zweifarbig',
   rarities: 'Seltenheiten',

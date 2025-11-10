@@ -132,6 +132,7 @@ export interface CardFilters {
 
   // Recherche texte
   query?: string;
+  keyword?: string;
   language?: string;
   searchMode?: 'name' | 'full';
 
