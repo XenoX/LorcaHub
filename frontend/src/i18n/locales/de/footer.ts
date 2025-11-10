@@ -8,6 +8,7 @@ export const footer = {
     officialSite: 'Offizielle Disney Lorcana Website',
     discordCommunity: 'Discord beitreten',
     kofiSupport: 'Unterstütze mich auf Ko-fi',
+    brandKit: 'Marken-Kit',
     legalNotice: 'Impressum',
     terms: 'Nutzungsbedingungen',
     privacy: 'Datenschutzerklärung',
