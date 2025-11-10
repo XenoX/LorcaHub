@@ -35,7 +35,13 @@ export async function fetchPlaceAutocomplete(
         body: JSON.stringify({
           input,
           sessionToken,
-          includedPrimaryTypes: ['locality', 'administrative_area_level_3'],
+          includedPrimaryTypes: [
+            'country',                      // Pays
+            'administrative_area_level_1',  // Régions / États
+            'administrative_area_level_2',  // Départements / Comtés
+            'administrative_area_level_3',  // Petites zones administratives
+            'locality',                     // Villes
+          ],
           languageCode: 'fr',
         }),
       }
