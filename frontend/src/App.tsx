@@ -47,6 +47,7 @@ import { AdminUserDetailPage } from './pages/admin/AdminUserDetailPage'
 import { AdminDecksPage } from './pages/admin/AdminDecksPage'
 import { AdminTeamsPage } from './pages/admin/AdminTeamsPage'
 import { AdminTournamentsPage } from './pages/admin/AdminTournamentsPage'
+import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { DevImpersonatePage } from './pages/DevImpersonatePage'
 import { BrandKitPage } from './pages/BrandKitPage'
 
@@ -205,6 +206,14 @@ function App() {
                   element={
                     <AdminRoute>
                       <AdminTournamentsPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="/admin/reports"
+                  element={
+                    <AdminRoute>
+                      <AdminReportsPage />
                     </AdminRoute>
                   }
                 />

@@ -4,6 +4,7 @@ import { requireModerator } from '../middleware/admin';
 import { AdminUserService } from '../services/admin/AdminUserService';
 import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
+import { AdminReportService } from '../services/admin/AdminReportService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
 
@@ -368,6 +369,126 @@ router.get('/tournaments', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error fetching tournaments:', error);
     res.status(500).json({ error: 'Failed to fetch tournaments' });
+  }
+});
+
+// ============================================
+// REPORTS
+// ============================================
+
+/**
+ * GET /api/admin/reports/stats
+ * Récupère les statistiques des signalements
+ */
+router.get('/reports/stats', async (req: AuthRequest, res) => {
+  try {
+    const stats = await AdminReportService.getReportStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching report stats:', error);
+    res.status(500).json({ error: 'Failed to fetch report stats' });
+  }
+});
+
+/**
+ * GET /api/admin/reports
+ * Liste paginée des signalements avec filtres
+ */
+router.get('/reports', async (req: AuthRequest, res) => {
+  try {
+    const { status, type, search, startDate, endDate, page, limit } = req.query;
+
+    const result = await AdminReportService.getReports({
+      status: status as any,
+      type: type as any,
+      search: search as string,
+      startDate: startDate ? new Date(startDate as string) : undefined,
+      endDate: endDate ? new Date(endDate as string) : undefined,
+      page: page ? parseInt(page as string) : undefined,
+      limit: limit ? parseInt(limit as string) : undefined,
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Error fetching reports:', error);
+    res.status(500).json({ error: 'Failed to fetch reports' });
+  }
+});
+
+/**
+ * GET /api/admin/reports/:id
+ * Récupère un signalement par son ID
+ */
+router.get('/reports/:id', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const report = await AdminReportService.getReportById(id);
+    res.json(report);
+  } catch (error: any) {
+    console.error('Error fetching report:', error);
+    res.status(error.message === 'Report not found' ? 404 : 500).json({
+      error: error.message
+    });
+  }
+});
+
+/**
+ * PUT /api/admin/reports/:id/resolve
+ * Résoudre un signalement
+ */
+router.put('/reports/:id/resolve', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const { note } = req.body;
+    const userId = req.user!.id;
+
+    const report = await AdminReportService.resolveReport(id, userId, note);
+    res.json({
+      message: 'Report resolved successfully',
+      report,
+    });
+  } catch (error: any) {
+    console.error('Error resolving report:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * PUT /api/admin/reports/:id/dismiss
+ * Rejeter un signalement
+ */
+router.put('/reports/:id/dismiss', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const { note } = req.body;
+    const userId = req.user!.id;
+
+    const report = await AdminReportService.dismissReport(id, userId, note);
+    res.json({
+      message: 'Report dismissed successfully',
+      report,
+    });
+  } catch (error: any) {
+    console.error('Error dismissing report:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * PUT /api/admin/reports/:id/under-review
+ * Marquer un signalement comme en cours de révision
+ */
+router.put('/reports/:id/under-review', async (req: AuthRequest, res) => {
+  try {
+    const { id } = req.params;
+    const report = await AdminReportService.markUnderReview(id);
+    res.json({
+      message: 'Report marked as under review',
+      report,
+    });
+  } catch (error: any) {
+    console.error('Error marking report under review:', error);
+    res.status(400).json({ error: error.message });
   }
 });
 

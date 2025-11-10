@@ -57,6 +57,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { TournamentRegistrationModal } from '../components/tournaments/TournamentRegistrationModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
 import { StandingsView } from '../components/tournaments/StandingsView';
+import { ReportButton } from '../components/reports/ReportButton';
 import { BracketView } from '../components/tournaments/BracketView';
 import { Podium } from '../components/tournaments/Podium';
 import { ResultModal } from '../components/tournaments/ResultModal';
@@ -1311,6 +1312,16 @@ export function TournamentDetailPage() {
                 className="text-gray-300 prose prose-invert max-w-none"
                 dangerouslySetInnerHTML={{ __html: tournament.description }}
               />
+              {/* Report button - shown when not creator */}
+              {user && tournament.creatorId !== user.id && (
+                <div className="mt-4">
+                  <ReportButton
+                    resourceType="TOURNAMENT"
+                    resourceId={tournament.id}
+                    resourceName={tournament.name}
+                  />
+                </div>
+              )}
             </div>
           )}
 
