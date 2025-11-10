@@ -145,6 +145,7 @@ export const decks = {
     'Detective': 'Detective',
     'Dragon': 'Dragon',
     'Fairy': 'Fairy',
+    'Gargoyle': 'Gargoyle',
     'King': 'King',
     'Knight': 'Knight',
     'Musketeer': 'Musketeer',

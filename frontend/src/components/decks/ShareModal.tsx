@@ -22,8 +22,11 @@ interface ShareModalProps {
   onExportIncludeSideboardChange?: (value: boolean) => void;
 }
 
+type TabType = 'link' | 'image';
+
 export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, exportSortMode, onExportSortModeChange, exportColumns = 6, onExportColumnsChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ShareModalProps) {
   const { t } = useLanguage();
+  const [activeTab, setActiveTab] = useState<TabType>('link');
   const [copied, setCopied] = useState(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
@@ -38,7 +41,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
 
   // Generate preview image when modal opens
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || activeTab !== 'image') {
       return;
     }
 
@@ -99,7 +102,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         return null;
       });
     };
-  }, [isOpen, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard]);
+  }, [isOpen, activeTab, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard]);
 
   if (!isOpen) return null;
 
@@ -227,88 +230,134 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
     }
   };
 
+  const tabs: { id: TabType; label: string; icon: JSX.Element }[] = [
+    {
+      id: 'link',
+      label: 'Lien & Réseaux sociaux',
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'image',
+      label: 'Image',
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      ),
+    },
+  ];
+
   return (
     <div
       className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
       onClick={onClose}
     >
       <div
-        className="bg-gray-800 rounded-lg p-6 max-w-2xl w-full mx-4 border-2 border-purple-600 max-h-[90vh] overflow-y-auto"
+        className="bg-gray-900 rounded-2xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col shadow-2xl border border-gray-700"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-white">{t.decks.share.title}</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-white transition"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Deck URL with copy button */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            {t.decks.share.linkLabel}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={deckUrl}
-              readOnly
-              className="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none"
-            />
+        <div className="bg-gray-800 p-6 rounded-t-2xl border-b border-gray-700">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-bold text-white">{t.decks.share.title}</h2>
             <button
-              onClick={handleCopyLink}
-              className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
-                copied
-                  ? 'bg-green-600 text-white'
-                  : 'bg-purple-600 hover:bg-purple-700 text-white'
-              }`}
+              onClick={onClose}
+              className="text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg p-2 transition-colors"
+              aria-label="Close"
             >
-              {copied ? (
-                <>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  {t.decks.share.copied}
-                </>
-              ) : (
-                <>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  {t.decks.share.copy}
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Native share button (mobile only) */}
-        {canShare && (
-          <div className="mb-6">
-            <button
-              onClick={handleNativeShare}
-              className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
-              <span>{t.decks.share.nativeShare || 'Partager'}</span>
             </button>
           </div>
-        )}
 
-        {/* Social media sharing buttons */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            {t.decks.share.socialMedia}
-          </label>
-          <div className="grid grid-cols-2 gap-3">
+          {/* Tab Navigation */}
+          <div className="flex gap-1 bg-gray-900 p-1 rounded-lg">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 px-6 py-3 rounded-md font-semibold transition-all flex items-center justify-center gap-2 ${
+                  activeTab === tab.id
+                    ? 'bg-purple-600 text-white shadow-lg scale-105'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
+                }`}
+              >
+                {tab.icon}
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Tab Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+          {activeTab === 'link' && (
+            <div className="space-y-6">
+              {/* Deck URL with copy button */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.share.linkLabel}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={deckUrl}
+                    readOnly
+                    className="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none"
+                  />
+                  <button
+                    onClick={handleCopyLink}
+                    className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
+                      copied
+                        ? 'bg-green-600 text-white'
+                        : 'bg-purple-600 hover:bg-purple-700 text-white'
+                    }`}
+                  >
+                    {copied ? (
+                      <>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                        {t.decks.share.copied}
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        {t.decks.share.copy}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Native share button (mobile only) */}
+              {canShare && (
+                <div>
+                  <button
+                    onClick={handleNativeShare}
+                    className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                    <span>{t.decks.share.nativeShare || 'Partager'}</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Social media sharing buttons */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.share.socialMedia}
+                </label>
+                <div className="grid grid-cols-2 gap-3">
             {/* X (Twitter) */}
             <button
               onClick={handleShareTwitter}
@@ -352,73 +401,77 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
               </svg>
               Discord
             </button>
-          </div>
-        </div>
+                </div>
+              </div>
+            </div>
+          )}
 
-        {/* View mode selector */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            {t.decks.chooseViewMode || 'Vue de l\'export'}
-          </label>
-          <div className="flex items-center gap-2">
-            {/* Stack view button */}
-            <button
-              onClick={() => onExportViewModeChange('stack')}
-              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                exportViewMode === 'stack'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-              }`}
-              title={t.decks.viewModeStack || 'Vue empilée'}
-            >
-              <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                <rect x="4" y="3" width="16" height="2.5" rx="0.5" />
-                <rect x="4" y="7" width="16" height="2.5" rx="0.5" />
-                <rect x="4" y="11" width="16" height="10" rx="1" />
-              </svg>
-              <span className="text-xs font-medium">{t.decks.viewModeStack || 'Empilée'}</span>
-            </button>
-            {/* Badge view button */}
-            <button
-              onClick={() => onExportViewModeChange('badge')}
-              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                exportViewMode === 'badge'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-              }`}
-              title={t.decks.viewModeBadge || 'Vue avec badge'}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-              </svg>
-              <span className="text-xs font-medium">{t.decks.viewModeBadge || 'Badge'}</span>
-            </button>
-            {/* List view button */}
-            <button
-              onClick={() => onExportViewModeChange('list')}
-              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                exportViewMode === 'list'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-              }`}
-              title={t.decks.viewModeList || 'Vue liste'}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-              <span className="text-xs font-medium">{t.decks.viewModeList || 'Liste'}</span>
-            </button>
-          </div>
-        </div>
+          {activeTab === 'image' && (
+            <div className="space-y-6">
+              {/* View mode selector */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.chooseViewMode || 'Vue de l\'export'}
+                </label>
+                <div className="flex items-center gap-2">
+                  {/* Stack view button */}
+                  <button
+                    onClick={() => onExportViewModeChange('stack')}
+                    className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
+                      exportViewMode === 'stack'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                    }`}
+                    title={t.decks.viewModeStack || 'Vue empilée'}
+                  >
+                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                      <rect x="4" y="3" width="16" height="2.5" rx="0.5" />
+                      <rect x="4" y="7" width="16" height="2.5" rx="0.5" />
+                      <rect x="4" y="11" width="16" height="10" rx="1" />
+                    </svg>
+                    <span className="text-xs font-medium">{t.decks.viewModeStack || 'Empilée'}</span>
+                  </button>
+                  {/* Badge view button */}
+                  <button
+                    onClick={() => onExportViewModeChange('badge')}
+                    className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
+                      exportViewMode === 'badge'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                    }`}
+                    title={t.decks.viewModeBadge || 'Vue avec badge'}
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                    <span className="text-xs font-medium">{t.decks.viewModeBadge || 'Badge'}</span>
+                  </button>
+                  {/* List view button */}
+                  <button
+                    onClick={() => onExportViewModeChange('list')}
+                    className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
+                      exportViewMode === 'list'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                    }`}
+                    title={t.decks.viewModeList || 'Vue liste'}
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <span className="text-xs font-medium">{t.decks.viewModeList || 'Liste'}</span>
+                  </button>
+                </div>
+              </div>
 
-        {/* Sort mode selector */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            {t.decks.chooseSortMode || 'Tri des cartes'}
-          </label>
-          <div className="flex items-center gap-2">
-            {/* Sort by type button */}
-            <button
+              {/* Sort mode selector */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.chooseSortMode || 'Tri des cartes'}
+                </label>
+                <div className="flex items-center gap-2">
+                  {/* Sort by type button */}
+                  <button
               onClick={() => onExportSortModeChange('type')}
               className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
                 exportSortMode === 'type'
@@ -554,50 +607,45 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                 <p className="text-gray-400 text-sm">Aperçu non disponible</p>
               </div>
             )}
-          </div>
-        </div>
+              </div>
+            </div>
 
-        {/* Copy deck image to clipboard button */}
-        <div className="mb-4">
-          <button
-            onClick={handleCopyImageToClipboard}
-            disabled={isGeneratingPreview || isCopyingImage}
-            className={`w-full px-4 py-3 rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
-              imageCopied
-                ? 'bg-green-600 text-white'
-                : 'bg-amber-600 hover:bg-amber-700 text-white'
-            }`}
-          >
-            {isCopyingImage ? (
-              <>
-                <div className="inline-block animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                <span>{t.decks.share.copyingImage || 'Copie en cours...'}</span>
-              </>
-            ) : imageCopied ? (
-              <>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>{t.decks.share.imageCopied || 'Image copiée !'}</span>
-              </>
-            ) : (
-              <>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <span>{t.decks.share.copyImageToClipboard || 'Copier l\'image dans le presse-papier'}</span>
-              </>
-            )}
-          </button>
+              {/* Copy deck image to clipboard button */}
+              <div>
+                <button
+                  onClick={handleCopyImageToClipboard}
+                  disabled={isGeneratingPreview || isCopyingImage}
+                  className={`w-full px-4 py-3 rounded-lg font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    imageCopied
+                      ? 'bg-green-600 text-white'
+                      : 'bg-amber-600 hover:bg-amber-700 text-white'
+                  }`}
+                >
+                  {isCopyingImage ? (
+                    <>
+                      <div className="inline-block animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                      <span>{t.decks.share.copyingImage || 'Copie en cours...'}</span>
+                    </>
+                  ) : imageCopied ? (
+                    <>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span>{t.decks.share.imageCopied || 'Image copiée !'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                      <span>{t.decks.share.copyImageToClipboard || 'Copier l\'image dans le presse-papier'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
-        >
-          {t.decks.share.close}
-        </button>
       </div>
     </div>
   );

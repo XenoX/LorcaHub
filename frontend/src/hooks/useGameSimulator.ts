@@ -590,6 +590,111 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
   );
 
   /**
+   * Return a card from ink zone to hand
+   */
+  const returnFromInkToHand = useCallback(
+    (card: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        inkZone: prev.inkZone.filter((c) => c.instanceId !== card.instanceId),
+        hand: [...prev.hand, card],
+        history: [
+          ...prev.history,
+          {
+            type: 'return_to_hand',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailReturnedFromInkToHand',
+            params: { cardName: getCardName(card, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Return a card from ink zone to deck
+   */
+  const returnFromInkToDeck = useCallback(
+    (card: CardInGame, position: DeckPosition) => {
+      setState((prev) => {
+        const newDeck = returnCardToDeck(card, prev.deck, position);
+        const actionMap = {
+          top: 'return_to_deck_top',
+          bottom: 'return_to_deck_bottom',
+          random: 'return_to_deck_random',
+        } as const;
+
+        return {
+          ...prev,
+          inkZone: prev.inkZone.filter((c) => c.instanceId !== card.instanceId),
+          deck: newDeck,
+          history: [
+            ...prev.history,
+            {
+              type: actionMap[position],
+              timestamp: new Date(),
+              turn: prev.turnCounter,
+              translationKey: position === 'top' ? 'detailReturnedFromInkToTop' : position === 'bottom' ? 'detailReturnedFromInkToBottom' : 'detailReturnedFromInkToRandom',
+              params: { cardName: getCardName(card, language), position },
+            },
+          ],
+        };
+      });
+    },
+    [language]
+  );
+
+  /**
+   * Discard a card from ink zone
+   */
+  const discardFromInk = useCallback(
+    (card: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        inkZone: prev.inkZone.filter((c) => c.instanceId !== card.instanceId),
+        discard: [...prev.discard, card],
+        history: [
+          ...prev.history,
+          {
+            type: 'discard',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailDiscardedFromInk',
+            params: { cardName: getCardName(card, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
+   * Move a card from ink zone to board
+   */
+  const moveFromInkToBoard = useCallback(
+    (card: CardInGame) => {
+      setState((prev) => ({
+        ...prev,
+        inkZone: prev.inkZone.filter((c) => c.instanceId !== card.instanceId),
+        board: [...prev.board, card],
+        history: [
+          ...prev.history,
+          {
+            type: 'play_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'detailMovedFromInkToBoard',
+            params: { cardName: getCardName(card, language) },
+          },
+        ],
+      }));
+    },
+    [language]
+  );
+
+  /**
    * Start scry: look at top X cards of deck
    */
   const startScry = useCallback(
@@ -818,6 +923,10 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       returnFromBoardToDeck,
       returnFromHandToDeck,
       discardFromBoard,
+      returnFromInkToHand,
+      returnFromInkToDeck,
+      discardFromInk,
+      moveFromInkToBoard,
       startScry,
       moveScryCard,
       reorderScryZone,
