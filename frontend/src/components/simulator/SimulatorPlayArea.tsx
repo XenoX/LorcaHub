@@ -15,6 +15,7 @@ interface SimulatorPlayAreaProps {
   onStartScry: (count: number) => void;
   onInkTopCard: () => void;
   onBoardCardClick?: (card: CardInGame) => void;
+  onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void;
   isMobile?: boolean;
 }
 
@@ -64,7 +65,102 @@ function DraggableBoardCard({ card, onBoardCardClick, isMobile }: { card: CardIn
   );
 }
 
-export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onInkTopCard, onBoardCardClick, isMobile }: SimulatorPlayAreaProps) {
+function DraggableInkCard({ card, onInkCardClick, isMobile }: { card: CardInGame; onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void; isMobile?: boolean }) {
+  const { language } = useLanguage();
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `inkZone-${card.instanceId}`,
+    data: { card, source: 'inkZone' },
+    disabled: isMobile, // Disable drag on mobile
+  });
+
+  const translation = card.card.translations.find((t) => t.language === language);
+  const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+
+  const handleClick = (e: React.MouseEvent) => {
+    // On mobile: always trigger click
+    // On desktop: only trigger if not dragging
+    if (isMobile) {
+      if (onInkCardClick) {
+        e.stopPropagation();
+        onInkCardClick(card, false);
+      }
+    } else {
+      if (onInkCardClick && !isDragging) {
+        e.stopPropagation();
+        onInkCardClick(card, false);
+      }
+    }
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...(isMobile ? {} : listeners)}
+      {...(isMobile ? {} : attributes)}
+      onClick={handleClick}
+      className={`relative group cursor-pointer transition-all ${
+        isDragging ? 'opacity-50 scale-95' : ''
+      }`}
+      title={cardName}
+    >
+      <img
+        src={card.card.imageUrl}
+        alt={cardName}
+        className="w-full h-auto rounded opacity-70 group-hover:opacity-100 transition-opacity hover:scale-105 transition-transform"
+      />
+    </div>
+  );
+}
+
+function DraggableHiddenInkZone({ inkZone, onInkCardClick, isMobile }: { inkZone: CardInGame[]; onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void; isMobile?: boolean }) {
+  // Use a stable ID for the draggable zone
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: 'inkZone-hidden',
+    data: {
+      source: 'inkZone',
+      isHiddenInk: true,
+      inkZone, // Pass the entire ink zone so we can select randomly on drop
+    },
+    disabled: isMobile || inkZone.length === 0, // Disable drag on mobile or if no cards
+  });
+
+  const handleClick = () => {
+    if (inkZone.length > 0 && onInkCardClick) {
+      // Select a random card from ink zone
+      const randomIndex = Math.floor(Math.random() * inkZone.length);
+      onInkCardClick(inkZone[randomIndex], true);
+    }
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...(isMobile ? {} : listeners)}
+      {...(isMobile ? {} : attributes)}
+      onClick={handleClick}
+      className={`flex justify-center -space-x-6 cursor-pointer transition-all ${
+        isDragging ? 'opacity-50 scale-95' : ''
+      }`}
+    >
+      {inkZone.slice(0, 8).map((cardInstance, index) => (
+        <img
+          key={cardInstance.instanceId}
+          src="/card-back.png"
+          alt="Inked card"
+          className="w-12 h-auto rounded shadow-lg hover:scale-110 transition-transform"
+          style={{ zIndex: index }}
+        />
+      ))}
+      {inkZone.length > 8 && (
+        <div className="w-12 h-16 rounded bg-gray-700/80 flex items-center justify-center text-white text-xs font-bold hover:bg-gray-600/80 transition-colors">
+          +{inkZone.length - 8}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onInkTopCard, onBoardCardClick, onInkCardClick, isMobile }: SimulatorPlayAreaProps) {
   const { t, language } = useLanguage();
   const [showAllInk, setShowAllInk] = useState(false);
   const [showScryMenu, setShowScryMenu] = useState(false);
@@ -233,37 +329,21 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
 
                 {showAllInk ? (
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-48 overflow-y-auto">
-                    {inkZone.map((cardInstance) => {
-                      const translation = cardInstance.card.translations.find((t) => t.language === language);
-                      const cardName = translation?.fullName || cardInstance.card.translations[0]?.fullName;
-                      return (
-                        <div key={cardInstance.instanceId} className="relative group" title={cardName}>
-                          <img
-                            src={cardInstance.card.imageUrl}
-                            alt={cardName}
-                            className="w-full h-auto rounded opacity-70 group-hover:opacity-100 transition-opacity"
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="flex justify-center -space-x-6">
-                    {inkZone.slice(0, 8).map((cardInstance, index) => (
-                      <img
+                    {inkZone.map((cardInstance) => (
+                      <DraggableInkCard
                         key={cardInstance.instanceId}
-                        src="/card-back.png"
-                        alt="Inked card"
-                        className="w-12 h-auto rounded shadow-lg"
-                        style={{ zIndex: index }}
+                        card={cardInstance}
+                        onInkCardClick={onInkCardClick}
+                        isMobile={isMobile}
                       />
                     ))}
-                    {inkZone.length > 8 && (
-                      <div className="w-12 h-16 rounded bg-gray-700/80 flex items-center justify-center text-white text-xs font-bold">
-                        +{inkZone.length - 8}
-                      </div>
-                    )}
                   </div>
+                ) : (
+                  <DraggableHiddenInkZone
+                    inkZone={inkZone}
+                    onInkCardClick={onInkCardClick}
+                    isMobile={isMobile}
+                  />
                 )}
               </div>
             )}

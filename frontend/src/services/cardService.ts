@@ -13,6 +13,10 @@ export const cardService = {
       params.append('query', filters.query);
     }
 
+    if (filters.keyword) {
+      params.append('keyword', filters.keyword);
+    }
+
     if (filters.language) {
       params.append('language', filters.language);
     }

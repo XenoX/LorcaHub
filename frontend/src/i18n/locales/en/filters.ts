@@ -3,6 +3,7 @@ export const filters = {
   reset: 'Reset',
   search: 'Search',
   searchPlaceholder: 'Name, card text...',
+  keywordPlaceholder: 'Keyword (e.g., Challenger, Rush)...',
   colors: 'Colors',
   bicolorOnly: 'Bicolor only',
   rarities: 'Rarities',

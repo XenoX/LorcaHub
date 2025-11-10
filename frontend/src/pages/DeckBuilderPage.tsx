@@ -838,7 +838,7 @@ export function DeckBuilderPage() {
             </div>
 
             {/* Actions and Like buttons */}
-            <div className="flex items-center justify-end gap-3 mt-4">
+            <div className="flex items-center justify-end gap-3 mt-4 flex-wrap">
               {/* Like button - shown for public decks */}
               {deck.isPublic && (
                 <button
@@ -870,8 +870,90 @@ export function DeckBuilderPage() {
                 </button>
               )}
 
-              {/* Actions dropdown menu */}
-              <div className="relative actions-menu-container">
+              {/* Desktop buttons - hidden on mobile/tablet, shown on lg+ */}
+              <div className="hidden lg:flex items-center gap-3">
+                {/* Export button */}
+                <button
+                  onClick={() => setIsExportModalOpen(true)}
+                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  title={t.decks.actionsMenu.export}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  {t.decks.actionsMenu.export}
+                </button>
+
+                {/* Share button */}
+                <button
+                  onClick={() => setIsShareModalOpen(true)}
+                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  title={t.decks.actionsMenu.share}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                  </svg>
+                  {t.decks.actionsMenu.share}
+                </button>
+
+                {/* Simulate button */}
+                <button
+                  onClick={() => navigate(`/decks/${id}/simulator`)}
+                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  title={t.decks.actionsMenu.simulate || 'Simulate Game'}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  {t.decks.actionsMenu.simulate || 'Simulate Game'}
+                </button>
+
+                {/* Duplicate button - only if logged in */}
+                {user && (
+                  <button
+                    onClick={() => setShowDuplicateConfirm(true)}
+                    className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                    title={t.decks.actionsMenu.duplicate}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    {t.decks.actionsMenu.duplicate}
+                  </button>
+                )}
+
+                {/* Edit button - only for owner */}
+                {isOwner && (
+                  <button
+                    onClick={handleOpenEditModal}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                    title={t.decks.actionsMenu.edit}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    {t.decks.actionsMenu.edit}
+                  </button>
+                )}
+
+                {/* Delete button - only for owner */}
+                {isOwner && (
+                  <button
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="px-4 py-2 bg-gray-700 hover:bg-red-600 text-gray-400 hover:text-white rounded-lg font-semibold transition flex items-center gap-2"
+                    title={t.decks.actionsMenu.delete}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    {t.decks.actionsMenu.delete}
+                  </button>
+                )}
+              </div>
+
+              {/* Mobile/Tablet dropdown - shown on mobile/tablet, hidden on lg+ */}
+              <div className="relative actions-menu-container lg:hidden">
                 <button
                   onClick={() => setIsActionsMenuOpen(!isActionsMenuOpen)}
                   className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
@@ -1933,9 +2015,20 @@ export function DeckBuilderPage() {
           onClick={() => setIsEditModalOpen(false)}
         >
           <div
-            className="bg-gray-800 rounded-lg p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto"
+            className="bg-gray-800 rounded-lg p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto relative"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Close button */}
+            <button
+              onClick={() => setIsEditModalOpen(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white transition p-1 rounded hover:bg-gray-700"
+              aria-label="Close"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
             <h2 className="text-2xl font-bold text-white mb-6">{t.decks.editDeck}</h2>
 
             <form onSubmit={handleSubmitEditDeck} className="space-y-6">

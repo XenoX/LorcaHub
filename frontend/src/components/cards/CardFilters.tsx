@@ -92,6 +92,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
     let count = 0;
 
     if (filters.query && filters.query.trim() !== '') count++;
+    if (filters.keyword && filters.keyword.trim() !== '') count++;
     if (filters.colors && filters.colors.length > 0) count++;
     if (filters.bicolorOnly) count++;
     if (filters.rarities && filters.rarities.length > 0) count++;
@@ -148,36 +149,71 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
 
       {isExpanded && (
         <div className="space-y-3">
-          {/* Recherche texte */}
-          <div className="relative">
-            <input
-              type="text"
-              value={filters.query || ''}
-              onChange={(e) => onChange({ ...filters, query: e.target.value || undefined })}
-              placeholder={t.filters.searchPlaceholder}
-              className="w-full px-4 py-3 pr-10 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all placeholder-gray-400 shadow-inner"
-            />
-            {filters.query && filters.query.trim() !== '' && (
-              <button
-                onClick={() => onChange({ ...filters, query: undefined })}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                title="Effacer"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="w-5 h-5"
+          {/* Recherche texte et mot-clé */}
+          <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-3">
+            {/* Recherche texte */}
+            <div className="relative">
+              <input
+                type="text"
+                value={filters.query || ''}
+                onChange={(e) => onChange({ ...filters, query: e.target.value || undefined })}
+                placeholder={t.filters.searchPlaceholder}
+                className="w-full px-4 py-3 pr-10 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all placeholder-gray-400 shadow-inner"
+              />
+              {filters.query && filters.query.trim() !== '' && (
+                <button
+                  onClick={() => onChange({ ...filters, query: undefined })}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                  title="Effacer"
                 >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
-            )}
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-5 h-5"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            {/* Recherche mot-clé */}
+            <div className="relative">
+              <input
+                type="text"
+                value={filters.keyword || ''}
+                onChange={(e) => onChange({ ...filters, keyword: e.target.value || undefined })}
+                placeholder={t.filters.keywordPlaceholder || 'Mot-clé...'}
+                className="w-full px-4 py-3 pr-10 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all placeholder-gray-400 shadow-inner"
+              />
+              {filters.keyword && filters.keyword.trim() !== '' && (
+                <button
+                  onClick={() => onChange({ ...filters, keyword: undefined })}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                  title="Effacer"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-5 h-5"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Couleurs et Raretés */}

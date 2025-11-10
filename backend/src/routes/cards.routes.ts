@@ -8,6 +8,7 @@ router.get('/search', async (req: Request, res: Response) => {
   try {
     const {
       query,
+      keyword,
       language,
       color,
       bicolorOnly,
@@ -36,6 +37,7 @@ router.get('/search', async (req: Request, res: Response) => {
 
     const result = await CardService.searchCards({
       query: query as string,
+      keyword: keyword as string,
       language: language as string,
       color: color as string | string[],
       bicolorOnly: bicolorOnly === 'true',
