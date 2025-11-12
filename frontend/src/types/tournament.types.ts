@@ -100,6 +100,7 @@ export interface Tournament {
   topCutMatchFormat?: MatchFormat | null;
   eliminationStartRound?: number | null;
   thirdPlaceMatch: boolean;
+  broadcastMessage?: string | null;
   creatorId: string;
   tournamentOrganizerId?: string;
   headJudgeId?: string;

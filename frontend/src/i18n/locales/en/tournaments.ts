@@ -283,6 +283,7 @@ export const tournaments = {
     structureSwissHelp: 'All players face each other in multiple rounds. Matches are paired using the Swiss system.',
     structureSingleEliminationHelp: 'Direct elimination: lose once and you\'re out. Ideal for short tournaments.',
     structureHybridHelp: 'Start with Swiss rounds, then run a Top Cut elimination bracket with the best players.',
+    structureCannotChange: 'Cannot change structure after tournament is published',
     topCutSize: 'Top Cut Size',
     topCutSizeRequired: 'Top Cut Size *',
     topCutSizePlaceholder: 'Select Top Cut size',
@@ -636,6 +637,7 @@ export const tournaments = {
     roundsStandingsTab: 'Rounds Standings',
     playoffStandingsTab: 'Playoff Standings',
     finalStandingsTab: 'Final Standings',
+    remainingStandings: 'Remaining Standings',
 
     // Headers
     rank: 'Rank',
@@ -737,6 +739,18 @@ export const tournaments = {
     startTopCut: 'Start Top Cut',
     cancel: 'Cancel',
     judgeViewMode: 'View Mode (Judge)',
+
+    // Broadcast message
+    broadcastMessage: 'Broadcast Message',
+    broadcastMessageButton: 'Broadcast Message',
+    broadcastMessageDescription: 'This message will be visible to all participants',
+    broadcastMessagePlaceholder: 'Example: Tournament ends tonight, resumes tomorrow at 8pm',
+    broadcastMessageUpdated: 'Broadcast message updated',
+    broadcastMessageError: 'Error updating message',
+    characters: 'characters',
+    clearMessage: 'Clear message',
+    save: 'Save',
+    saving: 'Saving...',
 
     // Staff section
     tournamentOrganizerTitle: 'Tournament Organizer',
@@ -994,6 +1008,10 @@ export const tournaments = {
     errorRegister: 'Error during registration',
     errorDeckRequired: 'Please select a deck',
     errorStreamUrlRequired: 'Please provide your stream URL',
+
+    // Important reminder
+    importantLabel: 'Important:',
+    rulesReminder: 'By registering, you commit to respecting the tournament rules. Please carefully read the complete tournament description before confirming your registration.',
   },
 
   // Deck selector

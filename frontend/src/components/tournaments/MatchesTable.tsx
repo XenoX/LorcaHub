@@ -5,8 +5,8 @@ import { Avatar } from '../common/Avatar';
 import { ResultModal } from './ResultModal';
 import { EditMatchModal } from './EditMatchModal';
 import { MatchIncidentModal } from './MatchIncidentModal';
-import type { TournamentMatch, Tournament } from '../../types/tournament.types';
-import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType } from '../../types/tournament.types';
+import type { TournamentMatch, Tournament, TournamentRound } from '../../types/tournament.types';
+import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType, TournamentStructure } from '../../types/tournament.types';
 import { tournamentService } from '../../services/tournamentService';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -16,6 +16,7 @@ interface MatchesTableProps {
   currentUserId: string | undefined;
   currentUserRole?: string;
   canEdit: boolean;
+  round?: TournamentRound;
   onResultReported?: () => void;
   onMatchEdited?: () => void;
 }
@@ -26,6 +27,7 @@ export function MatchesTable({
   currentUserId,
   currentUserRole,
   canEdit,
+  round,
   onResultReported,
   onMatchEdited
 }: MatchesTableProps) {
@@ -36,6 +38,13 @@ export function MatchesTable({
   const [showIncidentModal, setShowIncidentModal] = useState(false);
   const [selectedIncidentMatch, setSelectedIncidentMatch] = useState<TournamentMatch | null>(null);
   const [openInOverrideMode, setOpenInOverrideMode] = useState(false);
+
+  // Fetch all rounds to determine if this is the first elimination round
+  const { data: allRounds = [] } = useQuery({
+    queryKey: ['rounds', tournament.id],
+    queryFn: () => tournamentService.getRounds(tournament.id),
+    enabled: !!tournament.id,
+  });
 
   // Fetch standings to check for dropped players
   const { data: standings = [] } = useQuery({
@@ -140,13 +149,32 @@ export function MatchesTable({
   };
 
   // Check if this is an elimination round
-  const isEliminationRound = matches.length > 0 && matches[0].round?.roundType === RoundType.ELIMINATION;
+  const isEliminationRound = round?.roundType === RoundType.ELIMINATION;
 
-  // Check if this is the first round of a Single Elimination tournament
-  const isFirstEliminationRound = isEliminationRound &&
-    matches.length > 0 &&
-    matches[0].round?.roundNumber === 1 &&
-    tournament.structure === 'SINGLE_ELIMINATION';
+  // Helper function to check if the current round is the first elimination round
+  const isFirstEliminationRound = (matchRound: TournamentMatch['round']): boolean => {
+    if (!matchRound || matchRound.roundType !== RoundType.ELIMINATION) {
+      return false;
+    }
+
+    // Find all elimination rounds
+    const eliminationRounds = allRounds
+      .filter(r => r.roundType === RoundType.ELIMINATION)
+      .sort((a, b) => a.roundNumber - b.roundNumber);
+
+    // Check if this is the first elimination round
+    return eliminationRounds.length > 0 && eliminationRounds[0].id === matchRound.id;
+  };
+
+  // Helper function to check if this is the first round of a SINGLE_ELIMINATION tournament
+  const isFirstRoundOfSingleElimination = (): boolean => {
+    if (tournament.structure !== TournamentStructure.SINGLE_ELIMINATION) {
+      return false;
+    }
+
+    // For SINGLE_ELIMINATION tournaments, check if this is the first round (roundNumber === 1)
+    return round?.roundNumber === 1;
+  };
 
   const canEditMatch = (match: TournamentMatch): boolean => {
     if (!currentUserId || !canEdit) return false;
@@ -157,8 +185,8 @@ export function MatchesTable({
     // Can only edit before round is published
     if (match.round?.isPublished) return false;
 
-    // For Single Elimination tournaments, can only edit first round
-    if (match.round?.roundType === 'ELIMINATION' && match.round?.roundNumber !== 1) {
+    // For elimination rounds, can only edit the first elimination round
+    if (match.round?.roundType === RoundType.ELIMINATION && !isFirstEliminationRound(match.round)) {
       return false;
     }
 
@@ -290,8 +318,8 @@ export function MatchesTable({
         </div>
       )}
 
-      {/* Warning for missing players (admin only, for Swiss rounds and first round of Single Elimination) */}
-      {canEdit && missingPlayers.length > 0 && (!isEliminationRound || isFirstEliminationRound) && (
+      {/* Warning for missing players (admin only, for Swiss rounds and first round of Single Elimination tournaments) */}
+      {canEdit && missingPlayers.length > 0 && (!isEliminationRound || isFirstRoundOfSingleElimination()) && (
         <div className="mb-4 p-4 bg-orange-900/20 border border-orange-700 rounded-lg">
           <div className="flex items-start gap-3">
             <div className="text-orange-400 text-xl">⚠️</div>

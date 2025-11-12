@@ -55,9 +55,9 @@ async function seedTournaments() {
     },
   });
 
-  // Create 50 player users (for large tournaments)
+  // Create 250 player users (for large tournaments)
   const players = [];
-  for (let i = 1; i <= 50; i++) {
+  for (let i = 1; i <= 250; i++) {
     const player = await prisma.user.upsert({
       where: { email: `player${i}@test.com` },
       update: {},
@@ -483,9 +483,9 @@ async function seedTournaments() {
   });
 
   // Add 25 approved players
-  const pubWithT3CoreDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(10, 35);
-  for (let i = 0; i < 25; i++) {
-    const playerDeck = pubWithT3CoreDecks[i];
+  const pubWithT3ApprovedDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(10, 35);
+  for (let i = 0; i < pubWithT3ApprovedDecks.length; i++) {
+    const playerDeck = pubWithT3ApprovedDecks[i];
     const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
 
     await prisma.tournamentParticipant.create({
@@ -502,8 +502,9 @@ async function seedTournaments() {
   }
 
   // Add 5 pending players
-  for (let i = 25; i < 30; i++) {
-    const playerDeck = pubWithT3CoreDecks[i];
+  const pubWithT3PendingDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(35, 40);
+  for (let i = 0; i < pubWithT3PendingDecks.length; i++) {
+    const playerDeck = pubWithT3PendingDecks[i];
     const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
 
     await prisma.tournamentParticipant.create({
@@ -580,18 +581,114 @@ async function seedTournaments() {
     });
   }
 
+  // PUB WITH PART 5: Hybrid 256 BO1/BO3 CORE avec 200 joueurs - GROS TOURNOI
+  const pubWithT5 = await prisma.tournament.create({
+    data: {
+      name: '[PUBLISHED] Hybrid 256 Slots BO1/BO3 CORE - CHAMPIONNAT 200/256',
+      startDate: new Date('2025-12-15T08:00:00Z'),
+      endDate: new Date('2025-12-15T22:00:00Z'),
+      playType: TournamentPlayType.PHYSICAL,
+      location: 'Palais des Congrès, Paris, France',
+      description: '<p><strong>CHAMPIONNAT RÉGIONAL LORCANA</strong></p><ul><li>Format: CORE</li><li>Structure: Swiss 8 rondes + Top Cut 16</li><li>Rondes Suisses: BO1</li><li>Playoffs: BO3</li><li>Decklist OBLIGATOIRE</li><li>PAF: 20€</li><li>Dotation: 2000€</li><li>Stream officiel</li></ul><p>Un événement majeur avec 256 places disponibles !</p>',
+      maxPlayers: 256,
+      entryFee: 20,
+      format: TournamentFormat.CORE,
+      proxiesAllowed: false,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: admin.id,
+      tournamentOrganizerId: organizer.id,
+      headJudgeId: judges[0].id,
+      timezone: 'Europe/Paris',
+      organizedBy: 'Lorcana France Championship Series',
+      streamUrl: 'https://twitch.tv/lorcana_championship',
+      structure: TournamentStructure.HYBRID,
+      numberOfRounds: 8,
+      matchFormat: MatchFormat.BO1,
+      topCutSize: 16,
+      topCutMatchFormat: MatchFormat.BO3,
+      requireDeckRegistration: true,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 45,
+    },
+  });
+
+  // Add 200 approved players with decks (CORE format)
+  const pubWithT5CoreDecks = playerDecks.filter(pd => pd.deck.format === DeckFormat.CORE).slice(0, 200);
+  for (let i = 0; i < pubWithT5CoreDecks.length; i++) {
+    const playerDeck = pubWithT5CoreDecks[i];
+    const tournamentDeck = await createTournamentDeckSnapshot(playerDeck.deck.id);
+
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: pubWithT5.id,
+        userId: playerDeck.playerId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: i + 1,
+        deckId: playerDeck.deck.id,
+        tournamentDeckId: tournamentDeck.id,
+      },
+    });
+  }
+
+  // Add additional judges for large event
+  await prisma.tournamentParticipant.create({
+    data: {
+      tournamentId: pubWithT5.id,
+      userId: judges[1].id,
+      role: ParticipantRole.JUDGE,
+      status: ParticipantStatus.APPROVED,
+    },
+  });
+
+  await prisma.tournamentParticipant.create({
+    data: {
+      tournamentId: pubWithT5.id,
+      userId: judges[2].id,
+      role: ParticipantRole.JUDGE,
+      status: ParticipantStatus.APPROVED,
+    },
+  });
+
+  // Add streamer
+  await prisma.tournamentParticipant.create({
+    data: {
+      tournamentId: pubWithT5.id,
+      userId: streamers[0].id,
+      role: ParticipantRole.STREAMER,
+      status: ParticipantStatus.APPROVED,
+      streamUrl: 'https://twitch.tv/lorcana_championship',
+    },
+  });
+
+  await prisma.tournamentParticipant.create({
+    data: {
+      tournamentId: pubWithT5.id,
+      userId: streamers[1].id,
+      role: ParticipantRole.STREAMER,
+      status: ParticipantStatus.APPROVED,
+      streamUrl: 'https://twitch.tv/lorcana_fr',
+    },
+  });
+
   console.log('✨ Tournament fixtures completed!');
   console.log('\n📊 Summary:');
   console.log(`- Users created: ${players.length + judges.length + streamers.length + 2}`);
-  console.log(`- Tournaments created: 10`);
+  console.log(`- Tournaments created: 11`);
   console.log('  - DRAFT: 3 (SE, Swiss, Hybrid)');
   console.log('  - PUBLISHED without participants: 2');
-  console.log('  - PUBLISHED with participants: 5 (including 1 large 40/64 tournament)');
+  console.log('  - PUBLISHED with participants: 6');
+  console.log('    • 10/16 players Swiss');
+  console.log('    • 40/64 players SE');
+  console.log('    • 25+5 players Hybrid (25 approved, 5 pending)');
+  console.log('    • 32/32 players SE (FULL + waitlist)');
+  console.log('    • 200/256 players Hybrid CHAMPIONSHIP (BO1 Swiss, BO3 Playoffs)');
   console.log('\n🎯 Tournament configurations:');
   console.log('  - Structures: SE, Swiss, Hybrid');
   console.log('  - Formats: CORE, INFINITY');
   console.log('  - Match formats: BO1, BO3, BO5');
-  console.log('  - Sizes: 8, 16, 32, 64 slots');
+  console.log('  - Sizes: 8, 16, 32, 64, 256 slots');
   console.log('  - Deck registration: Required and Optional');
   console.log('\n🔐 Test accounts:');
   console.log('- Organizer: organizer@test.com / password123');

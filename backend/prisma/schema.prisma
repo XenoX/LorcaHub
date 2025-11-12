@@ -717,6 +717,9 @@ model Tournament {
   eliminationStartRound Int?         // Numéro de ronde où l'élimination commence (mode HYBRID)
   thirdPlaceMatch Boolean            @default(true) // Si true, créer un match pour la 3e place
 
+  // Broadcast message
+  broadcastMessage String?           @db.Text // Message visible par tous les participants
+
   // Rôles officiels
   creatorId       String
   tournamentOrganizerId String?       // TO (peut être différent du créateur)

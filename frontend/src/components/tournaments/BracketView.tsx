@@ -290,15 +290,14 @@ export function BracketView({ rounds, matches, dataUpdatedAt, currentUserId }: B
                     <h4 className="text-sm font-semibold text-white">
                       {getRoundName(round)}
                     </h4>
-                    <p className="text-xs text-gray-400">
-                      {round.isPublished ?
-                        (roundMatches.every(m => m.status === 'COMPLETED') ?
+                    {round.isPublished && (
+                      <p className="text-xs text-gray-400">
+                        {roundMatches.every(m => m.status === 'COMPLETED') ?
                           (t.tournaments.rounds.completed || 'Completed') :
                           (t.tournaments.rounds.ongoing || 'Ongoing')
-                        ) :
-                        (t.tournaments.rounds.draft || 'Draft')
-                      }
-                    </p>
+                        }
+                      </p>
+                    )}
                   </div>
 
                   {/* Matches */}
