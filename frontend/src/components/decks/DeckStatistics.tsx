@@ -261,7 +261,7 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
               .sort(([a], [b]) => a.localeCompare(b))
               .map(([subtype, count]) => (
                 <div key={subtype} className="flex justify-between">
-                  <span className="text-gray-400 truncate">{(t.decks.subtypes as Record<string, string>)[subtype] || subtype}</span>
+                  <span className="text-gray-400 truncate">{(t.subtypes as Record<string, string>)[subtype] || subtype}</span>
                   <span className="text-white font-semibold">{count}</span>
                 </div>
               ))}

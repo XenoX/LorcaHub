@@ -1,0 +1,32 @@
+export const subtypes = {
+  // Card versions
+  'Storyborn': 'Storyborn',
+  'Dreamborn': 'Dreamborn',
+  'Floodborn': 'Floodborn',
+  'Whisper': 'Lueur',
+  // Roles
+  'Hero': 'Héros',
+  'Villain': 'Méchant',
+  // Character types
+  'Alien': 'Alien',
+  'Ally': 'Allié',
+  'Captain': 'Capitaine',
+  'Detective': 'Détective',
+  'Dragon': 'Dragon',
+  'Fairy': 'Fée',
+  'Gargoyle': 'Gargouille',
+  'King': 'Roi',
+  'Knight': 'Chevalier',
+  'Musketeer': 'Mousquetaire',
+  'Pirate': 'Pirate',
+  'Prince': 'Prince',
+  'Princess': 'Princesse',
+  'Queen': 'Reine',
+  'Seven Dwarfs': 'Sept nains',
+  'Sorcerer': 'Sorcier',
+  'Deity': 'Dieu',
+  'Inventor': 'Inventeur',
+  'Mentor': 'Mentor',
+  'Tiger': 'Tigre',
+  'Bear': 'Ours',
+};
