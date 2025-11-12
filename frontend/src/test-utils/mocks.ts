@@ -47,6 +47,7 @@ export const createMockCard = (
       imageUrl: 'https://example.com/card.jpg',
       abilities: [],
       keywordAbilities: [],
+      subtypes: [],
     },
   ],
   ...overrides,

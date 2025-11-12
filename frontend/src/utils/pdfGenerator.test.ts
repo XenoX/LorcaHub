@@ -45,6 +45,7 @@ const mockCard: Card = {
       imageUrl: 'https://example.com/card1.jpg',
       abilities: [],
       keywordAbilities: [],
+          subtypes: [],
     },
   ],
 };
