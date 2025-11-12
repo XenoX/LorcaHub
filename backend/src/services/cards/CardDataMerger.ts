@@ -296,7 +296,6 @@ export interface MergedCardData {
   cardMarketUrl: string | null;
   coreAllowed: boolean;
   infinityAllowed: boolean;
-  subtypes: string[];
   artists: string[];
 
   // Translation data per language
@@ -312,6 +311,7 @@ export interface MergedCardData {
     thumbnailUrl: string | null;
     abilities: string[];
     keywordAbilities: string[];
+    subtypes: string[]; // Translated subtypes for this language
   }>;
 }
 
@@ -345,11 +345,6 @@ export function mergeCardData(
   const artists = lorcanaCard
     ? (lorcanaCard.artists || [])
     : splitArtists(officialCard.author || '');
-
-  // Merge subtypes (prefer LorcanaJSON if available)
-  const subtypes = lorcanaCard
-    ? (lorcanaCard.subtypes || [])
-    : normalizeSubtypes(officialCard.subtypes);
 
   // Select best image
   const imageSelection = selectBestImage({
@@ -425,6 +420,9 @@ export function mergeCardData(
       const abilities = lorcanaLangCard ? extractAbilityTexts(lorcanaLangCard.abilities) : [];
       const keywordAbilities = lorcanaLangCard?.keywordAbilities || [];
 
+      // Subtypes from Official API (translated per language)
+      const subtypes = normalizeSubtypes(officialLangCard.subtypes);
+
       translations[lang] = {
         name,
         version,
@@ -437,6 +435,7 @@ export function mergeCardData(
         thumbnailUrl: langImageSelection.thumbnailUrl,
         abilities,
         keywordAbilities,
+        subtypes,
       };
     }
   }
@@ -462,7 +461,6 @@ export function mergeCardData(
     cardMarketUrl,
     coreAllowed,
     infinityAllowed,
-    subtypes,
     artists,
     translations,
   };

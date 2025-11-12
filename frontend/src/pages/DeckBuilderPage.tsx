@@ -547,7 +547,7 @@ export function DeckBuilderPage() {
           .filter((dc) => {
             if (dc.card.type !== type) return false;
             if (type === 'ACTION') {
-              const hasSongSubtype = dc.card.subtypes?.some(s => s.toLowerCase() === 'song');
+              const hasSongSubtype = dc.card.translations[0]?.subtypes?.some(s => s.toLowerCase() === 'song');
               return isSong ? hasSongSubtype : !hasSongSubtype;
             }
             return true;
@@ -1784,7 +1784,7 @@ export function DeckBuilderPage() {
                     <span className="text-white font-semibold">
                       {(() => {
                         const totalActions = mainDeckCards.filter(dc => dc.card.type === 'ACTION').reduce((sum, dc) => sum + dc.quantity, 0);
-                        const songsCount = mainDeckCards.filter(dc => dc.card.type === 'ACTION' && dc.card.subtypes?.some(s => s.toLowerCase() === 'song')).reduce((sum, dc) => sum + dc.quantity, 0);
+                        const songsCount = mainDeckCards.filter(dc => dc.card.type === 'ACTION' && dc.card.translations[0]?.subtypes?.some(s => s.toLowerCase() === 'song')).reduce((sum, dc) => sum + dc.quantity, 0);
                         return songsCount > 0 ? (
                           <>
                             {totalActions}{' '}

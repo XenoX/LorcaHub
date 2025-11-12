@@ -228,7 +228,6 @@ async function importMergedCardsFromCategory(
               cardMarketUrl: mergedCard.cardMarketUrl,
               coreAllowed: mergedCard.coreAllowed,
               infinityAllowed: mergedCard.infinityAllowed,
-              subtypes: mergedCard.subtypes,
               artists: mergedCard.artists,
             },
           });
@@ -256,7 +255,6 @@ async function importMergedCardsFromCategory(
               cardMarketUrl: mergedCard.cardMarketUrl,
               coreAllowed: mergedCard.coreAllowed,
               infinityAllowed: mergedCard.infinityAllowed,
-              subtypes: mergedCard.subtypes,
               artists: mergedCard.artists,
             },
           });
@@ -285,6 +283,7 @@ async function importMergedCardsFromCategory(
               thumbnailUrl: translation.thumbnailUrl,
               abilities: translation.abilities,
               keywordAbilities: translation.keywordAbilities,
+              subtypes: translation.subtypes,
             },
             create: {
               cardId: upsertedCard.id,
@@ -300,6 +299,7 @@ async function importMergedCardsFromCategory(
               thumbnailUrl: translation.thumbnailUrl,
               abilities: translation.abilities,
               keywordAbilities: translation.keywordAbilities,
+              subtypes: translation.subtypes,
             },
           });
         }
