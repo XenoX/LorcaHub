@@ -22,6 +22,7 @@ import { simulator } from './simulator';
 import { common } from './common';
 import { brandKit } from './brandKit';
 import { reports } from './reports';
+import { subtypes } from './subtypes';
 
 export const en = {
   ...enums,
@@ -48,4 +49,5 @@ export const en = {
   common,
   brandKit,
   reports,
+  subtypes,
 };

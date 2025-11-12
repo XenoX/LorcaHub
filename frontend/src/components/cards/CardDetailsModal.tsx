@@ -576,7 +576,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
             {displayCard.subtypes.length > 0 && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.subtypes}</h3>
-                <p>{displayCard.subtypes.join(', ')}</p>
+                <p>{displayCard.subtypes.map(subtype => (t.subtypes as Record<string, string>)[subtype] || subtype).join(', ')}</p>
               </div>
             )}
 
