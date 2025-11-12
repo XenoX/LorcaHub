@@ -393,6 +393,7 @@ async function importCardsFromCategory(
                 thumbnailUrl: langImageSelection.thumbnailUrl,
                 abilities: [], // Official API doesn't provide structured abilities
                 keywordAbilities: [], // Would need to parse from rules_text
+                subtypes: normalizeSubtypes(langCard.subtypes), // Translated subtypes for this language
               },
               create: {
                 cardId: upsertedCard.id,
@@ -408,6 +409,7 @@ async function importCardsFromCategory(
                 thumbnailUrl: langImageSelection.thumbnailUrl,
                 abilities: [],
                 keywordAbilities: [],
+                subtypes: normalizeSubtypes(langCard.subtypes), // Translated subtypes for this language
               },
             });
           }

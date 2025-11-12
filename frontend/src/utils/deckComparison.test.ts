@@ -45,6 +45,7 @@ describe('deckComparison', () => {
         imageUrl: `http://example.com/${id}.jpg`,
         abilities: [],
         keywordAbilities: [],
+          subtypes: [],
       },
     ],
   });

@@ -123,6 +123,7 @@ model CardTranslation {
   // Game mechanics data
   abilities         String[] @default([]) // Liste des abilités de la carte (pour le système de partie en ligne)
   keywordAbilities  String[] @default([]) // Mots-clés (Combattant, Rush, etc.) pour les statistiques de deck
+  subtypes          String[] @default([]) // Sous-types traduits dans cette langue (ex: ["Héros", "Princesse"] en FR)
 
   card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
 
