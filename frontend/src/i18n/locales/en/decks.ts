@@ -135,6 +135,7 @@ export const decks = {
     'Storyborn': 'Storyborn',
     'Dreamborn': 'Dreamborn',
     'Floodborn': 'Floodborn',
+    'Whisper': 'Whisper',
     // Roles
     'Hero': 'Hero',
     'Villain': 'Villain',
