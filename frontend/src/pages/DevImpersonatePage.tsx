@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -24,6 +24,7 @@ export function DevImpersonatePage() {
   const [error, setError] = useState<string | null>(null);
   const [users, setUsers] = useState<DevUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Only show this page in development
   if (import.meta.env.PROD) {
@@ -54,6 +55,11 @@ export function DevImpersonatePage() {
     };
 
     fetchUsers();
+  }, []);
+
+  // Auto-focus the input field on mount
+  useEffect(() => {
+    inputRef.current?.focus();
   }, []);
 
   const handleImpersonate = async (e: React.FormEvent) => {
@@ -142,6 +148,7 @@ export function DevImpersonatePage() {
                   User ID, Email, Username, or Discord Username
                 </label>
                 <input
+                  ref={inputRef}
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}

@@ -13,9 +13,10 @@ interface StandingsTableProps {
   onViewDecklist?: (tournamentDeckId: string, playerName: string) => void;
   showDecklistButton?: boolean;
   hideMatchPoints?: boolean; // If true, hide the match points column
+  startRankOffset?: number; // Offset to add to rank display (e.g., for continuing ranks after top cut)
 }
 
-export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false }: StandingsTableProps) {
+export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false, startRankOffset = 0 }: StandingsTableProps) {
   const t = useTranslation();
   const navigate = useNavigate();
   const formatPercentage = (value: number): string => {
@@ -96,7 +97,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
   // For SE tournaments, calculate grouped ranks based on W-L record
   const getRankDisplay = (standing: TournamentStanding, index: number): string => {
     if (!isSingleElimination) {
-      return (index + 1).toString();
+      return (index + 1 + startRankOffset).toString();
     }
 
     // Check if multiple players share the same finalPlacement
@@ -112,25 +113,25 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
           s => s.finalPlacement === standing.finalPlacement
         );
         const lastIndex = firstIndex + sameFinalPlacement.length - 1;
-        return `${firstIndex + 1}-${lastIndex + 1}`;
+        return `${firstIndex + 1 + startRankOffset}-${lastIndex + 1 + startRankOffset}`;
       }
 
       // Single player with this finalPlacement, show individual rank
-      return (index + 1).toString();
+      return (index + 1 + startRankOffset).toString();
     }
 
-    // For all other players in SE tournaments, group by W-L record (using elimination stats)
+    // For players beyond top 4, group by W-L record (using elimination stats)
     const sameRecord = sortedStandings.filter(
       s => {
-        // Exclude top 4 from grouping
+        // Exclude top 4 from grouping (already handled above)
         if (s.finalPlacement !== null && s.finalPlacement <= 4) return false;
-        // Group by same W-L record (using elimination stats)
+        // Group by same W-L record
         return s.eliminationWins === standing.eliminationWins && s.eliminationLosses === standing.eliminationLosses;
       }
     );
 
     if (sameRecord.length === 1) {
-      return (index + 1).toString();
+      return (index + 1 + startRankOffset).toString();
     }
 
     // Find the range of positions for this W-L record
@@ -142,7 +143,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
     );
     const lastIndex = firstIndex + sameRecord.length - 1;
 
-    return `${firstIndex + 1}-${lastIndex + 1}`;
+    return `${firstIndex + 1 + startRankOffset}-${lastIndex + 1 + startRankOffset}`;
   };
 
   if (standings.length === 0) {

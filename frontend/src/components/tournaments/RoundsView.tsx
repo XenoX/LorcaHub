@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -73,34 +73,14 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     }
   }
 
-  // Fetch matches for tournament
-  const { data: matches = [], dataUpdatedAt: matchesUpdatedAt } = useQuery({
-    queryKey: ['matches', tournament.id],
-    queryFn: () => tournamentService.getMatches(tournament.id),
-    // Auto-refresh when tournament is ongoing
-    refetchInterval: () => {
-      // Only refresh if tournament is ongoing
-      if (tournament.status !== 'ONGOING') return false;
+  // Extract matches from rounds (no need for separate API call)
+  // Since /rounds includes all matches, we flatten them here
+  const matches = allRounds.flatMap(round => round.matches || []);
+  const matchesUpdatedAt = roundsUpdatedAt;
 
-      // Check if there's at least one published round
-      const hasPublishedRound = allRounds.some(round => round.isPublished);
-      if (!hasPublishedRound) return false;
-
-      // For admin: always refresh every 10 seconds when tournament is ongoing
-      if (canManage) return 10000;
-
-      // For players: check if they are a participant
-      const isParticipant = !!currentUserId && (
-        !!tournament.userParticipation ||
-        tournament.participants?.some(p => p.userId === currentUserId)
-      );
-
-      if (!isParticipant) return false;
-
-      // Normal polling interval for players: 45 seconds
-      return 45000;
-    },
-  });
+  // Get incidents from the cache (already fetched by MatchesTable)
+  // Use the same query key as MatchesTable to avoid duplicate requests
+  const incidents = queryClient.getQueryData<any[]>(['tournaments', tournament.id, 'incidents']) || [];
 
   // Generate round mutation
   const generateRoundMutation = useMutation({
@@ -108,7 +88,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     onSuccess: () => {
       showToast(t.tournaments.rounds.generateSuccess, 'success');
       queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
-      queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
       queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
       setShowGenerateDialog(false);
     },
@@ -123,7 +102,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     onSuccess: () => {
       showToast(t.tournaments.rounds.publishSuccess, 'success');
       queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
-      queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
       setShowPublishDialog(false);
       setSelectedRoundId(null);
     },
@@ -138,7 +116,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     onSuccess: () => {
       showToast(t.tournaments.rounds.deleteSuccess, 'success');
       queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
-      queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
       queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
       setShowDeleteDialog(false);
       setSelectedRoundId(null);
@@ -405,6 +382,21 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     return allSwissRoundsComplete();
   };
 
+  // Count incidents per round
+  const getIncidentsCountForRound = (roundId: string) => {
+    if (!canManage || !incidents) return 0;
+
+    // Get all match IDs for this round
+    const roundMatchIds = matches
+      .filter(m => m.roundId === roundId)
+      .map(m => m.id);
+
+    // Count incidents where the match belongs to this round
+    return incidents.filter(incident =>
+      roundMatchIds.includes(incident.matchId)
+    ).length;
+  };
+
   if (isLoading) {
     return (
       <div className="text-center py-12">
@@ -537,21 +529,32 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         {isExpanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
                       </button>
                       <div>
-                        <h4 className="text-lg font-semibold text-white">
-                          {round.eliminationRound ? (
-                            <span>
-                              {round.eliminationRound === 'FINALS' && (t.tournaments.rounds.finals || 'Finals')}
-                              {round.eliminationRound === 'SEMIFINALS' && (t.tournaments.rounds.semifinals || 'Semifinals')}
-                              {round.eliminationRound === 'QUARTERFINALS' && (t.tournaments.rounds.quarterfinals || 'Quarterfinals')}
-                              {round.eliminationRound === 'ROUND_OF_16' && (t.tournaments.rounds.roundOf16 || 'Round of 16')}
-                              {round.eliminationRound === 'ROUND_OF_32' && (t.tournaments.rounds.roundOf32 || 'Round of 32')}
-                              {round.eliminationRound === 'ROUND_OF_64' && (t.tournaments.rounds.roundOf64 || 'Round of 64')}
-                              {round.eliminationRound === 'THIRD_PLACE' && (t.tournaments.rounds.thirdPlace || '3rd Place Match')}
-                              {!['FINALS', 'SEMIFINALS', 'QUARTERFINALS', 'ROUND_OF_16', 'ROUND_OF_32', 'ROUND_OF_64', 'THIRD_PLACE'].includes(round.eliminationRound) && round.eliminationRound}
-                            </span>
-                          ) : (
-                            t.tournaments.rounds.round.replace('{number}', round.roundNumber.toString())
-                          )}
+                        <h4 className="text-lg font-semibold text-white flex items-center gap-2">
+                          <span>
+                            {round.eliminationRound ? (
+                              <span>
+                                {round.eliminationRound === 'FINALS' && (t.tournaments.rounds.finals || 'Finals')}
+                                {round.eliminationRound === 'SEMIFINALS' && (t.tournaments.rounds.semifinals || 'Semifinals')}
+                                {round.eliminationRound === 'QUARTERFINALS' && (t.tournaments.rounds.quarterfinals || 'Quarterfinals')}
+                                {round.eliminationRound === 'ROUND_OF_16' && (t.tournaments.rounds.roundOf16 || 'Round of 16')}
+                                {round.eliminationRound === 'ROUND_OF_32' && (t.tournaments.rounds.roundOf32 || 'Round of 32')}
+                                {round.eliminationRound === 'ROUND_OF_64' && (t.tournaments.rounds.roundOf64 || 'Round of 64')}
+                                {round.eliminationRound === 'THIRD_PLACE' && (t.tournaments.rounds.thirdPlace || '3rd Place Match')}
+                                {!['FINALS', 'SEMIFINALS', 'QUARTERFINALS', 'ROUND_OF_16', 'ROUND_OF_32', 'ROUND_OF_64', 'THIRD_PLACE'].includes(round.eliminationRound) && round.eliminationRound}
+                              </span>
+                            ) : (
+                              t.tournaments.rounds.round.replace('{number}', round.roundNumber.toString())
+                            )}
+                          </span>
+                          {(() => {
+                            const incidentsCount = getIncidentsCountForRound(round.id);
+                            return incidentsCount > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-900/30 border border-red-700 text-red-400 rounded text-xs font-medium">
+                                <AlertTriangle size={12} />
+                                {incidentsCount}
+                              </span>
+                            );
+                          })()}
                         </h4>
                         <p className="text-sm text-gray-400">
                           {round.roundType === 'ELIMINATION' && (
@@ -659,12 +662,13 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                       currentUserId={currentUserId}
                       currentUserRole={currentUserRole}
                       canEdit={canManage}
+                      round={round}
                       onResultReported={() => {
-                        queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
+                        queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
                         queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
                       }}
                       onMatchEdited={() => {
-                        queryClient.invalidateQueries({ queryKey: ['matches', tournament.id] });
+                        queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
                       }}
                     />
                   </div>

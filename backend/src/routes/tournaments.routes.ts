@@ -137,6 +137,82 @@ router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) =>
   }
 });
 
+// Public route: Get tournament status only (lightweight polling endpoint)
+router.get('/:id/status', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+
+    res.json({ status: tournament.status });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Public route: Get tournament broadcast message only (lightweight polling endpoint)
+router.get('/:id/broadcast', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const broadcastMessage = await TournamentService.getBroadcastMessage(id);
+
+    res.json({ broadcastMessage });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Update tournament broadcast message (creator, TO, admin only)
+router.put('/:id/broadcast', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { broadcastMessage } = req.body;
+    const userId = req.userId!;
+
+    // Get tournament to check permissions
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: {
+        creatorId: true,
+        tournamentOrganizerId: true,
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+
+    // Check if user is creator, TO, or admin
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    const isCreator = tournament.creatorId === userId;
+    const isTO = tournament.tournamentOrganizerId === userId;
+    const isAdmin = user?.role === 'ADMIN';
+
+    if (!isCreator && !isTO && !isAdmin) {
+      return res.status(403).json({ error: 'NO_PERMISSION' });
+    }
+
+    // Update broadcast message (null to clear it)
+    await TournamentService.updateBroadcastMessage(id, broadcastMessage || null);
+
+    res.json({ success: true });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Public route: Get tournament by ID (with optional authentication)
 router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -592,12 +668,13 @@ router.delete('/:id/rounds/:roundId', authenticate, async (req: AuthRequest, res
 });
 
 // Récupérer tous les matchs d'un tournoi
-router.get('/:id/matches', async (req: AuthRequest, res: Response) => {
+router.get('/:id/matches', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { roundId } = req.query;
+    const userId = req.user?.id;
 
-    const matches = await TournamentService.getMatches(id, roundId as string | undefined);
+    const matches = await TournamentService.getMatches(id, roundId as string | undefined, userId);
     res.json(sanitizeNestedUsers(matches));
   } catch (error: any) {
     res.status(500).json({ error: error.message });

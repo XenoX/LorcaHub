@@ -13,10 +13,12 @@ interface StandingsViewProps {
 
 export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton }: StandingsViewProps) {
   const t = useTranslation();
-  const [activeTab, setActiveTab] = useState<'rounds' | 'playoff' | 'final'>('rounds');
-
   const isHybrid = tournamentStructure === 'HYBRID';
   const hasTopCutStarted = standings.some(s => s.finalPlacement !== null);
+
+  // Default to 'final' tab if tournament is HYBRID and COMPLETED, otherwise 'rounds'
+  const defaultTab = isHybrid && tournamentStatus === 'COMPLETED' && hasTopCutStarted ? 'final' : 'rounds';
+  const [activeTab, setActiveTab] = useState<'rounds' | 'playoff' | 'final'>(defaultTab);
 
   // For Hybrid tournaments with Top Cut started, show tabs
   if (isHybrid && hasTopCutStarted) {
@@ -44,19 +46,13 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
       .sort((a, b) => (a.finalPlacement || 0) - (b.finalPlacement || 0));
 
     // Final standings: merged view
-    // Top X players (with finalPlacement) sorted by finalPlacement
-    const topCutPlayers = standings
+    // Playoff players (with finalPlacement) sorted by finalPlacement
+    const finalPlayoffStandings = standings
       .filter(s => s.finalPlacement !== null)
-      .sort((a, b) => (a.finalPlacement || 0) - (b.finalPlacement || 0))
-      .map(s => ({
-        ...s,
-        // Combine Swiss + Elimination stats for display
-        matchWins: s.matchWins + s.eliminationWins,
-        matchLosses: s.matchLosses + s.eliminationLosses,
-      }));
+      .sort((a, b) => (a.finalPlacement || 0) - (b.finalPlacement || 0));
 
     // Rest of players (no finalPlacement) sorted by Swiss standings
-    const restOfPlayers = standings
+    const finalSwissStandings = standings
       .filter(s => s.finalPlacement === null)
       .sort((a, b) => {
         // First by match points
@@ -74,8 +70,6 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
         // Finally by OGW%
         return b.ogwPercent - a.ogwPercent;
       });
-
-    const mergedStandings = [...topCutPlayers, ...restOfPlayers];
 
     return (
       <div className="space-y-6">
@@ -136,15 +130,40 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
             showDecklistButton={showDecklistButton}
           />
         ) : (
-          <StandingsTable
-            standings={mergedStandings}
-            tournamentStatus={tournamentStatus}
-            tournamentStructure={tournamentStructure}
-            disableSort={true}
-            onViewDecklist={onViewDecklist}
-            showDecklistButton={showDecklistButton}
-            hideMatchPoints={true}
-          />
+          <div className="space-y-8">
+            {/* Playoff standings section */}
+            <div>
+              <h3 className="text-lg font-bold text-purple-400 mb-4">
+                TOP {finalPlayoffStandings.length}
+              </h3>
+              <StandingsTable
+                standings={finalPlayoffStandings}
+                tournamentStatus={tournamentStatus}
+                tournamentStructure={'SINGLE_ELIMINATION' as TournamentStructure}
+                disableSort={true}
+                onViewDecklist={onViewDecklist}
+                showDecklistButton={showDecklistButton}
+              />
+            </div>
+
+            {/* Swiss standings section (for players who didn't make top cut) */}
+            {finalSwissStandings.length > 0 && (
+              <div>
+                <h3 className="text-lg font-bold text-indigo-400 mb-4">
+                  {t.tournaments.standings.remainingStandings || 'Suite du classement'}
+                </h3>
+                <StandingsTable
+                  standings={finalSwissStandings}
+                  tournamentStatus={tournamentStatus}
+                  tournamentStructure={tournamentStructure}
+                  disableSort={true}
+                  onViewDecklist={onViewDecklist}
+                  showDecklistButton={showDecklistButton}
+                  startRankOffset={finalPlayoffStandings.length}
+                />
+              </div>
+            )}
+          </div>
         )}
       </div>
     );

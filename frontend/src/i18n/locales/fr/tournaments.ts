@@ -283,6 +283,7 @@ export const tournaments = {
     structureSwissHelp: 'Tous les joueurs s\'affrontent en plusieurs rondes. Les appariements sont calculés selon le système suisse.',
     structureSingleEliminationHelp: 'Élimination directe : perdez une fois et vous êtes éliminé. Idéal pour les tournois courts.',
     structureHybridHelp: 'Commencez par des rondes suisses, puis lancez un tableau d\'élimination Top Cut avec les meilleurs joueurs.',
+    structureCannotChange: 'Impossible de modifier la structure après la publication du tournoi',
     topCutSize: 'Taille du Top Cut',
     topCutSizeRequired: 'Taille du Top Cut *',
     topCutSizePlaceholder: 'Sélectionner la taille du Top Cut',
@@ -636,6 +637,7 @@ export const tournaments = {
     roundsStandingsTab: 'Classement des rondes',
     playoffStandingsTab: 'Classement Playoff',
     finalStandingsTab: 'Classement final',
+    remainingStandings: 'Suite du classement',
 
     // Headers
     rank: 'Rang',
@@ -737,6 +739,18 @@ export const tournaments = {
     startTopCut: 'Démarrer le Top Cut',
     cancel: 'Annuler',
     judgeViewMode: 'Mode visualisation (Arbitre)',
+
+    // Broadcast message
+    broadcastMessage: 'Message de diffusion',
+    broadcastMessageButton: 'Message de diffusion',
+    broadcastMessageDescription: 'Ce message sera visible par tous les participants',
+    broadcastMessagePlaceholder: 'Exemple: Fin du tournoi pour ce soir, reprise demain à 20h',
+    broadcastMessageUpdated: 'Message de diffusion mis à jour',
+    broadcastMessageError: 'Erreur lors de la mise à jour du message',
+    characters: 'caractères',
+    clearMessage: 'Effacer le message',
+    save: 'Enregistrer',
+    saving: 'Enregistrement...',
 
     // Staff section
     tournamentOrganizerTitle: 'Organisateur du Tournoi',
@@ -994,6 +1008,10 @@ export const tournaments = {
     errorRegister: 'Erreur lors de l\'inscription',
     errorDeckRequired: 'Veuillez sélectionner un deck',
     errorStreamUrlRequired: 'Veuillez renseigner l\'URL de votre stream',
+
+    // Important reminder
+    importantLabel: 'Important :',
+    rulesReminder: 'En vous inscrivant, vous vous engagez à respecter les règles du tournoi. Veuillez lire attentivement la description complète du tournoi avant de valider votre inscription.',
   },
 
   // Deck selector

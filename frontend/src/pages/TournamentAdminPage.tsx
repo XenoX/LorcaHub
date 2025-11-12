@@ -15,12 +15,14 @@ import { BracketView } from '../components/tournaments/BracketView';
 import { RoundsValidationModal } from '../components/tournaments/RoundsValidationModal';
 import { TournamentHistory } from '../components/tournaments/TournamentHistory';
 import { PermissionsTable } from '../components/tournaments/PermissionsTable';
+import { BroadcastMessageModal } from '../components/tournaments/BroadcastMessageModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation, useLanguage } from '../i18n/LanguageContext';
 import { useApiError } from '../utils/apiErrors';
 import { format, isValid } from 'date-fns';
 import { fr, enUS, de, it } from 'date-fns/locale';
+import { slugify } from '../utils/slugUtils';
 import {
   TournamentStatus,
   ParticipantRole,
@@ -47,6 +49,7 @@ import {
   Target,
   LogOut,
   Undo2,
+  MessageSquare,
   ListX,
   Shield,
   GitBranch,
@@ -88,6 +91,7 @@ export function TournamentAdminPage() {
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
+  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'staff' | 'history' | 'permissions'>('participants');
 
   // Fetch tournament
@@ -173,7 +177,7 @@ export function TournamentAdminPage() {
   useEffect(() => {
     if (tournament && !canManage) {
       showToast(t.tournaments.admin.noAccess, 'error');
-      navigate(`/tournaments/${id}`);
+      navigate(`/tournaments/${id}/${slugify(tournament.name)}`);
     }
   }, [tournament, canManage, navigate, id, showToast]);
 
@@ -268,6 +272,18 @@ export function TournamentAdminPage() {
     },
     onError: (error: any) => {
       showToast(translateError(error.response?.data?.error, t.tournaments.admin.startError), 'error');
+    },
+  });
+
+  // Update broadcast message mutation
+  const updateBroadcastMutation = useMutation({
+    mutationFn: (message: string | null) => tournamentService.updateBroadcastMessage(id!, message),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      showToast(t.tournaments.admin.broadcastMessageUpdated || 'Message de diffusion mis à jour', 'success');
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.broadcastMessageError || 'Erreur lors de la mise à jour du message'), 'error');
     },
   });
 
@@ -560,7 +576,7 @@ export function TournamentAdminPage() {
         <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
           {/* Back Button */}
           <button
-            onClick={() => navigate(`/tournaments/${id}`)}
+            onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}`)}
             className="text-gray-400 hover:text-white mb-4 flex items-center gap-2"
           >
             {t.tournaments.admin.backToTournament}
@@ -578,7 +594,7 @@ export function TournamentAdminPage() {
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex flex-wrap gap-3 flex-1">
                 <button
-                  onClick={() => navigate(`/tournaments/${id}`)}
+                  onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}`)}
                   className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
                 >
                   <Eye size={18} />
@@ -587,11 +603,21 @@ export function TournamentAdminPage() {
 
                 {canEditTournament && tournament.status !== TournamentStatus.COMPLETED && tournament.status !== TournamentStatus.CANCELLED && (
                   <button
-                    onClick={() => navigate(`/tournaments/${id}/edit`)}
+                    onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}/edit`)}
                     className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
                   >
                     <Edit size={18} />
                     {t.tournaments.admin.edit}
+                  </button>
+                )}
+
+                {canEditTournament && (
+                  <button
+                    onClick={() => setShowBroadcastModal(true)}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  >
+                    <MessageSquare size={18} />
+                    {t.tournaments.admin.broadcastMessageButton || 'Message de diffusion'}
                   </button>
                 )}
 
@@ -1125,6 +1151,14 @@ export function TournamentAdminPage() {
             setSelectedTournamentDeckId(null);
             setSelectedPlayerName('');
           }}
+        />
+      )}
+
+      {showBroadcastModal && (
+        <BroadcastMessageModal
+          currentMessage={tournament.broadcastMessage || null}
+          onSave={async (message) => await updateBroadcastMutation.mutateAsync(message)}
+          onClose={() => setShowBroadcastModal(false)}
         />
       )}
 

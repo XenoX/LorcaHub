@@ -12,6 +12,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { TournamentFormat, TournamentPlayType, TournamentStatus } from '../types/tournament.types';
 import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Sparkles, Circle, BookOpen } from 'lucide-react';
 import { formatTournamentDate } from '../utils/dateUtils';
+import { slugify } from '../utils/slugUtils';
 
 export function TournamentsPage() {
   const { user } = useAuth();
@@ -64,8 +65,8 @@ export function TournamentsPage() {
     });
   }, [tournamentsData]);
 
-  const handleTournamentClick = (tournamentId: string) => {
-    navigate(`/tournaments/${tournamentId}`);
+  const handleTournamentClick = (tournament: any) => {
+    navigate(`/tournaments/${tournament.id}/${slugify(tournament.name)}`);
   };
 
   const handleCreateTournament = () => {
@@ -239,7 +240,7 @@ export function TournamentsPage() {
               {sortedTournaments.map((tournament) => (
                 <div
                   key={tournament.id}
-                  onClick={() => handleTournamentClick(tournament.id)}
+                  onClick={() => handleTournamentClick(tournament)}
                   className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 hover:border-purple-500 transition-all cursor-pointer transform hover:scale-105 hover:shadow-xl"
                 >
                   {/* Tournament Image */}

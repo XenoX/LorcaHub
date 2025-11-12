@@ -5,6 +5,7 @@ import { Footer } from '../../components/layout/Footer';
 import { Trophy } from 'lucide-react';
 import { getTournaments } from '../../services/adminService';
 import type { Tournament, TournamentStatus, TournamentFormat, TournamentPlayType } from '../../types/tournament.types';
+import { slugify } from '../../utils/slugUtils';
 
 export function AdminTournamentsPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -288,14 +289,14 @@ export function AdminTournamentsPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm space-x-3">
                         <Link
-                          to={`/tournaments/${tournament.id}`}
+                          to={`/tournaments/${tournament.id}/${slugify(tournament.name)}`}
                           className="text-purple-400 hover:text-purple-300 transition-colors"
                           target="_blank"
                         >
                           Voir
                         </Link>
                         <Link
-                          to={`/tournaments/${tournament.id}/admin`}
+                          to={`/tournaments/${tournament.id}/${slugify(tournament.name)}/admin`}
                           className="text-yellow-400 hover:text-yellow-300 transition-colors"
                           target="_blank"
                         >

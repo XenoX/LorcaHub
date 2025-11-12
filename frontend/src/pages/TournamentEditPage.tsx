@@ -15,6 +15,7 @@ import { useTranslation } from '../i18n/LanguageContext';
 import { TournamentFormat, TournamentPlayType, TournamentStatus, MatchFormat, TournamentStructure } from '../types/tournament.types';
 import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, Info, ExternalLink } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC, convertUTCToTimezoneLocal } from '../utils/dateUtils';
+import { slugify } from '../utils/slugUtils';
 import { useApiError } from '../utils/apiErrors';
 
 export function TournamentEditPage() {
@@ -84,7 +85,7 @@ export function TournamentEditPage() {
   useEffect(() => {
     if (tournament && !canManage) {
       showToast(t.tournaments.form.noPermission, 'error');
-      navigate(`/tournaments/${id}`);
+      navigate(`/tournaments/${id}/${slugify(tournament.name)}`);
     }
   }, [tournament, canManage, navigate, id, showToast, t]);
 
@@ -192,7 +193,7 @@ export function TournamentEditPage() {
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
       queryClient.invalidateQueries({ queryKey: ['tournaments'] });
       showToast(t.tournaments.form.updateSuccess, 'success');
-      navigate(`/tournaments/${id}/admin`);
+      navigate(`/tournaments/${id}/${slugify(formData.name)}/admin`);
     },
     onError: (error: any) => {
       // Extract Zod validation error message if available
@@ -384,7 +385,7 @@ export function TournamentEditPage() {
         <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
           {/* Back Button */}
           <button
-            onClick={() => navigate(`/tournaments/${id}/admin`)}
+            onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}/admin`)}
             className="text-gray-400 hover:text-white mb-4 flex items-center gap-2"
           >
             {t.tournaments.form.backToAdmin}
@@ -564,7 +565,7 @@ export function TournamentEditPage() {
                         {formData.structure === TournamentStructure.HYBRID && (t.tournaments.form.structureHybridHelp || 'Swiss rounds followed by elimination bracket for top players')}
                       </p>
                       {tournament?.status !== 'DRAFT' && (
-                        <p className="text-xs text-yellow-400 mt-1">Cannot change structure after tournament is published</p>
+                        <p className="text-xs text-yellow-400 mt-1">{t.tournaments.form.structureCannotChange}</p>
                       )}
                     </div>
                   </div>
@@ -1193,7 +1194,7 @@ export function TournamentEditPage() {
               <div className="flex gap-4 justify-end">
                 <button
                   type="button"
-                  onClick={() => navigate(`/tournaments/${id}/admin`)}
+                  onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}/admin`)}
                   className="px-6 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition"
                 >
                   {t.tournaments.form.cancel}
