@@ -46,10 +46,12 @@ import {
   Copy,
   Check,
   X,
-  Eye
+  Eye,
+  MessageSquare
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
+import { slugify } from '../utils/slugUtils';
 import { GoogleMap } from '../components/common/GoogleMap';
 import { Avatar } from '../components/common/Avatar';
 import { ColorIcons } from '../components/cards/ColorIcon';
@@ -103,36 +105,33 @@ export function TournamentDetailPage() {
     enabled: !!id,
   });
 
+  // Fetch broadcast message with polling (only when tournament is ONGOING)
+  const { data: broadcastMessage } = useQuery({
+    queryKey: ['broadcastMessage', id],
+    queryFn: () => tournamentService.getBroadcastMessage(id!),
+    enabled: !!id && tournament?.status === TournamentStatus.ONGOING,
+    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 60000 : false, // Poll every 60 seconds
+  });
+
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
   // Fetch rounds (only for ONGOING or COMPLETED tournaments)
-  const { data: rounds = [] } = useQuery({
+  const { data: rounds = [], dataUpdatedAt: roundsUpdatedAt } = useQuery({
     queryKey: ['rounds', id],
     queryFn: () => tournamentService.getRounds(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 10000 : false, // Refresh every 10 seconds for "Ma participation" only if ONGOING
+    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 15000 : false, // Refresh every 15 seconds for "Ma participation" only if ONGOING
   });
 
   const { data: standings = [] } = useQuery({
     queryKey: ['standings', id],
     queryFn: () => tournamentService.getStandings(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    refetchInterval: () => {
-      if (tournament?.status !== TournamentStatus.ONGOING) return false;
-      // No polling during elimination rounds (standings don't change during playoffs/SE)
-      const hasPublishedEliminationRound = rounds.some(r => r.isPublished && r.roundType === 'ELIMINATION');
-      if (hasPublishedEliminationRound) return false;
-      // Refresh every 10 seconds for Swiss rounds
-      return 10000;
-    },
+    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 15000 : false,
   });
 
-  // Fetch matches (only for ONGOING or COMPLETED tournaments)
-  const { data: matches = [], dataUpdatedAt: matchesUpdatedAt } = useQuery({
-    queryKey: ['matches', id],
-    queryFn: () => tournamentService.getMatches(id!),
-    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 10000 : false, // Refresh every 10 seconds only if ONGOING
-  });
+  // Extract matches from rounds instead of a separate API call
+  const matches = rounds.flatMap(round => round.matches || []);
+  const matchesUpdatedAt = roundsUpdatedAt;
 
   // Update matchUpdateRef when matches data changes
   useEffect(() => {
@@ -150,6 +149,48 @@ export function TournamentDetailPage() {
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  // Poll tournament status every 60 seconds if:
+  // - Tournament is PUBLISHED
+  // - Tournament starts today
+  // - User is a participant
+  useEffect(() => {
+    if (!tournament || !user) return;
+
+    const isPublished = tournament.status === TournamentStatus.PUBLISHED;
+    const isParticipant = tournament.participants?.some(
+      p => p.userId === user.id &&
+           (p.status === ParticipantStatus.APPROVED ||
+            p.status === ParticipantStatus.PENDING ||
+            p.status === ParticipantStatus.WAITLISTED)
+    );
+
+    if (!isPublished || !isParticipant) return;
+
+    // Check if tournament starts today
+    const tournamentDate = new Date(tournament.startDate);
+    const today = new Date();
+    const isSameDay = tournamentDate.getDate() === today.getDate() &&
+                      tournamentDate.getMonth() === today.getMonth() &&
+                      tournamentDate.getFullYear() === today.getFullYear();
+
+    if (!isSameDay) return;
+
+    // Poll every 60 seconds
+    const pollInterval = setInterval(async () => {
+      try {
+        const { status } = await tournamentService.getTournamentStatus(id!);
+        if (status === TournamentStatus.ONGOING) {
+          // Tournament has started, reload the page
+          window.location.reload();
+        }
+      } catch (error) {
+        console.error('Error polling tournament status:', error);
+      }
+    }, 60000); // 60 seconds
+
+    return () => clearInterval(pollInterval);
+  }, [tournament, user, id]);
 
   // Set default tab to "rounds" if tournament is ongoing and user is a participating player
   // If tournament is completed, keep default tab as "info" to show the podium
@@ -313,7 +354,7 @@ export function TournamentDetailPage() {
   };
 
   const handleCopyLink = async () => {
-    const tournamentUrl = `${window.location.origin}/tournaments/${id}`;
+    const tournamentUrl = `${window.location.origin}/tournaments/${id}/${slugify(tournament?.name || '')}`;
     try {
       await navigator.clipboard.writeText(tournamentUrl);
       setLinkCopied(true);
@@ -328,7 +369,7 @@ export function TournamentDetailPage() {
   };
 
   const handleShareSocial = (platform: 'twitter' | 'facebook' | 'reddit' | 'discord') => {
-    const tournamentUrl = `${window.location.origin}/tournaments/${id}`;
+    const tournamentUrl = `${window.location.origin}/tournaments/${id}/${slugify(tournament?.name || '')}`;
     const shareText = t.tournaments.detail.shareMessage.replace('{name}', tournament?.name || '');
 
     let shareUrl = '';
@@ -355,7 +396,7 @@ export function TournamentDetailPage() {
   };
 
   const handleNativeShare = async () => {
-    const tournamentUrl = `${window.location.origin}/tournaments/${id}`;
+    const tournamentUrl = `${window.location.origin}/tournaments/${id}/${slugify(tournament?.name || '')}`;
     const shareText = `Rejoignez-moi au tournoi ${tournament?.name} sur LorcaHub !`;
 
     try {
@@ -513,7 +554,7 @@ export function TournamentDetailPage() {
                     </button>
                     {canAccessAdminPage && (
                       <button
-                        onClick={() => navigate(`/tournaments/${id}/admin`)}
+                        onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}/admin`)}
                         className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
                       >
                         {t.tournaments.detail.manageTournament}
@@ -542,6 +583,26 @@ export function TournamentDetailPage() {
             </div>
           </div>
 
+          {/* Broadcast Message Banner */}
+          {(() => {
+            const currentMessage = tournament.status === TournamentStatus.ONGOING ? broadcastMessage : tournament.broadcastMessage;
+            return currentMessage && (
+              <div className="bg-blue-900/30 border border-blue-600 rounded-lg p-4 mb-6">
+                <div className="flex items-start gap-3">
+                  <MessageSquare className="text-blue-400 flex-shrink-0 mt-0.5" size={20} />
+                  <div className="flex-1">
+                    <p className="text-blue-300 font-semibold mb-1">
+                      {t.tournaments.admin.broadcastMessage || 'Message de diffusion'}
+                    </p>
+                    <p className="text-blue-100 text-sm whitespace-pre-wrap">
+                      {currentMessage}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Ma Participation - Only for approved players during ONGOING tournament */}
           {tournament.status === TournamentStatus.ONGOING &&
            user &&
@@ -551,17 +612,20 @@ export function TournamentDetailPage() {
               const myStanding = standings.find(s => s.participant?.userId === user.id);
               const isDropped = myStanding?.isDropped || false;
 
-              // Find current published round
-              const currentRound = rounds
-                .filter(r => r.isPublished)
-                .sort((a, b) => b.roundNumber - a.roundNumber)[0];
+              // Find current match for this player (PENDING or IN_PROGRESS in any published round)
+              const myCurrentMatch = matches.find(m => {
+                if (m.player1Id !== user.id && m.player2Id !== user.id) return false;
+                if (m.status !== 'PENDING' && m.status !== 'IN_PROGRESS') return false;
+                const matchRound = rounds.find(r => r.id === m.roundId);
+                return matchRound?.isPublished;
+              });
 
-              // Find current match for this player in the current round
-              const myCurrentMatch = currentRound ? matches.find(m =>
-                (m.player1Id === user.id || m.player2Id === user.id) &&
-                m.roundId === currentRound.id &&
-                (m.status === 'PENDING' || m.status === 'IN_PROGRESS')
-              ) : undefined;
+              // Find current published round based on player's current match, or fallback to last published round
+              const currentRound = myCurrentMatch
+                ? rounds.find(r => r.id === myCurrentMatch.roundId)
+                : rounds
+                    .filter(r => r.isPublished)
+                    .sort((a, b) => b.roundNumber - a.roundNumber)[0];
 
               // Check for BYE match to show the BYE message
               const myByeMatch = currentRound ? matches.find(m =>
@@ -1531,7 +1595,7 @@ export function TournamentDetailPage() {
             setSelectedMatch(null);
           }}
           onSuccess={() => {
-            queryClient.invalidateQueries({ queryKey: ['matches', id] });
+            queryClient.invalidateQueries({ queryKey: ['rounds', id] });
             queryClient.invalidateQueries({ queryKey: ['standings', id] });
             queryClient.invalidateQueries({ queryKey: ['tournament', id] });
             setShowResultModal(false);
@@ -1612,7 +1676,7 @@ export function TournamentDetailPage() {
               <div className="flex gap-2">
                 <input
                   type="text"
-                  value={`${window.location.origin}/tournaments/${id}`}
+                  value={`${window.location.origin}/tournaments/${id}/${slugify(tournament?.name || '')}`}
                   readOnly
                   className="flex-1 px-3 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 text-sm"
                 />

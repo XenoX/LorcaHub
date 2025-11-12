@@ -28,8 +28,9 @@ export class TournamentStandingsService {
 
   /**
    * Met à jour les standings après un match terminé
+   * @param skipTieBreakers - Si true, ne recalcule pas les tiebreakers (utile pour batch updates)
    */
-  static async updateStandingsForMatch(matchId: string) {
+  static async updateStandingsForMatch(matchId: string, skipTieBreakers = false) {
     const match = await prisma.tournamentMatch.findUnique({
       where: { id: matchId },
       include: {
@@ -107,8 +108,10 @@ export class TournamentStandingsService {
       );
     }
 
-    // Recalculer les tie-breakers pour tout le tournoi
-    await this.recalculateTieBreakers(match.tournamentId);
+    // Recalculer les tie-breakers pour tout le tournoi (sauf si on skip)
+    if (!skipTieBreakers) {
+      await this.recalculateTieBreakers(match.tournamentId);
+    }
   }
 
   /**
@@ -399,9 +402,13 @@ export class TournamentStandingsService {
       },
     });
 
+    // OPTIMISATION: Mettre à jour tous les matchs sans recalculer les tiebreakers à chaque fois
     for (const match of matches) {
-      await this.updateStandingsForMatch(match.id);
+      await this.updateStandingsForMatch(match.id, true); // Skip tiebreakers
     }
+
+    // Recalculer les tiebreakers UNE SEULE FOIS à la fin
+    await this.recalculateTieBreakers(tournamentId);
   }
 
   /**
@@ -573,6 +580,26 @@ export class TournamentStandingsService {
               const existingTop16 = Array.from(placements.values()).filter(p => p >= 9 && p <= 16).length;
               placements.set(loserId, 9 + existingTop16);
             }
+          }
+        }
+      }
+    }
+
+    // Placer les joueurs encore en course (matchs non terminés)
+    // Cela permet d'afficher tous les joueurs du top cut même si le tournoi n'est pas terminé
+    for (const round of eliminationRounds) {
+      for (const match of round.matches) {
+        // Si le match n'est pas terminé, placer les deux joueurs avec un placement temporaire
+        if (!match.winnerId && match.player1Id && match.player2Id) {
+          // Finale
+          if (round.eliminationRound === 'FINALS') {
+            if (!placements.has(match.player1Id)) placements.set(match.player1Id, 1); // Temporaire: 1er
+            if (!placements.has(match.player2Id)) placements.set(match.player2Id, 1); // Temporaire: 1er
+          }
+          // Match 3ème place
+          else if (round.eliminationRound === 'THIRD_PLACE') {
+            if (!placements.has(match.player1Id)) placements.set(match.player1Id, 3); // Temporaire: 3ème
+            if (!placements.has(match.player2Id)) placements.set(match.player2Id, 3); // Temporaire: 3ème
           }
         }
       }

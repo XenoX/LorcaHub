@@ -349,8 +349,33 @@ export class TournamentService {
       });
     }
 
+    // Check if user is judge or head judge
+    let canViewDecks = false;
+    if (userId) {
+      // Head Judge can view decks
+      if (tournament.headJudgeId === userId) {
+        canViewDecks = true;
+      }
+
+      // Judges can view decks
+      if (userParticipation?.role === ParticipantRole.JUDGE && userParticipation?.status === ParticipantStatus.APPROVED) {
+        canViewDecks = true;
+      }
+    }
+
+    // Filter deck information from participants if user is not authorized
+    const sanitizedParticipants = tournament.participants.map(participant => {
+      if (canViewDecks) {
+        return participant;
+      }
+      // Remove deck and tournamentDeck for unauthorized users
+      const { deck, tournamentDeck, ...rest } = participant;
+      return rest;
+    });
+
     return {
       ...tournament,
+      participants: sanitizedParticipants,
       entryFee: tournament.entryFee ? parseFloat(tournament.entryFee.toString()) : null,
       userParticipation,
     };
@@ -458,6 +483,7 @@ export class TournamentService {
       'description',
       'organizedBy',
       'endDate',
+      'numberOfRounds',
     ];
 
     // Check if tournament is already started
@@ -1453,7 +1479,17 @@ export class TournamentService {
                 avatar: true,
               },
             },
+            round: {
+              select: {
+                id: true,
+                roundNumber: true,
+                roundType: true,
+                eliminationRound: true,
+                isPublished: true,
+              },
+            },
           },
+          orderBy: { tableNumber: 'asc' },
         },
       },
     });
@@ -1510,12 +1546,75 @@ export class TournamentService {
 
   /**
    * Récupère tous les matchs d'un tournoi, optionnellement filtrés par ronde
+   * Si l'utilisateur n'a pas les permissions d'administration, ne retourne que les matchs des rondes publiées
    */
-  static async getMatches(tournamentId: string, roundId?: string) {
-    return await prisma.tournamentMatch.findMany({
+  static async getMatches(tournamentId: string, roundId?: string, userId?: string) {
+    // Check if user can manage tournament (creator, TO, head judge, judge, or ADMIN)
+    let canAccessUnpublishedRounds = false;
+    if (userId) {
+      const [tournament, user] = await Promise.all([
+        prisma.tournament.findUnique({
+          where: { id: tournamentId },
+          select: {
+            creatorId: true,
+            tournamentOrganizerId: true,
+            headJudgeId: true,
+          },
+        }),
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { role: true },
+        }),
+      ]);
+
+      if (tournament) {
+        // Admins can access unpublished rounds
+        if (user?.role === UserRole.ADMIN) {
+          canAccessUnpublishedRounds = true;
+        }
+
+        // Creator, TO, and Head Judge can access unpublished rounds
+        if (tournament.creatorId === userId ||
+            tournament.tournamentOrganizerId === userId ||
+            tournament.headJudgeId === userId) {
+          canAccessUnpublishedRounds = true;
+        }
+
+        // Judges can access unpublished rounds
+        const judgeParticipant = await prisma.tournamentParticipant.findFirst({
+          where: {
+            tournamentId,
+            userId,
+            role: ParticipantRole.JUDGE,
+            status: ParticipantStatus.APPROVED,
+          },
+        });
+        if (judgeParticipant) {
+          canAccessUnpublishedRounds = true;
+        }
+      }
+    }
+
+    // If user cannot access unpublished rounds, filter by isPublished: true
+    // EXCEPT for matches where the user is a participant (player1 or player2)
+    const matches = await prisma.tournamentMatch.findMany({
       where: {
         tournamentId,
         ...(roundId && { roundId }),
+        ...(!canAccessUnpublishedRounds && {
+          OR: [
+            {
+              round: {
+                isPublished: true,
+              },
+            },
+            // Allow users to see their own matches even in unpublished rounds
+            ...(userId ? [
+              { player1Id: userId },
+              { player2Id: userId },
+            ] : []),
+          ],
+        }),
       },
       include: {
         round: true,
@@ -1554,5 +1653,23 @@ export class TournamentService {
       },
       orderBy: [{ round: { roundNumber: 'asc' } }, { tableNumber: 'asc' }],
     });
+
+    return matches;
+  }
+
+  static async updateBroadcastMessage(tournamentId: string, broadcastMessage: string | null): Promise<void> {
+    await prisma.tournament.update({
+      where: { id: tournamentId },
+      data: { broadcastMessage },
+    });
+  }
+
+  static async getBroadcastMessage(tournamentId: string): Promise<string | null> {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      select: { broadcastMessage: true },
+    });
+
+    return tournament?.broadcastMessage || null;
   }
 }

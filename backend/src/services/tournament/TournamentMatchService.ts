@@ -296,9 +296,24 @@ export class TournamentMatchService {
         throw new Error('Cannot edit match after round is published');
       }
 
-      // For Single Elimination tournaments, can only edit first round
-      if (match.round.roundType === RoundType.ELIMINATION && match.round.roundNumber !== 1) {
-        throw new Error('Cannot edit elimination matches after first round');
+      // For elimination rounds, can only edit the first elimination round
+      if (match.round.roundType === RoundType.ELIMINATION) {
+        // Get all elimination rounds for this tournament
+        const eliminationRounds = await prisma.tournamentRound.findMany({
+          where: {
+            tournamentId: match.tournamentId,
+            roundType: RoundType.ELIMINATION,
+          },
+          orderBy: { roundNumber: 'asc' },
+          select: { id: true },
+        });
+
+        // Check if this is the first elimination round
+        const isFirstEliminationRound = eliminationRounds.length > 0 && eliminationRounds[0].id === match.round.id;
+
+        if (!isFirstEliminationRound) {
+          throw new Error('Cannot edit elimination matches after first round');
+        }
       }
     }
 
@@ -429,16 +444,19 @@ export class TournamentMatchService {
       await TournamentStandingsService.updateStandingsForMatch(matchId);
     }
 
-    // Si c'est un match d'élimination avec un gagnant, avancer automatiquement au match suivant
-    if (match.round.roundType === RoundType.ELIMINATION && match.nextMatchId && winnerId) {
-      await SingleEliminationService.advanceWinner(matchId, winnerId, match.nextMatchId);
+    // Si c'est un match d'élimination, traiter les conséquences
+    if (match.round.roundType === RoundType.ELIMINATION) {
+      // Si le match a un nextMatchId, avancer le gagnant
+      if (match.nextMatchId && winnerId) {
+        await SingleEliminationService.advanceWinner(matchId, winnerId, match.nextMatchId);
 
-      // Si c'est une demi-finale, gérer le match de 3e place
-      if (match.round.eliminationRound === 'SEMIFINALS') {
-        await this.checkAndSetupThirdPlaceMatch(match.tournamentId);
+        // Si c'est une demi-finale, gérer le match de 3e place
+        if (match.round.eliminationRound === 'SEMIFINALS') {
+          await this.checkAndSetupThirdPlaceMatch(match.tournamentId);
+        }
       }
 
-      // Recalculer les placements finaux après chaque match d'élimination
+      // Recalculer les placements finaux après TOUT match d'élimination (y compris finale et 3ème place)
       await TournamentStandingsService.calculateFinalPlacements(match.tournamentId);
     }
 
@@ -585,10 +603,51 @@ export class TournamentMatchService {
       }
     }
 
-    // Recalculer les standings
-    await TournamentStandingsService.recalculateAllStandings(
-      match.tournamentId
-    );
+    // Si c'est une demi-finale et que le gagnant a changé, mettre à jour le match de 3ème place
+    if (match.round.eliminationRound === 'SEMIFINALS' && previousWinnerId !== newWinnerId) {
+      // Déterminer l'ancien perdant et le nouveau perdant
+      const previousLoserId = match.player1Id === previousWinnerId ? match.player2Id : match.player1Id;
+      const newLoserId = match.player1Id === newWinnerId ? match.player2Id : match.player1Id;
+
+      if (previousLoserId && newLoserId && previousLoserId !== newLoserId) {
+        // Trouver le match de 3ème place
+        const thirdPlaceMatch = await prisma.tournamentMatch.findFirst({
+          where: {
+            tournamentId: match.tournamentId,
+            round: {
+              eliminationRound: 'THIRD_PLACE',
+            },
+          },
+        });
+
+        if (thirdPlaceMatch) {
+          // Remplacer l'ancien perdant par le nouveau perdant
+          const updateData: any = {};
+
+          if (thirdPlaceMatch.player1Id === previousLoserId) {
+            updateData.player1Id = newLoserId;
+          } else if (thirdPlaceMatch.player2Id === previousLoserId) {
+            updateData.player2Id = newLoserId;
+          }
+
+          // Mettre à jour le match de 3ème place si nécessaire
+          if (Object.keys(updateData).length > 0) {
+            await prisma.tournamentMatch.update({
+              where: { id: thirdPlaceMatch.id },
+              data: updateData,
+            });
+          }
+        }
+      }
+    }
+
+    // Recalculer les standings seulement pour les rondes SWISS
+    // Les rondes ELIMINATION n'affectent pas le classement
+    if (match.round.roundType !== RoundType.ELIMINATION) {
+      await TournamentStandingsService.recalculateAllStandings(
+        match.tournamentId
+      );
+    }
 
     // Si c'est un match d'élimination, recalculer aussi les placements finaux
     if (match.round.roundType === RoundType.ELIMINATION) {
@@ -1049,44 +1108,62 @@ export class TournamentMatchService {
   }
 
   /**
-   * Vérifie si les deux demi-finales sont terminées et configure le match de 3e place
+   * Place les perdants des demi-finales dans le match de 3ème place au fur et à mesure
    */
   private static async checkAndSetupThirdPlaceMatch(tournamentId: string) {
-    // Récupérer toutes les demi-finales
-    const semifinals = await prisma.tournamentMatch.findMany({
+    // Récupérer le match de 3ème place
+    const thirdPlaceMatch = await prisma.tournamentMatch.findFirst({
+      where: {
+        tournamentId,
+        round: {
+          eliminationRound: 'THIRD_PLACE',
+        },
+      },
+    });
+
+    if (!thirdPlaceMatch) {
+      return; // Pas de match de 3ème place
+    }
+
+    // Récupérer toutes les demi-finales terminées
+    const completedSemifinals = await prisma.tournamentMatch.findMany({
       where: {
         tournamentId,
         round: {
           eliminationRound: 'SEMIFINALS',
         },
+        status: TournamentMatchStatus.COMPLETED,
       },
     });
 
-    // Vérifier que les deux demi-finales sont terminées
-    const allComplete = semifinals.every(sf => sf.status === TournamentMatchStatus.COMPLETED);
-    if (!allComplete || semifinals.length !== 2) {
-      return; // Pas encore prêt
+    // Pour chaque demi-finale terminée, placer le perdant dans le match de 3ème place
+    for (const semifinal of completedSemifinals) {
+      const loserId = semifinal.player1Id === semifinal.winnerId
+        ? semifinal.player2Id
+        : semifinal.player1Id;
+
+      if (!loserId) continue;
+
+      // Vérifier si ce perdant est déjà dans le match de 3ème place
+      if (thirdPlaceMatch.player1Id === loserId || thirdPlaceMatch.player2Id === loserId) {
+        continue; // Déjà placé
+      }
+
+      // Placer le perdant dans la première position disponible
+      if (!thirdPlaceMatch.player1Id) {
+        await prisma.tournamentMatch.update({
+          where: { id: thirdPlaceMatch.id },
+          data: { player1Id: loserId },
+        });
+        thirdPlaceMatch.player1Id = loserId; // Update local cache
+      } else if (!thirdPlaceMatch.player2Id) {
+        await prisma.tournamentMatch.update({
+          where: { id: thirdPlaceMatch.id },
+          data: { player2Id: loserId },
+        });
+        thirdPlaceMatch.player2Id = loserId; // Update local cache
+      }
     }
-
-    // Récupérer les IDs des perdants
-    const loser1Id = semifinals[0].player1Id === semifinals[0].winnerId
-      ? semifinals[0].player2Id
-      : semifinals[0].player1Id;
-
-    const loser2Id = semifinals[1].player1Id === semifinals[1].winnerId
-      ? semifinals[1].player2Id
-      : semifinals[1].player1Id;
-
-    if (!loser1Id || !loser2Id) {
-      return; // Pas de perdants identifiables
-    }
-
-    // Configurer le match de 3e place
-    await SingleEliminationService.handleThirdPlaceMatch(
-      tournamentId,
-      loser1Id,
-      loser2Id
-    );
   }
 
   /**

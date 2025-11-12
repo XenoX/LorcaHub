@@ -14,6 +14,7 @@ import { useTranslation } from '../i18n/LanguageContext';
 import { TournamentFormat, TournamentPlayType, MatchFormat, TournamentStructure } from '../types/tournament.types';
 import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, BookOpen, ExternalLink, Info } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC } from '../utils/dateUtils';
+import { slugify } from '../utils/slugUtils';
 
 export function TournamentCreatePage() {
   const { user } = useAuth();
@@ -93,7 +94,7 @@ export function TournamentCreatePage() {
     onSuccess: (tournament) => {
       queryClient.invalidateQueries({ queryKey: ['tournaments'] });
       showToast(t.tournaments.form.createSuccess, 'success');
-      navigate(`/tournaments/${tournament.id}`);
+      navigate(`/tournaments/${tournament.id}/${slugify(tournament.name)}`);
     },
     onError: (error: any) => {
       // Extract Zod validation error message if available
