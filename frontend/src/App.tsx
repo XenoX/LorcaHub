@@ -157,6 +157,10 @@ function App() {
                 <Route path="/tournaments" element={<TournamentsPage />} />
                 <Route path="/tournaments/guide" element={<TournamentGuidePage />} />
                 <Route path="/tournaments/new" element={<TournamentCreatePage />} />
+                <Route path="/tournaments/:id/:slug/edit" element={<TournamentEditPage />} />
+                <Route path="/tournaments/:id/:slug/admin" element={<TournamentAdminPage />} />
+                <Route path="/tournaments/:id/:slug" element={<TournamentDetailPage />} />
+                {/* Legacy routes (redirect to slugged URLs) */}
                 <Route path="/tournaments/:id/edit" element={<TournamentEditPage />} />
                 <Route path="/tournaments/:id/admin" element={<TournamentAdminPage />} />
                 <Route path="/tournaments/:id" element={<TournamentDetailPage />} />

@@ -1,9 +1,12 @@
-import { X } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { X, Copy } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { deckService } from '../../services/deckService';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { ColorIcon } from '../cards/ColorIcon';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../../contexts/AuthContext';
 import type { DeckCard } from '../../types/deck.types';
 
 interface DecklistViewModalProps {
@@ -14,6 +17,10 @@ interface DecklistViewModalProps {
 
 export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: DecklistViewModalProps) {
   const { language } = useLanguage();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [isDuplicating, setIsDuplicating] = useState(false);
 
   // Fetch tournament deck details
   const { data: deck, isLoading, error } = useQuery({
@@ -21,10 +28,41 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
     queryFn: () => deckService.getTournamentDeck(tournamentDeckId, language),
   });
 
+  // Mutation to duplicate deck
+  const duplicateMutation = useMutation({
+    mutationFn: async () => {
+      if (!deck?.id) {
+        throw new Error('Deck ID not found');
+      }
+      return deckService.duplicateDeck(deck.id);
+    },
+    onSuccess: (newDeck) => {
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+      onClose();
+      navigate(`/decks/${newDeck.id}?tab=edit`);
+    },
+    onError: (error) => {
+      console.error('Error duplicating deck:', error);
+      alert('Erreur lors de la duplication du deck');
+    },
+  });
+
+  const handleDuplicateDeck = () => {
+    if (isDuplicating) return;
+    setIsDuplicating(true);
+    duplicateMutation.mutate();
+  };
+
   if (isLoading) {
     return (
-      <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-        <div className="bg-gray-900 rounded-xl p-8 max-w-4xl w-full">
+      <div
+        className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50"
+        onClick={onClose}
+      >
+        <div
+          className="bg-gray-900 rounded-xl p-8 max-w-4xl w-full"
+          onClick={(e) => e.stopPropagation()}
+        >
           <LoadingSpinner />
         </div>
       </div>
@@ -33,8 +71,14 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
 
   if (error) {
     return (
-      <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-        <div className="bg-gray-900 rounded-xl p-8 max-w-4xl w-full">
+      <div
+        className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50"
+        onClick={onClose}
+      >
+        <div
+          className="bg-gray-900 rounded-xl p-8 max-w-4xl w-full"
+          onClick={(e) => e.stopPropagation()}
+        >
           <p className="text-red-400">Erreur lors du chargement de la decklist</p>
           <p className="text-gray-400 text-sm mt-2">{(error as any)?.response?.data?.error || (error as any)?.message || 'Erreur inconnue'}</p>
           <button
@@ -50,8 +94,14 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
 
   if (!deck) {
     return (
-      <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-        <div className="bg-gray-900 rounded-xl p-8 max-w-4xl w-full">
+      <div
+        className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50"
+        onClick={onClose}
+      >
+        <div
+          className="bg-gray-900 rounded-xl p-8 max-w-4xl w-full"
+          onClick={(e) => e.stopPropagation()}
+        >
           <p className="text-red-400">Deck non trouvé</p>
           <button
             onClick={onClose}
@@ -68,8 +118,14 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
   const sideboardCards = deck.deckCards.filter((c: DeckCard) => c.isSideboard);
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="bg-gray-900 rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+    <div
+      className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50"
+      onClick={onClose}
+    >
+      <div
+        className="bg-gray-900 rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-800">
           <div>
@@ -189,12 +245,25 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
 
         {/* Footer */}
         <div className="p-6 border-t border-gray-800">
-          <button
-            onClick={onClose}
-            className="w-full px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors"
-          >
-            Fermer
-          </button>
+          <div className="flex gap-3">
+            {/* Add to My Decks button - only if logged in */}
+            {user && deck && (
+              <button
+                onClick={handleDuplicateDeck}
+                disabled={isDuplicating}
+                className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Copy size={18} />
+                {isDuplicating ? 'Duplication...' : 'Ajouter à "Mes decks"'}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className={`px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors ${user && deck ? '' : 'flex-1'}`}
+            >
+              Fermer
+            </button>
+          </div>
         </div>
       </div>
     </div>

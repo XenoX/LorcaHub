@@ -707,8 +707,8 @@ export class DeckService {
   }
 
   static async duplicateDeck(deckId: string, userId: string) {
-    // Get the original deck with all its cards
-    const originalDeck = await prisma.deck.findUnique({
+    // Try to find in regular decks first
+    const regularDeck = await prisma.deck.findUnique({
       where: { id: deckId },
       include: {
         deckCards: {
@@ -719,14 +719,68 @@ export class DeckService {
       },
     });
 
-    if (!originalDeck) {
-      throw new Error('Deck not found');
+    let deckData: {
+      name: string;
+      format: any;
+      colors: string[];
+      archetypes: string[];
+      isValid: boolean;
+      cards: Array<{ cardId: string; quantity: number; isSideboard: boolean }>;
+      isOwnDeck: boolean;
+    };
+
+    if (regularDeck) {
+      // Regular deck found
+      deckData = {
+        name: regularDeck.name,
+        format: regularDeck.format,
+        colors: regularDeck.colors,
+        archetypes: regularDeck.archetypes,
+        isValid: regularDeck.isValid,
+        cards: regularDeck.deckCards.map(dc => ({
+          cardId: dc.cardId,
+          quantity: dc.quantity,
+          isSideboard: dc.isSideboard,
+        })),
+        isOwnDeck: regularDeck.userId === userId,
+      };
+    } else {
+      // Try to find in tournament decks
+      const tournamentDeck = await prisma.tournamentDeck.findUnique({
+        where: { id: deckId },
+        include: {
+          cards: {
+            include: {
+              card: true,
+            },
+          },
+        },
+      });
+
+      if (!tournamentDeck) {
+        throw new Error('Deck not found');
+      }
+
+      // Tournament deck found
+      deckData = {
+        name: tournamentDeck.name,
+        format: tournamentDeck.format,
+        colors: tournamentDeck.colors,
+        archetypes: [], // Tournament decks don't have archetypes
+        isValid: tournamentDeck.isValid,
+        cards: tournamentDeck.cards.map(dc => ({
+          cardId: dc.cardId,
+          quantity: dc.quantity,
+          isSideboard: dc.isSideboard,
+        })),
+        isOwnDeck: false, // Tournament decks don't have userId
+      };
     }
 
     // If the user is duplicating their own deck, add "Copy" to the name
-    let newDeckName = originalDeck.name;
-    if (originalDeck.userId === userId) {
-      newDeckName = `${originalDeck.name} (Copie)`;
+    let newDeckName = deckData.name;
+    if (deckData.isOwnDeck) {
+      newDeckName = `${deckData.name} (Copie)`;
     }
 
     // Create the new deck (always private by default)
@@ -734,18 +788,18 @@ export class DeckService {
       data: {
         userId,
         name: newDeckName,
-        format: originalDeck.format,
-        colors: originalDeck.colors,
-        archetypes: originalDeck.archetypes,
-        isValid: originalDeck.isValid,
+        format: deckData.format,
+        colors: deckData.colors,
+        archetypes: deckData.archetypes,
+        isValid: deckData.isValid,
         isPublic: false, // Always private by default
       },
     });
 
     // Copy all cards from the original deck (including sideboard)
-    if (originalDeck.deckCards.length > 0) {
+    if (deckData.cards.length > 0) {
       await prisma.deckCard.createMany({
-        data: originalDeck.deckCards.map(dc => ({
+        data: deckData.cards.map(dc => ({
           deckId: newDeck.id,
           cardId: dc.cardId,
           quantity: dc.quantity,

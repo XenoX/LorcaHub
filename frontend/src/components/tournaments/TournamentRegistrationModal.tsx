@@ -280,6 +280,13 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
               {registerMutation.isPending ? t.tournaments.registrationModal.registering : t.tournaments.registrationModal.register}
             </button>
           </div>
+
+          {/* Important Reminder */}
+          <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4 mt-4">
+            <p className="text-blue-300 text-sm text-center">
+              <strong>⚠️ {t.tournaments.registrationModal.importantLabel}</strong> {t.tournaments.registrationModal.rulesReminder}
+            </p>
+          </div>
         </form>
       </div>
     </div>

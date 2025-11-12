@@ -283,6 +283,7 @@ export const tournaments = {
       structureSwissHelp: 'Tutti i giocatori si affrontano in più turni. Gli abbinamenti vengono calcolati secondo il sistema svizzero.',
       structureSingleEliminationHelp: 'Eliminazione diretta: perdi una volta e sei fuori. Ideale per tornei brevi.',
       structureHybridHelp: 'Inizia con turni svizzeri, poi esegui un tabellone di eliminazione Top Cut con i migliori giocatori.',
+      structureCannotChange: 'Impossibile modificare la struttura dopo la pubblicazione del torneo',
       topCutSize: 'Dimensione Top Cut',
       topCutSizeRequired: 'Dimensione Top Cut *',
       topCutSizePlaceholder: 'Seleziona dimensione Top Cut',
@@ -636,6 +637,7 @@ export const tournaments = {
       roundsStandingsTab: 'Classifica dei Round',
       playoffStandingsTab: 'Classifica Playoff',
       finalStandingsTab: 'Classifica Finale',
+      remainingStandings: 'Resto della Classifica',
 
       // Headers
       rank: 'Posizione',
@@ -737,6 +739,18 @@ export const tournaments = {
       startTopCut: 'Avvia Top Cut',
       cancel: 'Annulla',
       judgeViewMode: 'Modalità Visualizzazione (Arbitro)',
+
+      // Broadcast message
+      broadcastMessage: 'Messaggio di trasmissione',
+      broadcastMessageButton: 'Messaggio di trasmissione',
+      broadcastMessageDescription: 'Questo messaggio sarà visibile a tutti i partecipanti',
+      broadcastMessagePlaceholder: 'Esempio: Il torneo finisce stasera, riprende domani alle 20:00',
+      broadcastMessageUpdated: 'Messaggio di trasmissione aggiornato',
+      broadcastMessageError: 'Errore nell\'aggiornamento del messaggio',
+      characters: 'caratteri',
+      clearMessage: 'Cancella messaggio',
+      save: 'Salva',
+      saving: 'Salvataggio...',
 
       // Staff section
       tournamentOrganizerTitle: 'Organizzatore del Torneo',
@@ -994,6 +1008,10 @@ export const tournaments = {
       errorRegister: 'Errore durante l\'iscrizione',
       errorDeckRequired: 'Si prega di selezionare un deck',
       errorStreamUrlRequired: 'Si prega di inserire l\'URL del tuo stream',
+
+      // Important reminder
+      importantLabel: 'Importante:',
+      rulesReminder: 'Iscrivendoti, ti impegni a rispettare le regole del torneo. Si prega di leggere attentamente la descrizione completa del torneo prima di confermare la tua iscrizione.',
     },
 
     // Deck selector

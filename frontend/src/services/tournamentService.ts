@@ -36,6 +36,14 @@ export const tournamentService = {
   },
 
   /**
+   * Get tournament status only (lightweight for polling)
+   */
+  async getTournamentStatus(id: string): Promise<{ status: string }> {
+    const response = await api.get<{ status: string }>(`/tournaments/${id}/status`);
+    return response.data;
+  },
+
+  /**
    * Create a new tournament
    */
   async createTournament(data: CreateTournamentData): Promise<Tournament> {
@@ -335,5 +343,20 @@ export const tournamentService = {
   async getMyMatchIncidents(tournamentId: string): Promise<string[]> {
     const response = await api.get<string[]>(`/tournaments/${tournamentId}/my-incidents`);
     return response.data;
+  },
+
+  /**
+   * Get tournament broadcast message (lightweight endpoint for polling)
+   */
+  async getBroadcastMessage(tournamentId: string): Promise<string | null> {
+    const response = await api.get<{ broadcastMessage: string | null }>(`/tournaments/${tournamentId}/broadcast`);
+    return response.data.broadcastMessage;
+  },
+
+  /**
+   * Update tournament broadcast message (creator, TO, admin only)
+   */
+  async updateBroadcastMessage(tournamentId: string, broadcastMessage: string | null): Promise<void> {
+    await api.put(`/tournaments/${tournamentId}/broadcast`, { broadcastMessage });
   },
 };
