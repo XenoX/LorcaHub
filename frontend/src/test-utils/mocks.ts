@@ -30,7 +30,6 @@ export const createMockCard = (
   coreBannedSince: null,
   infinityAllowed: true,
   infinityBannedSince: null,
-  subtypes: [],
   artists: ['Artist Name'],
   createdAt: new Date('2024-01-01'),
   updatedAt: new Date('2024-01-01'),

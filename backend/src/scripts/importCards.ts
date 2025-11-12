@@ -326,7 +326,6 @@ async function importCards() {
             cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
             coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
-            subtypes: card.subtypes || [],
             artists: card.artists || [],
           },
           create: {
@@ -350,7 +349,6 @@ async function importCards() {
             cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
             coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
-            subtypes: card.subtypes || [],
             artists: card.artists || [],
           },
         });

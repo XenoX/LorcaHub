@@ -25,7 +25,6 @@ const mockCard: Card = {
   hasNonFoil: true,
   hasFoil: false,
   artists: ['Artist Name'],
-  subtypes: ['Hero'],
   coreAllowed: true,
   infinityAllowed: true,
   coreBannedSince: null,

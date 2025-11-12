@@ -94,7 +94,6 @@ export interface Card {
   infinityBannedSince: Date | null;
 
   // Données supplémentaires
-  subtypes: string[];
   artists: string[];
 
   // Relations

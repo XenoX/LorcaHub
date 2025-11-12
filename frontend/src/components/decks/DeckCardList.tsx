@@ -84,7 +84,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
       .filter((dc) => dc.card.type === CardType.ACTION)
       .reduce((sum, dc) => sum + dc.quantity, 0),
     songs: mainDeckCards
-      .filter((dc) => dc.card.type === CardType.ACTION && dc.card.subtypes?.some(s => s.toLowerCase() === 'song'))
+      .filter((dc) => dc.card.type === CardType.ACTION && dc.card.translations[0]?.subtypes?.some(s => s.toLowerCase() === 'song'))
       .reduce((sum, dc) => sum + dc.quantity, 0),
     items: mainDeckCards
       .filter((dc) => dc.card.type === CardType.ITEM)
@@ -316,7 +316,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
 
                   // For ACTION type, separate songs from regular actions
                   if (type === CardType.ACTION) {
-                    const hasSongSubtype = dc.card.subtypes.some(s => s.toLowerCase() === 'song');
+                    const hasSongSubtype = dc.card.translations[0]?.subtypes?.some(s => s.toLowerCase() === 'song');
                     return isSong ? hasSongSubtype : !hasSongSubtype;
                   }
 

@@ -143,8 +143,9 @@ export function calculateDeckStats(deck: DeckWithCards): DeckStats {
     }
 
     // Subtype distribution (only for CHARACTER type cards that have subtypes)
-    if (card.type === 'CHARACTER' && card.subtypes && card.subtypes.length > 0) {
-      card.subtypes.forEach((subtype) => {
+    const subtypes = card.translations[0]?.subtypes;
+    if (card.type === 'CHARACTER' && subtypes && subtypes.length > 0) {
+      subtypes.forEach((subtype) => {
         subtypeDistribution[subtype] = (subtypeDistribution[subtype] || 0) + quantity;
       });
     }

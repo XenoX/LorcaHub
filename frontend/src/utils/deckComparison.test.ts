@@ -322,7 +322,6 @@ describe('deckComparison', () => {
             card: {
               ...createMockCard('card-1', 1, 'Hero Character', 2),
               type: CardType.CHARACTER,
-              subtypes: ['Hero', 'Warrior'],
             },
           },
           {
@@ -334,7 +333,6 @@ describe('deckComparison', () => {
             card: {
               ...createMockCard('card-2', 2, 'Villain Character', 3),
               type: CardType.CHARACTER,
-              subtypes: ['Villain'],
             },
           },
           {
@@ -346,7 +344,6 @@ describe('deckComparison', () => {
             card: {
               ...createMockCard('card-3', 3, 'Action Card', 1),
               type: CardType.ACTION,
-              subtypes: [], // Actions don't have subtypes
             },
           },
         ],

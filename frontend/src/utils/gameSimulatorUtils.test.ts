@@ -57,6 +57,7 @@ const createMockCard = (globalId: number, name: string, type: CardType = CardTyp
       abilities: [],
       keywordAbilities: [],
           subtypes: [],
+          subtypes: [],
     },
     {
       id: `trans-${globalId}-en`,
@@ -70,6 +71,7 @@ const createMockCard = (globalId: number, name: string, type: CardType = CardTyp
       imageUrl: `/card-${globalId}.png`,
       abilities: [],
       keywordAbilities: [],
+          subtypes: [],
           subtypes: [],
     },
   ],
