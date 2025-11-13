@@ -137,6 +137,12 @@ async function restoreFromProduction() {
     console.log(`   Date: ${latestBackup.timestamp.toLocaleString()}`);
     console.log(`   Size: ${fileSizeMB} MB\n`);
 
+    console.log('⚠️  IMPORTANT: Next steps to sync with production schema:');
+    console.log('   1. git checkout main');
+    console.log('   2. npx prisma migrate deploy  (apply production migrations)');
+    console.log('   3. npx prisma generate        (regenerate Prisma Client)');
+    console.log('   4. git checkout develop       (return to your branch if needed)\n');
+
   } catch (error) {
     console.error('\n❌ Error during restore process:');
     if (error instanceof Error) {
