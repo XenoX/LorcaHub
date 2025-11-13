@@ -7,6 +7,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { DeckCard } from '@/components/decks/DeckCard';
+import { getTeamUrl } from '@/utils/slugUtils';
 import type { Team } from '@/types/team.types';
 
 export function UserProfilePage() {
@@ -178,7 +179,7 @@ export function UserProfilePage() {
                   <div>
                     <h3 className="text-lg font-semibold text-gray-400 mb-3">{t.teams?.createdTeam || 'Created Team'}</h3>
                     <button
-                      onClick={() => navigate(`/teams/${team.id}`)}
+                      onClick={() => navigate(getTeamUrl(team.id, team.name))}
                       className="w-full bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 hover:from-gray-700 hover:via-gray-700 hover:to-gray-600 rounded-xl p-6 border border-purple-500/30 hover:border-purple-500/50 transition-all text-left"
                     >
                       <div className="flex items-center justify-between mb-3">
@@ -228,7 +229,7 @@ export function UserProfilePage() {
                       {userTeams.memberTeams.map((team) => (
                         <button
                           key={team.id}
-                          onClick={() => navigate(`/teams/${team.id}`)}
+                          onClick={() => navigate(getTeamUrl(team.id, team.name))}
                           className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 hover:from-gray-700 hover:via-gray-700 hover:to-gray-600 rounded-xl p-5 border border-purple-500/30 hover:border-purple-500/50 transition-all text-left"
                         >
                           <div className="flex items-center justify-between mb-2">

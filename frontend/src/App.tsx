@@ -152,6 +152,7 @@ function App() {
                 {/* Teams routes */}
                 <Route path="/teams" element={<TeamsPage />} />
                 <Route path="/teams/invite/:code" element={<TeamInvitePage />} />
+                <Route path="/teams/:id/:slug" element={<TeamDetailPage />} />
                 <Route path="/teams/:id" element={<TeamDetailPage />} />
                 {/* Tournaments routes */}
                 <Route path="/tournaments" element={<TournamentsPage />} />

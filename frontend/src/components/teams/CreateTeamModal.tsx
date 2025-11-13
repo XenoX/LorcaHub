@@ -8,6 +8,7 @@ import { LocationAutocomplete } from '../common/LocationAutocomplete';
 import { RichTextEditor } from '../common/RichTextEditor';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { mapTeamError } from '../../utils/teamErrorMapper';
+import { getTeamUrl } from '../../utils/slugUtils';
 
 interface CreateTeamModalProps {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
       queryClient.invalidateQueries({ queryKey: ['teams'] });
       queryClient.invalidateQueries({ queryKey: ['userTeams'] });
       onClose();
-      navigate(`/teams/${data.id}`);
+      navigate(getTeamUrl(data.id, data.name));
     },
     onError: (error: any) => {
       const errorCode = error.response?.data?.error;

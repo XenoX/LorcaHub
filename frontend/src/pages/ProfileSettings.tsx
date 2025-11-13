@@ -9,6 +9,7 @@ import { DeleteAccountModal } from '../components/profile/DeleteAccountModal';
 import { useLanguage } from '../i18n/LanguageContext';
 import { userService } from '../services/userService';
 import { teamService } from '../services/teamService';
+import { getTeamUrl } from '../utils/slugUtils';
 import type { Team } from '../types/team.types';
 
 export function ProfileSettings() {
@@ -317,7 +318,7 @@ export function ProfileSettings() {
                   <div>
                     <h4 className="text-sm font-semibold text-gray-400 mb-2">{t.teams.createdTeam}</h4>
                     <button
-                      onClick={() => navigate(`/teams/${team.id}`)}
+                      onClick={() => navigate(getTeamUrl(team.id, team.name))}
                       className="w-full bg-gray-700 hover:bg-gray-600 rounded-lg p-4 border border-gray-600 hover:border-purple-500 transition-all text-left"
                     >
                       <div className="flex items-center justify-between">
@@ -362,7 +363,7 @@ export function ProfileSettings() {
                       {userTeams.memberTeams.map((team) => (
                         <button
                           key={team.id}
-                          onClick={() => navigate(`/teams/${team.id}`)}
+                          onClick={() => navigate(getTeamUrl(team.id, team.name))}
                           className="w-full bg-gray-700 hover:bg-gray-600 rounded-lg p-4 border border-gray-600 hover:border-purple-500 transition-all text-left"
                         >
                           <div className="flex items-center justify-between">
