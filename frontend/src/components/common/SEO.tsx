@@ -22,7 +22,10 @@ export function SEO({
 }: SEOProps) {
   const { language } = useLanguage();
   const baseUrl = 'https://lorcahub.com';
-  const fullUrl = `${baseUrl}${path}`;
+
+  // Remove any query parameters from path to create clean canonical URL
+  const cleanPath = path.split('?')[0];
+  const canonicalUrl = `${baseUrl}${cleanPath}`;
   const imageUrl = image.startsWith('http') ? image : `${baseUrl}${image}`;
 
   // Build full title
@@ -48,14 +51,14 @@ export function SEO({
       <meta name="title" content={fullTitle} />
       <meta name="description" content={description} />
       {keywords.length > 0 && <meta name="keywords" content={allKeywords.join(', ')} />}
-      <link rel="canonical" href={fullUrl} />
+      <link rel="canonical" href={canonicalUrl} />
 
       {/* Robots */}
       {noindex && <meta name="robots" content="noindex, nofollow" />}
 
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={type} />
-      <meta property="og:url" content={fullUrl} />
+      <meta property="og:url" content={canonicalUrl} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={imageUrl} />
@@ -64,17 +67,10 @@ export function SEO({
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:url" content={fullUrl} />
+      <meta name="twitter:url" content={canonicalUrl} />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={imageUrl} />
-
-      {/* Alternate language versions */}
-      <link rel="alternate" hrefLang="fr" href={`${fullUrl}?lang=fr`} />
-      <link rel="alternate" hrefLang="en" href={`${fullUrl}?lang=en`} />
-      <link rel="alternate" hrefLang="de" href={`${fullUrl}?lang=de`} />
-      <link rel="alternate" hrefLang="it" href={`${fullUrl}?lang=it`} />
-      <link rel="alternate" hrefLang="x-default" href={fullUrl} />
     </Helmet>
   );
 }
