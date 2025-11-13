@@ -322,6 +322,12 @@ describe('deckComparison', () => {
             card: {
               ...createMockCard('card-1', 1, 'Hero Character', 2),
               type: CardType.CHARACTER,
+              translations: [
+                {
+                  ...createMockCard('card-1', 1, 'Hero Character', 2).translations[0],
+                  subtypes: ['Hero', 'Warrior'],
+                },
+              ],
             },
           },
           {
@@ -333,6 +339,12 @@ describe('deckComparison', () => {
             card: {
               ...createMockCard('card-2', 2, 'Villain Character', 3),
               type: CardType.CHARACTER,
+              translations: [
+                {
+                  ...createMockCard('card-2', 2, 'Villain Character', 3).translations[0],
+                  subtypes: ['Villain'],
+                },
+              ],
             },
           },
           {
