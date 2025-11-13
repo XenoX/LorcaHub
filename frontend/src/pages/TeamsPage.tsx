@@ -150,14 +150,32 @@ export function TeamsPage() {
                   className="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20 transition-all cursor-pointer transform hover:scale-[1.02] flex flex-col"
                 >
                   {/* Team Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
+                  <div className="flex items-start gap-4 mb-4">
+                    {/* Team Logo */}
+                    <div className="w-16 h-16 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden border-2 border-gray-600">
+                      {team.logoUrl ? (
+                        <img
+                          src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}`}
+                          alt={`${team.name} logo`}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-2xl font-bold text-gray-400">
+                          {team.tag}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Team Info */}
+                    <div className="flex-1 min-w-0">
                       <h3 className="text-xl font-bold text-white">
                         {getTeamTag(team)} {team.name}
                       </h3>
                     </div>
+
+                    {/* Recruiting Badge */}
                     {team.isRecruiting && (
-                      <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg">
+                      <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg flex-shrink-0 h-fit">
                         {t.teams.recruiting}
                       </span>
                     )}

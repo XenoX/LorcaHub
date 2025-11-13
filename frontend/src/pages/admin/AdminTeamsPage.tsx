@@ -13,6 +13,7 @@ interface AdminTeam {
   tag: string;
   tagNumber: number;
   description: string | null;
+  shortDescription: string | null;
   avatarUrl: string | null;
   isPublic: boolean;
   isRecruiting: boolean;
@@ -239,9 +240,9 @@ export function AdminTeamsPage() {
                           )}
                           <div>
                             <p className="text-sm font-medium text-white">{team.name}</p>
-                            {team.description && (
+                            {team.shortDescription && (
                               <p className="text-xs text-gray-400 max-w-xs truncate">
-                                {team.description}
+                                {team.shortDescription}
                               </p>
                             )}
                           </div>

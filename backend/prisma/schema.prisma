@@ -258,6 +258,7 @@ model Team {
   tagNumber   Int      @default(1) // Auto-increment number for duplicate tags (TAG#2, TAG#3, etc.)
   shortDescription String? // Short description (max 100 chars) for lists/previews
   description String?  @db.Text // Full team description (rich text HTML)
+  logoUrl     String?  // Team logo image URL (stored locally)
 
   // Location
   location    String?  // Location name (e.g., "Paris, France")
