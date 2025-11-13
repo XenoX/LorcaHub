@@ -547,7 +547,7 @@ describe('Decks Routes - Likes Functionality', () => {
         vi.fn()
       );
 
-      expect(mockGetDeckById).toHaveBeenCalledWith(deckId, undefined);
+      expect(mockGetDeckById).toHaveBeenCalledWith(deckId, undefined, 'en');
       expect(jsonMock).toHaveBeenCalledWith(mockDeck);
     });
   });
