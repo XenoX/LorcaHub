@@ -24,7 +24,8 @@
     "import:all": "tsx src/scripts/importAll.ts",
     "fixtures": "tsx src/scripts/createFixtures.ts",
     "fixtures:cardmarket-prices": "tsx src/scripts/createCardMarketPriceFixtures.ts",
-    "clean:invites": "tsx src/scripts/cleanExpiredInvites.ts"
+    "clean:invites": "tsx src/scripts/cleanExpiredInvites.ts",
+    "restore:prod-db": "tsx src/scripts/restoreFromProduction.ts"
   },
   "keywords": [
     "lorcana",
