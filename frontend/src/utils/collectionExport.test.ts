@@ -44,7 +44,6 @@ const createMockCard = (partial: Partial<Card>): Card => ({
   coreBannedSince: partial.coreBannedSince || null,
   infinityAllowed: partial.infinityAllowed ?? true,
   infinityBannedSince: partial.infinityBannedSince || null,
-  subtypes: partial.subtypes || [],
   artists: partial.artists || ['Artist 1'],
   translations: partial.translations || [],
   createdAt: partial.createdAt || new Date('2024-01-01T00:00:00.000Z'),
