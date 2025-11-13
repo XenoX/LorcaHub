@@ -10,6 +10,8 @@ const PROD_SERVER = '72.61.165.55';
 const PROD_USER = 'deploy';
 const PROD_BACKUP_DIR = '/var/backups/lorcahub/postgresql/';
 const BACKUP_PATTERN = /lorcahub_backup_(\d{8})_(\d{6})\.sql\.gz$/;
+const PROD_DB_NAME = 'lorcahub';
+const PROD_DB_USER = 'lorcahub';
 const LOCAL_DB_NAME = 'lorcahub';
 const LOCAL_DB_USER = 'lorcahub';
 const DOCKER_CONTAINER = 'lorcahub-postgres';
@@ -120,10 +122,10 @@ async function restoreFromProduction() {
     await execAsync(`docker exec ${DOCKER_CONTAINER} psql -U ${LOCAL_DB_USER} -d postgres -c "CREATE DATABASE ${LOCAL_DB_NAME};"`);
     console.log('✅ Database created\n');
 
-    // 8. Restore backup
+    // 8. Restore backup (using pg_restore for custom format)
     console.log('📥 Restoring backup (this may take a while)...');
-    const restoreCommand = `gunzip -c ${localBackupPath} | docker exec -i ${DOCKER_CONTAINER} psql -U ${LOCAL_DB_USER} -d ${LOCAL_DB_NAME}`;
-    await execAsync(restoreCommand, { maxBuffer: 50 * 1024 * 1024 }); // 50MB buffer
+    const restoreCommand = `docker exec -i ${DOCKER_CONTAINER} pg_restore -U ${LOCAL_DB_USER} -d ${LOCAL_DB_NAME} --no-owner --no-acl --clean --if-exists < ${localBackupPath}`;
+    await execAsync(restoreCommand, { maxBuffer: 100 * 1024 * 1024 }); // 100MB buffer
     console.log('✅ Backup restored successfully\n');
 
     // 9. Cleanup
