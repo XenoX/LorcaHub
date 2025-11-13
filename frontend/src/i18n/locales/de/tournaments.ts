@@ -1183,6 +1183,35 @@ export const tournaments = {
   },
 
   // Common translations
+  // Meine Turniere Seite
+  myTournaments: {
+    title: 'Meine Turniere',
+    description: 'Sehen und verwalten Sie Ihre Turniere',
+    createTournament: 'Turnier erstellen',
+    createFirstTournament: 'Erstellen Sie Ihr erstes Turnier',
+    filters: 'Filter',
+    roleFilter: 'Rolle',
+    statusFilter: 'Status',
+    formatFilter: 'Format',
+    allRoles: 'Alle',
+    created: 'Erstellt',
+    organizer: 'Turnierorganisator',
+    headJudge: 'Hauptschiedsrichter',
+    participant: 'Teilnehmer',
+    noTournaments: 'Sie haben noch keine Turniere',
+    noTournamentsWithFilters: 'Keine Turniere entsprechen Ihren Filtern',
+    errorLoading: 'Fehler beim Laden der Turniere. Bitte versuchen Sie es erneut.',
+    view: 'Ansehen',
+    manage: 'Verwalten',
+    participantStatuses: {
+      pending: 'Ausstehend',
+      approved: 'Genehmigt',
+      rejected: 'Abgelehnt',
+      withdrawn: 'Zurückgezogen',
+      waitlisted: 'Warteliste',
+    },
+  },
+
   common: {
     loading: 'Laden...',
     error: 'Fehler',

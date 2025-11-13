@@ -16,6 +16,7 @@ import type {
   EditMatchData,
   TournamentMatchIncident,
   CreateIncidentData,
+  MyTournamentWithRoles,
 } from '../types/tournament.types';
 
 export const tournamentService = {
@@ -358,5 +359,13 @@ export const tournamentService = {
    */
   async updateBroadcastMessage(tournamentId: string, broadcastMessage: string | null): Promise<void> {
     await api.put(`/tournaments/${tournamentId}/broadcast`, { broadcastMessage });
+  },
+
+  /**
+   * Get user's tournaments with their roles
+   */
+  async getMyTournaments(): Promise<MyTournamentWithRoles[]> {
+    const response = await api.get<MyTournamentWithRoles[]>('/tournaments/my');
+    return response.data;
   },
 };

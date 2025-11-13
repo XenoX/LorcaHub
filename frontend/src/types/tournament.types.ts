@@ -390,3 +390,42 @@ export interface TournamentMatchIncident {
 export interface CreateIncidentData {
   message: string;
 }
+
+// ============================================
+// MY TOURNAMENTS PAGE TYPES
+// ============================================
+
+export type UserTournamentRole = 'creator' | 'organizer' | 'headJudge' | 'participant';
+
+export interface MyTournamentWithRoles {
+  id: string;
+  name: string;
+  startDate: Date;
+  endDate?: Date;
+  playType: TournamentPlayType;
+  location?: string;
+  description?: string;
+  maxPlayers: number;
+  entryFee?: number;
+  format: TournamentFormat;
+  status: TournamentStatus;
+  isPublic: boolean;
+  imageUrl?: string | null;
+  structure: TournamentStructure;
+  creator: {
+    id: string;
+    username: string | null;
+    discordUsername?: string | null;
+    avatar: string | null;
+  };
+  approvedPlayers: number;
+  userRoles: UserTournamentRole[];
+  participantRole: ParticipantRole | null;
+  participantStatus: ParticipantStatus | null;
+}
+
+export interface MyTournamentsFilters {
+  role?: UserTournamentRole | 'all';
+  status?: TournamentStatus | 'all';
+  format?: TournamentFormat | 'all';
+}

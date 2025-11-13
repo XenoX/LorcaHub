@@ -1405,6 +1405,35 @@ export const tournaments = {
   },
 
   // Common translations
+  // My Tournaments page
+  myTournaments: {
+    title: 'My Tournaments',
+    description: 'View and manage your tournaments',
+    createTournament: 'Create Tournament',
+    createFirstTournament: 'Create your first tournament',
+    filters: 'Filters',
+    roleFilter: 'Role',
+    statusFilter: 'Status',
+    formatFilter: 'Format',
+    allRoles: 'All',
+    created: 'Created',
+    organizer: 'Tournament Organizer',
+    headJudge: 'Head Judge',
+    participant: 'Participant',
+    noTournaments: 'You have no tournaments yet',
+    noTournamentsWithFilters: 'No tournaments match your filters',
+    errorLoading: 'Error loading tournaments. Please try again.',
+    view: 'View',
+    manage: 'Manage',
+    participantStatuses: {
+      pending: 'Pending',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      withdrawn: 'Withdrawn',
+      waitlisted: 'Waitlisted',
+    },
+  },
+
   common: {
     loading: 'Loading...',
     error: 'Error',
