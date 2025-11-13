@@ -45,6 +45,7 @@ export const enums = {
     ACTION: 'Aktion',
     ITEM: 'Gegenstand',
     LOCATION: 'Ort',
+    SONG: 'Lied',
   },
 
   // Card attributes

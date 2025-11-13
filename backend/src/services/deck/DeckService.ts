@@ -48,7 +48,7 @@ export class DeckService {
     return deck;
   }
 
-  static async getDeckById(deckId: string, userId?: string) {
+  static async getDeckById(deckId: string, userId?: string, language = 'en') {
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
       include: {
@@ -56,7 +56,14 @@ export class DeckService {
           include: {
             card: {
               include: {
-                translations: true,
+                translations: {
+                  where: {
+                    OR: [
+                      { language },
+                      { language: 'en' },
+                    ],
+                  },
+                },
                 cardMarketPrices: true,
               },
             },
@@ -102,6 +109,17 @@ export class DeckService {
         return null;
       }
     }
+
+    // Sort translations to put requested language first
+    deck.deckCards.forEach((deckCard) => {
+      if (deckCard.card.translations.length > 1) {
+        deckCard.card.translations.sort((a, b) => {
+          if (a.language === language) return -1;
+          if (b.language === language) return 1;
+          return 0;
+        });
+      }
+    });
 
     return deck;
   }
