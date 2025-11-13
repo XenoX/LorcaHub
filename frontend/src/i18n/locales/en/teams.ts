@@ -155,4 +155,16 @@ export const teams = {
   createdTeam: 'Created Team',
   memberOfTeams: 'Member Of',
   noTeams: 'No teams',
+
+  // Logo
+  teamLogo: 'Team Logo',
+  uploadLogo: 'Upload Logo',
+  changeLogo: 'Change Logo',
+  deleteLogo: 'Delete',
+  logoRequirements: 'Max 2MB • PNG, JPG, WEBP • Min 200x200px',
+  logoTooLarge: 'File size must be less than 2MB',
+  invalidFileType: 'Invalid file type. Only PNG, JPG and WEBP are allowed.',
+  imageTooSmall: 'Image dimensions must be at least 200x200px',
+  logoUpdated: 'Logo updated successfully',
+  logoDeleted: 'Logo deleted successfully',
 };

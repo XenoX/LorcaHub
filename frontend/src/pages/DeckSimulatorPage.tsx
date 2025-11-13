@@ -48,7 +48,7 @@ export function DeckSimulatorPage() {
   // Fetch deck details
   const { data: deck, isLoading: deckLoading } = useQuery({
     queryKey: ['deck', id, language],
-    queryFn: () => deckService.getDeckById(id!),
+    queryFn: () => deckService.getDeckById(id!, language),
     enabled: !!id,
   });
 

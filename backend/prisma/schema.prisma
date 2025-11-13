@@ -81,7 +81,6 @@ model Card {
   infinityBannedSince DateTime?
 
   // Données supplémentaires
-  subtypes  String[] // ["Dreamborn", "Princess"]
   artists   String[]
 
   // Relations
@@ -123,6 +122,7 @@ model CardTranslation {
   // Game mechanics data
   abilities         String[] @default([]) // Liste des abilités de la carte (pour le système de partie en ligne)
   keywordAbilities  String[] @default([]) // Mots-clés (Combattant, Rush, etc.) pour les statistiques de deck
+  subtypes          String[] @default([]) // Sous-types traduits dans cette langue (ex: ["Héros", "Princesse"] en FR)
 
   card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
 
@@ -258,6 +258,7 @@ model Team {
   tagNumber   Int      @default(1) // Auto-increment number for duplicate tags (TAG#2, TAG#3, etc.)
   shortDescription String? // Short description (max 100 chars) for lists/previews
   description String?  @db.Text // Full team description (rich text HTML)
+  logoUrl     String?  // Team logo image URL (stored locally)
 
   // Location
   location    String?  // Location name (e.g., "Paris, France")

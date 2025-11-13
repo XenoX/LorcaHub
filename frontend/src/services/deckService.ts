@@ -60,8 +60,10 @@ export const deckService = {
   /**
    * Get a specific deck by ID with all its cards
    */
-  async getDeckById(deckId: string): Promise<DeckWithCards> {
-    const response = await api.get<DeckWithCards>(`/decks/${deckId}`);
+  async getDeckById(deckId: string, language = 'en'): Promise<DeckWithCards> {
+    const response = await api.get<DeckWithCards>(`/decks/${deckId}`, {
+      params: { language },
+    });
     return response.data;
   },
 

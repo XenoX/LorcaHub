@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database';
 import { TeamApplicationStatus, TeamMemberRole } from '@prisma/client';
 import { sanitizeTeamDescription } from '../../utils/sanitizeHtml';
+import { UploadService } from '../upload/UploadService';
 
 interface CreateTeamData {
   name: string;
@@ -924,5 +925,100 @@ export class TeamService {
     }
 
     return team.tagNumber === 1 ? team.tag : `${team.tag}#${team.tagNumber}`;
+  }
+
+  /**
+   * Upload team logo
+   */
+  static async uploadLogo(teamId: string, userId: string, file: Express.Multer.File) {
+    // Get team and verify ownership
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+    });
+
+    if (!team) {
+      throw new Error('Team not found');
+    }
+
+    if (team.creatorId !== userId) {
+      throw new Error('Only team creator can upload logo');
+    }
+
+    // Process and save logo
+    const logoUrl = await UploadService.processTeamLogo(file);
+
+    // Delete old logo if exists
+    if (team.logoUrl) {
+      await UploadService.deleteTeamLogo(team.logoUrl);
+    }
+
+    // Update team with new logo URL
+    const updatedTeam = await prisma.team.update({
+      where: { id: teamId },
+      data: { logoUrl },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+        _count: {
+          select: {
+            members: true,
+          },
+        },
+      },
+    });
+
+    return updatedTeam;
+  }
+
+  /**
+   * Delete team logo
+   */
+  static async deleteLogo(teamId: string, userId: string) {
+    // Get team and verify ownership
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+    });
+
+    if (!team) {
+      throw new Error('Team not found');
+    }
+
+    if (team.creatorId !== userId) {
+      throw new Error('Only team creator can delete logo');
+    }
+
+    if (!team.logoUrl) {
+      throw new Error('Team has no logo');
+    }
+
+    // Delete logo file
+    await UploadService.deleteTeamLogo(team.logoUrl);
+
+    // Update team to remove logo URL
+    const updatedTeam = await prisma.team.update({
+      where: { id: teamId },
+      data: { logoUrl: null },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+        _count: {
+          select: {
+            members: true,
+          },
+        },
+      },
+    });
+
+    return updatedTeam;
   }
 }

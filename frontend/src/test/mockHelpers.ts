@@ -26,7 +26,6 @@ export function createMockCard(overrides?: Partial<Card>): Card {
     coreBannedSince: null,
     infinityAllowed: true,
     infinityBannedSince: null,
-    subtypes: [],
     artists: [],
     translations: [createMockCardTranslation()],
     createdAt: new Date('2024-01-01'),
@@ -48,6 +47,7 @@ export function createMockCardTranslation(overrides?: Partial<CardTranslation>):
     imageUrl: 'https://example.com/card.jpg',
     abilities: [],
     keywordAbilities: [],
+    subtypes: [],
     ...overrides,
   };
 }

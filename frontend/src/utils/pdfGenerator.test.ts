@@ -25,7 +25,6 @@ const mockCard: Card = {
   hasNonFoil: true,
   hasFoil: false,
   artists: ['Artist Name'],
-  subtypes: ['Hero'],
   coreAllowed: true,
   infinityAllowed: true,
   coreBannedSince: null,
@@ -45,6 +44,7 @@ const mockCard: Card = {
       imageUrl: 'https://example.com/card1.jpg',
       abilities: [],
       keywordAbilities: [],
+          subtypes: [],
     },
   ],
 };

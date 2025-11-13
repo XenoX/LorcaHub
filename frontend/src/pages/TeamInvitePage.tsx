@@ -9,6 +9,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { mapTeamError } from '../utils/teamErrorMapper';
+import { getTeamUrl } from '../utils/slugUtils';
 import type { Team } from '../types/team.types';
 
 export function TeamInvitePage() {
@@ -29,10 +30,12 @@ export function TeamInvitePage() {
 
   const joinMutation = useMutation({
     mutationFn: () => teamService.joinViaInvite(code!),
-    onSuccess: (member) => {
+    onSuccess: () => {
       showToast(t.teams.joinedTeam, 'success');
-      // Redirect to team page
-      navigate(`/teams/${member.teamId}`);
+      // Redirect to team page using inviteInfo
+      if (inviteInfo) {
+        navigate(getTeamUrl(inviteInfo.team.id, inviteInfo.team.name));
+      }
     },
     onError: (error: any) => {
       const errorCode = error.response?.data?.error;
@@ -110,7 +113,7 @@ export function TeamInvitePage() {
             <h2 className="text-2xl font-bold text-yellow-400 mb-4">{t.teams.alreadyMember || 'Already a Member'}</h2>
             <p className="text-white mb-6">{t.teams.alreadyMemberMessage || 'You are already a member of this team'}</p>
             <button
-              onClick={() => navigate(`/teams/${inviteInfo.team.id}`)}
+              onClick={() => navigate(getTeamUrl(inviteInfo.team.id, inviteInfo.team.name))}
               className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
             >
               {t.teams.viewTeam || 'View Team'}

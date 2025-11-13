@@ -257,6 +257,106 @@ export class TournamentService {
   }
 
   /**
+   * Get user's tournaments with their roles
+   * Returns all tournaments where user is creator, TO, head judge, or participant
+   */
+  static async getMyTournaments(userId: string) {
+    const tournaments = await prisma.tournament.findMany({
+      where: {
+        OR: [
+          { creatorId: userId },
+          { tournamentOrganizerId: userId },
+          { headJudgeId: userId },
+          {
+            participants: {
+              some: {
+                userId: userId,
+              },
+            },
+          },
+        ],
+      },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+        participants: {
+          where: {
+            userId: userId,
+          },
+          select: {
+            role: true,
+            status: true,
+          },
+        },
+        _count: {
+          select: {
+            participants: {
+              where: {
+                status: ParticipantStatus.APPROVED,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        startDate: 'desc',
+      },
+    });
+
+    // Enrich each tournament with user roles
+    const enrichedTournaments = tournaments.map((tournament) => {
+      const userRoles: string[] = [];
+
+      if (tournament.creatorId === userId) {
+        userRoles.push('creator');
+      }
+
+      if (tournament.tournamentOrganizerId === userId) {
+        userRoles.push('organizer');
+      }
+
+      if (tournament.headJudgeId === userId) {
+        userRoles.push('headJudge');
+      }
+
+      const participation = tournament.participants[0];
+      if (participation) {
+        userRoles.push('participant');
+      }
+
+      return {
+        id: tournament.id,
+        name: tournament.name,
+        startDate: tournament.startDate,
+        endDate: tournament.endDate,
+        playType: tournament.playType,
+        location: tournament.location,
+        description: tournament.description,
+        maxPlayers: tournament.maxPlayers,
+        entryFee: tournament.entryFee ? parseFloat(tournament.entryFee.toString()) : null,
+        format: tournament.format,
+        status: tournament.status,
+        isPublic: tournament.isPublic,
+        imageUrl: tournament.imageUrl,
+        structure: tournament.structure,
+        creator: tournament.creator,
+        approvedPlayers: tournament._count.participants,
+        userRoles,
+        participantRole: participation?.role || null,
+        participantStatus: participation?.status || null,
+      };
+    });
+
+    return enrichedTournaments;
+  }
+
+  /**
    * Get tournament by ID
    */
   static async getTournamentById(tournamentId: string, userId?: string) {

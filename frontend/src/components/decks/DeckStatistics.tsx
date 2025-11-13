@@ -88,13 +88,16 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
 
   const hasKeywords = Object.values(keywords).some(count => count > 0);
 
-  // Calculate character subtypes
+  // Calculate character subtypes (use translated subtypes from current language)
   const subtypes: Record<string, number> = {};
   deckCards.forEach((dc) => {
-    if (dc.card.type === 'CHARACTER' && dc.card.subtypes && dc.card.subtypes.length > 0) {
-      dc.card.subtypes.forEach((subtype) => {
-        subtypes[subtype] = (subtypes[subtype] || 0) + dc.quantity;
-      });
+    if (dc.card.type === 'CHARACTER') {
+      const translation = dc.card.translations.find(t => t.language === language) || dc.card.translations[0];
+      if (translation?.subtypes && translation.subtypes.length > 0) {
+        translation.subtypes.forEach((subtype) => {
+          subtypes[subtype] = (subtypes[subtype] || 0) + dc.quantity;
+        });
+      }
     }
   });
 
@@ -261,7 +264,7 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
               .sort(([a], [b]) => a.localeCompare(b))
               .map(([subtype, count]) => (
                 <div key={subtype} className="flex justify-between">
-                  <span className="text-gray-400 truncate">{(t.decks.subtypes as Record<string, string>)[subtype] || subtype}</span>
+                  <span className="text-gray-400 truncate">{subtype}</span>
                   <span className="text-white font-semibold">{count}</span>
                 </div>
               ))}

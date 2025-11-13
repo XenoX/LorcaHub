@@ -637,9 +637,6 @@ describe('CardService', () => {
             where: {
               OR: [{ language: 'en' }, { language: 'en' }],
             },
-            orderBy: {
-              language: 'asc',
-            },
           },
         },
       });
@@ -684,9 +681,6 @@ describe('CardService', () => {
             where: {
               OR: [{ language: 'fr' }, { language: 'en' }],
             },
-            orderBy: {
-              language: 'desc',
-            },
           },
         },
       });
@@ -706,9 +700,6 @@ describe('CardService', () => {
           translations: {
             where: {
               OR: [{ language: 'en' }, { language: 'en' }],
-            },
-            orderBy: {
-              language: 'asc',
             },
           },
         },

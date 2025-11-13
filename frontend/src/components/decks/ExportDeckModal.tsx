@@ -34,6 +34,8 @@ interface ExportDeckModalProps {
   onExportOnlyMissingChange?: (value: boolean) => void;
   exportIncludeSideboard?: boolean;
   onExportIncludeSideboardChange?: (value: boolean) => void;
+  exportCropCards?: boolean;
+  onExportCropCardsChange?: (value: boolean) => void;
 }
 
 type TabType = 'share' | 'file' | 'tournament';
@@ -53,6 +55,8 @@ const ExportDeckModal = ({
   onExportOnlyMissingChange,
   exportIncludeSideboard = true,
   onExportIncludeSideboardChange,
+  exportCropCards = false,
+  onExportCropCardsChange,
 }: ExportDeckModalProps) => {
   const { t } = useLanguage();
 
@@ -142,7 +146,7 @@ const ExportDeckModal = ({
         return null;
       });
     };
-  }, [isOpen, activeTab, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard]);
+  }, [isOpen, activeTab, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard, exportCropCards]);
 
   if (!isOpen) return null;
 
@@ -624,6 +628,18 @@ const ExportDeckModal = ({
                         className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
                       />
                       <span className="text-sm">{t.decks.exportIncludeSideboard}</span>
+                    </label>
+                  )}
+
+                  {onExportCropCardsChange && (exportViewMode === 'stack' || exportViewMode === 'badge') && (
+                    <label className="flex items-center gap-2 text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={exportCropCards}
+                        onChange={(e) => onExportCropCardsChange(e.target.checked)}
+                        className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+                      />
+                      <span className="text-sm">{t.decks.exportCropCards || 'Rogner les cartes (65% haut)'}</span>
                     </label>
                   )}
 

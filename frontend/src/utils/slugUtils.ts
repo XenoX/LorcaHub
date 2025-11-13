@@ -36,3 +36,24 @@ export function getTournamentUrl(id: string, title: string, suffix?: string): st
 export function extractTournamentId(id: string | undefined): string | undefined {
   return id;
 }
+
+/**
+ * Generate team URL with slug
+ * @param id - Team ID
+ * @param name - Team name
+ * @param suffix - Optional suffix (e.g., 'edit', 'settings')
+ */
+export function getTeamUrl(id: string, name: string, suffix?: string): string {
+  const slug = slugify(name);
+  const base = `/teams/${id}/${slug}`;
+  return suffix ? `${base}/${suffix}` : base;
+}
+
+/**
+ * Extract team ID from URL params
+ * The URL format is /teams/:id/:slug or /teams/:id/:slug/:suffix
+ * We only care about the ID, not the slug
+ */
+export function extractTeamId(id: string | undefined): string | undefined {
+  return id;
+}

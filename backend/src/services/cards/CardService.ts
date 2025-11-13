@@ -433,9 +433,6 @@ export class CardService {
               { language: 'en' },
             ],
           },
-          orderBy: {
-            language: language === 'en' ? 'asc' : 'desc',
-          },
         },
         cardMarketPrices: true,
       },
@@ -443,6 +440,15 @@ export class CardService {
 
     if (!card) {
       return null;
+    }
+
+    // Sort translations to put requested language first
+    if (card.translations.length > 1) {
+      card.translations.sort((a, b) => {
+        if (a.language === language) return -1;
+        if (b.language === language) return 1;
+        return 0;
+      });
     }
 
     // Cache result
