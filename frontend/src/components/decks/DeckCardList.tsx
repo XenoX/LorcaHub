@@ -88,11 +88,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
       })
       .reduce((sum, dc) => sum + dc.quantity, 0),
     actions: mainDeckCards
-      .filter((dc) => {
-        if (dc.card.type !== CardType.ACTION) return false;
-        // Exclude songs from actions
-        return !dc.card.translations.some(t => t.subtypes?.some(s => s.toLowerCase() === 'song'));
-      })
+      .filter((dc) => dc.card.type === CardType.ACTION)
       .reduce((sum, dc) => sum + dc.quantity, 0),
     items: mainDeckCards
       .filter((dc) => dc.card.type === CardType.ITEM)

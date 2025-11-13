@@ -197,6 +197,7 @@ export const decks = {
   exportOnlyMissingHint: 'Perfect for sharing your want list',
   exportIncludeSideboard: 'Include sideboard',
   exportIncludeSideboardHint: 'Also display cards in the sideboard',
+  exportCropCards: 'Crop cards (show only top part)',
   exportAsJSON: 'Export as JSON',
   exportJSON: 'Export as JSON',
   exportAsJSONDesc: 'JSON file to import deck',

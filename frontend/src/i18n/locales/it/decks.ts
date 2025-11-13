@@ -197,6 +197,7 @@ export const decks = {
     exportOnlyMissingHint: 'Perfetto per condividere la tua lista desideri',
     exportIncludeSideboard: 'Includi riserva',
     exportIncludeSideboardHint: 'Mostra anche le carte nella riserva',
+    exportCropCards: 'Ritaglia carte (mostra solo parte superiore)',
     exportAsJSON: 'Esporta come JSON',
     exportJSON: 'Esporta come JSON',
     exportAsJSONDesc: 'File JSON per importare il mazzo',
