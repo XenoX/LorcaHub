@@ -80,11 +80,19 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
     characters: mainDeckCards
       .filter((dc) => dc.card.type === CardType.CHARACTER)
       .reduce((sum, dc) => sum + dc.quantity, 0),
-    actions: mainDeckCards
-      .filter((dc) => dc.card.type === CardType.ACTION)
-      .reduce((sum, dc) => sum + dc.quantity, 0),
     songs: mainDeckCards
-      .filter((dc) => dc.card.type === CardType.ACTION && dc.card.translations[0]?.subtypes?.some(s => s.toLowerCase() === 'song'))
+      .filter((dc) => {
+        if (dc.card.type !== CardType.ACTION) return false;
+        // Check if any translation has "Song" subtype (case-insensitive)
+        return dc.card.translations.some(t => t.subtypes?.some(s => s.toLowerCase() === 'song'));
+      })
+      .reduce((sum, dc) => sum + dc.quantity, 0),
+    actions: mainDeckCards
+      .filter((dc) => {
+        if (dc.card.type !== CardType.ACTION) return false;
+        // Exclude songs from actions
+        return !dc.card.translations.some(t => t.subtypes?.some(s => s.toLowerCase() === 'song'));
+      })
       .reduce((sum, dc) => sum + dc.quantity, 0),
     items: mainDeckCards
       .filter((dc) => dc.card.type === CardType.ITEM)
@@ -316,7 +324,8 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
 
                   // For ACTION type, separate songs from regular actions
                   if (type === CardType.ACTION) {
-                    const hasSongSubtype = dc.card.translations[0]?.subtypes?.some(s => s.toLowerCase() === 'song');
+                    // Check if any translation has "Song" subtype
+                    const hasSongSubtype = dc.card.translations.some(t => t.subtypes?.some(s => s.toLowerCase() === 'song'));
                     return isSong ? hasSongSubtype : !hasSongSubtype;
                   }
 
