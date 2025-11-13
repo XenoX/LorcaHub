@@ -9,7 +9,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareView } from '../components/decks/DeckCompareView';
 
 export function DeckComparePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -18,14 +18,14 @@ export function DeckComparePage() {
 
   // Fetch both decks
   const { data: deck1, isLoading: isLoading1, error: error1 } = useQuery({
-    queryKey: ['deck', deck1Id],
-    queryFn: () => deckService.getDeckById(deck1Id!),
+    queryKey: ['deck', deck1Id, language],
+    queryFn: () => deckService.getDeckById(deck1Id!, language),
     enabled: !!deck1Id,
   });
 
   const { data: deck2, isLoading: isLoading2, error: error2 } = useQuery({
-    queryKey: ['deck', deck2Id],
-    queryFn: () => deckService.getDeckById(deck2Id!),
+    queryKey: ['deck', deck2Id, language],
+    queryFn: () => deckService.getDeckById(deck2Id!, language),
     enabled: !!deck2Id,
   });
 
