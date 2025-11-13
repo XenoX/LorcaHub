@@ -87,6 +87,13 @@ export function DeckBuilderPage() {
     return saved !== null ? saved === 'true' : true;
   });
 
+  // Show cropped cards toggle for deck view
+  // Load from localStorage or default to false
+  const [showCroppedCards, setShowCroppedCards] = useState<boolean>(() => {
+    const saved = localStorage.getItem('showCroppedCards');
+    return saved !== null ? saved === 'true' : false;
+  });
+
   // Track if this is the initial load for collection indicators
   const isInitialCollectionLoad = useRef(true);
 
@@ -215,6 +222,11 @@ export function DeckBuilderPage() {
   useEffect(() => {
     localStorage.setItem('showCollectionIndicators', showCollectionIndicators.toString());
   }, [showCollectionIndicators]);
+
+  // Save showCroppedCards preference to localStorage
+  useEffect(() => {
+    localStorage.setItem('showCroppedCards', showCroppedCards.toString());
+  }, [showCroppedCards]);
 
   // Force hide collection indicators if percentage is 0% or 100% on initial load
   useEffect(() => {
@@ -1156,45 +1168,55 @@ export function DeckBuilderPage() {
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <h2 className="text-xl font-bold text-white hidden md:block">{t.decks.deckCards}</h2>
-                    {/* Collection percentage badge (if available) */}
+                    {/* Collection percentage badge with toggle (if available) */}
                     {collectionStats && user && (
-                      <>
-                        <div
-                          className={`px-3 py-1 rounded text-sm font-semibold ${
-                            collectionStats.percentage === 100
-                              ? 'bg-green-900/50 text-green-400'
-                              : collectionStats.percentage >= 50
-                              ? 'bg-orange-900/50 text-orange-400'
-                              : 'bg-red-900/50 text-red-400'
-                          }`}
-                          title={`${collectionStats.totalOwned} / ${collectionStats.totalRequired} cards`}
-                        >
-                          {collectionStats.percentage}% {t.decks.possessed}
-                        </div>
-                        {/* Collection indicators toggle - eye icon */}
-                        <button
-                          onClick={() => setShowCollectionIndicators(!showCollectionIndicators)}
-                          className="p-1.5 rounded transition text-gray-400 hover:text-white hover:bg-gray-700"
-                          title={showCollectionIndicators ? t.decks.hideCollectionIndicators : t.decks.showCollectionIndicators}
-                        >
-                          {showCollectionIndicators ? (
-                            // Eye open icon
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                            </svg>
-                          ) : (
-                            // Eye closed icon (eye with slash)
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                            </svg>
-                          )}
-                        </button>
-                      </>
+                      <button
+                        onClick={() => setShowCollectionIndicators(!showCollectionIndicators)}
+                        className={`flex items-center gap-2 px-3 py-1 rounded text-sm font-semibold transition hover:opacity-80 ${
+                          collectionStats.percentage === 100
+                            ? 'bg-green-900/50 text-green-400'
+                            : collectionStats.percentage >= 50
+                            ? 'bg-orange-900/50 text-orange-400'
+                            : 'bg-red-900/50 text-red-400'
+                        }`}
+                        title={showCollectionIndicators ? t.decks.hideCollectionIndicators : t.decks.showCollectionIndicators}
+                      >
+                        <span>{collectionStats.percentage}% {t.decks.possessed}</span>
+                        {showCollectionIndicators ? (
+                          // Eye open icon
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                        ) : (
+                          // Eye closed icon (eye with slash)
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                          </svg>
+                        )}
+                      </button>
                     )}
                   </div>
-                  {/* View and Sort dropdown */}
-                  <div className="relative">
+                  <div className="flex items-center gap-2">
+                    {/* Crop cards toggle - only show for stack and badge views */}
+                    {(viewMode === 'stack' || viewMode === 'badge') && (
+                      <button
+                        onClick={() => setShowCroppedCards(!showCroppedCards)}
+                        className={`p-1.5 rounded transition ${
+                          showCroppedCards
+                            ? 'bg-purple-600 text-white'
+                            : 'text-gray-400 hover:text-white hover:bg-gray-700'
+                        }`}
+                        title={showCroppedCards ? 'Afficher cartes complètes' : 'Rogner les cartes (afficher seulement le haut)'}
+                      >
+                        {/* Crop/scissors icon */}
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                        </svg>
+                      </button>
+                    )}
+                    {/* View and Sort dropdown */}
+                    <div className="relative">
                     <button
                       onClick={() => setIsViewMenuOpen(!isViewMenuOpen)}
                       className="p-2 rounded transition bg-gray-700 text-gray-400 hover:bg-gray-600 flex items-center gap-2"
@@ -1347,6 +1369,7 @@ export function DeckBuilderPage() {
                         </div>
                       </div>
                     )}
+                    </div>
                   </div>
                 </div>
                 {optimisticDeckCards.length === 0 ? (
@@ -1575,7 +1598,9 @@ export function DeckBuilderPage() {
                                           key={deckCard.cardId}
                                           className="relative w-full"
                                           style={{
-                                            paddingTop: `calc(140% + ${totalStackHeight}px)`,
+                                            paddingTop: showCroppedCards
+                                              ? `calc(88% + ${totalStackHeight}px)`
+                                              : `calc(140% + ${totalStackHeight}px)`,
                                           }}
                                         >
                                           {Array.from({ length: quantity }).map((_, index) => {
@@ -1593,25 +1618,50 @@ export function DeckBuilderPage() {
                                                 }}
                                                 onClick={() => setSelectedCard(deckCard.card)}
                                               >
-                                                <div className="relative w-full">
-                                                  <img
-                                                    src={imageUrl}
-                                                    alt={`${cardName} ${index + 1}`}
-                                                    className="w-full rounded-lg shadow-lg"
-                                                    style={{
-                                                      filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
-                                                    }}
-                                                  />
-                                                  {shouldBeGrayscale && (
-                                                    <div
-                                                      className="absolute inset-0 rounded-lg pointer-events-none"
+                                                {showCroppedCards ? (
+                                                  <div className="relative w-full overflow-hidden rounded-lg" style={{ paddingTop: '88%' }}>
+                                                    <img
+                                                      src={imageUrl}
+                                                      alt={`${cardName} ${index + 1}`}
+                                                      className="absolute top-0 left-0 w-full shadow-lg"
                                                       style={{
-                                                        backgroundColor: 'rgba(239, 68, 68, 0.3)',
-                                                        mixBlendMode: 'normal'
+                                                        height: '159%',
+                                                        objectFit: 'cover',
+                                                        objectPosition: 'top',
+                                                        filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
                                                       }}
                                                     />
-                                                  )}
-                                                </div>
+                                                    {shouldBeGrayscale && (
+                                                      <div
+                                                        className="absolute inset-0 rounded-lg pointer-events-none"
+                                                        style={{
+                                                          backgroundColor: 'rgba(239, 68, 68, 0.3)',
+                                                          mixBlendMode: 'normal'
+                                                        }}
+                                                      />
+                                                    )}
+                                                  </div>
+                                                ) : (
+                                                  <div className="relative w-full">
+                                                    <img
+                                                      src={imageUrl}
+                                                      alt={`${cardName} ${index + 1}`}
+                                                      className="w-full rounded-lg shadow-lg"
+                                                      style={{
+                                                        filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
+                                                      }}
+                                                    />
+                                                    {shouldBeGrayscale && (
+                                                      <div
+                                                        className="absolute inset-0 rounded-lg pointer-events-none"
+                                                        style={{
+                                                          backgroundColor: 'rgba(239, 68, 68, 0.3)',
+                                                          mixBlendMode: 'normal'
+                                                        }}
+                                                      />
+                                                    )}
+                                                  </div>
+                                                )}
                                               </div>
                                             );
                                           })}
@@ -1621,12 +1671,24 @@ export function DeckBuilderPage() {
                                       // Badge view: single image with quantity badge
                                       return (
                                         <div key={deckCard.cardId} className="relative group">
-                                          <img
-                                            src={imageUrl}
-                                            alt={cardName}
-                                            className="w-full rounded-lg shadow-lg transition-transform group-hover:scale-105 cursor-pointer"
-                                            onClick={() => setSelectedCard(deckCard.card)}
-                                          />
+                                          <div
+                                            className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''}`}
+                                            style={showCroppedCards ? { paddingTop: '88%' } : undefined}
+                                          >
+                                            <img
+                                              src={imageUrl}
+                                              alt={cardName}
+                                              className={`w-full rounded-lg shadow-lg transition-transform group-hover:scale-105 cursor-pointer ${
+                                                showCroppedCards ? 'absolute top-0 left-0' : ''
+                                              }`}
+                                              style={showCroppedCards ? {
+                                                height: '159%',
+                                                objectFit: 'cover',
+                                                objectPosition: 'top'
+                                              } : undefined}
+                                              onClick={() => setSelectedCard(deckCard.card)}
+                                            />
+                                          </div>
                                           <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg`}>
                                             {quantity}
                                           </div>
@@ -1686,36 +1748,192 @@ export function DeckBuilderPage() {
                             <div className="flex-1 h-px bg-purple-600"></div>
                           </div>
 
-                          {/* Display sideboard cards with same grid as main deck */}
-                          <div className={`grid ${
-                            viewMode === 'list'
-                              ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2'
-                              : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4'
-                          }`}>
-                            {sideboardCards.map((deckCard) => {
-                              const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
-                              const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
-                              const cardName = translation?.name ?? 'Card';
-                              const quantity = deckCard.quantity;
+                          {/* Display sideboard cards - changes based on view mode */}
+                          {viewMode === 'list' ? (
+                            /* List view - 4 cards per row */
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+                              {sideboardCards.map((deckCard) => {
+                                const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
+                                const cardName = translation?.name ?? 'Card';
+                                const quantity = deckCard.quantity;
 
-                              return (
-                                <div key={deckCard.id} className="relative group">
-                                  <img
-                                    src={imageUrl}
-                                    alt={cardName}
-                                    className="w-full h-auto rounded-lg shadow-lg transition cursor-pointer hover:scale-105"
+                                // Calculate card border style based on colors
+                                const COLOR_MAP: Record<string, string> = {
+                                  Amber: '#FBBF24',
+                                  Amethyst: '#A855F7',
+                                  Emerald: '#10B981',
+                                  Ruby: '#EF4444',
+                                  Sapphire: '#3B82F6',
+                                  Steel: '#6B7280',
+                                };
+
+                                const getCardBorderStyle = (colors: string[]) => {
+                                  if (colors.length === 0) {
+                                    return {
+                                      border: '2px solid #4B5563',
+                                      backgroundColor: '#1F2937'
+                                    };
+                                  }
+
+                                  if (colors.length === 1) {
+                                    const color = COLOR_MAP[colors[0]] || '#4B5563';
+                                    return {
+                                      border: `2px solid ${color}`,
+                                      backgroundColor: '#1F2937'
+                                    };
+                                  }
+
+                                  const color1 = COLOR_MAP[colors[0]] || '#4B5563';
+                                  const color2 = COLOR_MAP[colors[1]] || '#4B5563';
+                                  return {
+                                    border: '2px solid transparent',
+                                    backgroundImage: `linear-gradient(#1F2937, #1F2937), linear-gradient(135deg, ${color1}, ${color2})`,
+                                    backgroundOrigin: 'border-box',
+                                    backgroundClip: 'padding-box, border-box',
+                                  };
+                                };
+
+                                const borderStyle = getCardBorderStyle(deckCard.card.colors);
+
+                                return (
+                                  <div
+                                    key={deckCard.id}
+                                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-700 transition cursor-pointer"
+                                    style={borderStyle}
                                     onClick={() => setSelectedCard(deckCard.card)}
-                                  />
-                                  {/* Quantity badge */}
-                                  {quantity > 1 && (
-                                    <div className="absolute top-2 right-2 bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm shadow-lg">
-                                      {quantity}
+                                  >
+                                    {/* Ink cost */}
+                                    <div className="flex-shrink-0 relative">
+                                      <img
+                                        src={deckCard.card.inkwell ? inkwellIcon : inkcostIcon}
+                                        alt="Cost"
+                                        className="w-8 h-8"
+                                      />
+                                      <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white">
+                                        {deckCard.card.cost}
+                                      </span>
                                     </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
+
+                                    {/* Card name */}
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-white text-sm font-medium truncate">
+                                        {cardName}
+                                      </p>
+                                      {translation?.version && (
+                                        <p className="text-gray-400 text-xs truncate">
+                                          {translation.version}
+                                        </p>
+                                      )}
+                                    </div>
+
+                                    {/* Quantity display */}
+                                    <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                      {quantity}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            /* Grid view (stack or badge) */
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+                              {sideboardCards.map((deckCard) => {
+                                const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
+                                const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+                                const cardName = translation?.name ?? 'Card';
+                                const quantity = deckCard.quantity;
+
+                                // Calculate badge color based on quantity
+                                const getBadgeColor = (qty: number) => {
+                                  if (qty === 1) return 'bg-blue-600';
+                                  if (qty === 2) return 'bg-purple-600';
+                                  if (qty === 3) return 'bg-violet-600';
+                                  if (qty >= 4) return 'bg-amber-600';
+                                  return 'bg-purple-600';
+                                };
+
+                                if (viewMode === 'stack') {
+                                  // Stack view: show multiple images stacked vertically
+                                  const stackOffset = 20;
+                                  const totalStackHeight = stackOffset * (quantity - 1);
+
+                                  return (
+                                    <div
+                                      key={deckCard.id}
+                                      className="relative w-full"
+                                      style={{
+                                        paddingTop: showCroppedCards
+                                          ? `calc(88% + ${totalStackHeight}px)`
+                                          : `calc(140% + ${totalStackHeight}px)`,
+                                      }}
+                                    >
+                                      {Array.from({ length: quantity }).map((_, index) => (
+                                        <div
+                                          key={index}
+                                          className="absolute top-0 left-0 w-full cursor-pointer transition-transform hover:scale-105"
+                                          style={{
+                                            top: `${index * stackOffset}px`,
+                                            zIndex: index + 1,
+                                          }}
+                                          onClick={() => setSelectedCard(deckCard.card)}
+                                        >
+                                          {showCroppedCards ? (
+                                            <div className="relative w-full overflow-hidden rounded-lg" style={{ paddingTop: '88%' }}>
+                                              <img
+                                                src={imageUrl}
+                                                alt={`${cardName} ${index + 1}`}
+                                                className="absolute top-0 left-0 w-full shadow-lg"
+                                                style={{
+                                                  height: '159%',
+                                                  objectFit: 'cover',
+                                                  objectPosition: 'top',
+                                                }}
+                                              />
+                                            </div>
+                                          ) : (
+                                            <div className="relative w-full">
+                                              <img
+                                                src={imageUrl}
+                                                alt={`${cardName} ${index + 1}`}
+                                                className="w-full rounded-lg shadow-lg"
+                                              />
+                                            </div>
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  );
+                                } else {
+                                  // Badge view: single image with quantity badge
+                                  return (
+                                    <div key={deckCard.id} className="relative group">
+                                      <div
+                                        className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''}`}
+                                        style={showCroppedCards ? { paddingTop: '88%' } : undefined}
+                                      >
+                                        <img
+                                          src={imageUrl}
+                                          alt={cardName}
+                                          className={`w-full rounded-lg shadow-lg transition-transform group-hover:scale-105 cursor-pointer ${
+                                            showCroppedCards ? 'absolute top-0 left-0' : ''
+                                          }`}
+                                          style={showCroppedCards ? {
+                                            height: '159%',
+                                            objectFit: 'cover',
+                                            objectPosition: 'top'
+                                          } : undefined}
+                                          onClick={() => setSelectedCard(deckCard.card)}
+                                        />
+                                      </div>
+                                      <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg`}>
+                                        {quantity}
+                                      </div>
+                                    </div>
+                                  );
+                                }
+                              })}
+                            </div>
+                          )}
                         </div>
                       );
                     })()}
@@ -2263,6 +2481,8 @@ export function DeckBuilderPage() {
         onExportOnlyMissingChange={setExportOnlyMissing}
         exportIncludeSideboard={exportIncludeSideboard}
         onExportIncludeSideboardChange={setExportIncludeSideboard}
+        exportCropCards={showCroppedCards}
+        onExportCropCardsChange={setShowCroppedCards}
       />
 
       {/* Deck image exporter (hidden) */}
@@ -2275,6 +2495,7 @@ export function DeckBuilderPage() {
         collectionStats={collectionStats}
         exportOnlyMissing={exportOnlyMissing}
         includeSideboard={exportIncludeSideboard}
+        cropCards={showCroppedCards}
       />
 
       {/* Export modal */}
@@ -2293,6 +2514,8 @@ export function DeckBuilderPage() {
         onExportOnlyMissingChange={setExportOnlyMissing}
         exportIncludeSideboard={exportIncludeSideboard}
         onExportIncludeSideboardChange={setExportIncludeSideboard}
+        exportCropCards={showCroppedCards}
+        onExportCropCardsChange={setShowCroppedCards}
       />
 
       <Footer />

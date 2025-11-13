@@ -27,9 +27,10 @@ interface DeckImageExporterProps {
   collectionStats?: DeckCollectionStats;
   exportOnlyMissing?: boolean;
   includeSideboard?: boolean;
+  cropCards?: boolean;
 }
 
-export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', columns = 6, onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false }: DeckImageExporterProps) {
+export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', columns = 6, onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false, cropCards = false }: DeckImageExporterProps) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const t = translations[language as Language] || translations.fr;
 
@@ -348,11 +349,18 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
 
             return (
               <div key={deckCard.cardId} className="relative">
-                <img
-                  src={imageUrl}
-                  alt={cardName}
-                  className="w-full rounded-lg shadow-lg"
-                />
+                <div className="relative w-full overflow-hidden rounded-lg shadow-lg" style={{ paddingTop: cropCards ? '88%' : '140%' }}>
+                  <img
+                    src={imageUrl}
+                    alt={cardName}
+                    className="absolute top-0 left-0 w-full"
+                    style={cropCards ? {
+                      height: '159%',
+                      objectFit: 'cover',
+                      objectPosition: 'top'
+                    } : undefined}
+                  />
+                </div>
                 <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-12 h-12 shadow-lg`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <span className="font-bold text-xl" style={{ transform: 'translateY(-35%)' }}>
                     {quantity}
@@ -374,26 +382,37 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
             const cardName = translation?.fullName || translation?.name || 'Card';
             const stackOffset = 15;
             const totalStackHeight = stackOffset * (deckCard.quantity - 1);
+            const cardHeight = cropCards ? 88 : 140;
 
             return (
               <div
                 key={deckCard.cardId}
                 className="relative w-full"
                 style={{
-                  paddingTop: `calc(140% + ${totalStackHeight}px)`,
+                  paddingTop: `calc(${cardHeight}% + ${totalStackHeight}px)`,
                 }}
               >
                 {Array.from({ length: deckCard.quantity }).map((_, index) => (
-                  <img
+                  <div
                     key={index}
-                    src={imageUrl}
-                    alt={`${cardName} ${index + 1}`}
-                    className="absolute top-0 left-0 w-full rounded-lg shadow-lg"
+                    className="absolute top-0 left-0 w-full overflow-hidden rounded-lg shadow-lg"
                     style={{
                       top: `${index * stackOffset}px`,
                       zIndex: index + 1,
+                      paddingTop: cropCards ? '88%' : '140%',
                     }}
-                  />
+                  >
+                    <img
+                      src={imageUrl}
+                      alt={`${cardName} ${index + 1}`}
+                      className="absolute top-0 left-0 w-full"
+                      style={cropCards ? {
+                        height: '159%',
+                        objectFit: 'cover',
+                        objectPosition: 'top'
+                      } : undefined}
+                    />
+                  </div>
                 ))}
               </div>
             );

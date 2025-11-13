@@ -197,6 +197,7 @@ export const decks = {
   exportOnlyMissingHint: 'Parfait pour partager votre liste de recherche',
   exportIncludeSideboard: 'Inclure la réserve',
   exportIncludeSideboardHint: 'Afficher aussi les cartes dans la réserve',
+  exportCropCards: 'Rogner les cartes (afficher seulement le haut)',
   exportAsJSON: 'Exporter en JSON',
   exportJSON: 'Exporter en JSON',
   exportAsJSONDesc: 'Fichier JSON pour importer le deck',
