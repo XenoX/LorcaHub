@@ -5,6 +5,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { LocationAutocomplete } from '../common/LocationAutocomplete';
 import { RichTextEditor } from '../common/RichTextEditor';
+import { TeamLogoUpload } from './TeamLogoUpload';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { mapTeamError } from '../../utils/teamErrorMapper';
 import type { Team } from '../../types/team.types';
@@ -65,6 +66,32 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
     },
   });
 
+  const uploadLogoMutation = useMutation({
+    mutationFn: (blob: Blob) => teamService.uploadTeamLogo(team.id, blob),
+    onSuccess: () => {
+      showToast(t.teams.logoUpdated || 'Logo updated successfully', 'success');
+      queryClient.invalidateQueries({ queryKey: ['team', team.id] });
+      queryClient.invalidateQueries({ queryKey: ['teams'] });
+    },
+    onError: (error: any) => {
+      const errorMessage = error.response?.data?.error || 'Failed to upload logo';
+      showToast(errorMessage, 'error');
+    },
+  });
+
+  const deleteLogoMutation = useMutation({
+    mutationFn: () => teamService.deleteTeamLogo(team.id),
+    onSuccess: () => {
+      showToast(t.teams.logoDeleted || 'Logo deleted successfully', 'success');
+      queryClient.invalidateQueries({ queryKey: ['team', team.id] });
+      queryClient.invalidateQueries({ queryKey: ['teams'] });
+    },
+    onError: (error: any) => {
+      const errorMessage = error.response?.data?.error || 'Failed to delete logo';
+      showToast(errorMessage, 'error');
+    },
+  });
+
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
@@ -95,6 +122,16 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
     if (errors[field]) {
       setErrors({ ...errors, [field]: '' });
     }
+  };
+
+  const handleLogoChange = (blob: Blob | null) => {
+    if (blob) {
+      uploadLogoMutation.mutate(blob);
+    }
+  };
+
+  const handleLogoDelete = () => {
+    deleteLogoMutation.mutate();
   };
 
   if (!isOpen) return null;
@@ -162,6 +199,13 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
               {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
             </div>
           </div>
+
+          {/* Team Logo */}
+          <TeamLogoUpload
+            currentLogoUrl={team.logoUrl}
+            onLogoChange={handleLogoChange}
+            onDelete={handleLogoDelete}
+          />
 
           {/* Short Description */}
           <div>

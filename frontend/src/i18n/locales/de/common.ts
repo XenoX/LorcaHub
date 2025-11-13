@@ -6,4 +6,7 @@ export const common = {
   confirm: 'Bestätigen',
   all: 'Alle',
   reset: 'Zurücksetzen',
+  cropImage: 'Bild zuschneiden',
+  zoom: 'Zoom',
+  rotation: 'Drehung',
 };

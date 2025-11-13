@@ -2,11 +2,13 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import path from 'path';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { env } from './config/env';
 import { connectRedis } from './config/redis';
 import { errorHandler } from './middleware/errorHandler';
+import { UploadService } from './services/upload/UploadService';
 
 // Routes
 import authRoutes from './routes/auth.routes';
@@ -81,6 +83,9 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 
+// Serve static uploads
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
 // Health check
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -115,6 +120,10 @@ io.on('connection', (socket) => {
 // Start server
 async function startServer() {
   try {
+    // Ensure upload directories exist
+    await UploadService.ensureDirectories();
+    console.log('✅ Upload directories ready');
+
     // Connect to Redis
     await connectRedis();
     console.log('✅ Database connected');
