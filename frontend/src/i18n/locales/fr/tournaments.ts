@@ -1405,6 +1405,35 @@ export const tournaments = {
   },
 
   // Common translations
+  // Page Mes Tournois
+  myTournaments: {
+    title: 'Mes Tournois',
+    description: 'Consultez et gérez vos tournois',
+    createTournament: 'Créer un Tournoi',
+    createFirstTournament: 'Créez votre premier tournoi',
+    filters: 'Filtres',
+    roleFilter: 'Rôle',
+    statusFilter: 'Statut',
+    formatFilter: 'Format',
+    allRoles: 'Tous',
+    created: 'Créateur',
+    organizer: 'Organisateur de Tournoi',
+    headJudge: 'Arbitre principal',
+    participant: 'Participant',
+    noTournaments: 'Vous n\'avez pas encore de tournois',
+    noTournamentsWithFilters: 'Aucun tournoi ne correspond à vos filtres',
+    errorLoading: 'Erreur lors du chargement des tournois. Veuillez réessayer.',
+    view: 'Voir',
+    manage: 'Gérer',
+    participantStatuses: {
+      pending: 'En attente',
+      approved: 'Approuvé',
+      rejected: 'Refusé',
+      withdrawn: 'Retiré',
+      waitlisted: 'Liste d\'attente',
+    },
+  },
+
   common: {
     loading: 'Chargement...',
     error: 'Erreur',

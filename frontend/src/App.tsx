@@ -36,6 +36,7 @@ import { TeamsPage } from './pages/TeamsPage'
 import { TeamDetailPage } from './pages/TeamDetailPage'
 import { TeamInvitePage } from './pages/TeamInvitePage'
 import { TournamentsPage } from './pages/TournamentsPage'
+import { MyTournamentsPage } from './pages/MyTournamentsPage'
 import { TournamentDetailPage } from './pages/TournamentDetailPage'
 import { TournamentCreatePage } from './pages/TournamentCreatePage'
 import { TournamentGuidePage } from './pages/TournamentGuidePage'
@@ -100,6 +101,14 @@ function App() {
                   element={
                     <ProtectedRoute>
                       <ProfileSettings />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile/tournaments"
+                  element={
+                    <ProtectedRoute>
+                      <MyTournamentsPage />
                     </ProtectedRoute>
                   }
                 />
