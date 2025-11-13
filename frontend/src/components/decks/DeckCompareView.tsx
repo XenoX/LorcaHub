@@ -72,19 +72,23 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
             )}
           </div>
           <div className="text-sm text-gray-400">
-            {card?.type ? (t.cardTypes?.[card.type as keyof typeof t.cardTypes] || card.type) : 'Unknown'} • {t.cardAttributes?.cost || 'Cost'}: {card?.cost ?? 0}
+            {card?.type ? (t.cardTypes?.[card.type as keyof typeof t.cardTypes] || card.type) : 'Unknown'}
+            {card?.type === 'ACTION' && translation?.subtypes && translation.subtypes.length > 0 && (
+              <span> ({translation.subtypes.join(', ')})</span>
+            )}
+            {' • '}{t.cardAttributes?.cost || 'Cost'}: {card?.cost ?? 0}
           </div>
         </div>
 
         {/* Quantities */}
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-4 text-lg">
           {deckSide !== 'deck2' && (
-            <div className={`w-8 text-center ${deck1Quantity ? 'text-purple-400 font-semibold' : 'text-gray-600'}`}>
+            <div className={`w-10 text-center ${deck1Quantity ? 'text-purple-400 font-bold' : 'text-gray-600'}`}>
               {deck1Quantity || '—'}
             </div>
           )}
           {deckSide !== 'deck1' && (
-            <div className={`w-8 text-center ${deck2Quantity ? 'text-pink-400 font-semibold' : 'text-gray-600'}`}>
+            <div className={`w-10 text-center ${deck2Quantity ? 'text-pink-400 font-bold' : 'text-gray-600'}`}>
               {deck2Quantity || '—'}
             </div>
           )}
@@ -431,37 +435,30 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
           {(Object.keys(stats1.subtypeDistribution).length > 0 || Object.keys(stats2.subtypeDistribution).length > 0) && (
             <div className="bg-gray-800 rounded-lg p-6">
               <h3 className="text-xl font-bold text-white mb-4">{t.decks.compare.subtypeDistribution || 'Distribution par sous-type'}</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <h4 className="text-purple-400 font-semibold mb-3">{deck1.name}</h4>
-                  <div className="space-y-2">
-                    {Object.entries(stats1.subtypeDistribution).length > 0 ? (
-                      Object.entries(stats1.subtypeDistribution).map(([subtype, count]) => (
-                        <div key={subtype} className="flex justify-between items-center">
-                          <span className="text-gray-400">{subtype}</span>
-                          <span className="text-white font-semibold">{count}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-gray-500 text-sm">{t.decks.compare.noSubtypes || 'Aucun sous-type'}</div>
-                    )}
+              <div className="space-y-2">
+                {/* Get all unique subtypes from both decks */}
+                {Array.from(new Set([
+                  ...Object.keys(stats1.subtypeDistribution),
+                  ...Object.keys(stats2.subtypeDistribution)
+                ])).sort().map((subtype) => (
+                  <div key={subtype} className="flex items-center justify-center gap-6">
+                    <div className="w-16 text-right">
+                      <span className="text-purple-400 font-semibold">{stats1.subtypeDistribution[subtype] || 0}</span>
+                    </div>
+                    <div className="min-w-[150px] text-center">
+                      <span className="text-gray-400">{subtype}</span>
+                    </div>
+                    <div className="w-16 text-left">
+                      <span className="text-pink-400 font-semibold">{stats2.subtypeDistribution[subtype] || 0}</span>
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <h4 className="text-pink-400 font-semibold mb-3">{deck2.name}</h4>
-                  <div className="space-y-2">
-                    {Object.entries(stats2.subtypeDistribution).length > 0 ? (
-                      Object.entries(stats2.subtypeDistribution).map(([subtype, count]) => (
-                        <div key={subtype} className="flex justify-between items-center">
-                          <span className="text-gray-400">{subtype}</span>
-                          <span className="text-white font-semibold">{count}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-gray-500 text-sm">{t.decks.compare.noSubtypes || 'Aucun sous-type'}</div>
-                    )}
-                  </div>
-                </div>
+                ))}
+                {Array.from(new Set([
+                  ...Object.keys(stats1.subtypeDistribution),
+                  ...Object.keys(stats2.subtypeDistribution)
+                ])).length === 0 && (
+                  <div className="text-gray-500 text-sm text-center">{t.decks.compare.noSubtypes || 'Aucun sous-type'}</div>
+                )}
               </div>
             </div>
           )}
