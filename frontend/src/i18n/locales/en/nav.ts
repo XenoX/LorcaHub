@@ -8,5 +8,6 @@ export const nav = {
   login: 'Login',
   profile: 'My profile',
   myDecks: 'My decks',
+  myTournaments: 'My tournaments',
   logout: 'Logout',
 };

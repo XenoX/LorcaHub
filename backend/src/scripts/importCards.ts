@@ -326,7 +326,6 @@ async function importCards() {
             cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
             coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
-            subtypes: card.subtypes || [],
             artists: card.artists || [],
           },
           create: {
@@ -350,7 +349,6 @@ async function importCards() {
             cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
             coreAllowed: card.allowedInFormats?.Core?.allowed ?? true,
             infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
-            subtypes: card.subtypes || [],
             artists: card.artists || [],
           },
         });
@@ -501,27 +499,9 @@ const program = new Command();
 
 program
   .name('importCards')
-  .description('Import Lorcana cards and sets from various data sources')
-  .option('-s, --source <type>', 'Data source: lorcanajson | official | merged', 'merged')
+  .description('Import Lorcana cards and sets using merged data from LorcanaJSON and Official API')
+  .option('-s, --source <type>', 'Data source (deprecated, always uses merged)', 'merged')
   .parse(process.argv);
 
-const options = program.opts();
-const dataSource = options.source as string;
-
-console.log(`🎯 Import source selected: ${dataSource}\n`);
-
-// Route to appropriate import function
-if (dataSource === 'lorcanajson') {
-  console.log('📦 Using LorcanaJSON as data source...\n');
-  importCards().then();
-} else if (dataSource === 'official') {
-  console.log('📦 Using Official Ravensburger API as data source...\n');
-  importFromOfficialAPI().then();
-} else if (dataSource === 'merged') {
-  console.log('📦 Using merged data from both LorcanaJSON and Official API...\n');
-  importMergedData().then();
-} else {
-  console.error(`❌ Invalid source: ${dataSource}`);
-  console.error('Valid sources: lorcanajson, official, merged');
-  process.exit(1);
-}
+console.log('📦 Using merged data from both LorcanaJSON and Official API...\n');
+importMergedData().then();

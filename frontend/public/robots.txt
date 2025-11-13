@@ -8,6 +8,9 @@ Disallow: /collection
 Disallow: /auth/
 Disallow: /admin
 
+# Disallow URLs with language parameters
+Disallow: /*?lang=
+
 # Allow public routes
 Allow: /decks
 Allow: /cards

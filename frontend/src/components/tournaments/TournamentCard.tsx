@@ -1,0 +1,225 @@
+import { Link } from 'react-router-dom';
+import type { MyTournamentWithRoles, UserTournamentRole, ParticipantRole } from '../../types/tournament.types';
+import { TournamentStatus, TournamentPlayType, TournamentFormat, ParticipantStatus } from '../../types/tournament.types';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { getTournamentUrl } from '../../utils/slugUtils';
+
+interface TournamentCardProps {
+  tournament: MyTournamentWithRoles;
+}
+
+export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament }) => {
+  const t = useTranslation();
+
+  const getRoleBadgeColor = (role: UserTournamentRole): string => {
+    switch (role) {
+      case 'creator':
+        return 'bg-purple-600';
+      case 'organizer':
+        return 'bg-blue-600';
+      case 'headJudge':
+        return 'bg-orange-600';
+      case 'participant':
+        return 'bg-green-600';
+      default:
+        return 'bg-gray-600';
+    }
+  };
+
+  const getRoleName = (role: UserTournamentRole): string => {
+    switch (role) {
+      case 'creator':
+        return t.tournaments.myTournaments.created;
+      case 'organizer':
+        return 'TO';
+      case 'headJudge':
+        return t.tournaments.myTournaments.headJudge;
+      case 'participant':
+        return getParticipantRoleName(tournament.participantRole);
+      default:
+        return role;
+    }
+  };
+
+  const getParticipantRoleName = (role: ParticipantRole | null): string => {
+    if (!role) return t.tournaments.myTournaments.participant;
+    switch (role) {
+      case 'PLAYER':
+        return t.tournaments.roles.player;
+      case 'JUDGE':
+        return t.tournaments.roles.judge;
+      case 'STREAMER':
+        return t.tournaments.roles.streamer;
+      default:
+        return role;
+    }
+  };
+
+  const getStatusBadgeColor = (status: TournamentStatus): string => {
+    switch (status) {
+      case TournamentStatus.DRAFT:
+        return 'bg-gray-600';
+      case TournamentStatus.PUBLISHED:
+        return 'bg-blue-600';
+      case TournamentStatus.ONGOING:
+        return 'bg-green-600';
+      case TournamentStatus.COMPLETED:
+        return 'bg-purple-600';
+      case TournamentStatus.CANCELLED:
+        return 'bg-red-600';
+      default:
+        return 'bg-gray-600';
+    }
+  };
+
+  const getStatusName = (status: TournamentStatus): string => {
+    switch (status) {
+      case TournamentStatus.DRAFT:
+        return t.tournaments.statuses.draft;
+      case TournamentStatus.PUBLISHED:
+        return t.tournaments.statuses.published;
+      case TournamentStatus.ONGOING:
+        return t.tournaments.statuses.ongoing;
+      case TournamentStatus.COMPLETED:
+        return t.tournaments.statuses.completed;
+      case TournamentStatus.CANCELLED:
+        return t.tournaments.statuses.cancelled;
+      default:
+        return status;
+    }
+  };
+
+  const getParticipantStatusBadge = (status: ParticipantStatus | null) => {
+    if (!status) return null;
+
+    const colors: Record<ParticipantStatus, string> = {
+      [ParticipantStatus.PENDING]: 'bg-yellow-600',
+      [ParticipantStatus.APPROVED]: 'bg-green-600',
+      [ParticipantStatus.REJECTED]: 'bg-red-600',
+      [ParticipantStatus.WITHDRAWN]: 'bg-gray-600',
+      [ParticipantStatus.WAITLISTED]: 'bg-orange-600',
+    };
+
+    const getStatusLabel = (status: ParticipantStatus): string => {
+      switch (status) {
+        case ParticipantStatus.PENDING:
+          return t.tournaments.myTournaments.participantStatuses.pending;
+        case ParticipantStatus.APPROVED:
+          return t.tournaments.myTournaments.participantStatuses.approved;
+        case ParticipantStatus.REJECTED:
+          return t.tournaments.myTournaments.participantStatuses.rejected;
+        case ParticipantStatus.WITHDRAWN:
+          return t.tournaments.myTournaments.participantStatuses.withdrawn;
+        case ParticipantStatus.WAITLISTED:
+          return t.tournaments.myTournaments.participantStatuses.waitlisted;
+        default:
+          return status;
+      }
+    };
+
+    return (
+      <span className={`px-2 py-0.5 text-xs font-semibold text-white rounded ${colors[status]}`}>
+        {getStatusLabel(status)}
+      </span>
+    );
+  };
+
+  const formatDate = (date: Date) => {
+    return new Date(date).toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const canManage = tournament.userRoles.includes('creator') || tournament.userRoles.includes('organizer');
+
+  return (
+    <div className="bg-gray-800 rounded-lg border border-gray-700 hover:border-purple-500 transition-all overflow-hidden">
+      <div className="flex">
+        {/* Image */}
+        {tournament.imageUrl && (
+          <div className="w-32 h-32 flex-shrink-0 overflow-hidden bg-gray-700">
+            <img
+              src={tournament.imageUrl}
+              alt={tournament.name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+
+        {/* Content */}
+        <div className="flex-1 p-4">
+          <div className="flex items-start justify-between mb-2">
+            <div className="flex-1">
+              <Link
+                to={getTournamentUrl(tournament.id, tournament.name)}
+                className="text-lg font-bold text-white hover:text-purple-400 transition"
+              >
+                {tournament.name}
+              </Link>
+
+              {/* Roles badges */}
+              <div className="flex flex-wrap gap-1 mt-2">
+                {tournament.userRoles.map((role) => (
+                  <span
+                    key={role}
+                    className={`px-2 py-0.5 text-xs font-semibold text-white rounded ${getRoleBadgeColor(role)}`}
+                  >
+                    {getRoleName(role)}
+                  </span>
+                ))}
+                {tournament.participantStatus && getParticipantStatusBadge(tournament.participantStatus)}
+              </div>
+            </div>
+
+            {/* Status badge */}
+            <span className={`px-3 py-1 text-sm font-semibold text-white rounded ${getStatusBadgeColor(tournament.status)}`}>
+              {getStatusName(tournament.status)}
+            </span>
+          </div>
+
+          {/* Tournament info */}
+          <div className="flex flex-wrap gap-4 text-sm text-gray-400 mb-3">
+            <div className="flex items-center gap-1">
+              <span className="text-purple-400">📅</span>
+              {formatDate(tournament.startDate)}
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-purple-400">{tournament.playType === TournamentPlayType.PHYSICAL ? '📍' : '🌐'}</span>
+              {tournament.playType === TournamentPlayType.PHYSICAL && tournament.location ? tournament.location : tournament.playType}
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-purple-400">🎮</span>
+              {tournament.format === TournamentFormat.CORE ? 'Core' : 'Infinity'}
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-purple-400">👥</span>
+              {tournament.approvedPlayers}/{tournament.maxPlayers}
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-2">
+            <Link
+              to={getTournamentUrl(tournament.id, tournament.name)}
+              className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold rounded transition"
+            >
+              {t.tournaments.myTournaments.view}
+            </Link>
+            {canManage && (
+              <Link
+                to={getTournamentUrl(tournament.id, tournament.name, 'admin')}
+                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded transition"
+              >
+                {t.tournaments.myTournaments.manage}
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

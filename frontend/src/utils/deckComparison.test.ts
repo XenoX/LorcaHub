@@ -45,6 +45,7 @@ describe('deckComparison', () => {
         imageUrl: `http://example.com/${id}.jpg`,
         abilities: [],
         keywordAbilities: [],
+          subtypes: [],
       },
     ],
   });
@@ -321,7 +322,12 @@ describe('deckComparison', () => {
             card: {
               ...createMockCard('card-1', 1, 'Hero Character', 2),
               type: CardType.CHARACTER,
-              subtypes: ['Hero', 'Warrior'],
+              translations: [
+                {
+                  ...createMockCard('card-1', 1, 'Hero Character', 2).translations[0],
+                  subtypes: ['Hero', 'Warrior'],
+                },
+              ],
             },
           },
           {
@@ -333,7 +339,12 @@ describe('deckComparison', () => {
             card: {
               ...createMockCard('card-2', 2, 'Villain Character', 3),
               type: CardType.CHARACTER,
-              subtypes: ['Villain'],
+              translations: [
+                {
+                  ...createMockCard('card-2', 2, 'Villain Character', 3).translations[0],
+                  subtypes: ['Villain'],
+                },
+              ],
             },
           },
           {
@@ -345,7 +356,6 @@ describe('deckComparison', () => {
             card: {
               ...createMockCard('card-3', 3, 'Action Card', 1),
               type: CardType.ACTION,
-              subtypes: [], // Actions don't have subtypes
             },
           },
         ],

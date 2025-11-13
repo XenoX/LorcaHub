@@ -6,8 +6,10 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { LocationAutocomplete } from '../common/LocationAutocomplete';
 import { RichTextEditor } from '../common/RichTextEditor';
+import { TeamLogoUpload } from './TeamLogoUpload';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
 import { mapTeamError } from '../../utils/teamErrorMapper';
+import { getTeamUrl } from '../../utils/slugUtils';
 
 interface CreateTeamModalProps {
   isOpen: boolean;
@@ -30,6 +32,7 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [logoBlob, setLogoBlob] = useState<Blob | null>(null);
 
   const createMutation = useMutation({
     mutationFn: () => {
@@ -40,12 +43,22 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
       };
       return teamService.createTeam(sanitizedData);
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
+      // Upload logo if provided
+      if (logoBlob) {
+        try {
+          await teamService.uploadTeamLogo(data.id, logoBlob);
+        } catch (error) {
+          console.error('Failed to upload logo:', error);
+          // Don't block team creation if logo upload fails
+        }
+      }
+
       showToast(t.teams.teamCreated, 'success');
       queryClient.invalidateQueries({ queryKey: ['teams'] });
       queryClient.invalidateQueries({ queryKey: ['userTeams'] });
       onClose();
-      navigate(`/teams/${data.id}`);
+      navigate(getTeamUrl(data.id, data.name));
     },
     onError: (error: any) => {
       const errorCode = error.response?.data?.error;
@@ -84,6 +97,10 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
     if (errors[field]) {
       setErrors({ ...errors, [field]: '' });
     }
+  };
+
+  const handleLogoChange = (blob: Blob | null) => {
+    setLogoBlob(blob);
   };
 
   if (!isOpen) return null;
@@ -135,6 +152,11 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
               {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
             </div>
           </div>
+
+          {/* Team Logo */}
+          <TeamLogoUpload
+            onLogoChange={handleLogoChange}
+          />
 
           {/* Short Description */}
           <div>

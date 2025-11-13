@@ -2,6 +2,8 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import { TeamService } from '../services/team/TeamService';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
+import { upload } from '../config/multer';
+import { UploadService } from '../services/upload/UploadService';
 
 const router = Router();
 
@@ -412,6 +414,39 @@ router.get('/user/:userId', async (req: AuthRequest, res: Response) => {
     res.json(teams);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+// Upload team logo
+router.post('/:id/logo', authenticate, upload.single('logo'), async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.userId!;
+
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
+
+    // Upload logo and update team
+    const team = await TeamService.uploadLogo(id, userId, req.file);
+
+    res.json(team);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Delete team logo
+router.delete('/:id/logo', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.userId!;
+
+    const team = await TeamService.deleteLogo(id, userId);
+
+    res.json(team);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
   }
 });
 

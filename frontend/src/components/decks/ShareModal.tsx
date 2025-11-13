@@ -20,11 +20,13 @@ interface ShareModalProps {
   onExportOnlyMissingChange?: (value: boolean) => void;
   exportIncludeSideboard?: boolean;
   onExportIncludeSideboardChange?: (value: boolean) => void;
+  exportCropCards?: boolean;
+  onExportCropCardsChange?: (value: boolean) => void;
 }
 
 type TabType = 'link' | 'image';
 
-export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, exportSortMode, onExportSortModeChange, exportColumns = 6, onExportColumnsChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange }: ShareModalProps) {
+export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportViewModeChange, exportSortMode, onExportSortModeChange, exportColumns = 6, onExportColumnsChange, collectionStats, exportOnlyMissing = false, onExportOnlyMissingChange, exportIncludeSideboard = false, onExportIncludeSideboardChange, exportCropCards = false, onExportCropCardsChange }: ShareModalProps) {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('link');
   const [copied, setCopied] = useState(false);
@@ -102,7 +104,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         return null;
       });
     };
-  }, [isOpen, activeTab, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard]);
+  }, [isOpen, activeTab, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard, exportCropCards]);
 
   if (!isOpen) return null;
 
@@ -578,6 +580,25 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                 <p className="text-xs text-gray-400 mt-0.5">
                   {t.decks.exportIncludeSideboardHint || 'Afficher aussi les cartes dans la réserve'}
                 </p>
+              </div>
+            </label>
+          </div>
+        )}
+
+        {/* Crop cards option - show only for stack and badge view modes */}
+        {onExportCropCardsChange && (exportViewMode === 'stack' || exportViewMode === 'badge') && (
+          <div className="mb-6 p-4 bg-gray-700 rounded-lg">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={exportCropCards}
+                onChange={(e) => onExportCropCardsChange(e.target.checked)}
+                className="w-5 h-5 text-purple-600 bg-gray-600 border-gray-500 rounded focus:ring-purple-500 focus:ring-2"
+              />
+              <div>
+                <span className="text-sm font-medium text-gray-200">
+                  {t.decks.exportCropCards || 'Rogner les cartes (afficher seulement le haut)'}
+                </span>
               </div>
             </label>
           </div>

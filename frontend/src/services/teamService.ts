@@ -167,4 +167,26 @@ export const teamService = {
     const response = await api.get<UserTeamsResponse>(`/teams/user/${userId}`);
     return response.data;
   },
+
+  /**
+   * Upload team logo (creator only)
+   */
+  async uploadTeamLogo(teamId: string, blob: Blob): Promise<Team> {
+    const formData = new FormData();
+    formData.append('logo', blob, 'logo.webp');
+    const response = await api.post<Team>(`/teams/${teamId}/logo`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+
+  /**
+   * Delete team logo (creator only)
+   */
+  async deleteTeamLogo(teamId: string): Promise<Team> {
+    const response = await api.delete<Team>(`/teams/${teamId}/logo`);
+    return response.data;
+  },
 };

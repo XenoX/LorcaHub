@@ -9,6 +9,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { CreateTeamModal } from '../components/teams/CreateTeamModal';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { getTeamUrl } from '../utils/slugUtils';
 import type { Team } from '../types/team.types';
 
 export function TeamsPage() {
@@ -46,8 +47,8 @@ export function TeamsPage() {
 
   const canCreateTeam = user && !userTeams?.createdTeam;
 
-  const handleTeamClick = (teamId: string) => {
-    navigate(`/teams/${teamId}`);
+  const handleTeamClick = (team: Team) => {
+    navigate(getTeamUrl(team.id, team.name));
   };
 
   const getTeamTag = (team: Team) => {
@@ -60,10 +61,6 @@ export function TeamsPage() {
         <span className="opacity-40">#{team.tagNumber}</span>]
       </>
     );
-  };
-
-  const getDisplayUsername = (creator: Team['creator']) => {
-    return creator.username || creator.discordUsername || 'Unknown';
   };
 
   return (
@@ -149,26 +146,36 @@ export function TeamsPage() {
               {teamsData.teams.map((team) => (
                 <div
                   key={team.id}
-                  onClick={() => handleTeamClick(team.id)}
-                  className="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20 transition-all cursor-pointer transform hover:scale-[1.02]"
+                  onClick={() => handleTeamClick(team)}
+                  className="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20 transition-all cursor-pointer transform hover:scale-[1.02] flex flex-col"
                 >
                   {/* Team Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <div className="mb-2">
-                        <h3 className="text-xl font-bold text-white">
-                          {getTeamTag(team)} {team.name}
-                        </h3>
-                      </div>
-                      <p className="text-sm text-gray-400 flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
-                        {getDisplayUsername(team.creator)}
-                      </p>
+                  <div className="flex items-start gap-4 mb-4">
+                    {/* Team Logo */}
+                    <div className="w-16 h-16 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden border-2 border-gray-600">
+                      {team.logoUrl ? (
+                        <img
+                          src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}`}
+                          alt={`${team.name} logo`}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-2xl font-bold text-gray-400">
+                          {team.tag}
+                        </span>
+                      )}
                     </div>
+
+                    {/* Team Info */}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-xl font-bold text-white">
+                        {getTeamTag(team)} {team.name}
+                      </h3>
+                    </div>
+
+                    {/* Recruiting Badge */}
                     {team.isRecruiting && (
-                      <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg">
+                      <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg flex-shrink-0 h-fit">
                         {t.teams.recruiting}
                       </span>
                     )}
@@ -181,9 +188,39 @@ export function TeamsPage() {
                     </p>
                   )}
 
-                  {/* Location */}
-                  {team.location && (
-                    <div className="flex items-center gap-2 text-sm text-gray-400 mb-3">
+                  {/* Spacer to push info to bottom */}
+                  <div className="flex-1"></div>
+
+                  {/* Bottom Info - Location and Members */}
+                  <div className="flex items-center justify-between gap-4 text-sm text-gray-400 mt-auto">
+                    {/* Location */}
+                    {team.location && (
+                      <div className="flex items-center gap-2">
+                        <svg
+                          className="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                        </svg>
+                        {team.location}
+                      </div>
+                    )}
+
+                    {/* Members Count */}
+                    <div className="flex items-center gap-2">
                       <svg
                         className="w-4 h-4"
                         fill="none"
@@ -194,35 +231,11 @@ export function TeamsPage() {
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           strokeWidth={2}
-                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                          d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
                         />
                       </svg>
-                      {team.location}
+                      {team._count?.members || 0} {team._count?.members === 1 ? t.teams.member : t.teams.members}
                     </div>
-                  )}
-
-                  {/* Members Count */}
-                  <div className="flex items-center gap-2 text-sm text-gray-400">
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-                      />
-                    </svg>
-                    {team._count?.members || 0} {team._count?.members === 1 ? t.teams.member : t.teams.members}
                   </div>
                 </div>
               ))}

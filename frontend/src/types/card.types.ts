@@ -39,6 +39,7 @@ export interface CardTranslation {
   imageUrl: string;
   abilities: string[];
   keywordAbilities: string[];
+  subtypes: string[]; // Translated subtypes for this language
   story?: string | null;
   cardIdentifier?: string | null;
 }
@@ -93,7 +94,6 @@ export interface Card {
   infinityBannedSince: Date | null;
 
   // Données supplémentaires
-  subtypes: string[];
   artists: string[];
 
   // Relations

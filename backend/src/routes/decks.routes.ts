@@ -68,6 +68,7 @@ router.get('/public', async (req: Request, res: Response) => {
 router.get('/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    const { language = 'en' } = req.query;
 
     // Try to get userId from token if present (optional authentication)
     const token = req.headers.authorization?.replace('Bearer ', '');
@@ -83,7 +84,7 @@ router.get('/:id', async (req: Request, res: Response) => {
       }
     }
 
-    const deck = await DeckService.getDeckById(id, userId);
+    const deck = await DeckService.getDeckById(id, userId, language as string);
 
     if (!deck) {
       return res.status(404).json({ error: 'Deck not found' });

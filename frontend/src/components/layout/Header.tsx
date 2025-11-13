@@ -198,6 +198,13 @@ export function Header() {
                       >
                         {t.nav.myDecks}
                       </Link>
+                      <Link
+                        to="/profile/tournaments"
+                        onClick={() => setShowUserMenu(false)}
+                        className="block px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 transition"
+                      >
+                        {t.nav.myTournaments || 'My Tournaments'}
+                      </Link>
 
                       {/* Admin link - only for moderators/admins */}
                       {isModerator && (
@@ -393,6 +400,13 @@ export function Header() {
                         className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
                       >
                         {t.nav.myDecks}
+                      </Link>
+                      <Link
+                        to="/profile/tournaments"
+                        onClick={() => setShowMobileMenu(false)}
+                        className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
+                      >
+                        {t.nav.myTournaments || 'My Tournaments'}
                       </Link>
 
                       {/* Admin link - only for moderators/admins */}

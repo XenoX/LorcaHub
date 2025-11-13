@@ -127,8 +127,16 @@ export function calculateDeckStats(deck: DeckWithCards): DeckStats {
     // Mana curve
     manaCurve[card.cost] = (manaCurve[card.cost] || 0) + quantity;
 
+    // Check if card is a song (ACTION with "Song" subtype)
+    const isSong = card.type === 'ACTION' &&
+      card.translations.some(t => t.subtypes?.some(s => s.toLowerCase() === 'song'));
+
     // Type distribution
-    typeDistribution[card.type] = (typeDistribution[card.type] || 0) + quantity;
+    if (isSong) {
+      typeDistribution['SONG'] = (typeDistribution['SONG'] || 0) + quantity;
+    } else {
+      typeDistribution[card.type] = (typeDistribution[card.type] || 0) + quantity;
+    }
 
     // Color distribution
     card.colors.forEach((color) => {
@@ -143,8 +151,9 @@ export function calculateDeckStats(deck: DeckWithCards): DeckStats {
     }
 
     // Subtype distribution (only for CHARACTER type cards that have subtypes)
-    if (card.type === 'CHARACTER' && card.subtypes && card.subtypes.length > 0) {
-      card.subtypes.forEach((subtype) => {
+    const subtypes = card.translations[0]?.subtypes;
+    if (card.type === 'CHARACTER' && subtypes && subtypes.length > 0) {
+      subtypes.forEach((subtype) => {
         subtypeDistribution[subtype] = (subtypeDistribution[subtype] || 0) + quantity;
       });
     }

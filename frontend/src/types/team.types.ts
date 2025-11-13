@@ -56,6 +56,7 @@ export interface Team {
   tagNumber: number;
   shortDescription?: string;
   description?: string;
+  logoUrl?: string;
   location?: string;
   locationLat?: number;
   locationLng?: number;

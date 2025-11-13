@@ -137,6 +137,17 @@ router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) =>
   }
 });
 
+// Protected route: Get user's tournaments with roles
+router.get('/my', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const tournaments = await TournamentService.getMyTournaments(userId);
+    res.json(sanitizeNestedUsers(tournaments));
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Public route: Get tournament status only (lightweight polling endpoint)
 router.get('/:id/status', async (req: AuthRequest, res: Response) => {
   try {

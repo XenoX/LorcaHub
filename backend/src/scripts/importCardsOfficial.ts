@@ -233,7 +233,6 @@ async function importCardsFromCategory(
       const rarity = deriveCardRarity(enCard.rarity);
       const colors = sortColors(normalizeColors(enCard.magic_ink_colors.map(normalizeColor)));
       const artists = splitArtists(enCard.author || '');
-      const subtypes = normalizeSubtypes(enCard.subtypes);
 
       // Get best image (official API only for now, no lorcanajson in this script)
       const imageSelection = selectBestImage({
@@ -323,7 +322,6 @@ async function importCardsFromCategory(
               cardMarketUrl: null, // Not provided by official API
               coreAllowed,
               infinityAllowed,
-              subtypes,
               artists,
             },
           });
@@ -351,7 +349,6 @@ async function importCardsFromCategory(
               cardMarketUrl: null,
               coreAllowed,
               infinityAllowed,
-              subtypes,
               artists,
             },
           });
@@ -393,6 +390,7 @@ async function importCardsFromCategory(
                 thumbnailUrl: langImageSelection.thumbnailUrl,
                 abilities: [], // Official API doesn't provide structured abilities
                 keywordAbilities: [], // Would need to parse from rules_text
+                subtypes: normalizeSubtypes(langCard.subtypes), // Translated subtypes for this language
               },
               create: {
                 cardId: upsertedCard.id,
@@ -408,6 +406,7 @@ async function importCardsFromCategory(
                 thumbnailUrl: langImageSelection.thumbnailUrl,
                 abilities: [],
                 keywordAbilities: [],
+                subtypes: normalizeSubtypes(langCard.subtypes), // Translated subtypes for this language
               },
             });
           }
