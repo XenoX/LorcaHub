@@ -74,6 +74,7 @@ async function importAll() {
   log('   2. Sets and their translations (EN, FR, DE, IT)');
   log('   3. Cards and their translations (EN, FR, DE, IT)');
   log('   4. Official decks from lorcanajson.org');
+  log('   5. CardMarket prices (EN, FR, DE, IT)');
   log('');
   log('🔄 Import mode: UPSERT (update if exists, insert if not)');
   log('');
@@ -85,7 +86,7 @@ async function importAll() {
   // Step 1: Import abilities and subtypes
   log('');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  log('🔧 STEP 1/3: Importing Abilities & Subtypes');
+  log('🔧 STEP 1/5: Importing Abilities & Subtypes');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   log('');
   log('This step will:');
@@ -101,7 +102,7 @@ async function importAll() {
   // Step 2: Import sets and cards
   log('');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  log('📚 STEP 2/3: Importing Sets & Cards');
+  log('📚 STEP 2/5: Importing Sets & Cards');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   log('');
   log('This step will:');
@@ -118,7 +119,7 @@ async function importAll() {
   // Step 3: Import official decks
   log('');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  log('🎴 STEP 3/3: Importing Official Decks');
+  log('🎴 STEP 3/5: Importing Official Decks');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   log('');
   log('This step will:');
@@ -130,6 +131,23 @@ async function importAll() {
 
   const decksResult = await executeScript('Official Decks Import', 'import:decks');
   results.push({ name: 'Official Decks Import', ...decksResult });
+
+  // Step 4: Import CardMarket prices
+  log('');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  log('💰 STEP 4/5: Importing CardMarket Prices (JSON)');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  log('');
+  log('This step will:');
+  log('  • Download CardMarket catalog (product names)');
+  log('  • Download CardMarket price guide (latest prices)');
+  log('  • Match prices with cards by productId');
+  log('  • Upsert prices for all languages (EN, FR, DE, IT)');
+  log('  • Fast import (~1 minute vs 1.7 hours with scraping)');
+  log('');
+
+  const cardMarketResult = await executeScript('CardMarket Prices Import', 'import:cardmarket-prices');
+  results.push({ name: 'CardMarket Prices Import', ...cardMarketResult });
 
   // Summary
   const overallDuration = (Date.now() - overallStartTime) / 1000;
