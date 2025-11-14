@@ -1,7 +1,12 @@
 export const filters = {
   title: 'Filters',
   reset: 'Reset',
-  search: 'Search',
+  search: {
+    label: 'Search',
+    placeholder: 'Search cards, abilities, subtypes...',
+    loading: 'Loading...',
+    noResults: 'No results found',
+  },
   searchPlaceholder: 'Name, card text...',
   keywordPlaceholder: 'Keyword (e.g., Challenger, Rush)...',
   colors: 'Colors',
@@ -21,4 +26,15 @@ export const filters = {
   upcoming: 'Upcoming',
   collapse: 'Collapse',
   expand: 'Expand',
+  categories: {
+    cards: 'Cards',
+    abilities: 'Abilities',
+    subtypes: 'Subtypes',
+  },
+  filterTypes: {
+    name: 'Name',
+    ability: 'Ability',
+    subtype: 'Subtype',
+    text: 'Text',
+  },
 };

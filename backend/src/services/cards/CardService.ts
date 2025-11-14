@@ -172,13 +172,7 @@ export class CardService {
       }
     }
 
-    // Filtres subtype
-    if (subtype) {
-      const subtypes = Array.isArray(subtype) ? subtype : [subtype];
-      if (subtypes.length > 0) {
-        where.subtypes = { hasSome: subtypes };
-      }
-    }
+    // Note: subtypes filter is applied in post-filtering since it's a CardTranslation field
 
     // Filtres numériques avancés
     if (strengthOperator && strengthValue !== undefined) {
@@ -206,7 +200,7 @@ export class CardService {
 
     // Determine if we need post-filtering (Prisma doesn't support these filters natively)
     // Also need post-filtering for 'name' and 'color' sorts (JS-based)
-    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || bicolorOnly || sortBy === 'name' || sortBy === 'color';
+    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || subtype || bicolorOnly || sortBy === 'name' || sortBy === 'color';
 
     let filteredCards: any[];
     let total: number;
@@ -294,6 +288,25 @@ export class CardService {
             return keywordsText.includes(keywordLower);
           });
         });
+      }
+
+      // Post-filter: subtype filter (filter cards that have ALL selected subtypes)
+      if (subtype) {
+        const subtypes = Array.isArray(subtype) ? subtype : [subtype];
+        if (subtypes.length > 0) {
+          filteredCards = filteredCards.filter(card => {
+            // Check if the card has ALL selected subtypes in ANY of its translations
+            return card.translations.some((trans: any) => {
+              const cardSubtypes = trans.subtypes || [];
+              // Card must have ALL selected subtypes
+              return subtypes.every(selectedSubtype =>
+                cardSubtypes.some((cardSubtype: string) =>
+                  cardSubtype.toLowerCase() === selectedSubtype.toLowerCase()
+                )
+              );
+            });
+          });
+        }
       }
 
       total = filteredCards.length;

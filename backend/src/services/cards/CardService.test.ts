@@ -300,10 +300,13 @@ describe('CardService', () => {
     it('should filter by subtype', async () => {
       await CardService.searchCards({ subtype: 'Hero' });
 
+      // Subtypes are now filtered via post-filtering, not in the where clause
+      // The where clause should be empty, and it should trigger needsPostFiltering
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            subtypes: { hasSome: ['Hero'] },
+          where: {},
+          include: expect.objectContaining({
+            translations: expect.any(Object),
           }),
         })
       );
@@ -312,10 +315,13 @@ describe('CardService', () => {
     it('should filter by multiple subtypes', async () => {
       await CardService.searchCards({ subtype: ['Hero', 'Prince'] });
 
+      // Subtypes are now filtered via post-filtering, not in the where clause
+      // The where clause should be empty, and it should trigger needsPostFiltering
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            subtypes: { hasSome: ['Hero', 'Prince'] },
+          where: {},
+          include: expect.objectContaining({
+            translations: expect.any(Object),
           }),
         })
       );

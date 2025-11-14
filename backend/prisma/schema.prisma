@@ -977,3 +977,53 @@ model Report {
   @@index([status])
   @@index([createdAt])
 }
+
+// ============================================
+// ABILITIES & SUBTYPES (Reference Tables)
+// ============================================
+
+model Ability {
+  id            String              @id @default(cuid())
+  keyEn         String              @unique // Canonical English key (slug lowercase)
+
+  translations  AbilityTranslation[]
+
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+}
+
+model AbilityTranslation {
+  id           String   @id @default(cuid())
+  abilityId    String
+  language     String   // "en", "fr", "de", "it"
+  name         String   // Translated name: "Bodyguard", "Rempart", "Beschützen", "Guardiano"
+
+  ability      Ability  @relation(fields: [abilityId], references: [id], onDelete: Cascade)
+
+  @@unique([abilityId, language])
+  @@index([language])
+  @@index([name]) // For autocomplete
+}
+
+model Subtype {
+  id            String              @id @default(cuid())
+  keyEn         String              @unique // Canonical English key (slug lowercase)
+
+  translations  SubtypeTranslation[]
+
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+}
+
+model SubtypeTranslation {
+  id          String   @id @default(cuid())
+  subtypeId   String
+  language    String   // "en", "fr", "de", "it"
+  name        String   // Translated name: "Storyborn", "Sagengestalt", "Classico"
+
+  subtype     Subtype  @relation(fields: [subtypeId], references: [id], onDelete: Cascade)
+
+  @@unique([subtypeId, language])
+  @@index([language])
+  @@index([name]) // For autocomplete
+}

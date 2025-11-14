@@ -67,7 +67,7 @@ export function CollectionFilters({ filters, onChange, onReset }: CollectionFilt
             {/* Search */}
             <div className="md:col-span-1 xl:col-span-3">
               <label className="sr-only">
-                {t.filters.search}
+                {t.filters.search.label}
               </label>
               <div className="relative">
                 <input
