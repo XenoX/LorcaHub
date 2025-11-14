@@ -18,11 +18,9 @@
     "import:cards": "tsx src/scripts/importCards.ts --source merged",
     "import:decks": "tsx src/scripts/importOfficialDecks.ts",
     "import:cardmarket-prices": "tsx src/scripts/importCardMarketPricesFromJSON.ts",
-    "import:cardmarket-prices:scrape": "tsx src/scripts/importCardMarketPrices.ts",
     "import:abilities-subtypes": "tsx src/scripts/importAbilitiesSubtypes.ts",
     "import:all": "tsx src/scripts/importAll.ts",
     "fixtures": "tsx src/scripts/createFixtures.ts",
-    "fixtures:cardmarket-prices": "tsx src/scripts/createCardMarketPriceFixtures.ts",
     "clean:invites": "tsx src/scripts/cleanExpiredInvites.ts",
     "restore:prod-db": "tsx src/scripts/restoreFromProduction.ts"
   },

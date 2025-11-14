@@ -2,9 +2,9 @@
 
 ## 📋 Overview
 
-LorcaHub imports CardMarket prices to display market values for Lorcana cards. We've migrated from **slow web scraping** (1.7 hours) to **fast JSON imports** (~1 minute).
+LorcaHub imports CardMarket prices to display market values for Lorcana cards using **fast JSON imports** (~1 minute).
 
-## 🆕 New Method: JSON Import (Recommended)
+## 📥 JSON Import
 
 ### How it works
 
@@ -34,7 +34,7 @@ From the JSON we import:
 ### Usage
 
 ```bash
-# Import CardMarket prices (new method)
+# Import CardMarket prices
 npm run import:cardmarket-prices
 
 # Import all data including prices
@@ -61,50 +61,6 @@ The price guide contains **one price per product** (not per language). We duplic
 - 14 unit tests
 - Mocks axios for fast testing
 - Tests all service functions
-
-## 🐌 Old Method: Web Scraping (Fallback)
-
-### Why we moved away
-
-- ⏱️ **Slow**: 1.7 hours for 1000 cards (5-7 seconds per card)
-- 🔴 **Fragile**: HTML changes break the scraper
-- ⚠️ **Risky**: IP ban if overused
-- 🌐 **Limited**: Only EN prices to reduce requests
-
-### When to use
-
-Only use scraping if:
-- JSON files are unavailable
-- Need to validate JSON import
-- Emergency fallback
-
-```bash
-# Use old scraping method (not recommended)
-npm run import:cardmarket-prices:scrape
-```
-
-### Implementation
-
-**Service**: `src/utils/cardMarketScraper.ts`
-- Uses Puppeteer for browser automation
-- Parses HTML to extract prices
-- Rate limiting: 5-7 seconds per request
-
-**Script**: `src/scripts/importCardMarketPrices.ts`
-- Old scraping script
-- Only imports EN prices
-- Skips cards updated in last 6 hours
-
-## 📊 Comparison
-
-| Feature | JSON Import | Web Scraping |
-|---------|------------|--------------|
-| Speed | ~1 minute | ~1.7 hours |
-| Languages | EN, FR, DE, IT | EN only |
-| Reliability | ✅ Stable | ⚠️ Fragile |
-| Risk | ✅ None | ⚠️ IP ban |
-| Update frequency | 2-3 hours | Daily max |
-| Data freshness | Official | Scraped |
 
 ## 🔧 Database Schema
 
@@ -145,9 +101,9 @@ model CardMarketPrice {
 
 - CardMarket files are regenerated every 2-3 hours
 - We can safely import multiple times per day
-- The JSON method is 100x faster than scraping
 - No authentication required (public files)
 - Files are hosted on AWS S3 (reliable)
+- Import takes approximately 12 seconds for ~2200 cards
 
 ## 🔗 Resources
 
