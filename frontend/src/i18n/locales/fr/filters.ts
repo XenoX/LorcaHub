@@ -1,7 +1,12 @@
 export const filters = {
   title: 'Filtres',
   reset: 'Réinitialiser',
-  search: 'Recherche',
+  search: {
+    label: 'Recherche',
+    placeholder: 'Rechercher cartes, capacités, sous-types...',
+    loading: 'Chargement...',
+    noResults: 'Aucun résultat trouvé',
+  },
   searchPlaceholder: 'Nom, texte de la carte...',
   keywordPlaceholder: 'Mot-clé (ex: Rempart, Charge)...',
   colors: 'Couleurs',
@@ -21,4 +26,15 @@ export const filters = {
   upcoming: 'À venir',
   collapse: 'Réduire',
   expand: 'Développer',
+  categories: {
+    cards: 'Cartes',
+    abilities: 'Capacités',
+    subtypes: 'Sous-types',
+  },
+  filterTypes: {
+    name: 'Nom',
+    ability: 'Capacité',
+    subtype: 'Sous-type',
+    text: 'Texte',
+  },
 };

@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { CardService } from '../services/cards/CardService';
+import { autocomplete } from '../services/cards/CardAutocompleteService';
 
 const router = Router();
 
@@ -67,6 +68,23 @@ router.get('/search', async (req: Request, res: Response) => {
     res.json(result);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+// Autocomplete search
+router.get('/autocomplete', async (req: Request, res: Response) => {
+  try {
+    const { query, language } = req.query;
+
+    if (!query || typeof query !== 'string') {
+      return res.status(400).json({ error: 'Query parameter is required' });
+    }
+
+    const result = await autocomplete(query, language as string || 'en');
+    return res.json(result);
+  } catch (error) {
+    console.error('Error in autocomplete:', error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 });
 
