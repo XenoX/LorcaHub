@@ -317,9 +317,9 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
 
             {/* CardMarket Prices */}
             {displayCard.cardMarketPrices && displayCard.cardMarketPrices.length > 0 && (() => {
-              // Toujours utiliser les prix en anglais
+              // Utiliser les prix dans la langue actuelle de l'utilisateur
               const currentLanguagePrices = displayCard.cardMarketPrices.find(
-                (price) => price.language === 'en'
+                (price) => price.language === language
               );
 
               if (!currentLanguagePrices) return null;
