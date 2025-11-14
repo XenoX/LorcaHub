@@ -1,7 +1,12 @@
 export const filters = {
     title: 'Filtri',
     reset: 'Ripristina',
-    search: 'Cerca',
+    search: {
+      label: 'Cerca',
+      placeholder: 'Cerca carte, abilità, sottotipi...',
+      loading: 'Caricamento...',
+      noResults: 'Nessun risultato trovato',
+    },
     searchPlaceholder: 'Nome, testo della carta...',
     keywordPlaceholder: 'Parola chiave (es. Provocatore, Rapidità)...',
     colors: 'Colori',
@@ -21,4 +26,15 @@ export const filters = {
     upcoming: 'In arrivo',
     collapse: 'Comprimi',
     expand: 'Espandi',
+    categories: {
+      cards: 'Carte',
+      abilities: 'Abilità',
+      subtypes: 'Sottotipi',
+    },
+    filterTypes: {
+      name: 'Nome',
+      ability: 'Abilità',
+      subtype: 'Sottotipo',
+      text: 'Testo',
+    },
   };

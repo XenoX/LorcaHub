@@ -115,7 +115,7 @@ export function ChapterFilters({ filters, onChange, onReset }: ChapterFiltersPro
             {/* Search */}
             <div>
               <label className="sr-only">
-                {t.filters.search}
+                {t.filters.search.label}
               </label>
               <div className="relative">
                 <input

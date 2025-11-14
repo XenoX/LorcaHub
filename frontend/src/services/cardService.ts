@@ -145,4 +145,14 @@ export const cardService = {
     });
     return response.data;
   },
+
+  /**
+   * Autocomplete search for cards, abilities, and subtypes
+   */
+  async autocomplete(query: string, language = 'en'): Promise<{ cards: string[]; abilities: string[]; subtypes: string[] }> {
+    const response = await api.get<{ cards: string[]; abilities: string[]; subtypes: string[] }>('/cards/autocomplete', {
+      params: { query, language },
+    });
+    return response.data;
+  },
 };

@@ -70,9 +70,10 @@ async function importAll() {
   log('═══════════════════════════════════════════════════════════════');
   log('');
   log('📋 This script will import:');
-  log('   1. Sets and their translations (EN, FR, DE, IT)');
-  log('   2. Cards and their translations (EN, FR, DE, IT)');
-  log('   3. Official decks from lorcanajson.org');
+  log('   1. Abilities and Subtypes (EN, FR, DE, IT)');
+  log('   2. Sets and their translations (EN, FR, DE, IT)');
+  log('   3. Cards and their translations (EN, FR, DE, IT)');
+  log('   4. Official decks from lorcanajson.org');
   log('');
   log('🔄 Import mode: UPSERT (update if exists, insert if not)');
   log('');
@@ -81,10 +82,26 @@ async function importAll() {
 
   const results: Array<{ name: string; success: boolean; duration: number }> = [];
 
-  // Step 1: Import sets and cards
+  // Step 1: Import abilities and subtypes
   log('');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  log('📚 STEP 1/2: Importing Sets & Cards');
+  log('🔧 STEP 1/3: Importing Abilities & Subtypes');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  log('');
+  log('This step will:');
+  log('  • Fetch search_filters from Ravensburger API');
+  log('  • Extract abilities and subtypes');
+  log('  • Upsert abilities with translations (EN, FR, DE, IT)');
+  log('  • Upsert subtypes with translations (EN, FR, DE, IT)');
+  log('');
+
+  const abilitiesSubtypesResult = await executeScript('Abilities & Subtypes Import', 'import:abilities-subtypes');
+  results.push({ name: 'Abilities & Subtypes Import', ...abilitiesSubtypesResult });
+
+  // Step 2: Import sets and cards
+  log('');
+  log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  log('📚 STEP 2/3: Importing Sets & Cards');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   log('');
   log('This step will:');
@@ -98,10 +115,10 @@ async function importAll() {
   const cardsResult = await executeScript('Cards & Sets Import', 'import:cards');
   results.push({ name: 'Cards & Sets Import', ...cardsResult });
 
-  // Step 2: Import official decks
+  // Step 3: Import official decks
   log('');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  log('🎴 STEP 2/2: Importing Official Decks');
+  log('🎴 STEP 3/3: Importing Official Decks');
   log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   log('');
   log('This step will:');
