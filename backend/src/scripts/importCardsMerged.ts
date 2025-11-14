@@ -169,6 +169,17 @@ async function importMergedCardsFromCategory(
           continue;
         }
 
+        // Skip Quest reprints (non-SPECIAL cards from Quest sets)
+        // Check if it's a Quest set and if the card is not SPECIAL rarity
+        if (setCode.toLowerCase().startsWith('q')) {
+          // Get the rarity from lorcanaCard if available, otherwise from officialCard
+          const cardRarity = lorcanaCard?.rarity || category;
+          // Skip non-SPECIAL Quest cards
+          if (cardRarity !== 'Special' && cardRarity !== 'SPECIAL') {
+            continue;
+          }
+        }
+
         // Find sets from both sources
         const officialSet = allLanguagesOfficial['en'].card_sets.find(
           (s: any) => normalizeSetCode(s.id) === setCode
@@ -320,6 +331,97 @@ async function importMergedCardsFromCategory(
 }
 
 // ============================================
+// Import Quest SPECIAL Cards (not in Official API)
+// ============================================
+
+async function importQuestSpecialCards(allLanguagesLorcana: any) {
+  let importedCount = 0;
+
+  // Get all Quest cards from LorcanaJSON (Q1, Q2, etc.)
+  const enQuestCards = allLanguagesLorcana['en'].cards.filter((card: any) =>
+    card.setCode?.toUpperCase().startsWith('Q') && card.rarity === 'Special'
+  );
+
+  console.log(`Found ${enQuestCards.length} Quest SPECIAL cards in LorcanaJSON`);
+
+  for (const card of enQuestCards) {
+    try {
+      const cardNumber = typeof card.number === 'number' ? card.number : parseInt(card.number, 10);
+      const cardVariant = card.promoGrouping?.toLowerCase() || card.variant || '';
+
+      // Check if card already exists
+      const existingCard = await prisma.card.findFirst({
+        where: {
+          setCode: card.setCode,
+          number: cardNumber,
+          variant: cardVariant,
+        },
+      });
+
+      if (existingCard) {
+        // Card already exists, skip
+        continue;
+      }
+
+      // Create new Quest SPECIAL card
+      const upsertedCard = await prisma.card.create({
+        data: {
+          globalId: card.id,
+          setCode: card.setCode,
+          number: cardNumber,
+          variant: cardVariant,
+          type: card.type === 'Character' ? 'CHARACTER' : card.type === 'Action' ? 'ACTION' : card.type === 'Item' ? 'ITEM' : 'LOCATION',
+          cost: card.cost,
+          inkwell: card.inkwell,
+          colors: Array.isArray(card.color) ? card.color : card.color ? card.color.split('-') : [],
+          strength: card.strength || null,
+          willpower: card.willpower || null,
+          lore: card.lore || null,
+          moveCost: card.moveCost || null,
+          rarity: 'SPECIAL',
+          imageUrl: card.images.full,
+          imageFoilUrl: card.images.foil || null,
+          hasNonFoil: card.foilTypes?.includes('None') || true,
+          hasFoil: card.foilTypes ? card.foilTypes.length > 1 : false,
+          cardMarketUrl: card.externalLinks?.cardmarketUrl || null,
+          coreAllowed: card.allowedInFormats?.Core?.allowed ?? false,
+          infinityAllowed: card.allowedInFormats?.Infinity?.allowed ?? true,
+          artists: card.artists || [],
+        },
+      });
+
+      // Add translations for all languages
+      for (const lang of LANGUAGES) {
+        const langCard = allLanguagesLorcana[lang].cards.find((c: any) => c.id === card.id);
+        if (langCard) {
+          await prisma.cardTranslation.create({
+            data: {
+              cardId: upsertedCard.id,
+              language: lang,
+              name: langCard.name,
+              version: langCard.version || null,
+              fullName: langCard.fullName,
+              text: langCard.fullText || '',
+              flavorText: langCard.flavorText || null,
+              imageUrl: langCard.images.full,
+              story: langCard.story || null,
+              abilities: langCard.abilities?.map((a: any) => a.fullText || a.effect || '').filter((t: string) => t.trim()) || [],
+              keywordAbilities: langCard.keywordAbilities || [],
+            },
+          });
+        }
+      }
+
+      importedCount++;
+    } catch (error) {
+      console.error(`❌ Error importing Quest SPECIAL card ${card.id}:`, error);
+    }
+  }
+
+  console.log(`✅ Imported ${importedCount} Quest SPECIAL cards`);
+}
+
+// ============================================
 // Main Import Function
 // ============================================
 
@@ -365,6 +467,10 @@ export async function importMergedData() {
         totalCards += officialCards.length;
       }
     }
+
+    // Import Quest SPECIAL cards (not in Official API)
+    console.log('\n📦 Importing Quest SPECIAL cards from LorcanaJSON...');
+    await importQuestSpecialCards(allLanguagesLorcana);
 
     console.log(`\n🎉 Merged import completed successfully!`);
     console.log(`📊 Total cards processed: ${totalCards}`);
