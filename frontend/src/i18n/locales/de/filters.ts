@@ -1,7 +1,12 @@
 export const filters = {
   title: 'Filter',
   reset: 'Zurücksetzen',
-  search: 'Suche',
+  search: {
+    label: 'Suche',
+    placeholder: 'Karten, Fähigkeiten, Untertypen suchen...',
+    loading: 'Wird geladen...',
+    noResults: 'Keine Ergebnisse gefunden',
+  },
   searchPlaceholder: 'Name, Kartentext...',
   keywordPlaceholder: 'Stichwort (z.B. Herausforderer, Ansturm)...',
   colors: 'Farben',
@@ -21,4 +26,15 @@ export const filters = {
   upcoming: 'Demnächst',
   collapse: 'Einklappen',
   expand: 'Erweitern',
+  categories: {
+    cards: 'Karten',
+    abilities: 'Fähigkeiten',
+    subtypes: 'Untertypen',
+  },
+  filterTypes: {
+    name: 'Name',
+    ability: 'Fähigkeit',
+    subtype: 'Untertyp',
+    text: 'Text',
+  },
 };

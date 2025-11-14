@@ -6,6 +6,7 @@ import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { setService, type Set } from '@/services/setService';
+import { CardSearchAutocomplete, type SelectedFilter } from './CardSearchAutocomplete';
 import inkwellIcon from '@/assets/icons/inkwell.svg';
 import inkCostIcon from '@/assets/icons/inkcost.svg';
 import strengthIcon from '@/assets/icons/strength.png';
@@ -19,11 +20,16 @@ interface CardFiltersProps {
 }
 
 export function CardFiltersComponent({ filters, onChange, onReset }: CardFiltersProps) {
+  const handleReset = () => {
+    setSelectedFilters([]);
+    onReset();
+  };
   const { t, language } = useLanguage();
   // Réduit par défaut sur mobile et tablette (< 1024px)
   const [isExpanded, setIsExpanded] = useState(() => window.innerWidth >= 1024);
   const [sets, setSets] = useState<Set[]>([]);
   const [showSetsModal, setShowSetsModal] = useState(false);
+  const [selectedFilters, setSelectedFilters] = useState<SelectedFilter[]>([]);
 
   // Charger les sets au montage du composant
   useEffect(() => {
@@ -87,12 +93,48 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
     onChange({ ...filters, setCodes: newSetCodes.length > 0 ? newSetCodes : undefined });
   };
 
+  // Handle autocomplete filter changes
+  const handleFiltersChange = (newFilters: SelectedFilter[]) => {
+    setSelectedFilters(newFilters);
+
+    // Convert selected filters to CardFilters format
+    const names: string[] = [];
+    const abilities: string[] = [];
+    const subtypes: string[] = [];
+    const textQueries: string[] = [];
+
+    newFilters.forEach(filter => {
+      switch (filter.type) {
+        case 'name':
+          names.push(filter.value);
+          break;
+        case 'ability':
+          abilities.push(filter.value);
+          break;
+        case 'subtype':
+          subtypes.push(filter.value);
+          break;
+        case 'text':
+          textQueries.push(filter.value);
+          break;
+      }
+    });
+
+    // Update filters object
+    onChange({
+      ...filters,
+      // Use first text query as main query, or first name if no text queries
+      query: textQueries.length > 0 ? textQueries.join(' ') : names.length > 0 ? names.join(' ') : undefined,
+      keyword: abilities.length > 0 ? abilities.join(' ') : undefined,
+      subtypes: subtypes.length > 0 ? subtypes : undefined,
+    });
+  };
+
   // Compter le nombre de filtres actifs
   const countActiveFilters = () => {
     let count = 0;
 
-    if (filters.query && filters.query.trim() !== '') count++;
-    if (filters.keyword && filters.keyword.trim() !== '') count++;
+    if (selectedFilters.length > 0) count += selectedFilters.length;
     if (filters.colors && filters.colors.length > 0) count++;
     if (filters.bicolorOnly) count++;
     if (filters.rarities && filters.rarities.length > 0) count++;
@@ -125,7 +167,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
         </div>
         <div className="flex gap-2">
           <button
-            onClick={onReset}
+            onClick={handleReset}
             className="px-4 py-2 text-sm bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white rounded-lg transition-all transform hover:scale-105 shadow-lg"
           >
             {t.filters.reset}
@@ -149,72 +191,13 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
 
       {isExpanded && (
         <div className="space-y-3">
-          {/* Recherche texte et mot-clé */}
-          <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-3">
-            {/* Recherche texte */}
-            <div className="relative">
-              <input
-                type="text"
-                value={filters.query || ''}
-                onChange={(e) => onChange({ ...filters, query: e.target.value || undefined })}
-                placeholder={t.filters.searchPlaceholder}
-                className="w-full px-4 py-3 pr-10 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all placeholder-gray-400 shadow-inner"
-              />
-              {filters.query && filters.query.trim() !== '' && (
-                <button
-                  onClick={() => onChange({ ...filters, query: undefined })}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                  title="Effacer"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="w-5 h-5"
-                  >
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              )}
-            </div>
-
-            {/* Recherche mot-clé */}
-            <div className="relative">
-              <input
-                type="text"
-                value={filters.keyword || ''}
-                onChange={(e) => onChange({ ...filters, keyword: e.target.value || undefined })}
-                placeholder={t.filters.keywordPlaceholder || 'Mot-clé...'}
-                className="w-full px-4 py-3 pr-10 bg-gray-700 text-white rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all placeholder-gray-400 shadow-inner"
-              />
-              {filters.keyword && filters.keyword.trim() !== '' && (
-                <button
-                  onClick={() => onChange({ ...filters, keyword: undefined })}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                  title="Effacer"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="w-5 h-5"
-                  >
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          </div>
+          {/* Search autocomplete with chips */}
+          <CardSearchAutocomplete
+            selectedFilters={selectedFilters}
+            onFiltersChange={handleFiltersChange}
+            language={language}
+            placeholder={t.filters.search.placeholder}
+          />
 
           {/* Couleurs et Raretés */}
           <div className="grid grid-cols-1 md:grid-cols-[2fr_3fr] lg:grid-cols-2 gap-3 items-start">
