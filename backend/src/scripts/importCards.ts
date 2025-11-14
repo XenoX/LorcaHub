@@ -294,6 +294,11 @@ async function importCards() {
         continue;
       }
 
+      // Skip Quest reprints (non-SPECIAL cards from Quest sets)
+      if (card.setCode.toLowerCase().startsWith('q') && card.rarity !== 'Special') {
+        continue;
+      }
+
       try {
         const cardNumber = typeof card.number === 'number' ? card.number : parseInt(card.number, 10);
         const cardVariant = getVariant(card);
@@ -429,6 +434,11 @@ async function importTranslations(language: string) {
   for (const card of cards) {
     // Skip gateway cards
     if (card.setCode.toLowerCase().startsWith('gateway')) {
+      continue;
+    }
+
+    // Skip Quest reprints (non-SPECIAL cards from Quest sets)
+    if (card.setCode.toLowerCase().startsWith('q') && card.rarity !== 'Special') {
       continue;
     }
 

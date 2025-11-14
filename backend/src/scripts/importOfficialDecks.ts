@@ -27,6 +27,24 @@ interface DeckData {
 }
 
 /**
+ * Fix incomplete LorcanaJSON data for S1 starter decks
+ * S1-1 (Amber/Amethyst) is missing 8 cards (based on official decklist)
+ * S1-3 (Sapphire/Steel) is missing 2 cards
+ */
+const STARTER_DECK_FIXES: Record<string, DeckCard[]> = {
+  // S1-1: The Heart of Magic (Amber/Amethyst) - Missing 8 cards
+  'S1-Amber-Amethyst': [
+    { id: 64, amount: 3, isFoil: false }, // Friends on the Other Side
+    { id: 27, amount: 2, isFoil: false }, // Hakuna Matata
+    { id: 32, amount: 3, isFoil: false }, // Dinglehopper
+  ],
+  // S1-3: A Steadfast Strategy (Sapphire/Steel) - Missing 2 cards
+  'S1-Sapphire-Steel': [
+    { id: 202, amount: 2, isFoil: false }, // Frying Pan
+  ],
+};
+
+/**
  * Download a file from URL
  */
 async function downloadFile(url: string, destination: string): Promise<void> {
@@ -122,6 +140,15 @@ async function importDeck(userId: string, deckData: DeckData): Promise<'created'
   const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
   const sortedColors = deckData.colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
 
+  // Apply fixes for incomplete LorcanaJSON data
+  if (deckData.deckGroup?.startsWith('S')) {
+    const fixKey = `${deckData.deckGroup}-${sortedColors.join('-')}`;
+    if (STARTER_DECK_FIXES[fixKey]) {
+      console.log(`  🔧 Applying fix for incomplete ${deckData.deckGroup} deck (adding ${STARTER_DECK_FIXES[fixKey].reduce((sum, c) => sum + c.amount, 0)} cards)...`);
+      deckData.cards = [...deckData.cards, ...STARTER_DECK_FIXES[fixKey]];
+    }
+  }
+
   // Check if deck already exists (by name AND colors to handle multiple Starter Decks per chapter)
   const existingDeck = await getExistingDeck(userId, deckName, sortedColors);
   const action: 'created' | 'updated' = existingDeck ? 'updated' : 'created';
@@ -167,9 +194,24 @@ async function importDeck(userId: string, deckData: DeckData): Promise<'created'
   for (const cardData of deckData.cards) {
     try {
       // Find card by globalId (using findFirst since globalId is no longer unique)
-      const card = await prisma.card.findFirst({
-        where: { globalId: cardData.id },
+      // Prioritize non-Quest cards (exclude Q1, Q2, etc.)
+      let card = await prisma.card.findFirst({
+        where: {
+          globalId: cardData.id,
+          setCode: {
+            not: {
+              startsWith: 'Q',
+            },
+          },
+        },
       });
+
+      // If not found, try to find any card with this globalId (including Quest sets)
+      if (!card) {
+        card = await prisma.card.findFirst({
+          where: { globalId: cardData.id },
+        });
+      }
 
       if (!card) {
         console.warn(`⚠️  Card with globalId ${cardData.id} not found in database, skipping...`);
