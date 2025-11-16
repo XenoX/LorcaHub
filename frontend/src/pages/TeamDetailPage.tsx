@@ -313,17 +313,25 @@ export function TeamDetailPage() {
           <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
               <div className="flex items-start gap-4">
-                {/* Team Logo */}
-                <div className="w-20 h-20 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden border-2 border-gray-600">
-                  {team.logoUrl ? (
-                    <img
-                      src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}`}
-                      alt={`${team.name} logo`}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-3xl font-bold text-gray-400">
-                      {team.tag}
+                {/* Team Logo with badge below on mobile */}
+                <div className="flex flex-col items-center gap-2">
+                  <div className="w-20 h-20 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden border-2 border-gray-600">
+                    {team.logoUrl ? (
+                      <img
+                        src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}`}
+                        alt={`${team.name} logo`}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-3xl font-bold text-gray-400">
+                        {team.tag}
+                      </span>
+                    )}
+                  </div>
+                  {/* Recruiting badge - visible only on mobile below logo */}
+                  {team.isRecruiting && (
+                    <span className="md:hidden px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
+                      {t.teams.recruiting}
                     </span>
                   )}
                 </div>
@@ -334,8 +342,9 @@ export function TeamDetailPage() {
                     <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
                       {getTeamTag(team)} {team.name}
                     </h1>
+                    {/* Recruiting badge - visible only on desktop next to title */}
                     {team.isRecruiting && (
-                      <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
+                      <span className="hidden md:inline-block px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
                         {t.teams.recruiting}
                       </span>
                     )}
