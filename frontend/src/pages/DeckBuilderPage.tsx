@@ -593,9 +593,8 @@ export function DeckBuilderPage() {
 
       return sortedSets.map(([setCode, cards]) => {
         const setInfo = setsMap.get(setCode);
-        const setNumber = setInfo?.number || parseInt(setCode);
         const setName = setInfo?.name || '';
-        const label = `${setNumber} - ${setName}`;
+        const label = `${setCode} - ${setName}`;
         const sortedCards = cards.sort(sortByCostThenName);
         return { key: `set-${setCode}`, label, cards: sortedCards };
       });

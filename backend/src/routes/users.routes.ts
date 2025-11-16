@@ -208,6 +208,58 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
             },
           },
         },
+        tournaments: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            format: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            createdAt: true,
+          },
+        },
+        tournamentsAsTO: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            format: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            createdAt: true,
+          },
+        },
+        tournamentsAsJudge: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            format: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            createdAt: true,
+          },
+        },
+        tournamentParticipations: {
+          include: {
+            tournament: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                format: true,
+                status: true,
+                startDate: true,
+                endDate: true,
+                createdAt: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -274,9 +326,57 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
         joinedAt: membership.joinedAt,
         teamCreatedAt: membership.team.createdAt,
       })),
+      // Tournaments
+      tournaments: {
+        asCreator: user.tournaments.map((tournament) => ({
+          id: tournament.id,
+          name: tournament.name,
+          description: tournament.description,
+          format: tournament.format,
+          status: tournament.status,
+          startDate: tournament.startDate,
+          endDate: tournament.endDate,
+          role: 'CREATOR',
+          createdAt: tournament.createdAt,
+        })),
+        asTO: user.tournamentsAsTO.map((tournament) => ({
+          id: tournament.id,
+          name: tournament.name,
+          description: tournament.description,
+          format: tournament.format,
+          status: tournament.status,
+          startDate: tournament.startDate,
+          endDate: tournament.endDate,
+          role: 'TOURNAMENT_ORGANIZER',
+          createdAt: tournament.createdAt,
+        })),
+        asHeadJudge: user.tournamentsAsJudge.map((tournament) => ({
+          id: tournament.id,
+          name: tournament.name,
+          description: tournament.description,
+          format: tournament.format,
+          status: tournament.status,
+          startDate: tournament.startDate,
+          endDate: tournament.endDate,
+          role: 'HEAD_JUDGE',
+          createdAt: tournament.createdAt,
+        })),
+        asParticipant: user.tournamentParticipations.map((participation) => ({
+          id: participation.tournament.id,
+          name: participation.tournament.name,
+          description: participation.tournament.description,
+          format: participation.tournament.format,
+          status: participation.tournament.status,
+          startDate: participation.tournament.startDate,
+          endDate: participation.tournament.endDate,
+          role: participation.role,
+          participantStatus: participation.status,
+          createdAt: participation.tournament.createdAt,
+        })),
+      },
       // Export metadata
       exportedAt: new Date().toISOString(),
-      exportVersion: '1.1',
+      exportVersion: '1.2',
     };
 
     res.json(personalData);
