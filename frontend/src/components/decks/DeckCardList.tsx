@@ -12,7 +12,7 @@ import inkIcon from '../../assets/icons/ink.svg';
 
 interface DeckCardListProps {
   deckCards: DeckCard[];
-  onRemoveCard: (cardId: string, removeAll?: boolean) => void;
+  onRemoveCard: (cardId: string, removeAll?: boolean, isSideboard?: boolean) => void;
   onAddCard: (cardId: string) => void;
   onMoveToSideboard?: (cardId: string, quantity?: number) => void;
   onMoveToDeck?: (cardId: string, quantity?: number) => void;
@@ -765,22 +765,31 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                     )}
                   </div>
 
-                  {/* Quantity display */}
-                  <span className={`font-bold text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
-                    {deckCard.quantity}
-                  </span>
-
-                  {/* Move to deck button */}
-                  {onMoveToDeck && (
+                  {/* Quantity controls */}
+                  <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => onMoveToDeck(deckCard.cardId, 1)}
-                      className="px-3 h-6 bg-blue-600 hover:bg-blue-700 text-white rounded flex items-center justify-center transition text-[10px] font-medium"
-                      aria-label={t.decks.moveToDeck}
-                      title={t.decks.moveToDeck}
+                      onClick={() => onRemoveCard(deckCard.cardId, false, true)}
+                      className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
+                      aria-label={t.decks.removeCard}
                     >
-                      {t.decks.moveToDeck}
+                      −
                     </button>
-                  )}
+                    <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                      {deckCard.quantity}
+                    </span>
+
+                    {/* Move to deck button */}
+                    {onMoveToDeck && (
+                      <button
+                        onClick={() => onMoveToDeck(deckCard.cardId, 1)}
+                        className="ml-1 px-2 h-6 bg-purple-600 hover:bg-purple-700 text-white rounded flex items-center justify-center transition text-[10px] font-medium"
+                        aria-label={t.decks.moveToDeck}
+                        title={t.decks.moveToDeck}
+                      >
+                        ←
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}

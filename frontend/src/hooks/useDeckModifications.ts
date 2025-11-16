@@ -11,6 +11,10 @@ interface UseDeckModificationsProps {
 export function useDeckModifications({ deckId, language, onSuccess }: UseDeckModificationsProps) {
   const queryClient = useQueryClient();
 
+  // Helper to create a unique key for deck cards (combining cardId and isSideboard)
+  const getDeckCardKey = (cardId: string, isSideboard: boolean) =>
+    isSideboard ? `${cardId}_sideboard` : cardId;
+
   // Optimistic updates for instant UI feedback
   const [optimisticQuantities, setOptimisticQuantities] = useState<Record<string, number>>({});
 
@@ -53,27 +57,28 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
 
   // Remove card mutation
   const removeCardMutation = useMutation({
-    mutationFn: ({ cardId, quantity = 1 }: { cardId: string; quantity?: number }) =>
-      deckService.removeCardFromDeck(deckId, cardId, quantity),
+    mutationFn: ({ cardId, quantity = 1, isSideboard = false }: { cardId: string; quantity?: number; isSideboard?: boolean }) =>
+      deckService.removeCardFromDeck(deckId, cardId, quantity, isSideboard),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deck', deckId, language] });
       queryClient.invalidateQueries({ queryKey: ['deckCollectionStats', deckId] });
       onSuccess?.('remove');
     },
-    onSettled: (_data, _error, { cardId }) => {
+    onSettled: (_data, _error, { cardId, isSideboard }) => {
+      const key = getDeckCardKey(cardId, isSideboard || false);
       // Clear any existing timer for this card
-      if (clearOptimisticTimerRef.current[cardId]) {
-        clearTimeout(clearOptimisticTimerRef.current[cardId]);
+      if (clearOptimisticTimerRef.current[key]) {
+        clearTimeout(clearOptimisticTimerRef.current[key]);
       }
 
       // Wait 500ms before clearing optimistic state (in case user keeps clicking)
-      clearOptimisticTimerRef.current[cardId] = setTimeout(() => {
+      clearOptimisticTimerRef.current[key] = setTimeout(() => {
         setOptimisticQuantities(prev => {
           const next = { ...prev };
-          delete next[cardId];
+          delete next[key];
           return next;
         });
-        delete clearOptimisticTimerRef.current[cardId];
+        delete clearOptimisticTimerRef.current[key];
       }, 500);
     },
   });
@@ -121,15 +126,16 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
     addCardMutation.mutate({ cardId, quantity });
   };
 
-  const handleRemoveCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false) => {
+  const handleRemoveCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false, isSideboard = false, currentServerQuantity?: number) => {
     if (!skipOptimisticUpdate) {
       // Only do optimistic update if not already done
+      const key = getDeckCardKey(cardId, isSideboard);
       setOptimisticQuantities(prev => ({
         ...prev,
-        [cardId]: Math.max(0, (prev[cardId] || 0) - quantity),
+        [key]: Math.max(0, (prev[key] ?? currentServerQuantity ?? 0) - quantity),
       }));
     }
-    removeCardMutation.mutate({ cardId, quantity });
+    removeCardMutation.mutate({ cardId, quantity, isSideboard });
   };
 
   // Debounced modifications from deck list
@@ -205,6 +211,7 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
     newlyAddedCards,
     handleAddCard,
     handleRemoveCard,
+    handleRemoveCardDirect: handleRemoveCard,
     handleDeckListModification,
     handleMoveToSideboard,
     handleMoveToDeck,

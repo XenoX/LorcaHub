@@ -104,9 +104,12 @@ export const deckService = {
   async removeCardFromDeck(
     deckId: string,
     cardId: string,
-    quantity?: number
+    quantity?: number,
+    isSideboard?: boolean
   ): Promise<DeckWithCards> {
-    const params = quantity ? { quantity: quantity.toString() } : {};
+    const params: any = {};
+    if (quantity) params.quantity = quantity.toString();
+    if (isSideboard !== undefined) params.isSideboard = isSideboard.toString();
     const response = await api.delete<DeckWithCards>(`/decks/${deckId}/cards/${cardId}`, {
       params,
     });

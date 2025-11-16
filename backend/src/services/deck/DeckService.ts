@@ -422,19 +422,19 @@ export class DeckService {
     return deckCard;
   }
 
-  static async removeCardFromDeck(deckId: string, cardId: string, quantity?: number) {
+  static async removeCardFromDeck(deckId: string, cardId: string, quantity?: number, isSideboard: boolean = false) {
     const deckCard = await prisma.deckCard.findUnique({
       where: {
         deckId_cardId_isSideboard: {
           deckId,
           cardId,
-          isSideboard: false,
+          isSideboard,
         },
       },
     });
 
     if (!deckCard) {
-      throw new Error('Card not in deck');
+      throw new Error(isSideboard ? 'Card not in sideboard' : 'Card not in deck');
     }
 
     if (quantity && quantity < deckCard.quantity) {

@@ -332,7 +332,7 @@ router.post('/:id/cards', async (req: AuthRequest, res: Response) => {
 router.delete('/:id/cards/:cardId', async (req: AuthRequest, res: Response) => {
   try {
     const { id, cardId } = req.params;
-    const { quantity } = req.query;
+    const { quantity, isSideboard } = req.query;
 
     // Verify ownership
     const deck = await DeckService.getDeckById(id, req.userId);
@@ -343,7 +343,8 @@ router.delete('/:id/cards/:cardId', async (req: AuthRequest, res: Response) => {
     await DeckService.removeCardFromDeck(
       id,
       cardId,
-      quantity ? parseInt(quantity as string) : undefined
+      quantity ? parseInt(quantity as string) : undefined,
+      isSideboard === 'true'
     );
 
     // Return updated deck

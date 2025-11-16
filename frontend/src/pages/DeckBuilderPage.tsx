@@ -190,6 +190,7 @@ export function DeckBuilderPage() {
     optimisticQuantities,
     newlyAddedCards,
     handleAddCard: handleAddCardDirect,
+    handleRemoveCardDirect,
     handleDeckListModification,
     handleMoveToSideboard,
     handleMoveToDeck,
@@ -437,16 +438,22 @@ export function DeckBuilderPage() {
     handleDeckListModification('add', cardId, 1, serverQuantity);
   };
 
-  const handleRemoveCard = (cardId: string, removeAll: boolean = false) => {
-    const deckCard = deck?.deckCards.find(dc => dc.cardId === cardId);
+  const handleRemoveCard = (cardId: string, removeAll: boolean = false, isSideboard: boolean = false) => {
+    const deckCard = deck?.deckCards.find(dc => dc.cardId === cardId && dc.isSideboard === isSideboard);
     if (!deckCard) return;
 
     const serverQuantity = deckCard.quantity;
-    const currentQuantity = optimisticQuantities[cardId] ?? serverQuantity;
+    const key = getDeckCardKey(cardId, isSideboard);
+    const currentQuantity = optimisticQuantities[key] ?? serverQuantity;
     const quantityToRemove = removeAll ? currentQuantity : 1;
 
-    // Delegate to hook's debounced modification handler
-    handleDeckListModification('remove', cardId, quantityToRemove, serverQuantity);
+    // If removing from sideboard, call the hook's direct remove handler
+    if (isSideboard) {
+      handleRemoveCardDirect(cardId, quantityToRemove, false, true, serverQuantity);
+    } else {
+      // Delegate to hook's debounced modification handler for main deck
+      handleDeckListModification('remove', cardId, quantityToRemove, serverQuantity);
+    }
   };
 
   const handleResetFilters = () => {
@@ -515,12 +522,16 @@ export function DeckBuilderPage() {
     );
   };
 
+  // Helper to create a unique key for deck cards (combining cardId and isSideboard)
+  const getDeckCardKey = (cardId: string, isSideboard: boolean) =>
+    isSideboard ? `${cardId}_sideboard` : cardId;
+
   // Create optimistic deck cards (use optimistic quantities if available)
   // Filter out cards with quantity 0 to remove them visually immediately
   const optimisticDeckCards = deck?.deckCards
     .map(dc => ({
       ...dc,
-      quantity: optimisticQuantities[dc.cardId] ?? dc.quantity
+      quantity: optimisticQuantities[getDeckCardKey(dc.cardId, dc.isSideboard)] ?? dc.quantity
     }))
     .filter(dc => dc.quantity > 0) ?? [];
 
