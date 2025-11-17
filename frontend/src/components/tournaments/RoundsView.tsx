@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { useApiError } from '../../utils/apiErrors';
 import { MatchesTable } from './MatchesTable';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { RoundTimer } from './RoundTimer';
@@ -22,6 +23,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
+  const { translateError } = useApiError();
   const [expandedRounds, setExpandedRounds] = useState<Set<string>>(new Set());
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
   const [showPublishDialog, setShowPublishDialog] = useState(false);
@@ -29,34 +31,21 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [showTopCutDialog, setShowTopCutDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
-  const [secondsSinceLastUpdate, setSecondsSinceLastUpdate] = useState(0);
   const [activeTab, setActiveTab] = useState<'swiss' | 'playoffs'>('swiss');
   const hasAutoExpandedRef = useRef(false);
   const hasAutoSelectedTabRef = useRef(false);
-  const lastUpdateRef = useRef<number>(Date.now());
 
-  // Fetch rounds
-  const { data: allRounds = [], isLoading, dataUpdatedAt: roundsUpdatedAt } = useQuery({
+  // Fetch rounds - WebSocket handles real-time updates, polling is just fallback
+  const { data: allRounds = [], isLoading } = useQuery({
     queryKey: ['rounds', tournament.id],
     queryFn: () => tournamentService.getRounds(tournament.id),
-    // Auto-refresh when tournament is ongoing
+    // Fallback polling (WebSocket handles real-time updates)
     refetchInterval: () => {
       // Only refresh if tournament is ongoing
       if (tournament.status !== 'ONGOING') return false;
 
-      // For admin: always refresh every 10 seconds when tournament is ongoing
-      if (canManage) return 10000;
-
-      // For players: check if they are a participant
-      const isParticipant = !!currentUserId && (
-        !!tournament.userParticipation ||
-        tournament.participants?.some(p => p.userId === currentUserId)
-      );
-
-      if (!isParticipant) return false;
-
-      // Normal polling interval for players: 45 seconds
-      return 45000;
+      // Fallback polling every 2 minutes for everyone
+      return 120000;
     },
   });
 
@@ -76,7 +65,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   // Extract matches from rounds (no need for separate API call)
   // Since /rounds includes all matches, we flatten them here
   const matches = allRounds.flatMap(round => round.matches || []);
-  const matchesUpdatedAt = roundsUpdatedAt;
 
   // Get incidents from the cache (already fetched by MatchesTable)
   // Use the same query key as MatchesTable to avoid duplicate requests
@@ -92,7 +80,9 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
       setShowGenerateDialog(false);
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.rounds.generateError, 'error');
+      const errorCode = error.response?.data?.error;
+      const errorMessage = translateError(errorCode, t.tournaments.rounds.generateError);
+      showToast(errorMessage, 'error');
     },
   });
 
@@ -182,25 +172,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     setSelectedRoundId(roundId);
     setShowDeleteDialog(true);
   };
-
-  // Update lastUpdateRef when data changes (either rounds or matches)
-  useEffect(() => {
-    // Use the most recent update time between rounds and matches
-    const latestUpdate = Math.max(roundsUpdatedAt || 0, matchesUpdatedAt || 0);
-    if (latestUpdate > 0) {
-      lastUpdateRef.current = latestUpdate;
-      setSecondsSinceLastUpdate(0);
-    }
-  }, [roundsUpdatedAt, matchesUpdatedAt]);
-
-  // Timer to update seconds since last update
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - lastUpdateRef.current) / 1000);
-      setSecondsSinceLastUpdate(elapsed);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const getMatchesForRound = (roundId: string) => {
     return matches.filter(m => m.roundId === roundId);
@@ -443,14 +414,6 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {/* Show last update indicator only if tournament is ongoing */}
-          {tournament.status === 'ONGOING' && (
-            <span className="text-xs text-gray-500 flex items-center gap-1.5">
-              <Clock size={14} />
-              {t.tournaments.rounds.updatedAgo.replace('{seconds}', secondsSinceLastUpdate.toString())}
-            </span>
-          )}
-
           {/* Show "Start Top Cut" button for Hybrid tournaments when Swiss rounds are complete */}
           {canGenerateRounds && tournament.status === 'ONGOING' && canStartTopCut() && (!isHybridTournament || activeTab === 'swiss') && (
             <button

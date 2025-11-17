@@ -3,6 +3,7 @@ import { TournamentFormat, TournamentPlayType, TournamentStatus, ParticipantRole
 import { sanitizeTeamDescription } from '../../utils/sanitizeHtml';
 import { Decimal } from '@prisma/client/runtime/library';
 import { TournamentHistoryService } from './TournamentHistoryService';
+import { TournamentSocketService } from './TournamentSocketService';
 
 interface CreateTournamentData {
   name: string;
@@ -1051,6 +1052,9 @@ export class TournamentService {
       TournamentActionType.TOURNAMENT_STARTED
     );
 
+    // Emit socket event
+    TournamentSocketService.emitStatusChanged(tournamentId, TournamentStatus.ONGOING);
+
     return {
       ...updated,
       entryFee: updated.entryFee ? parseFloat(updated.entryFee.toString()) : null,
@@ -1159,6 +1163,9 @@ export class TournamentService {
       userId,
       TournamentActionType.TOURNAMENT_START_CANCELLED
     );
+
+    // Emit Socket.io event to notify all participants
+    TournamentSocketService.emitStatusChanged(tournamentId, TournamentStatus.PUBLISHED);
 
     return {
       ...updated,
@@ -1762,6 +1769,9 @@ export class TournamentService {
       where: { id: tournamentId },
       data: { broadcastMessage },
     });
+
+    // Emit socket event
+    TournamentSocketService.emitBroadcastUpdated(tournamentId, broadcastMessage);
   }
 
   static async getBroadcastMessage(tournamentId: string): Promise<string | null> {

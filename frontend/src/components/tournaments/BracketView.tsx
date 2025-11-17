@@ -1,4 +1,4 @@
-import { Trophy, Users, Clock } from 'lucide-react';
+import { Trophy, Users } from 'lucide-react';
 import { useRef, useEffect, useState, useMemo } from 'react';
 import { TournamentMatch, TournamentRound } from '../../types/tournament.types';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -16,12 +16,10 @@ interface BracketMatch extends TournamentMatch {
   round: TournamentRound;
 }
 
-export function BracketView({ rounds, matches, dataUpdatedAt, currentUserId }: BracketViewProps) {
+export function BracketView({ rounds, matches, currentUserId }: BracketViewProps) {
   const t = useTranslation();
   const bracketRef = useRef<HTMLDivElement>(null);
   const [matchPositions, setMatchPositions] = useState<Map<string, DOMRect>>(new Map());
-  const [secondsSinceLastUpdate, setSecondsSinceLastUpdate] = useState(0);
-  const lastUpdateRef = useRef<number>(Date.now());
 
   // Filter elimination rounds and sort by round number - memoize to prevent infinite loops
   const eliminationRounds = useMemo(
@@ -90,24 +88,6 @@ export function BracketView({ rounds, matches, dataUpdatedAt, currentUserId }: B
 
     return () => window.removeEventListener('resize', updatePositions);
   }, [matches, eliminationRounds]);
-
-  // Track seconds since last update
-  useEffect(() => {
-    if (dataUpdatedAt) {
-      lastUpdateRef.current = dataUpdatedAt;
-      setSecondsSinceLastUpdate(0);
-    }
-  }, [dataUpdatedAt]);
-
-  // Update counter every second
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - lastUpdateRef.current) / 1000);
-      setSecondsSinceLastUpdate(elapsed);
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
 
   const getRoundName = (round: TournamentRound): string => {
     if (!round.eliminationRound) return `Round ${round.roundNumber}`;
@@ -268,12 +248,6 @@ export function BracketView({ rounds, matches, dataUpdatedAt, currentUserId }: B
             <Trophy className="text-amber-400" size={20} />
             {t.tournaments.bracket.eliminationBracket || 'Elimination Bracket'}
           </h3>
-          {dataUpdatedAt && (
-            <span className="text-xs text-gray-500 flex items-center gap-1.5">
-              <Clock size={14} />
-              {t.tournaments.rounds.updatedAgo.replace('{seconds}', secondsSinceLastUpdate.toString())}
-            </span>
-          )}
         </div>
 
         {/* Responsive bracket layout with connections */}

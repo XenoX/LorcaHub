@@ -34,11 +34,12 @@ export function MatchIncidentModal({
   const isPlayerInMatch = match.player1Id === currentUserId || match.player2Id === currentUserId;
 
   // Fetch incidents for this match (only for admins/judges)
+  // WebSocket handles real-time updates, polling is just fallback
   const { data: incidents = [], isLoading, refetch } = useQuery({
     queryKey: ['match-incidents', match.id],
     queryFn: () => tournamentService.getMatchIncidents(tournament.id, match.id),
     enabled: isOpen && canManage,
-    refetchInterval: 5000, // Poll every 5 seconds when modal is open
+    refetchInterval: 30000, // Fallback poll every 30 seconds when modal is open
   });
 
   // Fetch incidents immediately when modal opens
