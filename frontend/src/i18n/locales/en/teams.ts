@@ -167,4 +167,8 @@ export const teams = {
   imageTooSmall: 'Image dimensions must be at least 200x200px',
   logoUpdated: 'Logo updated successfully',
   logoDeleted: 'Logo deleted successfully',
+
+  // Visibility badges
+  membersOnly: 'Members only',
+  creatorOnly: 'Creator only',
 };
