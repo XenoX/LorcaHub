@@ -4,6 +4,7 @@ export const simulator = {
     backToDeck: 'Torna al mazzo',
     turn: 'Turno',
     reset: 'Reimposta Partita',
+  newSimulation: 'New Simulation',
     // Controls
     draw: 'Pesca',
     shuffle: 'Mescola Mazzo',

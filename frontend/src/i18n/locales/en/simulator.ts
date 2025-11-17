@@ -4,6 +4,7 @@ export const simulator = {
   backToDeck: 'Back to deck',
   turn: 'Turn',
   reset: 'Reset Game',
+  newSimulation: 'New Simulation',
   // Controls
   draw: 'Draw',
   shuffle: 'Shuffle Deck',

@@ -45,6 +45,9 @@ export function DeckSimulatorPage() {
     hideCardInfo: false,
   });
 
+  // State for lore counter
+  const [loreCounter, setLoreCounter] = useState(0);
+
   // Fetch deck details
   const { data: deck, isLoading: deckLoading } = useQuery({
     queryKey: ['deck', id, language],
@@ -337,7 +340,13 @@ export function DeckSimulatorPage() {
             <SimulatorHeader
               deckName={deck.name}
               turnCounter={state.turnCounter}
-              onReset={actions.reset}
+              loreCounter={loreCounter}
+              onLoreIncrement={() => setLoreCounter(prev => prev + 1)}
+              onLoreDecrement={() => setLoreCounter(prev => Math.max(0, prev - 1))}
+              onReset={() => {
+                actions.reset();
+                setLoreCounter(0);
+              }}
               onBack={handleBack}
             />
 

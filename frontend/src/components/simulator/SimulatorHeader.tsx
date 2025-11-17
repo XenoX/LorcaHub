@@ -1,13 +1,17 @@
 import { useLanguage } from '@/i18n/LanguageContext';
+import loreIcon from '@/assets/icons/lore.png';
 
 interface SimulatorHeaderProps {
   deckName: string;
   turnCounter: number;
+  loreCounter: number;
+  onLoreIncrement: () => void;
+  onLoreDecrement: () => void;
   onReset: () => void;
   onBack?: () => void;
 }
 
-export function SimulatorHeader({ deckName, turnCounter, onReset, onBack }: SimulatorHeaderProps) {
+export function SimulatorHeader({ deckName, turnCounter, loreCounter, onLoreIncrement, onLoreDecrement, onReset, onBack }: SimulatorHeaderProps) {
   const { t } = useLanguage();
 
   return (
@@ -24,11 +28,19 @@ export function SimulatorHeader({ deckName, turnCounter, onReset, onBack }: Simu
               <span>{t.simulator?.back || 'Back'}</span>
             </button>
           )}
-          <div>
-            <h1 className="text-2xl font-bold text-white">{deckName}</h1>
-            <p className="text-gray-400 text-sm">
-              {t.simulator?.gameSimulator || 'Game Simulator'}
-            </p>
+          <div className="flex items-center gap-3">
+            <div>
+              <h1 className="text-2xl font-bold text-white">{deckName}</h1>
+              <p className="text-gray-400 text-sm">
+                {t.simulator?.gameSimulator || 'Game Simulator'}
+              </p>
+            </div>
+            <button
+              onClick={onReset}
+              className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-300 text-sm rounded transition-colors"
+            >
+              {t.simulator?.newSimulation || 'Nouvelle simulation'}
+            </button>
           </div>
         </div>
 
@@ -42,12 +54,29 @@ export function SimulatorHeader({ deckName, turnCounter, onReset, onBack }: Simu
             </div>
           </div>
 
-          <button
-            onClick={onReset}
-            className="px-6 py-3 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl"
-          >
-            {t.simulator?.reset || 'Reset Game'}
-          </button>
+          {/* Lore Counter */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onLoreDecrement}
+              className="w-8 h-8 bg-gray-700 hover:bg-gray-600 text-white font-bold rounded transition-colors flex items-center justify-center"
+              title="Decrement lore"
+            >
+              −
+            </button>
+            <div className="relative w-20 h-20 flex items-center justify-center">
+              <img src={loreIcon} alt="Lore" className="w-full h-full object-contain" />
+              <div className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-black pt-2" style={{ textShadow: '0 0 4px rgba(255,255,255,0.9), 0 0 8px rgba(255,255,255,0.7), 1px 1px 2px rgba(255,255,255,0.8), -1px -1px 2px rgba(255,255,255,0.8)' }}>
+                {loreCounter}
+              </div>
+            </div>
+            <button
+              onClick={onLoreIncrement}
+              className="w-8 h-8 bg-gray-700 hover:bg-gray-600 text-white font-bold rounded transition-colors flex items-center justify-center"
+              title="Increment lore"
+            >
+              +
+            </button>
+          </div>
         </div>
       </div>
     </div>
