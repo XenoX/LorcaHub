@@ -122,6 +122,12 @@ export const decks = {
   sortByCost: 'Cost',
   sortBySet: 'Chapter',
   sortByInkwell: 'Inkable',
+  sortByTypeTooltip: 'Sort by type',
+  sortByCostTooltip: 'Sort by cost',
+  sortBySetTooltip: 'Sort by chapter',
+  sortByInkwellTooltip: 'Sort by inkable',
+  sortOrderAsc: 'Ascending order',
+  sortOrderDesc: 'Descending order',
   // Dropdown sections
   displayMode: 'Display Mode',
   sortMode: 'Sort',
