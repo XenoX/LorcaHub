@@ -10,7 +10,7 @@ export const teams = {
   noTeamsFound: 'Aucune équipe trouvée',
   members: 'membres',
   member: 'membre',
-  recruiting: 'En recrutement',
+  recruiting: 'Recrute',
   notRecruiting: 'Recrutement fermé',
 
   // Team Detail

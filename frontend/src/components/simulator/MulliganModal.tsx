@@ -58,8 +58,8 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-900 rounded-2xl p-8 max-w-6xl w-full max-h-[90vh] overflow-y-auto border border-gray-700">
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-0 sm:p-4">
+      <div className="bg-gray-900 rounded-none sm:rounded-2xl p-4 sm:p-8 max-w-full sm:max-w-[1400px] w-full max-h-[100vh] sm:max-h-[90vh] overflow-y-auto border-0 sm:border border-gray-700">
         <div className="mb-6">
           <h2 className="text-3xl font-bold text-white mb-2">
             {t.simulator?.mulliganTitle || 'Mulligan Phase'}
@@ -79,10 +79,11 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
             )}
           </h3>
 
-          <div className="flex flex-wrap gap-4 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-4 mb-6">
             {hand.map((cardInstance) => {
               const translation = cardInstance.card.translations.find((t) => t.language === language);
               const cardName = translation?.fullName || cardInstance.card.translations[0]?.fullName;
+              const imageUrl = translation?.imageUrl || cardInstance.card.imageUrl;
               const isSelected = selectedCards.has(cardInstance.instanceId);
 
               return (
@@ -97,9 +98,9 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
                   title={isSelected ? `Deselect ${cardName}` : `Select ${cardName}`}
                 >
                   <img
-                    src={cardInstance.card.imageUrl}
+                    src={imageUrl}
                     alt={cardName}
-                    className="w-40 h-auto rounded-lg shadow-lg"
+                    className="w-full h-auto rounded-lg shadow-lg"
                   />
                 </button>
               );
@@ -109,7 +110,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
 
         {/* Probability Display */}
         {probabilities.length > 0 && (
-          <div className="mb-6 bg-gray-800 rounded-xl p-6 border border-gray-700">
+          <div className="mb-6">
             <h3 className="text-lg font-semibold text-white mb-4">
               {t.simulator?.mulliganDrawProbabilities || 'Draw Probabilities'} ({selectedCards.size} {t.simulator?.cards || 'cards'})
             </h3>

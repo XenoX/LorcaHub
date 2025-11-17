@@ -35,8 +35,20 @@ function countActiveFilters(filters: DeckFiltersType, showLikedFilter: boolean, 
 
 export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showCollectionFilter }: DeckFiltersProps) {
   const { t } = useLanguage();
-  const [isExpanded, setIsExpanded] = useState(false); // Collapsed by default
+  const [isExpanded, setIsExpanded] = useState(() => {
+    const stored = localStorage.getItem('deckFiltersExpanded');
+    if (stored !== null) {
+      return JSON.parse(stored);
+    }
+    // Default: collapsed on mobile, expanded on desktop
+    return window.innerWidth >= 768;
+  });
   const activeFiltersCount = countActiveFilters(filters, showLikedFilter, showCollectionFilter);
+
+  // Persist expand/collapse state to localStorage
+  useEffect(() => {
+    localStorage.setItem('deckFiltersExpanded', JSON.stringify(isExpanded));
+  }, [isExpanded]);
 
   // On mobile, collapse by default; on desktop, expand by default
   useEffect(() => {
@@ -46,9 +58,6 @@ export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showC
         setIsExpanded(true);
       }
     };
-
-    // Set initial state
-    handleResize();
 
     // Add resize listener
     window.addEventListener('resize', handleResize);

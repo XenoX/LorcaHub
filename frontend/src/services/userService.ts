@@ -70,6 +70,53 @@ export interface PersonalDataExport {
     joinedAt: string;
     teamCreatedAt: string;
   }>;
+  tournaments: {
+    asCreator: Array<{
+      id: string;
+      name: string;
+      description: string | null;
+      format: string;
+      status: string;
+      startDate: string | null;
+      endDate: string | null;
+      role: string;
+      createdAt: string;
+    }>;
+    asTO: Array<{
+      id: string;
+      name: string;
+      description: string | null;
+      format: string;
+      status: string;
+      startDate: string | null;
+      endDate: string | null;
+      role: string;
+      createdAt: string;
+    }>;
+    asHeadJudge: Array<{
+      id: string;
+      name: string;
+      description: string | null;
+      format: string;
+      status: string;
+      startDate: string | null;
+      endDate: string | null;
+      role: string;
+      createdAt: string;
+    }>;
+    asParticipant: Array<{
+      id: string;
+      name: string;
+      description: string | null;
+      format: string;
+      status: string;
+      startDate: string | null;
+      endDate: string | null;
+      role: string;
+      participantStatus: string;
+      createdAt: string;
+    }>;
+  };
   exportedAt: string;
   exportVersion: string;
 }
@@ -166,6 +213,43 @@ class UserService {
       const description = team.description ? `"${team.description.replace(/"/g, '""')}"` : 'N/A';
       const location = team.location || 'N/A';
       csv += `${team.id},${teamTag},"${team.name}",${description},${location},${team.isRecruiting ? 'Yes' : 'No'},${role},${new Date(team.joinedAt).toLocaleDateString()},${new Date(team.teamCreatedAt).toLocaleDateString()}\n`;
+    });
+    csv += '\n';
+
+    // Tournaments section
+    csv += '=== TOURNAMENTS ===\n';
+    csv += 'Tournament ID,Name,Description,Format,Status,Role,Participant Status,Start Date,End Date,Created At\n';
+
+    // As Creator
+    data.tournaments.asCreator.forEach((tournament) => {
+      const description = tournament.description ? `"${tournament.description.replace(/"/g, '""')}"` : 'N/A';
+      const startDate = tournament.startDate ? new Date(tournament.startDate).toLocaleDateString() : 'N/A';
+      const endDate = tournament.endDate ? new Date(tournament.endDate).toLocaleDateString() : 'N/A';
+      csv += `${tournament.id},"${tournament.name}",${description},${tournament.format},${tournament.status},${tournament.role},N/A,${startDate},${endDate},${new Date(tournament.createdAt).toLocaleDateString()}\n`;
+    });
+
+    // As Tournament Organizer
+    data.tournaments.asTO.forEach((tournament) => {
+      const description = tournament.description ? `"${tournament.description.replace(/"/g, '""')}"` : 'N/A';
+      const startDate = tournament.startDate ? new Date(tournament.startDate).toLocaleDateString() : 'N/A';
+      const endDate = tournament.endDate ? new Date(tournament.endDate).toLocaleDateString() : 'N/A';
+      csv += `${tournament.id},"${tournament.name}",${description},${tournament.format},${tournament.status},${tournament.role},N/A,${startDate},${endDate},${new Date(tournament.createdAt).toLocaleDateString()}\n`;
+    });
+
+    // As Head Judge
+    data.tournaments.asHeadJudge.forEach((tournament) => {
+      const description = tournament.description ? `"${tournament.description.replace(/"/g, '""')}"` : 'N/A';
+      const startDate = tournament.startDate ? new Date(tournament.startDate).toLocaleDateString() : 'N/A';
+      const endDate = tournament.endDate ? new Date(tournament.endDate).toLocaleDateString() : 'N/A';
+      csv += `${tournament.id},"${tournament.name}",${description},${tournament.format},${tournament.status},${tournament.role},N/A,${startDate},${endDate},${new Date(tournament.createdAt).toLocaleDateString()}\n`;
+    });
+
+    // As Participant
+    data.tournaments.asParticipant.forEach((tournament) => {
+      const description = tournament.description ? `"${tournament.description.replace(/"/g, '""')}"` : 'N/A';
+      const startDate = tournament.startDate ? new Date(tournament.startDate).toLocaleDateString() : 'N/A';
+      const endDate = tournament.endDate ? new Date(tournament.endDate).toLocaleDateString() : 'N/A';
+      csv += `${tournament.id},"${tournament.name}",${description},${tournament.format},${tournament.status},${tournament.role},${tournament.participantStatus},${startDate},${endDate},${new Date(tournament.createdAt).toLocaleDateString()}\n`;
     });
 
     // Create and download

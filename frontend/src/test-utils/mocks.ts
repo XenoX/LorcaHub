@@ -82,6 +82,7 @@ export const createMockDeck = (
   archetypes: [],
   isValid: true,
   isPublic: false,
+  sharedWithTeam: true,
   createdAt: new Date('2024-01-01'),
   updatedAt: new Date('2024-01-01'),
   deckCards: [],

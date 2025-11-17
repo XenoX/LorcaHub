@@ -37,9 +37,10 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedArchetypes, setSelectedArchetypes] = useState<string[]>([]);
   const [isPublic, setIsPublic] = useState(false);
+  const [sharedWithTeam, setSharedWithTeam] = useState(true);
 
   // Import tab states
-  const [importMethod, setImportMethod] = useState<'json' | 'text'>('json');
+  const [importMethod, setImportMethod] = useState<'json' | 'text'>('text');
   const [importText, setImportText] = useState('');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importDeckName, setImportDeckName] = useState('');
@@ -57,6 +58,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         colors: selectedColors,
         archetypes: selectedArchetypes,
         isPublic,
+        sharedWithTeam,
       }),
     onSuccess: (deck) => {
       queryClient.invalidateQueries({ queryKey: ['decks'] });
@@ -115,8 +117,9 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setSelectedColors([]);
     setSelectedArchetypes([]);
     setIsPublic(false);
+    setSharedWithTeam(true);
     setActiveTab('create');
-    setImportMethod('json');
+    setImportMethod('text');
     setImportText('');
     setImportFile(null);
     setImportDeckName('');
@@ -422,6 +425,23 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 </label>
               </div>
 
+              {/* Share with team checkbox */}
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  id="sharedWithTeam"
+                  checked={sharedWithTeam}
+                  onChange={(e) => setSharedWithTeam(e.target.checked)}
+                  className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-gray-800 cursor-pointer"
+                />
+                <div className="flex flex-col">
+                  <label htmlFor="sharedWithTeam" className="text-sm font-medium text-gray-300 cursor-pointer">
+                    {t.decks.sharedWithTeam}
+                  </label>
+                  <span className="text-xs text-gray-400">{t.decks.sharedWithTeamDescription}</span>
+                </div>
+              </div>
+
               {/* Buttons */}
               <div className="flex gap-4">
                 <button
@@ -451,21 +471,6 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
               <button
                 type="button"
                 onClick={() => {
-                  setImportMethod('json');
-                  setImportResults(null);
-                  setImportErrors([]);
-                }}
-                className={`flex-1 px-4 py-2 rounded-md font-medium transition ${
-                  importMethod === 'json'
-                    ? 'bg-purple-600 text-white'
-                    : 'text-gray-300 hover:text-white'
-                }`}
-              >
-                {t.decks.importJSON || 'JSON File'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
                   setImportMethod('text');
                   setImportResults(null);
                   setImportErrors([]);
@@ -477,6 +482,21 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 }`}
               >
                 {t.decks.importText || 'Card List'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportMethod('json');
+                  setImportResults(null);
+                  setImportErrors([]);
+                }}
+                className={`flex-1 px-4 py-2 rounded-md font-medium transition ${
+                  importMethod === 'json'
+                    ? 'bg-purple-600 text-white'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                {t.decks.importJSON || 'JSON File'}
               </button>
             </div>
 

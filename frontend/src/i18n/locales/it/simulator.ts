@@ -4,6 +4,7 @@ export const simulator = {
     backToDeck: 'Torna al mazzo',
     turn: 'Turno',
     reset: 'Reimposta Partita',
+  newSimulation: 'New Simulation',
     // Controls
     draw: 'Pesca',
     shuffle: 'Mescola Mazzo',
@@ -81,6 +82,8 @@ export const simulator = {
     actionReturnFromInk: 'Ritorno dalla zona inchiostro',
     actionScryStart: 'Guarda le carte',
     actionScryComplete: 'Visione completata',
+  actionTappedCard: 'Impegnare',
+  actionUntappedCard: 'Liberare',
     // History details
     detailInitialDraw: 'Mano iniziale di 7 carte pescata',
     detailManualHandSelected: 'Mano iniziale selezionata manualmente',
@@ -110,7 +113,11 @@ export const simulator = {
     board: 'Campo',
     emptyBoard: 'Nessuna carta sul campo',
     dropCardHere: 'Rilascia una carta qui per giocarla',
+    tapHintDesktop: 'Clic destro per impegnare/liberare',
+    tapHintMobile: 'Premi a lungo per impegnare/liberare',
     inkZone: 'Zona Inchiostro',
+  availableInk: 'Disponibile',
+  tappedInk: 'Impegnato',
     dropToInk: 'Rilascia una carta qui per inchiostrarla',
     viewInkedCards: 'Mostra tutte',
     hide: 'Nascondi',

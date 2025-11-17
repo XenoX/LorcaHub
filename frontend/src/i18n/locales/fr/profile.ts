@@ -30,7 +30,7 @@ export const profile = {
   exporting: 'Export...',
   exportSuccess: 'Téléchargement réussi !',
   exportError: 'Erreur lors de l\'export',
-  personalDataInfo: 'Le fichier contiendra : informations de compte, decks, collection, likes, équipes',
+  personalDataInfo: 'Le fichier contiendra : informations de compte, decks, collection, likes, équipes, tournois',
   // Delete Account
   deleteAccount: {
     dangerZone: 'Zone de danger',

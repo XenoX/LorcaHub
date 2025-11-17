@@ -4,6 +4,7 @@ export const simulator = {
   backToDeck: 'Zurück zum Deck',
   turn: 'Runde',
   reset: 'Spiel Zurücksetzen',
+  newSimulation: 'New Simulation',
   // Controls
   draw: 'Ziehen',
   shuffle: 'Deck Mischen',
@@ -81,6 +82,8 @@ export const simulator = {
   actionReturnFromInk: 'Zurück aus Tintenzone',
   actionScryStart: 'Karten ansehen',
   actionScryComplete: 'Ansehen beendet',
+  actionTappedCard: 'Aufgedeckt',
+  actionUntappedCard: 'Verdeckt',
   // History details
   detailInitialDraw: 'Starthand von 7 Karten gezogen',
   detailManualHandSelected: 'Starthand manuell ausgewählt',
@@ -110,7 +113,11 @@ export const simulator = {
   board: 'Spielfeld',
   emptyBoard: 'Keine Karten auf dem Spielfeld',
   dropCardHere: 'Karte hier ablegen um sie zu spielen',
+  tapHintDesktop: 'Rechtsklick zum Aufdecken/Verdecken',
+  tapHintMobile: 'Langes Drücken zum Aufdecken/Verdecken',
   inkZone: 'Tintenzone',
+  availableInk: 'Verfügbar',
+  tappedInk: 'Aufgedeckt',
   dropToInk: 'Karte hier ablegen um sie zu tinten',
   viewInkedCards: 'Alle anzeigen',
   hide: 'Verbergen',
