@@ -15,6 +15,8 @@ export interface CardInGame {
   isSeen?: boolean;
   /** Whether this card was placed at the bottom of deck manually */
   isSeenBottom?: boolean;
+  /** Whether this card is tapped (rotated 90°) */
+  isTapped?: boolean;
 }
 
 /**
@@ -43,7 +45,9 @@ export type GameActionType =
   | 'return_from_board'
   | 'return_from_ink'
   | 'scry_start'
-  | 'scry_complete';
+  | 'scry_complete'
+  | 'tap_card'
+  | 'untap_card';
 
 /**
  * Represents a single action in the game history

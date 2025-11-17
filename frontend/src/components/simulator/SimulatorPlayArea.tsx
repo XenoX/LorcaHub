@@ -1,7 +1,8 @@
 import { useDroppable, useDraggable } from '@dnd-kit/core';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import type { CardInGame } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useLongPress } from '@/hooks/useLongPress';
 
 interface SimulatorPlayAreaProps {
   board: CardInGame[];
@@ -16,10 +17,12 @@ interface SimulatorPlayAreaProps {
   onInkTopCard: () => void;
   onBoardCardClick?: (card: CardInGame) => void;
   onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void;
+  onTapCard?: (instanceId: string) => void;
+  onUntapCard?: (instanceId: string) => void;
   isMobile?: boolean;
 }
 
-function DraggableBoardCard({ card, onBoardCardClick, isMobile }: { card: CardInGame; onBoardCardClick?: (card: CardInGame) => void; isMobile?: boolean }) {
+function DraggableBoardCard({ card, onBoardCardClick, onTapCard, onUntapCard, isMobile }: { card: CardInGame; onBoardCardClick?: (card: CardInGame) => void; onTapCard?: (instanceId: string) => void; onUntapCard?: (instanceId: string) => void; isMobile?: boolean }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `board-${card.instanceId}`,
@@ -30,7 +33,31 @@ function DraggableBoardCard({ card, onBoardCardClick, isMobile }: { card: CardIn
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
 
+  // Track if long press was triggered
+  const longPressTriggeredRef = useRef(false);
+
+  // Handle tap/untap with long press or right-click
+  const handleTapToggle = () => {
+    longPressTriggeredRef.current = true;
+    if (card.isTapped && onUntapCard) {
+      onUntapCard(card.instanceId);
+    } else if (!card.isTapped && onTapCard) {
+      onTapCard(card.instanceId);
+    }
+  };
+
+  const longPressHandlers = useLongPress({
+    onLongPress: handleTapToggle,
+    delay: 500,
+  });
+
   const handleClick = (e: React.MouseEvent) => {
+    // Don't trigger click if long press was detected
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+
     // On mobile: always trigger click
     // On desktop: only trigger if not dragging
     if (isMobile) {
@@ -46,26 +73,34 @@ function DraggableBoardCard({ card, onBoardCardClick, isMobile }: { card: CardIn
     }
   };
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleTapToggle();
+  };
+
   return (
     <div
       ref={setNodeRef}
       {...(isMobile ? {} : listeners)}
       {...(isMobile ? {} : attributes)}
+      {...longPressHandlers}
       onClick={handleClick}
+      onContextMenu={handleContextMenu}
       className={`transition-all cursor-pointer ${
         isDragging ? 'opacity-50 scale-95' : 'hover:scale-105'
-      }`}
+      } ${card.isTapped ? 'rotate-90' : ''}`}
     >
       <img
         src={card.card.imageUrl}
         alt={cardName}
-        className="w-32 h-auto rounded-lg shadow-lg"
+        className="w-32 h-auto rounded-lg shadow-lg transition-transform duration-200"
       />
     </div>
   );
 }
 
-function DraggableInkCard({ card, onInkCardClick, isMobile }: { card: CardInGame; onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void; isMobile?: boolean }) {
+function DraggableInkCard({ card, onInkCardClick, onTapCard, onUntapCard, isMobile }: { card: CardInGame; onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void; onTapCard?: (instanceId: string) => void; onUntapCard?: (instanceId: string) => void; isMobile?: boolean }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `inkZone-${card.instanceId}`,
@@ -76,7 +111,31 @@ function DraggableInkCard({ card, onInkCardClick, isMobile }: { card: CardInGame
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
 
+  // Track if long press was triggered
+  const longPressTriggeredRef = useRef(false);
+
+  // Handle tap/untap with long press or right-click
+  const handleTapToggle = () => {
+    longPressTriggeredRef.current = true;
+    if (card.isTapped && onUntapCard) {
+      onUntapCard(card.instanceId);
+    } else if (!card.isTapped && onTapCard) {
+      onTapCard(card.instanceId);
+    }
+  };
+
+  const longPressHandlers = useLongPress({
+    onLongPress: handleTapToggle,
+    delay: 500,
+  });
+
   const handleClick = (e: React.MouseEvent) => {
+    // Don't trigger click if long press was detected
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+
     // On mobile: always trigger click
     // On desktop: only trigger if not dragging
     if (isMobile) {
@@ -92,27 +151,35 @@ function DraggableInkCard({ card, onInkCardClick, isMobile }: { card: CardInGame
     }
   };
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleTapToggle();
+  };
+
   return (
     <div
       ref={setNodeRef}
       {...(isMobile ? {} : listeners)}
       {...(isMobile ? {} : attributes)}
+      {...longPressHandlers}
       onClick={handleClick}
+      onContextMenu={handleContextMenu}
       className={`relative group cursor-pointer transition-all ${
         isDragging ? 'opacity-50 scale-95' : ''
-      }`}
+      } ${card.isTapped ? 'rotate-90' : ''}`}
       title={cardName}
     >
       <img
         src={card.card.imageUrl}
         alt={cardName}
-        className="w-full h-auto rounded opacity-70 group-hover:opacity-100 transition-opacity hover:scale-105 transition-transform"
+        className="w-full h-auto rounded opacity-70 group-hover:opacity-100 transition-opacity hover:scale-105 transition-transform duration-200"
       />
     </div>
   );
 }
 
-function DraggableHiddenInkZone({ inkZone, onInkCardClick, isMobile }: { inkZone: CardInGame[]; onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void; isMobile?: boolean }) {
+function DraggableHiddenInkZone({ inkZone, onInkCardClick, onTapCard, onUntapCard, isMobile }: { inkZone: CardInGame[]; onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void; onTapCard?: (instanceId: string) => void; onUntapCard?: (instanceId: string) => void; isMobile?: boolean }) {
   // Use a stable ID for the draggable zone
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: 'inkZone-hidden',
@@ -124,11 +191,24 @@ function DraggableHiddenInkZone({ inkZone, onInkCardClick, isMobile }: { inkZone
     disabled: isMobile || inkZone.length === 0, // Disable drag on mobile or if no cards
   });
 
+  // Track which cards had long press triggered (using a Map with instanceId as key)
+  const longPressTriggeredMap = useRef<Map<string, boolean>>(new Map());
+
   const handleClick = () => {
     if (inkZone.length > 0 && onInkCardClick) {
       // Select a random card from ink zone
       const randomIndex = Math.floor(Math.random() * inkZone.length);
       onInkCardClick(inkZone[randomIndex], true);
+    }
+  };
+
+  // Handle tap/untap for a specific card
+  const handleCardTapToggle = (cardInstance: CardInGame) => {
+    longPressTriggeredMap.current.set(cardInstance.instanceId, true);
+    if (cardInstance.isTapped && onUntapCard) {
+      onUntapCard(cardInstance.instanceId);
+    } else if (!cardInstance.isTapped && onTapCard) {
+      onTapCard(cardInstance.instanceId);
     }
   };
 
@@ -138,21 +218,75 @@ function DraggableHiddenInkZone({ inkZone, onInkCardClick, isMobile }: { inkZone
       {...(isMobile ? {} : listeners)}
       {...(isMobile ? {} : attributes)}
       onClick={handleClick}
-      className={`flex justify-center -space-x-6 cursor-pointer transition-all ${
+      className={`flex justify-center -space-x-2 cursor-pointer transition-all ${
         isDragging ? 'opacity-50 scale-95' : ''
       }`}
     >
-      {inkZone.slice(0, 8).map((cardInstance, index) => (
-        <img
-          key={cardInstance.instanceId}
-          src="/card-back.png"
-          alt="Inked card"
-          className="w-12 h-auto rounded shadow-lg hover:scale-110 transition-transform"
-          style={{ zIndex: index }}
-        />
-      ))}
+      {inkZone.slice(0, 8).map((cardInstance, index) => {
+        const handleContextMenu = (e: React.MouseEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          handleCardTapToggle(cardInstance);
+        };
+
+        const handleClick = (e: React.MouseEvent) => {
+          // Check if long press was triggered for this specific card
+          if (longPressTriggeredMap.current.get(cardInstance.instanceId)) {
+            longPressTriggeredMap.current.delete(cardInstance.instanceId);
+            e.stopPropagation();
+            return;
+          }
+          // If no long press, let the event bubble up to the parent's handleClick
+        };
+
+        const handleMouseDown = (e: React.MouseEvent) => {
+          const target = e.currentTarget;
+          const timer = setTimeout(() => {
+            handleCardTapToggle(cardInstance);
+          }, 500);
+
+          const cleanup = () => {
+            clearTimeout(timer);
+            target.removeEventListener('mouseup', cleanup);
+            target.removeEventListener('mouseleave', cleanup);
+          };
+
+          target.addEventListener('mouseup', cleanup);
+          target.addEventListener('mouseleave', cleanup);
+        };
+
+        const handleTouchStart = (e: React.TouchEvent) => {
+          const target = e.currentTarget;
+          const timer = setTimeout(() => {
+            handleCardTapToggle(cardInstance);
+          }, 500);
+
+          const cleanup = () => {
+            clearTimeout(timer);
+            target.removeEventListener('touchend', cleanup as any);
+            target.removeEventListener('touchcancel', cleanup as any);
+          };
+
+          target.addEventListener('touchend', cleanup as any);
+          target.addEventListener('touchcancel', cleanup as any);
+        };
+
+        return (
+          <img
+            key={cardInstance.instanceId}
+            src="/card-back.png"
+            alt="Inked card"
+            onClick={handleClick}
+            onMouseDown={handleMouseDown}
+            onTouchStart={handleTouchStart}
+            onContextMenu={handleContextMenu}
+            className={`w-20 h-auto rounded shadow-lg hover:scale-110 transition-transform duration-200 ${cardInstance.isTapped ? 'rotate-90' : ''}`}
+            style={{ zIndex: index }}
+          />
+        );
+      })}
       {inkZone.length > 8 && (
-        <div className="w-12 h-16 rounded bg-gray-700/80 flex items-center justify-center text-white text-xs font-bold hover:bg-gray-600/80 transition-colors">
+        <div className="w-20 h-24 rounded bg-gray-700/80 flex items-center justify-center text-white text-base font-bold hover:bg-gray-600/80 transition-colors">
           +{inkZone.length - 8}
         </div>
       )}
@@ -160,7 +294,7 @@ function DraggableHiddenInkZone({ inkZone, onInkCardClick, isMobile }: { inkZone
   );
 }
 
-export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onInkTopCard, onBoardCardClick, onInkCardClick, isMobile }: SimulatorPlayAreaProps) {
+export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onInkTopCard, onBoardCardClick, onInkCardClick, onTapCard, onUntapCard, isMobile }: SimulatorPlayAreaProps) {
   const { t, language } = useLanguage();
   const [showAllInk, setShowAllInk] = useState(false);
   const [showScryMenu, setShowScryMenu] = useState(false);
@@ -271,48 +405,61 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
         {/* Zone principale de jeu + Zone d'encre (pleine largeur sur mobile/tablette, 9 colonnes sur desktop) */}
         <div className="col-span-1 lg:col-span-9 space-y-4">
           {/* Board - Zone de jeu principale */}
-          <div
-            ref={setBoardRef}
-            className={`min-h-[400px] rounded-lg border-2 ${isMobile ? '' : 'border-dashed'} p-4 transition-all ${
-              isBoardOver ? 'border-green-400 bg-green-400/10' : 'border-gray-600 bg-gray-900/50'
-            }`}
-          >
-            {board.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-gray-400 text-center">
-                <div>
-                  <p className="text-lg mb-2">{t.simulator?.emptyBoard || 'No cards on board'}</p>
-                  <p className="text-sm">{t.simulator?.dropCardHere || 'Drop a card here to play it'}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-4">
-                {board.map((card) => (
-                  <DraggableBoardCard key={card.instanceId} card={card} onBoardCardClick={onBoardCardClick} isMobile={isMobile} />
-                ))}
+          <div>
+            {board.length > 0 && (
+              <div className="mb-2 text-xs text-gray-400 italic">
+                💡 {isMobile ? (t.simulator?.tapHintMobile || 'Long press to tap/untap') : (t.simulator?.tapHintDesktop || 'Right-click to tap/untap')}
               </div>
             )}
+            <div
+              ref={setBoardRef}
+              className={`min-h-[400px] rounded-lg border-2 ${isMobile ? '' : 'border-dashed'} p-4 transition-all ${
+                isBoardOver ? 'border-green-400 bg-green-400/10' : 'border-gray-600 bg-gray-900/50'
+              }`}
+            >
+              {board.length === 0 ? (
+                <div className="flex items-center justify-center h-full text-gray-400 text-center">
+                  <div>
+                    <p className="text-lg mb-2">{t.simulator?.emptyBoard || 'No cards on board'}</p>
+                    <p className="text-sm">{t.simulator?.dropCardHere || 'Drop a card here to play it'}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-8">
+                  {board.map((card) => (
+                    <DraggableBoardCard key={card.instanceId} card={card} onBoardCardClick={onBoardCardClick} onTapCard={onTapCard} onUntapCard={onUntapCard} isMobile={isMobile} />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Ink Zone - Zone d'encre */}
-          <div
-            ref={setInkRef}
-            className={`min-h-[150px] rounded-lg border-2 ${isMobile ? '' : 'border-dashed'} p-4 transition-all ${
-              isInkOver ? 'border-blue-400 bg-blue-400/10' : 'border-gray-600 bg-gray-900/50'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-md font-semibold text-white">
-                {t.simulator?.inkZone || 'Ink Zone'}
-              </h4>
-              {inkZone.length > 0 && (
-                <button
-                  onClick={() => setShowAllInk(!showAllInk)}
-                  className="text-xs text-purple-400 hover:text-purple-300 transition-colors"
-                >
-                  {showAllInk ? t.simulator?.hide || 'Hide' : t.simulator?.viewInkedCards || 'View all'}
-                </button>
-              )}
-            </div>
+          <div>
+            {inkZone.length > 0 && (
+              <div className="mb-2 text-xs text-gray-400 italic">
+                💡 {isMobile ? (t.simulator?.tapHintMobile || 'Long press to tap/untap') : (t.simulator?.tapHintDesktop || 'Right-click to tap/untap')}
+              </div>
+            )}
+            <div
+              ref={setInkRef}
+              className={`min-h-[150px] rounded-lg border-2 ${isMobile ? '' : 'border-dashed'} p-4 transition-all ${
+                isInkOver ? 'border-blue-400 bg-blue-400/10' : 'border-gray-600 bg-gray-900/50'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-md font-semibold text-white">
+                  {t.simulator?.inkZone || 'Ink Zone'}
+                </h4>
+                {inkZone.length > 0 && (
+                  <button
+                    onClick={() => setShowAllInk(!showAllInk)}
+                    className="text-xs text-purple-400 hover:text-purple-300 transition-colors"
+                  >
+                    {showAllInk ? t.simulator?.hide || 'Hide' : t.simulator?.viewInkedCards || 'View all'}
+                  </button>
+                )}
+              </div>
 
             {inkZone.length === 0 ? (
               <div className="flex items-center justify-center h-full text-gray-400 text-center py-8">
@@ -323,8 +470,15 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
               </div>
             ) : (
               <div>
-                <div className="flex items-center justify-center mb-3">
-                  <div className="text-3xl font-bold text-purple-400">⚡ {inkZone.length}</div>
+                <div className="flex items-center justify-center gap-6 mb-3">
+                  <div className="text-center">
+                    <div className="text-sm text-gray-400">{t.simulator?.availableInk || 'Disponible'}</div>
+                    <div className="text-3xl font-bold text-green-400">⚡ {inkZone.filter(c => !c.isTapped).length}</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-sm text-gray-400">{t.simulator?.tappedInk || 'Engagée'}</div>
+                    <div className="text-3xl font-bold text-gray-500">⚡ {inkZone.filter(c => c.isTapped).length}</div>
+                  </div>
                 </div>
 
                 {showAllInk ? (
@@ -334,6 +488,8 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                         key={cardInstance.instanceId}
                         card={cardInstance}
                         onInkCardClick={onInkCardClick}
+                        onTapCard={onTapCard}
+                        onUntapCard={onUntapCard}
                         isMobile={isMobile}
                       />
                     ))}
@@ -342,11 +498,14 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                   <DraggableHiddenInkZone
                     inkZone={inkZone}
                     onInkCardClick={onInkCardClick}
+                    onTapCard={onTapCard}
+                    onUntapCard={onUntapCard}
                     isMobile={isMobile}
                   />
                 )}
               </div>
             )}
+            </div>
           </div>
         </div>
 

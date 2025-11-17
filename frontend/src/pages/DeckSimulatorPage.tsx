@@ -367,6 +367,8 @@ export function DeckSimulatorPage() {
                   onInkTopCard={actions.inkTopCard}
                   onBoardCardClick={(card) => handleCardClick(card, 'board')}
                   onInkCardClick={(card, isHidden) => handleCardClick(card, 'ink', isHidden)}
+                  onTapCard={actions.tapCard}
+                  onUntapCard={actions.untapCard}
                   isMobile={isMobile}
                 />
 
