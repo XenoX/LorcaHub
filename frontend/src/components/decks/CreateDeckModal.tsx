@@ -40,7 +40,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const [sharedWithTeam, setSharedWithTeam] = useState(true);
 
   // Import tab states
-  const [importMethod, setImportMethod] = useState<'json' | 'text'>('json');
+  const [importMethod, setImportMethod] = useState<'json' | 'text'>('text');
   const [importText, setImportText] = useState('');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importDeckName, setImportDeckName] = useState('');
@@ -119,7 +119,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setIsPublic(false);
     setSharedWithTeam(true);
     setActiveTab('create');
-    setImportMethod('json');
+    setImportMethod('text');
     setImportText('');
     setImportFile(null);
     setImportDeckName('');
@@ -471,21 +471,6 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
               <button
                 type="button"
                 onClick={() => {
-                  setImportMethod('json');
-                  setImportResults(null);
-                  setImportErrors([]);
-                }}
-                className={`flex-1 px-4 py-2 rounded-md font-medium transition ${
-                  importMethod === 'json'
-                    ? 'bg-purple-600 text-white'
-                    : 'text-gray-300 hover:text-white'
-                }`}
-              >
-                {t.decks.importJSON || 'JSON File'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
                   setImportMethod('text');
                   setImportResults(null);
                   setImportErrors([]);
@@ -497,6 +482,21 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 }`}
               >
                 {t.decks.importText || 'Card List'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportMethod('json');
+                  setImportResults(null);
+                  setImportErrors([]);
+                }}
+                className={`flex-1 px-4 py-2 rounded-md font-medium transition ${
+                  importMethod === 'json'
+                    ? 'bg-purple-600 text-white'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                {t.decks.importJSON || 'JSON File'}
               </button>
             </div>
 
