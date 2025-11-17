@@ -326,6 +326,9 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
     setState((prev) => ({
       ...prev,
       turnCounter: prev.turnCounter + 1,
+      // Untap all cards on board and in ink zone
+      board: prev.board.map((c) => ({ ...c, isTapped: false })),
+      inkZone: prev.inkZone.map((c) => ({ ...c, isTapped: false })),
       history: [
         ...prev.history,
         {
@@ -881,6 +884,78 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
   }, []);
 
   /**
+   * Tap a card (rotate 90°)
+   */
+  const tapCard = useCallback((instanceId: string) => {
+    setState((prev) => {
+      // Find card in board or inkZone
+      const boardCard = prev.board.find((c) => c.instanceId === instanceId);
+      const inkCard = prev.inkZone.find((c) => c.instanceId === instanceId);
+
+      if (!boardCard && !inkCard) return prev;
+
+      const card = boardCard || inkCard;
+      const cardName = getCardName(card!, language);
+
+      return {
+        ...prev,
+        board: prev.board.map((c) =>
+          c.instanceId === instanceId ? { ...c, isTapped: true } : c
+        ),
+        inkZone: prev.inkZone.map((c) =>
+          c.instanceId === instanceId ? { ...c, isTapped: true } : c
+        ),
+        history: [
+          ...prev.history,
+          {
+            type: 'tap_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'actionTappedCard',
+            params: { cardName },
+          },
+        ],
+      };
+    });
+  }, [language]);
+
+  /**
+   * Untap a card (return to vertical)
+   */
+  const untapCard = useCallback((instanceId: string) => {
+    setState((prev) => {
+      // Find card in board or inkZone
+      const boardCard = prev.board.find((c) => c.instanceId === instanceId);
+      const inkCard = prev.inkZone.find((c) => c.instanceId === instanceId);
+
+      if (!boardCard && !inkCard) return prev;
+
+      const card = boardCard || inkCard;
+      const cardName = getCardName(card!, language);
+
+      return {
+        ...prev,
+        board: prev.board.map((c) =>
+          c.instanceId === instanceId ? { ...c, isTapped: false } : c
+        ),
+        inkZone: prev.inkZone.map((c) =>
+          c.instanceId === instanceId ? { ...c, isTapped: false } : c
+        ),
+        history: [
+          ...prev.history,
+          {
+            type: 'untap_card',
+            timestamp: new Date(),
+            turn: prev.turnCounter,
+            translationKey: 'actionUntappedCard',
+            params: { cardName },
+          },
+        ],
+      };
+    });
+  }, [language]);
+
+  /**
    * Reset the game
    */
   const reset = useCallback(() => {
@@ -932,6 +1007,8 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       reorderScryZone,
       completeScry,
       cancelScry,
+      tapCard,
+      untapCard,
       reset,
     },
   };

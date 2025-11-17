@@ -76,6 +76,7 @@ const createMockDeck = (): DeckWithCards => ({
   createdAt: new Date(),
   updatedAt: new Date(),
   isPublic: true,
+  sharedWithTeam: true,
   colors: ['Amber'],
   deckCards: [
     {

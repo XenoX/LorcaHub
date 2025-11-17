@@ -104,9 +104,12 @@ export const deckService = {
   async removeCardFromDeck(
     deckId: string,
     cardId: string,
-    quantity?: number
+    quantity?: number,
+    isSideboard?: boolean
   ): Promise<DeckWithCards> {
-    const params = quantity ? { quantity: quantity.toString() } : {};
+    const params: any = {};
+    if (quantity) params.quantity = quantity.toString();
+    if (isSideboard !== undefined) params.isSideboard = isSideboard.toString();
     const response = await api.delete<DeckWithCards>(`/decks/${deckId}/cards/${cardId}`, {
       params,
     });
@@ -189,6 +192,16 @@ export const deckService = {
    */
   async getTournamentDeck(tournamentDeckId: string, language?: string): Promise<DeckWithCards> {
     const response = await api.get<DeckWithCards>(`/decks/tournament/${tournamentDeckId}`, {
+      params: { language },
+    });
+    return response.data;
+  },
+
+  /**
+   * Get all decks shared within a team
+   */
+  async getTeamDecks(teamId: string, language?: string): Promise<DeckWithCards[]> {
+    const response = await api.get<DeckWithCards[]>(`/teams/${teamId}/decks`, {
       params: { language },
     });
     return response.data;

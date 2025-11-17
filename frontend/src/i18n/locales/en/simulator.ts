@@ -4,6 +4,7 @@ export const simulator = {
   backToDeck: 'Back to deck',
   turn: 'Turn',
   reset: 'Reset Game',
+  newSimulation: 'New Simulation',
   // Controls
   draw: 'Draw',
   shuffle: 'Shuffle Deck',
@@ -81,6 +82,8 @@ export const simulator = {
   actionReturnFromInk: 'Return from ink zone',
   actionScryStart: 'Look at cards',
   actionScryComplete: 'Scry complete',
+  actionTappedCard: 'Tap',
+  actionUntappedCard: 'Untap',
   // Card action modal (mobile)
   playCard: 'Play',
   inkCard: 'Ink',
@@ -119,7 +122,11 @@ export const simulator = {
   board: 'Board',
   emptyBoard: 'No cards on board',
   dropCardHere: 'Drop a card here to play it',
+  tapHintDesktop: 'Right-click to tap/untap',
+  tapHintMobile: 'Long press to tap/untap',
   inkZone: 'Ink Zone',
+  availableInk: 'Available',
+  tappedInk: 'Tapped',
   dropToInk: 'Drop a card here to ink it',
   viewInkedCards: 'View all',
   hide: 'Hide',

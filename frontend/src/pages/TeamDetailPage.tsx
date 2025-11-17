@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { teamService } from '../services/teamService';
+import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -13,6 +14,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { EditTeamModal } from '../components/teams/EditTeamModal';
 import { DeleteTeamModal } from '../components/teams/DeleteTeamModal';
 import { ReportButton } from '../components/reports/ReportButton';
+import { ColorIcons } from '../components/cards/ColorIcon';
 import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import type { Team, TeamMember } from '../types/team.types';
@@ -69,6 +71,13 @@ export function TeamDetailPage() {
 
   const isCreator = user && team?.creatorId === user.id;
   const isMember = user && team?.members?.some((m) => m.userId === user.id);
+
+  // Fetch team decks if user is a member
+  const { data: teamDecks, isLoading: isLoadingDecks } = useQuery({
+    queryKey: ['teamDecks', id, language],
+    queryFn: () => deckService.getTeamDecks(id!, language),
+    enabled: !!id && !!user && !!isMember,
+  });
   const userApplication = user && team?.applications && team.applications.length > 0 ? team.applications[0] : null;
   const hasApplied = !!userApplication;
 
@@ -313,17 +322,25 @@ export function TeamDetailPage() {
           <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
               <div className="flex items-start gap-4">
-                {/* Team Logo */}
-                <div className="w-20 h-20 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden border-2 border-gray-600">
-                  {team.logoUrl ? (
-                    <img
-                      src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}`}
-                      alt={`${team.name} logo`}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-3xl font-bold text-gray-400">
-                      {team.tag}
+                {/* Team Logo with badge below on mobile */}
+                <div className="flex flex-col items-center gap-2">
+                  <div className="w-20 h-20 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden border-2 border-gray-600">
+                    {team.logoUrl ? (
+                      <img
+                        src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}`}
+                        alt={`${team.name} logo`}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-3xl font-bold text-gray-400">
+                        {team.tag}
+                      </span>
+                    )}
+                  </div>
+                  {/* Recruiting badge - visible only on mobile below logo */}
+                  {team.isRecruiting && (
+                    <span className="md:hidden px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
+                      {t.teams.recruiting}
                     </span>
                   )}
                 </div>
@@ -334,8 +351,9 @@ export function TeamDetailPage() {
                     <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
                       {getTeamTag(team)} {team.name}
                     </h1>
+                    {/* Recruiting badge - visible only on desktop next to title */}
                     {team.isRecruiting && (
-                      <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
+                      <span className="hidden md:inline-block px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
                         {t.teams.recruiting}
                       </span>
                     )}
@@ -497,6 +515,91 @@ export function TeamDetailPage() {
               ))}
             </div>
           </div>
+
+          {/* Team Decks (Members Only) */}
+          {isMember && (
+            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+              <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
+                {t.decks.teamDecks}
+              </h2>
+              {isLoadingDecks ? (
+                <div className="flex items-center justify-center py-12">
+                  <LoadingSpinner />
+                </div>
+              ) : teamDecks && teamDecks.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {teamDecks.map((deck) => (
+                    <Link
+                      key={deck.id}
+                      to={`/decks/${deck.id}`}
+                      className="group bg-gray-700 rounded-lg p-4 hover:bg-gray-600 transition-all transform hover:scale-105 border border-gray-600 hover:border-purple-500 shadow-lg"
+                    >
+                      {/* Deck header */}
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-lg font-bold text-white truncate group-hover:text-purple-400 transition-colors">
+                            {deck.name}
+                          </h3>
+                          <div className="flex items-center gap-2 text-sm text-gray-400 mt-1">
+                            <span>{t.decks.createdBy}</span>
+                            <span className="text-gray-300 font-medium truncate">
+                              {deck.user?.username || deck.user?.discordUsername || 'Unknown'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex flex-col items-end gap-1 flex-shrink-0 ml-2">
+                          <ColorIcons colors={deck.colors} size="sm" />
+                          {deck.archetypes && deck.archetypes.length > 0 && (
+                            <div className="flex flex-wrap gap-1 justify-end">
+                              {deck.archetypes.slice(0, 2).map((archetype) => (
+                                <span
+                                  key={archetype}
+                                  className="px-2 py-0.5 bg-amber-600/30 text-amber-300 text-xs rounded-full border border-amber-600/50"
+                                >
+                                  {archetype}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Deck stats */}
+                      <div className="flex items-center gap-4 text-sm text-gray-300">
+                        <span className="flex items-center gap-1">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                          </svg>
+                          {deck.deckCards.reduce((sum, dc) => sum + (dc.isSideboard ? 0 : dc.quantity), 0)} {t.decks.cards}
+                        </span>
+                        <span className={`text-xs px-2 py-1 rounded ${
+                          deck.isValid
+                            ? 'bg-green-600/20 text-green-400 border border-green-600/50'
+                            : 'bg-red-600/20 text-red-400 border border-red-600/50'
+                        }`}>
+                          {deck.isValid ? t.decks.valid : t.decks.invalid}
+                        </span>
+                      </div>
+
+                      {/* Description preview */}
+                      {deck.description && (
+                        <p className="mt-2 text-sm text-gray-400 line-clamp-2">
+                          {deck.description}
+                        </p>
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <svg className="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                  </svg>
+                  <p className="text-gray-400">{t.decks.noTeamDecks}</p>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Pending Applications (Creator Only) */}
           {isCreator && applications && applications.length > 0 && (

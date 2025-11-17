@@ -140,8 +140,7 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
     likeMutation.mutate();
   };
 
-  const handleSelectClick = (e: React.MouseEvent) => {
-    e.preventDefault();
+  const handleSelectClick = (e: React.MouseEvent | React.ChangeEvent<HTMLInputElement>) => {
     e.stopPropagation();
 
     if (onToggleSelect) {
@@ -229,39 +228,6 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
 
           {/* Action buttons container */}
           <div className="flex gap-2 ml-4">
-            {/* Select button for comparison */}
-            {onToggleSelect && (
-              <button
-                onClick={handleSelectClick}
-                disabled={!isSelected && !canSelectMore}
-                className={`px-2 py-1 rounded text-xs font-semibold transition-all flex items-center gap-1 ${
-                  isSelected
-                    ? 'bg-purple-600 hover:bg-purple-700 text-white'
-                    : !canSelectMore
-                    ? 'bg-gray-700 text-gray-500 cursor-not-allowed'
-                    : 'bg-gray-700 hover:bg-gray-600 text-white'
-                }`}
-                aria-label={isSelected ? t.decks.compare.selected : t.decks.compare.selectDeck}
-              >
-                {isSelected ? (
-                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                ) : (
-                  <div className="flex items-center gap-0.5">
-                    <span className="text-xs">+</span>
-                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
-                    </svg>
-                    <span className="text-xs mx-0.5">|</span>
-                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                )}
-              </button>
-            )}
-
             {/* Delete button */}
             {onDelete && (
               <button
@@ -323,6 +289,31 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
 
           {/* Card count and Likes */}
           <div className="flex items-center gap-3">
+            {/* Comparison checkbox */}
+            {onToggleSelect && (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  id={`compare-${deck.id}`}
+                  checked={isSelected}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    handleSelectClick(e);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  disabled={!isSelected && !canSelectMore}
+                  className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                />
+                <label
+                  htmlFor={`compare-${deck.id}`}
+                  className="text-xs text-gray-400 select-none cursor-pointer"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {t.decks.compare.compareButton}
+                </label>
+              </div>
+            )}
+
             {/* Card count */}
             <div className="flex items-center gap-1 text-gray-400 text-xs">
               <CardStackIcon className="w-4 h-4" />

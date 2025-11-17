@@ -613,8 +613,31 @@ export class TeamService {
       throw new Error('CANNOT_REMOVE_CREATOR');
     }
 
-    await prisma.teamMember.delete({
-      where: { id: memberId },
+    // Check if user has other teams
+    const otherTeams = await prisma.teamMember.findMany({
+      where: {
+        userId: member.userId,
+        teamId: { not: teamId },
+      },
+    });
+
+    // If no other teams, revoke deck sharing
+    await prisma.$transaction(async (tx) => {
+      await tx.teamMember.delete({
+        where: { id: memberId },
+      });
+
+      if (otherTeams.length === 0) {
+        await tx.deck.updateMany({
+          where: {
+            userId: member.userId,
+            sharedWithTeam: true,
+          },
+          data: {
+            sharedWithTeam: false,
+          },
+        });
+      }
     });
 
     return { success: true };
@@ -656,16 +679,37 @@ export class TeamService {
       }
     }
 
-    // Remove member and update user's leftTeamAt
-    await prisma.$transaction([
-      prisma.teamMember.delete({
+    // Check if user has other teams
+    const otherTeams = await prisma.teamMember.findMany({
+      where: {
+        userId,
+        teamId: { not: teamId },
+      },
+    });
+
+    // Remove member, update leftTeamAt, and revoke deck sharing if no other teams
+    await prisma.$transaction(async (tx) => {
+      await tx.teamMember.delete({
         where: { id: member.id },
-      }),
-      prisma.user.update({
+      });
+
+      await tx.user.update({
         where: { id: userId },
         data: { leftTeamAt: new Date() },
-      }),
-    ]);
+      });
+
+      if (otherTeams.length === 0) {
+        await tx.deck.updateMany({
+          where: {
+            userId,
+            sharedWithTeam: true,
+          },
+          data: {
+            sharedWithTeam: false,
+          },
+        });
+      }
+    });
 
     return { success: true };
   }
@@ -1020,5 +1064,21 @@ export class TeamService {
     });
 
     return updatedTeam;
+  }
+
+  /**
+   * Check if a user is a member of a team
+   */
+  static async isTeamMember(teamId: string, userId: string): Promise<boolean> {
+    const member = await prisma.teamMember.findUnique({
+      where: {
+        teamId_userId: {
+          teamId,
+          userId,
+        },
+      },
+    });
+
+    return !!member;
   }
 }
