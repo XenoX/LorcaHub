@@ -7,6 +7,8 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { env } from './config/env';
 import { connectRedis } from './config/redis';
+import { setSocketInstance } from './config/socketInstance';
+import { setupSocketAuth, setupSocketHandlers } from './config/socket';
 import { errorHandler } from './middleware/errorHandler';
 import { UploadService } from './services/upload/UploadService';
 
@@ -34,6 +36,9 @@ const io = new Server(httpServer, {
     methods: ['GET', 'POST'],
   },
 });
+
+// Set socket instance for services to use
+setSocketInstance(io);
 
 // Security Middleware - Helmet
 app.use(helmet({
@@ -108,14 +113,9 @@ app.use('/api/reports', reportRoutes);
 // Error handling
 app.use(errorHandler);
 
-// Socket.io handlers (to be implemented in Phase 2)
-io.on('connection', (socket) => {
-  console.log('Client connected:', socket.id);
-
-  socket.on('disconnect', () => {
-    console.log('Client disconnected:', socket.id);
-  });
-});
+// Socket.io setup
+setupSocketAuth(io);
+setupSocketHandlers(io);
 
 // Start server
 async function startServer() {

@@ -54,11 +54,12 @@ export function MatchesTable({
   });
 
   // Fetch tournament incidents for admins/judges (full details)
+  // WebSocket handles real-time updates, polling is just fallback
   const { data: tournamentIncidents = [] } = useQuery({
     queryKey: ['tournaments', tournament.id, 'incidents'],
     queryFn: () => tournamentService.getTournamentIncidents(tournament.id),
     enabled: canEdit && !!currentUserId, // Only fetch if user is admin/judge
-    refetchInterval: 10000, // Refetch every 10 seconds
+    refetchInterval: 120000, // Fallback poll every 2 minutes
   });
 
   // Check if user is a participant
@@ -68,11 +69,12 @@ export function MatchesTable({
   );
 
   // Fetch match IDs with incidents for regular players
+  // WebSocket handles real-time updates, polling is just fallback
   const { data: playerMatchIncidents = [] } = useQuery({
     queryKey: ['tournaments', tournament.id, 'my-incidents'],
     queryFn: () => tournamentService.getMyMatchIncidents(tournament.id),
     enabled: !canEdit && isParticipant, // Only fetch if user is a participant
-    refetchInterval: 10000, // Refetch every 10 seconds
+    refetchInterval: 120000, // Fallback poll every 2 minutes
   });
 
   // Check if a match has unresolved incidents

@@ -3,6 +3,7 @@ import { SwissPairingService } from './SwissPairingService';
 import { SingleEliminationService } from './SingleEliminationService';
 import { TournamentStandingsService } from './TournamentStandingsService';
 import { TournamentHistoryService } from './TournamentHistoryService';
+import { TournamentSocketService } from './TournamentSocketService';
 import {
   TournamentMatchStatus,
   MatchResultType,
@@ -54,6 +55,31 @@ export class TournamentMatchService {
     const nextRoundNumber = tournament.rounds[0]?.roundNumber
       ? tournament.rounds[0].roundNumber + 1
       : 1;
+
+    // Vérifier que la ronde précédente est terminée (sauf pour la première ronde)
+    if (nextRoundNumber > 1) {
+      const previousRound = await prisma.tournamentRound.findFirst({
+        where: {
+          tournamentId,
+          roundNumber: nextRoundNumber - 1,
+          roundType: RoundType.SWISS,
+        },
+        include: {
+          matches: true,
+        },
+      });
+
+      if (previousRound) {
+        // Vérifier que tous les matchs de la ronde précédente sont complétés
+        const incompleteMatches = previousRound.matches.filter(
+          (m) => m.status !== TournamentMatchStatus.COMPLETED
+        );
+
+        if (incompleteMatches.length > 0) {
+          throw new Error('PREVIOUS_ROUND_NOT_COMPLETED');
+        }
+      }
+    }
 
     // Vérifier qu'on ne dépasse pas le nombre de rondes
     // Si numberOfRounds n'est pas défini, calculer basé sur le nombre de joueurs RÉELS, pas maxPlayers
@@ -201,6 +227,9 @@ export class TournamentMatchService {
       TournamentActionType.ROUND_PUBLISHED,
       { roundNumber: round.roundNumber }
     );
+
+    // Emit socket event
+    TournamentSocketService.emitRoundPublished(tournamentId, roundId, round.roundNumber);
   }
 
   /**
@@ -502,6 +531,15 @@ export class TournamentMatchService {
       }
     );
 
+    // Emit socket events
+    TournamentSocketService.emitMatchResultReported(
+      match.tournamentId,
+      matchId,
+      match.roundId,
+      userId
+    );
+    TournamentSocketService.emitStandingsUpdated(match.tournamentId);
+
     return match;
   }
 
@@ -696,6 +734,15 @@ export class TournamentMatchService {
         } : null,
       }
     );
+
+    // Emit socket events
+    TournamentSocketService.emitMatchResultOverridden(
+      match.tournamentId,
+      matchId,
+      match.roundId,
+      userId
+    );
+    TournamentSocketService.emitStandingsUpdated(match.tournamentId);
   }
 
   /**
@@ -1103,6 +1150,9 @@ export class TournamentMatchService {
       TournamentActionType.TOURNAMENT_COMPLETED,
       {}
     );
+
+    // Emit Socket.io event to notify all participants
+    TournamentSocketService.emitTournamentCompleted(tournamentId);
 
     return { success: true };
   }

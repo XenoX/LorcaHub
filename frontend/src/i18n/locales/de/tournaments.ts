@@ -107,6 +107,7 @@ export const tournaments = {
     games: 'Spiele',
     wl: 'S-N',
     wld: 'S-N-U',
+    swissOnly: 'Schweizer Runden',
     active: 'Aktiv',
     droppedAfterRound: 'Ausgeschieden nach Runde {round}',
     dropped: 'Ausgeschieden',
