@@ -37,6 +37,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedArchetypes, setSelectedArchetypes] = useState<string[]>([]);
   const [isPublic, setIsPublic] = useState(false);
+  const [sharedWithTeam, setSharedWithTeam] = useState(true);
 
   // Import tab states
   const [importMethod, setImportMethod] = useState<'json' | 'text'>('json');
@@ -57,6 +58,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         colors: selectedColors,
         archetypes: selectedArchetypes,
         isPublic,
+        sharedWithTeam,
       }),
     onSuccess: (deck) => {
       queryClient.invalidateQueries({ queryKey: ['decks'] });
@@ -115,6 +117,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setSelectedColors([]);
     setSelectedArchetypes([]);
     setIsPublic(false);
+    setSharedWithTeam(true);
     setActiveTab('create');
     setImportMethod('json');
     setImportText('');
@@ -420,6 +423,23 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 <label htmlFor="isPublic" className="text-sm font-medium text-gray-300 cursor-pointer">
                   {t.decks.makePublic}
                 </label>
+              </div>
+
+              {/* Share with team checkbox */}
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  id="sharedWithTeam"
+                  checked={sharedWithTeam}
+                  onChange={(e) => setSharedWithTeam(e.target.checked)}
+                  className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-gray-800 cursor-pointer"
+                />
+                <div className="flex flex-col">
+                  <label htmlFor="sharedWithTeam" className="text-sm font-medium text-gray-300 cursor-pointer">
+                    {t.decks.sharedWithTeam}
+                  </label>
+                  <span className="text-xs text-gray-400">{t.decks.sharedWithTeamDescription}</span>
+                </div>
               </div>
 
               {/* Buttons */}

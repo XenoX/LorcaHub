@@ -88,6 +88,7 @@ const createMockDeck = (cardQuantities: [number, string, number, CardType?][]): 
   createdAt: new Date(),
   updatedAt: new Date(),
   isPublic: true,
+  sharedWithTeam: true,
   colors: ['Amber'],
   deckCards: cardQuantities.map(([globalId, name, quantity, type], index) => ({
     id: `deck-card-${index}`,
@@ -174,6 +175,7 @@ describe('gameSimulatorUtils', () => {
         createdAt: new Date(),
         updatedAt: new Date(),
         isPublic: true,
+        sharedWithTeam: true,
         colors: ['Amber'],
         deckCards: [
           {

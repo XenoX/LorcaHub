@@ -196,4 +196,14 @@ export const deckService = {
     });
     return response.data;
   },
+
+  /**
+   * Get all decks shared within a team
+   */
+  async getTeamDecks(teamId: string, language?: string): Promise<DeckWithCards[]> {
+    const response = await api.get<DeckWithCards[]>(`/teams/${teamId}/decks`, {
+      params: { language },
+    });
+    return response.data;
+  },
 };

@@ -18,7 +18,7 @@ export class DeckService {
     const hasNonCoreCard = deckCards.some(dc => !dc.card.coreAllowed);
     return hasNonCoreCard ? 'INFINITY' : 'CORE';
   }
-  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false, description?: string, youtubeUrl?: string) {
+  static async createDeck(userId: string, name: string, format: 'INFINITY' | 'CORE', colors: string[] = [], archetypes: string[] = [], isPublic: boolean = false, description?: string, youtubeUrl?: string, sharedWithTeam: boolean = true) {
     const deck = await prisma.deck.create({
       data: {
         userId,
@@ -30,6 +30,7 @@ export class DeckService {
         archetypes,
         isValid: false,
         isPublic,
+        sharedWithTeam,
       },
       include: {
         deckCards: {
@@ -104,9 +105,33 @@ export class DeckService {
         select: { role: true },
       });
 
-      // Only allow access if user is ADMIN or MODERATOR
-      if (!user || (user.role !== UserRole.ADMIN && user.role !== UserRole.MODERATOR)) {
-        return null;
+      const isAdminOrModerator = user && (user.role === UserRole.ADMIN || user.role === UserRole.MODERATOR);
+
+      // If not admin/moderator, check if deck is shared with team and users are in the same team
+      if (!isAdminOrModerator) {
+        if (deck.sharedWithTeam) {
+          // Check if both users are in the same team
+          const sharedTeam = await prisma.teamMember.findFirst({
+            where: {
+              userId,
+              team: {
+                members: {
+                  some: {
+                    userId: deck.userId,
+                  },
+                },
+              },
+            },
+          });
+
+          // If not in the same team, deny access
+          if (!sharedTeam) {
+            return null;
+          }
+        } else {
+          // Deck is private and not shared with team
+          return null;
+        }
       }
     }
 
@@ -341,6 +366,65 @@ export class DeckService {
       total,
       hasMore: offset + decks.length < total,
     };
+  }
+
+  /**
+   * Get all decks shared with a team
+   * Returns decks from all team members where sharedWithTeam is true
+   */
+  static async getTeamDecks(teamId: string, language: string = 'en') {
+    // Get all team members
+    const teamMembers = await prisma.teamMember.findMany({
+      where: { teamId },
+      select: { userId: true },
+    });
+
+    const memberIds = teamMembers.map(m => m.userId);
+
+    // Get all decks from team members where sharedWithTeam is true
+    const decks = await prisma.deck.findMany({
+      where: {
+        userId: { in: memberIds },
+        sharedWithTeam: true,
+      },
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: {
+                  where: {
+                    OR: [
+                      { language },
+                      { language: 'en' },
+                    ],
+                  },
+                },
+                cardMarketPrices: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return decks;
   }
 
   static async addCardToDeck(deckId: string, cardId: string, quantity: number = 1) {
@@ -681,7 +765,7 @@ export class DeckService {
     };
   }
 
-  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string, youtubeUrl?: string) {
+  static async updateDeck(deckId: string, name?: string, colors?: string[], archetypes?: string[], isPublic?: boolean, description?: string, youtubeUrl?: string, sharedWithTeam?: boolean) {
     const data: any = {};
     if (name !== undefined) data.name = name;
     if (description !== undefined) data.description = description;
@@ -689,6 +773,7 @@ export class DeckService {
     if (colors !== undefined) data.colors = colors;
     if (archetypes !== undefined) data.archetypes = archetypes;
     if (isPublic !== undefined) data.isPublic = isPublic;
+    if (sharedWithTeam !== undefined) data.sharedWithTeam = sharedWithTeam;
 
     return prisma.deck.update({
       where: { id: deckId },

@@ -22,6 +22,7 @@ const createDeckSchema = z.object({
   colors: z.array(z.string()).optional().default([]),
   archetypes: z.array(z.string()).optional().default([]),
   isPublic: z.boolean().optional().default(false),
+  sharedWithTeam: z.boolean().optional().default(true),
 });
 
 // Public route: Get public decks (no authentication required, but optional)
@@ -233,9 +234,9 @@ const addCardSchema = z.object({
 // Create deck
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { name, description, youtubeUrl, format, colors, archetypes, isPublic } = createDeckSchema.parse(req.body);
+    const { name, description, youtubeUrl, format, colors, archetypes, isPublic, sharedWithTeam } = createDeckSchema.parse(req.body);
 
-    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic, description, youtubeUrl);
+    const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic, description, youtubeUrl, sharedWithTeam);
 
     res.status(201).json(deck);
   } catch (error: any) {
@@ -271,7 +272,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 router.patch('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, description, youtubeUrl, colors, archetypes, isPublic } = req.body;
+    const { name, description, youtubeUrl, colors, archetypes, isPublic, sharedWithTeam } = req.body;
 
     // Validate YouTube URL if provided
     if (youtubeUrl && !isValidYoutubeUrl(youtubeUrl)) {
@@ -284,7 +285,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Deck not found' });
     }
 
-    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic, description, youtubeUrl);
+    const deck = await DeckService.updateDeck(id, name, colors, archetypes, isPublic, description, youtubeUrl, sharedWithTeam);
 
     res.json(deck);
   } catch (error: any) {

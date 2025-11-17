@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { z } from 'zod';
 import { TeamService } from '../services/team/TeamService';
+import { DeckService } from '../services/deck/DeckService';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { upload } from '../config/multer';
 import { UploadService } from '../services/upload/UploadService';
@@ -445,6 +446,28 @@ router.delete('/:id/logo', authenticate, async (req: AuthRequest, res: Response)
     const team = await TeamService.deleteLogo(id, userId);
 
     res.json(team);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Get team decks (members only)
+router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id: teamId } = req.params;
+    const userId = req.userId!;
+    const language = (req.query.language as string) || 'en';
+
+    // Check if user is a member of the team
+    const isMember = await TeamService.isTeamMember(teamId, userId);
+    if (!isMember) {
+      return res.status(403).json({ error: 'NOT_A_TEAM_MEMBER' });
+    }
+
+    // Get team decks
+    const decks = await DeckService.getTeamDecks(teamId, language);
+
+    res.json(decks);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }

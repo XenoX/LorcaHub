@@ -31,7 +31,7 @@ import { useDeckModifications } from '../hooks/useDeckModifications';
 import { LORCANA_COLORS, SortOrder } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
 import { CardRarity } from '../types/card.types';
-import { DECK_ARCHETYPES } from '../types/deck.types';
+import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
 import { CardDisplayOptionsDropdown } from '../components/cards/CardDisplayOptionsDropdown';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
@@ -115,6 +115,7 @@ export function DeckBuilderPage() {
   const [editDeckColors, setEditDeckColors] = useState<string[]>([]);
   const [editDeckArchetypes, setEditDeckArchetypes] = useState<string[]>([]);
   const [editDeckIsPublic, setEditDeckIsPublic] = useState(false);
+  const [editDeckSharedWithTeam, setEditDeckSharedWithTeam] = useState(true);
 
   // State for actions dropdown menu
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
@@ -343,7 +344,7 @@ export function DeckBuilderPage() {
 
   // Update deck mutation
   const updateDeckMutation = useMutation({
-    mutationFn: (data: { name?: string; description?: string; youtubeUrl?: string; colors?: string[]; archetypes?: string[]; isPublic?: boolean }) =>
+    mutationFn: (data: UpdateDeckRequest) =>
       deckService.updateDeck(id!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
@@ -484,6 +485,7 @@ export function DeckBuilderPage() {
     setEditDeckColors([...deck.colors]);
     setEditDeckArchetypes([...deck.archetypes]);
     setEditDeckIsPublic(deck.isPublic);
+    setEditDeckSharedWithTeam(deck.sharedWithTeam);
     setIsEditModalOpen(true);
   };
 
@@ -506,6 +508,7 @@ export function DeckBuilderPage() {
         colors: editDeckColors,
         archetypes: editDeckArchetypes,
         isPublic: editDeckIsPublic,
+        sharedWithTeam: editDeckSharedWithTeam,
       });
     }
   };
@@ -2415,6 +2418,26 @@ export function DeckBuilderPage() {
                     </span>
                     <p className="text-xs text-gray-400">
                       {t.decks.publicDeckDescription || 'Public decks can be liked and viewed by other users'}
+                    </p>
+                  </div>
+                </label>
+              </div>
+
+              {/* Share with team toggle */}
+              <div>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editDeckSharedWithTeam}
+                    onChange={(e) => setEditDeckSharedWithTeam(e.target.checked)}
+                    className="w-5 h-5 rounded border-gray-600 bg-gray-700 text-blue-600 focus:ring-blue-500 focus:ring-offset-gray-800"
+                  />
+                  <div>
+                    <span className="text-sm font-medium text-gray-300">
+                      {t.decks.sharedWithTeam}
+                    </span>
+                    <p className="text-xs text-gray-400">
+                      {t.decks.sharedWithTeamDescription}
                     </p>
                   </div>
                 </label>
