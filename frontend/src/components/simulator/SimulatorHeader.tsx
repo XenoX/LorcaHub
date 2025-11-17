@@ -59,9 +59,9 @@ export function SimulatorHeader({ deckName, turnCounter, loreCounter, onLoreIncr
             <button
               onClick={onLoreDecrement}
               className="w-8 h-8 bg-gray-700 hover:bg-gray-600 text-white font-bold rounded transition-colors flex items-center justify-center"
-              title="Decrement lore"
+              title="Decrement lore (-)"
             >
-              −
+              <span className="text-lg">−</span>
             </button>
             <div className="relative w-20 h-20 flex items-center justify-center">
               <img src={loreIcon} alt="Lore" className="w-full h-full object-contain" />
@@ -72,9 +72,9 @@ export function SimulatorHeader({ deckName, turnCounter, loreCounter, onLoreIncr
             <button
               onClick={onLoreIncrement}
               className="w-8 h-8 bg-gray-700 hover:bg-gray-600 text-white font-bold rounded transition-colors flex items-center justify-center"
-              title="Increment lore"
+              title="Increment lore (+)"
             >
-              +
+              <span className="text-lg">+</span>
             </button>
           </div>
         </div>

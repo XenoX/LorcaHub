@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
@@ -62,6 +62,51 @@ export function DeckSimulatorPage() {
   const handleBack = () => {
     navigate(`/decks/${id}`);
   };
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      // Ignore if user is typing in an input field
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      // Ignore if a modal is open
+      if (state.phase === 'starting' || state.phase === 'mulligan' || state.scryState || actionModalState.isOpen) {
+        return;
+      }
+
+      switch (e.key.toLowerCase()) {
+        case 'd':
+          // Draw card
+          if (state.deck.length > 0) {
+            actions.draw();
+          }
+          break;
+        case 's':
+          // Shuffle deck
+          actions.shuffle();
+          break;
+        case 'n':
+          // Next turn
+          actions.nextTurn();
+          break;
+        case '+':
+        case '=':
+          // Increment lore counter
+          setLoreCounter(prev => prev + 1);
+          break;
+        case '-':
+        case '_':
+          // Decrement lore counter
+          setLoreCounter(prev => Math.max(0, prev - 1));
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [state.deck.length, state.phase, state.scryState, actionModalState.isOpen, actions, setLoreCounter]);
 
   // Find card from drag event
   const findCard = (dragId: string): CardInGame | null => {

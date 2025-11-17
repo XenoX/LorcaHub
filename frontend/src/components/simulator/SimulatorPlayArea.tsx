@@ -329,14 +329,14 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                 : 'bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
           >
-            {t.simulator?.draw || 'Draw'}
+            {t.simulator?.draw || 'Draw'} <span className="opacity-60">(D)</span>
           </button>
 
           <button
             onClick={onShuffle}
             className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl text-sm"
           >
-            {t.simulator?.shuffle || 'Shuffle Deck'}
+            {t.simulator?.shuffle || 'Shuffle Deck'} <span className="opacity-60">(S)</span>
           </button>
 
           <button
@@ -396,7 +396,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             onClick={onNextTurn}
             className="px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl text-sm"
           >
-            {t.simulator?.nextTurn || 'Next Turn'}
+            {t.simulator?.nextTurn || 'Next Turn'} <span className="opacity-60">(N)</span>
           </button>
         </div>
       </div>
