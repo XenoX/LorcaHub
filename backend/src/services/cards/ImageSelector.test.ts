@@ -9,7 +9,7 @@ import {
 
 describe('ImageSelector', () => {
   describe('selectBestImage', () => {
-    it('should prioritize LorcanaJSON image over all others', () => {
+    it('should prioritize LorcanaJSON image over all others', async () => {
       const options: ImageSelectionOptions = {
         lorcanaJsonImageUrl: 'https://lorcanajson.com/image1.jpg',
         lorcanaJsonFoilUrl: 'https://lorcanajson.com/image1_foil.jpg',
@@ -17,7 +17,7 @@ describe('ImageSelector', () => {
         officialThumbnailUrl: 'https://official.com/thumb.jpg',
       };
 
-      const result = selectBestImage(options);
+      const result = await selectBestImage(options);
 
       expect(result.imageUrl).toBe('https://lorcanajson.com/image1.jpg');
       expect(result.imageFoilUrl).toBe('https://lorcanajson.com/image1_foil.jpg');
@@ -25,14 +25,14 @@ describe('ImageSelector', () => {
       expect(result.source).toBe('lorcanajson');
     });
 
-    it('should use official detail image when LorcanaJSON is not available', () => {
+    it('should use official detail image when LorcanaJSON is not available', async () => {
       const options: ImageSelectionOptions = {
         lorcanaJsonImageUrl: null,
         officialDetailImageUrl: 'https://official.com/detail.jpg',
         officialThumbnailUrl: 'https://official.com/thumb.jpg',
       };
 
-      const result = selectBestImage(options);
+      const result = await selectBestImage(options);
 
       expect(result.imageUrl).toBe('https://official.com/detail.jpg');
       expect(result.imageFoilUrl).toBe(null);
@@ -40,14 +40,14 @@ describe('ImageSelector', () => {
       expect(result.source).toBe('official_detail');
     });
 
-    it('should fallback to thumbnail when only thumbnail is available', () => {
+    it('should fallback to thumbnail when only thumbnail is available', async () => {
       const options: ImageSelectionOptions = {
         lorcanaJsonImageUrl: null,
         officialDetailImageUrl: null,
         officialThumbnailUrl: 'https://official.com/thumb.jpg',
       };
 
-      const result = selectBestImage(options);
+      const result = await selectBestImage(options);
 
       expect(result.imageUrl).toBe('https://official.com/thumb.jpg');
       expect(result.imageFoilUrl).toBe(null);
@@ -55,14 +55,14 @@ describe('ImageSelector', () => {
       expect(result.source).toBe('official_thumbnail');
     });
 
-    it('should return none when no images are available', () => {
+    it('should return none when no images are available', async () => {
       const options: ImageSelectionOptions = {
         lorcanaJsonImageUrl: null,
         officialDetailImageUrl: null,
         officialThumbnailUrl: null,
       };
 
-      const result = selectBestImage(options);
+      const result = await selectBestImage(options);
 
       expect(result.imageUrl).toBe(null);
       expect(result.imageFoilUrl).toBe(null);
@@ -70,14 +70,14 @@ describe('ImageSelector', () => {
       expect(result.source).toBe('none');
     });
 
-    it('should handle LorcanaJSON without foil URL', () => {
+    it('should handle LorcanaJSON without foil URL', async () => {
       const options: ImageSelectionOptions = {
         lorcanaJsonImageUrl: 'https://lorcanajson.com/image1.jpg',
         lorcanaJsonFoilUrl: null,
         officialThumbnailUrl: 'https://official.com/thumb.jpg',
       };
 
-      const result = selectBestImage(options);
+      const result = await selectBestImage(options);
 
       expect(result.imageUrl).toBe('https://lorcanajson.com/image1.jpg');
       expect(result.imageFoilUrl).toBe(null);
@@ -85,19 +85,19 @@ describe('ImageSelector', () => {
       expect(result.source).toBe('lorcanajson');
     });
 
-    it('should store thumbnail even when using LorcanaJSON', () => {
+    it('should store thumbnail even when using LorcanaJSON', async () => {
       const options: ImageSelectionOptions = {
         lorcanaJsonImageUrl: 'https://lorcanajson.com/image1.jpg',
         officialThumbnailUrl: 'https://official.com/thumb.jpg',
       };
 
-      const result = selectBestImage(options);
+      const result = await selectBestImage(options);
 
       expect(result.thumbnailUrl).toBe('https://official.com/thumb.jpg');
     });
 
-    it('should handle empty options object', () => {
-      const result = selectBestImage({});
+    it('should handle empty options object', async () => {
+      const result = await selectBestImage({});
 
       expect(result.imageUrl).toBe(null);
       expect(result.imageFoilUrl).toBe(null);
@@ -178,7 +178,7 @@ describe('ImageSelector', () => {
   });
 
   describe('selectBestImageForLanguage', () => {
-    it('should select LorcanaJSON image for specified language', () => {
+    it('should select LorcanaJSON image for specified language', async () => {
       const lorcanaJsonImages = {
         en: 'https://lorcanajson.com/en/image.jpg',
         fr: 'https://lorcanajson.com/fr/image.jpg',
@@ -195,16 +195,16 @@ describe('ImageSelector', () => {
         },
       };
 
-      const resultEn = selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'en');
+      const resultEn = await selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'en');
       expect(resultEn.imageUrl).toBe('https://lorcanajson.com/en/image.jpg');
       expect(resultEn.source).toBe('lorcanajson');
 
-      const resultFr = selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'fr');
+      const resultFr = await selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'fr');
       expect(resultFr.imageUrl).toBe('https://lorcanajson.com/fr/image.jpg');
       expect(resultFr.source).toBe('lorcanajson');
     });
 
-    it('should fallback to official detail when LorcanaJSON not available for language', () => {
+    it('should fallback to official detail when LorcanaJSON not available for language', async () => {
       const lorcanaJsonImages = {
         en: 'https://lorcanajson.com/en/image.jpg',
       };
@@ -220,12 +220,12 @@ describe('ImageSelector', () => {
         },
       };
 
-      const resultFr = selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'fr');
+      const resultFr = await selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'fr');
       expect(resultFr.imageUrl).toBe('https://official.com/fr/detail.jpg');
       expect(resultFr.source).toBe('official_detail');
     });
 
-    it('should fallback to thumbnail when only thumbnail available', () => {
+    it('should fallback to thumbnail when only thumbnail available', async () => {
       const lorcanaJsonImages = {};
       const officialImages = {
         de: {
@@ -233,12 +233,12 @@ describe('ImageSelector', () => {
         },
       };
 
-      const resultDe = selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'de');
+      const resultDe = await selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'de');
       expect(resultDe.imageUrl).toBe('https://official.com/de/thumb.jpg');
       expect(resultDe.source).toBe('official_thumbnail');
     });
 
-    it('should handle missing language', () => {
+    it('should handle missing language', async () => {
       const lorcanaJsonImages = {
         en: 'https://lorcanajson.com/en/image.jpg',
       };
@@ -248,13 +248,13 @@ describe('ImageSelector', () => {
         },
       };
 
-      const resultIt = selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'it');
+      const resultIt = await selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'it');
       expect(resultIt.imageUrl).toBe(null);
       expect(resultIt.source).toBe('none');
     });
 
-    it('should handle empty maps', () => {
-      const result = selectBestImageForLanguage({}, {}, 'en');
+    it('should handle empty maps', async () => {
+      const result = await selectBestImageForLanguage({}, {}, 'en');
       expect(result.imageUrl).toBe(null);
       expect(result.source).toBe('none');
     });
