@@ -39,3 +39,8 @@ for (const envVar of requiredEnvVars) {
 if (!process.env.DISCORD_CLIENT_ID || !process.env.DISCORD_CLIENT_SECRET) {
   console.warn('⚠️  Discord OAuth2 credentials not set. Discord login will not work.');
 }
+
+// Warn if B2 Storage credentials are not set (not blocking)
+if (!process.env.B2_KEY_ID || !process.env.B2_APPLICATION_KEY) {
+  console.warn('⚠️  Backblaze B2 credentials not set. Image uploads to B2 will not work.');
+}
