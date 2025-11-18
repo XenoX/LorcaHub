@@ -1,3 +1,5 @@
+import { b2Storage } from '../storage/B2StorageService';
+
 /**
  * Image source type indicating where the image came from
  */
@@ -21,6 +23,13 @@ export interface ImageSelectionOptions {
   lorcanaJsonFoilUrl?: string | null;
   officialDetailImageUrl?: string | null;
   officialThumbnailUrl?: string | null;
+  // Card info needed for B2 upload
+  language?: string;
+  setCode?: string;
+  cardNumber?: number;
+  variant?: string | null;
+  // Upload to B2 flag (default: false for backwards compatibility)
+  uploadToB2?: boolean;
 }
 
 /**
@@ -29,53 +38,93 @@ export interface ImageSelectionOptions {
  * 2. Official API detail_image_url (good quality)
  * 3. Official API thumbnail_url (fallback, lower quality)
  *
+ * If uploadToB2 is true, uploads the selected image to B2 and returns B2 URL.
+ *
  * @param options - Image URLs from different sources
- * @returns Selected image URLs with source information
+ * @returns Selected image URLs with source information (or B2 URLs if uploaded)
  */
-export function selectBestImage(options: ImageSelectionOptions): ImageSelectionResult {
+export async function selectBestImage(options: ImageSelectionOptions): Promise<ImageSelectionResult> {
   const {
     lorcanaJsonImageUrl,
     lorcanaJsonFoilUrl,
     officialDetailImageUrl,
     officialThumbnailUrl,
+    uploadToB2 = false,
+    language,
+    setCode,
+    cardNumber,
+    variant,
   } = options;
+
+  // Select best source URL (without uploading yet)
+  let selectedImageUrl: string | null = null;
+  let selectedFoilUrl: string | null = null;
+  let source: ImageSource = 'none';
 
   // Priority 1: LorcanaJSON (best quality)
   if (lorcanaJsonImageUrl) {
-    return {
-      imageUrl: lorcanaJsonImageUrl,
-      imageFoilUrl: lorcanaJsonFoilUrl || null,
-      thumbnailUrl: officialThumbnailUrl || null, // Store as fallback
-      source: 'lorcanajson',
-    };
+    selectedImageUrl = lorcanaJsonImageUrl;
+    selectedFoilUrl = lorcanaJsonFoilUrl || null;
+    source = 'lorcanajson';
   }
-
   // Priority 2: Official API - detail_image_url
-  if (officialDetailImageUrl) {
-    return {
-      imageUrl: officialDetailImageUrl,
-      imageFoilUrl: null, // Official API doesn't have separate foil URLs
-      thumbnailUrl: officialThumbnailUrl || null,
-      source: 'official_detail',
-    };
+  else if (officialDetailImageUrl) {
+    selectedImageUrl = officialDetailImageUrl;
+    source = 'official_detail';
   }
-
   // Priority 3: Official API - thumbnail_url (fallback)
-  if (officialThumbnailUrl) {
-    return {
-      imageUrl: officialThumbnailUrl,
-      imageFoilUrl: null,
-      thumbnailUrl: officialThumbnailUrl,
-      source: 'official_thumbnail',
-    };
+  else if (officialThumbnailUrl) {
+    selectedImageUrl = officialThumbnailUrl;
+    source = 'official_thumbnail';
   }
 
-  // No image available
+  // If uploadToB2 is enabled and we have card info, upload to B2
+  if (uploadToB2 && selectedImageUrl && language && setCode && cardNumber !== undefined) {
+    try {
+      // Upload main image to B2
+      const b2ImageUrl = await b2Storage.uploadCardImage(
+        selectedImageUrl,
+        language,
+        setCode,
+        cardNumber,
+        variant || null
+      );
+
+      // Upload foil image if available
+      let b2FoilUrl: string | null = null;
+      if (selectedFoilUrl) {
+        try {
+          b2FoilUrl = await b2Storage.uploadCardImage(
+            selectedFoilUrl,
+            language,
+            setCode,
+            cardNumber,
+            variant ? `${variant}_foil` : 'foil'
+          );
+        } catch (error) {
+          console.warn(`Failed to upload foil image to B2:`, error);
+          // Continue with non-foil image only
+        }
+      }
+
+      return {
+        imageUrl: b2ImageUrl,
+        imageFoilUrl: b2FoilUrl,
+        thumbnailUrl: officialThumbnailUrl || null,
+        source,
+      };
+    } catch (error) {
+      console.error(`Failed to upload image to B2, falling back to source URL:`, error);
+      // Fall back to original URLs if B2 upload fails
+    }
+  }
+
+  // Return source URLs (no B2 upload)
   return {
-    imageUrl: null,
-    imageFoilUrl: null,
-    thumbnailUrl: null,
-    source: 'none',
+    imageUrl: selectedImageUrl,
+    imageFoilUrl: selectedFoilUrl,
+    thumbnailUrl: officialThumbnailUrl || null,
+    source,
   };
 }
 
@@ -112,17 +161,26 @@ export function filterValidImageUrls(urls: (string | null | undefined)[]): strin
  * @param lorcanaJsonImages - Map of language code to LorcanaJSON image URL
  * @param officialImages - Map of language code to official API image URLs
  * @param language - Target language code (e.g., 'en', 'fr', 'de', 'it')
+ * @param options - Additional options (uploadToB2, setCode, cardNumber, variant)
  * @returns Selected image URLs for the specified language
  */
-export function selectBestImageForLanguage(
+export async function selectBestImageForLanguage(
   lorcanaJsonImages: Record<string, string | null>,
   officialImages: Record<string, { detail?: string | null; thumbnail?: string | null }>,
-  language: string
-): ImageSelectionResult {
+  language: string,
+  options?: {
+    uploadToB2?: boolean;
+    setCode?: string;
+    cardNumber?: number;
+    variant?: string | null;
+  }
+): Promise<ImageSelectionResult> {
   return selectBestImage({
     lorcanaJsonImageUrl: lorcanaJsonImages[language],
     lorcanaJsonFoilUrl: null, // Foil URLs are typically not language-specific
     officialDetailImageUrl: officialImages[language]?.detail,
     officialThumbnailUrl: officialImages[language]?.thumbnail,
+    language,
+    ...options,
   });
 }
