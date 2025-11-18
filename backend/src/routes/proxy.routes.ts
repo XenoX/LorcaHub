@@ -17,6 +17,7 @@ router.get('/image', async (req: Request, res: Response) => {
       'api.lorcana.ravensburger.com',
       'cdn.ravensburger.com',
       'www.disneylorcana.com',
+      'backblazeb2.com', // Backblaze B2 storage
     ];
 
     const urlObj = new URL(url);
