@@ -323,15 +323,16 @@ export interface MergedCardData {
  * - Format legality: Official API (from set_rotation_state)
  * - Abilities/Keywords: LorcanaJSON only (Official API doesn't provide structured data)
  */
-export function mergeCardData(
+export async function mergeCardData(
   officialCard: OfficialCard,
   lorcanaCard: LorcanaCard | null,
   category: string,
   officialSet: OfficialCardSet,
   lorcanaSet: LorcanaSet | null,
   allLanguagesOfficial: Record<string, OfficialCatalogResponse>,
-  allLanguagesLorcana: Record<string, LorcanaJsonResponse>
-): MergedCardData {
+  allLanguagesLorcana: Record<string, LorcanaJsonResponse>,
+  uploadToB2: boolean = false
+): Promise<MergedCardData> {
   const setCode = normalizeSetCode(officialCard.card_sets?.[0]);
   const cardType = deriveCardType(category);
   const rarity = deriveCardRarity(officialCard.rarity);
@@ -346,12 +347,24 @@ export function mergeCardData(
     ? (lorcanaCard.artists || [])
     : splitArtists(officialCard.author || '');
 
+  // Extract card number and variant BEFORE selecting images (needed for B2 upload)
+  const cardInfo = extractCardNumberAndVariant(officialCard.card_identifier);
+  const cardNumber = lorcanaCard?.number
+    ? (typeof lorcanaCard.number === 'number' ? lorcanaCard.number : parseInt(lorcanaCard.number, 10))
+    : (cardInfo?.number ?? officialCard.sort_number ?? 0);
+  const variant = lorcanaCard?.variant || cardInfo?.variant || '';
+
   // Select best image
-  const imageSelection = selectBestImage({
+  const imageSelection = await selectBestImage({
     lorcanaJsonImageUrl: lorcanaCard?.images.full || null,
     lorcanaJsonFoilUrl: lorcanaCard?.images.foil || null,
     officialDetailImageUrl: officialCard.variants?.[0]?.detail_image_url || null,
     officialThumbnailUrl: officialCard.thumbnail_url || null,
+    uploadToB2,
+    language: 'en', // Use English for main card image
+    setCode,
+    cardNumber,
+    variant: variant || null,
   });
 
   // Format legality from card's set_rotation_state (Official API provides it at card level)
@@ -375,19 +388,6 @@ export function mergeCardData(
     }
   }
 
-  // Extract card number and variant from card_identifier
-  // Regular: "2/204 EN 1" → { number: 2, variant: null }
-  // Promo: "8/C1 EN 1" → { number: 8, variant: "c1" }
-  const cardInfo = extractCardNumberAndVariant(officialCard.card_identifier);
-
-  // Prefer LorcanaJSON data if available, otherwise use official API
-  const cardNumber = lorcanaCard?.number
-    ? (typeof lorcanaCard.number === 'number' ? lorcanaCard.number : parseInt(lorcanaCard.number, 10))
-    : (cardInfo?.number ?? officialCard.sort_number ?? 0);
-
-  // variant must be a string (not null) since the database field is non-nullable
-  const variant = lorcanaCard?.variant || cardInfo?.variant || '';
-
   // Build translations for all languages
   const translations: MergedCardData['translations'] = {};
 
@@ -409,11 +409,16 @@ export function mergeCardData(
       const story = lorcanaLangCard?.story || extractStory(officialLangCard.searchable_keywords || []);
 
       // Select best image for this language
-      const langImageSelection = selectBestImage({
+      const langImageSelection = await selectBestImage({
         lorcanaJsonImageUrl: lorcanaLangCard?.images.full || null,
         lorcanaJsonFoilUrl: lorcanaLangCard?.images.foil || null,
         officialDetailImageUrl: officialLangCard.variants?.[0]?.detail_image_url || null,
         officialThumbnailUrl: officialLangCard.thumbnail_url || null,
+        uploadToB2,
+        language: lang,
+        setCode,
+        cardNumber,
+        variant: variant || null,
       });
 
       // Abilities and keywords only from LorcanaJSON (Official API doesn't provide structured data)

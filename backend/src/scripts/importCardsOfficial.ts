@@ -235,10 +235,11 @@ async function importCardsFromCategory(
       const artists = splitArtists(enCard.author || '');
 
       // Get best image (official API only for now, no lorcanajson in this script)
-      const imageSelection = selectBestImage({
+      const imageSelection = await selectBestImage({
         lorcanaJsonImageUrl: null,
         officialDetailImageUrl: enCard.variants?.[0]?.detail_image_url || null,
         officialThumbnailUrl: enCard.thumbnail_url || null,
+        // Note: uploadToB2 is false by default, images stay as source URLs
       });
 
       // Derive format legality from set_rotation_state
@@ -365,10 +366,11 @@ async function importCardsFromCategory(
             const story = extractStory(langCard.searchable_keywords || []);
 
             // Get language-specific image
-            const langImageSelection = selectBestImage({
+            const langImageSelection = await selectBestImage({
               lorcanaJsonImageUrl: null,
               officialDetailImageUrl: langCard.variants?.[0]?.detail_image_url || null,
               officialThumbnailUrl: langCard.thumbnail_url || null,
+              // Note: uploadToB2 is false by default, images stay as source URLs
             });
 
             await prisma.cardTranslation.upsert({
