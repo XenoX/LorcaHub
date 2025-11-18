@@ -138,6 +138,26 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
   // Use the card in current language if available, otherwise fall back to the prop
   const displayCard = cardInCurrentLanguage || card;
 
+  // Get the best translation for abilities and keywords
+  // If the first translation has empty abilities, try to find another translation with data
+  const getTranslationWithAbilities = () => {
+    if (!displayCard?.translations) return null;
+
+    // First, try the primary translation (translations[0])
+    if (displayCard.translations[0]?.abilities?.length > 0 || displayCard.translations[0]?.keywordAbilities?.length > 0) {
+      return displayCard.translations[0];
+    }
+
+    // If primary translation has empty abilities, try to find another one with data
+    const translationWithData = displayCard.translations.find(
+      t => t.abilities?.length > 0 || t.keywordAbilities?.length > 0
+    );
+
+    return translationWithData || displayCard.translations[0];
+  };
+
+  const activeTranslation = getTranslationWithAbilities();
+
   // Fetch reprints for selected card
   const { data: reprints } = useQuery({
     queryKey: ['card-reprints', card?.id, language],
@@ -169,7 +189,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
 
   // Copy image to clipboard
   const handleCopyImage = async () => {
-    if (!displayCard?.translations[0]?.imageUrl) return;
+    if (!activeTranslation?.imageUrl) return;
 
     setIsCopying(true);
     setCopySuccess(false);
@@ -180,7 +200,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
         throw new Error('Clipboard API not available');
       }
 
-      const imageUrl = displayCard.translations[0].imageUrl;
+      const imageUrl = activeTranslation.imageUrl;
 
       // Use backend proxy to bypass CORS issues (same as PDF generation)
       const proxyUrl = getProxiedImageUrl(imageUrl);
@@ -261,7 +281,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
       >
         <div className="flex justify-between items-start mb-4">
           <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
-            {displayCard.translations[0]?.fullName}
+            {activeTranslation?.fullName}
           </h2>
           <button
             onClick={onClose}
@@ -275,8 +295,8 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
           {/* Image */}
           <div className="space-y-4">
             <img
-              src={displayCard.translations[0]?.imageUrl}
-              alt={displayCard.translations[0]?.fullName}
+              src={activeTranslation?.imageUrl}
+              alt={activeTranslation?.fullName}
               className="w-full rounded-lg"
             />
 
@@ -418,17 +438,27 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
               <p>{t.cardType[displayCard.type]}</p>
             </div>
 
-            <div>
-              <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cost}</h3>
-              <InkCost cost={displayCard.cost} size="lg" />
-            </div>
-
-            {displayCard.colors.length > 0 && (
+            {/* Cost, Colors, and Rarity on the same line */}
+            <div className="grid grid-cols-3 gap-4">
               <div>
-                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.colors}</h3>
-                <ColorIcons colors={displayCard.colors} size="md" />
+                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cost}</h3>
+                <InkCost cost={displayCard.cost} size="lg" />
               </div>
-            )}
+
+              {displayCard.colors.length > 0 ? (
+                <div>
+                  <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.colors}</h3>
+                  <ColorIcons colors={displayCard.colors} size="md" />
+                </div>
+              ) : (
+                <div></div>
+              )}
+
+              <div>
+                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.rarity}</h3>
+                <RarityIcon rarity={displayCard.rarity} size="md" />
+              </div>
+            </div>
 
             <div className="grid grid-cols-3 gap-4">
               {displayCard.strength !== null && (
@@ -451,18 +481,136 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
               )}
             </div>
 
-            {displayCard.translations[0]?.text && (
+            {((activeTranslation?.abilities && activeTranslation.abilities.length > 0) || activeTranslation?.text) && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.text}</h3>
-                <p className="text-sm">{displayCard.translations[0].text}</p>
+                <div className="space-y-2">
+                  {activeTranslation.abilities && activeTranslation.abilities.length > 0 ? activeTranslation.abilities.map((ability, index) => {
+                    // Patterns pour détecter les noms de capacités :
+                    // 1. Mots en majuscules + chiffre optionnel + symboles optionnels + parenthèses : "Mélomane 5 (...)" ou "Boost 1 ⬡ (...)"
+                    // 2. Mots en majuscules + symboles optionnels + tiret : "A WONDERFUL DREAM ⟳ — ..."
+                    // 3. Mots en majuscules suivis du texte : "VOICELESS This..." ou "DÉBUTS MUSICAUX Lorsque..."
+
+                    const keywordAbilities = activeTranslation?.keywordAbilities || [];
+
+                    // Fonction pour mettre en gras les keyword abilities dans le texte
+                    const highlightKeywords = (text: string) => {
+                      if (!keywordAbilities.length) return text;
+
+                      let parts: (string | JSX.Element)[] = [text];
+
+                      keywordAbilities.forEach((keyword) => {
+                        const newParts: (string | JSX.Element)[] = [];
+                        parts.forEach((part) => {
+                          if (typeof part === 'string') {
+                            // Créer une regex qui cherche le keyword avec ses variantes (avec ou sans chiffre)
+                            const regex = new RegExp(`\\b(${keyword}(?:\\s+\\d+)?)\\b`, 'gi');
+                            const segments = part.split(regex);
+
+                            segments.forEach((segment, i) => {
+                              if (i % 2 === 1) {
+                                // C'est un match du keyword
+                                newParts.push(<strong key={`${index}-${keyword}-${i}`} className="font-bold text-amber-300">{segment}</strong>);
+                              } else if (segment) {
+                                newParts.push(segment);
+                              }
+                            });
+                          } else {
+                            newParts.push(part);
+                          }
+                        });
+                        parts = newParts;
+                      });
+
+                      return parts;
+                    };
+
+                    const matchWithParens = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*(?:\s+\d+)?(?:\s+[⟳◊¤⬡]+)?)\s+(\(.+?\))(.*)$/s);
+                    // Match abilities with cost/symbols and optional text before dash:
+                    // "LUEUR DE PUISSANCE 1 ⬡, bannissez cet objet — Placez..."
+                    // "L'APPEL DU CHAUDRON ⟳, 1 ⬡ — Placez..."
+                    const matchWithCostAndDash = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s+((?:[⟳◊¤⬡]+\s*[,;]?\s*)?(?:\d+\s*[⟳◊¤⬡]+)?(?:\s*[,;]\s*.+?)?)?\s*[-–—]\s*(.+)$/s);
+                    const matchWithSymbol = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s*([⟳◊¤⬡]+)?\s*[-–—]\s*(.+)$/s);
+                    // Match simple abilities with optional punctuation:
+                    // "OH, JE SURVIVRAI Tant qu'il y a..."
+                    // "DÉBUTS MUSICAUX Lorsque..."
+                    // "ET DEUX FOIS RIEN ! Lorsque..."
+                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ][a-zàâäéèêëïîôöùûüÿç].+)$/s);
+
+                    if (matchWithParens) {
+                      // Ex: "Mélomane 5 (Ce personnage...)" ou "Boost 1 ⬡ (Une fois...)"
+                      return (
+                        <div key={index} className="text-sm">
+                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                            {matchWithParens[1].trim()}
+                          </span>
+                          <span className="ml-2 text-gray-400 italic">{highlightKeywords(matchWithParens[2])}</span>
+                          {matchWithParens[3] && matchWithParens[3].trim() && <div className="mt-1">{highlightKeywords(matchWithParens[3].trim())}</div>}
+                        </div>
+                      );
+                    } else if (matchWithCostAndDash) {
+                      // Ex: "LUEUR DE PUISSANCE 1 ⬡, bannissez cet objet — Placez..."
+                      return (
+                        <div key={index} className="text-sm">
+                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                            {matchWithCostAndDash[1].trim()}
+                          </span>
+                          {matchWithCostAndDash[2] && (
+                            <span className="ml-2 text-gray-400">{matchWithCostAndDash[2]}</span>
+                          )}
+                          <span className="ml-2">{highlightKeywords(matchWithCostAndDash[3])}</span>
+                        </div>
+                      );
+                    } else if (matchWithSymbol) {
+                      // Ex: "A WONDERFUL DREAM ⟳ — Remove up to 3..."
+                      return (
+                        <div key={index} className="text-sm">
+                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                            {matchWithSymbol[1].trim()} {matchWithSymbol[2] || ''}
+                          </span>
+                          <span className="ml-2">{highlightKeywords(matchWithSymbol[3])}</span>
+                        </div>
+                      );
+                    } else if (matchSimple) {
+                      // Ex: "DÉBUTS MUSICAUX Lorsque..." ou "ET DEUX FOIS RIEN ! Lorsque..."
+                      return (
+                        <div key={index} className="text-sm">
+                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                            {matchSimple[1].trim()}{matchSimple[2]}
+                          </span>
+                          <span className="ml-2">{highlightKeywords(matchSimple[3])}</span>
+                        </div>
+                      );
+                    }
+
+                    return <p key={index} className="text-sm">{highlightKeywords(ability)}</p>;
+                  }) : (
+                    // Fallback: display simple text if no abilities array
+                    activeTranslation?.text && (
+                      <p className="text-sm">{activeTranslation.text}</p>
+                    )
+                  )}
+                </div>
+
+                {/* Flavor Text - displayed below abilities with separator */}
+                {activeTranslation?.flavorText && (
+                  <>
+                    <div className="mt-3 pt-3">
+                      <div className="w-[70%] mb-3 h-px bg-gradient-to-r from-gray-600 to-transparent"></div>
+                      <p className="text-sm italic text-gray-400">
+                        {activeTranslation.flavorText}
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
-            {displayCard.translations[0]?.keywordAbilities && displayCard.translations[0].keywordAbilities.length > 0 && (
+            {activeTranslation?.keywordAbilities && activeTranslation.keywordAbilities.length > 0 && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.keywords}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {displayCard.translations[0].keywordAbilities.map((keyword, index) => (
+                  {activeTranslation.keywordAbilities.map((keyword, index) => (
                     <span
                       key={index}
                       className="px-3 py-1 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-sm font-semibold text-white shadow-md"
@@ -473,20 +621,6 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                 </div>
               </div>
             )}
-
-            {displayCard.translations[0]?.flavorText && (
-              <div>
-                <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.flavorText}</h3>
-                <p className="text-sm italic text-gray-300">
-                  {displayCard.translations[0].flavorText}
-                </p>
-              </div>
-            )}
-
-            <div>
-              <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.rarity}</h3>
-              <RarityIcon rarity={displayCard.rarity} size="md" />
-            </div>
 
             {/* Collection Section */}
             {isAuthenticated ? (
@@ -566,24 +700,24 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
               </div>
             </div>
 
-            {displayCard.translations[0]?.cardIdentifier && (
+            {activeTranslation?.cardIdentifier && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cardIdentifier || 'Card Identifier'}</h3>
-                <p className="font-mono text-sm">{displayCard.translations[0].cardIdentifier}</p>
+                <p className="font-mono text-sm">{activeTranslation.cardIdentifier}</p>
               </div>
             )}
 
-            {displayCard.translations[0]?.subtypes && displayCard.translations[0].subtypes.length > 0 && (
+            {activeTranslation?.subtypes && activeTranslation.subtypes.length > 0 && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.subtypes}</h3>
-                <p>{displayCard.translations[0].subtypes.join(', ')}</p>
+                <p>{activeTranslation.subtypes.join(', ')}</p>
               </div>
             )}
 
-            {displayCard.translations[0]?.story && (
+            {activeTranslation?.story && (
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.story}</h3>
-                <p>{displayCard.translations[0].story}</p>
+                <p>{activeTranslation.story}</p>
               </div>
             )}
 
