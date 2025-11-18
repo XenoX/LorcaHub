@@ -107,6 +107,7 @@ export const tournaments = {
       games: 'Partite',
       wl: 'V-S',
       wld: 'V-S-P',
+      swissOnly: 'Round svizzeri',
       active: 'Attivo',
       droppedAfterRound: 'Ritirato dopo il round {round}',
       dropped: 'Ritirato',

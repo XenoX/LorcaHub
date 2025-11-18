@@ -1,0 +1,163 @@
+import { useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { socketService } from '../services/socketService';
+import { useAuth } from '../contexts/AuthContext';
+
+interface TournamentSocketEvents {
+  'tournament:status-changed': { tournamentId: string; status: string };
+  'tournament:broadcast-updated': { tournamentId: string; broadcastMessage: string | null };
+  'tournament:round-generated': { tournamentId: string; roundId: string; roundNumber: number };
+  'tournament:round-published': { tournamentId: string; roundId: string; roundNumber: number };
+  'tournament:round-deleted': { tournamentId: string; roundId: string };
+  'tournament:match-result-reported': { tournamentId: string; matchId: string; roundId: string };
+  'tournament:match-result-overridden': { tournamentId: string; matchId: string; roundId: string };
+  'tournament:standings-updated': { tournamentId: string };
+  'tournament:incident-created': { tournamentId: string; incidentId: string; matchId: string };
+  'tournament:incident-resolved': { tournamentId: string; matchId: string };
+  'tournament:player-dropped': { tournamentId: string; participantId: string; userId: string };
+  'tournament:top-cut-started': { tournamentId: string };
+  'tournament:completed': { tournamentId: string };
+  'tournament:participant-status-changed': { tournamentId: string; participantId: string; status: string };
+}
+
+/**
+ * Hook to manage tournament Socket.io connection and events
+ */
+export function useTournamentSocket(
+  tournamentId: string | undefined,
+  tournamentStatus?: string
+) {
+  const queryClient = useQueryClient();
+  const { token, isAuthenticated } = useAuth();
+
+  /**
+   * Connect to socket and join tournament room
+   */
+  useEffect(() => {
+    if (!isAuthenticated || !token || !tournamentId) {
+      return;
+    }
+
+    // Skip socket connection for completed tournaments
+    if (tournamentStatus === 'COMPLETED') {
+      return;
+    }
+
+    // Connect socket with token
+    const socket = socketService.connect(token);
+
+    // Join tournament room
+    socketService.joinTournament(tournamentId);
+
+    // Tournament status changed -> refetch tournament
+    const onStatusChanged = () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+    };
+
+    // Broadcast message updated -> refetch broadcast
+    const onBroadcastUpdated = () => {
+      queryClient.invalidateQueries({ queryKey: ['broadcastMessage', tournamentId] });
+    };
+
+    // Round published/deleted -> refetch rounds and matches
+    const onRoundChange = () => {
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
+    };
+
+    // Match result reported/overridden -> refetch rounds, matches, standings
+    const onMatchResultChange = () => {
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+    };
+
+    // Standings updated -> refetch standings
+    const onStandingsUpdated = () => {
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+    };
+
+    // Incident created/resolved -> refetch incidents
+    const onIncidentChange = () => {
+      queryClient.invalidateQueries({ queryKey: ['tournaments', tournamentId, 'incidents'] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments', tournamentId, 'my-incidents'] });
+    };
+
+    // Player dropped -> refetch rounds, matches, standings
+    const onPlayerDropped = () => {
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+    };
+
+    // Top cut started -> refetch everything
+    const onTopCutStarted = () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+    };
+
+    // Tournament completed -> refetch tournament
+    const onTournamentCompleted = () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+    };
+
+    // Register event listeners
+    socket.on('tournament:status-changed', onStatusChanged);
+    socket.on('tournament:broadcast-updated', onBroadcastUpdated);
+    socket.on('tournament:round-published', onRoundChange);
+    socket.on('tournament:round-deleted', onRoundChange);
+    socket.on('tournament:match-result-reported', onMatchResultChange);
+    socket.on('tournament:match-result-overridden', onMatchResultChange);
+    socket.on('tournament:standings-updated', onStandingsUpdated);
+    socket.on('tournament:incident-created', onIncidentChange);
+    socket.on('tournament:incident-resolved', onIncidentChange);
+    socket.on('tournament:player-dropped', onPlayerDropped);
+    socket.on('tournament:top-cut-started', onTopCutStarted);
+    socket.on('tournament:completed', onTournamentCompleted);
+
+    // Cleanup on unmount
+    return () => {
+      socketService.leaveTournament(tournamentId);
+
+      socket.off('tournament:status-changed', onStatusChanged);
+      socket.off('tournament:broadcast-updated', onBroadcastUpdated);
+      socket.off('tournament:round-published', onRoundChange);
+      socket.off('tournament:round-deleted', onRoundChange);
+      socket.off('tournament:match-result-reported', onMatchResultChange);
+      socket.off('tournament:match-result-overridden', onMatchResultChange);
+      socket.off('tournament:standings-updated', onStandingsUpdated);
+      socket.off('tournament:incident-created', onIncidentChange);
+      socket.off('tournament:incident-resolved', onIncidentChange);
+      socket.off('tournament:player-dropped', onPlayerDropped);
+      socket.off('tournament:top-cut-started', onTopCutStarted);
+      socket.off('tournament:completed', onTournamentCompleted);
+    };
+  }, [tournamentId, token, isAuthenticated, tournamentStatus, queryClient]);
+
+  return {
+    subscribe: useCallback(
+      <K extends keyof TournamentSocketEvents>(
+        event: K,
+        callback: (data: TournamentSocketEvents[K]) => void
+      ) => {
+        socketService.onTournamentEvent(event, callback);
+      },
+      []
+    ),
+    unsubscribe: useCallback(
+      <K extends keyof TournamentSocketEvents>(
+        event: K,
+        callback?: (data: TournamentSocketEvents[K]) => void
+      ) => {
+        socketService.offTournamentEvent(event, callback);
+      },
+      []
+    ),
+    isConnected: socketService.isConnected(),
+  };
+}

@@ -107,6 +107,7 @@ export const tournaments = {
     games: 'Games',
     wl: 'V-D',
     wld: 'V-D-N',
+    swissOnly: 'Rondes suisses',
     active: 'Actif',
     droppedAfterRound: 'Abandonné après la ronde {round}',
     dropped: 'Abandonné',

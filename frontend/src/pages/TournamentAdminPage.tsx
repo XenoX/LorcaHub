@@ -20,6 +20,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation, useLanguage } from '../i18n/LanguageContext';
 import { useApiError } from '../utils/apiErrors';
+import { useTournamentSocket } from '../hooks/useTournamentSocket';
 import { format, isValid } from 'date-fns';
 import { fr, enUS, de, it } from 'date-fns/locale';
 import { slugify } from '../utils/slugUtils';
@@ -65,6 +66,16 @@ export function TournamentAdminPage() {
   const { language } = useLanguage();
   const { translateError } = useApiError();
 
+  // Fetch tournament first to get its status
+  const { data: tournament, isLoading: tournamentLoading } = useQuery({
+    queryKey: ['tournament', id],
+    queryFn: () => tournamentService.getTournamentById(id!),
+    enabled: !!id,
+  });
+
+  // Connect to tournament Socket.io for real-time updates (skip if completed)
+  useTournamentSocket(id, tournament?.status);
+
   const getDateFnsLocale = () => {
     switch (language) {
       case 'fr': return fr;
@@ -93,13 +104,6 @@ export function TournamentAdminPage() {
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'staff' | 'history' | 'permissions'>('participants');
-
-  // Fetch tournament
-  const { data: tournament, isLoading: tournamentLoading } = useQuery({
-    queryKey: ['tournament', id],
-    queryFn: () => tournamentService.getTournamentById(id!),
-    enabled: !!id,
-  });
 
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
   const { data: standings = [] } = useQuery({

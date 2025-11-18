@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
@@ -66,10 +66,21 @@ import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
 import { RoundTimer } from '../components/tournaments/RoundTimer';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
+import { useTournamentSocket } from '../hooks/useTournamentSocket';
 
 export function TournamentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+
+  // Fetch tournament first to get its status
+  const { data: tournament, isLoading, error } = useQuery({
+    queryKey: ['tournament', id],
+    queryFn: () => tournamentService.getTournamentById(id!),
+    enabled: !!id,
+  });
+
+  // Connect to tournament Socket.io for real-time updates (skip if completed)
+  useTournamentSocket(id, tournament?.status);
   const { language } = useLanguage();
   const t = useTranslation();
   const navigate = useNavigate();
@@ -89,66 +100,38 @@ export function TournamentDetailPage() {
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
 
-  // Timer for "My Participation" section
-  const [secondsSinceMatchUpdate, setSecondsSinceMatchUpdate] = useState(0);
-  const matchUpdateRef = useRef<number>(Date.now());
-
   // Check if Web Share API is available
   useEffect(() => {
     setCanShare(!!navigator.share);
   }, []);
 
-  // Fetch tournament
-  const { data: tournament, isLoading, error } = useQuery({
-    queryKey: ['tournament', id],
-    queryFn: () => tournamentService.getTournamentById(id!),
-    enabled: !!id,
-  });
-
-  // Fetch broadcast message with polling (only when tournament is ONGOING)
+  // Fetch broadcast message with fallback polling (WebSocket will handle real-time updates)
   const { data: broadcastMessage } = useQuery({
     queryKey: ['broadcastMessage', id],
     queryFn: () => tournamentService.getBroadcastMessage(id!),
     enabled: !!id && tournament?.status === TournamentStatus.ONGOING,
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 60000 : false, // Poll every 60 seconds
+    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 120000 : false, // Fallback poll every 2 minutes
   });
 
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
   // Fetch rounds (only for ONGOING or COMPLETED tournaments)
-  const { data: rounds = [], dataUpdatedAt: roundsUpdatedAt } = useQuery({
+  // WebSocket handles real-time updates, polling is just fallback
+  const { data: rounds = [] } = useQuery({
     queryKey: ['rounds', id],
     queryFn: () => tournamentService.getRounds(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 15000 : false, // Refresh every 15 seconds for "Ma participation" only if ONGOING
+    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 120000 : false, // Fallback poll every 2 minutes
   });
 
   const { data: standings = [] } = useQuery({
     queryKey: ['standings', id],
     queryFn: () => tournamentService.getStandings(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 15000 : false,
+    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 120000 : false, // Fallback poll every 2 minutes
   });
 
   // Extract matches from rounds instead of a separate API call
   const matches = rounds.flatMap(round => round.matches || []);
-  const matchesUpdatedAt = roundsUpdatedAt;
-
-  // Update matchUpdateRef when matches data changes
-  useEffect(() => {
-    if (matchesUpdatedAt) {
-      matchUpdateRef.current = matchesUpdatedAt;
-      setSecondsSinceMatchUpdate(0);
-    }
-  }, [matchesUpdatedAt]);
-
-  // Timer to update seconds since last match update
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - matchUpdateRef.current) / 1000);
-      setSecondsSinceMatchUpdate(elapsed);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   // Poll tournament status every 60 seconds if:
   // - Tournament is PUBLISHED
@@ -681,12 +664,6 @@ export function TournamentDetailPage() {
                 <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-bold text-white">{t.tournaments.detail.myParticipation}</h2>
-                    {tournament.status === TournamentStatus.ONGOING && (
-                      <span className="text-xs text-gray-500 flex items-center gap-1.5">
-                        <Clock size={14} />
-                        {t.tournaments.rounds.updatedAgo.replace('{seconds}', secondsSinceMatchUpdate.toString())}
-                      </span>
-                    )}
                   </div>
 
                   {/* Eliminated message - Show when player is eliminated in an ELIMINATION round */}
@@ -939,7 +916,12 @@ export function TournamentDetailPage() {
                               {/* Don't show Match Points for SE-only tournaments */}
                               {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
                                 <div className="p-3 bg-gray-900/50 rounded-lg">
-                                  <p className="text-xs text-gray-400 mb-1">{t.tournaments.detail.matchPoints}</p>
+                                  <p className="text-xs text-gray-400 mb-1">
+                                    {t.tournaments.detail.matchPoints}
+                                    {tournament.structure === TournamentStructure.HYBRID && (
+                                      <span className="ml-1 text-gray-500">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</span>
+                                    )}
+                                  </p>
                                   <p className="text-2xl font-bold text-white">{myStanding.matchPoints}</p>
                                 </div>
                               )}
@@ -947,10 +929,23 @@ export function TournamentDetailPage() {
                                 <div className="p-3 bg-gray-900/50 rounded-lg">
                                   <p className="text-xs text-gray-400 mb-1">
                                     {t.tournaments.detail.matches} ({tournament.structure === TournamentStructure.SINGLE_ELIMINATION ? t.tournaments.detail.wl : t.tournaments.detail.wld})
+                                    {tournament.structure === TournamentStructure.HYBRID && (
+                                      <span className="ml-1 text-gray-500">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</span>
+                                    )}
                                   </p>
                                   <p className="text-white font-medium">
                                     {tournament.structure === TournamentStructure.SINGLE_ELIMINATION
-                                      ? `${myStanding.matchWins}-${myStanding.matchLosses}`
+                                      ? (() => {
+                                          // For SE, calculate from actual matches
+                                          const myMatches = matches.filter(m =>
+                                            (m.player1Id === user.id || m.player2Id === user.id) &&
+                                            m.status === 'COMPLETED' &&
+                                            !m.isBye
+                                          );
+                                          const wins = myMatches.filter(m => m.winnerId === user.id).length;
+                                          const losses = myMatches.filter(m => m.winnerId && m.winnerId !== user.id).length;
+                                          return `${wins}-${losses}`;
+                                        })()
                                       : `${myStanding.matchWins}-${myStanding.matchLosses}-${myStanding.matchDraws}`
                                     }
                                   </p>
@@ -958,9 +953,43 @@ export function TournamentDetailPage() {
                                 <div className="p-3 bg-gray-900/50 rounded-lg">
                                   <p className="text-xs text-gray-400 mb-1">
                                     {t.tournaments.detail.games} ({t.tournaments.detail.wl})
+                                    {tournament.structure === TournamentStructure.HYBRID && (
+                                      <span className="ml-1 text-gray-500">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</span>
+                                    )}
                                   </p>
                                   <p className="text-white font-medium">
-                                    {myStanding.gameWins}-{myStanding.gameLosses}
+                                    {tournament.structure === TournamentStructure.SINGLE_ELIMINATION
+                                      ? (() => {
+                                          // For SE, calculate game stats from elimination matches
+                                          const myMatches = matches.filter(m =>
+                                            (m.player1Id === user.id || m.player2Id === user.id) &&
+                                            m.status === 'COMPLETED' &&
+                                            !m.isBye
+                                          );
+                                          let gWins = 0;
+                                          let gLosses = 0;
+                                          myMatches.forEach(m => {
+                                            const result = m.resultType;
+                                            if (!result) return;
+                                            const isWinner = m.winnerId === user.id;
+                                            // Parse result type (e.g., WIN_2_1)
+                                            // resultType is always from winner's perspective
+                                            const match = result.match(/WIN_(\d+)_(\d+)/);
+                                            if (match) {
+                                              const [, winnerGames, loserGames] = match;
+                                              if (isWinner) {
+                                                gWins += parseInt(winnerGames);
+                                                gLosses += parseInt(loserGames);
+                                              } else {
+                                                gWins += parseInt(loserGames);
+                                                gLosses += parseInt(winnerGames);
+                                              }
+                                            }
+                                          });
+                                          return `${gWins}-${gLosses}`;
+                                        })()
+                                      : `${myStanding.gameWins}-${myStanding.gameLosses}`
+                                    }
                                   </p>
                                 </div>
                               </div>
@@ -1072,7 +1101,6 @@ export function TournamentDetailPage() {
                   rounds={rounds}
                   matches={matches}
                   canManage={canManageTournament || false}
-                  dataUpdatedAt={matchesUpdatedAt}
                   currentUserId={user?.id}
                 />
               ) : (

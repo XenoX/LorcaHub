@@ -1,4 +1,5 @@
 import { prisma } from '../../config/database';
+import { TournamentSocketService } from './TournamentSocketService';
 
 export class TournamentMatchIncidentService {
   /**
@@ -44,6 +45,14 @@ export class TournamentMatchIncidentService {
         },
       },
     });
+
+    // Emit socket event
+    TournamentSocketService.emitIncidentCreated(
+      tournamentId,
+      incident.id,
+      matchId,
+      userId
+    );
 
     return incident;
   }
@@ -270,6 +279,13 @@ export class TournamentMatchIncidentService {
         resolvedById: userId,
       },
     });
+
+    // Emit socket event
+    TournamentSocketService.emitIncidentResolved(
+      tournamentId,
+      matchId,
+      userId
+    );
 
     return { success: true };
   }

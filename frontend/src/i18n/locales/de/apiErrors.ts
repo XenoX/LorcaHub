@@ -15,6 +15,7 @@ export const apiErrors = {
   ONLY_PLAYERS_CAN_BE_WAITLISTED: 'Nur Spieler können auf die Warteliste gesetzt werden',
   PARTICIPANT_NOT_APPROVED: 'Der Teilnehmer ist nicht genehmigt',
   UNAUTHORIZED_WAITLIST_PARTICIPANT: 'Sie sind nicht berechtigt, diesen Teilnehmer auf die Warteliste zu setzen',
+  PREVIOUS_ROUND_NOT_COMPLETED: 'Die vorherige Runde muss abgeschlossen sein, bevor eine neue Runde generiert werden kann',
   // Generic errors
   UNAUTHORIZED: 'Sie sind nicht berechtigt, diese Aktion auszuführen',
   FORBIDDEN: 'Zugriff verweigert',
