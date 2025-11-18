@@ -16,7 +16,7 @@ export const env = {
   DATABASE_URL: process.env.DATABASE_URL || '',
   REDIS_URL: process.env.REDIS_URL || '',
   JWT_SECRET: process.env.JWT_SECRET || '',
-  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '14d',
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:5173'],
 
   // Discord OAuth2
@@ -24,6 +24,15 @@ export const env = {
   DISCORD_CLIENT_SECRET: process.env.DISCORD_CLIENT_SECRET || '',
   DISCORD_REDIRECT_URI: process.env.DISCORD_REDIRECT_URI || 'http://localhost:3000/auth/discord/callback',
   FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:5173',
+
+  // Backblaze B2 Storage
+  B2_KEY_ID: process.env.B2_KEY_ID || '',
+  B2_APPLICATION_KEY: process.env.B2_APPLICATION_KEY || '',
+  B2_BUCKET_ID: process.env.B2_BUCKET_ID || '',
+  B2_BUCKET_NAME: process.env.B2_BUCKET_NAME || 'lorcahub-card-images',
+  B2_ENDPOINT: process.env.B2_ENDPOINT || 's3.eu-central-003.backblazeb2.com',
+  B2_REGION: process.env.B2_REGION || 'eu-central-003',
+  B2_PUBLIC_URL: process.env.B2_PUBLIC_URL || 'https://f003.backblazeb2.com/file/lorcahub-card-images',
 };
 
 // Validate required environment variables

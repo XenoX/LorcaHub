@@ -194,14 +194,15 @@ async function importMergedCardsFromCategory(
         }
 
         // Merge card data from both sources
-        const mergedCard = mergeCardData(
+        const mergedCard = await mergeCardData(
           officialCard,
           lorcanaCard,
           category,
           officialSet,
           lorcanaSet,
           allLanguagesOfficial,
-          allLanguagesLorcana
+          allLanguagesLorcana,
+          true // uploadToB2 = true
         );
 
         // Override setCode with the current set in the loop
