@@ -107,10 +107,35 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
     };
 
-    // Match lore updated -> refetch matches
-    const onMatchLoreUpdated = () => {
-      queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
-      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
+    // Match lore updated -> update cache immediately for instant UI updates
+    const onMatchLoreUpdated = (data: { matchId: string; player1Lore: number; player2Lore: number }) => {
+      console.log('[useTournamentSocket] Match lore updated:', data);
+
+      // Update tournament cache
+      queryClient.setQueryData(['tournament', tournamentId], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          matches: old.matches?.map((m: any) =>
+            m.id === data.matchId
+              ? { ...m, player1Lore: data.player1Lore, player2Lore: data.player2Lore }
+              : m
+          ),
+        };
+      });
+
+      // Update matches cache (from rounds)
+      queryClient.setQueryData(['rounds', tournamentId], (old: any) => {
+        if (!old || !Array.isArray(old)) return old;
+        return old.map((round: any) => ({
+          ...round,
+          matches: round.matches?.map((m: any) =>
+            m.id === data.matchId
+              ? { ...m, player1Lore: data.player1Lore, player2Lore: data.player2Lore }
+              : m
+          ),
+        }));
+      });
     };
 
     // Register event listeners
