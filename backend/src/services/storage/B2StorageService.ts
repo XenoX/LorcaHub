@@ -72,7 +72,6 @@ export class B2StorageService {
 
       // Check if already exists
       if (await this.imageExists(fileName)) {
-        console.log(`Image already exists in B2: ${fileName}`);
         return `${this.publicUrl}/${fileName}`;
       }
 
