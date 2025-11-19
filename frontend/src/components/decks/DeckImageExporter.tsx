@@ -335,7 +335,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
           {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
             const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
-            const imageUrl = getProxiedImageUrl(originalImageUrl);
+            const imageUrl = getProxiedImageUrl(originalImageUrl, true);
             const cardName = translation?.fullName || translation?.name || 'Card';
             const quantity = deckCard.quantity;
 
@@ -378,7 +378,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
           {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
             const originalImageUrl = translation?.imageUrl || deckCard.card.imageUrl;
-            const imageUrl = getProxiedImageUrl(originalImageUrl);
+            const imageUrl = getProxiedImageUrl(originalImageUrl, true);
             const cardName = translation?.fullName || translation?.name || 'Card';
             const stackOffset = 15;
             const totalStackHeight = stackOffset * (deckCard.quantity - 1);
