@@ -61,10 +61,11 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['broadcastMessage', tournamentId] });
     };
 
-    // Round published/deleted -> refetch rounds and matches
+    // Round published/deleted -> refetch rounds, matches and standings (BYE matches affect standings)
     const onRoundChange = () => {
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
     };
 
     // Match result reported/overridden -> refetch rounds, matches, standings
@@ -109,8 +110,6 @@ export function useTournamentSocket(
 
     // Match lore updated -> update cache immediately for instant UI updates
     const onMatchLoreUpdated = (data: { matchId: string; player1Lore: number; player2Lore: number }) => {
-      console.log('[useTournamentSocket] Match lore updated:', data);
-
       // Update tournament cache
       queryClient.setQueryData(['tournament', tournamentId], (old: any) => {
         if (!old) return old;

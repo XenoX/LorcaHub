@@ -893,23 +893,33 @@ export class TournamentMatchService {
       if (match.player1Id === droppedPlayerId) {
         // Player is player1, set to null (BYE for player2)
         const isBye = match.player2Id !== null;
+        const winnerId = isBye ? match.player2Id : null;
         await prisma.tournamentMatch.update({
           where: { id: match.id },
           data: {
             player1Id: null,
             isBye, // Only set BYE if there's an opponent
             canBeOverridden: !isBye, // BYE matches cannot be overridden
+            // If it's a BYE, complete the match automatically
+            status: isBye ? TournamentMatchStatus.COMPLETED : match.status,
+            winnerId: winnerId,
+            resultType: isBye ? MatchResultType.BYE : null,
           },
         });
       } else if (match.player2Id === droppedPlayerId) {
         // Player is player2, set to null (BYE for player1)
         const isBye = match.player1Id !== null;
+        const winnerId = isBye ? match.player1Id : null;
         await prisma.tournamentMatch.update({
           where: { id: match.id },
           data: {
             player2Id: null,
             isBye, // Only set BYE if there's an opponent
             canBeOverridden: !isBye, // BYE matches cannot be overridden
+            // If it's a BYE, complete the match automatically
+            status: isBye ? TournamentMatchStatus.COMPLETED : match.status,
+            winnerId: winnerId,
+            resultType: isBye ? MatchResultType.BYE : null,
           },
         });
       }

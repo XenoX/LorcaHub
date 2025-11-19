@@ -137,6 +137,52 @@ export function MatchIncidentModal({
             )}
           </div>
 
+          {/* Player view: Report form (always show for players in the match) */}
+          {isPlayerInMatch && (
+            <form onSubmit={handleSubmit} className="space-y-4 mb-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.tournaments.incidents.describeIssue}
+                </label>
+                <textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder={t.tournaments.incidents.placeholder}
+                  className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 resize-none"
+                  rows={5}
+                  maxLength={500}
+                  required
+                />
+                <p className="text-xs text-gray-400 mt-1">
+                  {t.tournaments.incidents.characterCount.replace('{current}', message.length.toString()).replace('{max}', '500')}
+                </p>
+              </div>
+
+              <div className="p-4 bg-blue-900/20 border border-blue-700 rounded-lg">
+                <p className="text-sm text-blue-300">
+                  <strong>{t.tournaments.incidents.noteLabel}:</strong> {t.tournaments.incidents.noteText}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={createIncidentMutation.isPending || !message.trim()}
+                  className="flex-1 px-6 py-3 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {createIncidentMutation.isPending ? t.tournaments.incidents.sending : t.tournaments.incidents.reportIncident}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-6 py-3 bg-gray-700 text-white font-medium rounded-lg hover:bg-gray-600 transition-colors"
+                >
+                  {t.common.cancel}
+                </button>
+              </div>
+            </form>
+          )}
+
           {/* Admin/Judge view: List of incidents */}
           {canManage && (
             <div className="mb-6">
@@ -191,53 +237,7 @@ export function MatchIncidentModal({
             </div>
           )}
 
-          {/* Player view: Report form */}
-          {!canManage && isPlayerInMatch && (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.tournaments.incidents.describeIssue}
-                </label>
-                <textarea
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder={t.tournaments.incidents.placeholder}
-                  className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 resize-none"
-                  rows={5}
-                  maxLength={500}
-                  required
-                />
-                <p className="text-xs text-gray-400 mt-1">
-                  {t.tournaments.incidents.characterCount.replace('{current}', message.length.toString()).replace('{max}', '500')}
-                </p>
-              </div>
-
-              <div className="p-4 bg-blue-900/20 border border-blue-700 rounded-lg">
-                <p className="text-sm text-blue-300">
-                  <strong>{t.tournaments.incidents.noteLabel}:</strong> {t.tournaments.incidents.noteText}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="submit"
-                  disabled={createIncidentMutation.isPending || !message.trim()}
-                  className="flex-1 px-6 py-3 bg-orange-600 text-white font-medium rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {createIncidentMutation.isPending ? t.tournaments.incidents.sending : t.tournaments.incidents.reportIncident}
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-6 py-3 bg-gray-700 text-white font-medium rounded-lg hover:bg-gray-600 transition-colors"
-                >
-                  {t.common.cancel}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {!canManage && !isPlayerInMatch && (
+          {!isPlayerInMatch && (
             <div className="text-center py-8 text-gray-400">
               <AlertTriangle size={48} className="mx-auto mb-2 opacity-50" />
               <p>{t.tournaments.incidents.mustBePlayer}</p>
