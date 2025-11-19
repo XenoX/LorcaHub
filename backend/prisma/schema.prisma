@@ -813,6 +813,10 @@ model TournamentMatch {
   reportedAt      DateTime?
   canBeOverridden Boolean         @default(true)
 
+  // Compteurs de Lore en temps réel
+  player1Lore     Int             @default(0) // Compteur de Lore du joueur 1
+  player2Lore     Int             @default(0) // Compteur de Lore du joueur 2
+
   // Champs spécifiques pour Single Elimination
   bracketPosition Int?            // Position dans le bracket pour l'affichage UI
   nextMatchId     String?         // ID du match suivant où avance le gagnant

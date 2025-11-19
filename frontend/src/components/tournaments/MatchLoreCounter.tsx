@@ -1,0 +1,113 @@
+import { Plus, Minus } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { tournamentService } from '../../services/tournamentService';
+
+interface MatchLoreCounterProps {
+  tournamentId: string;
+  matchId: string;
+  player1Id: string;
+  currentUserId: string;
+  player1Lore: number;
+  player2Lore: number;
+  player1Name: string;
+  player2Name: string;
+}
+
+export function MatchLoreCounter({
+  tournamentId,
+  matchId,
+  player1Id,
+  currentUserId,
+  player1Lore,
+  player2Lore,
+  player1Name,
+  player2Name,
+}: MatchLoreCounterProps) {
+  const queryClient = useQueryClient();
+  const isPlayer1 = currentUserId === player1Id;
+  const myLore = isPlayer1 ? player1Lore : player2Lore;
+  const opponentLore = isPlayer1 ? player2Lore : player1Lore;
+  const opponentName = isPlayer1 ? player2Name : player1Name;
+
+  // Mutation to update lore
+  const updateLoreMutation = useMutation({
+    mutationFn: (newLore: number) =>
+      tournamentService.updateMatchLore(tournamentId, matchId, newLore),
+    onSuccess: () => {
+      // Invalidate queries to refetch tournament data
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
+    },
+  });
+
+  const handleIncrement = () => {
+    const newLore = myLore + 1;
+    updateLoreMutation.mutate(newLore);
+  };
+
+  const handleDecrement = () => {
+    if (myLore > 0) {
+      const newLore = myLore - 1;
+      updateLoreMutation.mutate(newLore);
+    }
+  };
+
+  // Check if player should be suggested to report victory (20 lore is the standard win condition)
+  const shouldSuggestVictory = myLore >= 20;
+
+  return (
+    <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700">
+      <h4 className="text-sm font-semibold text-gray-300 mb-4">Match en cours - Compteurs de Lore</h4>
+
+      <div className="space-y-4">
+        {/* My Lore Counter */}
+        <div className="bg-indigo-900/20 border border-indigo-700 rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <p className="text-xs text-gray-400">Votre Lore</p>
+              <p className="text-sm text-white font-medium">Vous</p>
+            </div>
+            <div className="text-3xl font-bold text-indigo-400">{myLore}</div>
+          </div>
+
+          {/* Controls */}
+          <div className="flex gap-2">
+            <button
+              onClick={handleDecrement}
+              disabled={myLore === 0 || updateLoreMutation.isPending}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-600/80 hover:bg-red-600 disabled:bg-gray-700 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors"
+            >
+              <Minus size={18} />
+              -1
+            </button>
+            <button
+              onClick={handleIncrement}
+              disabled={updateLoreMutation.isPending}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-600/80 hover:bg-green-600 disabled:bg-gray-700 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors"
+            >
+              <Plus size={18} />
+              +1
+            </button>
+          </div>
+
+          {/* Victory suggestion */}
+          {shouldSuggestVictory && (
+            <div className="mt-3 p-2 bg-green-900/30 border border-green-700 rounded text-xs text-green-300">
+              💡 Vous avez atteint 20 Lore ! Pensez à reporter votre victoire via le bouton "Reporter le résultat".
+            </div>
+          )}
+        </div>
+
+        {/* Opponent Lore Counter (Read-only) */}
+        <div className="bg-gray-800 border border-gray-700 rounded-lg p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs text-gray-400">Lore de l'adversaire</p>
+              <p className="text-sm text-white font-medium">{opponentName}</p>
+            </div>
+            <div className="text-3xl font-bold text-gray-400">{opponentLore}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

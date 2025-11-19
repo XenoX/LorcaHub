@@ -1391,4 +1391,71 @@ export class TournamentMatchService {
       qualifiedPlayers: playerIds,
     };
   }
+
+  /**
+   * Met à jour le compteur de Lore d'un joueur dans un match
+   */
+  static async updatePlayerLore(matchId: string, userId: string, loreValue: number) {
+    // Récupérer le match avec les infos du tournoi
+    const match = await prisma.tournamentMatch.findUnique({
+      where: { id: matchId },
+      include: {
+        tournament: true,
+      },
+    });
+
+    if (!match) {
+      throw new Error('Match not found');
+    }
+
+    // Vérifier que le match est en cours
+    if (match.status !== TournamentMatchStatus.IN_PROGRESS) {
+      throw new Error('Match is not in progress');
+    }
+
+    // Vérifier que l'utilisateur est un des joueurs du match
+    if (match.player1Id !== userId && match.player2Id !== userId) {
+      throw new Error('You are not a player in this match');
+    }
+
+    // Déterminer quel compteur mettre à jour
+    const isPlayer1 = match.player1Id === userId;
+    const updateData = isPlayer1
+      ? { player1Lore: loreValue }
+      : { player2Lore: loreValue };
+
+    // Mettre à jour le compteur de Lore
+    const updatedMatch = await prisma.tournamentMatch.update({
+      where: { id: matchId },
+      data: updateData,
+      include: {
+        player1: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+        player2: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    // Émettre un événement Socket.io pour notifier en temps réel
+    await TournamentSocketService.emitMatchLoreUpdated(
+      match.tournamentId,
+      matchId,
+      updatedMatch.player1Lore,
+      updatedMatch.player2Lore
+    );
+
+    return updatedMatch;
+  }
 }

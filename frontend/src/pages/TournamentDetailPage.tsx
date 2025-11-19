@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { MatchLoreCounter } from '../components/tournaments/MatchLoreCounter';
 import {
   TournamentStatus,
   ParticipantRole,
@@ -843,7 +844,7 @@ export function TournamentDetailPage() {
 
                       {/* Action Buttons - Hidden for BYE matches */}
                       {!myCurrentMatch.isBye && (
-                        <div className="flex gap-3">
+                        <div className="flex gap-3 mb-4">
                           <button
                             onClick={() => {
                               setSelectedMatch(myCurrentMatch);
@@ -865,6 +866,20 @@ export function TournamentDetailPage() {
                             {t.tournaments.detail.callJudge}
                           </button>
                         </div>
+                      )}
+
+                      {/* Lore Counter - Only show for IN_PROGRESS matches */}
+                      {myCurrentMatch.status === 'IN_PROGRESS' && !myCurrentMatch.isBye && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                        <MatchLoreCounter
+                          tournamentId={tournament.id}
+                          matchId={myCurrentMatch.id}
+                          player1Id={myCurrentMatch.player1Id!}
+                          currentUserId={user.id}
+                          player1Lore={myCurrentMatch.player1Lore || 0}
+                          player2Lore={myCurrentMatch.player2Lore || 0}
+                          player1Name={myCurrentMatch.player1.username || myCurrentMatch.player1.discordUsername || 'Player 1'}
+                          player2Name={myCurrentMatch.player2.username || myCurrentMatch.player2.discordUsername || 'Player 2'}
+                        />
                       )}
                     </div>
                   )}

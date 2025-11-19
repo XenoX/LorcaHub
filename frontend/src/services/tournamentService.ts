@@ -368,4 +368,11 @@ export const tournamentService = {
     const response = await api.get<MyTournamentWithRoles[]>('/tournaments/my');
     return response.data;
   },
+
+  /**
+   * Update match lore counter for current player
+   */
+  async updateMatchLore(tournamentId: string, matchId: string, loreValue: number): Promise<void> {
+    await api.patch(`/tournaments/${tournamentId}/matches/${matchId}/lore`, { loreValue });
+  },
 };
