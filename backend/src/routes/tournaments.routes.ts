@@ -852,6 +852,32 @@ router.get('/:id/my-incidents', authenticate, async (req: AuthRequest, res: Resp
   }
 });
 
+// ============================================
+// LORE COUNTERS
+// ============================================
+
+const updateLoreSchema = z.object({
+  loreValue: z.number().int().min(0).max(9999),
+});
+
+// Mettre à jour le compteur de Lore du joueur
+router.patch('/:id/matches/:matchId/lore', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { matchId } = req.params;
+    const userId = req.userId!;
+    const { loreValue } = updateLoreSchema.parse(req.body);
+
+    const updatedMatch = await TournamentMatchService.updatePlayerLore(matchId, userId, loreValue);
+    res.json(updatedMatch);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// ============================================
+// STANDINGS
+// ============================================
+
 // Récupérer le classement d'un tournoi
 router.get('/:id/standings', async (req: AuthRequest, res: Response) => {
   try {
