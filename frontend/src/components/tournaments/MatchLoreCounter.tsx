@@ -31,9 +31,12 @@ export function MatchLoreCounter({
 
   // Mutation to update lore with optimistic update
   const updateLoreMutation = useMutation({
-    mutationFn: (newLore: number) =>
-      tournamentService.updateMatchLore(tournamentId, matchId, newLore),
+    mutationFn: (newLore: number) => {
+      console.log('[MatchLoreCounter] Updating lore to:', newLore);
+      return tournamentService.updateMatchLore(tournamentId, matchId, newLore);
+    },
     onMutate: async (newLore: number) => {
+      console.log('[MatchLoreCounter] onMutate - newLore:', newLore);
       // Cancel outgoing refetches
       await queryClient.cancelQueries({ queryKey: ['tournament', tournamentId] });
       await queryClient.cancelQueries({ queryKey: ['matches', tournamentId] });
@@ -75,7 +78,8 @@ export function MatchLoreCounter({
 
       return { previousTournament, previousMatches };
     },
-    onError: (_err, _newLore, context) => {
+    onError: (err: any, _newLore, context) => {
+      console.error('[MatchLoreCounter] Error updating lore:', err);
       // Rollback on error
       if (context?.previousTournament) {
         queryClient.setQueryData(['tournament', tournamentId], context.previousTournament);
@@ -84,7 +88,11 @@ export function MatchLoreCounter({
         queryClient.setQueryData(['matches', tournamentId], context.previousMatches);
       }
     },
+    onSuccess: () => {
+      console.log('[MatchLoreCounter] Successfully updated lore');
+    },
     onSettled: () => {
+      console.log('[MatchLoreCounter] onSettled - refetching queries');
       // Always refetch after error or success
       queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
@@ -92,13 +100,17 @@ export function MatchLoreCounter({
   });
 
   const handleIncrement = () => {
+    console.log('[MatchLoreCounter] handleIncrement clicked, myLore:', myLore);
     const newLore = myLore + 1;
+    console.log('[MatchLoreCounter] Calling mutate with:', newLore);
     updateLoreMutation.mutate(newLore);
   };
 
   const handleDecrement = () => {
+    console.log('[MatchLoreCounter] handleDecrement clicked, myLore:', myLore);
     if (myLore > 0) {
       const newLore = myLore - 1;
+      console.log('[MatchLoreCounter] Calling mutate with:', newLore);
       updateLoreMutation.mutate(newLore);
     }
   };
@@ -106,9 +118,18 @@ export function MatchLoreCounter({
   // Check if player should be suggested to report victory (20 lore is the standard win condition)
   const shouldSuggestVictory = myLore >= 20;
 
+  console.log('[MatchLoreCounter] Render - myLore:', myLore, 'isPending:', updateLoreMutation.isPending, 'isError:', updateLoreMutation.isError);
+
   return (
     <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700">
       <h4 className="text-sm font-semibold text-gray-300 mb-4">Match en cours - Compteurs de Lore</h4>
+
+      {/* Error message */}
+      {updateLoreMutation.isError && (
+        <div className="mb-4 p-3 bg-red-900/30 border border-red-700 rounded text-sm text-red-300">
+          ❌ Erreur lors de la mise à jour: {(updateLoreMutation.error as any)?.response?.data?.error || (updateLoreMutation.error as any)?.message || 'Erreur inconnue'}
+        </div>
+      )}
 
       <div className="space-y-4">
         {/* My Lore Counter */}
