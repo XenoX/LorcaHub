@@ -375,6 +375,7 @@ model Deck {
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   deckCards DeckCard[]
   likes     DeckLike[]
+  playSessions DeckPlaySession[]
   tournamentParticipants TournamentParticipant[]
   tournamentDeckSnapshots TournamentDeck[] @relation("DeckSnapshots")
 
@@ -420,6 +421,63 @@ model DeckCard {
 enum DeckFormat {
   INFINITY
   CORE
+}
+
+// ============================================
+// DECK PLAY TRACKING (Sessions & Matches)
+// ============================================
+
+model DeckPlaySession {
+  id          String   @id @default(cuid())
+  deckId      String
+  name        String   // "Tournoi Boutique du dimanche"
+  description String?  @db.Text
+
+  // Snapshot du deck au moment de la création de la session
+  deckSnapshot Json    // Structure: { deckCards: [...], colors: [...], format: "..." }
+
+  // Relations
+  deck    Deck            @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  matches DeckPlayMatch[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([deckId])
+  @@index([createdAt])
+}
+
+model DeckPlayMatch {
+  id        String   @id @default(cuid())
+  sessionId String
+
+  // Adversaire
+  opponentName       String?    // Pseudo optionnel
+  opponentColors     String[]   // Couleurs du deck adverse (Amber, Amethyst, etc.)
+  opponentArchetypes String[]   // Archétypes (Aggro, Control, Midrange, etc.)
+
+  // Résultat
+  result DeckPlayMatchResult
+  format MatchFormat
+  score  String?      // "2-1" pour Bo3, "3-2" pour Bo5, null pour Bo1
+
+  // Notes
+  notes     String?  @db.Text
+
+  // Relation
+  session DeckPlaySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sessionId])
+  @@index([createdAt])
+}
+
+enum DeckPlayMatchResult {
+  WIN
+  LOSS
+  DRAW
 }
 
 // ============================================

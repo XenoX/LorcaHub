@@ -22,6 +22,7 @@ import { simulator } from './simulator';
 import { common } from './common';
 import { brandKit } from './brandKit';
 import { reports } from './reports';
+import { deckPlay } from './deckPlay';
 
 export const de = {
   ...enums,
@@ -48,4 +49,5 @@ export const de = {
   common,
   brandKit,
   reports,
+  deckPlay,
 };
