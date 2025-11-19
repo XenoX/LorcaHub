@@ -16,6 +16,7 @@ import { UploadService } from './services/upload/UploadService';
 import authRoutes from './routes/auth.routes';
 import cardsRoutes from './routes/cards.routes';
 import decksRoutes from './routes/decks.routes';
+import deckPlayRoutes from './routes/deckPlayRoutes';
 import rankingsRoutes from './routes/rankings.routes';
 import setsRoutes from './routes/sets.routes';
 import proxyRoutes from './routes/proxy.routes';
@@ -100,6 +101,7 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/cards', cardsRoutes);
 app.use('/api/decks', decksRoutes);
+app.use('/api', deckPlayRoutes); // Deck play tracking routes (sessions & matches)
 app.use('/api/rankings', rankingsRoutes);
 app.use('/api/sets', setsRoutes);
 app.use('/api/proxy', proxyRoutes);

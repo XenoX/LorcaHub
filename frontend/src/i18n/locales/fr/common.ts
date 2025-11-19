@@ -9,4 +9,9 @@ export const common = {
   cropImage: 'Recadrer l\'image',
   zoom: 'Zoom',
   rotation: 'Rotation',
+  hide: 'Masquer',
+  show: 'Afficher',
+  success: 'Succès',
+  error: 'Erreur',
+  required: 'Requis',
 };
