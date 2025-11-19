@@ -1,6 +1,7 @@
 export const teams = {
   title: 'Teams',
   myTeams: 'Meine Teams',
+  myTeam: 'Mein Team',
   createTeam: 'Team erstellen',
   viewAll: 'Alle Teams anzeigen',
   searchTeams: 'Teams suchen',
