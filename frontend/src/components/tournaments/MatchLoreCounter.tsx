@@ -29,13 +29,65 @@ export function MatchLoreCounter({
   const opponentLore = isPlayer1 ? player2Lore : player1Lore;
   const opponentName = isPlayer1 ? player2Name : player1Name;
 
-  // Mutation to update lore
+  // Mutation to update lore with optimistic update
   const updateLoreMutation = useMutation({
     mutationFn: (newLore: number) =>
       tournamentService.updateMatchLore(tournamentId, matchId, newLore),
-    onSuccess: () => {
-      // Invalidate queries to refetch tournament data
+    onMutate: async (newLore: number) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['tournament', tournamentId] });
+      await queryClient.cancelQueries({ queryKey: ['matches', tournamentId] });
+
+      // Snapshot previous values
+      const previousTournament = queryClient.getQueryData(['tournament', tournamentId]);
+      const previousMatches = queryClient.getQueryData(['matches', tournamentId]);
+
+      // Optimistically update tournament data
+      queryClient.setQueryData(['tournament', tournamentId], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          matches: old.matches?.map((m: any) =>
+            m.id === matchId
+              ? {
+                  ...m,
+                  player1Lore: isPlayer1 ? newLore : m.player1Lore,
+                  player2Lore: !isPlayer1 ? newLore : m.player2Lore,
+                }
+              : m
+          ),
+        };
+      });
+
+      // Optimistically update matches data
+      queryClient.setQueryData(['matches', tournamentId], (old: any) => {
+        if (!old) return old;
+        return old.map((m: any) =>
+          m.id === matchId
+            ? {
+                ...m,
+                player1Lore: isPlayer1 ? newLore : m.player1Lore,
+                player2Lore: !isPlayer1 ? newLore : m.player2Lore,
+              }
+            : m
+        );
+      });
+
+      return { previousTournament, previousMatches };
+    },
+    onError: (_err, _newLore, context) => {
+      // Rollback on error
+      if (context?.previousTournament) {
+        queryClient.setQueryData(['tournament', tournamentId], context.previousTournament);
+      }
+      if (context?.previousMatches) {
+        queryClient.setQueryData(['matches', tournamentId], context.previousMatches);
+      }
+    },
+    onSettled: () => {
+      // Always refetch after error or success
       queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
     },
   });
 
