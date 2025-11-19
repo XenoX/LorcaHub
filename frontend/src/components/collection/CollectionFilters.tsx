@@ -37,7 +37,11 @@ export function CollectionFilters({ filters, onChange, onReset }: CollectionFilt
         <div className="flex gap-2">
           <button
             onClick={onReset}
-            className="px-4 py-2 text-sm bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white rounded-lg transition-all transform hover:scale-105 shadow-lg"
+            className={`px-4 py-2 text-sm rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
+              activeFiltersCount > 0
+                ? 'bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700'
+                : 'bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700'
+            }`}
           >
             {t.filters.reset}
           </button>

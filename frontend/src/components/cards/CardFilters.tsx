@@ -25,6 +25,28 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
     onReset();
   };
   const { t, language } = useLanguage();
+
+  // Check if any filter is active
+  const hasActiveFilters = () => {
+    return !!(
+      (filters.colors && filters.colors.length > 0) ||
+      filters.bicolorOnly ||
+      (filters.rarities && filters.rarities.length > 0) ||
+      (filters.costs && filters.costs.length > 0) ||
+      filters.inkwell !== undefined ||
+      (filters.setCodes && filters.setCodes.length > 0) ||
+      (filters.setType && filters.setType.length > 0) ||
+      (filters.types && filters.types.length > 0) ||
+      filters.format ||
+      (filters.subtypes && filters.subtypes.length > 0) ||
+      filters.includeSongs !== undefined ||
+      filters.strength ||
+      filters.willpower ||
+      filters.lore ||
+      (filters.query && filters.query.trim().length > 0) ||
+      (filters.keyword && filters.keyword.trim().length > 0)
+    );
+  };
   // Réduit par défaut sur mobile et tablette (< 1024px)
   const [isExpanded, setIsExpanded] = useState(() => window.innerWidth >= 1024);
   const [sets, setSets] = useState<Set[]>([]);
@@ -168,7 +190,11 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
         <div className="flex gap-2">
           <button
             onClick={handleReset}
-            className="px-4 py-2 text-sm bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white rounded-lg transition-all transform hover:scale-105 shadow-lg"
+            className={`px-4 py-2 text-sm rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
+              hasActiveFilters()
+                ? 'bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700'
+                : 'bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700'
+            }`}
           >
             {t.filters.reset}
           </button>
