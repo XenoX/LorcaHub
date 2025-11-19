@@ -17,6 +17,7 @@ import { CardStackIcon } from '../components/cards/CardStackIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckStatistics } from '../components/decks/DeckStatistics';
 import { ShareModal } from '../components/decks/ShareModal';
+import { SessionsTab } from '../components/deckPlay/SessionsTab';
 import { DeckImageExporter } from '../components/decks/DeckImageExporter';
 import ExportDeckModal from '../components/decks/ExportDeckModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
@@ -37,7 +38,7 @@ import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
 
-type TabType = 'edit' | 'view';
+type TabType = 'view' | 'edit' | 'sessions';
 
 export function DeckBuilderPage() {
   const { id } = useParams<{ id: string }>();
@@ -48,16 +49,23 @@ export function DeckBuilderPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // Tab state - default to 'edit' if tab=edit in URL, otherwise 'view'
+  // Tab state - default to 'view', or use tab from URL
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     const tabParam = searchParams.get('tab');
-    return (tabParam === 'edit' ? 'edit' : 'view');
+    if (tabParam === 'edit' || tabParam === 'sessions') {
+      return tabParam as TabType;
+    }
+    return 'view';
   });
 
   // Update activeTab when URL search params change
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    setActiveTab(tabParam === 'edit' ? 'edit' : 'view');
+    if (tabParam === 'edit' || tabParam === 'sessions') {
+      setActiveTab(tabParam as TabType);
+    } else {
+      setActiveTab('view');
+    }
   }, [searchParams]);
 
   // Collapsed sections in view tab
@@ -1168,6 +1176,30 @@ export function DeckBuilderPage() {
                 </svg>
                 {t.decks.editTab}
               </button>
+              <button
+                onClick={() => setActiveTab('sessions')}
+                className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                  activeTab === 'sessions'
+                    ? 'bg-purple-600 text-white shadow-lg'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
+                  />
+                </svg>
+                {t.deckPlay?.sessionsTab || 'Sessions'}
+              </button>
             </div>
           </div>
         )}
@@ -2217,6 +2249,11 @@ export function DeckBuilderPage() {
             />
           </div>
           </div>
+        )}
+
+        {/* Sessions tab - Show play sessions and match tracking */}
+        {activeTab === 'sessions' && isOwner && id && (
+          <SessionsTab deckId={id} />
         )}
       </div>
 

@@ -9,4 +9,9 @@ export const common = {
   cropImage: 'Bild zuschneiden',
   zoom: 'Zoom',
   rotation: 'Drehung',
+  hide: 'Ausblenden',
+  show: 'Anzeigen',
+  success: 'Erfolg',
+  error: 'Fehler',
+  required: 'Erforderlich',
 };
