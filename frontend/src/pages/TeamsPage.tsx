@@ -63,6 +63,24 @@ export function TeamsPage() {
     );
   };
 
+  // Get user's team IDs for highlighting
+  const userTeamIds = new Set<string>();
+  if (userTeams?.createdTeam) {
+    userTeamIds.add(userTeams.createdTeam.id);
+  }
+  if (userTeams?.memberTeams) {
+    userTeams.memberTeams.forEach(team => userTeamIds.add(team.id));
+  }
+
+  // Sort teams: user's teams first, then others
+  const sortedTeams = teamsData?.teams ? [...teamsData.teams].sort((a, b) => {
+    const aIsUserTeam = userTeamIds.has(a.id);
+    const bIsUserTeam = userTeamIds.has(b.id);
+    if (aIsUserTeam && !bIsUserTeam) return -1;
+    if (!aIsUserTeam && bIsUserTeam) return 1;
+    return 0;
+  }) : [];
+
   return (
     <>
       <SEO
@@ -143,11 +161,17 @@ export function TeamsPage() {
             </div>
           ) : teamsData && teamsData.teams.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {teamsData.teams.map((team) => (
+              {sortedTeams.map((team) => {
+                const isUserTeam = userTeamIds.has(team.id);
+                return (
                 <div
                   key={team.id}
                   onClick={() => handleTeamClick(team)}
-                  className="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20 transition-all cursor-pointer transform hover:scale-[1.02] flex flex-col"
+                  className={`rounded-xl p-6 border transition-all cursor-pointer transform hover:scale-[1.02] flex flex-col ${
+                    isUserTeam
+                      ? 'bg-gradient-to-br from-purple-900/40 to-gray-800 border-purple-500 hover:border-purple-400 hover:shadow-xl hover:shadow-purple-500/30'
+                      : 'bg-gray-800 border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20'
+                  }`}
                 >
                   {/* Team Header */}
                   <div className="flex items-start gap-4 mb-4">
@@ -173,12 +197,21 @@ export function TeamsPage() {
                       </h3>
                     </div>
 
-                    {/* Recruiting Badge */}
-                    {team.isRecruiting && (
-                      <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg flex-shrink-0 h-fit">
-                        {t.teams.recruiting}
-                      </span>
-                    )}
+                    {/* Badges */}
+                    <div className="flex flex-col gap-2 flex-shrink-0">
+                      {/* My Team Badge */}
+                      {isUserTeam && (
+                        <span className="px-3 py-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
+                          {t.teams.myTeam || 'Mon équipe'}
+                        </span>
+                      )}
+                      {/* Recruiting Badge */}
+                      {team.isRecruiting && (
+                        <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
+                          {t.teams.recruiting}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Short Description */}
@@ -238,7 +271,8 @@ export function TeamsPage() {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="bg-gray-800 rounded-xl p-12 border border-gray-700 text-center">
