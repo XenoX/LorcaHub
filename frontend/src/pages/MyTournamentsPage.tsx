@@ -62,6 +62,13 @@ export function MyTournamentsPage() {
       filtered = filtered.filter((tournament) => tournament.format === filters.format);
     }
 
+    // Sort by start date (closest first)
+    filtered.sort((a, b) => {
+      const dateA = new Date(a.startDate).getTime();
+      const dateB = new Date(b.startDate).getTime();
+      return dateA - dateB;
+    });
+
     return filtered;
   }, [tournaments, filters]);
 
