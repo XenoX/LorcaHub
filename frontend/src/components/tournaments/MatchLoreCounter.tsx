@@ -1,5 +1,6 @@
+import { useState, useEffect } from 'react';
 import { Plus, Minus } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { tournamentService } from '../../services/tournamentService';
 
 interface MatchLoreCounterProps {
@@ -23,102 +24,61 @@ export function MatchLoreCounter({
   player1Name,
   player2Name,
 }: MatchLoreCounterProps) {
-  const queryClient = useQueryClient();
   const isPlayer1 = currentUserId === player1Id;
-  const myLore = isPlayer1 ? player1Lore : player2Lore;
-  const opponentLore = isPlayer1 ? player2Lore : player1Lore;
+
+  // Use local state for immediate UI updates
+  const [localMyLore, setLocalMyLore] = useState(isPlayer1 ? player1Lore : player2Lore);
+  const [localOpponentLore, setLocalOpponentLore] = useState(isPlayer1 ? player2Lore : player1Lore);
+
+  // Sync local state when props change (from WebSocket updates)
+  useEffect(() => {
+    setLocalMyLore(isPlayer1 ? player1Lore : player2Lore);
+    setLocalOpponentLore(isPlayer1 ? player2Lore : player1Lore);
+  }, [player1Lore, player2Lore, isPlayer1]);
+
   const opponentName = isPlayer1 ? player2Name : player1Name;
 
-  // Mutation to update lore with optimistic update
+  // Mutation to update lore
   const updateLoreMutation = useMutation({
     mutationFn: (newLore: number) => {
       console.log('[MatchLoreCounter] Updating lore to:', newLore);
       return tournamentService.updateMatchLore(tournamentId, matchId, newLore);
     },
-    onMutate: async (newLore: number) => {
-      console.log('[MatchLoreCounter] onMutate - newLore:', newLore);
-      // Cancel outgoing refetches
-      await queryClient.cancelQueries({ queryKey: ['tournament', tournamentId] });
-      await queryClient.cancelQueries({ queryKey: ['matches', tournamentId] });
-
-      // Snapshot previous values
-      const previousTournament = queryClient.getQueryData(['tournament', tournamentId]);
-      const previousMatches = queryClient.getQueryData(['matches', tournamentId]);
-
-      // Optimistically update tournament data
-      queryClient.setQueryData(['tournament', tournamentId], (old: any) => {
-        if (!old) return old;
-        return {
-          ...old,
-          matches: old.matches?.map((m: any) =>
-            m.id === matchId
-              ? {
-                  ...m,
-                  player1Lore: isPlayer1 ? newLore : m.player1Lore,
-                  player2Lore: !isPlayer1 ? newLore : m.player2Lore,
-                }
-              : m
-          ),
-        };
-      });
-
-      // Optimistically update matches data
-      queryClient.setQueryData(['matches', tournamentId], (old: any) => {
-        if (!old) return old;
-        return old.map((m: any) =>
-          m.id === matchId
-            ? {
-                ...m,
-                player1Lore: isPlayer1 ? newLore : m.player1Lore,
-                player2Lore: !isPlayer1 ? newLore : m.player2Lore,
-              }
-            : m
-        );
-      });
-
-      return { previousTournament, previousMatches };
-    },
-    onError: (err: any, _newLore, context) => {
-      console.error('[MatchLoreCounter] Error updating lore:', err);
-      // Rollback on error
-      if (context?.previousTournament) {
-        queryClient.setQueryData(['tournament', tournamentId], context.previousTournament);
-      }
-      if (context?.previousMatches) {
-        queryClient.setQueryData(['matches', tournamentId], context.previousMatches);
-      }
-    },
     onSuccess: () => {
       console.log('[MatchLoreCounter] Successfully updated lore');
+      // WebSocket will handle the real-time sync for both players
     },
-    onSettled: () => {
-      console.log('[MatchLoreCounter] onSettled - refetching queries');
-      // Always refetch after error or success
-      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
-      queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
+    onError: (err: any, previousLore: number) => {
+      console.error('[MatchLoreCounter] Error updating lore:', err);
+      // Rollback local state on error
+      setLocalMyLore(previousLore);
     },
   });
 
   const handleIncrement = () => {
-    console.log('[MatchLoreCounter] handleIncrement clicked, myLore:', myLore);
-    const newLore = myLore + 1;
+    console.log('[MatchLoreCounter] handleIncrement clicked, localMyLore:', localMyLore);
+    const newLore = localMyLore + 1;
+    // Update local state immediately for instant UI feedback
+    setLocalMyLore(newLore);
     console.log('[MatchLoreCounter] Calling mutate with:', newLore);
     updateLoreMutation.mutate(newLore);
   };
 
   const handleDecrement = () => {
-    console.log('[MatchLoreCounter] handleDecrement clicked, myLore:', myLore);
-    if (myLore > 0) {
-      const newLore = myLore - 1;
+    console.log('[MatchLoreCounter] handleDecrement clicked, localMyLore:', localMyLore);
+    if (localMyLore > 0) {
+      const newLore = localMyLore - 1;
+      // Update local state immediately for instant UI feedback
+      setLocalMyLore(newLore);
       console.log('[MatchLoreCounter] Calling mutate with:', newLore);
       updateLoreMutation.mutate(newLore);
     }
   };
 
   // Check if player should be suggested to report victory (20 lore is the standard win condition)
-  const shouldSuggestVictory = myLore >= 20;
+  const shouldSuggestVictory = localMyLore >= 20;
 
-  console.log('[MatchLoreCounter] Render - myLore:', myLore, 'isPending:', updateLoreMutation.isPending, 'isError:', updateLoreMutation.isError);
+  console.log('[MatchLoreCounter] Render - localMyLore:', localMyLore, 'isPending:', updateLoreMutation.isPending, 'isError:', updateLoreMutation.isError);
 
   return (
     <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700">
@@ -139,14 +99,14 @@ export function MatchLoreCounter({
               <p className="text-xs text-gray-400">Votre Lore</p>
               <p className="text-sm text-white font-medium">Vous</p>
             </div>
-            <div className="text-3xl font-bold text-indigo-400">{myLore}</div>
+            <div className="text-3xl font-bold text-indigo-400">{localMyLore}</div>
           </div>
 
           {/* Controls */}
           <div className="flex gap-2">
             <button
               onClick={handleDecrement}
-              disabled={myLore === 0 || updateLoreMutation.isPending}
+              disabled={localMyLore === 0 || updateLoreMutation.isPending}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-600/80 hover:bg-red-600 disabled:bg-gray-700 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors"
             >
               <Minus size={18} />
@@ -177,7 +137,7 @@ export function MatchLoreCounter({
               <p className="text-xs text-gray-400">Lore de l'adversaire</p>
               <p className="text-sm text-white font-medium">{opponentName}</p>
             </div>
-            <div className="text-3xl font-bold text-gray-400">{opponentLore}</div>
+            <div className="text-3xl font-bold text-gray-400">{localOpponentLore}</div>
           </div>
         </div>
       </div>
