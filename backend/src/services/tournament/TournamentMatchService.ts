@@ -1408,8 +1408,8 @@ export class TournamentMatchService {
       throw new Error('Match not found');
     }
 
-    // Vérifier que le match est en cours
-    if (match.status !== TournamentMatchStatus.IN_PROGRESS) {
+    // Vérifier que le match est en cours (PENDING ou IN_PROGRESS)
+    if (match.status !== TournamentMatchStatus.PENDING && match.status !== TournamentMatchStatus.IN_PROGRESS) {
       throw new Error('Match is not in progress');
     }
 

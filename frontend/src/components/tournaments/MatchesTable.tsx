@@ -461,7 +461,7 @@ export function MatchesTable({
 
                 {/* Lore Counters */}
                 <td className="py-3 px-4 text-center">
-                  {match.status === TournamentMatchStatus.IN_PROGRESS && !match.isBye ? (
+                  {(match.status === TournamentMatchStatus.PENDING || match.status === TournamentMatchStatus.IN_PROGRESS) && !match.isBye ? (
                     <div className="flex items-center justify-center gap-2 text-sm">
                       <span className="text-indigo-400 font-semibold">{match.player1Lore || 0}</span>
                       <span className="text-gray-600">-</span>

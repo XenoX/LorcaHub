@@ -868,8 +868,8 @@ export function TournamentDetailPage() {
                         </div>
                       )}
 
-                      {/* Lore Counter - Only show for IN_PROGRESS matches */}
-                      {myCurrentMatch.status === 'IN_PROGRESS' && !myCurrentMatch.isBye && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                      {/* Lore Counter - Show for PENDING and IN_PROGRESS matches */}
+                      {(myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && !myCurrentMatch.isBye && myCurrentMatch.player1 && myCurrentMatch.player2 && (
                         <MatchLoreCounter
                           tournamentId={tournament.id}
                           matchId={myCurrentMatch.id}
