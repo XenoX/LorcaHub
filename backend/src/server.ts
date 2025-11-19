@@ -101,7 +101,6 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/cards', cardsRoutes);
 app.use('/api/decks', decksRoutes);
-app.use('/api', deckPlayRoutes); // Deck play tracking routes (sessions & matches)
 app.use('/api/rankings', rankingsRoutes);
 app.use('/api/sets', setsRoutes);
 app.use('/api/proxy', proxyRoutes);
@@ -111,6 +110,7 @@ app.use('/api/teams', teamsRoutes);
 app.use('/api/tournaments', tournamentsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api', deckPlayRoutes); // Deck play tracking routes (sessions & matches) - MUST be last as it matches /api/*
 
 // Error handling
 app.use(errorHandler);
