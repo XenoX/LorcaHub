@@ -200,4 +200,32 @@ export class TournamentSocketService {
       timestamp: new Date().toISOString(),
     });
   }
+
+  /**
+   * Emit match lore counters updated
+   */
+  static emitMatchLoreUpdated(
+    tournamentId: string,
+    matchId: string,
+    player1Lore: number,
+    player2Lore: number
+  ) {
+    // Notify all participants and admins watching this tournament
+    this.getIo().to(`tournament:${tournamentId}:participant`).emit('tournament:match-lore-updated', {
+      tournamentId,
+      matchId,
+      player1Lore,
+      player2Lore,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Also notify admins
+    this.getIo().to(`tournament:${tournamentId}:admin`).emit('tournament:match-lore-updated', {
+      tournamentId,
+      matchId,
+      player1Lore,
+      player2Lore,
+      timestamp: new Date().toISOString(),
+    });
+  }
 }

@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { MatchLoreCounter } from '../components/tournaments/MatchLoreCounter';
 import {
   TournamentStatus,
   ParticipantRole,
@@ -39,7 +40,6 @@ import {
   Target,
   LogOut,
   Flag,
-  Edit2,
   Sparkles,
   Circle,
   Share2,
@@ -47,6 +47,10 @@ import {
   Check,
   X,
   Eye,
+  BarChart3,
+  Zap,
+  Award,
+  TrendingUp,
   MessageSquare
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
@@ -64,7 +68,6 @@ import { BracketView } from '../components/tournaments/BracketView';
 import { Podium } from '../components/tournaments/Podium';
 import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
-import { RoundTimer } from '../components/tournaments/RoundTimer';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
 import { useTournamentSocket } from '../hooks/useTournamentSocket';
 
@@ -718,283 +721,453 @@ export function TournamentDetailPage() {
                     </div>
                   )}
 
-                  {/* Completed Match with Contest Button - Show when match is completed and can be contested */}
-                  {canContestMatch && myCompletedMatch && !isDropped && (
-                    <div className="mb-6 p-4 bg-gray-700/50 rounded-lg border border-gray-600">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                          <Trophy size={20} className="text-green-400" />
-                          {t.tournaments.detail.completedMatch || 'Match terminé'}
-                        </h3>
+                  {/* Layout: Match (Current/Completed) + Player Stats side by side on 2xl screens */}
+                  <div className={`grid grid-cols-1 ${
+                    // Show 2 columns on 2xl when there's an active match OR a completed contestable match
+                    (myCurrentMatch && !isDropped && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2) ||
+                    (canContestMatch && myCompletedMatch && !isDropped)
+                      ? '2xl:grid-cols-2'
+                      : ''
+                  } gap-6 mb-6`}>
+                    {/* Current Match - Only show for active matches (PENDING/IN_PROGRESS) */}
+                    {myCurrentMatch && !isDropped && (
+                      <div className="space-y-4">
+                        {/* Match Counter with integrated info and actions */}
+                        {(myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                          <MatchLoreCounter
+                          tournamentId={tournament.id}
+                          matchId={myCurrentMatch.id}
+                          player1Id={myCurrentMatch.player1Id!}
+                          currentUserId={user.id}
+                          player1Lore={myCurrentMatch.player1Lore || 0}
+                          player2Lore={myCurrentMatch.player2Lore || 0}
+                          player1Name={myCurrentMatch.player1.username || myCurrentMatch.player1.discordUsername || 'Player 1'}
+                          player2Name={myCurrentMatch.player2.username || myCurrentMatch.player2.discordUsername || 'Player 2'}
+                          player1Avatar={myCurrentMatch.player1.avatar ?? undefined}
+                          player2Avatar={myCurrentMatch.player2.avatar ?? undefined}
+                          roundNumber={myCurrentMatch.round?.roundNumber ?? undefined}
+                          tableNumber={myCurrentMatch.tableNumber ?? undefined}
+                          matchStatus={myCurrentMatch.status}
+                          isBye={myCurrentMatch.isBye}
+                          roundStartedAt={myCurrentMatch.round?.startedAt}
+                          roundDurationMinutes={tournament.roundDurationMinutes}
+                          roundType={myCurrentMatch.round?.roundType}
+                          eliminationRound={myCurrentMatch.round?.eliminationRound}
+                          onReportResult={() => {
+                            setSelectedMatch(myCurrentMatch);
+                            setShowResultModal(true);
+                          }}
+                          onCallJudge={() => {
+                            setSelectedMatch(myCurrentMatch);
+                            setShowIncidentModal(true);
+                          }}
+                        />
+                        )}
                       </div>
+                    )}
 
-                      {/* Players info */}
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={myCompletedMatch.player1?.avatar}
-                            alt={myCompletedMatch.player1?.username || myCompletedMatch.player1?.discordUsername || ''}
-                            size="md"
-                          />
-                          <div>
-                            <p className="text-white font-medium">
-                              {myCompletedMatch.player1?.username || myCompletedMatch.player1?.discordUsername}
-                              {myCompletedMatch.player1Id === user.id && <span className="text-indigo-400 ml-2">{t.tournaments.detail.you}</span>}
-                            </p>
-                            {myCompletedMatch.winnerId === myCompletedMatch.player1Id && (
-                              <span className="text-green-400 text-sm flex items-center gap-1">
-                                <Trophy size={14} /> {t.tournaments.detail.winner || 'Vainqueur'}
-                              </span>
-                            )}
+                    {/* Completed Match with Contest Button - Show when match is completed and can be contested */}
+                    {canContestMatch && myCompletedMatch && !isDropped && (
+                      <div className="space-y-4">
+                        <div className="relative overflow-hidden rounded-xl border border-green-500/30 bg-gradient-to-br from-gray-900 via-green-900/20 to-gray-900 shadow-2xl">
+                          {/* Animated background glow */}
+                          <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-green-500/10 animate-pulse" />
+
+                          {/* Header Section */}
+                          <div className="relative bg-gradient-to-r from-green-900/40 to-emerald-900/40 p-4 border-b border-gray-700">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg">
+                                <Trophy className="w-5 h-5 text-white" />
+                              </div>
+                              <div>
+                                <h3 className="text-lg font-bold text-white">
+                                  {t.tournaments.detail.completedMatch}
+                                </h3>
+                                {myCompletedMatch.round?.roundNumber && (
+                                  <p className="text-sm text-gray-400">
+                                    {t.tournaments.detail.round} {myCompletedMatch.round.roundNumber}
+                                    {myCompletedMatch.tableNumber && ` • ${t.tournaments.detail.table} ${myCompletedMatch.tableNumber}`}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <span className="text-gray-400 text-xl font-bold">{t.tournaments.detail.vs}</span>
-                        <div className="flex items-center gap-3">
-                          <div className="text-right">
-                            <p className="text-white font-medium">
-                              {myCompletedMatch.player2Id === user.id && <span className="text-indigo-400 mr-2">{t.tournaments.detail.you}</span>}
-                              {myCompletedMatch.player2?.username || myCompletedMatch.player2?.discordUsername}
-                            </p>
-                            {myCompletedMatch.winnerId === myCompletedMatch.player2Id && (
-                              <span className="text-green-400 text-sm flex items-center gap-1 justify-end">
-                                <Trophy size={14} /> {t.tournaments.detail.winner || 'Vainqueur'}
-                              </span>
-                            )}
-                          </div>
-                          <Avatar
-                            src={myCompletedMatch.player2?.avatar}
-                            alt={myCompletedMatch.player2?.username || myCompletedMatch.player2?.discordUsername || ''}
-                            size="md"
-                          />
-                        </div>
-                      </div>
 
-                      {/* Contest Button */}
-                      <button
-                        onClick={() => {
-                          setSelectedMatch(myCompletedMatch);
-                          setShowIncidentModal(true);
-                        }}
-                        className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors"
-                      >
-                        <Flag size={18} />
-                        {t.tournaments.detail.contestResult || 'Contester le résultat'}
-                      </button>
-                    </div>
-                  )}
+                          <div className="relative p-6">
+                            {/* VS Layout - Match Result Display */}
+                            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center mb-6">
+                              {/* Player 1 */}
+                              <div className={`relative group ${
+                                myCompletedMatch.winnerId === myCompletedMatch.player1Id
+                                  ? 'order-1'
+                                  : 'order-1 md:order-1'
+                              }`}>
+                                <div className={`absolute inset-0 rounded-xl blur-xl transition-all duration-300 ${
+                                  myCompletedMatch.winnerId === myCompletedMatch.player1Id
+                                    ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20'
+                                    : 'bg-gradient-to-r from-gray-500/10 to-gray-600/10'
+                                }`} />
+                                <div className={`relative rounded-xl p-4 backdrop-blur-sm transition-all duration-300 border-2 ${
+                                  myCompletedMatch.winnerId === myCompletedMatch.player1Id
+                                    ? 'bg-gradient-to-br from-green-900/40 to-emerald-900/40 border-green-500/50'
+                                    : 'bg-gradient-to-br from-gray-900/40 to-gray-800/40 border-gray-600/50'
+                                }`}>
+                                  <div className="flex items-center gap-3">
+                                    <Avatar
+                                      src={myCompletedMatch.player1?.avatar}
+                                      alt={myCompletedMatch.player1?.username || myCompletedMatch.player1?.discordUsername || ''}
+                                      size="md"
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm text-white font-medium truncate">
+                                        {myCompletedMatch.player1?.username || myCompletedMatch.player1?.discordUsername}
+                                      </p>
+                                      {myCompletedMatch.player1Id === user.id && (
+                                        <p className="text-xs text-cyan-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.you}</p>
+                                      )}
+                                      {myCompletedMatch.winnerId === myCompletedMatch.player1Id && (
+                                        <div className="flex items-center gap-1 mt-1">
+                                          <Trophy size={14} className="text-yellow-400" />
+                                          <span className="text-xs text-green-300 font-bold uppercase">{t.tournaments.detail.winner}</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
 
-                  {/* Timer - Only show if round has duration and match is active (not BYE) */}
-                  {currentRound && tournament.roundDurationMinutes && myCurrentMatch && !isRoundFullyCompleted && (
-                    <div className="mb-6">
-                      <RoundTimer
-                        tournament={tournament as any}
-                        round={currentRound}
-                      />
-                    </div>
-                  )}
+                              {/* VS Divider */}
+                              <div className="hidden md:flex items-center justify-center order-2">
+                                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center shadow-lg border border-gray-600">
+                                  <span className="text-lg font-black text-gray-400">VS</span>
+                                </div>
+                              </div>
 
-                  {/* Current Match - Only show for active matches (PENDING/IN_PROGRESS) */}
-                  {myCurrentMatch && !isDropped && (
-                    <div className="mb-6 p-4 bg-gray-700/50 rounded-lg border border-indigo-500/30">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                          <Trophy size={20} className="text-indigo-400" />
-                          {t.tournaments.detail.currentMatch.replace('{round}', myCurrentMatch.round?.roundNumber.toString() || '')}
-                          {myCurrentMatch.tableNumber && (
-                            <span className="text-sm text-gray-400">• {t.tournaments.detail.table} {myCurrentMatch.tableNumber}</span>
-                          )}
-                        </h3>
-                      </div>
+                              {/* Mobile VS Divider */}
+                              <div className="md:hidden flex items-center justify-center py-2 order-2">
+                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center shadow-lg border border-gray-600">
+                                  <span className="text-sm font-black text-gray-400">VS</span>
+                                </div>
+                              </div>
 
-                      {/* Players info */}
-                      {(
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="flex items-center gap-3">
-                            <Avatar
-                              src={myCurrentMatch.player1?.avatar}
-                              alt={myCurrentMatch.player1?.username || myCurrentMatch.player1?.discordUsername || ''}
-                              size="md"
-                            />
+                              {/* Player 2 */}
+                              <div className={`relative group ${
+                                myCompletedMatch.winnerId === myCompletedMatch.player2Id
+                                  ? 'order-3'
+                                  : 'order-3'
+                              }`}>
+                                <div className={`absolute inset-0 rounded-xl blur-xl transition-all duration-300 ${
+                                  myCompletedMatch.winnerId === myCompletedMatch.player2Id
+                                    ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20'
+                                    : 'bg-gradient-to-r from-gray-500/10 to-gray-600/10'
+                                }`} />
+                                <div className={`relative rounded-xl p-4 backdrop-blur-sm transition-all duration-300 border-2 ${
+                                  myCompletedMatch.winnerId === myCompletedMatch.player2Id
+                                    ? 'bg-gradient-to-br from-green-900/40 to-emerald-900/40 border-green-500/50'
+                                    : 'bg-gradient-to-br from-gray-900/40 to-gray-800/40 border-gray-600/50'
+                                }`}>
+                                  <div className="flex items-center gap-3">
+                                    <Avatar
+                                      src={myCompletedMatch.player2?.avatar}
+                                      alt={myCompletedMatch.player2?.username || myCompletedMatch.player2?.discordUsername || ''}
+                                      size="md"
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm text-white font-medium truncate">
+                                        {myCompletedMatch.player2?.username || myCompletedMatch.player2?.discordUsername}
+                                      </p>
+                                      {myCompletedMatch.player2Id === user.id && (
+                                        <p className="text-xs text-cyan-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.you}</p>
+                                      )}
+                                      {myCompletedMatch.winnerId === myCompletedMatch.player2Id && (
+                                        <div className="flex items-center gap-1 mt-1">
+                                          <Trophy size={14} className="text-yellow-400" />
+                                          <span className="text-xs text-green-300 font-bold uppercase">{t.tournaments.detail.winner}</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Contest Button */}
                             <button
-                              onClick={() => navigate(`/profile/${myCurrentMatch.player1Id}`)}
-                              className="text-white font-medium hover:text-indigo-400 transition-colors"
+                              onClick={() => {
+                                setSelectedMatch(myCompletedMatch);
+                                setShowIncidentModal(true);
+                              }}
+                              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg hover:shadow-orange-500/50 hover:scale-105 active:scale-95"
                             >
-                              {myCurrentMatch.player1?.username || myCurrentMatch.player1?.discordUsername}
-                              {myCurrentMatch.player1Id === user.id && <span className="text-indigo-400 ml-2">{t.tournaments.detail.you}</span>}
+                              <Flag size={18} />
+                              <span>{t.tournaments.detail.contestResult}</span>
                             </button>
                           </div>
-                          <span className="text-gray-400 text-xl font-bold">{t.tournaments.detail.vs}</span>
-                          <div className="flex items-center gap-3">
-                            <button
-                              onClick={() => navigate(`/profile/${myCurrentMatch.player2Id}`)}
-                              className="text-white font-medium hover:text-indigo-400 transition-colors"
-                            >
-                              {myCurrentMatch.player2Id === user.id && <span className="text-indigo-400 mr-2">{t.tournaments.detail.you}</span>}
-                              {myCurrentMatch.player2?.username || myCurrentMatch.player2?.discordUsername}
-                            </button>
-                            <Avatar
-                              src={myCurrentMatch.player2?.avatar}
-                              alt={myCurrentMatch.player2?.username || myCurrentMatch.player2?.discordUsername || ''}
-                              size="md"
-                            />
-                          </div>
                         </div>
-                      )}
+                      </div>
+                    )}
 
-                      {/* Action Buttons - Hidden for BYE matches */}
-                      {!myCurrentMatch.isBye && (
-                        <div className="flex gap-3">
-                          <button
-                            onClick={() => {
-                              setSelectedMatch(myCurrentMatch);
-                              setShowResultModal(true);
-                            }}
-                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors"
-                          >
-                            <Edit2 size={18} />
-                            {t.tournaments.detail.reportResult}
-                          </button>
-                          <button
-                            onClick={() => {
-                              setSelectedMatch(myCurrentMatch);
-                              setShowIncidentModal(true);
-                            }}
-                            className="flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors"
-                          >
-                            <Flag size={18} />
-                            {t.tournaments.detail.callJudge}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Player Stats - Hide if eliminated */}
-                  {!isEliminated && (
-                    <>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Player Info */}
-                        <div className="space-y-4">
-                          <div className="flex items-center gap-3">
-                            <Avatar
-                              src={user.avatar}
-                              alt={user.username || user.discordUsername || 'Player'}
-                              size="md"
-                            />
-                            <div>
-                              <p className="text-white font-medium">
+                    {/* Player Stats - Hide if eliminated */}
+                    {!isEliminated && (
+                      <div className="space-y-4">
+                      {/* Player Info Card */}
+                      <div className="relative overflow-hidden mb-6 animate-fade-in">
+                        <div className="relative">
+                          {/* Player Header */}
+                          <div className="flex items-center gap-4 mb-6">
+                            <div className="relative">
+                              <Avatar
+                                src={user.avatar}
+                                alt={user.username || user.discordUsername || 'Player'}
+                                size="lg"
+                              />
+                              {/* Status indicator */}
+                              <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-gray-900 ${
+                                isDropped ? 'bg-red-500' : 'bg-green-500'
+                              }`} />
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="text-xl font-bold text-white">
                                 {user.username || user.discordUsername}
-                              </p>
-                              <p className="text-sm text-gray-400">
-                                {isDropped ? (
-                                  <span className="text-red-400">
-                                    {myStanding?.droppedAfterRound
+                              </h3>
+                              <div className="flex items-center gap-2 mt-1">
+                                <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+                                  isDropped ? 'bg-red-900/40 text-red-300' : 'bg-green-900/40 text-green-300'
+                                }`}>
+                                  <div className={`w-2 h-2 rounded-full ${isDropped ? 'bg-red-400' : 'bg-green-400 animate-pulse'}`} />
+                                  {isDropped ? (
+                                    myStanding?.droppedAfterRound
                                       ? t.tournaments.detail.droppedAfterRound.replace('{round}', myStanding.droppedAfterRound.toString())
                                       : t.tournaments.detail.dropped
-                                    }
-                                  </span>
-                                ) : (
-                                  <span className="text-green-400">{t.tournaments.detail.active}</span>
+                                  ) : (
+                                    t.tournaments.detail.active
+                                  )}
+                                </div>
+                                {/* Role Badge */}
+                                {tournament.userParticipation?.role && tournament.userParticipation.role !== ParticipantRole.PLAYER && (
+                                  <div className="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-900/40 text-purple-300">
+                                    {tournament.userParticipation.role}
+                                  </div>
                                 )}
-                              </p>
+                              </div>
                             </div>
                           </div>
 
                           {/* Deck Info */}
                           {tournament.requireDeckRegistration && tournament.userParticipation?.deck && (
-                            <div className="p-3 bg-gray-900/50 rounded-lg">
-                              <p className="text-xs text-gray-400 mb-1">{t.tournaments.detail.registeredDeck}</p>
-                              <p className="text-white font-medium">{tournament.userParticipation.deck.name}</p>
+                            <div className="p-4 rounded-lg border border-indigo-700/30 mb-6">
+                              <div className="flex items-center gap-2 mb-2">
+                                <Target className="w-4 h-4 text-indigo-400" />
+                                <p className="text-xs text-indigo-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.registeredDeck}</p>
+                              </div>
+                              <p className="text-white font-bold text-lg">{tournament.userParticipation.deck.name}</p>
                             </div>
                           )}
-                        </div>
 
-                        {/* Stats */}
-                        <div className="space-y-3">
-                          {myStanding && (
-                            <>
-                              {/* Don't show Match Points for SE-only tournaments */}
-                              {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
-                                <div className="p-3 bg-gray-900/50 rounded-lg">
-                                  <p className="text-xs text-gray-400 mb-1">
-                                    {t.tournaments.detail.matchPoints}
-                                    {tournament.structure === TournamentStructure.HYBRID && (
-                                      <span className="ml-1 text-gray-500">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</span>
-                                    )}
-                                  </p>
-                                  <p className="text-2xl font-bold text-white">{myStanding.matchPoints}</p>
+                          {/* Stats Grid */}
+                          {myStanding && (() => {
+                            // Calculate stats
+                            let wins = 0, losses = 0, draws = 0, gWins = 0, gLosses = 0;
+
+                            if (tournament.structure === TournamentStructure.SINGLE_ELIMINATION) {
+                              const myMatches = matches.filter(m =>
+                                (m.player1Id === user.id || m.player2Id === user.id) &&
+                                m.status === 'COMPLETED' &&
+                                !m.isBye
+                              );
+                              wins = myMatches.filter(m => m.winnerId === user.id).length;
+                              losses = myMatches.filter(m => m.winnerId && m.winnerId !== user.id).length;
+
+                              myMatches.forEach(m => {
+                                const result = m.resultType;
+                                if (!result) return;
+                                const isWinner = m.winnerId === user.id;
+                                const match = result.match(/WIN_(\d+)_(\d+)/);
+                                if (match) {
+                                  const [, winnerGames, loserGames] = match;
+                                  if (isWinner) {
+                                    gWins += parseInt(winnerGames);
+                                    gLosses += parseInt(loserGames);
+                                  } else {
+                                    gWins += parseInt(loserGames);
+                                    gLosses += parseInt(winnerGames);
+                                  }
+                                }
+                              });
+                            } else {
+                              wins = myStanding.matchWins;
+                              losses = myStanding.matchLosses;
+                              draws = myStanding.matchDraws;
+                              gWins = myStanding.gameWins;
+                              gLosses = myStanding.gameLosses;
+                            }
+
+                            // Calculate tournament progression
+                            const calculateTournamentProgress = () => {
+                              let currentRound = 0;
+                              let totalRounds = 0;
+
+                              if (tournament.structure === TournamentStructure.SWISS) {
+                                // Swiss: based on number of rounds
+                                totalRounds = tournament.numberOfRounds || 0;
+                                const publishedRounds = rounds.filter(r => r.roundNumber <= (tournament.numberOfRounds || 0));
+                                currentRound = publishedRounds.length;
+                              } else if (tournament.structure === TournamentStructure.SINGLE_ELIMINATION) {
+                                // Single Elimination: calculate based on participant count
+                                const participantCount = tournament.participants?.length || 0;
+                                if (participantCount > 0) {
+                                  totalRounds = Math.ceil(Math.log2(participantCount));
+                                  currentRound = rounds.filter(r => r.isPublished).length;
+                                }
+                              } else if (tournament.structure === TournamentStructure.HYBRID) {
+                                // Hybrid: Swiss rounds + playoff rounds
+                                const swissRounds = tournament.numberOfRounds || 0;
+                                const topCutSize = tournament.topCutSize || 8;
+                                const playoffRounds = Math.ceil(Math.log2(topCutSize));
+                                totalRounds = swissRounds + playoffRounds;
+
+                                const publishedRounds = rounds.filter(r => r.isPublished);
+                                currentRound = publishedRounds.length;
+                              }
+
+                              const progress = totalRounds > 0 ? (currentRound / totalRounds) * 100 : 0;
+                              return { currentRound, totalRounds, progress };
+                            };
+
+                            const tournamentProgress = calculateTournamentProgress();
+
+                            return (
+                              <div className="space-y-4">
+                                {/* Tournament Progress */}
+                                <div className="relative group">
+                                  <div className="relative p-4 rounded-lg border border-gray-700 hover:border-purple-600/50 transition-colors">
+                                    <div className="flex items-center justify-between mb-3">
+                                      <div className="flex items-center gap-2">
+                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
+                                          <Trophy className="w-4 h-4 text-white" />
+                                        </div>
+                                        <div>
+                                          <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold">{t.tournaments.detail.tournamentProgress}</p>
+                                          <p className="text-xs text-gray-500">
+                                            {tournament.structure === TournamentStructure.SWISS && t.tournaments.detail.swissRounds}
+                                            {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && t.tournaments.detail.singleElimination}
+                                            {tournament.structure === TournamentStructure.HYBRID && t.tournaments.detail.hybrid}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <div className="text-right">
+                                        <div className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
+                                          {tournamentProgress.currentRound}/{tournamentProgress.totalRounds}
+                                        </div>
+                                        <p className="text-xs text-gray-500">{t.tournaments.detail.roundsCount}</p>
+                                      </div>
+                                    </div>
+                                    {/* Progress bar */}
+                                    <div className="relative h-3 bg-gray-700 rounded-full overflow-hidden">
+                                      <div
+                                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-500 shadow-lg shadow-purple-500/50"
+                                        style={{ width: `${tournamentProgress.progress}%` }}
+                                      />
+                                      {/* Animated shine effect */}
+                                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
+                                    </div>
+                                  </div>
                                 </div>
-                              )}
-                              <div className="grid grid-cols-2 gap-3">
-                                <div className="p-3 bg-gray-900/50 rounded-lg">
-                                  <p className="text-xs text-gray-400 mb-1">
-                                    {t.tournaments.detail.matches} ({tournament.structure === TournamentStructure.SINGLE_ELIMINATION ? t.tournaments.detail.wl : t.tournaments.detail.wld})
-                                    {tournament.structure === TournamentStructure.HYBRID && (
-                                      <span className="ml-1 text-gray-500">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</span>
-                                    )}
-                                  </p>
-                                  <p className="text-white font-medium">
-                                    {tournament.structure === TournamentStructure.SINGLE_ELIMINATION
-                                      ? (() => {
-                                          // For SE, calculate from actual matches
-                                          const myMatches = matches.filter(m =>
-                                            (m.player1Id === user.id || m.player2Id === user.id) &&
-                                            m.status === 'COMPLETED' &&
-                                            !m.isBye
-                                          );
-                                          const wins = myMatches.filter(m => m.winnerId === user.id).length;
-                                          const losses = myMatches.filter(m => m.winnerId && m.winnerId !== user.id).length;
-                                          return `${wins}-${losses}`;
-                                        })()
-                                      : `${myStanding.matchWins}-${myStanding.matchLosses}-${myStanding.matchDraws}`
-                                    }
-                                  </p>
-                                </div>
-                                <div className="p-3 bg-gray-900/50 rounded-lg">
-                                  <p className="text-xs text-gray-400 mb-1">
-                                    {t.tournaments.detail.games} ({t.tournaments.detail.wl})
-                                    {tournament.structure === TournamentStructure.HYBRID && (
-                                      <span className="ml-1 text-gray-500">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</span>
-                                    )}
-                                  </p>
-                                  <p className="text-white font-medium">
-                                    {tournament.structure === TournamentStructure.SINGLE_ELIMINATION
-                                      ? (() => {
-                                          // For SE, calculate game stats from elimination matches
-                                          const myMatches = matches.filter(m =>
-                                            (m.player1Id === user.id || m.player2Id === user.id) &&
-                                            m.status === 'COMPLETED' &&
-                                            !m.isBye
-                                          );
-                                          let gWins = 0;
-                                          let gLosses = 0;
-                                          myMatches.forEach(m => {
-                                            const result = m.resultType;
-                                            if (!result) return;
-                                            const isWinner = m.winnerId === user.id;
-                                            // Parse result type (e.g., WIN_2_1)
-                                            // resultType is always from winner's perspective
-                                            const match = result.match(/WIN_(\d+)_(\d+)/);
-                                            if (match) {
-                                              const [, winnerGames, loserGames] = match;
-                                              if (isWinner) {
-                                                gWins += parseInt(winnerGames);
-                                                gLosses += parseInt(loserGames);
-                                              } else {
-                                                gWins += parseInt(loserGames);
-                                                gLosses += parseInt(winnerGames);
-                                              }
-                                            }
-                                          });
-                                          return `${gWins}-${gLosses}`;
-                                        })()
-                                      : `${myStanding.gameWins}-${myStanding.gameLosses}`
-                                    }
-                                  </p>
+                                {/* Ranking - Don't show for SE-only */}
+                                {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
+                                  <div className="relative group">
+                                    <div className="relative p-4 rounded-lg border border-gray-700 hover:border-yellow-600/50 transition-colors">
+                                      <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center">
+                                            <Award className="w-4 h-4 text-white" />
+                                          </div>
+                                          <div>
+                                            <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold">{t.tournaments.detail.ranking}</p>
+                                            {tournament.structure === TournamentStructure.HYBRID && (
+                                              <p className="text-xs text-gray-500">({t.tournaments.detail.swissOnly})</p>
+                                            )}
+                                          </div>
+                                        </div>
+                                        <div className="text-right">
+                                          <div className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-400">
+                                            #{standings.findIndex(s => s.id === myStanding.id) + 1}
+                                          </div>
+                                          <p className="text-xs text-gray-500">/ {standings.length}</p>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Match Points, Match Record & Game Record - Single row */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                  {/* Match Points */}
+                                  {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (
+                                    <div className="relative group">
+                                      <div className="relative p-4 rounded-lg border border-gray-700 hover:border-indigo-600/50 transition-colors">
+                                        <div className="flex flex-col items-center text-center">
+                                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-2">
+                                            <Zap className="w-4 h-4 text-white" />
+                                          </div>
+                                          <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">{t.tournaments.detail.matchPoints}</p>
+                                          {tournament.structure === TournamentStructure.HYBRID && (
+                                            <p className="text-xs text-gray-500 mb-2">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</p>
+                                          )}
+                                          <div className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">
+                                            {myStanding.matchPoints}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Match Record */}
+                                  <div className="relative group">
+                                    <div className="relative p-4 rounded-lg border border-gray-700 hover:border-cyan-600/50 transition-colors">
+                                      <div className="flex flex-col items-center text-center">
+                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center mb-2">
+                                          <BarChart3 className="w-4 h-4 text-white" />
+                                        </div>
+                                        <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">
+                                          {t.tournaments.detail.matches} ({tournament.structure === TournamentStructure.SINGLE_ELIMINATION ? t.tournaments.detail.wl : t.tournaments.detail.wld})
+                                        </p>
+                                        {tournament.structure === TournamentStructure.HYBRID && (
+                                          <p className="text-xs text-gray-500 mb-2">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</p>
+                                        )}
+                                        <div className="text-2xl font-black text-white">
+                                          {tournament.structure === TournamentStructure.SINGLE_ELIMINATION
+                                            ? `${wins}-${losses}`
+                                            : `${wins}-${losses}-${draws}`
+                                          }
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Game Record */}
+                                  <div className="relative group">
+                                    <div className="relative p-4 rounded-lg border border-gray-700 hover:border-emerald-600/50 transition-colors">
+                                      <div className="flex flex-col items-center text-center">
+                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mb-2">
+                                          <TrendingUp className="w-4 h-4 text-white" />
+                                        </div>
+                                        <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">
+                                          {t.tournaments.detail.games} ({t.tournaments.detail.wl})
+                                        </p>
+                                        {tournament.structure === TournamentStructure.HYBRID && (
+                                          <p className="text-xs text-gray-500 mb-2">({t.tournaments.detail.swissOnly || 'Rondes suisses'})</p>
+                                        )}
+                                        <div className="text-2xl font-black text-white">
+                                          {`${gWins}-${gLosses}`}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
-                            </>
-                          )}
+                            );
+                          })()}
                         </div>
                       </div>
 
@@ -1018,8 +1191,9 @@ export function TournamentDetailPage() {
                           </div>
                         </div>
                       )}
-                    </>
-                  )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })()

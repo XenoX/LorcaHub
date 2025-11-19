@@ -293,6 +293,8 @@ export interface TournamentMatch {
   reportedById: string | null;
   reportedAt: Date | null;
   canBeOverridden: boolean;
+  player1Lore: number;
+  player2Lore: number;
   bracketPosition: number | null;
   nextMatchId: string | null;
   isThirdPlaceMatch: boolean;

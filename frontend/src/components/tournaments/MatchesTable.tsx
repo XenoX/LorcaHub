@@ -361,6 +361,7 @@ export function MatchesTable({
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.vs}</th>
               <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.player2}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.result}</th>
+              <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">Lore</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.status}</th>
               {canEdit && tournament.status !== TournamentStatus.COMPLETED && (
                 <th className="text-right py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.actions}</th>
@@ -456,6 +457,19 @@ export function MatchesTable({
                 {/* Result */}
                 <td className="py-3 px-4 text-center">
                   {getResultBadge(match)}
+                </td>
+
+                {/* Lore Counters */}
+                <td className="py-3 px-4 text-center">
+                  {(match.status === TournamentMatchStatus.PENDING || match.status === TournamentMatchStatus.IN_PROGRESS) && !match.isBye ? (
+                    <div className="flex items-center justify-center gap-2 text-sm">
+                      <span className="text-indigo-400 font-semibold">{match.player1Lore || 0}</span>
+                      <span className="text-gray-600">-</span>
+                      <span className="text-indigo-400 font-semibold">{match.player2Lore || 0}</span>
+                    </div>
+                  ) : (
+                    <span className="text-gray-600 text-sm">-</span>
+                  )}
                 </td>
 
                 {/* Status */}

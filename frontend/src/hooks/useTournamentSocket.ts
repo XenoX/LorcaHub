@@ -11,6 +11,7 @@ interface TournamentSocketEvents {
   'tournament:round-deleted': { tournamentId: string; roundId: string };
   'tournament:match-result-reported': { tournamentId: string; matchId: string; roundId: string };
   'tournament:match-result-overridden': { tournamentId: string; matchId: string; roundId: string };
+  'tournament:match-lore-updated': { tournamentId: string; matchId: string; player1Lore: number; player2Lore: number };
   'tournament:standings-updated': { tournamentId: string };
   'tournament:incident-created': { tournamentId: string; incidentId: string; matchId: string };
   'tournament:incident-resolved': { tournamentId: string; matchId: string };
@@ -60,10 +61,11 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['broadcastMessage', tournamentId] });
     };
 
-    // Round published/deleted -> refetch rounds and matches
+    // Round published/deleted -> refetch rounds, matches and standings (BYE matches affect standings)
     const onRoundChange = () => {
       queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
     };
 
     // Match result reported/overridden -> refetch rounds, matches, standings
@@ -106,6 +108,35 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
     };
 
+    // Match lore updated -> update cache immediately for instant UI updates
+    const onMatchLoreUpdated = (data: { matchId: string; player1Lore: number; player2Lore: number }) => {
+      // Update tournament cache
+      queryClient.setQueryData(['tournament', tournamentId], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          matches: old.matches?.map((m: any) =>
+            m.id === data.matchId
+              ? { ...m, player1Lore: data.player1Lore, player2Lore: data.player2Lore }
+              : m
+          ),
+        };
+      });
+
+      // Update matches cache (from rounds)
+      queryClient.setQueryData(['rounds', tournamentId], (old: any) => {
+        if (!old || !Array.isArray(old)) return old;
+        return old.map((round: any) => ({
+          ...round,
+          matches: round.matches?.map((m: any) =>
+            m.id === data.matchId
+              ? { ...m, player1Lore: data.player1Lore, player2Lore: data.player2Lore }
+              : m
+          ),
+        }));
+      });
+    };
+
     // Register event listeners
     socket.on('tournament:status-changed', onStatusChanged);
     socket.on('tournament:broadcast-updated', onBroadcastUpdated);
@@ -113,6 +144,7 @@ export function useTournamentSocket(
     socket.on('tournament:round-deleted', onRoundChange);
     socket.on('tournament:match-result-reported', onMatchResultChange);
     socket.on('tournament:match-result-overridden', onMatchResultChange);
+    socket.on('tournament:match-lore-updated', onMatchLoreUpdated);
     socket.on('tournament:standings-updated', onStandingsUpdated);
     socket.on('tournament:incident-created', onIncidentChange);
     socket.on('tournament:incident-resolved', onIncidentChange);
@@ -130,6 +162,7 @@ export function useTournamentSocket(
       socket.off('tournament:round-deleted', onRoundChange);
       socket.off('tournament:match-result-reported', onMatchResultChange);
       socket.off('tournament:match-result-overridden', onMatchResultChange);
+      socket.off('tournament:match-lore-updated', onMatchLoreUpdated);
       socket.off('tournament:standings-updated', onStandingsUpdated);
       socket.off('tournament:incident-created', onIncidentChange);
       socket.off('tournament:incident-resolved', onIncidentChange);
