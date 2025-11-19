@@ -60,6 +60,14 @@ export default {
           '0%': { opacity: '0', transform: 'translateX(100%)' },
           '100%': { opacity: '1', transform: 'translateX(0)' },
         },
+        'shimmer': {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(100%)' },
+        },
+        'bounce-slow': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 1s ease-out both',
@@ -67,6 +75,8 @@ export default {
         'pulse-subtle': 'pulse-subtle 3s ease-in-out infinite',
         'fadeInScale': 'fadeInScale 0.5s ease-out',
         'slide-in-right': 'slide-in-right 0.3s ease-out',
+        'shimmer': 'shimmer 2s ease-in-out infinite',
+        'bounce-slow': 'bounce-slow 2s ease-in-out infinite',
       },
     },
   },

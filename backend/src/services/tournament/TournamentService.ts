@@ -1593,6 +1593,8 @@ export class TournamentService {
                 roundType: true,
                 eliminationRound: true,
                 isPublished: true,
+                startedAt: true,
+                publishedAt: true,
               },
             },
           },
