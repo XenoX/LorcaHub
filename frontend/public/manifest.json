@@ -4,8 +4,8 @@
   "description": "Plateforme en ligne pour Disney Lorcana TCG - Gérez vos decks, explorez les cartes et jouez en ligne",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1a1a2e",
-  "theme_color": "#1a1a2e",
+  "background_color": "#111827",
+  "theme_color": "#111827",
   "orientation": "portrait-primary",
   "icons": [
     {
