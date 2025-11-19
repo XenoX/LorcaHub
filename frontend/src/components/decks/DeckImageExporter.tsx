@@ -253,7 +253,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         <div className={`grid gap-3`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {cards.map((deckCard) => {
             const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
-            const cardName = translation?.fullName || translation?.name || 'Card';
+            const cardName = translation?.name || 'Card';
             const quantity = deckCard.quantity;
 
             // Calculate card border style based on colors
