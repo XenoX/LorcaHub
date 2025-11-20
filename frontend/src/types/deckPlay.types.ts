@@ -87,6 +87,10 @@ export interface MatchupStats {
   wentFirstLosses: number;
   wentFirstTotal: number;
   wentFirstWinRate: number;
+  wentSecondWins: number;
+  wentSecondLosses: number;
+  wentSecondTotal: number;
+  wentSecondWinRate: number;
 }
 
 export interface TurnOrderStats {
@@ -114,9 +118,45 @@ export interface SessionStats {
   matchupsByColors: Record<string, MatchupStats>;
   matchupsByArchetype: Record<string, MatchupStats>;
   byFormat: {
-    BO1: { wins: number; losses: number; draws: number };
-    BO3: { wins: number; losses: number; draws: number };
-    BO5: { wins: number; losses: number; draws: number };
+    BO1: {
+      wins: number;
+      losses: number;
+      draws: number;
+      wentFirstWins: number;
+      wentFirstLosses: number;
+      wentFirstTotal: number;
+      wentFirstWinRate: number;
+      wentSecondWins: number;
+      wentSecondLosses: number;
+      wentSecondTotal: number;
+      wentSecondWinRate: number;
+    };
+    BO3: {
+      wins: number;
+      losses: number;
+      draws: number;
+      wentFirstWins: number;
+      wentFirstLosses: number;
+      wentFirstTotal: number;
+      wentFirstWinRate: number;
+      wentSecondWins: number;
+      wentSecondLosses: number;
+      wentSecondTotal: number;
+      wentSecondWinRate: number;
+    };
+    BO5: {
+      wins: number;
+      losses: number;
+      draws: number;
+      wentFirstWins: number;
+      wentFirstLosses: number;
+      wentFirstTotal: number;
+      wentFirstWinRate: number;
+      wentSecondWins: number;
+      wentSecondLosses: number;
+      wentSecondTotal: number;
+      wentSecondWinRate: number;
+    };
   };
   // Turn order stats
   byTurnOrder: {

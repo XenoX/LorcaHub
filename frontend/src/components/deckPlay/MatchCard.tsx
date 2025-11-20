@@ -7,6 +7,7 @@ import { ColorIcon } from '../cards/ColorIcon';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import type { DeckPlayMatch, DeckPlayGame } from '../../types/deckPlay.types';
 import { DeckPlayGameResult, calculateMatchResult } from '../../types/deckPlay.types';
+import { LORCANA_COLORS } from '../../types/card.types';
 
 interface MatchCardProps {
   match: DeckPlayMatch;
@@ -174,9 +175,11 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame }: M
             )}
             {/* Opponent Colors */}
             <div className="flex items-center gap-1">
-              {match.opponentColors.map((color) => (
-                <ColorIcon key={color} color={color} size="sm" />
-              ))}
+              {[...match.opponentColors]
+                .sort((a, b) => LORCANA_COLORS.indexOf(a as typeof LORCANA_COLORS[number]) - LORCANA_COLORS.indexOf(b as typeof LORCANA_COLORS[number]))
+                .map((color) => (
+                  <ColorIcon key={color} color={color} size="sm" />
+                ))}
             </div>
           </div>
 
