@@ -517,6 +517,21 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
               </svg>
               <span className="text-xs font-medium">{t.decks.sortModeName || 'Par nom'}</span>
             </button>
+            {/* Sort by custom button */}
+            <button
+              onClick={() => onExportSortModeChange('custom')}
+              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
+                exportSortMode === 'custom'
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+              }`}
+              title={t.decks.sortByCustom || 'Personnalisé'}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+              <span className="text-xs font-medium">{t.decks.sortByCustom || 'Personnalisé'}</span>
+            </button>
           </div>
         </div>
 

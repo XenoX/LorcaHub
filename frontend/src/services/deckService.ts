@@ -206,4 +206,25 @@ export const deckService = {
     });
     return response.data;
   },
+
+  /**
+   * Reorder deck cards (custom sort)
+   */
+  async reorderDeckCards(
+    deckId: string,
+    cardOrders: Array<{ deckCardId: string; position: number }>
+  ): Promise<DeckWithCards> {
+    const response = await api.patch<DeckWithCards>(`/decks/${deckId}/reorder`, {
+      cardOrders,
+    });
+    return response.data;
+  },
+
+  /**
+   * Clear custom positions for deck cards
+   */
+  async clearDeckCardPositions(deckId: string): Promise<DeckWithCards> {
+    const response = await api.delete<DeckWithCards>(`/decks/${deckId}/positions`);
+    return response.data;
+  },
 };

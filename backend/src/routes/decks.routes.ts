@@ -413,6 +413,55 @@ router.post('/:id/cards/:cardId/move-to-deck', async (req: AuthRequest, res: Res
   }
 });
 
+// Reorder deck cards (custom sort)
+router.patch('/:id/reorder', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { cardOrders } = req.body;
+
+    if (!Array.isArray(cardOrders)) {
+      return res.status(400).json({ error: 'cardOrders must be an array' });
+    }
+
+    await DeckService.reorderDeckCards(id, req.userId!, cardOrders);
+
+    // Return updated deck
+    const updatedDeck = await DeckService.getDeckById(id, req.userId);
+
+    res.json(updatedDeck);
+  } catch (error: any) {
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.message === 'You do not own this deck') {
+      return res.status(403).json({ error: error.message });
+    }
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Clear custom positions for deck cards
+router.delete('/:id/positions', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    await DeckService.clearDeckCardPositions(id, req.userId!);
+
+    // Return updated deck
+    const updatedDeck = await DeckService.getDeckById(id, req.userId);
+
+    res.json(updatedDeck);
+  } catch (error: any) {
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.message === 'You do not own this deck') {
+      return res.status(403).json({ error: error.message });
+    }
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Duplicate deck
 router.post('/:id/duplicate', async (req: AuthRequest, res: Response) => {
   try {
