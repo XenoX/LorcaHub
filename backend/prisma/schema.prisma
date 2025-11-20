@@ -409,6 +409,7 @@ model DeckCard {
   cardId     String
   quantity   Int     @default(1) // 1-4 (ou 99 pour Dalmatian Puppy)
   isSideboard Boolean @default(false) // true = carte dans la réserve (ne compte pas dans les stats)
+  position   Int?    // Position personnalisée pour le tri custom (null = pas de tri custom)
 
   deck Deck @relation(fields: [deckId], references: [id], onDelete: Cascade)
   card Card @relation(fields: [cardId], references: [id])

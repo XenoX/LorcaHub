@@ -568,8 +568,8 @@ const ExportDeckModal = ({
                     <label className="block text-sm font-medium text-gray-300 mb-2">
                       {t.decks.sortMode}
                     </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(['type', 'cost', 'name'] as ExportSortMode[]).map((mode) => (
+                    <div className="grid grid-cols-4 gap-2">
+                      {(['type', 'cost', 'name', 'custom'] as ExportSortMode[]).map((mode) => (
                         <button
                           key={mode}
                           onClick={() => handleSortModeChange(mode)}
