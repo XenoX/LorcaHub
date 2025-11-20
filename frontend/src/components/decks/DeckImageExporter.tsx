@@ -15,7 +15,7 @@ import sapphireIcon from '../../assets/icons/colors/sapphire.svg';
 import steelIcon from '../../assets/icons/colors/steel.svg';
 
 export type ExportViewMode = 'stack' | 'badge' | 'list';
-export type ExportSortMode = 'type' | 'cost' | 'name';
+export type ExportSortMode = 'type' | 'cost' | 'name' | 'custom';
 
 interface DeckImageExporterProps {
   deck: DeckWithCards;
@@ -224,6 +224,24 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
           return a.card.cost - b.card.cost;
         }
         // 2. By fullName alphabetically
+        const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
+        const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
+        const aFullName = aTranslation?.fullName || '';
+        const bFullName = bTranslation?.fullName || '';
+        return aFullName.localeCompare(bFullName);
+      } else if (sortMode === 'custom') {
+        // Sort by custom position (if available), fallback to cost
+        // If both have positions, sort by position
+        if (a.position != null && b.position != null) {
+          return a.position - b.position;
+        }
+        // If only one has position, prioritize it
+        if (a.position != null) return -1;
+        if (b.position != null) return 1;
+        // Fallback to cost sort
+        if (a.card.cost !== b.card.cost) {
+          return a.card.cost - b.card.cost;
+        }
         const aTranslation = a.card.translations.find(t => t.language === language) || a.card.translations[0];
         const bTranslation = b.card.translations.find(t => t.language === language) || b.card.translations[0];
         const aFullName = aTranslation?.fullName || '';

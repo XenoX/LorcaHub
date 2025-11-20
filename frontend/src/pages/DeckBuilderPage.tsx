@@ -2,6 +2,25 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+  DragStartEvent,
+  DragOverlay,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { deckService } from '../services/deckService';
 import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
@@ -39,6 +58,46 @@ import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
 
 type TabType = 'view' | 'edit' | 'sessions';
+
+// SortableCard component for drag and drop
+interface SortableCardProps {
+  id: string;
+  children: React.ReactNode;
+  disabled?: boolean;
+}
+
+function SortableCard({ id, children, disabled }: SortableCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    cursor: disabled ? 'default' : 'grab',
+    position: 'relative' as const,
+  };
+
+  // When dragging, show a placeholder
+  if (isDragging) {
+    return (
+      <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+        <div className="w-full h-full border-4 border-dashed border-purple-500 rounded-lg bg-purple-500/20" style={{ minHeight: '200px' }} />
+      </div>
+    );
+  }
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+      {children}
+    </div>
+  );
+}
 
 export function DeckBuilderPage() {
   const { id } = useParams<{ id: string }>();
@@ -78,12 +137,15 @@ export function DeckBuilderPage() {
     return (savedViewMode as 'stack' | 'badge' | 'list') || 'stack';
   });
 
-  // Sort mode for deck cards: 'type', 'cost', 'set', or 'inkwell'
+  // Sort mode for deck cards: 'type', 'cost', 'set', 'inkwell', or 'custom'
   // Load from localStorage or default to 'type'
-  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell'>(() => {
+  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'custom'>(() => {
     const savedSortMode = localStorage.getItem('deckSortMode');
-    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell') || 'type';
+    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'custom') || 'type';
   });
+
+  // State for edit order mode (only for custom sort)
+  const [isEditingOrder, setIsEditingOrder] = useState(false);
 
   // State for view/sort dropdown menu
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
@@ -146,7 +208,7 @@ export function DeckBuilderPage() {
   const [exportViewMode, setExportViewMode] = useState<'stack' | 'badge' | 'list'>('stack');
 
   // State for export sort mode
-  const [exportSortMode, setExportSortMode] = useState<'type' | 'cost' | 'name'>('cost');
+  const [exportSortMode, setExportSortMode] = useState<'type' | 'cost' | 'name' | 'custom'>('cost');
 
   // State for export columns
   const [exportColumns, setExportColumns] = useState<number>(6);
@@ -649,6 +711,22 @@ export function DeckBuilderPage() {
       }
 
       return sections;
+    } else if (sortMode === 'custom') {
+      // Sort by custom position (if available), fallback to cost
+      const sortByPositionThenCost = (a: typeof cardsToDisplay[0], b: typeof cardsToDisplay[0]) => {
+        // If both have positions, sort by position
+        if (a.position != null && b.position != null) {
+          return a.position - b.position;
+        }
+        // If only one has position, prioritize it
+        if (a.position != null) return -1;
+        if (b.position != null) return 1;
+        // Fallback to cost sort
+        return sortByCostThenName(a, b);
+      };
+
+      const cards = [...cardsToDisplay].sort(sortByPositionThenCost);
+      return [{ key: 'all-custom', label: t.decks.sortByCustom, cards }];
     }
     return [];
   };
@@ -688,6 +766,210 @@ export function DeckBuilderPage() {
     }
 
     toggleLikeMutation.mutate();
+  };
+
+  // Check if deck has custom order (any card has a position set)
+  const hasCustomOrder = optimisticDeckCards.some(dc => dc.position != null);
+
+  // Reorder mutation with optimistic updates
+  const reorderMutation = useMutation({
+    mutationFn: (cardOrders: Array<{ deckCardId: string; position: number }>) =>
+      deckService.reorderDeckCards(id!, cardOrders),
+    onMutate: async (cardOrders) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['deck', id, language] });
+
+      // Snapshot the previous value
+      const previousDeck = queryClient.getQueryData(['deck', id, language]);
+
+      // Optimistically update the cache
+      queryClient.setQueryData(['deck', id, language], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          deckCards: old.deckCards.map((dc: any) => {
+            const newOrder = cardOrders.find(co => co.deckCardId === dc.id);
+            if (newOrder) {
+              return { ...dc, position: newOrder.position };
+            }
+            return dc;
+          }),
+        };
+      });
+
+      // Return context with the previous value
+      return { previousDeck };
+    },
+    onError: (_err, _cardOrders, context) => {
+      // Rollback to the previous value on error
+      if (context?.previousDeck) {
+        queryClient.setQueryData(['deck', id, language], context.previousDeck);
+      }
+      showToast(t.common.error, 'error');
+    },
+    onSettled: () => {
+      // Always refetch after error or success to ensure consistency
+      queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
+    },
+    onSuccess: () => {
+      showToast(t.decks.customOrderSaved, 'success');
+    },
+  });
+
+  // Clear positions mutation
+  const clearPositionsMutation = useMutation({
+    mutationFn: () => deckService.clearDeckCardPositions(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
+      showToast(t.decks.customOrderCleared, 'success');
+    },
+    onError: () => {
+      showToast(t.common.error, 'error');
+    },
+  });
+
+  // Move card in custom order (for click on left/right half)
+  const moveCardInOrder = (deckCardId: string, direction: 'left' | 'right') => {
+    if (!isEditingOrder) return;
+
+    // Get current sorted cards (only main deck)
+    const mainDeckCards = optimisticDeckCards.filter(dc => !dc.isSideboard);
+
+    // Sort by position or cost
+    const sortedCards = [...mainDeckCards].sort((a, b) => {
+      if (a.position != null && b.position != null) {
+        return a.position - b.position;
+      }
+      if (a.position != null) return -1;
+      if (b.position != null) return 1;
+      // Fallback to cost sort
+      const costDiff = a.card.cost - b.card.cost;
+      if (costDiff !== 0) return costDiff;
+      const aName = a.card.translations[0]?.name || '';
+      const bName = b.card.translations[0]?.name || '';
+      return aName.localeCompare(bName);
+    });
+
+    // Find current index
+    const currentIndex = sortedCards.findIndex(dc => dc.id === deckCardId);
+    if (currentIndex === -1) return;
+
+    // Calculate new index
+    const newIndex = direction === 'left'
+      ? Math.max(0, currentIndex - 1)
+      : Math.min(sortedCards.length - 1, currentIndex + 1);
+
+    // If no change, return
+    if (currentIndex === newIndex) return;
+
+    // Swap cards
+    const newSortedCards = [...sortedCards];
+    [newSortedCards[currentIndex], newSortedCards[newIndex]] =
+      [newSortedCards[newIndex], newSortedCards[currentIndex]];
+
+    // Create new positions for all cards
+    const cardOrders = newSortedCards.map((dc, index) => ({
+      deckCardId: dc.id,
+      position: index,
+    }));
+
+    // Save to backend
+    reorderMutation.mutate(cardOrders);
+  };
+
+  // Handle clear custom order
+  const handleClearCustomOrder = () => {
+    if (!isOwner) return;
+    clearPositionsMutation.mutate();
+  };
+
+  // DnD sensors for drag and drop
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  // State for active dragging card
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
+
+  // Get the active dragging card data
+  const activeDragCard = activeDragId
+    ? optimisticDeckCards.find(dc => dc.id === activeDragId)
+    : null;
+
+  // Handle drag start
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveDragId(event.active.id as string);
+  };
+
+  // Handle drag end for custom sort
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    // Check if we should process the drop
+    if (!isEditingOrder || !over || active.id === over.id) {
+      setActiveDragId(null);
+      return;
+    }
+
+    // Get current sorted cards (only main deck)
+    const mainDeckCards = optimisticDeckCards.filter(dc => !dc.isSideboard);
+
+    // Sort by position or cost
+    const sortedCards = [...mainDeckCards].sort((a, b) => {
+      if (a.position != null && b.position != null) {
+        return a.position - b.position;
+      }
+      if (a.position != null) return -1;
+      if (b.position != null) return 1;
+      const costDiff = a.card.cost - b.card.cost;
+      if (costDiff !== 0) return costDiff;
+      const aName = a.card.translations[0]?.name || '';
+      const bName = b.card.translations[0]?.name || '';
+      return aName.localeCompare(bName);
+    });
+
+    const oldIndex = sortedCards.findIndex(dc => dc.id === active.id);
+    const newIndex = sortedCards.findIndex(dc => dc.id === over.id);
+
+    if (oldIndex !== -1 && newIndex !== -1) {
+      const newSortedCards = arrayMove(sortedCards, oldIndex, newIndex);
+
+      // Create new positions for all cards
+      const cardOrders = newSortedCards.map((dc, index) => ({
+        deckCardId: dc.id,
+        position: index,
+      }));
+
+      // Update cache IMMEDIATELY before clearing drag state
+      queryClient.setQueryData(['deck', id, language], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          deckCards: old.deckCards.map((dc: any) => {
+            const newOrder = cardOrders.find(co => co.deckCardId === dc.id);
+            if (newOrder) {
+              return { ...dc, position: newOrder.position };
+            }
+            return dc;
+          }),
+        };
+      });
+
+      // NOW clear the drag state (after cache is updated)
+      setActiveDragId(null);
+
+      // Save to backend (will also do optimistic update but cache is already updated)
+      reorderMutation.mutate(cardOrders);
+    } else {
+      setActiveDragId(null);
+    }
   };
 
   if (deckLoading) {
@@ -1260,6 +1542,35 @@ export function DeckBuilderPage() {
                         </svg>
                       </button>
                     )}
+                    {/* Edit order mode toggle button */}
+                    {sortMode === 'custom' && isOwner && (
+                      <button
+                        onClick={() => setIsEditingOrder(!isEditingOrder)}
+                        className={`p-1.5 rounded transition ${
+                          isEditingOrder
+                            ? 'bg-purple-600 text-white'
+                            : 'text-gray-400 hover:text-white hover:bg-gray-700'
+                        }`}
+                        title={isEditingOrder ? t.decks.exitEditMode : t.decks.editOrderMode}
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                        </svg>
+                      </button>
+                    )}
+                    {/* Clear custom order button */}
+                    {sortMode === 'custom' && isOwner && hasCustomOrder && (
+                      <button
+                        onClick={handleClearCustomOrder}
+                        disabled={clearPositionsMutation.isPending}
+                        className="p-1.5 rounded transition text-red-400 hover:text-red-300 hover:bg-gray-700 disabled:opacity-50"
+                        title={t.decks.clearCustomOrder}
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                      </button>
+                    )}
                     {/* View and Sort dropdown */}
                     <div className="relative">
                     <button
@@ -1410,6 +1721,23 @@ export function DeckBuilderPage() {
                               <img src={inkwellIcon} alt={t.decks.sortByInkwell} className="w-4 h-4" />
                               <span className="text-sm">{t.decks.sortByInkwell}</span>
                             </button>
+                            {/* Sort by Custom */}
+                            <button
+                              onClick={() => {
+                                setSortMode('custom');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'custom'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                              </svg>
+                              <span className="text-sm">{t.decks.sortByCustom}</span>
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -1423,6 +1751,15 @@ export function DeckBuilderPage() {
                   </div>
                 ) : (
                   <div className="space-y-6">
+                    {/* Edit order mode info message */}
+                    {isEditingOrder && (
+                      <div className="bg-purple-900/30 border border-purple-500/50 rounded-lg p-3 flex items-center gap-3">
+                        <svg className="w-5 h-5 text-purple-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <p className="text-sm text-purple-200">{t.decks.editOrderHelp}</p>
+                      </div>
+                    )}
                     {/* Display sorted sections based on sort mode */}
                     {sortedSections.map(({ key, label, cards }) => {
                       const isCollapsed = collapsedSections.has(key);
@@ -1466,7 +1803,17 @@ export function DeckBuilderPage() {
 
                           {/* Cards display - changes based on view mode */}
                           {(!showSectionHeader || !isCollapsed) && (
-                            <>
+                            <DndContext
+                              sensors={sensors}
+                              collisionDetection={closestCenter}
+                              onDragStart={handleDragStart}
+                              onDragEnd={handleDragEnd}
+                            >
+                              <SortableContext
+                                items={cards.map(dc => dc.id)}
+                                strategy={rectSortingStrategy}
+                                disabled={!isEditingOrder}
+                              >
                               {viewMode === 'list' ? (
                                 /* List view - 4 cards per row */
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
@@ -1639,133 +1986,182 @@ export function DeckBuilderPage() {
                                       const totalStackHeight = stackOffset * (quantity - 1);
 
                                       return (
-                                        <div
-                                          key={deckCard.cardId}
-                                          className="relative w-full"
-                                          style={{
-                                            paddingTop: showCroppedCards
-                                              ? `calc(88% + ${totalStackHeight}px)`
-                                              : `calc(140% + ${totalStackHeight}px)`,
-                                          }}
-                                        >
-                                          {Array.from({ length: quantity }).map((_, index) => {
-                                            // Bottom cards (lower indices) should be grayscale if missing
-                                            // If we own 2 out of 4, indices 0 and 1 should be grayscale
-                                            const shouldBeGrayscale = showCollectionIndicators && collectionStats && user && (index < (required - totalOwned));
+                                        <SortableCard key={deckCard.id} id={deckCard.id} disabled={!isEditingOrder}>
+                                        <div className="flex flex-col">
+                                          <div
+                                            className="relative w-full"
+                                            style={{
+                                              paddingTop: showCroppedCards
+                                                ? `calc(88% + ${totalStackHeight}px)`
+                                                : `calc(140% + ${totalStackHeight}px)`,
+                                            }}
+                                          >
+                                            {Array.from({ length: quantity }).map((_, index) => {
+                                              // Bottom cards (lower indices) should be grayscale if missing
+                                              // If we own 2 out of 4, indices 0 and 1 should be grayscale
+                                              const shouldBeGrayscale = showCollectionIndicators && collectionStats && user && (index < (required - totalOwned));
 
-                                            return (
-                                              <div
-                                                key={index}
-                                                className="absolute top-0 left-0 w-full cursor-pointer transition-transform hover:scale-105"
-                                                style={{
-                                                  top: `${index * stackOffset}px`,
-                                                  zIndex: index + 1,
-                                                }}
-                                                onClick={() => setSelectedCard(deckCard.card)}
-                                              >
-                                                {showCroppedCards ? (
-                                                  <div className="relative w-full overflow-hidden rounded-lg" style={{ paddingTop: '88%' }}>
-                                                    <img
-                                                      src={imageUrl}
-                                                      alt={`${cardName} ${index + 1}`}
-                                                      className="absolute top-0 left-0 w-full shadow-lg"
-                                                      style={{
-                                                        height: '159%',
-                                                        objectFit: 'cover',
-                                                        objectPosition: 'top',
-                                                        filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
-                                                      }}
-                                                    />
-                                                    {shouldBeGrayscale && (
-                                                      <div
-                                                        className="absolute inset-0 rounded-lg pointer-events-none"
+                                              return (
+                                                <div
+                                                  key={index}
+                                                  className={`absolute top-0 left-0 w-full transition-transform hover:scale-105 ${isEditingOrder ? 'cursor-move' : 'cursor-pointer'}`}
+                                                  style={{
+                                                    top: `${index * stackOffset}px`,
+                                                    zIndex: index + 1,
+                                                  }}
+                                                  onClick={(e) => {
+                                                    if (isEditingOrder) {
+                                                      // In edit mode, detect left/right half click
+                                                      const rect = e.currentTarget.getBoundingClientRect();
+                                                      const clickX = e.clientX - rect.left;
+                                                      const isLeftHalf = clickX < rect.width / 2;
+                                                      moveCardInOrder(deckCard.id, isLeftHalf ? 'left' : 'right');
+                                                    } else {
+                                                      // Normal mode, open card details
+                                                      setSelectedCard(deckCard.card);
+                                                    }
+                                                  }}
+                                                >
+                                                  {showCroppedCards ? (
+                                                    <div className="relative w-full overflow-hidden rounded-lg" style={{ paddingTop: '88%' }}>
+                                                      <img
+                                                        src={imageUrl}
+                                                        alt={`${cardName} ${index + 1}`}
+                                                        className="absolute top-0 left-0 w-full shadow-lg"
                                                         style={{
-                                                          backgroundColor: 'rgba(239, 68, 68, 0.3)',
-                                                          mixBlendMode: 'normal'
+                                                          height: '159%',
+                                                          objectFit: 'cover',
+                                                          objectPosition: 'top',
+                                                          filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
                                                         }}
                                                       />
-                                                    )}
-                                                  </div>
-                                                ) : (
-                                                  <div className="relative w-full">
-                                                    <img
-                                                      src={imageUrl}
-                                                      alt={`${cardName} ${index + 1}`}
-                                                      className="w-full rounded-lg shadow-lg"
-                                                      style={{
-                                                        filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
-                                                      }}
-                                                    />
-                                                    {shouldBeGrayscale && (
-                                                      <div
-                                                        className="absolute inset-0 rounded-lg pointer-events-none"
+                                                      {shouldBeGrayscale && (
+                                                        <div
+                                                          className="absolute inset-0 rounded-lg pointer-events-none"
+                                                          style={{
+                                                            backgroundColor: 'rgba(239, 68, 68, 0.3)',
+                                                            mixBlendMode: 'normal'
+                                                          }}
+                                                        />
+                                                      )}
+                                                    </div>
+                                                  ) : (
+                                                    <div className="relative w-full">
+                                                      <img
+                                                        src={imageUrl}
+                                                        alt={`${cardName} ${index + 1}`}
+                                                        className="w-full rounded-lg shadow-lg"
                                                         style={{
-                                                          backgroundColor: 'rgba(239, 68, 68, 0.3)',
-                                                          mixBlendMode: 'normal'
+                                                          filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
                                                         }}
                                                       />
-                                                    )}
-                                                  </div>
-                                                )}
-                                              </div>
-                                            );
-                                          })}
+                                                      {shouldBeGrayscale && (
+                                                        <div
+                                                          className="absolute inset-0 rounded-lg pointer-events-none"
+                                                          style={{
+                                                            backgroundColor: 'rgba(239, 68, 68, 0.3)',
+                                                            mixBlendMode: 'normal'
+                                                          }}
+                                                        />
+                                                      )}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
                                         </div>
+                                        </SortableCard>
                                       );
                                     } else {
                                       // Badge view: single image with quantity badge
                                       return (
-                                        <div key={deckCard.cardId} className="relative group">
-                                          <div
-                                            className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''}`}
-                                            style={showCroppedCards ? { paddingTop: '88%' } : undefined}
-                                          >
-                                            <img
-                                              src={imageUrl}
-                                              alt={cardName}
-                                              className={`w-full rounded-lg shadow-lg transition-transform group-hover:scale-105 cursor-pointer ${
-                                                showCroppedCards ? 'absolute top-0 left-0' : ''
-                                              }`}
-                                              style={showCroppedCards ? {
-                                                height: '159%',
-                                                objectFit: 'cover',
-                                                objectPosition: 'top'
-                                              } : undefined}
-                                              onClick={() => setSelectedCard(deckCard.card)}
-                                            />
-                                          </div>
-                                          <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg`}>
-                                            {quantity}
-                                          </div>
-
-                                          {/* Collection info badge (bottom right) */}
-                                          {showCollectionIndicators && collectionStats && user && cardCollectionInfo && (
-                                            <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-gray-900/80 backdrop-blur-sm px-2 py-1 rounded-lg z-20">
-                                              <div
-                                                className={`w-4 h-4 flex items-center justify-center text-xs font-bold ${
-                                                  isFullyOwned
-                                                    ? 'text-green-400'
-                                                    : isPartiallyOwned
-                                                    ? 'text-orange-400'
-                                                    : 'text-red-400'
+                                        <SortableCard key={deckCard.id} id={deckCard.id} disabled={!isEditingOrder}>
+                                        <div className="flex flex-col">
+                                          <div className="relative group">
+                                            <div
+                                              className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${isEditingOrder ? 'cursor-move' : 'cursor-pointer'}`}
+                                              style={showCroppedCards ? { paddingTop: '88%' } : undefined}
+                                              onClick={(e) => {
+                                                if (isEditingOrder) {
+                                                  // In edit mode, detect left/right half click
+                                                  const rect = e.currentTarget.getBoundingClientRect();
+                                                  const clickX = e.clientX - rect.left;
+                                                  const isLeftHalf = clickX < rect.width / 2;
+                                                  moveCardInOrder(deckCard.id, isLeftHalf ? 'left' : 'right');
+                                                } else {
+                                                  // Normal mode, open card details
+                                                  setSelectedCard(deckCard.card);
+                                                }
+                                              }}
+                                            >
+                                              <img
+                                                src={imageUrl}
+                                                alt={cardName}
+                                                className={`w-full rounded-lg shadow-lg transition-transform group-hover:scale-105 ${
+                                                  showCroppedCards ? 'absolute top-0 left-0' : ''
                                                 }`}
-                                              >
-                                                {isFullyOwned ? '✓' : isPartiallyOwned ? '⚠' : '✕'}
-                                              </div>
-                                              <span className={`text-xs font-semibold ${
-                                                isFullyOwned ? 'text-green-400' : isPartiallyOwned ? 'text-orange-400' : 'text-red-400'
-                                              }`}>
-                                                {totalOwned}/{required}
-                                              </span>
+                                                style={showCroppedCards ? {
+                                                  height: '159%',
+                                                  objectFit: 'cover',
+                                                  objectPosition: 'top'
+                                                } : undefined}
+                                              />
                                             </div>
-                                          )}
+                                            <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg`}>
+                                              {quantity}
+                                            </div>
+
+                                            {/* Collection info badge (bottom right) */}
+                                            {showCollectionIndicators && collectionStats && user && cardCollectionInfo && (
+                                              <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-gray-900/80 backdrop-blur-sm px-2 py-1 rounded-lg z-20">
+                                                <div
+                                                  className={`w-4 h-4 flex items-center justify-center text-xs font-bold ${
+                                                    isFullyOwned
+                                                      ? 'text-green-400'
+                                                      : isPartiallyOwned
+                                                      ? 'text-orange-400'
+                                                      : 'text-red-400'
+                                                  }`}
+                                                >
+                                                  {isFullyOwned ? '✓' : isPartiallyOwned ? '⚠' : '✕'}
+                                                </div>
+                                                <span className={`text-xs font-semibold ${
+                                                  isFullyOwned ? 'text-green-400' : isPartiallyOwned ? 'text-orange-400' : 'text-red-400'
+                                                }`}>
+                                                  {totalOwned}/{required}
+                                                </span>
+                                              </div>
+                                            )}
+                                          </div>
                                         </div>
+                                        </SortableCard>
                                       );
                                     }
                                   })}
                                 </div>
                               )}
-                            </>
+                              </SortableContext>
+                              {/* Drag overlay - shows floating card while dragging */}
+                              <DragOverlay>
+                                {activeDragCard ? (
+                                  <div
+                                    className="border-4 border-purple-500 rounded-lg overflow-hidden"
+                                    style={{
+                                      transform: 'rotate(3deg)',
+                                      boxShadow: '0 0 30px rgba(168, 85, 247, 0.6)',
+                                      width: 'fit-content'
+                                    }}
+                                  >
+                                    <img
+                                      src={activeDragCard.card.translations.find(t => t.language === language)?.imageUrl || activeDragCard.card.imageUrl}
+                                      alt={activeDragCard.card.translations.find(t => t.language === language)?.name || 'Card'}
+                                      className="w-32 block"
+                                    />
+                                  </div>
+                                ) : null}
+                              </DragOverlay>
+                            </DndContext>
                           )}
                         </div>
                       );

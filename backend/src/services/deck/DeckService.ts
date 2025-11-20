@@ -1244,4 +1244,68 @@ export class DeckService {
       }),
     };
   }
+
+  /**
+   * Reorder deck cards by updating their positions
+   * Only the deck owner can reorder cards
+   */
+  static async reorderDeckCards(
+    deckId: string,
+    userId: string,
+    cardOrders: Array<{ deckCardId: string; position: number }>
+  ) {
+    // Check if deck exists and user owns it
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { userId: true },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    if (deck.userId !== userId) {
+      throw new Error('You do not own this deck');
+    }
+
+    // Update positions in a transaction
+    await prisma.$transaction(
+      cardOrders.map(({ deckCardId, position }) =>
+        prisma.deckCard.update({
+          where: { id: deckCardId },
+          data: { position },
+        })
+      )
+    );
+
+    return true;
+  }
+
+  /**
+   * Clear custom positions for all cards in a deck
+   * Resets to default sorting (by cost)
+   */
+  static async clearDeckCardPositions(deckId: string, userId: string) {
+    // Check if deck exists and user owns it
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { userId: true },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    if (deck.userId !== userId) {
+      throw new Error('You do not own this deck');
+    }
+
+    // Set all positions to null
+    await prisma.deckCard.updateMany({
+      where: { deckId },
+      data: { position: null },
+    });
+
+    return true;
+  }
 }

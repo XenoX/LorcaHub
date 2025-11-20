@@ -24,6 +24,7 @@ export interface DeckCard {
   cardId: string;
   quantity: number;
   isSideboard: boolean;
+  position?: number | null;
   card: Card;
 }
 
