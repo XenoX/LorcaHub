@@ -30,6 +30,16 @@ export const deckPlay = {
   notes: 'Note (opzionale)',
   notesPlaceholder: 'Aggiungi note su questa partita...',
 
+  // Games
+  games: 'Giochi',
+  game: 'Gioco',
+  addGame: 'Aggiungi Gioco',
+  editGame: 'Modifica Gioco',
+  deleteGame: 'Elimina Gioco',
+  confirmDeleteGame: 'Sei sicuro di voler eliminare questo gioco?',
+  maxGames: 'Giochi massimi',
+  editMatchInfo: 'Per modificare i risultati dei giochi, clicca su un gioco per modificarlo.',
+
   // Results
   win: 'Vittoria',
   loss: 'Sconfitta',
@@ -39,7 +49,10 @@ export const deckPlay = {
   stats: 'Statistiche',
   globalStats: 'Statistiche Globali',
   sessionStats: 'Statistiche della Sessione',
+  matchStats: 'Statistiche delle Partite',
+  gameStats: 'Statistiche dei Giochi',
   totalMatches: 'Partite Totali',
+  totalGames: 'Giochi Totali',
   wins: 'Vittorie',
   losses: 'Sconfitte',
   draws: 'Pareggi',
@@ -56,4 +69,11 @@ export const deckPlay = {
   modified: 'Modificate',
   deckSnapshot: 'Snapshot del Mazzo',
   viewDeckDiff: 'Vedi Modifiche',
+
+  // Turn Order
+  turnOrder: 'Ordine di Gioco',
+  wentFirst: 'Ho iniziato',
+  wentSecond: 'Ho pescato',
+  onThePlay: 'In Gioco',
+  onTheDraw: 'In Risposta',
 };

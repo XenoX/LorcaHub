@@ -10,9 +10,10 @@ interface CreateSessionModalProps {
   onClose: () => void;
   deckId: string;
   session?: SessionWithMatches | null;
+  onSessionCreated?: (session: SessionWithMatches) => void;
 }
 
-export function CreateSessionModal({ isOpen, onClose, deckId, session }: CreateSessionModalProps) {
+export function CreateSessionModal({ isOpen, onClose, deckId, session, onSessionCreated }: CreateSessionModalProps) {
   const { t } = useLanguage();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -34,10 +35,13 @@ export function CreateSessionModal({ isOpen, onClose, deckId, session }: CreateS
   // Create session mutation
   const createMutation = useMutation({
     mutationFn: () => deckPlayService.createSession(deckId, { name, description }),
-    onSuccess: () => {
+    onSuccess: (newSession) => {
       queryClient.invalidateQueries({ queryKey: ['deckSessions', deckId] });
       showToast(t.deckPlay.createSession + ' - ' + t.common.success, 'success');
       onClose();
+      if (onSessionCreated) {
+        onSessionCreated(newSession);
+      }
     },
     onError: (error: any) => {
       showToast(error.response?.data?.error || t.common.error, 'error');

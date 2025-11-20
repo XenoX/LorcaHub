@@ -456,16 +456,12 @@ model DeckPlayMatch {
   opponentColors     String[]   // Couleurs du deck adverse (Amber, Amethyst, etc.)
   opponentArchetypes String[]   // Archétypes (Aggro, Control, Midrange, etc.)
 
-  // Résultat
-  result DeckPlayMatchResult
+  // Format du match
   format MatchFormat
-  score  String?      // "2-1" pour Bo3, "3-2" pour Bo5, null pour Bo1
 
-  // Notes
-  notes     String?  @db.Text
-
-  // Relation
+  // Relations
   session DeckPlaySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  games   DeckPlayGame[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -474,7 +470,27 @@ model DeckPlayMatch {
   @@index([createdAt])
 }
 
-enum DeckPlayMatchResult {
+model DeckPlayGame {
+  id         String   @id @default(cuid())
+  matchId    String
+  gameNumber Int      // 1, 2, 3, 4, 5
+
+  // Résultat de la partie
+  result    DeckPlayGameResult
+  wentFirst Boolean?  // true = player went first, false = opponent went first, null = unknown
+  notes     String?   @db.Text
+
+  // Relation
+  match DeckPlayMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([matchId])
+  @@index([createdAt])
+}
+
+enum DeckPlayGameResult {
   WIN
   LOSS
   DRAW

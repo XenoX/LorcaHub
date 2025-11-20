@@ -1,5 +1,5 @@
 import { prisma } from '../../config/database';
-import type { Deck, DeckCard, DeckPlaySession, DeckPlayMatch } from '@prisma/client';
+import type { DeckPlaySession, DeckPlayMatch, DeckPlayGame } from '@prisma/client';
 
 interface DeckSnapshot {
   deckCards: Array<{
@@ -12,8 +12,12 @@ interface DeckSnapshot {
   name: string;
 }
 
+interface MatchWithGames extends DeckPlayMatch {
+  games: DeckPlayGame[];
+}
+
 interface SessionWithMatches extends DeckPlaySession {
-  matches: DeckPlayMatch[];
+  matches: MatchWithGames[];
   _count?: {
     matches: number;
   };
@@ -100,6 +104,11 @@ export class DeckPlaySessionService {
       include: {
         matches: {
           orderBy: { createdAt: 'desc' },
+          include: {
+            games: {
+              orderBy: { gameNumber: 'asc' },
+            },
+          },
         },
         _count: {
           select: { matches: true },
@@ -136,6 +145,11 @@ export class DeckPlaySessionService {
       include: {
         matches: {
           orderBy: { createdAt: 'desc' },
+          include: {
+            games: {
+              orderBy: { gameNumber: 'asc' },
+            },
+          },
         },
         _count: {
           select: { matches: true },
@@ -162,6 +176,11 @@ export class DeckPlaySessionService {
         },
         matches: {
           orderBy: { createdAt: 'desc' },
+          include: {
+            games: {
+              orderBy: { gameNumber: 'asc' },
+            },
+          },
         },
         _count: {
           select: { matches: true },
@@ -203,6 +222,11 @@ export class DeckPlaySessionService {
       include: {
         matches: {
           orderBy: { createdAt: 'desc' },
+          include: {
+            games: {
+              orderBy: { gameNumber: 'asc' },
+            },
+          },
         },
         _count: {
           select: { matches: true },

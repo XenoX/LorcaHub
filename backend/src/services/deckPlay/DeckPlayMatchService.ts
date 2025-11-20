@@ -1,5 +1,16 @@
 import { prisma } from '../../config/database';
-import type { DeckPlayMatch, DeckPlayMatchResult, MatchFormat } from '@prisma/client';
+import type { DeckPlayMatch, DeckPlayGameResult, MatchFormat } from '@prisma/client';
+import { DeckPlayGameService } from './DeckPlayGameService';
+
+export interface MatchWithGames extends DeckPlayMatch {
+  games: Array<{
+    id: string;
+    gameNumber: number;
+    result: DeckPlayGameResult;
+    notes: string | null;
+    createdAt: Date;
+  }>;
+}
 
 export class DeckPlayMatchService {
   /**
@@ -28,7 +39,7 @@ export class DeckPlayMatchService {
   }
 
   /**
-   * Create a new match
+   * Create a new match (optionally with games)
    */
   static async createMatch(
     sessionId: string,
@@ -37,25 +48,46 @@ export class DeckPlayMatchService {
       opponentName?: string;
       opponentColors: string[];
       opponentArchetypes: string[];
-      result: DeckPlayMatchResult;
       format: MatchFormat;
-      score?: string;
-      notes?: string;
+      games?: Array<{
+        result: DeckPlayGameResult;
+        wentFirst?: boolean;
+        notes?: string;
+      }>;
     }
-  ): Promise<DeckPlayMatch> {
+  ): Promise<MatchWithGames> {
     // Verify ownership
     await this.verifySessionOwnership(sessionId, userId);
 
+    // Validate games count
+    if (data.games && data.games.length > 0) {
+      const maxGames = DeckPlayGameService.getMaxGames(data.format);
+      if (data.games.length > maxGames) {
+        throw new Error(`Too many games for ${data.format} (max: ${maxGames})`);
+      }
+    }
+
+    // Create match with games in transaction
     const match = await prisma.deckPlayMatch.create({
       data: {
         sessionId,
         opponentName: data.opponentName,
         opponentColors: data.opponentColors,
         opponentArchetypes: data.opponentArchetypes,
-        result: data.result,
         format: data.format,
-        score: data.score,
-        notes: data.notes,
+        games: data.games && data.games.length > 0 ? {
+          create: data.games.map((game, index) => ({
+            gameNumber: index + 1,
+            result: game.result,
+            wentFirst: game.wentFirst,
+            notes: game.notes,
+          })),
+        } : undefined,
+      },
+      include: {
+        games: {
+          orderBy: { gameNumber: 'asc' },
+        },
       },
     });
 
@@ -68,13 +100,18 @@ export class DeckPlayMatchService {
   static async getMatches(
     sessionId: string,
     userId: string
-  ): Promise<DeckPlayMatch[]> {
+  ): Promise<MatchWithGames[]> {
     // Verify ownership
     await this.verifySessionOwnership(sessionId, userId);
 
     const matches = await prisma.deckPlayMatch.findMany({
       where: { sessionId },
       orderBy: { createdAt: 'desc' },
+      include: {
+        games: {
+          orderBy: { gameNumber: 'asc' },
+        },
+      },
     });
 
     return matches;
@@ -83,7 +120,7 @@ export class DeckPlayMatchService {
   /**
    * Get a single match by ID
    */
-  static async getMatch(matchId: string, userId: string): Promise<DeckPlayMatch> {
+  static async getMatch(matchId: string, userId: string): Promise<MatchWithGames> {
     const match = await prisma.deckPlayMatch.findUnique({
       where: { id: matchId },
       include: {
@@ -93,6 +130,9 @@ export class DeckPlayMatchService {
               select: { userId: true },
             },
           },
+        },
+        games: {
+          orderBy: { gameNumber: 'asc' },
         },
       },
     });
@@ -118,12 +158,9 @@ export class DeckPlayMatchService {
       opponentName?: string;
       opponentColors?: string[];
       opponentArchetypes?: string[];
-      result?: DeckPlayMatchResult;
       format?: MatchFormat;
-      score?: string;
-      notes?: string;
     }
-  ): Promise<DeckPlayMatch> {
+  ): Promise<MatchWithGames> {
     // Verify ownership
     await this.getMatch(matchId, userId);
 
@@ -133,10 +170,12 @@ export class DeckPlayMatchService {
         opponentName: data.opponentName,
         opponentColors: data.opponentColors,
         opponentArchetypes: data.opponentArchetypes,
-        result: data.result,
         format: data.format,
-        score: data.score,
-        notes: data.notes,
+      },
+      include: {
+        games: {
+          orderBy: { gameNumber: 'asc' },
+        },
       },
     });
 

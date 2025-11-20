@@ -3,10 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { deckPlayService } from '../../services/deckPlayService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { AddMatchModal } from './AddMatchModal';
+import { AddGameModal } from './AddGameModal';
+import { EditGameModal } from './EditGameModal';
 import { MatchCard } from './MatchCard';
 import { SessionStats } from './SessionStats';
 import { DeckDiffDisplay } from './DeckDiffDisplay';
-import type { SessionWithMatches, DeckPlayMatch } from '../../types/deckPlay.types';
+import type { SessionWithMatches, DeckPlayMatch, DeckPlayGame } from '../../types/deckPlay.types';
 
 interface SessionDetailProps {
   session: SessionWithMatches;
@@ -19,6 +21,8 @@ export function SessionDetail({ session, onBack, onEdit }: SessionDetailProps) {
 
   const [isAddMatchModalOpen, setIsAddMatchModalOpen] = useState(false);
   const [editingMatch, setEditingMatch] = useState<DeckPlayMatch | null>(null);
+  const [addingGameToMatch, setAddingGameToMatch] = useState<DeckPlayMatch | null>(null);
+  const [editingGame, setEditingGame] = useState<DeckPlayGame | null>(null);
   const [showStats, setShowStats] = useState(true);
 
   // Fetch session with latest data
@@ -150,6 +154,8 @@ export function SessionDetail({ session, onBack, onEdit }: SessionDetailProps) {
                 match={match}
                 sessionId={session.id}
                 onEdit={() => handleEditMatch(match)}
+                onAddGame={() => setAddingGameToMatch(match)}
+                onEditGame={(game) => setEditingGame(game)}
               />
             ))}
           </div>
@@ -163,6 +169,28 @@ export function SessionDetail({ session, onBack, onEdit }: SessionDetailProps) {
         sessionId={session.id}
         match={editingMatch}
       />
+
+      {/* Add Game Modal */}
+      {addingGameToMatch && (
+        <AddGameModal
+          isOpen={!!addingGameToMatch}
+          onClose={() => setAddingGameToMatch(null)}
+          matchId={addingGameToMatch.id}
+          sessionId={session.id}
+          currentGameCount={addingGameToMatch.games.length}
+          format={addingGameToMatch.format}
+        />
+      )}
+
+      {/* Edit Game Modal */}
+      {editingGame && (
+        <EditGameModal
+          isOpen={!!editingGame}
+          onClose={() => setEditingGame(null)}
+          game={editingGame}
+          sessionId={session.id}
+        />
+      )}
     </div>
   );
 }
