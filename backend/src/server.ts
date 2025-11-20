@@ -16,7 +16,9 @@ import { UploadService } from './services/upload/UploadService';
 import authRoutes from './routes/auth.routes';
 import cardsRoutes from './routes/cards.routes';
 import decksRoutes from './routes/decks.routes';
-import deckPlayRoutes from './routes/deckPlayRoutes';
+import sessionRoutes from './routes/sessionRoutes';
+import matchRoutes from './routes/matchRoutes';
+import gameRoutes from './routes/gameRoutes';
 import rankingsRoutes from './routes/rankings.routes';
 import setsRoutes from './routes/sets.routes';
 import proxyRoutes from './routes/proxy.routes';
@@ -101,6 +103,9 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/cards', cardsRoutes);
 app.use('/api/decks', decksRoutes);
+app.use('/api/sessions', sessionRoutes);
+app.use('/api/matches', matchRoutes);
+app.use('/api/games', gameRoutes);
 app.use('/api/rankings', rankingsRoutes);
 app.use('/api/sets', setsRoutes);
 app.use('/api/proxy', proxyRoutes);
@@ -110,7 +115,6 @@ app.use('/api/teams', teamsRoutes);
 app.use('/api/tournaments', tournamentsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reports', reportRoutes);
-app.use('/api', deckPlayRoutes); // Deck play tracking routes (sessions & matches) - MUST be last as it matches /api/*
 
 // Error handling
 app.use(errorHandler);

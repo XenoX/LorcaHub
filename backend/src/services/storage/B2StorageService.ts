@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand, DeleteObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import axios from 'axios';
 import crypto from 'crypto';
 import { env } from '../../config/env';
@@ -146,6 +146,69 @@ export class B2StorageService {
    */
   getPublicUrl(fileName: string): string {
     return `${this.publicUrl}/${fileName}`;
+  }
+
+  /**
+   * Delete a file from B2
+   */
+  async deleteFile(fileName: string): Promise<boolean> {
+    try {
+      await this.s3Client.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucketName,
+          Key: fileName,
+        })
+      );
+      return true;
+    } catch (error: any) {
+      console.error(`Failed to delete file from B2: ${fileName}`, error.message);
+      return false;
+    }
+  }
+
+  /**
+   * Extract file key from a B2 public URL
+   */
+  extractFileKey(url: string): string | null {
+    if (!url.includes('backblazeb2.com')) {
+      return null;
+    }
+    // URL format: https://f003.backblazeb2.com/file/bucket-name/path/to/file.jpg
+    const match = url.match(/\/file\/[^/]+\/(.+)$/);
+    return match ? match[1] : null;
+  }
+
+  /**
+   * List all objects in the bucket
+   */
+  async listAllObjects(): Promise<{ key: string; lastModified: Date; size: number }[]> {
+    const objects: { key: string; lastModified: Date; size: number }[] = [];
+    let continuationToken: string | undefined;
+
+    do {
+      const response = await this.s3Client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucketName,
+          ContinuationToken: continuationToken,
+        })
+      );
+
+      if (response.Contents) {
+        for (const obj of response.Contents) {
+          if (obj.Key && obj.LastModified) {
+            objects.push({
+              key: obj.Key,
+              lastModified: obj.LastModified,
+              size: obj.Size || 0,
+            });
+          }
+        }
+      }
+
+      continuationToken = response.NextContinuationToken;
+    } while (continuationToken);
+
+    return objects;
   }
 }
 

@@ -141,6 +141,7 @@ export function SessionsTab({ deckId }: SessionsTabProps) {
         onClose={handleCloseModal}
         deckId={deckId}
         session={editingSession}
+        onSessionCreated={(newSession) => setSelectedSession(newSession)}
       />
     </>
   );

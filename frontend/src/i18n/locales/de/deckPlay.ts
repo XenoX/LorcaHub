@@ -30,6 +30,16 @@ export const deckPlay = {
   notes: 'Notizen (optional)',
   notesPlaceholder: 'Notizen zu diesem Spiel hinzufügen...',
 
+  // Games
+  games: 'Partien',
+  game: 'Partie',
+  addGame: 'Partie hinzufügen',
+  editGame: 'Partie bearbeiten',
+  deleteGame: 'Partie löschen',
+  confirmDeleteGame: 'Sind Sie sicher, dass Sie diese Partie löschen möchten?',
+  maxGames: 'Maximale Partien',
+  editMatchInfo: 'Um Partieergebnisse zu bearbeiten, klicken Sie auf eine Partie, um sie zu ändern.',
+
   // Results
   win: 'Sieg',
   loss: 'Niederlage',
@@ -39,7 +49,10 @@ export const deckPlay = {
   stats: 'Statistiken',
   globalStats: 'Globale Statistiken',
   sessionStats: 'Sitzungsstatistiken',
+  matchStats: 'Spielstatistiken',
+  gameStats: 'Partiestatistiken',
   totalMatches: 'Gesamtspiele',
+  totalGames: 'Gesamtpartien',
   wins: 'Siege',
   losses: 'Niederlagen',
   draws: 'Unentschieden',
@@ -56,4 +69,11 @@ export const deckPlay = {
   modified: 'Geändert',
   deckSnapshot: 'Deck-Snapshot',
   viewDeckDiff: 'Änderungen anzeigen',
+
+  // Turn Order
+  turnOrder: 'Spielreihenfolge',
+  wentFirst: 'Ich war Erster',
+  wentSecond: 'Ich habe gezogen',
+  onThePlay: 'Am Zug',
+  onTheDraw: 'Am Nachzug',
 };

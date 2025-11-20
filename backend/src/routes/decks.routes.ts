@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { DeckService } from '../services/deck/DeckService';
 import { DeckValidator } from '../services/deck/DeckValidator';
 import { DeckCollectionService } from '../services/deck/DeckCollectionService';
+import { DeckPlaySessionService } from '../services/deckPlay/DeckPlaySessionService';
+import { DeckPlayStatsService } from '../services/deckPlay/DeckPlayStatsService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { isValidYoutubeUrl } from '../utils/youtubeValidator';
 import { env } from '../config/env';
@@ -491,6 +493,94 @@ router.get('/:id/collection-stats', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Deck not found' });
     }
     res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================
+// DECK PLAY TRACKING ROUTES
+// ============================================
+
+/**
+ * GET /api/decks/:deckId/sessions
+ * Get all sessions for a deck
+ */
+router.get('/:deckId/sessions', async (req: AuthRequest, res: Response) => {
+  try {
+    const { deckId } = req.params;
+    const userId = req.user!.id;
+
+    const sessions = await DeckPlaySessionService.getSessions(deckId, userId);
+    res.json(sessions);
+  } catch (error: any) {
+    console.error('Error fetching sessions:', error);
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
+    if (error.message === 'You do not own this deck') {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * POST /api/decks/:deckId/sessions
+ * Create a new session
+ */
+router.post('/:deckId/sessions', async (req: AuthRequest, res: Response) => {
+  try {
+    const { deckId } = req.params;
+    const userId = req.user!.id;
+    const { name, description } = req.body;
+
+    if (!name || typeof name !== 'string' || name.trim().length === 0) {
+      return res.status(400).json({ error: 'Session name is required' });
+    }
+
+    const session = await DeckPlaySessionService.createSession(deckId, userId, {
+      name: name.trim(),
+      description: description?.trim(),
+    });
+
+    res.status(201).json(session);
+  } catch (error: any) {
+    console.error('Error creating session:', error);
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
+    if (error.message === 'You do not own this deck') {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * POST /api/decks/:deckId/stats/global
+ * Get global stats across sessions
+ * Body: { sessionIds?: string[] }
+ */
+router.post('/:deckId/stats/global', async (req: AuthRequest, res: Response) => {
+  try {
+    const { deckId } = req.params;
+    const userId = req.user!.id;
+    const { sessionIds } = req.body;
+
+    if (sessionIds && !Array.isArray(sessionIds)) {
+      return res.status(400).json({ error: 'sessionIds must be an array' });
+    }
+
+    const stats = await DeckPlayStatsService.getGlobalStats(deckId, userId, sessionIds);
+    res.json(stats);
+  } catch (error: any) {
+    console.error('Error fetching global stats:', error);
+    if (error.message === 'Deck not found') {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
+    if (error.message === 'You do not own this deck') {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 

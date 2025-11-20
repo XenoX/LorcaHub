@@ -1,4 +1,5 @@
 import { b2Storage } from '../storage/B2StorageService';
+import { env } from '../../config/env';
 
 /**
  * Image source type indicating where the image came from
@@ -79,7 +80,18 @@ export async function selectBestImage(options: ImageSelectionOptions): Promise<I
   }
 
   // If uploadToB2 is enabled and we have card info, upload to B2
+  // Skip B2 upload in development mode - use source URLs directly
   if (uploadToB2 && selectedImageUrl && language && setCode && cardNumber !== undefined) {
+    // In development, skip B2 upload and use source URLs
+    if (env.NODE_ENV === 'development') {
+      return {
+        imageUrl: selectedImageUrl,
+        imageFoilUrl: selectedFoilUrl,
+        thumbnailUrl: officialThumbnailUrl || null,
+        source,
+      };
+    }
+
     try {
       // Upload main image to B2
       const b2ImageUrl = await b2Storage.uploadCardImage(

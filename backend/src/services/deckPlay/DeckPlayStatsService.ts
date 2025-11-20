@@ -1,7 +1,28 @@
 import { prisma } from '../../config/database';
-import type { DeckPlayMatch } from '@prisma/client';
+import type { DeckPlayGameResult } from '@prisma/client';
+import { DeckPlayGameService } from './DeckPlayGameService';
 
 interface MatchupStats {
+  // Match stats
+  wins: number;
+  losses: number;
+  draws: number;
+  total: number;
+  winRate: number;
+  // Game stats
+  gameWins: number;
+  gameLosses: number;
+  gameDraws: number;
+  totalGames: number;
+  gameWinRate: number;
+  // Turn order stats for games
+  wentFirstWins: number;
+  wentFirstLosses: number;
+  wentFirstTotal: number;
+  wentFirstWinRate: number;
+}
+
+interface TurnOrderStats {
   wins: number;
   losses: number;
   draws: number;
@@ -10,11 +31,19 @@ interface MatchupStats {
 }
 
 interface SessionStats {
+  // Match stats
   totalMatches: number;
-  wins: number;
-  losses: number;
-  draws: number;
-  winRate: number;
+  matchWins: number;
+  matchLosses: number;
+  matchDraws: number;
+  matchWinRate: number;
+  // Game stats
+  totalGames: number;
+  gameWins: number;
+  gameLosses: number;
+  gameDraws: number;
+  gameWinRate: number;
+  // Matchups
   matchupsByColors: Record<string, MatchupStats>;
   matchupsByArchetype: Record<string, MatchupStats>;
   byFormat: {
@@ -22,6 +51,22 @@ interface SessionStats {
     BO3: { wins: number; losses: number; draws: number };
     BO5: { wins: number; losses: number; draws: number };
   };
+  // Turn order stats
+  byTurnOrder: {
+    first: TurnOrderStats;
+    second: TurnOrderStats;
+  };
+}
+
+interface MatchWithGames {
+  id: string;
+  format: string;
+  opponentColors: string[];
+  opponentArchetypes: string[];
+  games: Array<{
+    result: DeckPlayGameResult;
+    wentFirst: boolean | null;
+  }>;
 }
 
 export class DeckPlayStatsService {
@@ -36,13 +81,18 @@ export class DeckPlayStatsService {
   /**
    * Process matches to extract stats
    */
-  private static processMatches(matches: DeckPlayMatch[]): SessionStats {
+  private static processMatches(matches: MatchWithGames[]): SessionStats {
     const stats: SessionStats = {
       totalMatches: matches.length,
-      wins: 0,
-      losses: 0,
-      draws: 0,
-      winRate: 0,
+      matchWins: 0,
+      matchLosses: 0,
+      matchDraws: 0,
+      matchWinRate: 0,
+      totalGames: 0,
+      gameWins: 0,
+      gameLosses: 0,
+      gameDraws: 0,
+      gameWinRate: 0,
       matchupsByColors: {},
       matchupsByArchetype: {},
       byFormat: {
@@ -50,75 +100,168 @@ export class DeckPlayStatsService {
         BO3: { wins: 0, losses: 0, draws: 0 },
         BO5: { wins: 0, losses: 0, draws: 0 },
       },
+      byTurnOrder: {
+        first: { wins: 0, losses: 0, draws: 0, total: 0, winRate: 0 },
+        second: { wins: 0, losses: 0, draws: 0, total: 0, winRate: 0 },
+      },
     };
 
     for (const match of matches) {
-      // Count results
-      if (match.result === 'WIN') stats.wins++;
-      else if (match.result === 'LOSS') stats.losses++;
-      else if (match.result === 'DRAW') stats.draws++;
+      // Calculate match result from games
+      const { result: matchResult } = DeckPlayGameService.calculateMatchResult(match.games);
 
-      // Stats by format
-      if (match.format === 'BO1') {
-        if (match.result === 'WIN') stats.byFormat.BO1.wins++;
-        else if (match.result === 'LOSS') stats.byFormat.BO1.losses++;
-        else if (match.result === 'DRAW') stats.byFormat.BO1.draws++;
-      } else if (match.format === 'BO3') {
-        if (match.result === 'WIN') stats.byFormat.BO3.wins++;
-        else if (match.result === 'LOSS') stats.byFormat.BO3.losses++;
-        else if (match.result === 'DRAW') stats.byFormat.BO3.draws++;
-      } else if (match.format === 'BO5') {
-        if (match.result === 'WIN') stats.byFormat.BO5.wins++;
-        else if (match.result === 'LOSS') stats.byFormat.BO5.losses++;
-        else if (match.result === 'DRAW') stats.byFormat.BO5.draws++;
+      // Count game results
+      for (const game of match.games) {
+        stats.totalGames++;
+        if (game.result === 'WIN') stats.gameWins++;
+        else if (game.result === 'LOSS') stats.gameLosses++;
+        else if (game.result === 'DRAW') stats.gameDraws++;
+
+        // Track turn order stats
+        if (game.wentFirst === true) {
+          stats.byTurnOrder.first.total++;
+          if (game.result === 'WIN') stats.byTurnOrder.first.wins++;
+          else if (game.result === 'LOSS') stats.byTurnOrder.first.losses++;
+          else if (game.result === 'DRAW') stats.byTurnOrder.first.draws++;
+        } else if (game.wentFirst === false) {
+          stats.byTurnOrder.second.total++;
+          if (game.result === 'WIN') stats.byTurnOrder.second.wins++;
+          else if (game.result === 'LOSS') stats.byTurnOrder.second.losses++;
+          else if (game.result === 'DRAW') stats.byTurnOrder.second.draws++;
+        }
       }
 
-      // Stats by opponent colors
-      // Create a key from sorted colors to group same color combinations
-      const colorKey = match.opponentColors.sort().join('/') || 'Unknown';
-      if (!stats.matchupsByColors[colorKey]) {
-        stats.matchupsByColors[colorKey] = {
-          wins: 0,
-          losses: 0,
-          draws: 0,
-          total: 0,
-          winRate: 0,
-        };
-      }
-      stats.matchupsByColors[colorKey].total++;
-      if (match.result === 'WIN') stats.matchupsByColors[colorKey].wins++;
-      else if (match.result === 'LOSS') stats.matchupsByColors[colorKey].losses++;
-      else if (match.result === 'DRAW') stats.matchupsByColors[colorKey].draws++;
+      // Count match results (only if match has games)
+      if (matchResult) {
+        if (matchResult === 'WIN') stats.matchWins++;
+        else if (matchResult === 'LOSS') stats.matchLosses++;
+        else if (matchResult === 'DRAW') stats.matchDraws++;
 
-      // Stats by opponent archetypes
-      for (const archetype of match.opponentArchetypes) {
-        if (!stats.matchupsByArchetype[archetype]) {
-          stats.matchupsByArchetype[archetype] = {
+        // Stats by format
+        if (match.format === 'BO1') {
+          if (matchResult === 'WIN') stats.byFormat.BO1.wins++;
+          else if (matchResult === 'LOSS') stats.byFormat.BO1.losses++;
+          else if (matchResult === 'DRAW') stats.byFormat.BO1.draws++;
+        } else if (match.format === 'BO3') {
+          if (matchResult === 'WIN') stats.byFormat.BO3.wins++;
+          else if (matchResult === 'LOSS') stats.byFormat.BO3.losses++;
+          else if (matchResult === 'DRAW') stats.byFormat.BO3.draws++;
+        } else if (match.format === 'BO5') {
+          if (matchResult === 'WIN') stats.byFormat.BO5.wins++;
+          else if (matchResult === 'LOSS') stats.byFormat.BO5.losses++;
+          else if (matchResult === 'DRAW') stats.byFormat.BO5.draws++;
+        }
+
+        // Stats by opponent colors
+        const colorKey = match.opponentColors.sort().join('/') || 'Unknown';
+        if (!stats.matchupsByColors[colorKey]) {
+          stats.matchupsByColors[colorKey] = {
             wins: 0,
             losses: 0,
             draws: 0,
             total: 0,
             winRate: 0,
+            gameWins: 0,
+            gameLosses: 0,
+            gameDraws: 0,
+            totalGames: 0,
+            gameWinRate: 0,
+            wentFirstWins: 0,
+            wentFirstLosses: 0,
+            wentFirstTotal: 0,
+            wentFirstWinRate: 0,
           };
         }
-        stats.matchupsByArchetype[archetype].total++;
-        if (match.result === 'WIN') stats.matchupsByArchetype[archetype].wins++;
-        else if (match.result === 'LOSS') stats.matchupsByArchetype[archetype].losses++;
-        else if (match.result === 'DRAW') stats.matchupsByArchetype[archetype].draws++;
+        stats.matchupsByColors[colorKey].total++;
+        if (matchResult === 'WIN') stats.matchupsByColors[colorKey].wins++;
+        else if (matchResult === 'LOSS') stats.matchupsByColors[colorKey].losses++;
+        else if (matchResult === 'DRAW') stats.matchupsByColors[colorKey].draws++;
+
+        // Count games for this matchup
+        for (const game of match.games) {
+          stats.matchupsByColors[colorKey].totalGames++;
+          if (game.result === 'WIN') stats.matchupsByColors[colorKey].gameWins++;
+          else if (game.result === 'LOSS') stats.matchupsByColors[colorKey].gameLosses++;
+          else if (game.result === 'DRAW') stats.matchupsByColors[colorKey].gameDraws++;
+
+          // Track went first stats
+          if (game.wentFirst === true) {
+            stats.matchupsByColors[colorKey].wentFirstTotal++;
+            if (game.result === 'WIN') stats.matchupsByColors[colorKey].wentFirstWins++;
+            else if (game.result === 'LOSS') stats.matchupsByColors[colorKey].wentFirstLosses++;
+          }
+        }
+
+        // Stats by opponent archetypes
+        for (const archetype of match.opponentArchetypes) {
+          if (!stats.matchupsByArchetype[archetype]) {
+            stats.matchupsByArchetype[archetype] = {
+              wins: 0,
+              losses: 0,
+              draws: 0,
+              total: 0,
+              winRate: 0,
+              gameWins: 0,
+              gameLosses: 0,
+              gameDraws: 0,
+              totalGames: 0,
+              gameWinRate: 0,
+              wentFirstWins: 0,
+              wentFirstLosses: 0,
+              wentFirstTotal: 0,
+              wentFirstWinRate: 0,
+            };
+          }
+          stats.matchupsByArchetype[archetype].total++;
+          if (matchResult === 'WIN') stats.matchupsByArchetype[archetype].wins++;
+          else if (matchResult === 'LOSS') stats.matchupsByArchetype[archetype].losses++;
+          else if (matchResult === 'DRAW') stats.matchupsByArchetype[archetype].draws++;
+
+          // Count games for this archetype matchup
+          for (const game of match.games) {
+            stats.matchupsByArchetype[archetype].totalGames++;
+            if (game.result === 'WIN') stats.matchupsByArchetype[archetype].gameWins++;
+            else if (game.result === 'LOSS') stats.matchupsByArchetype[archetype].gameLosses++;
+            else if (game.result === 'DRAW') stats.matchupsByArchetype[archetype].gameDraws++;
+
+            // Track went first stats
+            if (game.wentFirst === true) {
+              stats.matchupsByArchetype[archetype].wentFirstTotal++;
+              if (game.result === 'WIN') stats.matchupsByArchetype[archetype].wentFirstWins++;
+              else if (game.result === 'LOSS') stats.matchupsByArchetype[archetype].wentFirstLosses++;
+            }
+          }
+        }
       }
     }
 
     // Calculate win rates
-    stats.winRate = this.calculateWinRate(stats.wins, stats.totalMatches);
+    const completedMatches = stats.matchWins + stats.matchLosses + stats.matchDraws;
+    stats.matchWinRate = this.calculateWinRate(stats.matchWins, completedMatches);
+    stats.gameWinRate = this.calculateWinRate(stats.gameWins, stats.totalGames);
+
+    // Calculate turn order win rates
+    stats.byTurnOrder.first.winRate = this.calculateWinRate(
+      stats.byTurnOrder.first.wins,
+      stats.byTurnOrder.first.total
+    );
+    stats.byTurnOrder.second.winRate = this.calculateWinRate(
+      stats.byTurnOrder.second.wins,
+      stats.byTurnOrder.second.total
+    );
 
     for (const colorKey of Object.keys(stats.matchupsByColors)) {
       const matchup = stats.matchupsByColors[colorKey];
       matchup.winRate = this.calculateWinRate(matchup.wins, matchup.total);
+      matchup.gameWinRate = this.calculateWinRate(matchup.gameWins, matchup.totalGames);
+      matchup.wentFirstWinRate = this.calculateWinRate(matchup.wentFirstWins, matchup.wentFirstTotal);
     }
 
     for (const archetype of Object.keys(stats.matchupsByArchetype)) {
       const matchup = stats.matchupsByArchetype[archetype];
       matchup.winRate = this.calculateWinRate(matchup.wins, matchup.total);
+      matchup.gameWinRate = this.calculateWinRate(matchup.gameWins, matchup.totalGames);
+      matchup.wentFirstWinRate = this.calculateWinRate(matchup.wentFirstWins, matchup.wentFirstTotal);
     }
 
     return stats;
@@ -138,7 +281,11 @@ export class DeckPlayStatsService {
         deck: {
           select: { userId: true },
         },
-        matches: true,
+        matches: {
+          include: {
+            games: true,
+          },
+        },
       },
     });
 
@@ -188,10 +335,13 @@ export class DeckPlayStatsService {
       where.sessionId.in = sessions.map((s) => s.id);
     }
 
-    // Get all matches
+    // Get all matches with games
     const matches = await prisma.deckPlayMatch.findMany({
       where,
       orderBy: { createdAt: 'desc' },
+      include: {
+        games: true,
+      },
     });
 
     return this.processMatches(matches);

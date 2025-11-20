@@ -30,6 +30,16 @@ export const deckPlay = {
   notes: 'Notes (optional)',
   notesPlaceholder: 'Add notes about this match...',
 
+  // Games
+  games: 'Games',
+  game: 'Game',
+  addGame: 'Add Game',
+  editGame: 'Edit Game',
+  deleteGame: 'Delete Game',
+  confirmDeleteGame: 'Are you sure you want to delete this game?',
+  maxGames: 'Maximum games',
+  editMatchInfo: 'To edit game results, click on a game to modify it.',
+
   // Results
   win: 'Win',
   loss: 'Loss',
@@ -39,7 +49,10 @@ export const deckPlay = {
   stats: 'Statistics',
   globalStats: 'Global Statistics',
   sessionStats: 'Session Statistics',
+  matchStats: 'Match Statistics',
+  gameStats: 'Game Statistics',
   totalMatches: 'Total Matches',
+  totalGames: 'Total Games',
   wins: 'Wins',
   losses: 'Losses',
   draws: 'Draws',
@@ -56,4 +69,11 @@ export const deckPlay = {
   modified: 'Modified',
   deckSnapshot: 'Deck Snapshot',
   viewDeckDiff: 'View Changes',
+
+  // Turn Order
+  turnOrder: 'Turn Order',
+  wentFirst: 'I Went First',
+  wentSecond: 'I Drew First',
+  onThePlay: 'On the Play',
+  onTheDraw: 'On the Draw',
 };
