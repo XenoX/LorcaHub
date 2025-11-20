@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Plus, Minus, Trophy, Zap, Hash, CheckCircle, Flag, Clock } from 'lucide-react';
+import { Plus, Minus, Trophy, Zap, Hash, CheckCircle, Flag, Clock, RotateCcw } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { tournamentService } from '../../services/tournamentService';
 import { Avatar } from '../common/Avatar';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import { useTranslation } from '../../i18n/LanguageContext';
 import loreIcon from '../../assets/icons/lore.png';
 
@@ -58,6 +59,7 @@ export function MatchLoreCounter({
   const [localOpponentLore, setLocalOpponentLore] = useState(isPlayer1 ? player2Lore : player1Lore);
   const [timeRemaining, setTimeRemaining] = useState<string>('');
   const [isTimeExpired, setIsTimeExpired] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   // Sync local state when props change (from WebSocket updates)
   useEffect(() => {
@@ -141,6 +143,12 @@ export function MatchLoreCounter({
       setLocalMyLore(newLore);
       updateLoreMutation.mutate(newLore);
     }
+  };
+
+  const handleReset = () => {
+    setLocalMyLore(0);
+    updateLoreMutation.mutate(0);
+    setShowResetConfirm(false);
   };
 
   // Check if player should be suggested to report victory (20 lore is the standard win condition)
@@ -255,6 +263,14 @@ export function MatchLoreCounter({
               {/* Controls */}
               <div className="flex gap-2">
                 <button
+                  onClick={() => setShowResetConfirm(true)}
+                  disabled={localMyLore === 0}
+                  className="flex items-center justify-center px-3 py-2.5 bg-gradient-to-br from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 disabled:from-gray-800 disabled:to-gray-900 disabled:cursor-not-allowed disabled:opacity-50 text-white rounded-lg font-bold transition-all duration-200 shadow-lg hover:shadow-gray-500/30 border border-gray-600 hover:border-gray-500/50"
+                  title={t.tournaments.detail.resetLore}
+                >
+                  <RotateCcw size={18} />
+                </button>
+                <button
                   onClick={handleDecrement}
                   disabled={localMyLore === 0}
                   className="flex-1 flex items-center justify-center px-4 py-2.5 bg-gradient-to-br from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 disabled:from-gray-800 disabled:to-gray-900 disabled:cursor-not-allowed disabled:opacity-50 text-white rounded-lg font-bold transition-all duration-200 shadow-lg hover:shadow-cyan-500/30 border border-gray-600 hover:border-cyan-500/50"
@@ -353,14 +369,14 @@ export function MatchLoreCounter({
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={onReportResult}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg hover:shadow-green-500/50"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg"
             >
               <CheckCircle size={18} />
               <span>{t.tournaments.detail.reportResult}</span>
             </button>
             <button
               onClick={onCallJudge}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg hover:shadow-orange-500/50"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg"
             >
               <Flag size={18} />
               <span>{t.tournaments.detail.callJudge}</span>
@@ -368,6 +384,18 @@ export function MatchLoreCounter({
           </div>
         </div>
       )}
+
+      {/* Reset Lore Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={handleReset}
+        title={t.tournaments.detail.resetLore}
+        message={t.tournaments.detail.confirmResetLore}
+        confirmLabel={t.common.confirm}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+      />
     </div>
   );
 }

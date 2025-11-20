@@ -897,7 +897,7 @@ export function TournamentDetailPage() {
                                 setSelectedMatch(myCompletedMatch);
                                 setShowIncidentModal(true);
                               }}
-                              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg hover:shadow-orange-500/50 hover:scale-105 active:scale-95"
+                              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg"
                             >
                               <Flag size={18} />
                               <span>{t.tournaments.detail.contestResult}</span>
