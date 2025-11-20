@@ -1,4 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { DeckCard, DeckCollectionStats } from '@/types/deck.types.ts';
 import { InkCost } from '../cards/InkCost';
@@ -10,6 +27,37 @@ import inkwellIcon from '../../assets/icons/inkwell.svg';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
 import inkIcon from '../../assets/icons/ink.svg';
 
+// SortableCardRow component for drag and drop
+interface SortableCardRowProps {
+  id: string;
+  children: React.ReactNode;
+  disabled?: boolean;
+}
+
+function SortableCardRow({ id, children, disabled }: SortableCardRowProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id, disabled });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    cursor: disabled ? 'default' : 'grab',
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+      {children}
+    </div>
+  );
+}
+
 interface DeckCardListProps {
   deckCards: DeckCard[];
   onRemoveCard: (cardId: string, removeAll?: boolean, isSideboard?: boolean) => void;
@@ -18,6 +66,8 @@ interface DeckCardListProps {
   onMoveToDeck?: (cardId: string, quantity?: number) => void;
   newlyAddedCards?: Set<string>;
   collectionStats?: DeckCollectionStats;
+  isOwner?: boolean;
+  onReorderCards?: (cardOrders: Array<{ deckCardId: string; position: number }>) => void;
 }
 
 // Map Lorcana colors to CSS colors
@@ -57,16 +107,30 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
-export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideboard, onMoveToDeck, newlyAddedCards, collectionStats }: DeckCardListProps) {
+export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideboard, onMoveToDeck, newlyAddedCards, collectionStats, isOwner, onReorderCards }: DeckCardListProps) {
   const { t, language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<'deck' | 'sideboard' | 'stats'>('deck');
 
+  // State for edit order mode (only for custom sort)
+  const [isEditingOrder, setIsEditingOrder] = useState(false);
+
+  // State for edit button animation
+  const [isEditButtonAnimating, setIsEditButtonAnimating] = useState(false);
+
+  // DnD sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
   // Sort mode states with localStorage persistence
-  const [deckSortMode, setDeckSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell'>(() => {
+  const [deckSortMode, setDeckSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'custom'>(() => {
     const saved = localStorage.getItem('deckCardListSortMode');
-    return (saved as 'type' | 'cost' | 'set' | 'inkwell') || 'type';
+    return (saved as 'type' | 'cost' | 'set' | 'inkwell' | 'custom') || 'type';
   });
   const [deckSortOrder, setDeckSortOrder] = useState<'asc' | 'desc'>(() => {
     const saved = localStorage.getItem('deckCardListSortOrder');
@@ -81,6 +145,24 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
   useEffect(() => {
     localStorage.setItem('deckCardListSortOrder', deckSortOrder);
   }, [deckSortOrder]);
+
+  // Track previous sort mode to detect changes
+  const prevSortModeRef = useRef(deckSortMode);
+
+  // Animate edit button when switching to custom sort
+  useEffect(() => {
+    const prevSortMode = prevSortModeRef.current;
+    prevSortModeRef.current = deckSortMode;
+
+    // Only animate when changing TO custom mode (not when already in custom)
+    if (deckSortMode === 'custom' && prevSortMode !== 'custom' && isOwner && onReorderCards) {
+      setIsEditButtonAnimating(true);
+      const timer = setTimeout(() => {
+        setIsEditButtonAnimating(false);
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [deckSortMode, isOwner, onReorderCards]);
 
   // Separate main deck from sideboard
   const mainDeckCards = deckCards.filter(dc => !dc.isSideboard);
@@ -142,10 +224,23 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
   };
 
   // Get sorted cards based on sort mode and order
-  const getSortedCards = (cards: DeckCard[], sortMode: 'type' | 'cost' | 'set' | 'inkwell', sortOrder: 'asc' | 'desc') => {
+  const getSortedCards = (cards: DeckCard[], sortMode: 'type' | 'cost' | 'set' | 'inkwell' | 'custom', sortOrder: 'asc' | 'desc') => {
     let sorted = [...cards];
 
-    if (sortMode === 'type') {
+    if (sortMode === 'custom') {
+      // Sort by position (if available), fallback to cost then name
+      sorted.sort((a, b) => {
+        // If both have positions, sort by position
+        if (a.position != null && b.position != null) {
+          return sortOrder === 'asc' ? a.position - b.position : b.position - a.position;
+        }
+        // Cards with position come before cards without
+        if (a.position != null) return sortOrder === 'asc' ? -1 : 1;
+        if (b.position != null) return sortOrder === 'asc' ? 1 : -1;
+        // Fallback to cost then name
+        return sortByCostThenName(a, b, sortOrder);
+      });
+    } else if (sortMode === 'type') {
       // Group by type, then sort within each group
       const typeOrder = [CardType.CHARACTER, CardType.ITEM, CardType.LOCATION, CardType.ACTION];
       sorted.sort((a, b) => {
@@ -182,6 +277,53 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
   };
 
   const sortedMainDeckCards = getSortedCards(mainDeckCards, deckSortMode, deckSortOrder);
+
+  // Handle drag end for custom sort
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (!isEditingOrder || !over || active.id === over.id || !onReorderCards) {
+      return;
+    }
+
+    const oldIndex = sortedMainDeckCards.findIndex(dc => dc.id === active.id);
+    const newIndex = sortedMainDeckCards.findIndex(dc => dc.id === over.id);
+
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reorderedCards = arrayMove(sortedMainDeckCards, oldIndex, newIndex);
+    const cardOrders = reorderedCards.map((dc, index) => ({
+      deckCardId: dc.id,
+      position: index,
+    }));
+
+    onReorderCards(cardOrders);
+  };
+
+  // Move card in custom order (for click on up/down buttons)
+  const moveCardInOrder = (deckCardId: string, direction: 'up' | 'down') => {
+    if (!isEditingOrder || !onReorderCards) return;
+
+    const currentIndex = sortedMainDeckCards.findIndex(dc => dc.id === deckCardId);
+    if (currentIndex === -1) return;
+
+    let newIndex: number;
+    if (direction === 'up') {
+      newIndex = Math.max(0, currentIndex - 1);
+    } else {
+      newIndex = Math.min(sortedMainDeckCards.length - 1, currentIndex + 1);
+    }
+
+    if (newIndex === currentIndex) return;
+
+    const reorderedCards = arrayMove(sortedMainDeckCards, currentIndex, newIndex);
+    const cardOrders = reorderedCards.map((dc, index) => ({
+      deckCardId: dc.id,
+      position: index,
+    }));
+
+    onReorderCards(cardOrders);
+  };
 
   // Render function for card groups (reusable across all sort modes)
   const renderCardGroups = (sortedGroups: Array<[string, DeckCard[]]>) => {
@@ -452,6 +594,20 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
           inherits: false;
         }
 
+        .edit-button-animate {
+          position: relative;
+          border: 2px solid transparent !important;
+          background:
+            linear-gradient(#374151, #374151) padding-box,
+            conic-gradient(
+              from var(--angle, 0deg),
+              #A855F7 0deg,
+              #3B82F6 180deg,
+              #A855F7 360deg
+            ) border-box !important;
+          animation: rotateBorder 1s linear infinite;
+        }
+
         .newly-added-card {
           position: relative;
           border: 2px solid transparent !important;
@@ -628,36 +784,17 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
         {/* Sort controls */}
         {mainDeckCards.length > 0 && (
           <div className="flex items-center gap-2 pb-2">
-            <div className="flex gap-1 flex-1">
-              <button
-                onClick={() => setDeckSortMode('type')}
-                className={`px-2 py-1 text-xs rounded transition ${deckSortMode === 'type' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
-                title={t.decks.sortByTypeTooltip}
-              >
-                {t.decks.sortByType}
-              </button>
-              <button
-                onClick={() => setDeckSortMode('cost')}
-                className={`px-2 py-1 text-xs rounded transition ${deckSortMode === 'cost' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
-                title={t.decks.sortByCostTooltip}
-              >
-                {t.decks.sortByCost}
-              </button>
-              <button
-                onClick={() => setDeckSortMode('set')}
-                className={`px-2 py-1 text-xs rounded transition ${deckSortMode === 'set' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
-                title={t.decks.sortBySetTooltip}
-              >
-                {t.decks.sortBySet}
-              </button>
-              <button
-                onClick={() => setDeckSortMode('inkwell')}
-                className={`px-2 py-1 text-xs rounded transition ${deckSortMode === 'inkwell' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
-                title={t.decks.sortByInkwellTooltip}
-              >
-                {t.decks.sortByInkwell}
-              </button>
-            </div>
+            <select
+              value={deckSortMode}
+              onChange={(e) => setDeckSortMode(e.target.value as 'type' | 'cost' | 'set' | 'inkwell' | 'custom')}
+              className="flex-1 px-2 py-1 text-xs bg-gray-700 text-gray-300 rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="type">{t.decks.sortByType}</option>
+              <option value="cost">{t.decks.sortByCost}</option>
+              <option value="set">{t.decks.sortBySet}</option>
+              <option value="inkwell">{t.decks.sortByInkwell}</option>
+              <option value="custom">{t.decks.sortByCustom}</option>
+            </select>
             <button
               onClick={() => setDeckSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
               className="px-2 py-1 text-xs bg-gray-700 text-gray-300 hover:bg-gray-600 rounded transition"
@@ -665,6 +802,27 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
             >
               {deckSortOrder === 'asc' ? '↑' : '↓'}
             </button>
+            {/* Edit order mode toggle button */}
+            {deckSortMode === 'custom' && isOwner && onReorderCards && (
+              <button
+                onClick={() => {
+                  setIsEditingOrder(!isEditingOrder);
+                  setIsEditButtonAnimating(false);
+                }}
+                className={`px-2 py-1 text-xs rounded transition ${
+                  isEditingOrder
+                    ? 'bg-purple-600 text-white'
+                    : isEditButtonAnimating
+                    ? 'edit-button-animate text-white'
+                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                }`}
+                title={isEditingOrder ? t.decks.exitEditMode : t.decks.editOrderMode}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                </svg>
+              </button>
+            )}
           </div>
         )}
 
@@ -851,6 +1009,153 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                     </div>
                   );
                 })}
+              </>
+            )}
+
+            {deckSortMode === 'custom' && (
+              <>
+                {/* Edit order mode info message */}
+                {isEditingOrder && (
+                  <div className="bg-purple-900/30 border border-purple-500/50 rounded-lg p-3 flex items-center gap-3 mb-4">
+                    <svg className="w-5 h-5 text-purple-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <p className="text-sm text-purple-200">{t.decks.editOrderHelpList}</p>
+                  </div>
+                )}
+
+                {/* Custom order - with or without edit mode */}
+                {isEditingOrder ? (
+                  // Edit mode: show individual cards with drag and drop
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext
+                      items={sortedMainDeckCards.map(dc => dc.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-2">
+                        {sortedMainDeckCards.map((deckCard, index) => {
+                          const translation = deckCard.card.translations.find((t) => t.language === language) || deckCard.card.translations[0];
+                          const cardName = translation?.name ?? 'Unknown Card';
+                          const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
+                          const borderStyle = getCardBorderStyle(deckCard.card.colors);
+
+                          return (
+                            <SortableCardRow key={deckCard.id} id={deckCard.id}>
+                              <div
+                                className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-850 transition"
+                                style={borderStyle}
+                              >
+                                {/* Drag handle indicator */}
+                                <div className="flex-shrink-0 text-gray-500">
+                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
+                                  </svg>
+                                </div>
+
+                                {/* Ink cost */}
+                                <div
+                                  className="flex-shrink-0 cursor-pointer"
+                                  onMouseEnter={(e) => setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY })}
+                                  onMouseMove={(e) => hoveredCard && hoveredCard.imageUrl === imageUrl && setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY })}
+                                  onMouseLeave={() => setHoveredCard(null)}
+                                >
+                                  <InkCost cost={deckCard.card.cost} size="sm" inkwell={deckCard.card.inkwell} />
+                                </div>
+
+                                {/* Card name */}
+                                <div
+                                  className="flex-1 min-w-0 cursor-pointer"
+                                  onMouseEnter={(e) => setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY })}
+                                  onMouseMove={(e) => hoveredCard && hoveredCard.imageUrl === imageUrl && setHoveredCard({ imageUrl, x: e.clientX, y: e.clientY })}
+                                  onMouseLeave={() => setHoveredCard(null)}
+                                >
+                                  <p className="text-white text-xs font-medium truncate">{cardName}</p>
+                                  {translation?.version && (
+                                    <p className="text-gray-400 text-[10px] truncate">{translation.version}</p>
+                                  )}
+                                </div>
+
+                                {/* Quantity badge */}
+                                <span className={`font-bold text-xs px-2 ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                  x{deckCard.quantity}
+                                </span>
+
+                                {/* Up/Down buttons */}
+                                <div className="flex flex-col gap-0.5">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      moveCardInOrder(deckCard.id, 'up');
+                                    }}
+                                    disabled={index === 0}
+                                    className={`w-5 h-5 flex items-center justify-center rounded transition ${
+                                      index === 0
+                                        ? 'text-gray-600 cursor-not-allowed'
+                                        : 'text-gray-400 hover:text-white hover:bg-gray-700'
+                                    }`}
+                                    title={t.decks.moveLeft}
+                                  >
+                                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+                                    </svg>
+                                  </button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      moveCardInOrder(deckCard.id, 'down');
+                                    }}
+                                    disabled={index === sortedMainDeckCards.length - 1}
+                                    className={`w-5 h-5 flex items-center justify-center rounded transition ${
+                                      index === sortedMainDeckCards.length - 1
+                                        ? 'text-gray-600 cursor-not-allowed'
+                                        : 'text-gray-400 hover:text-white hover:bg-gray-700'
+                                    }`}
+                                    title={t.decks.moveRight}
+                                  >
+                                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                  </button>
+                                </div>
+                              </div>
+                            </SortableCardRow>
+                          );
+                        })}
+                      </div>
+                    </SortableContext>
+                  </DndContext>
+                ) : (
+                  // Normal mode: grouped cards
+                  (() => {
+                    // Group cards by fullName
+                    const groupedCards = sortedMainDeckCards.reduce((acc, dc) => {
+                      const translation = dc.card.translations.find((t) => t.language === language) || dc.card.translations[0];
+                      const fullName = translation?.fullName ?? 'Unknown Card';
+                      if (!acc[fullName]) {
+                        acc[fullName] = [];
+                      }
+                      acc[fullName].push(dc);
+                      return acc;
+                    }, {} as Record<string, typeof sortedMainDeckCards>);
+
+                    // Preserve order from sortedMainDeckCards
+                    const sortedGroups = Object.entries(groupedCards).sort(([, cardsA], [, cardsB]) => {
+                      const indexA = sortedMainDeckCards.findIndex(dc => cardsA.some(c => c.cardId === dc.cardId));
+                      const indexB = sortedMainDeckCards.findIndex(dc => cardsB.some(c => c.cardId === dc.cardId));
+                      return indexA - indexB;
+                    });
+
+                    return (
+                      <div className="space-y-2">
+                        {renderCardGroups(sortedGroups)}
+                      </div>
+                    );
+                  })()
+                )}
               </>
             )}
           </>

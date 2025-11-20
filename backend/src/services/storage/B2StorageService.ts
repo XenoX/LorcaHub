@@ -27,16 +27,46 @@ export class B2StorageService {
   }
 
   /**
-   * Generate a unique filename for a card image
+   * Generate a unique filename for a card image based on content hash
    */
-  private generateFileName(sourceUrl: string, language: string, setCode: string, cardNumber: number, variant: string | null): string {
-    // Extract hash from source URL or create one
-    const urlHash = sourceUrl.match(/[a-f0-9]{40}/)?.[0] || crypto.createHash('sha1').update(sourceUrl).digest('hex');
-
+  private generateFileNameFromContentHash(contentHash: string, language: string, setCode: string, cardNumber: number, variant: string | null): string {
     // Format: language/setCode/number_variant_hash.jpg
     // Example: en/set1/1_a_8aa876cfe4969537e6702cacf04067e8b4f6abe3.jpg
     const variantSuffix = variant ? `_${variant}` : '';
-    return `${language}/${setCode}/${cardNumber}${variantSuffix}_${urlHash}.jpg`;
+    return `${language}/${setCode}/${cardNumber}${variantSuffix}_${contentHash}.jpg`;
+  }
+
+  /**
+   * Generate the prefix pattern for finding existing images of a card
+   */
+  private generateFilePrefix(language: string, setCode: string, cardNumber: number, variant: string | null): string {
+    const variantSuffix = variant ? `_${variant}` : '';
+    return `${language}/${setCode}/${cardNumber}${variantSuffix}_`;
+  }
+
+  /**
+   * Delete old images for a card that don't match the new content hash
+   */
+  private async deleteOldCardImages(prefix: string, newFileName: string): Promise<void> {
+    try {
+      const response = await this.s3Client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucketName,
+          Prefix: prefix,
+        })
+      );
+
+      if (response.Contents) {
+        for (const obj of response.Contents) {
+          if (obj.Key && obj.Key !== newFileName && obj.Key.endsWith('.jpg')) {
+            console.log(`🗑️ Deleting old image: ${obj.Key}`);
+            await this.deleteFile(obj.Key);
+          }
+        }
+      }
+    } catch (error: any) {
+      console.error(`Failed to cleanup old images with prefix ${prefix}:`, error.message);
+    }
   }
 
   /**
@@ -58,6 +88,7 @@ export class B2StorageService {
 
   /**
    * Upload a card image to B2 from a source URL
+   * Uses content hash for deduplication and removes old images when content changes
    */
   async uploadCardImage(
     sourceUrl: string,
@@ -67,15 +98,7 @@ export class B2StorageService {
     variant: string | null = null
   ): Promise<string> {
     try {
-      // Generate filename
-      const fileName = this.generateFileName(sourceUrl, language, setCode, cardNumber, variant);
-
-      // Check if already exists
-      if (await this.imageExists(fileName)) {
-        return `${this.publicUrl}/${fileName}`;
-      }
-
-      // Download image from source
+      // Download image from source first to compute content hash
       console.log(`Downloading image from: ${sourceUrl}`);
       const response = await axios.get(sourceUrl, {
         responseType: 'arraybuffer',
@@ -85,13 +108,30 @@ export class B2StorageService {
         timeout: 30000,
       });
 
-      // Upload to B2
+      const imageBuffer = Buffer.from(response.data);
+
+      // Generate content hash from the actual image data
+      const contentHash = crypto.createHash('sha1').update(imageBuffer).digest('hex');
+
+      // Generate filename based on content hash
+      const fileName = this.generateFileNameFromContentHash(contentHash, language, setCode, cardNumber, variant);
+
+      // Check if file with same content already exists
+      if (await this.imageExists(fileName)) {
+        return `${this.publicUrl}/${fileName}`;
+      }
+
+      // Delete old images for this card (different content hash)
+      const prefix = this.generateFilePrefix(language, setCode, cardNumber, variant);
+      await this.deleteOldCardImages(prefix, fileName);
+
+      // Upload new image to B2
       console.log(`Uploading to B2: ${fileName}`);
       await this.s3Client.send(
         new PutObjectCommand({
           Bucket: this.bucketName,
           Key: fileName,
-          Body: Buffer.from(response.data),
+          Body: imageBuffer,
           ContentType: 'image/jpeg',
           CacheControl: 'public, max-age=31536000', // Cache for 1 year
         })
