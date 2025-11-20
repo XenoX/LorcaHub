@@ -20,6 +20,10 @@ interface MatchupStats {
   wentFirstLosses: number;
   wentFirstTotal: number;
   wentFirstWinRate: number;
+  wentSecondWins: number;
+  wentSecondLosses: number;
+  wentSecondTotal: number;
+  wentSecondWinRate: number;
 }
 
 interface TurnOrderStats {
@@ -47,9 +51,45 @@ interface SessionStats {
   matchupsByColors: Record<string, MatchupStats>;
   matchupsByArchetype: Record<string, MatchupStats>;
   byFormat: {
-    BO1: { wins: number; losses: number; draws: number };
-    BO3: { wins: number; losses: number; draws: number };
-    BO5: { wins: number; losses: number; draws: number };
+    BO1: {
+      wins: number;
+      losses: number;
+      draws: number;
+      wentFirstWins: number;
+      wentFirstLosses: number;
+      wentFirstTotal: number;
+      wentFirstWinRate: number;
+      wentSecondWins: number;
+      wentSecondLosses: number;
+      wentSecondTotal: number;
+      wentSecondWinRate: number;
+    };
+    BO3: {
+      wins: number;
+      losses: number;
+      draws: number;
+      wentFirstWins: number;
+      wentFirstLosses: number;
+      wentFirstTotal: number;
+      wentFirstWinRate: number;
+      wentSecondWins: number;
+      wentSecondLosses: number;
+      wentSecondTotal: number;
+      wentSecondWinRate: number;
+    };
+    BO5: {
+      wins: number;
+      losses: number;
+      draws: number;
+      wentFirstWins: number;
+      wentFirstLosses: number;
+      wentFirstTotal: number;
+      wentFirstWinRate: number;
+      wentSecondWins: number;
+      wentSecondLosses: number;
+      wentSecondTotal: number;
+      wentSecondWinRate: number;
+    };
   };
   // Turn order stats
   byTurnOrder: {
@@ -96,9 +136,21 @@ export class DeckPlayStatsService {
       matchupsByColors: {},
       matchupsByArchetype: {},
       byFormat: {
-        BO1: { wins: 0, losses: 0, draws: 0 },
-        BO3: { wins: 0, losses: 0, draws: 0 },
-        BO5: { wins: 0, losses: 0, draws: 0 },
+        BO1: {
+          wins: 0, losses: 0, draws: 0,
+          wentFirstWins: 0, wentFirstLosses: 0, wentFirstTotal: 0, wentFirstWinRate: 0,
+          wentSecondWins: 0, wentSecondLosses: 0, wentSecondTotal: 0, wentSecondWinRate: 0,
+        },
+        BO3: {
+          wins: 0, losses: 0, draws: 0,
+          wentFirstWins: 0, wentFirstLosses: 0, wentFirstTotal: 0, wentFirstWinRate: 0,
+          wentSecondWins: 0, wentSecondLosses: 0, wentSecondTotal: 0, wentSecondWinRate: 0,
+        },
+        BO5: {
+          wins: 0, losses: 0, draws: 0,
+          wentFirstWins: 0, wentFirstLosses: 0, wentFirstTotal: 0, wentFirstWinRate: 0,
+          wentSecondWins: 0, wentSecondLosses: 0, wentSecondTotal: 0, wentSecondWinRate: 0,
+        },
       },
       byTurnOrder: {
         first: { wins: 0, losses: 0, draws: 0, total: 0, winRate: 0 },
@@ -138,18 +190,52 @@ export class DeckPlayStatsService {
         else if (matchResult === 'DRAW') stats.matchDraws++;
 
         // Stats by format
+        // Get first game's wentFirst status
+        const firstGame = match.games.length > 0 ? match.games[0] : null;
+        const wentFirstInMatch = firstGame?.wentFirst;
+
         if (match.format === 'BO1') {
           if (matchResult === 'WIN') stats.byFormat.BO1.wins++;
           else if (matchResult === 'LOSS') stats.byFormat.BO1.losses++;
           else if (matchResult === 'DRAW') stats.byFormat.BO1.draws++;
+          // Track turn order for first game
+          if (wentFirstInMatch === true) {
+            stats.byFormat.BO1.wentFirstTotal++;
+            if (matchResult === 'WIN') stats.byFormat.BO1.wentFirstWins++;
+            else if (matchResult === 'LOSS') stats.byFormat.BO1.wentFirstLosses++;
+          } else if (wentFirstInMatch === false) {
+            stats.byFormat.BO1.wentSecondTotal++;
+            if (matchResult === 'WIN') stats.byFormat.BO1.wentSecondWins++;
+            else if (matchResult === 'LOSS') stats.byFormat.BO1.wentSecondLosses++;
+          }
         } else if (match.format === 'BO3') {
           if (matchResult === 'WIN') stats.byFormat.BO3.wins++;
           else if (matchResult === 'LOSS') stats.byFormat.BO3.losses++;
           else if (matchResult === 'DRAW') stats.byFormat.BO3.draws++;
+          // Track turn order for first game
+          if (wentFirstInMatch === true) {
+            stats.byFormat.BO3.wentFirstTotal++;
+            if (matchResult === 'WIN') stats.byFormat.BO3.wentFirstWins++;
+            else if (matchResult === 'LOSS') stats.byFormat.BO3.wentFirstLosses++;
+          } else if (wentFirstInMatch === false) {
+            stats.byFormat.BO3.wentSecondTotal++;
+            if (matchResult === 'WIN') stats.byFormat.BO3.wentSecondWins++;
+            else if (matchResult === 'LOSS') stats.byFormat.BO3.wentSecondLosses++;
+          }
         } else if (match.format === 'BO5') {
           if (matchResult === 'WIN') stats.byFormat.BO5.wins++;
           else if (matchResult === 'LOSS') stats.byFormat.BO5.losses++;
           else if (matchResult === 'DRAW') stats.byFormat.BO5.draws++;
+          // Track turn order for first game
+          if (wentFirstInMatch === true) {
+            stats.byFormat.BO5.wentFirstTotal++;
+            if (matchResult === 'WIN') stats.byFormat.BO5.wentFirstWins++;
+            else if (matchResult === 'LOSS') stats.byFormat.BO5.wentFirstLosses++;
+          } else if (wentFirstInMatch === false) {
+            stats.byFormat.BO5.wentSecondTotal++;
+            if (matchResult === 'WIN') stats.byFormat.BO5.wentSecondWins++;
+            else if (matchResult === 'LOSS') stats.byFormat.BO5.wentSecondLosses++;
+          }
         }
 
         // Stats by opponent colors
@@ -170,6 +256,10 @@ export class DeckPlayStatsService {
             wentFirstLosses: 0,
             wentFirstTotal: 0,
             wentFirstWinRate: 0,
+            wentSecondWins: 0,
+            wentSecondLosses: 0,
+            wentSecondTotal: 0,
+            wentSecondWinRate: 0,
           };
         }
         stats.matchupsByColors[colorKey].total++;
@@ -189,6 +279,10 @@ export class DeckPlayStatsService {
             stats.matchupsByColors[colorKey].wentFirstTotal++;
             if (game.result === 'WIN') stats.matchupsByColors[colorKey].wentFirstWins++;
             else if (game.result === 'LOSS') stats.matchupsByColors[colorKey].wentFirstLosses++;
+          } else if (game.wentFirst === false) {
+            stats.matchupsByColors[colorKey].wentSecondTotal++;
+            if (game.result === 'WIN') stats.matchupsByColors[colorKey].wentSecondWins++;
+            else if (game.result === 'LOSS') stats.matchupsByColors[colorKey].wentSecondLosses++;
           }
         }
 
@@ -210,6 +304,10 @@ export class DeckPlayStatsService {
               wentFirstLosses: 0,
               wentFirstTotal: 0,
               wentFirstWinRate: 0,
+              wentSecondWins: 0,
+              wentSecondLosses: 0,
+              wentSecondTotal: 0,
+              wentSecondWinRate: 0,
             };
           }
           stats.matchupsByArchetype[archetype].total++;
@@ -229,6 +327,10 @@ export class DeckPlayStatsService {
               stats.matchupsByArchetype[archetype].wentFirstTotal++;
               if (game.result === 'WIN') stats.matchupsByArchetype[archetype].wentFirstWins++;
               else if (game.result === 'LOSS') stats.matchupsByArchetype[archetype].wentFirstLosses++;
+            } else if (game.wentFirst === false) {
+              stats.matchupsByArchetype[archetype].wentSecondTotal++;
+              if (game.result === 'WIN') stats.matchupsByArchetype[archetype].wentSecondWins++;
+              else if (game.result === 'LOSS') stats.matchupsByArchetype[archetype].wentSecondLosses++;
             }
           }
         }
@@ -250,11 +352,20 @@ export class DeckPlayStatsService {
       stats.byTurnOrder.second.total
     );
 
+    // Calculate format turn order win rates
+    stats.byFormat.BO1.wentFirstWinRate = this.calculateWinRate(stats.byFormat.BO1.wentFirstWins, stats.byFormat.BO1.wentFirstTotal);
+    stats.byFormat.BO1.wentSecondWinRate = this.calculateWinRate(stats.byFormat.BO1.wentSecondWins, stats.byFormat.BO1.wentSecondTotal);
+    stats.byFormat.BO3.wentFirstWinRate = this.calculateWinRate(stats.byFormat.BO3.wentFirstWins, stats.byFormat.BO3.wentFirstTotal);
+    stats.byFormat.BO3.wentSecondWinRate = this.calculateWinRate(stats.byFormat.BO3.wentSecondWins, stats.byFormat.BO3.wentSecondTotal);
+    stats.byFormat.BO5.wentFirstWinRate = this.calculateWinRate(stats.byFormat.BO5.wentFirstWins, stats.byFormat.BO5.wentFirstTotal);
+    stats.byFormat.BO5.wentSecondWinRate = this.calculateWinRate(stats.byFormat.BO5.wentSecondWins, stats.byFormat.BO5.wentSecondTotal);
+
     for (const colorKey of Object.keys(stats.matchupsByColors)) {
       const matchup = stats.matchupsByColors[colorKey];
       matchup.winRate = this.calculateWinRate(matchup.wins, matchup.total);
       matchup.gameWinRate = this.calculateWinRate(matchup.gameWins, matchup.totalGames);
       matchup.wentFirstWinRate = this.calculateWinRate(matchup.wentFirstWins, matchup.wentFirstTotal);
+      matchup.wentSecondWinRate = this.calculateWinRate(matchup.wentSecondWins, matchup.wentSecondTotal);
     }
 
     for (const archetype of Object.keys(stats.matchupsByArchetype)) {
@@ -262,6 +373,7 @@ export class DeckPlayStatsService {
       matchup.winRate = this.calculateWinRate(matchup.wins, matchup.total);
       matchup.gameWinRate = this.calculateWinRate(matchup.gameWins, matchup.totalGames);
       matchup.wentFirstWinRate = this.calculateWinRate(matchup.wentFirstWins, matchup.wentFirstTotal);
+      matchup.wentSecondWinRate = this.calculateWinRate(matchup.wentSecondWins, matchup.wentSecondTotal);
     }
 
     return stats;
