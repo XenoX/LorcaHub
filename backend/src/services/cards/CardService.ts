@@ -96,35 +96,18 @@ export class CardService {
     }
 
     // Filtres type avec gestion spéciale pour SONG
+    // Note: Song filtering is done in post-filtering since subtypes are in CardTranslation
     if (includeSongs && type) {
-      // Si SONG est inclus avec d'autres types: OR logic
+      // Si SONG est inclus avec d'autres types: include ACTION type for songs
       const types = Array.isArray(type) ? type : [type];
-      const typeConditions: any[] = [];
-
-      // Add normal type filters
-      if (types.length > 0) {
-        typeConditions.push({ type: { in: types } });
+      const allTypes = [...types];
+      if (!allTypes.includes('ACTION')) {
+        allTypes.push('ACTION'); // Songs are ACTION cards
       }
-
-      // Add SONG condition (ACTION with Song subtype)
-      typeConditions.push({
-        AND: [
-          { type: 'ACTION' },
-          { subtypes: { has: 'Song' } },
-        ],
-      });
-
-      // Combine with OR if color OR already exists
-      if (where.OR) {
-        where.AND = where.AND || [];
-        where.AND.push({ OR: typeConditions });
-      } else {
-        where.OR = typeConditions;
-      }
+      where.type = { in: allTypes };
     } else if (includeSongs) {
-      // Only SONG selected: ACTION with Song subtype
+      // Only SONG selected: ACTION with Song subtype (subtype filter done in post-filtering)
       where.type = 'ACTION';
-      where.subtypes = { has: 'Song' };
     } else if (type) {
       // Normal type filter without SONG
       const types = Array.isArray(type) ? type : [type];
@@ -200,7 +183,7 @@ export class CardService {
 
     // Determine if we need post-filtering (Prisma doesn't support these filters natively)
     // Also need post-filtering for 'name' and 'color' sorts (JS-based)
-    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || subtype || bicolorOnly || sortBy === 'name' || sortBy === 'color';
+    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || subtype || includeSongs || bicolorOnly || sortBy === 'name' || sortBy === 'color';
 
     let filteredCards: any[];
     let total: number;
@@ -269,11 +252,10 @@ export class CardService {
             // Full search: search in name, fullName, text, and subtypes
             const matchesTranslation = card.translations.some((trans: any) => {
               const fullText = `${trans.name} ${trans.fullName} ${trans.text}`.toLowerCase();
-              return queryWords.every(word => fullText.includes(word));
+              const subtypesText = trans.subtypes?.join(' ').toLowerCase() || '';
+              return queryWords.every(word => fullText.includes(word) || subtypesText.includes(word));
             });
-            const subtypesText = card.subtypes?.join(' ').toLowerCase() || '';
-            const matchesSubtype = queryWords.every(word => subtypesText.includes(word));
-            return matchesTranslation || matchesSubtype;
+            return matchesTranslation;
           }
         });
       }
@@ -304,6 +286,31 @@ export class CardService {
                   cardSubtype.toLowerCase() === selectedSubtype.toLowerCase()
                 )
               );
+            });
+          });
+        }
+      }
+
+      // Post-filter: song filter (filter cards that have 'Song' subtype)
+      if (includeSongs) {
+        const types = type ? (Array.isArray(type) ? type : [type]) : [];
+
+        if (types.length > 0) {
+          // Songs + other types: keep cards that match the types OR are songs
+          filteredCards = filteredCards.filter(card => {
+            const matchesType = types.includes(card.type);
+            const isSong = card.type === 'ACTION' && card.translations.some((trans: any) => {
+              const cardSubtypes = trans.subtypes || [];
+              return cardSubtypes.some((s: string) => s.toLowerCase() === 'song');
+            });
+            return matchesType || isSong;
+          });
+        } else {
+          // Only songs: filter to only cards with 'Song' subtype
+          filteredCards = filteredCards.filter(card => {
+            return card.translations.some((trans: any) => {
+              const cardSubtypes = trans.subtypes || [];
+              return cardSubtypes.some((s: string) => s.toLowerCase() === 'song');
             });
           });
         }
