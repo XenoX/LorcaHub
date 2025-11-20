@@ -176,29 +176,40 @@ describe('CardService', () => {
     it('should filter by includeSongs only', async () => {
       await CardService.searchCards({ includeSongs: true });
 
+      // includeSongs triggers post-filtering, so no take/skip
+      // Only type: 'ACTION' in where clause, Song subtype filtering is done in post-filter
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             type: 'ACTION',
-            subtypes: { has: 'Song' },
           }),
         })
       );
+
+      // Should NOT have take or skip properties (post-filtering mode)
+      const call = mockPrisma.card.findMany.mock.calls[0][0];
+      expect(call).not.toHaveProperty('take');
+      expect(call).not.toHaveProperty('skip');
+      // Should NOT have subtypes in where (it's in CardTranslation now)
+      expect(call.where).not.toHaveProperty('subtypes');
     });
 
     it('should filter by includeSongs with other types', async () => {
       await CardService.searchCards({ type: ['CHARACTER'], includeSongs: true });
 
+      // includeSongs with types: include ACTION in types array, post-filter for Song subtype
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            OR: expect.arrayContaining([
-              { type: { in: ['CHARACTER'] } },
-              { AND: [{ type: 'ACTION' }, { subtypes: { has: 'Song' } }] },
-            ]),
+            type: { in: ['CHARACTER', 'ACTION'] },
           }),
         })
       );
+
+      // Should NOT have take or skip properties (post-filtering mode)
+      const call = mockPrisma.card.findMany.mock.calls[0][0];
+      expect(call).not.toHaveProperty('take');
+      expect(call).not.toHaveProperty('skip');
     });
 
     it('should filter by rarity', async () => {
