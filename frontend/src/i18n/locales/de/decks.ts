@@ -141,11 +141,13 @@ export const decks = {
   editOrderMode: 'Reihenfolge bearbeiten',
   exitEditMode: 'Bearbeitung beenden',
   editOrderHelp: 'Ziehen Sie Karten per Drag & Drop, um sie neu anzuordnen, oder klicken Sie auf die linke/rechte Hälfte einer Karte, um sie zu verschieben.',
+  editOrderHelpList: 'Ziehen Sie Karten per Drag & Drop, um sie neu anzuordnen, oder verwenden Sie die Pfeile rechts neben jeder Karte.',
   sortOrderAsc: 'Aufsteigend',
   sortOrderDesc: 'Absteigend',
   // Dropdown sections
   displayMode: 'Anzeigemodus',
   sortMode: 'Sortierung',
+  viewOptions: 'Anzeigeoptionen',
   // Character stats abbreviations
   str: 'STK',
   wil: 'WLK',
