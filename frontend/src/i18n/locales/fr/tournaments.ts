@@ -94,6 +94,8 @@ export const tournaments = {
     inProgress: 'En cours',
     reportResult: 'Reporter le résultat',
     callJudge: 'Appeler un juge',
+    resetLore: 'Réinitialiser le Lore',
+    confirmResetLore: 'Êtes-vous sûr de vouloir réinitialiser votre compteur de lore à 0 ?',
     contestResult: 'Contester le résultat',
     completedMatch: 'Match terminé',
     winner: 'Vainqueur',
