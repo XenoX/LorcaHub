@@ -147,6 +147,9 @@ export function DeckBuilderPage() {
   // State for edit order mode (only for custom sort)
   const [isEditingOrder, setIsEditingOrder] = useState(false);
 
+  // State for edit button animation
+  const [isEditButtonAnimating, setIsEditButtonAnimating] = useState(false);
+
   // State for view/sort dropdown menu
   const [isViewMenuOpen, setIsViewMenuOpen] = useState(false);
 
@@ -745,6 +748,24 @@ export function DeckBuilderPage() {
   // Check if user is the owner of the deck
   const isOwner = user && deck && deck.userId === user.id;
 
+  // Track previous sort mode to detect changes
+  const prevSortModeRef = useRef(sortMode);
+
+  // Animate edit button when switching to custom sort
+  useEffect(() => {
+    const prevSortMode = prevSortModeRef.current;
+    prevSortModeRef.current = sortMode;
+
+    // Only animate when changing TO custom mode (not when already in custom)
+    if (sortMode === 'custom' && prevSortMode !== 'custom' && isOwner) {
+      setIsEditButtonAnimating(true);
+      const timer = setTimeout(() => {
+        setIsEditButtonAnimating(false);
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [sortMode, isOwner]);
+
   // Calculate likes count and whether current user has liked
   const likesCount = deck?._count?.likes ?? 0;
   const hasLiked = deck?.likes && deck.likes.length > 0;
@@ -1058,6 +1079,36 @@ export function DeckBuilderPage() {
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
+      <style>{`
+        @keyframes rotateBorder {
+          0% {
+            --angle: 0deg;
+          }
+          100% {
+            --angle: 360deg;
+          }
+        }
+
+        @property --angle {
+          syntax: '<angle>';
+          initial-value: 0deg;
+          inherits: false;
+        }
+
+        .edit-button-animate {
+          position: relative;
+          border: 2px solid transparent !important;
+          background:
+            linear-gradient(#374151, #374151) padding-box,
+            conic-gradient(
+              from var(--angle, 0deg),
+              #A855F7 0deg,
+              #3B82F6 180deg,
+              #A855F7 360deg
+            ) border-box !important;
+          animation: rotateBorder 1s linear infinite;
+        }
+      `}</style>
       <Helmet>
         <title>{deckTitle}</title>
         <meta name="description" content={deckDescription} />
@@ -1545,10 +1596,15 @@ export function DeckBuilderPage() {
                     {/* Edit order mode toggle button */}
                     {sortMode === 'custom' && isOwner && (
                       <button
-                        onClick={() => setIsEditingOrder(!isEditingOrder)}
+                        onClick={() => {
+                          setIsEditingOrder(!isEditingOrder);
+                          setIsEditButtonAnimating(false);
+                        }}
                         className={`p-1.5 rounded transition ${
                           isEditingOrder
                             ? 'bg-purple-600 text-white'
+                            : isEditButtonAnimating
+                            ? 'edit-button-animate text-white'
                             : 'text-gray-400 hover:text-white hover:bg-gray-700'
                         }`}
                         title={isEditingOrder ? t.decks.exitEditMode : t.decks.editOrderMode}
@@ -1576,7 +1632,7 @@ export function DeckBuilderPage() {
                     <button
                       onClick={() => setIsViewMenuOpen(!isViewMenuOpen)}
                       className="p-2 rounded transition bg-gray-700 text-gray-400 hover:bg-gray-600 flex items-center gap-2"
-                      title="View options"
+                      title={t.decks.viewOptions}
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -2642,6 +2698,8 @@ export function DeckBuilderPage() {
               onMoveToDeck={handleMoveToDeck}
               newlyAddedCards={newlyAddedCards}
               collectionStats={collectionStats}
+              isOwner={isOwner ?? false}
+              onReorderCards={(cardOrders) => reorderMutation.mutate(cardOrders)}
             />
           </div>
           </div>

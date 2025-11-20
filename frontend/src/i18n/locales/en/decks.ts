@@ -141,11 +141,13 @@ export const decks = {
   editOrderMode: 'Edit order',
   exitEditMode: 'Exit edit mode',
   editOrderHelp: 'Drag and drop cards to reorder them, or click on the left/right half of a card to move it.',
+  editOrderHelpList: 'Drag and drop cards to reorder them, or use the arrows on the right of each card.',
   sortOrderAsc: 'Ascending order',
   sortOrderDesc: 'Descending order',
   // Dropdown sections
   displayMode: 'Display Mode',
   sortMode: 'Sort',
+  viewOptions: 'View options',
   // Character stats abbreviations
   str: 'STR',
   wil: 'WIL',

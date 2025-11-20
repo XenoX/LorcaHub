@@ -141,11 +141,13 @@ export const decks = {
   editOrderMode: 'Éditer l\'ordre',
   exitEditMode: 'Quitter l\'édition',
   editOrderHelp: 'Glissez-déposez les cartes pour les réorganiser, ou cliquez sur la moitié gauche/droite d\'une carte pour la déplacer.',
+  editOrderHelpList: 'Glissez-déposez les cartes pour les réorganiser, ou utilisez les flèches à droite de chaque carte.',
   sortOrderAsc: 'Ordre croissant',
   sortOrderDesc: 'Ordre décroissant',
   // Dropdown sections
   displayMode: 'Mode d\'affichage',
   sortMode: 'Tri',
+  viewOptions: 'Options d\'affichage',
   // Character stats abbreviations
   str: 'FOR',
   wil: 'VOL',
