@@ -6,7 +6,13 @@ import { useToast } from '../../contexts/ToastContext';
 import { ColorIcon } from '../cards/ColorIcon';
 import { LORCANA_COLORS } from '../../types/card.types';
 import { DECK_ARCHETYPES } from '../../types/deck.types';
-import { DeckPlayMatchResult, MatchFormat, type DeckPlayMatch } from '../../types/deckPlay.types';
+import { DeckPlayGameResult, MatchFormat, type DeckPlayMatch } from '../../types/deckPlay.types';
+
+interface GameInput {
+  result: DeckPlayGameResult;
+  wentFirst: boolean | undefined;
+  notes: string;
+}
 
 interface AddMatchModalProps {
   isOpen: boolean;
@@ -23,10 +29,18 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
   const [opponentName, setOpponentName] = useState('');
   const [opponentColors, setOpponentColors] = useState<string[]>([]);
   const [opponentArchetypes, setOpponentArchetypes] = useState<string[]>([]);
-  const [result, setResult] = useState<DeckPlayMatchResult>(DeckPlayMatchResult.WIN);
   const [format, setFormat] = useState<MatchFormat>(MatchFormat.BO1);
-  const [score, setScore] = useState('');
-  const [notes, setNotes] = useState('');
+  const [games, setGames] = useState<GameInput[]>([{ result: DeckPlayGameResult.WIN, wentFirst: undefined, notes: '' }]);
+
+  // Get max games for format
+  const getMaxGames = (fmt: MatchFormat) => {
+    switch (fmt) {
+      case MatchFormat.BO1: return 1;
+      case MatchFormat.BO3: return 3;
+      case MatchFormat.BO5: return 5;
+      default: return 1;
+    }
+  };
 
   // Initialize form with match data when editing
   useEffect(() => {
@@ -34,20 +48,33 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
       setOpponentName(match.opponentName || '');
       setOpponentColors(match.opponentColors);
       setOpponentArchetypes(match.opponentArchetypes);
-      setResult(match.result);
       setFormat(match.format);
-      setScore(match.score || '');
-      setNotes(match.notes || '');
+      // Convert existing games to input format
+      if (match.games && match.games.length > 0) {
+        setGames(match.games.map(g => ({
+          result: g.result,
+          wentFirst: g.wentFirst ?? undefined,
+          notes: g.notes || '',
+        })));
+      } else {
+        setGames([{ result: DeckPlayGameResult.WIN, wentFirst: undefined, notes: '' }]);
+      }
     } else {
       setOpponentName('');
       setOpponentColors([]);
       setOpponentArchetypes([]);
-      setResult(DeckPlayMatchResult.WIN);
       setFormat(MatchFormat.BO1);
-      setScore('');
-      setNotes('');
+      setGames([{ result: DeckPlayGameResult.WIN, wentFirst: undefined, notes: '' }]);
     }
   }, [match, isOpen]);
+
+  // Adjust games array when format changes
+  useEffect(() => {
+    const maxGames = getMaxGames(format);
+    if (games.length > maxGames) {
+      setGames(games.slice(0, maxGames));
+    }
+  }, [format]);
 
   // Create match mutation
   const createMutation = useMutation({
@@ -56,10 +83,12 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
         opponentName: opponentName.trim() || undefined,
         opponentColors,
         opponentArchetypes,
-        result,
         format,
-        score: score.trim() || undefined,
-        notes: notes.trim() || undefined,
+        games: games.map(g => ({
+          result: g.result,
+          wentFirst: g.wentFirst,
+          notes: g.notes.trim() || undefined,
+        })),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deckSession', sessionId] });
@@ -74,17 +103,14 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
     },
   });
 
-  // Update match mutation
+  // Update match mutation (only updates match info, not games)
   const updateMutation = useMutation({
     mutationFn: () =>
       deckPlayService.updateMatch(match!.id, {
         opponentName: opponentName.trim() || undefined,
         opponentColors,
         opponentArchetypes,
-        result,
         format,
-        score: score.trim() || undefined,
-        notes: notes.trim() || undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deckSession', sessionId] });
@@ -111,10 +137,32 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
     );
   };
 
+  const addGame = () => {
+    const maxGames = getMaxGames(format);
+    if (games.length < maxGames) {
+      setGames([...games, { result: DeckPlayGameResult.WIN, wentFirst: undefined, notes: '' }]);
+    }
+  };
+
+  const removeGame = (index: number) => {
+    if (games.length > 1) {
+      setGames(games.filter((_, i) => i !== index));
+    }
+  };
+
+  const updateGame = (index: number, field: keyof GameInput, value: any) => {
+    setGames(games.map((g, i) => i === index ? { ...g, [field]: value } : g));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (opponentColors.length === 0) {
       showToast(t.deckPlay.opponentColors + ' - ' + t.common.required, 'error');
+      return;
+    }
+
+    if (games.length === 0) {
+      showToast(t.deckPlay.games + ' - ' + t.common.required, 'error');
       return;
     }
 
@@ -128,6 +176,7 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
   if (!isOpen) return null;
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
+  const maxGames = getMaxGames(format);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4 overflow-y-auto">
@@ -207,72 +256,152 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
             </div>
           </div>
 
-          {/* Result and Format */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Result */}
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                {t.deckPlay.matchResult} <span className="text-red-400">*</span>
-              </label>
-              <select
-                value={result}
-                onChange={(e) => setResult(e.target.value as DeckPlayMatchResult)}
-                className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none"
-              >
-                <option value={DeckPlayMatchResult.WIN}>{t.deckPlay.win}</option>
-                <option value={DeckPlayMatchResult.LOSS}>{t.deckPlay.loss}</option>
-                <option value={DeckPlayMatchResult.DRAW}>{t.deckPlay.draw}</option>
-              </select>
-            </div>
-
-            {/* Format */}
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                {t.deckPlay.matchFormat} <span className="text-red-400">*</span>
-              </label>
-              <select
-                value={format}
-                onChange={(e) => setFormat(e.target.value as MatchFormat)}
-                className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none"
-              >
-                <option value={MatchFormat.BO1}>BO1</option>
-                <option value={MatchFormat.BO3}>BO3</option>
-                <option value={MatchFormat.BO5}>BO5</option>
-              </select>
+          {/* Format */}
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              {t.deckPlay.matchFormat} <span className="text-red-400">*</span>
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[MatchFormat.BO1, MatchFormat.BO3, MatchFormat.BO5].map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  onClick={() => setFormat(fmt)}
+                  className={`px-4 py-3 rounded-lg font-medium transition ${
+                    format === fmt
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  {fmt}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Score */}
-          <div>
-            <label htmlFor="score" className="block text-sm font-medium text-gray-300 mb-2">
-              {t.deckPlay.score}
-            </label>
-            <input
-              type="text"
-              id="score"
-              value={score}
-              onChange={(e) => setScore(e.target.value)}
-              placeholder={t.deckPlay.scorePlaceholder}
-              className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none"
-              maxLength={20}
-            />
-          </div>
+          {/* Games */}
+          {!match && (
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-medium text-gray-300">
+                  {t.deckPlay.games} <span className="text-red-400">*</span>
+                </label>
+                {games.length < maxGames && (
+                  <button
+                    type="button"
+                    onClick={addGame}
+                    className="text-sm text-purple-400 hover:text-purple-300 transition"
+                  >
+                    + {t.deckPlay.addGame}
+                  </button>
+                )}
+              </div>
+              <div className="space-y-3">
+                {games.map((game, index) => (
+                  <div key={index} className="bg-gray-700 rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-sm font-medium text-gray-300">
+                        {t.deckPlay.game} {index + 1}
+                      </span>
+                      {games.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeGame(index)}
+                          className="ml-auto text-red-400 hover:text-red-300 transition"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateGame(index, 'result', DeckPlayGameResult.WIN)}
+                          className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                            game.result === DeckPlayGameResult.WIN
+                              ? 'bg-green-600 text-white'
+                              : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                          }`}
+                        >
+                          {t.deckPlay.win}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateGame(index, 'result', DeckPlayGameResult.LOSS)}
+                          className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                            game.result === DeckPlayGameResult.LOSS
+                              ? 'bg-red-600 text-white'
+                              : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                          }`}
+                        >
+                          {t.deckPlay.loss}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateGame(index, 'result', DeckPlayGameResult.DRAW)}
+                          className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                            game.result === DeckPlayGameResult.DRAW
+                              ? 'bg-gray-500 text-white'
+                              : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                          }`}
+                        >
+                          {t.deckPlay.draw}
+                        </button>
+                      </div>
+                      {/* Went First Selector */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateGame(index, 'wentFirst', true)}
+                          className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                            game.wentFirst === true
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                          }`}
+                        >
+                          {t.deckPlay.wentFirst}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateGame(index, 'wentFirst', false)}
+                          className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                            game.wentFirst === false
+                              ? 'bg-orange-600 text-white'
+                              : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                          }`}
+                        >
+                          {t.deckPlay.wentSecond}
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={game.notes}
+                        onChange={(e) => updateGame(index, 'notes', e.target.value)}
+                        placeholder={t.deckPlay.notes}
+                        className="w-full px-3 py-2 bg-gray-600 text-white rounded-lg border border-gray-500 focus:border-purple-500 focus:outline-none text-sm"
+                        maxLength={200}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {format !== MatchFormat.BO1 && (
+                <p className="text-xs text-gray-400 mt-2">
+                  {t.deckPlay.maxGames}: {maxGames}
+                </p>
+              )}
+            </div>
+          )}
 
-          {/* Notes */}
-          <div>
-            <label htmlFor="notes" className="block text-sm font-medium text-gray-300 mb-2">
-              {t.deckPlay.notes}
-            </label>
-            <textarea
-              id="notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t.deckPlay.notesPlaceholder}
-              className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
-              rows={3}
-              maxLength={500}
-            />
-          </div>
+          {/* Info when editing */}
+          {match && (
+            <div className="bg-gray-700 rounded-lg p-3 text-sm text-gray-400">
+              {t.deckPlay.editMatchInfo}
+            </div>
+          )}
 
           {/* Actions */}
           <div className="flex gap-3 pt-4">
@@ -286,7 +415,7 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
             </button>
             <button
               type="submit"
-              disabled={opponentColors.length === 0 || isLoading}
+              disabled={opponentColors.length === 0 || games.length === 0 || isLoading}
               className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? '...' : t.common.confirm}

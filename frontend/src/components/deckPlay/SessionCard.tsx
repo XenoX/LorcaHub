@@ -5,6 +5,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import type { SessionWithMatches } from '../../types/deckPlay.types';
+import { calculateMatchResult, DeckPlayGameResult } from '../../types/deckPlay.types';
 
 interface SessionCardProps {
   session: SessionWithMatches;
@@ -38,12 +39,21 @@ export function SessionCard({ session, deckId, onClick, onEdit }: SessionCardPro
     setShowDeleteConfirm(false);
   };
 
-  // Calculate stats
-  const wins = session.matches.filter((m) => m.result === 'WIN').length;
-  const losses = session.matches.filter((m) => m.result === 'LOSS').length;
-  const draws = session.matches.filter((m) => m.result === 'DRAW').length;
+  // Calculate stats from games
+  const matchResults = session.matches.map(m => calculateMatchResult(m.games));
+  const wins = matchResults.filter((r) => r === DeckPlayGameResult.WIN).length;
+  const losses = matchResults.filter((r) => r === DeckPlayGameResult.LOSS).length;
+  const draws = matchResults.filter((r) => r === DeckPlayGameResult.DRAW).length;
   const totalMatches = session._count?.matches || session.matches.length;
   const winRate = totalMatches > 0 ? Math.round((wins / totalMatches) * 100) : 0;
+
+  // Calculate game stats
+  const allGames = session.matches.flatMap(m => m.games);
+  const gameWins = allGames.filter(g => g.result === DeckPlayGameResult.WIN).length;
+  const gameLosses = allGames.filter(g => g.result === DeckPlayGameResult.LOSS).length;
+  const gameDraws = allGames.filter(g => g.result === DeckPlayGameResult.DRAW).length;
+  const totalGames = allGames.length;
+  const gameWinRate = totalGames > 0 ? Math.round((gameWins / totalGames) * 100) : 0;
 
   return (
     <>
@@ -169,6 +179,44 @@ export function SessionCard({ session, deckId, onClick, onEdit }: SessionCardPro
                     <span className="text-sm font-medium">{totalMatches}</span>
                   </div>
                 </div>
+
+                {/* Game Win Rate Bar */}
+                {totalGames > 0 && (
+                  <div className="pt-3 border-t border-gray-700/50">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs text-gray-500">{t.deckPlay.games}</span>
+                      <span className={`text-sm font-semibold ${
+                        gameWinRate >= 60 ? 'text-green-400' :
+                        gameWinRate >= 40 ? 'text-yellow-400' :
+                        'text-red-400'
+                      }`}>
+                        {gameWinRate}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden mb-1.5">
+                      <div
+                        className={`h-full transition-all duration-500 ${
+                          gameWinRate >= 60 ? 'bg-gradient-to-r from-green-500/70 to-green-400/70' :
+                          gameWinRate >= 40 ? 'bg-gradient-to-r from-yellow-500/70 to-yellow-400/70' :
+                          'bg-gradient-to-r from-red-500/70 to-red-400/70'
+                        }`}
+                        style={{ width: `${gameWinRate}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-green-400">{gameWins}</span>
+                      <span className="text-gray-500">-</span>
+                      <span className="text-red-400">{gameLosses}</span>
+                      {gameDraws > 0 && (
+                        <>
+                          <span className="text-gray-500">-</span>
+                          <span className="text-gray-400">{gameDraws}</span>
+                        </>
+                      )}
+                      <span className="text-gray-500 ml-auto">{totalGames} {t.deckPlay.games}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="text-gray-500 text-sm italic py-2">

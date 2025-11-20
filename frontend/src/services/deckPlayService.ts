@@ -2,12 +2,15 @@ import { api } from './api';
 import type {
   SessionWithMatches,
   DeckPlayMatch,
+  DeckPlayGame,
   SessionStats,
   DeckDiff,
   CreateSessionRequest,
   UpdateSessionRequest,
   CreateMatchRequest,
   UpdateMatchRequest,
+  CreateGameRequest,
+  UpdateGameRequest,
   GetGlobalStatsRequest,
 } from '../types/deckPlay.types';
 
@@ -88,6 +91,33 @@ export const deckPlayService = {
    */
   async deleteMatch(matchId: string): Promise<void> {
     await api.delete(`/matches/${matchId}`);
+  },
+
+  // ============================================
+  // GAME METHODS
+  // ============================================
+
+  /**
+   * Add a game to a match
+   */
+  async createGame(matchId: string, data: CreateGameRequest): Promise<DeckPlayGame> {
+    const response = await api.post<DeckPlayGame>(`/matches/${matchId}/games`, data);
+    return response.data;
+  },
+
+  /**
+   * Update a game
+   */
+  async updateGame(gameId: string, data: UpdateGameRequest): Promise<DeckPlayGame> {
+    const response = await api.patch<DeckPlayGame>(`/games/${gameId}`, data);
+    return response.data;
+  },
+
+  /**
+   * Delete a game
+   */
+  async deleteGame(gameId: string): Promise<void> {
+    await api.delete(`/games/${gameId}`);
   },
 
   // ============================================
