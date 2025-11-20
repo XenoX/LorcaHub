@@ -152,6 +152,32 @@ export function SessionStats({ stats }: SessionStatsProps) {
                           </div>
                         )}
                       </div>
+                      {/* Went first win rate */}
+                      {formatStats.wentFirstTotal > 0 && (
+                        <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-700/30">
+                          <span className="text-xs text-blue-400/80">{t.deckPlay.onThePlay}</span>
+                          <span className={`text-xs font-semibold ${
+                            formatStats.wentFirstWinRate >= 60 ? 'text-green-400' :
+                            formatStats.wentFirstWinRate >= 40 ? 'text-yellow-400' :
+                            'text-red-400'
+                          }`}>
+                            {formatStats.wentFirstWinRate}%
+                          </span>
+                        </div>
+                      )}
+                      {/* Went second win rate */}
+                      {formatStats.wentSecondTotal > 0 && (
+                        <div className="flex items-center justify-between mt-1">
+                          <span className="text-xs text-orange-400/80">{t.deckPlay.onTheDraw}</span>
+                          <span className={`text-xs font-semibold ${
+                            formatStats.wentSecondWinRate >= 60 ? 'text-green-400' :
+                            formatStats.wentSecondWinRate >= 40 ? 'text-yellow-400' :
+                            'text-red-400'
+                          }`}>
+                            {formatStats.wentSecondWinRate}%
+                          </span>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -385,6 +411,19 @@ export function SessionStats({ stats }: SessionStatsProps) {
                                 </span>
                               </div>
                             )}
+                            {/* Went second win rate */}
+                            {matchup.wentSecondTotal > 0 && (
+                              <div className="flex items-center justify-between mt-1">
+                                <span className="text-xs text-orange-400/80">{t.deckPlay.onTheDraw}</span>
+                                <span className={`text-xs font-semibold ${
+                                  matchup.wentSecondWinRate >= 60 ? 'text-green-400' :
+                                  matchup.wentSecondWinRate >= 40 ? 'text-yellow-400' :
+                                  'text-red-400'
+                                }`}>
+                                  {matchup.wentSecondWinRate}%
+                                </span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -503,6 +542,19 @@ export function SessionStats({ stats }: SessionStatsProps) {
                                   'text-red-400'
                                 }`}>
                                   {matchup.wentFirstWinRate}%
+                                </span>
+                              </div>
+                            )}
+                            {/* Went second win rate */}
+                            {matchup.wentSecondTotal > 0 && (
+                              <div className="flex items-center justify-between mt-1">
+                                <span className="text-xs text-orange-400/80">{t.deckPlay.onTheDraw}</span>
+                                <span className={`text-xs font-semibold ${
+                                  matchup.wentSecondWinRate >= 60 ? 'text-green-400' :
+                                  matchup.wentSecondWinRate >= 40 ? 'text-yellow-400' :
+                                  'text-red-400'
+                                }`}>
+                                  {matchup.wentSecondWinRate}%
                                 </span>
                               </div>
                             )}
