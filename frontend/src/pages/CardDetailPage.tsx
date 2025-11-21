@@ -687,11 +687,14 @@ export function CardDetailPage() {
                       }`}>
                         {popularity.percentage.toFixed(1)}%
                       </div>
-                      <div className="text-xs text-gray-400">
-                        {popularity.deckCount === 1
-                          ? t.cardDetails.presentInDecksSingular.replace('{count}', popularity.deckCount.toString())
-                          : t.cardDetails.presentInDecks.replace('{count}', popularity.deckCount.toString())
-                        }
+                      <div className="text-xs text-gray-400 flex items-center justify-center gap-1">
+                        <span>
+                          {popularity.deckCount === 1
+                            ? t.cardDetails.presentInDecksSingular.replace('{count}', popularity.deckCount.toString())
+                            : t.cardDetails.presentInDecks.replace('{count}', popularity.deckCount.toString())
+                          }
+                        </span>
+                        <ColorIcons colors={card.colors} size="sm" />
                       </div>
                       <div className="mt-2 h-1.5 bg-gray-700 rounded-full overflow-hidden">
                         <div
@@ -702,7 +705,7 @@ export function CardDetailPage() {
                             popularity.percentage >= 2 ? 'bg-orange-400' :
                             'bg-gray-400'
                           }`}
-                          style={{ width: `${Math.min(popularity.percentage * 2, 100)}%` }}
+                          style={{ width: `${Math.min(popularity.percentage, 100)}%` }}
                         />
                       </div>
                     </div>

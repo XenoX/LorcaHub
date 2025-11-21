@@ -48,6 +48,17 @@ async function migrateImagesToB2() {
 
     // Process each card
     for (const card of cards) {
+      // Skip Q set cards (Q1, Q2, etc.) that are not SPECIAL rarity
+      // These are reprints and we don't want to overwrite the original card URLs
+      if (card.setCode.startsWith('Q') && card.rarity !== 'SPECIAL') {
+        console.log(`\n⏭️  Skipping card ${card.number}/${card.setCode}: Q set non-SPECIAL reprint`);
+        for (const translation of card.translations) {
+          stats.total++;
+          stats.skipped++;
+        }
+        continue;
+      }
+
       console.log(`\n📦 Processing card ${card.number}/${card.setCode} (${card.id})`);
 
       // Process each translation (language)
