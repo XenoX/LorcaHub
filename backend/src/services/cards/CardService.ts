@@ -471,16 +471,24 @@ export class CardService {
         return null;
       }
 
-      // Compute available languages by comparing imageUrls
+      // Compute available languages by comparing image content hashes
+      // Extract hash from URL like: .../1_d23_HASH.jpg -> HASH
+      const extractImageHash = (url: string | null): string | null => {
+        if (!url) return null;
+        const match = url.match(/_([a-f0-9]{40})\.jpg$/);
+        return match ? match[1] : url; // Fallback to full URL if no hash found
+      };
+
       const englishTranslation = card.translations.find(t => t.language === 'en');
-      const englishImageUrl = englishTranslation?.imageUrl;
+      const englishImageHash = extractImageHash(englishTranslation?.imageUrl || null);
 
       const availableLanguages = card.translations
         .filter(t => {
           // English is always available if it exists
           if (t.language === 'en') return true;
-          // Other languages are available if they have a different image than English
-          return t.imageUrl && t.imageUrl !== englishImageUrl;
+          // Other languages are available if they have a different image hash than English
+          const translationHash = extractImageHash(t.imageUrl);
+          return translationHash && translationHash !== englishImageHash;
         })
         .map(t => t.language)
         .sort();
