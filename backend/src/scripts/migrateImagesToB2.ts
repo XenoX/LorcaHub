@@ -1,7 +1,17 @@
 import { PrismaClient } from '@prisma/client';
 import { b2Storage } from '../services/storage/B2StorageService';
 
+/**
+ * Script to migrate card images to Backblaze B2
+ *
+ * Usage:
+ *   npx tsx src/scripts/migrateImagesToB2.ts           # Normal run (skip images already on B2)
+ *   npx tsx src/scripts/migrateImagesToB2.ts --force   # Force re-upload all images
+ */
+
 const prisma = new PrismaClient();
+const args = process.argv.slice(2);
+const forceFlag = args.includes('--force');
 
 interface MigrationStats {
   total: number;
@@ -13,6 +23,10 @@ interface MigrationStats {
 
 async function migrateImagesToB2() {
   console.log('🚀 Starting image migration to Backblaze B2...\n');
+
+  if (forceFlag) {
+    console.log('⚠️  Force mode enabled: will re-upload all images\n');
+  }
 
   const stats: MigrationStats = {
     total: 0,
@@ -47,8 +61,8 @@ async function migrateImagesToB2() {
           continue;
         }
 
-        // Skip if already using B2 URL
-        if (translation.imageUrl.includes('backblazeb2.com')) {
+        // Skip if already using B2 URL (unless --force is set)
+        if (!forceFlag && translation.imageUrl.includes('backblazeb2.com')) {
           console.log(`  ✓ Skipping ${translation.language}: already on B2`);
           stats.skipped++;
           continue;
