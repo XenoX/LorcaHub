@@ -1,4 +1,33 @@
 export class DeckValidator {
+  /**
+   * Get the English card name from translations
+   */
+  private static getEnglishCardName(translations: Array<{ language: string; name?: string }>): string {
+    // Try to find English translation (case-insensitive)
+    const enTranslation = translations.find(t => t.language?.toLowerCase() === 'en');
+    if (enTranslation?.name) {
+      return enTranslation.name;
+    }
+    // Fallback to first translation
+    return translations[0]?.name || '';
+  }
+
+  /**
+   * Get the maximum quantity allowed for a card based on its name
+   * - Default: 4 copies
+   * - Dalmatian Puppy: 99 copies
+   * - The Glass Slipper: 2 copies
+   */
+  private static getCardQuantityLimit(cardName: string): number {
+    if (cardName.includes('Dalmatian Puppy')) {
+      return 99;
+    }
+    if (cardName.includes('Glass Slipper')) {
+      return 2;
+    }
+    return 4;
+  }
+
   static validateDeck(deck: any): boolean {
     const { deckCards, format } = deck;
 
@@ -13,16 +42,12 @@ export class DeckValidator {
       return false;
     }
 
-    // Rule 2: Max 4 copies of any card (except Dalmatian Puppy which can have 99)
+    // Rule 2: Check card quantity limits (varies by card)
     for (const deckCard of deckCards) {
-      const cardName = deckCard.card.translations[0]?.name || '';
+      const cardName = this.getEnglishCardName(deckCard.card.translations);
+      const limit = this.getCardQuantityLimit(cardName);
 
-      if (cardName.includes('Dalmatian Puppy')) {
-        // Dalmatian Puppy special rule
-        continue;
-      }
-
-      if (deckCard.quantity > 4) {
+      if (deckCard.quantity > limit) {
         return false;
       }
     }
@@ -40,15 +65,14 @@ export class DeckValidator {
       }
     }
 
-    // Rule 4: All non-inkwell cards must be of the same 1-2 ink colors
+    // Rule 4: All cards must be of the same 1-2 ink colors
     // Get all colors in the deck
     const colorsInDeck = new Set<string>();
 
     for (const deckCard of deckCards) {
       const card = deckCard.card;
 
-      // Skip inkwell cards for color checking
-      if (!card.inkwell && card.colors) {
+      if (card.colors) {
         // Add all colors from this card (handles both mono and dual-color cards)
         card.colors.forEach((color: string) => colorsInDeck.add(color));
       }
@@ -78,10 +102,11 @@ export class DeckValidator {
 
     // Check card quantity limits
     for (const deckCard of deckCards) {
-      const cardName = deckCard.card.translations[0]?.name || 'Unknown';
+      const cardName = this.getEnglishCardName(deckCard.card.translations);
+      const limit = this.getCardQuantityLimit(cardName);
 
-      if (!cardName.includes('Dalmatian Puppy') && deckCard.quantity > 4) {
-        errors.push(`${cardName}: Maximum 4 copies allowed (current: ${deckCard.quantity})`);
+      if (deckCard.quantity > limit) {
+        errors.push(`${cardName}: Maximum ${limit} copies allowed (current: ${deckCard.quantity})`);
       }
     }
 
@@ -105,7 +130,7 @@ export class DeckValidator {
     for (const deckCard of deckCards) {
       const card = deckCard.card;
 
-      if (!card.inkwell && card.colors) {
+      if (card.colors) {
         // Add all colors from this card (handles both mono and dual-color cards)
         card.colors.forEach((color: string) => colorsInDeck.add(color));
       }
