@@ -32,7 +32,7 @@ export async function autocomplete(
       },
       select: { name: true },
       distinct: ['name'],
-      take: 20, // Fetch more results to sort properly
+      take: 30, // Fetch more results to sort properly
       orderBy: { name: 'asc' },
     }),
 
@@ -81,7 +81,7 @@ export async function autocomplete(
       // Otherwise, sort alphabetically
       return a.localeCompare(b);
     })
-    .slice(0, 3); // Take only top 3 results
+    .slice(0, 5); // Take only top 5 results
 
   return {
     cards: sortedCards,
