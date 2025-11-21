@@ -612,4 +612,76 @@ export class CardService {
       fullName: r.fullName,
     }));
   }
+
+  /**
+   * Get card popularity index
+   * Returns how many decks contain this card (and its reprints)
+   * Only counts non-official decks with matching colors
+   */
+  static async getCardPopularity(cardId: string) {
+    // Get the card with its colors and fullName
+    const card = await prisma.card.findUnique({
+      where: { id: cardId },
+      include: {
+        translations: {
+          where: { language: 'en' },
+          select: { fullName: true },
+        },
+      },
+    });
+
+    if (!card || !card.translations[0]) {
+      return { deckCount: 0, totalDecks: 0, percentage: 0 };
+    }
+
+    const fullName = card.translations[0].fullName;
+    const cardColors = card.colors;
+
+    // Find all reprints (cards with the same fullName)
+    const reprints = await prisma.cardTranslation.findMany({
+      where: {
+        fullName: {
+          equals: fullName,
+          mode: 'insensitive',
+        },
+        language: 'en',
+      },
+      select: {
+        cardId: true,
+      },
+    });
+
+    const reprintCardIds = reprints.map((r) => r.cardId);
+
+    // Count decks containing this card or its reprints
+    // Only count non-official decks with at least one matching color
+    const deckCount = await prisma.deck.count({
+      where: {
+        isOfficial: false,
+        colors: { hasSome: cardColors },
+        deckCards: {
+          some: {
+            cardId: { in: reprintCardIds },
+            isSideboard: false,
+          },
+        },
+      },
+    });
+
+    // Count total decks with matching colors (for percentage calculation)
+    const totalDecks = await prisma.deck.count({
+      where: {
+        isOfficial: false,
+        colors: { hasSome: cardColors },
+      },
+    });
+
+    const percentage = totalDecks > 0 ? Math.round((deckCount / totalDecks) * 100) : 0;
+
+    return {
+      deckCount,
+      totalDecks,
+      percentage,
+    };
+  }
 }

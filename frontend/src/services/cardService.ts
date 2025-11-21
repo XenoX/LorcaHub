@@ -179,4 +179,12 @@ export const cardService = {
     });
     return response.data;
   },
+
+  /**
+   * Get card popularity (how many decks contain this card)
+   */
+  async getCardPopularity(cardId: string): Promise<{ deckCount: number; totalDecks: number; percentage: number }> {
+    const response = await api.get<{ deckCount: number; totalDecks: number; percentage: number }>(`/cards/${cardId}/popularity`);
+    return response.data;
+  },
 };
