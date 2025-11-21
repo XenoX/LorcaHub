@@ -74,9 +74,23 @@ export function CardItem({ card, onClick }: CardItemProps) {
         <img
           src={translation.imageUrl}
           alt={translation.fullName}
-          className="w-full object-contain transition-transform duration-300 rounded-xl"
+          className="w-full object-contain transition-all duration-300 rounded-xl"
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
+        />
+        {/* Spotlight shine effect on hover */}
+        <div
+          className="absolute inset-0 rounded-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          style={{
+            background: `linear-gradient(
+              105deg,
+              transparent 35%,
+              rgba(255, 255, 255, 0.15) 42%,
+              rgba(255, 255, 255, 0.3) 50%,
+              rgba(255, 255, 255, 0.15) 58%,
+              transparent 65%
+            )`,
+          }}
         />
         {/* Gradient border overlay */}
         <div
@@ -145,15 +159,22 @@ export function CardItem({ card, onClick }: CardItemProps) {
       <img
         src={translation.imageUrl}
         alt={translation.fullName}
-        className="w-full object-contain transition-transform duration-300 rounded-xl"
+        className="w-full object-contain transition-all duration-300 rounded-xl"
         loading="lazy"
         onLoad={() => setImageLoaded(true)}
       />
-      {/* Glow effect */}
+      {/* Spotlight shine effect on hover */}
       <div
-        className="absolute inset-0 rounded-xl opacity-0 hover:opacity-20 transition-opacity duration-300 pointer-events-none blur-xl"
+        className="absolute inset-0 rounded-xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
         style={{
-          background: ringColor,
+          background: `linear-gradient(
+            105deg,
+            transparent 35%,
+            rgba(255, 255, 255, 0.15) 42%,
+            rgba(255, 255, 255, 0.3) 50%,
+            rgba(255, 255, 255, 0.15) 58%,
+            transparent 65%
+          )`,
         }}
       />
       {/* Open in new tab button */}
