@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { Card } from '../../types/card.types';
 import { useProxy } from '../../contexts/ProxyContext';
+import { ExternalLink, Loader2 } from 'lucide-react';
 
 interface CardItemProps {
   card: Card;
@@ -8,6 +10,8 @@ interface CardItemProps {
 
 export function CardItem({ card, onClick }: CardItemProps) {
   const { addCard, removeCard, isSelected } = useProxy();
+  const [imageLoaded, setImageLoaded] = useState(false);
+
   // Get the first available translation (should be requested language or English fallback)
   const translation = card.translations && card.translations.length > 0 ? card.translations[0] : null;
 
@@ -29,6 +33,11 @@ export function CardItem({ card, onClick }: CardItemProps) {
     } else {
       addCard(card.id, 1);
     }
+  };
+
+  const handleOpenInNewTab = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    window.open(`/cards/${card.id}`, '_blank');
   };
 
   const selected = isSelected(card.id);
@@ -55,12 +64,19 @@ export function CardItem({ card, onClick }: CardItemProps) {
         className={`w-full relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
         onClick={handleClick}
       >
+        {/* Placeholder while image is loading */}
+        {!imageLoaded && (
+          <div className="absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl animate-pulse flex items-center justify-center z-10">
+            <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
+          </div>
+        )}
         {/* Image */}
         <img
           src={translation.imageUrl}
           alt={translation.fullName}
           className="w-full object-contain transition-transform duration-300 rounded-xl"
           loading="lazy"
+          onLoad={() => setImageLoaded(true)}
         />
         {/* Gradient border overlay */}
         <div
@@ -80,6 +96,14 @@ export function CardItem({ card, onClick }: CardItemProps) {
             background: `linear-gradient(135deg, ${gradientColors})`,
           }}
         />
+        {/* Open in new tab button */}
+        <button
+          onClick={handleOpenInNewTab}
+          className="absolute top-2 right-16 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 bg-gray-700 opacity-0 group-hover:opacity-100 hover:bg-gray-600 hover:scale-110 shadow-lg"
+          aria-label="Open in new tab"
+        >
+          <ExternalLink className="w-6 h-6 text-white" />
+        </button>
         {/* Proxy add button */}
         <button
           onClick={handleAddToProxy}
@@ -112,11 +136,18 @@ export function CardItem({ card, onClick }: CardItemProps) {
       style={{ '--tw-ring-color': ringColor } as React.CSSProperties}
       onClick={handleClick}
     >
+      {/* Placeholder while image is loading */}
+      {!imageLoaded && (
+        <div className="absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl animate-pulse flex items-center justify-center z-10">
+          <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
+        </div>
+      )}
       <img
         src={translation.imageUrl}
         alt={translation.fullName}
         className="w-full object-contain transition-transform duration-300 rounded-xl"
         loading="lazy"
+        onLoad={() => setImageLoaded(true)}
       />
       {/* Glow effect */}
       <div
@@ -125,6 +156,14 @@ export function CardItem({ card, onClick }: CardItemProps) {
           background: ringColor,
         }}
       />
+      {/* Open in new tab button */}
+      <button
+        onClick={handleOpenInNewTab}
+        className="absolute top-2 right-16 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 bg-gray-700 opacity-0 group-hover:opacity-100 hover:bg-gray-600 hover:scale-110 shadow-lg"
+        aria-label="Open in new tab"
+      >
+        <ExternalLink className="w-6 h-6 text-white" />
+      </button>
       {/* Proxy add button */}
       <button
         onClick={handleAddToProxy}

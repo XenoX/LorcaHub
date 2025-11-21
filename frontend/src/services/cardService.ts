@@ -112,6 +112,11 @@ export const cardService = {
       params.append('deduplicate', 'true');
     }
 
+    // Minimal response (only id, colors, imageUrl, fullName)
+    if (filters.minimal) {
+      params.append('minimal', 'true');
+    }
+
     const response = await api.get<CardSearchResponse>('/cards/search', { params });
     return response.data;
   },
@@ -128,10 +133,11 @@ export const cardService = {
 
   /**
    * Get card by ID
+   * If no language provided, returns all translations and availableLanguages
    */
-  async getCardById(id: string, language = 'en'): Promise<Card> {
-    const response = await api.get<Card>(`/cards/${id}`, {
-      params: { language },
+  async getCardById(id: string, language?: string): Promise<Card & { availableLanguages?: string[] }> {
+    const response = await api.get<Card & { availableLanguages?: string[] }>(`/cards/${id}`, {
+      params: language ? { language } : undefined,
     });
     return response.data;
   },
@@ -139,8 +145,26 @@ export const cardService = {
   /**
    * Get all reprints of a card (cards with the same fullName)
    */
-  async getCardReprints(cardId: string, language = 'en'): Promise<Array<{ setCode: string; number: number; variant: string | null }>> {
-    const response = await api.get<Array<{ setCode: string; number: number; variant: string | null }>>(`/cards/${cardId}/reprints`, {
+  async getCardReprints(cardId: string, language = 'en'): Promise<Array<{
+    id: string;
+    setCode: string;
+    number: number;
+    variant: string | null;
+    hasNonFoil: boolean;
+    hasFoil: boolean;
+    imageUrl: string;
+    fullName: string;
+  }>> {
+    const response = await api.get<Array<{
+      id: string;
+      setCode: string;
+      number: number;
+      variant: string | null;
+      hasNonFoil: boolean;
+      hasFoil: boolean;
+      imageUrl: string;
+      fullName: string;
+    }>>(`/cards/${cardId}/reprints`, {
       params: { language },
     });
     return response.data;

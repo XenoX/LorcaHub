@@ -31,4 +31,8 @@ export const cardDetails = {
   copying: 'Copying...',
   copiedImage: 'Image Copied!',
   copyImageError: 'Failed to copy image',
+  allVersions: 'All Versions',
+  current: 'Current',
+  viewFullPage: 'View full page',
+  cardLanguage: 'Card Language',
 };

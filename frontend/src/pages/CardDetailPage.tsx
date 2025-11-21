@@ -1,0 +1,936 @@
+import { useParams, Link } from 'react-router-dom';
+import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ExternalLink, Copy, Check, Loader2, Globe } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { cardService } from '../services/cardService';
+import { collectionService } from '../services/collectionService';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
+import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
+import { ColorIcons } from '../components/cards/ColorIcon';
+import { RarityIcon } from '../components/cards/RarityIcon';
+import { InkCost } from '../components/cards/InkCost';
+import { getProxiedImageUrl } from '../utils/imageProxy';
+import { formatSetReference } from '../utils/sets';
+
+const CARD_LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
+type CardLanguage = typeof CARD_LANGUAGES[number];
+
+const LANGUAGE_NAMES: Record<CardLanguage, string> = {
+  en: 'English',
+  fr: 'Français',
+  de: 'Deutsch',
+  it: 'Italiano',
+};
+
+const LANGUAGE_FLAGS: Record<CardLanguage, string> = {
+  en: '🇬🇧',
+  fr: '🇫🇷',
+  de: '🇩🇪',
+  it: '🇮🇹',
+};
+
+const CARDMARKET_LANGUAGE_CODES: Record<CardLanguage, number> = {
+  en: 1,
+  fr: 2,
+  de: 3,
+  it: 5,
+};
+
+function getCardMarketUrlWithLanguage(url: string, language: CardLanguage): string {
+  const langCode = CARDMARKET_LANGUAGE_CODES[language];
+  const urlObj = new URL(url);
+  urlObj.searchParams.set('language', langCode.toString());
+  return urlObj.toString();
+}
+
+function formatCardNumber(number: number, variant: string | null): string {
+  if (!variant) {
+    return `${number}`;
+  } else if (variant.length === 1) {
+    return `${number}${variant}`;
+  } else {
+    return `${number}/${variant.toUpperCase()}`;
+  }
+}
+
+// Quantity control component for a single card
+interface CardQuantityControlProps {
+  cardId: string;
+  initialQuantity: number;
+  initialFoilQuantity: number;
+  hasNonFoil: boolean;
+  hasFoil: boolean;
+  queryClient: ReturnType<typeof useQueryClient>;
+}
+
+function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, hasNonFoil, hasFoil, queryClient }: CardQuantityControlProps) {
+  const [quantity, setQuantity] = useState(initialQuantity);
+  const [foilQuantity, setFoilQuantity] = useState(initialFoilQuantity);
+
+  // Update local state when initial values change
+  useEffect(() => {
+    setQuantity(initialQuantity);
+    setFoilQuantity(initialFoilQuantity);
+  }, [initialQuantity, initialFoilQuantity]);
+
+  // Mutation for updating quantities
+  const updateMutation = useMutation({
+    mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {
+      return collectionService.updateCardQuantity(cardId, newQuantity, newFoilQuantity);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cardCollection'] });
+      queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
+    },
+  });
+
+  // Debounced update effect
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (quantity !== initialQuantity || foilQuantity !== initialFoilQuantity) {
+        updateMutation.mutate({ newQuantity: quantity, newFoilQuantity: foilQuantity });
+      }
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
+  }, [quantity, foilQuantity]);
+
+  return (
+    <div className="flex gap-2">
+      {/* Normal Quantity (only if card has non-foil version) */}
+      {hasNonFoil && (
+        <div className="flex items-center gap-1 bg-gray-700 rounded-lg px-2 py-1">
+          <button
+            onClick={() => setQuantity(Math.max(0, quantity - 1))}
+            disabled={quantity === 0}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-white">{quantity}</span>
+          <button
+            onClick={() => setQuantity(quantity + 1)}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-600 text-white font-bold"
+          >
+            +
+          </button>
+        </div>
+      )}
+
+      {/* Foil Quantity (only if card has foil version) */}
+      {hasFoil && (
+        <div className="flex items-center gap-1 rounded-lg px-2 py-1 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40">
+          <button
+            onClick={() => setFoilQuantity(Math.max(0, foilQuantity - 1))}
+            disabled={foilQuantity === 0}
+            className="w-6 h-6 flex items-center justify-center rounded disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-white">{foilQuantity}</span>
+          <button
+            onClick={() => setFoilQuantity(foilQuantity + 1)}
+            className="w-6 h-6 flex items-center justify-center rounded text-white font-bold"
+          >
+            +
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+export function CardDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { t, language } = useLanguage();
+  const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+  const [copyingImage, setCopyingImage] = useState(false);
+  const [copiedImage, setCopiedImage] = useState(false);
+  const [selectedCardLanguage, setSelectedCardLanguage] = useState<CardLanguage>(language as CardLanguage);
+  const [showFullscreen, setShowFullscreen] = useState(false);
+  const [cardTransform, setCardTransform] = useState({ rotateX: 0, rotateY: 0 });
+  const [isHovering, setIsHovering] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
+  const [isLongPressing, setIsLongPressing] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const previousImageUrl = useRef<string | null>(null);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    const rotateX = ((y - centerY) / centerY) * -10;
+    const rotateY = ((x - centerX) / centerX) * 10;
+
+    setCardTransform({ rotateX, rotateY });
+  };
+
+  const handleMouseEnter = () => {
+    setIsHovering(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovering(false);
+    setCardTransform({ rotateX: 0, rotateY: 0 });
+  };
+
+  // Long press handlers for copying image
+  const handleLongPressStart = () => {
+    longPressTimer.current = setTimeout(() => {
+      setIsLongPressing(true);
+      handleCopyImage();
+    }, 500); // 500ms for long press
+  };
+
+  const handleLongPressEnd = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+    setIsLongPressing(false);
+  };
+
+  const handleImageClick = () => {
+    // Only open fullscreen if it wasn't a long press
+    if (!isLongPressing && !copyingImage && !copiedImage) {
+      setShowFullscreen(true);
+    }
+  };
+
+  // Reset selected language when app language changes
+  useEffect(() => {
+    setSelectedCardLanguage(language as CardLanguage);
+  }, [language]);
+
+
+  // Fetch card with all translations (no language parameter)
+  const { data: cardData, isLoading, error } = useQuery({
+    queryKey: ['card-detail-full', id],
+    queryFn: () => id ? cardService.getCardById(id) : Promise.resolve(null),
+    enabled: !!id,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Get available languages from backend response
+  const availableLanguages = (cardData?.availableLanguages || []) as CardLanguage[];
+
+  // Create a card object with the selected translation
+  const card = cardData ? {
+    ...cardData,
+    translations: cardData.translations
+      ?.filter((t: { language: string }) => t.language === selectedCardLanguage || t.language === 'en')
+      .sort((a: { language: string }, b: { language: string }) => {
+        if (a.language === selectedCardLanguage) return -1;
+        if (b.language === selectedCardLanguage) return 1;
+        return 0;
+      }),
+  } : null;
+
+  // Get current image URL for tracking changes
+  const currentImageUrl = card?.translations?.[0]?.imageUrl;
+
+  // Reset image loaded state when image URL changes
+  useEffect(() => {
+    if (currentImageUrl && currentImageUrl !== previousImageUrl.current) {
+      setImageLoaded(false);
+      previousImageUrl.current = currentImageUrl;
+    }
+  }, [currentImageUrl]);
+
+  // Fetch reprints with full data (id, imageUrl, etc.) - always use English to find all versions
+  const { data: reprints } = useQuery({
+    queryKey: ['card-reprints', id, 'en'],
+    queryFn: () => id ? cardService.getCardReprints(id, 'en') : Promise.resolve([]),
+    enabled: !!id,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Fetch collection info for all reprints (if authenticated)
+  const reprintCollectionQueries = useQueries({
+    queries: (reprints || []).map((reprint) => ({
+      queryKey: ['cardCollection', reprint.id],
+      queryFn: () => collectionService.getCardWithCollectionInfo(reprint.id),
+      enabled: isAuthenticated && !!reprints && reprints.length > 0,
+      staleTime: 5 * 60 * 1000,
+    })),
+  });
+
+  const handleCopyImage = async () => {
+    if (!card || !translation) return;
+
+    setCopyingImage(true);
+    try {
+      const imageUrl = getProxiedImageUrl(translation.imageUrl);
+
+      // Create an image element to load the image
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = reject;
+        img.src = imageUrl;
+      });
+
+      // Draw image to canvas and convert to PNG blob
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Could not get canvas context');
+      ctx.drawImage(img, 0, 0);
+
+      // Convert canvas to PNG blob
+      const pngBlob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Failed to create blob'));
+        }, 'image/png');
+      });
+
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': pngBlob })
+      ]);
+      setCopiedImage(true);
+      setTimeout(() => setCopiedImage(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy image:', error);
+    } finally {
+      setCopyingImage(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex flex-col">
+        <Header />
+        <main className="flex-grow container mx-auto px-4 py-8 flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (error || !card) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex flex-col">
+        <Header />
+        <main className="flex-grow container mx-auto px-4 py-8">
+          <div className="text-center text-red-400">
+            {t.common.error}
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const translation = card.translations?.[0];
+  if (!translation) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex flex-col">
+        <Header />
+        <main className="flex-grow container mx-auto px-4 py-8">
+          <div className="text-center text-red-400">
+            {t.common.error}
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  // Get the best translation for abilities and keywords
+  // If the first translation has empty abilities, try to find another translation with data
+  const getTranslationWithAbilities = () => {
+    if (!card.translations) return translation;
+
+    // First, try the primary translation
+    if (translation.abilities?.length > 0 || translation.keywordAbilities?.length > 0) {
+      return translation;
+    }
+
+    // If primary translation has empty abilities, try to find another one with data
+    const translationWithData = card.translations.find(
+      t => t.abilities?.length > 0 || t.keywordAbilities?.length > 0
+    );
+
+    return translationWithData || translation;
+  };
+
+  const activeTranslation = getTranslationWithAbilities();
+
+  const typeColors: Record<string, string> = {
+    CHARACTER: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+    ACTION: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+    ITEM: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+    LOCATION: 'bg-green-500/20 text-green-400 border-green-500/30',
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-900 flex flex-col">
+      <SEO
+        title={translation.fullName}
+        description={translation.text || translation.flavorText || ''}
+        path={`/cards/${card.id}`}
+      />
+      <Header />
+      <main className="flex-grow container mx-auto px-4 py-8">
+        {/* Back button */}
+        <Link
+          to="/cards"
+          className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition"
+        >
+          <ArrowLeft size={20} />
+          {t.nav.cards}
+        </Link>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left column - Card image */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-8">
+              <div
+                ref={cardRef}
+                className="relative group"
+                onMouseMove={handleMouseMove}
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+                style={{ perspective: '1000px' }}
+              >
+                <div
+                  className="transition-transform duration-200 ease-out"
+                  style={{
+                    transform: `rotateX(${cardTransform.rotateX}deg) rotateY(${cardTransform.rotateY}deg)`,
+                    transformStyle: 'preserve-3d',
+                  }}
+                >
+                  {/* Placeholder while image is loading */}
+                  {!imageLoaded && (
+                    <div className="absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl animate-pulse flex items-center justify-center z-10">
+                      <Loader2 className="w-12 h-12 text-gray-500 animate-spin" />
+                    </div>
+                  )}
+                  <img
+                    src={getProxiedImageUrl(translation.imageUrl)}
+                    alt={translation.fullName}
+                    className="w-full rounded-xl shadow-2xl cursor-pointer transition-shadow duration-300 select-none"
+                    onClick={handleImageClick}
+                    onMouseDown={handleLongPressStart}
+                    onMouseUp={handleLongPressEnd}
+                    onMouseLeave={handleLongPressEnd}
+                    onTouchStart={handleLongPressStart}
+                    onTouchEnd={handleLongPressEnd}
+                    onContextMenu={(e) => e.preventDefault()}
+                    draggable={false}
+                    onLoad={() => setImageLoaded(true)}
+                    style={{
+                      boxShadow: isHovering
+                        ? `0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 30px rgba(168, 85, 247, 0.4)`
+                        : '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                    }}
+                  />
+                  {/* Shine overlay effect on hover */}
+                  <div
+                    className="absolute inset-0 rounded-xl pointer-events-none transition-opacity duration-300"
+                    style={{
+                      background: isHovering
+                        ? `linear-gradient(
+                            ${105 + cardTransform.rotateY * 2.5}deg,
+                            transparent 35%,
+                            rgba(255, 255, 255, 0.12) 42%,
+                            rgba(255, 255, 255, 0.25) 50%,
+                            rgba(255, 255, 255, 0.12) 58%,
+                            transparent 65%
+                          )`
+                        : 'none',
+                      opacity: isHovering ? 1 : 0,
+                    }}
+                  />
+                  {/* Idle shine animation when not hovering */}
+                  <div
+                    className="absolute inset-0 rounded-xl pointer-events-none overflow-hidden"
+                    style={{
+                      opacity: isHovering ? 0 : 1,
+                      transition: 'opacity 0.3s',
+                    }}
+                  >
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background: `linear-gradient(
+                          105deg,
+                          transparent 0%,
+                          transparent 40%,
+                          rgba(255, 255, 255, 0.08) 45%,
+                          rgba(255, 255, 255, 0.15) 50%,
+                          rgba(255, 255, 255, 0.08) 55%,
+                          transparent 60%,
+                          transparent 100%
+                        )`,
+                        animation: 'idle-shine 6s ease-in-out infinite',
+                      }}
+                    />
+                    <style>{`
+                      @keyframes idle-shine {
+                        0%, 60% {
+                          transform: translateX(150%);
+                        }
+                        90% {
+                          transform: translateX(-150%);
+                        }
+                        100% {
+                          transform: translateX(-150%);
+                        }
+                      }
+                    `}</style>
+                  </div>
+                </div>
+                <button
+                  onClick={handleCopyImage}
+                  disabled={copyingImage}
+                  className="absolute top-3 right-3 p-2 bg-gray-900/80 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-800"
+                  title={t.cardDetails.copyImage}
+                >
+                  {copyingImage ? (
+                    <Loader2 size={18} className="animate-spin text-white" />
+                  ) : copiedImage ? (
+                    <Check size={18} className="text-green-400" />
+                  ) : (
+                    <Copy size={18} className="text-white" />
+                  )}
+                </button>
+              </div>
+
+              {/* Set info */}
+              <div className="mt-4 text-center text-sm text-gray-400">
+                {formatSetReference(card.setCode)} • {formatCardNumber(card.number, card.variant)}
+              </div>
+
+              {/* Language selector */}
+              {availableLanguages.length > 1 && (
+                <div className="mt-4">
+                  <div className="flex items-center justify-center gap-2 mb-2">
+                    <Globe size={14} className="text-gray-400" />
+                    <span className="text-xs text-gray-400 uppercase tracking-wide">{t.cardDetails.cardLanguage}</span>
+                  </div>
+                  <div className="flex justify-center gap-2">
+                    {availableLanguages.map((lang) => (
+                      <button
+                        key={lang}
+                        onClick={() => setSelectedCardLanguage(lang)}
+                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                          selectedCardLanguage === lang
+                            ? 'bg-purple-600 text-white'
+                            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                        }`}
+                        title={LANGUAGE_NAMES[lang]}
+                      >
+                        <span className="mr-1">{LANGUAGE_FLAGS[lang]}</span>
+                        {lang.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* CardMarket prices */}
+              {card.cardMarketPrices && card.cardMarketPrices.length > 0 && (() => {
+                // Get prices for the selected card language, fallback to first available
+                const currentLanguagePrices = card.cardMarketPrices.find(
+                  (price) => price.language === selectedCardLanguage
+                ) || card.cardMarketPrices[0];
+
+                if (!currentLanguagePrices) return null;
+
+                return (
+                  <div className="mt-4 bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">{t.cardDetails.prices}</h3>
+                      {card.cardMarketUrl && (
+                        <a
+                          href={getCardMarketUrlWithLanguage(card.cardMarketUrl, selectedCardLanguage)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-purple-400 hover:text-purple-300 flex items-center gap-1"
+                        >
+                          {t.cardDetails.viewOnCardMarket}
+                          <ExternalLink size={14} />
+                        </a>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {currentLanguagePrices.avg !== null && (
+                        <div>
+                          <div className="text-xs text-gray-400">{t.cardDetails.priceAvg}</div>
+                          <div className="text-white font-semibold">{Number(currentLanguagePrices.avg).toFixed(2)}€</div>
+                        </div>
+                      )}
+                      {currentLanguagePrices.trend !== null && (
+                        <div>
+                          <div className="text-xs text-gray-400">{t.cardDetails.priceTrend}</div>
+                          <div className="text-white font-semibold">{Number(currentLanguagePrices.trend).toFixed(2)}€</div>
+                        </div>
+                      )}
+                      {currentLanguagePrices.low !== null && (
+                        <div>
+                          <div className="text-xs text-gray-400">{t.cardDetails.priceLow}</div>
+                          <div className="text-white font-semibold">{Number(currentLanguagePrices.low).toFixed(2)}€</div>
+                        </div>
+                      )}
+                      {currentLanguagePrices.lowFoil !== null && (
+                        <div>
+                          <div className="text-xs text-gray-400">{t.cardDetails.priceLowFoil}</div>
+                          <div className="text-white font-semibold">{Number(currentLanguagePrices.lowFoil).toFixed(2)}€</div>
+                        </div>
+                      )}
+                      {currentLanguagePrices.trendFoil !== null && (
+                        <div>
+                          <div className="text-xs text-gray-400">{t.cardDetails.priceTrendFoil}</div>
+                          <div className="text-white font-semibold">{Number(currentLanguagePrices.trendFoil).toFixed(2)}€</div>
+                        </div>
+                      )}
+                    </div>
+                    {currentLanguagePrices.lastUpdated && (
+                      <div className="mt-3 text-xs text-gray-500">
+                        {t.cardDetails.lastUpdated}: {new Date(currentLanguagePrices.lastUpdated).toLocaleDateString(language)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+
+          {/* Right column - Card details */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Title and type */}
+            <div>
+              <h1 className="text-3xl font-bold text-white mb-3">{translation.fullName}</h1>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className={`px-3 py-1 rounded-full text-sm font-medium border ${typeColors[card.type] || 'bg-gray-500/20 text-gray-400 border-gray-500/30'}`}>
+                  {t.cardType[card.type as keyof typeof t.cardType] || card.type}
+                </span>
+                <InkCost cost={card.cost} inkwell={card.inkwell} size="md" />
+                <ColorIcons colors={card.colors} size="md" />
+                <RarityIcon rarity={card.rarity} size="md" />
+              </div>
+            </div>
+
+            {/* Stats */}
+            {(card.strength !== null || card.willpower !== null || card.lore !== null) && (
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Stats</h3>
+                <div className="flex gap-6">
+                  {card.strength !== null && (
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-white">{card.strength}</div>
+                      <div className="text-xs text-gray-400">{t.cardDetails.strength}</div>
+                    </div>
+                  )}
+                  {card.willpower !== null && (
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-white">{card.willpower}</div>
+                      <div className="text-xs text-gray-400">{t.cardDetails.willpower}</div>
+                    </div>
+                  )}
+                  {card.lore !== null && (
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-white">{card.lore}</div>
+                      <div className="text-xs text-gray-400">{t.cardDetails.lore}</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Abilities text and Flavor text */}
+            {((activeTranslation.abilities && activeTranslation.abilities.length > 0) || activeTranslation.text || activeTranslation.flavorText) && (
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.text}</h3>
+                <div className="space-y-2">
+                  {activeTranslation.abilities && activeTranslation.abilities.length > 0 ? activeTranslation.abilities.map((ability, index) => {
+                    const keywordAbilities = activeTranslation.keywordAbilities || [];
+
+                    // Function to highlight keyword abilities in text
+                    const highlightKeywords = (text: string) => {
+                      if (!keywordAbilities.length) return text;
+
+                      let parts: (string | JSX.Element)[] = [text];
+
+                      keywordAbilities.forEach((keyword) => {
+                        const newParts: (string | JSX.Element)[] = [];
+                        parts.forEach((part) => {
+                          if (typeof part === 'string') {
+                            const regex = new RegExp(`\\b(${keyword}(?:\\s+\\d+)?)\\b`, 'gi');
+                            const segments = part.split(regex);
+
+                            segments.forEach((segment, i) => {
+                              if (i % 2 === 1) {
+                                newParts.push(<strong key={`${index}-${keyword}-${i}`} className="font-bold text-amber-300">{segment}</strong>);
+                              } else if (segment) {
+                                newParts.push(segment);
+                              }
+                            });
+                          } else {
+                            newParts.push(part);
+                          }
+                        });
+                        parts = newParts;
+                      });
+
+                      return parts;
+                    };
+
+                    const matchWithParens = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*(?:\s+\d+)?(?:\s+[⟳◊¤⬡]+)?)\s+(\(.+?\))(.*)$/s);
+                    const matchWithCostAndDash = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s+((?:[⟳◊¤⬡]+\s*[,;]?\s*)?(?:\d+\s*[⟳◊¤⬡]+)?(?:\s*[,;]\s*.+?)?)?\s*[-–—]\s*(.+)$/s);
+                    const matchWithSymbol = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s*([⟳◊¤⬡]+)?\s*[-–—]\s*(.+)$/s);
+                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ][a-zàâäéèêëïîôöùûüÿç].+)$/s);
+
+                    if (matchWithParens) {
+                      return (
+                        <div key={index} className="text-sm text-white">
+                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                            {matchWithParens[1].trim()}
+                          </span>
+                          <span className="ml-2 text-gray-400 italic">{highlightKeywords(matchWithParens[2])}</span>
+                          {matchWithParens[3] && matchWithParens[3].trim() && <div className="mt-1">{highlightKeywords(matchWithParens[3].trim())}</div>}
+                        </div>
+                      );
+                    } else if (matchWithCostAndDash) {
+                      return (
+                        <div key={index} className="text-sm text-white">
+                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                            {matchWithCostAndDash[1].trim()}
+                          </span>
+                          {matchWithCostAndDash[2] && (
+                            <span className="ml-2 text-gray-400">{matchWithCostAndDash[2]}</span>
+                          )}
+                          <span className="ml-2">{highlightKeywords(matchWithCostAndDash[3])}</span>
+                        </div>
+                      );
+                    } else if (matchWithSymbol) {
+                      return (
+                        <div key={index} className="text-sm text-white">
+                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                            {matchWithSymbol[1].trim()} {matchWithSymbol[2] || ''}
+                          </span>
+                          <span className="ml-2">{highlightKeywords(matchWithSymbol[3])}</span>
+                        </div>
+                      );
+                    } else if (matchSimple) {
+                      return (
+                        <div key={index} className="text-sm text-white">
+                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                            {matchSimple[1].trim()}{matchSimple[2]}
+                          </span>
+                          <span className="ml-2">{highlightKeywords(matchSimple[3])}</span>
+                        </div>
+                      );
+                    }
+
+                    return <p key={index} className="text-sm text-white">{highlightKeywords(ability)}</p>;
+                  }) : (
+                    // Fallback: display simple text if no abilities array
+                    activeTranslation.text && (
+                      <p className="text-sm text-white">{activeTranslation.text}</p>
+                    )
+                  )}
+                </div>
+
+                {/* Flavor Text - displayed below abilities with separator */}
+                {activeTranslation.flavorText && (
+                  <div className="mt-3 pt-3">
+                    <div className="w-[70%] mb-3 h-px bg-gradient-to-r from-gray-600 to-transparent"></div>
+                    <p className="text-sm italic text-gray-400">
+                      {activeTranslation.flavorText}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Keywords */}
+            {activeTranslation.keywordAbilities && activeTranslation.keywordAbilities.length > 0 && (
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.keywords}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {activeTranslation.keywordAbilities.map((keyword, index) => (
+                    <span
+                      key={index}
+                      className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm font-medium border border-purple-500/30"
+                    >
+                      {keyword}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Collection Section */}
+            {isAuthenticated ? (
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.myCollection}</h3>
+                <div className="space-y-2">
+                  {reprints && reprints.length > 0 ? (
+                    reprints.map((reprint, index) => {
+                      const query = reprintCollectionQueries[index];
+                      const collectionInfo = query?.data;
+                      const isCurrentCard = reprint.setCode === card.setCode &&
+                                           reprint.number === card.number &&
+                                           (reprint.variant || '') === (card.variant || '');
+
+                      return (
+                        <div key={index} className={`flex items-center justify-between rounded-lg p-2 ${
+                          isCurrentCard
+                            ? 'bg-purple-500/20 border border-purple-500/30'
+                            : 'bg-gray-700/50'
+                        }`}>
+                          <span className="text-sm font-mono flex items-center gap-2">
+                            {formatSetReference(reprint.setCode)}{' '}
+                            <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            {isCurrentCard && (
+                              <span className="text-xs bg-purple-500 text-white px-1.5 py-0.5 rounded">
+                                {t.cardDetails.current}
+                              </span>
+                            )}
+                          </span>
+                          <CardQuantityControl
+                            cardId={reprint.id}
+                            initialQuantity={collectionInfo?.quantity || 0}
+                            initialFoilQuantity={collectionInfo?.foilQuantity || 0}
+                            hasNonFoil={reprint.hasNonFoil}
+                            hasFoil={reprint.hasFoil}
+                            queryClient={queryClient}
+                          />
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
+                      <span className="text-sm font-mono">
+                        {formatSetReference(card.setCode)}{' '}
+                        <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
+                      </span>
+                      <CardQuantityControl
+                        cardId={card.id}
+                        initialQuantity={0}
+                        initialFoilQuantity={0}
+                        hasNonFoil={card.hasNonFoil}
+                        hasFoil={card.hasFoil}
+                        queryClient={queryClient}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.myCollection}</h3>
+                <p className="text-sm text-gray-400 italic">
+                  {t.cardDetails.signInToManageCollection}
+                </p>
+              </div>
+            )}
+
+            {/* Additional info */}
+            <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700 space-y-3">
+              {translation.cardIdentifier && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400">{t.cardDetails.cardIdentifier}</span>
+                  <span className="text-white">{translation.cardIdentifier}</span>
+                </div>
+              )}
+              {translation.subtypes && translation.subtypes.length > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400">{t.cardDetails.subtypes}</span>
+                  <span className="text-white">{translation.subtypes.join(', ')}</span>
+                </div>
+              )}
+              {translation.story && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400">{t.cardDetails.story}</span>
+                  <span className="text-white">{translation.story}</span>
+                </div>
+              )}
+              {card.artists && card.artists.length > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-400">{t.cardDetails.artists}</span>
+                  <span className="text-white">{card.artists.join(', ')}</span>
+                </div>
+              )}
+            </div>
+
+          </div>
+        </div>
+
+        {/* All versions gallery */}
+        {reprints && reprints.length > 1 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-white mb-6">{t.cardDetails.allVersions}</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              {reprints.map((reprint) => (
+                <Link
+                  key={reprint.id}
+                  to={`/cards/${reprint.id}`}
+                  className={`relative group block ${reprint.id === card.id ? 'ring-2 ring-purple-500 rounded-xl' : ''}`}
+                >
+                  <img
+                    src={getProxiedImageUrl(reprint.imageUrl)}
+                    alt={`${reprint.fullName} - ${formatSetReference(reprint.setCode)}`}
+                    className="w-full rounded-xl shadow-lg transition-transform group-hover:scale-105"
+                  />
+                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 rounded-b-xl">
+                    <div className="text-xs text-white font-medium text-center">
+                      {formatSetReference(reprint.setCode)} • {formatCardNumber(reprint.number, reprint.variant)}
+                    </div>
+                  </div>
+                  {reprint.id === card.id && (
+                    <div className="absolute top-2 right-2 bg-purple-500 text-white text-xs px-2 py-1 rounded-full font-medium">
+                      {t.cardDetails.current}
+                    </div>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+      <Footer />
+
+      {/* Fullscreen image modal */}
+      {showFullscreen && (
+        <div
+          className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4 animate-fade-in cursor-pointer"
+          onClick={() => setShowFullscreen(false)}
+        >
+          <button
+            onClick={() => setShowFullscreen(false)}
+            className="absolute top-4 right-4 text-white/70 hover:text-white text-4xl font-light transition-colors"
+          >
+            ×
+          </button>
+          <img
+            src={getProxiedImageUrl(translation.imageUrl)}
+            alt={translation.fullName}
+            className="max-h-[90vh] max-w-[90vw] object-contain rounded-lg shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

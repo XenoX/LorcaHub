@@ -54,6 +54,7 @@ const searchParamsToFilters = (params: URLSearchParams, language: string): CardF
     offset: 0,
     sortOrder: (params.get('sort') as SortOrder) || SortOrder.ASC,
     sortBy: (params.get('sortBy') as 'set' | 'name' | 'cost' | 'color') || 'set',
+    minimal: true,
   };
 
   const query = params.get('q');
@@ -123,6 +124,7 @@ export function CardList() {
     offset: 0,
     sortOrder: SortOrder.ASC,
     sortBy: 'set',
+    minimal: true,
   });
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [allCards, setAllCards] = useState<Card[]>([]);
@@ -200,7 +202,7 @@ export function CardList() {
 
   const handleFiltersChange = (newFilters: CardFilters) => {
     lastLoadedOffsetRef.current = -1;
-    setFilters({ ...newFilters, limit: filters.limit, offset: 0 });
+    setFilters({ ...newFilters, limit: filters.limit, offset: 0, minimal: true });
     setAllCards([]);
   };
 
@@ -212,6 +214,7 @@ export function CardList() {
       offset: 0,
       sortOrder: SortOrder.ASC,
       sortBy: 'set',
+      minimal: true,
     });
   };
 
