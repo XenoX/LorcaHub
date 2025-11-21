@@ -36,7 +36,7 @@ export const cardDetails = {
   viewFullPage: 'Voir la page complète',
   cardLanguage: 'Langue de la carte',
   popularity: 'Popularité',
-  presentInDecks: 'Présente dans {count} decks ({percentage}%)',
-  presentInDecksSingular: 'Présente dans {count} deck ({percentage}%)',
-  noDecksWithCard: 'Non utilisée dans aucun deck',
+  presentInDecks: 'Présente dans {count} decks',
+  presentInDecksSingular: 'Présente dans {count} deck',
+  noDecksWithCard: 'Utilisée dans aucun deck',
 };
