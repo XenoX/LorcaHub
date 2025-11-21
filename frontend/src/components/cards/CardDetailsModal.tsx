@@ -322,11 +322,11 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
+      className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-0 md:p-4 z-50 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-2xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-amber-500/30 animate-scale-in"
+        className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-none md:rounded-2xl p-4 md:p-6 w-full h-full md:h-auto md:max-w-4xl md:max-h-[90vh] overflow-y-auto shadow-2xl border-0 md:border border-amber-500/30 animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-start mb-4">
