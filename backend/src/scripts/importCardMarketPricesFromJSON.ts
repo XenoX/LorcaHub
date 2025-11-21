@@ -11,6 +11,37 @@ import {
 const prisma = new PrismaClient();
 
 /**
+ * Mapping des noms de cartes officiels vers les noms CardMarket
+ * Pour les cas où CardMarket utilise un nom différent du nom officiel
+ */
+const CARD_NAME_MAPPINGS: Record<string, string> = {
+  'miss bianca - rescue aid society agent': 'miss bianca - international rescue aid society agent',
+};
+
+/**
+ * Normalise un nom de carte pour la comparaison
+ * - Remplace les différents types de tirets par le tiret standard
+ * - Remplace les différents types d'apostrophes par l'apostrophe standard
+ * - Remplace les différents types de guillemets par les guillemets standards
+ */
+function normalizeCardName(name: string): string {
+  return name
+    // Différents types de tirets → tiret standard (U+002D)
+    .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/g, '-')
+    // Différents types d'apostrophes → apostrophe standard (U+0027)
+    .replace(/[\u2018\u2019\u201A\u201B\u2032\u2035]/g, "'")
+    // Différents types de guillemets → guillemets standards (U+0022)
+    .replace(/[\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"')
+    // Guillemets doublés → guillemets simples (CardMarket utilise "" au lieu de ")
+    .replace(/""/g, '"')
+    // Ellipsis → trois points
+    .replace(/\u2026/g, '...')
+    // Supprimer les points d'exclamation en fin (CardMarket ne les a pas toujours)
+    .replace(/!+$/g, '')
+    .toLowerCase();
+}
+
+/**
  * Format timestamp pour les logs
  */
 function getTimestamp(): string {
@@ -146,17 +177,22 @@ async function main() {
 
       let matchedCount = 0;
       let unmatchedCount = 0;
+      const unmatchedCards: { id: string; name: string }[] = [];
 
       for (const card of cardsWithoutProductId) {
         const cardName = card.translations[0]?.fullName;
         if (!cardName) {
           unmatchedCount++;
+          unmatchedCards.push({ id: card.id, name: '(no English translation)' });
           continue;
         }
 
-        // Chercher dans le catalogue par nom exact (case-insensitive)
+        // Chercher dans le catalogue par nom exact (normalisé)
+        const normalizedCardName = normalizeCardName(cardName);
+        // Vérifier si un mapping existe pour ce nom
+        const mappedName = CARD_NAME_MAPPINGS[normalizedCardName] || normalizedCardName;
         const catalogProduct = catalog.find(p =>
-          p.name.toLowerCase() === cardName.toLowerCase()
+          normalizeCardName(p.name) === mappedName
         );
 
         if (catalogProduct) {
@@ -168,12 +204,18 @@ async function main() {
           matchedCount++;
         } else {
           unmatchedCount++;
+          unmatchedCards.push({ id: card.id, name: cardName });
         }
       }
 
       log(`   ✓ Matched ${matchedCount} cards with catalog`);
       if (unmatchedCount > 0) {
         log(`   ⚠ Could not match ${unmatchedCount} cards (name mismatch)`);
+        log('');
+        log('   Unmatched cards:');
+        for (const card of unmatchedCards) {
+          log(`     - ${card.name} (${card.id})`);
+        }
       }
     }
     log('');
