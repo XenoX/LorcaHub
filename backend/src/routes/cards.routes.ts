@@ -34,6 +34,7 @@ router.get('/search', async (req: Request, res: Response) => {
       sortBy,
       searchMode,
       deduplicate,
+      minimal,
     } = req.query;
 
     const result = await CardService.searchCards({
@@ -63,6 +64,7 @@ router.get('/search', async (req: Request, res: Response) => {
       sortBy: sortBy as 'set' | 'name' | 'cost' | 'color',
       searchMode: searchMode as 'name' | 'full',
       deduplicate: deduplicate === 'true',
+      minimal: minimal === 'true',
     });
 
     res.json(result);
@@ -126,6 +128,19 @@ router.get('/:id/reprints', async (req: Request, res: Response) => {
     const reprints = await CardService.getCardReprints(id, language as string);
 
     res.json(reprints);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get card popularity (how many decks contain this card)
+router.get('/:id/popularity', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const popularity = await CardService.getCardPopularity(id);
+
+    res.json(popularity);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

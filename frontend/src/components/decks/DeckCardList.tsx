@@ -80,6 +80,33 @@ const COLOR_MAP: Record<string, string> = {
   Steel: '#6B7280', // gray-500
 };
 
+/**
+ * Get the maximum quantity allowed for a card based on its name
+ * - Default: 4 copies
+ * - Dalmatian Puppy: 99 copies
+ * - The Glass Slipper: 2 copies
+ */
+function getCardQuantityLimit(cardName: string): number {
+  if (cardName.includes('Dalmatian Puppy')) {
+    return 99;
+  }
+  if (cardName.includes('Glass Slipper')) {
+    return 2;
+  }
+  return 4;
+}
+
+// Get English card name for quantity limit checks
+function getEnglishCardName(translations: Array<{ language: string; name?: string }>): string {
+  // Try to find English translation (case-insensitive)
+  const enTranslation = translations.find(t => t.language?.toLowerCase() === 'en');
+  if (enTranslation?.name) {
+    return enTranslation.name;
+  }
+  // Fallback to first translation
+  return translations[0]?.name || '';
+}
+
 function getCardBorderStyle(colors: string[]) {
   if (colors.length === 0) {
     return {
@@ -112,6 +139,55 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<'deck' | 'sideboard' | 'stats'>('deck');
+
+  // Hold button refs for quick quantity changes
+  const holdTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const holdActionExecutedRef = useRef<boolean>(false);
+
+  // Helper to handle hold for minus button (set to 1)
+  const handleMinusHoldStart = (cardId: string, currentQuantity: number) => {
+    holdActionExecutedRef.current = false;
+    holdTimeoutRef.current = setTimeout(() => {
+      holdActionExecutedRef.current = true;
+      // Remove all but 1
+      for (let i = 0; i < currentQuantity - 1; i++) {
+        onRemoveCard(cardId);
+      }
+    }, 500);
+  };
+
+  // Helper to handle hold for plus button (add 10)
+  const handlePlusHoldStart = (cardId: string) => {
+    holdActionExecutedRef.current = false;
+    holdTimeoutRef.current = setTimeout(() => {
+      holdActionExecutedRef.current = true;
+      // Add 10 cards
+      for (let i = 0; i < 10; i++) {
+        onAddCard(cardId);
+      }
+    }, 500);
+  };
+
+  // Cancel hold and execute normal click if hold wasn't triggered
+  const handleHoldEnd = (normalAction: () => void) => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    if (!holdActionExecutedRef.current) {
+      normalAction();
+    }
+    holdActionExecutedRef.current = false;
+  };
+
+  // Cancel hold without executing action (for mouse leave)
+  const handleHoldCancel = () => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    holdActionExecutedRef.current = false;
+  };
 
   // State for edit order mode (only for custom sort)
   const [isEditingOrder, setIsEditingOrder] = useState(false);
@@ -441,23 +517,31 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
               );
             })()}
             {hasMultipleVersions ? (
-              <span className={`font-bold text-xs ${totalQuantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+              <span className={`font-bold text-xs ${totalQuantity > getCardQuantityLimit(getEnglishCardName(firstCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                 {totalQuantity}
               </span>
             ) : (
               <div className="flex items-center gap-1.5">
                 <button
-                  onClick={() => onRemoveCard(firstCard.cardId)}
+                  onMouseDown={() => handleMinusHoldStart(firstCard.cardId, totalQuantity)}
+                  onMouseUp={() => handleHoldEnd(() => onRemoveCard(firstCard.cardId))}
+                  onMouseLeave={handleHoldCancel}
+                  onTouchStart={() => handleMinusHoldStart(firstCard.cardId, totalQuantity)}
+                  onTouchEnd={() => handleHoldEnd(() => onRemoveCard(firstCard.cardId))}
                   className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                   aria-label={t.decks.removeCard}
                 >
                   −
                 </button>
-                <span className={`font-bold w-5 text-center text-xs ${totalQuantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                <span className={`font-bold w-5 text-center text-xs ${totalQuantity > getCardQuantityLimit(getEnglishCardName(firstCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                   {totalQuantity}
                 </span>
                 <button
-                  onClick={() => onAddCard(firstCard.cardId)}
+                  onMouseDown={() => handlePlusHoldStart(firstCard.cardId)}
+                  onMouseUp={() => handleHoldEnd(() => onAddCard(firstCard.cardId))}
+                  onMouseLeave={handleHoldCancel}
+                  onTouchStart={() => handlePlusHoldStart(firstCard.cardId)}
+                  onTouchEnd={() => handleHoldEnd(() => onAddCard(firstCard.cardId))}
                   className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                   aria-label={t.decks.addCard}
                   title={t.decks.addCard}
@@ -538,17 +622,25 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                     })()}
                     <div className="flex items-center gap-1.5">
                       <button
-                        onClick={() => onRemoveCard(deckCard.cardId)}
+                        onMouseDown={() => handleMinusHoldStart(deckCard.cardId, deckCard.quantity)}
+                        onMouseUp={() => handleHoldEnd(() => onRemoveCard(deckCard.cardId))}
+                        onMouseLeave={handleHoldCancel}
+                        onTouchStart={() => handleMinusHoldStart(deckCard.cardId, deckCard.quantity)}
+                        onTouchEnd={() => handleHoldEnd(() => onRemoveCard(deckCard.cardId))}
                         className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                         aria-label={t.decks.removeCard}
                       >
                         −
                       </button>
-                      <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                      <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > getCardQuantityLimit(getEnglishCardName(deckCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                         {deckCard.quantity}
                       </span>
                       <button
-                        onClick={() => onAddCard(deckCard.cardId)}
+                        onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
+                        onMouseUp={() => handleHoldEnd(() => onAddCard(deckCard.cardId))}
+                        onMouseLeave={handleHoldCancel}
+                        onTouchStart={() => handlePlusHoldStart(deckCard.cardId)}
+                        onTouchEnd={() => handleHoldEnd(() => onAddCard(deckCard.cardId))}
                         className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                         aria-label={t.decks.addCard}
                         title={t.decks.addCard}
@@ -1080,7 +1172,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                                 </div>
 
                                 {/* Quantity badge */}
-                                <span className={`font-bold text-xs px-2 ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                <span className={`font-bold text-xs px-2 ${deckCard.quantity > getCardQuantityLimit(getEnglishCardName(deckCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                                   x{deckCard.quantity}
                                 </span>
 
@@ -1253,7 +1345,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                     >
                       −
                     </button>
-                    <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                    <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > getCardQuantityLimit(getEnglishCardName(deckCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                       {deckCard.quantity}
                     </span>
 

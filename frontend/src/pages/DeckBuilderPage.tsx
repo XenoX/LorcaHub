@@ -244,7 +244,7 @@ export function DeckBuilderPage() {
   });
 
   // Use custom hooks for deck management
-  const { filters, setFilters } = useDeckFilters({ deck, language, deckId: id });
+  const { filters, setFilters, filtersReady } = useDeckFilters({ deck, language, deckId: id });
 
   const {
     allCards,
@@ -255,7 +255,7 @@ export function DeckBuilderPage() {
     allCardsLengthRef,
     setAllCards,
     setHasMore,
-  } = useInfiniteCardScroll({ filters, enabled: !!id });
+  } = useInfiniteCardScroll({ filters, enabled: !!id && !!user && !!deck && deck.userId === user.id && filtersReady });
 
   // Toast throttle ref to avoid showing too many toasts in a row
   const toastThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -2651,9 +2651,9 @@ export function DeckBuilderPage() {
                       const serverQuantity = deckCard?.quantity ?? 0;
                       // Use optimistic quantity if available, otherwise use server quantity
                       const quantity = optimisticQuantities[card.id] ?? serverQuantity;
-                      const translation = card.translations.find(t => t.language === language) || card.translations[0];
-                      const imageUrl = translation?.imageUrl || card.imageUrl;
-                      const cardName = translation?.name ?? 'Card';
+                      const translation = card.translations[0];
+                      const imageUrl = translation?.imageUrl || '';
+                      const cardName = translation?.fullName ?? 'Card';
 
                       return (
                         <CardWithLoader

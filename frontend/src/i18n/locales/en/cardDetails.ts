@@ -31,4 +31,12 @@ export const cardDetails = {
   copying: 'Copying...',
   copiedImage: 'Image Copied!',
   copyImageError: 'Failed to copy image',
+  allVersions: 'All Versions',
+  current: 'Current',
+  viewFullPage: 'View full page',
+  cardLanguage: 'Card Language',
+  popularity: 'Popularity',
+  presentInDecks: 'Present in {count} decks ({percentage}%)',
+  presentInDecksSingular: 'Present in {count} deck ({percentage}%)',
+  noDecksWithCard: 'Not used in any deck',
 };
