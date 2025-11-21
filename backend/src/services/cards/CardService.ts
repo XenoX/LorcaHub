@@ -47,6 +47,8 @@ export class CardService {
     searchMode?: 'name' | 'full';
     // Deduplicate: remove duplicate card names, keeping only the most recent version (highest setCode)
     deduplicate?: boolean;
+    // Minimal: return only essential fields for card list display (id, colors, imageUrl, fullName)
+    minimal?: boolean;
   }) {
     const {
       query,
@@ -75,6 +77,7 @@ export class CardService {
       sortBy = 'set',
       searchMode = 'full',
       deduplicate = false,
+      minimal = false,
     } = params;
 
     const where: any = {};
@@ -418,10 +421,22 @@ export class CardService {
       const englishTranslation = card.translations.find((t: any) => t.language === 'en');
 
       // Prioritize requested language, fallback to English
-      const orderedTranslations = requestedLangTranslation
-        ? [requestedLangTranslation]
-        : englishTranslation
-        ? [englishTranslation]
+      const primaryTranslation = requestedLangTranslation || englishTranslation || card.translations[0];
+
+      // Return minimal data if requested
+      if (minimal) {
+        return {
+          id: card.id,
+          colors: card.colors,
+          translations: primaryTranslation ? [{
+            imageUrl: primaryTranslation.imageUrl,
+            fullName: primaryTranslation.fullName,
+          }] : [],
+        };
+      }
+
+      const orderedTranslations = primaryTranslation
+        ? [primaryTranslation]
         : card.translations;
 
       return {
@@ -433,8 +448,55 @@ export class CardService {
     return { cards: processedCards, total, limit, offset };
   }
 
-  static async getCardById(cardId: string, language = 'en') {
-    // Try cache first
+  static async getCardById(cardId: string, language?: string) {
+    // If no language specified, fetch all translations and compute available languages
+    if (!language) {
+      const cacheKey = `card:${cardId}:all`;
+      const cached = await redisClient.get(cacheKey);
+
+      if (cached) {
+        return JSON.parse(cached);
+      }
+
+      // Fetch card with ALL translations
+      const card = await prisma.card.findUnique({
+        where: { id: cardId },
+        include: {
+          translations: true,
+          cardMarketPrices: true,
+        },
+      });
+
+      if (!card) {
+        return null;
+      }
+
+      // Compute available languages by comparing imageUrls
+      const englishTranslation = card.translations.find(t => t.language === 'en');
+      const englishImageUrl = englishTranslation?.imageUrl;
+
+      const availableLanguages = card.translations
+        .filter(t => {
+          // English is always available if it exists
+          if (t.language === 'en') return true;
+          // Other languages are available if they have a different image than English
+          return t.imageUrl && t.imageUrl !== englishImageUrl;
+        })
+        .map(t => t.language)
+        .sort();
+
+      const result = {
+        ...card,
+        availableLanguages,
+      };
+
+      // Cache result
+      await redisClient.setEx(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+
+      return result;
+    }
+
+    // Original behavior with specific language
     const cacheKey = `card:${cardId}:${language}`;
     const cached = await redisClient.get(cacheKey);
 
@@ -522,9 +584,12 @@ export class CardService {
       include: {
         card: {
           select: {
+            id: true,
             setCode: true,
             number: true,
             variant: true,
+            hasNonFoil: true,
+            hasFoil: true,
           },
         },
       },
@@ -535,11 +600,16 @@ export class CardService {
       },
     });
 
-    // Return unique set/number/variant combinations
+    // Return card info with ID, image, and fullName for direct use
     return reprints.map((r) => ({
+      id: r.card.id,
       setCode: r.card.setCode,
       number: r.card.number,
       variant: r.card.variant,
+      hasNonFoil: r.card.hasNonFoil,
+      hasFoil: r.card.hasFoil,
+      imageUrl: r.imageUrl,
+      fullName: r.fullName,
     }));
   }
 }

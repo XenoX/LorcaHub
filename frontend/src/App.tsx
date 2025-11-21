@@ -51,6 +51,7 @@ import { AdminTournamentsPage } from './pages/admin/AdminTournamentsPage'
 import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { DevImpersonatePage } from './pages/DevImpersonatePage'
 import { BrandKitPage } from './pages/BrandKitPage'
+import { CardDetailPage } from './pages/CardDetailPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,6 +94,7 @@ function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/cards" element={<CardsPage />} />
+                <Route path="/cards/:id" element={<CardDetailPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/auth/callback" element={<DiscordCallback />} />
                 <Route path="/dev" element={<DevImpersonatePage />} />

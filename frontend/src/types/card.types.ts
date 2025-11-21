@@ -146,6 +146,9 @@ export interface CardFilters {
 
   // Deduplication: remove duplicate card names, keeping only most recent version
   deduplicate?: boolean;
+
+  // Minimal response: return only id, colors, imageUrl, fullName
+  minimal?: boolean;
 }
 
 export interface CardSearchResponse {

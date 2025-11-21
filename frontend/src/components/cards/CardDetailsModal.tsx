@@ -1,5 +1,7 @@
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { ExternalLink, Loader2 } from 'lucide-react';
 import { cardService } from '@/services/cardService';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -30,6 +32,20 @@ function formatCardNumber(number: number, variant: string | null): string {
     // Multi-character: variant="p3" → "4/P3", variant="d23" → "4/D23"
     return `${number}/${variant.toUpperCase()}`;
   }
+}
+
+const CARDMARKET_LANGUAGE_CODES: Record<string, number> = {
+  en: 1,
+  fr: 2,
+  de: 3,
+  it: 5,
+};
+
+function getCardMarketUrlWithLanguage(url: string, language: string): string {
+  const langCode = CARDMARKET_LANGUAGE_CODES[language] || 1;
+  const urlObj = new URL(url);
+  urlObj.searchParams.set('language', langCode.toString());
+  return urlObj.toString();
 }
 
 // Quantity control component for a single card
@@ -126,17 +142,45 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
   const queryClient = useQueryClient();
   const [isCopying, setIsCopying] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [cardTransform, setCardTransform] = useState({ rotateX: 0, rotateY: 0 });
+  const [isHovering, setIsHovering] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    const rotateX = ((y - centerY) / centerY) * -10;
+    const rotateY = ((x - centerX) / centerX) * 10;
+
+    setCardTransform({ rotateX, rotateY });
+  };
+
+  const handleMouseEnter = () => {
+    setIsHovering(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovering(false);
+    setCardTransform({ rotateX: 0, rotateY: 0 });
+  };
 
   // Fetch card data in current language
-  const { data: cardInCurrentLanguage } = useQuery({
+  const { data: cardInCurrentLanguage, isLoading: isLoadingCard } = useQuery({
     queryKey: ['card-detail', card?.id, language],
     queryFn: () => card ? cardService.getCardById(card.id, language) : Promise.resolve(null),
     enabled: !!card,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Use the card in current language if available, otherwise fall back to the prop
-  const displayCard = cardInCurrentLanguage || card;
+  // Use the card in current language (wait for full data to load)
+  const displayCard = cardInCurrentLanguage;
 
   // Get the best translation for abilities and keywords
   // If the first translation has empty abilities, try to find another translation with data
@@ -158,10 +202,10 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
 
   const activeTranslation = getTranslationWithAbilities();
 
-  // Fetch reprints for selected card
+  // Fetch reprints for selected card - always use English as the base language to find all versions
   const { data: reprints } = useQuery({
-    queryKey: ['card-reprints', card?.id, language],
-    queryFn: () => card ? cardService.getCardReprints(card.id, language) : Promise.resolve([]),
+    queryKey: ['card-reprints', card?.id, 'en'],
+    queryFn: () => card ? cardService.getCardReprints(card.id, 'en') : Promise.resolve([]),
     enabled: !!card,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -169,19 +213,8 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
   // Fetch collection info for all reprints (if authenticated)
   const reprintQueries = useQueries({
     queries: (reprints || []).map((reprint) => ({
-      queryKey: ['cardCollection', `${reprint.setCode}-${reprint.number}-${reprint.variant}`],
-      queryFn: async () => {
-        // Find the card ID for this reprint
-        const reprintCard = await cardService.searchCards({
-          setCodes: [reprint.setCode],
-          limit: 1000,
-        });
-        const matchingCard = reprintCard.cards.find(
-          (c) => c.number === reprint.number && c.variant === (reprint.variant || '')
-        );
-        if (!matchingCard) return null;
-        return collectionService.getCardWithCollectionInfo(matchingCard.id);
-      },
+      queryKey: ['cardCollection', reprint.id],
+      queryFn: () => collectionService.getCardWithCollectionInfo(reprint.id),
       enabled: isAuthenticated && !!reprints && reprints.length > 0,
       staleTime: 5 * 60 * 1000,
     })),
@@ -268,7 +301,24 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
     }
   };
 
-  if (!card || !displayCard) return null;
+  if (!card) return null;
+
+  // Show loading state while fetching full card data
+  if (isLoadingCard || !displayCard) {
+    return (
+      <div
+        className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
+        onClick={onClose}
+      >
+        <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-2xl p-8 shadow-2xl border border-amber-500/30">
+          <div className="flex items-center gap-3 text-white">
+            <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
+            <span>{t.cardList.loading}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -283,22 +333,109 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
           <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
             {activeTranslation?.fullName}
           </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200"
-          >
-            ×
-          </button>
+          <div className="flex items-center gap-3">
+            <Link
+              to={`/cards/${card.id}`}
+              className="flex items-center gap-2 px-3 py-1.5 bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/30 hover:border-purple-500/50 rounded-lg text-purple-300 hover:text-purple-200 transition-all text-sm font-medium"
+              title={t.cardDetails.viewFullPage}
+            >
+              <ExternalLink size={16} />
+              {t.cardDetails.viewFullPage}
+            </Link>
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200"
+            >
+              ×
+            </button>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Image */}
           <div className="space-y-4">
-            <img
-              src={activeTranslation?.imageUrl}
-              alt={activeTranslation?.fullName}
-              className="w-full rounded-lg"
-            />
+            <div
+              ref={cardRef}
+              className="relative"
+              onMouseMove={handleMouseMove}
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+              style={{ perspective: '1000px' }}
+            >
+              <div
+                className="transition-transform duration-200 ease-out"
+                style={{
+                  transform: `rotateX(${cardTransform.rotateX}deg) rotateY(${cardTransform.rotateY}deg)`,
+                  transformStyle: 'preserve-3d',
+                }}
+              >
+                <img
+                  src={activeTranslation?.imageUrl}
+                  alt={activeTranslation?.fullName}
+                  className="w-full rounded-lg transition-shadow duration-300"
+                  style={{
+                    boxShadow: isHovering
+                      ? `0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 30px rgba(168, 85, 247, 0.4)`
+                      : '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
+                  }}
+                />
+                {/* Shine overlay effect on hover */}
+                <div
+                  className="absolute inset-0 rounded-lg pointer-events-none transition-opacity duration-300"
+                  style={{
+                    background: isHovering
+                      ? `linear-gradient(
+                          ${105 + cardTransform.rotateY * 2.5}deg,
+                          transparent 35%,
+                          rgba(255, 255, 255, 0.12) 42%,
+                          rgba(255, 255, 255, 0.25) 50%,
+                          rgba(255, 255, 255, 0.12) 58%,
+                          transparent 65%
+                        )`
+                      : 'none',
+                    opacity: isHovering ? 1 : 0,
+                  }}
+                />
+                {/* Idle shine animation when not hovering */}
+                <div
+                  className="absolute inset-0 rounded-lg pointer-events-none overflow-hidden"
+                  style={{
+                    opacity: isHovering ? 0 : 1,
+                    transition: 'opacity 0.3s',
+                  }}
+                >
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: `linear-gradient(
+                        105deg,
+                        transparent 0%,
+                        transparent 40%,
+                        rgba(255, 255, 255, 0.08) 45%,
+                        rgba(255, 255, 255, 0.15) 50%,
+                        rgba(255, 255, 255, 0.08) 55%,
+                        transparent 60%,
+                        transparent 100%
+                      )`,
+                      animation: 'idle-shine-modal 6s ease-in-out infinite',
+                    }}
+                  />
+                  <style>{`
+                    @keyframes idle-shine-modal {
+                      0%, 60% {
+                        transform: translateX(150%);
+                      }
+                      90% {
+                        transform: translateX(-150%);
+                      }
+                      100% {
+                        transform: translateX(-150%);
+                      }
+                    }
+                  `}</style>
+                </div>
+              </div>
+            </div>
 
             {/* Copy Image Button */}
             <button
@@ -404,7 +541,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                     )}
                     {displayCard.cardMarketUrl && (
                       <a
-                        href={displayCard.cardMarketUrl}
+                        href={getCardMarketUrlWithLanguage(displayCard.cardMarketUrl, language)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="bg-gray-700/50 p-2 rounded flex flex-col items-center justify-center hover:bg-blue-600/30 transition-all cursor-pointer group"
@@ -631,23 +768,33 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                     reprints.map((reprint, index) => {
                       const query = reprintQueries[index];
                       const collectionInfo = query?.data;
+                      const isCurrentCard = reprint.setCode === displayCard.setCode &&
+                                           reprint.number === displayCard.number &&
+                                           (reprint.variant || '') === (displayCard.variant || '');
 
                       return (
-                        <div key={index} className="flex items-center justify-between bg-gray-800/50 rounded-lg p-2">
-                          <span className="text-sm font-mono">
+                        <div key={index} className={`flex items-center justify-between rounded-lg p-2 ${
+                          isCurrentCard
+                            ? 'bg-purple-500/20 border border-purple-500/30'
+                            : 'bg-gray-800/50'
+                        }`}>
+                          <span className="text-sm font-mono flex items-center gap-2">
                             {formatSetReference(reprint.setCode)}{' '}
                             <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            {isCurrentCard && (
+                              <span className="text-xs bg-purple-500 text-white px-1.5 py-0.5 rounded">
+                                {t.cardDetails.current}
+                              </span>
+                            )}
                           </span>
-                          {collectionInfo && (
-                            <CardQuantityControl
-                              cardId={collectionInfo.card.id}
-                              initialQuantity={collectionInfo.quantity}
-                              initialFoilQuantity={collectionInfo.foilQuantity}
-                              hasNonFoil={collectionInfo.card.hasNonFoil}
-                              hasFoil={collectionInfo.card.hasFoil}
-                              queryClient={queryClient}
-                            />
-                          )}
+                          <CardQuantityControl
+                            cardId={reprint.id}
+                            initialQuantity={collectionInfo?.quantity || 0}
+                            initialFoilQuantity={collectionInfo?.foilQuantity || 0}
+                            hasNonFoil={reprint.hasNonFoil}
+                            hasFoil={reprint.hasFoil}
+                            queryClient={queryClient}
+                          />
                         </div>
                       );
                     })

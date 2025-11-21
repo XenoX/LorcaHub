@@ -18,7 +18,9 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
     offset: 0,
     sortBy: 'set',
     sortOrder: SortOrder.ASC,
+    minimal: true,
   });
+  const [filtersReady, setFiltersReady] = useState(false);
 
   const filtersInitialized = useRef(false);
   const currentDeckId = useRef<string | undefined>(undefined);
@@ -27,6 +29,7 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
   useEffect(() => {
     if (deckId !== currentDeckId.current) {
       filtersInitialized.current = false;
+      setFiltersReady(false);
       currentDeckId.current = deckId;
       // Remove all cards queries from cache to force a fresh fetch
       queryClient.removeQueries({ queryKey: ['cards'] });
@@ -53,10 +56,12 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
           CardRarity.SUPER_RARE,
           CardRarity.LEGENDARY,
         ],
+        minimal: true,
       };
 
       setFilters(newFilters);
       filtersInitialized.current = true;
+      setFiltersReady(true);
 
       // Force query client to refetch cards with new filters
       queryClient.invalidateQueries({ queryKey: ['cards'] });
@@ -72,5 +77,5 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
     }));
   }, [language]);
 
-  return { filters, setFilters };
+  return { filters, setFilters, filtersReady };
 }
