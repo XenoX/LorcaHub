@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosResponse } from 'axios';
 import { env } from '../config/env';
 
 /**
@@ -54,7 +54,7 @@ async function listAllFileVersions(auth: B2AuthResponse, bucketId: string): Prom
   let nextFileId: string | null = null;
 
   do {
-    const response = await axios.post<B2ListFilesResponse>(
+    const response: AxiosResponse<B2ListFilesResponse> = await axios.post(
       `${auth.apiUrl}/b2api/v2/b2_list_file_versions`,
       {
         bucketId,
