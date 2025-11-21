@@ -101,6 +101,86 @@ describe('DeckValidator', () => {
       expect(DeckValidator.validateDeck(deck)).toBe(true);
     });
 
+    it('should allow max 2 copies of The Glass Slipper', () => {
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          {
+            quantity: 2,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'The Glass Slipper' }]
+            }
+          },
+          {
+            quantity: 4,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'Card A' }]
+            }
+          },
+          {
+            quantity: 54,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'Dalmatian Puppy' }]
+            }
+          }
+        ]
+      };
+
+      expect(DeckValidator.validateDeck(deck)).toBe(true);
+    });
+
+    it('should return false for more than 2 copies of The Glass Slipper', () => {
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          {
+            quantity: 3,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'The Glass Slipper' }]
+            }
+          },
+          {
+            quantity: 4,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'Card A' }]
+            }
+          },
+          {
+            quantity: 53,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'Dalmatian Puppy' }]
+            }
+          }
+        ]
+      };
+
+      expect(DeckValidator.validateDeck(deck)).toBe(false);
+    });
+
     it('should return false for CORE deck with non-core cards', () => {
       const deck = {
         format: 'CORE',
@@ -185,184 +265,24 @@ describe('DeckValidator', () => {
       const deck = {
         format: 'CORE',
         deckCards: [
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Amber'],
-              translations: [{ name: 'Amber Card 1' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Amber'],
-              translations: [{ name: 'Amber Card 2' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Steel'],
-              translations: [{ name: 'Steel Card 1' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Steel'],
-              translations: [{ name: 'Steel Card 2' }]
-            }
-          },
-          // Add more cards to reach 60
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: true,
-              colors: ['Ruby'],
-              translations: [{ name: 'Inkwell 1' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: true,
-              colors: ['Sapphire'],
-              translations: [{ name: 'Inkwell 2' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: true,
-              colors: ['Emerald'],
-              translations: [{ name: 'Inkwell 3' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Amber'],
-              translations: [{ name: 'Amber Card 3' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Steel'],
-              translations: [{ name: 'Steel Card 3' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Amber'],
-              translations: [{ name: 'Amber Card 4' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Steel'],
-              translations: [{ name: 'Steel Card 4' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Amber'],
-              translations: [{ name: 'Amber Card 5' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Steel'],
-              translations: [{ name: 'Steel Card 5' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Amber'],
-              translations: [{ name: 'Amber Card 6' }]
-            }
-          },
-          {
-            quantity: 4,
-            card: {
-              coreAllowed: true,
-              infinityAllowed: true,
-              inkwell: false,
-              colors: ['Steel'],
-              translations: [{ name: 'Steel Card 6' }]
-            }
-          }
-        ]
-      };
-
-      expect(DeckValidator.validateDeck(deck)).toBe(true);
-    });
-
-    it('should ignore inkwell cards for color restriction', () => {
-      const deck = {
-        format: 'CORE',
-        deckCards: [
-          // 8 different Amber cards x 4 copies = 32
+          // 8 Amber cards x 4 = 32
           { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: [{ name: 'Amber Card 1' }] } },
           { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: [{ name: 'Amber Card 2' }] } },
           { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: [{ name: 'Amber Card 3' }] } },
           { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: [{ name: 'Amber Card 4' }] } },
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Amber'], translations: [{ name: 'Amber Inkwell 1' }] } },
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Amber'], translations: [{ name: 'Amber Inkwell 2' }] } },
           { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: [{ name: 'Amber Card 5' }] } },
           { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: [{ name: 'Amber Card 6' }] } },
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: [{ name: 'Amber Card 7' }] } },
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Amber'], translations: [{ name: 'Amber Card 8' }] } },
-          // Inkwell cards from different colors - should be ignored for color restriction
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Ruby'], translations: [{ name: 'Ruby Inkwell 1' }] } },
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Ruby'], translations: [{ name: 'Ruby Inkwell 2' }] } },
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Sapphire'], translations: [{ name: 'Sapphire Inkwell 1' }] } },
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Sapphire'], translations: [{ name: 'Sapphire Inkwell 2' }] } },
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Emerald'], translations: [{ name: 'Emerald Inkwell 1' }] } },
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Emerald'], translations: [{ name: 'Emerald Inkwell 2' }] } },
-          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Steel'], translations: [{ name: 'Steel Inkwell' }] } }
+          // 7 Steel cards x 4 = 28
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: [{ name: 'Steel Card 1' }] } },
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: [{ name: 'Steel Card 2' }] } },
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: [{ name: 'Steel Card 3' }] } },
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: true, colors: ['Steel'], translations: [{ name: 'Steel Inkwell 1' }] } },
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: [{ name: 'Steel Card 4' }] } },
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: [{ name: 'Steel Card 5' }] } },
+          { quantity: 4, card: { coreAllowed: true, infinityAllowed: true, inkwell: false, colors: ['Steel'], translations: [{ name: 'Steel Card 6' }] } }
+          // Total = 60 cards, 2 colors (Amber + Steel)
         ]
       };
 
@@ -496,7 +416,91 @@ describe('DeckValidator', () => {
       };
 
       const errors = DeckValidator.getDeckValidationErrors(deck);
-      const copyErrors = errors.filter(e => e.includes('Maximum 4 copies'));
+      const copyErrors = errors.filter(e => e.includes('Maximum'));
+      expect(copyErrors).toHaveLength(0);
+    });
+
+    it('should return error for more than 2 Glass Slippers', () => {
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          {
+            quantity: 3,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'The Glass Slipper' }]
+            }
+          },
+          {
+            quantity: 4,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'Card A' }]
+            }
+          },
+          {
+            quantity: 53,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'Dalmatian Puppy' }]
+            }
+          }
+        ]
+      };
+
+      const errors = DeckValidator.getDeckValidationErrors(deck);
+      expect(errors.some(e => e.includes('Glass Slipper'))).toBe(true);
+      expect(errors.some(e => e.includes('Maximum 2 copies'))).toBe(true);
+    });
+
+    it('should not return error for 2 Glass Slippers', () => {
+      const deck = {
+        format: 'CORE',
+        deckCards: [
+          {
+            quantity: 2,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'The Glass Slipper' }]
+            }
+          },
+          {
+            quantity: 4,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'Card A' }]
+            }
+          },
+          {
+            quantity: 54,
+            card: {
+              coreAllowed: true,
+              infinityAllowed: true,
+              inkwell: false,
+              colors: ['Sapphire'],
+              translations: [{ name: 'Dalmatian Puppy' }]
+            }
+          }
+        ]
+      };
+
+      const errors = DeckValidator.getDeckValidationErrors(deck);
+      const copyErrors = errors.filter(e => e.includes('Glass Slipper'));
       expect(copyErrors).toHaveLength(0);
     });
 

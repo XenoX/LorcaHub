@@ -80,6 +80,33 @@ const COLOR_MAP: Record<string, string> = {
   Steel: '#6B7280', // gray-500
 };
 
+/**
+ * Get the maximum quantity allowed for a card based on its name
+ * - Default: 4 copies
+ * - Dalmatian Puppy: 99 copies
+ * - The Glass Slipper: 2 copies
+ */
+function getCardQuantityLimit(cardName: string): number {
+  if (cardName.includes('Dalmatian Puppy')) {
+    return 99;
+  }
+  if (cardName.includes('Glass Slipper')) {
+    return 2;
+  }
+  return 4;
+}
+
+// Get English card name for quantity limit checks
+function getEnglishCardName(translations: Array<{ language: string; name?: string }>): string {
+  // Try to find English translation (case-insensitive)
+  const enTranslation = translations.find(t => t.language?.toLowerCase() === 'en');
+  if (enTranslation?.name) {
+    return enTranslation.name;
+  }
+  // Fallback to first translation
+  return translations[0]?.name || '';
+}
+
 function getCardBorderStyle(colors: string[]) {
   if (colors.length === 0) {
     return {
@@ -490,7 +517,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
               );
             })()}
             {hasMultipleVersions ? (
-              <span className={`font-bold text-xs ${totalQuantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+              <span className={`font-bold text-xs ${totalQuantity > getCardQuantityLimit(getEnglishCardName(firstCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                 {totalQuantity}
               </span>
             ) : (
@@ -506,7 +533,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                 >
                   −
                 </button>
-                <span className={`font-bold w-5 text-center text-xs ${totalQuantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                <span className={`font-bold w-5 text-center text-xs ${totalQuantity > getCardQuantityLimit(getEnglishCardName(firstCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                   {totalQuantity}
                 </span>
                 <button
@@ -605,7 +632,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                       >
                         −
                       </button>
-                      <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                      <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > getCardQuantityLimit(getEnglishCardName(deckCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                         {deckCard.quantity}
                       </span>
                       <button
@@ -1145,7 +1172,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                                 </div>
 
                                 {/* Quantity badge */}
-                                <span className={`font-bold text-xs px-2 ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                <span className={`font-bold text-xs px-2 ${deckCard.quantity > getCardQuantityLimit(getEnglishCardName(deckCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                                   x{deckCard.quantity}
                                 </span>
 
@@ -1318,7 +1345,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                     >
                       −
                     </button>
-                    <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                    <span className={`font-bold w-5 text-center text-xs ${deckCard.quantity > getCardQuantityLimit(getEnglishCardName(deckCard.card.translations)) ? 'text-orange-500' : 'text-white'}`}>
                       {deckCard.quantity}
                     </span>
 
