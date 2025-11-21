@@ -87,7 +87,9 @@ describe('Cards Routes', () => {
         cost: undefined,
         inkwell: undefined,
         setCode: undefined,
+        setType: undefined,
         subtype: undefined,
+        keyword: undefined,
         includeSongs: false,
         format: undefined,
         strengthOperator: undefined,
@@ -98,9 +100,11 @@ describe('Cards Routes', () => {
         loreValue: undefined,
         limit: undefined,
         offset: undefined,
+        sortBy: undefined,
         sortOrder: undefined,
         searchMode: undefined,
         deduplicate: false,
+        minimal: false,
       });
       expect(jsonMock).toHaveBeenCalledWith(mockSearchResult);
     });
