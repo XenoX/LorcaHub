@@ -689,8 +689,8 @@ export function CardDetailPage() {
                       </div>
                       <div className="text-xs text-gray-400">
                         {popularity.deckCount === 1
-                          ? t.cardDetails.presentInDecksSingular.replace('{count}', popularity.deckCount.toString()).replace('{percentage}%', '')
-                          : t.cardDetails.presentInDecks.replace('{count}', popularity.deckCount.toString()).replace('{percentage}%', '')
+                          ? t.cardDetails.presentInDecksSingular.replace('{count}', popularity.deckCount.toString())
+                          : t.cardDetails.presentInDecks.replace('{count}', popularity.deckCount.toString())
                         }
                       </div>
                       <div className="mt-2 h-1.5 bg-gray-700 rounded-full overflow-hidden">
