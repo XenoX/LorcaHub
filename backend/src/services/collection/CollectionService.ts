@@ -551,10 +551,10 @@ export class CollectionService {
       // - "1/P1 EN 1" -> P1
       // - "1TFC EN 1/P1" -> P1 (early format)
       // - "1/31 FR Q1" -> Q1
+      // - "1/D23 EN 1" -> D23
       const hasPromoSection =
-        /\/[PC]\d+(\s|$)/.test(frTranslation.cardIdentifier) || // P1, P2, C1, etc. (with / before)
-        /\s[QD]\d+$/.test(frTranslation.cardIdentifier) ||       // Q1, Q2, D23, etc. at the end
-        /\sD23$/.test(frTranslation.cardIdentifier);             // D23 specifically
+        /\/[PCD]\d+(\s|$)/.test(frTranslation.cardIdentifier) || // P1, P2, C1, D23, etc. (with / before)
+        /\s[QD]\d+$/.test(frTranslation.cardIdentifier);          // Q1, Q2, D23, etc. at the end
 
       return hasPromoSection;
     });
