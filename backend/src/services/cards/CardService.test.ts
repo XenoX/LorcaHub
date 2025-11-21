@@ -709,16 +709,12 @@ describe('CardService', () => {
 
       await CardService.getCardById('1');
 
-      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:en');
+      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:all');
       expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
         where: { id: '1' },
         include: {
           cardMarketPrices: true,
-          translations: {
-            where: {
-              OR: [{ language: 'en' }, { language: 'en' }],
-            },
-          },
+          translations: true,
         },
       });
     });
@@ -810,19 +806,22 @@ describe('CardService', () => {
         id: 'trans-1',
         cardId: 'card-1',
         fullName: 'Mickey Mouse - Brave Little Tailor',
-        card: { setCode: '1', number: 12 },
+        imageUrl: 'https://example.com/card1.jpg',
+        card: { id: 'card-1', setCode: '1', number: 12, variant: null, hasNonFoil: true, hasFoil: false },
       },
       {
         id: 'trans-2',
         cardId: 'card-2',
         fullName: 'Mickey Mouse - Brave Little Tailor',
-        card: { setCode: '4', number: 156 },
+        imageUrl: 'https://example.com/card2.jpg',
+        card: { id: 'card-2', setCode: '4', number: 156, variant: null, hasNonFoil: true, hasFoil: true },
       },
       {
         id: 'trans-3',
         cardId: 'card-3',
         fullName: 'Mickey Mouse - Brave Little Tailor',
-        card: { setCode: '9', number: 13 },
+        imageUrl: 'https://example.com/card3.jpg',
+        card: { id: 'card-3', setCode: '9', number: 13, variant: null, hasNonFoil: true, hasFoil: false },
       },
     ];
 
@@ -859,9 +858,12 @@ describe('CardService', () => {
         include: {
           card: {
             select: {
+              id: true,
               setCode: true,
               number: true,
               variant: true,
+              hasNonFoil: true,
+              hasFoil: true,
             },
           },
         },
@@ -873,9 +875,9 @@ describe('CardService', () => {
       });
 
       expect(result).toEqual([
-        { setCode: '1', number: 12 },
-        { setCode: '4', number: 156 },
-        { setCode: '9', number: 13 },
+        { id: 'card-1', setCode: '1', number: 12, variant: null, hasNonFoil: true, hasFoil: false, imageUrl: 'https://example.com/card1.jpg', fullName: 'Mickey Mouse - Brave Little Tailor' },
+        { id: 'card-2', setCode: '4', number: 156, variant: null, hasNonFoil: true, hasFoil: true, imageUrl: 'https://example.com/card2.jpg', fullName: 'Mickey Mouse - Brave Little Tailor' },
+        { id: 'card-3', setCode: '9', number: 13, variant: null, hasNonFoil: true, hasFoil: false, imageUrl: 'https://example.com/card3.jpg', fullName: 'Mickey Mouse - Brave Little Tailor' },
       ]);
       expect(result).toHaveLength(3);
     });
@@ -921,13 +923,15 @@ describe('CardService', () => {
           id: 'trans-1',
           cardId: 'card-1',
           fullName: 'Feu du dragon',
-          card: { setCode: '1', number: 12, variant: null },
+          imageUrl: 'https://example.com/dragon1.jpg',
+          card: { id: 'card-1', setCode: '1', number: 12, variant: null, hasNonFoil: true, hasFoil: false },
         },
         {
           id: 'trans-2',
           cardId: 'card-2',
           fullName: 'Feu du Dragon', // uppercase 'D' in Dragon
-          card: { setCode: '10', number: 25, variant: null },
+          imageUrl: 'https://example.com/dragon2.jpg',
+          card: { id: 'card-2', setCode: '10', number: 25, variant: null, hasNonFoil: true, hasFoil: true },
         },
       ];
 
@@ -947,9 +951,12 @@ describe('CardService', () => {
         include: {
           card: {
             select: {
+              id: true,
               setCode: true,
               number: true,
               variant: true,
+              hasNonFoil: true,
+              hasFoil: true,
             },
           },
         },
@@ -961,8 +968,8 @@ describe('CardService', () => {
       });
 
       expect(result).toEqual([
-        { setCode: '1', number: 12, variant: null },
-        { setCode: '10', number: 25, variant: null },
+        { id: 'card-1', setCode: '1', number: 12, variant: null, hasNonFoil: true, hasFoil: false, imageUrl: 'https://example.com/dragon1.jpg', fullName: 'Feu du dragon' },
+        { id: 'card-2', setCode: '10', number: 25, variant: null, hasNonFoil: true, hasFoil: true, imageUrl: 'https://example.com/dragon2.jpg', fullName: 'Feu du Dragon' },
       ]);
       expect(result).toHaveLength(2);
     });
