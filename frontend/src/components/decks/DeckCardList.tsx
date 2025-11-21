@@ -113,6 +113,55 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<'deck' | 'sideboard' | 'stats'>('deck');
 
+  // Hold button refs for quick quantity changes
+  const holdTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const holdActionExecutedRef = useRef<boolean>(false);
+
+  // Helper to handle hold for minus button (set to 1)
+  const handleMinusHoldStart = (cardId: string, currentQuantity: number) => {
+    holdActionExecutedRef.current = false;
+    holdTimeoutRef.current = setTimeout(() => {
+      holdActionExecutedRef.current = true;
+      // Remove all but 1
+      for (let i = 0; i < currentQuantity - 1; i++) {
+        onRemoveCard(cardId);
+      }
+    }, 500);
+  };
+
+  // Helper to handle hold for plus button (add 10)
+  const handlePlusHoldStart = (cardId: string) => {
+    holdActionExecutedRef.current = false;
+    holdTimeoutRef.current = setTimeout(() => {
+      holdActionExecutedRef.current = true;
+      // Add 10 cards
+      for (let i = 0; i < 10; i++) {
+        onAddCard(cardId);
+      }
+    }, 500);
+  };
+
+  // Cancel hold and execute normal click if hold wasn't triggered
+  const handleHoldEnd = (normalAction: () => void) => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    if (!holdActionExecutedRef.current) {
+      normalAction();
+    }
+    holdActionExecutedRef.current = false;
+  };
+
+  // Cancel hold without executing action (for mouse leave)
+  const handleHoldCancel = () => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    holdActionExecutedRef.current = false;
+  };
+
   // State for edit order mode (only for custom sort)
   const [isEditingOrder, setIsEditingOrder] = useState(false);
 
@@ -447,7 +496,11 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
             ) : (
               <div className="flex items-center gap-1.5">
                 <button
-                  onClick={() => onRemoveCard(firstCard.cardId)}
+                  onMouseDown={() => handleMinusHoldStart(firstCard.cardId, totalQuantity)}
+                  onMouseUp={() => handleHoldEnd(() => onRemoveCard(firstCard.cardId))}
+                  onMouseLeave={handleHoldCancel}
+                  onTouchStart={() => handleMinusHoldStart(firstCard.cardId, totalQuantity)}
+                  onTouchEnd={() => handleHoldEnd(() => onRemoveCard(firstCard.cardId))}
                   className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                   aria-label={t.decks.removeCard}
                 >
@@ -457,7 +510,11 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                   {totalQuantity}
                 </span>
                 <button
-                  onClick={() => onAddCard(firstCard.cardId)}
+                  onMouseDown={() => handlePlusHoldStart(firstCard.cardId)}
+                  onMouseUp={() => handleHoldEnd(() => onAddCard(firstCard.cardId))}
+                  onMouseLeave={handleHoldCancel}
+                  onTouchStart={() => handlePlusHoldStart(firstCard.cardId)}
+                  onTouchEnd={() => handleHoldEnd(() => onAddCard(firstCard.cardId))}
                   className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                   aria-label={t.decks.addCard}
                   title={t.decks.addCard}
@@ -538,7 +595,11 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                     })()}
                     <div className="flex items-center gap-1.5">
                       <button
-                        onClick={() => onRemoveCard(deckCard.cardId)}
+                        onMouseDown={() => handleMinusHoldStart(deckCard.cardId, deckCard.quantity)}
+                        onMouseUp={() => handleHoldEnd(() => onRemoveCard(deckCard.cardId))}
+                        onMouseLeave={handleHoldCancel}
+                        onTouchStart={() => handleMinusHoldStart(deckCard.cardId, deckCard.quantity)}
+                        onTouchEnd={() => handleHoldEnd(() => onRemoveCard(deckCard.cardId))}
                         className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                         aria-label={t.decks.removeCard}
                       >
@@ -548,7 +609,11 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                         {deckCard.quantity}
                       </span>
                       <button
-                        onClick={() => onAddCard(deckCard.cardId)}
+                        onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
+                        onMouseUp={() => handleHoldEnd(() => onAddCard(deckCard.cardId))}
+                        onMouseLeave={handleHoldCancel}
+                        onTouchStart={() => handlePlusHoldStart(deckCard.cardId)}
+                        onTouchEnd={() => handleHoldEnd(() => onAddCard(deckCard.cardId))}
                         className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                         aria-label={t.decks.addCard}
                         title={t.decks.addCard}
