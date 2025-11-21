@@ -133,4 +133,17 @@ router.get('/:id/reprints', async (req: Request, res: Response) => {
   }
 });
 
+// Get card popularity (how many decks contain this card)
+router.get('/:id/popularity', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const popularity = await CardService.getCardPopularity(id);
+
+    res.json(popularity);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default router;

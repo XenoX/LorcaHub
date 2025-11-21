@@ -35,4 +35,8 @@ export const cardDetails = {
   current: 'Aktuell',
   viewFullPage: 'Vollständige Seite anzeigen',
   cardLanguage: 'Kartensprache',
+  popularity: 'Beliebtheit',
+  presentInDecks: 'In {count} Decks vorhanden ({percentage}%)',
+  presentInDecksSingular: 'In {count} Deck vorhanden ({percentage}%)',
+  noDecksWithCard: 'In keinem Deck verwendet',
 };

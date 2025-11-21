@@ -258,6 +258,14 @@ export function CardDetailPage() {
     staleTime: 5 * 60 * 1000,
   });
 
+  // Fetch card popularity
+  const { data: popularity } = useQuery({
+    queryKey: ['card-popularity', id],
+    queryFn: () => id ? cardService.getCardPopularity(id) : Promise.resolve({ deckCount: 0, totalDecks: 0, percentage: 0 }),
+    enabled: !!id,
+    staleTime: 5 * 60 * 1000,
+  });
+
   // Fetch collection info for all reprints (if authenticated)
   const reprintCollectionQueries = useQueries({
     queries: (reprints || []).map((reprint) => ({
@@ -630,32 +638,78 @@ export function CardDetailPage() {
               </div>
             </div>
 
-            {/* Stats */}
-            {(card.strength !== null || card.willpower !== null || card.lore !== null) && (
-              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Stats</h3>
-                <div className="flex gap-6">
-                  {card.strength !== null && (
+            {/* Stats and Popularity */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Stats */}
+              {(card.strength !== null || card.willpower !== null || card.lore !== null) && (
+                <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                  <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Stats</h3>
+                  <div className="flex gap-6">
+                    {card.strength !== null && (
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-white">{card.strength}</div>
+                        <div className="text-xs text-gray-400">{t.cardDetails.strength}</div>
+                      </div>
+                    )}
+                    {card.willpower !== null && (
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-white">{card.willpower}</div>
+                        <div className="text-xs text-gray-400">{t.cardDetails.willpower}</div>
+                      </div>
+                    )}
+                    {card.lore !== null && (
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-white">{card.lore}</div>
+                        <div className="text-xs text-gray-400">{t.cardDetails.lore}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Popularity */}
+              {popularity && (
+                <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
+                  <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.popularity}</h3>
+                  {popularity.deckCount === 0 ? (
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-white">{card.strength}</div>
-                      <div className="text-xs text-gray-400">{t.cardDetails.strength}</div>
+                      <div className="text-2xl font-bold text-gray-500">0%</div>
+                      <div className="text-xs text-gray-500">{t.cardDetails.noDecksWithCard}</div>
                     </div>
-                  )}
-                  {card.willpower !== null && (
+                  ) : (
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-white">{card.willpower}</div>
-                      <div className="text-xs text-gray-400">{t.cardDetails.willpower}</div>
-                    </div>
-                  )}
-                  {card.lore !== null && (
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-white">{card.lore}</div>
-                      <div className="text-xs text-gray-400">{t.cardDetails.lore}</div>
+                      <div className={`text-2xl font-bold ${
+                        popularity.percentage >= 20 ? 'text-green-400' :
+                        popularity.percentage >= 10 ? 'text-emerald-400' :
+                        popularity.percentage >= 5 ? 'text-yellow-400' :
+                        popularity.percentage >= 2 ? 'text-orange-400' :
+                        'text-gray-400'
+                      }`}>
+                        {popularity.percentage.toFixed(1)}%
+                      </div>
+                      <div className="text-xs text-gray-400">
+                        {popularity.deckCount === 1
+                          ? t.cardDetails.presentInDecksSingular.replace('{count}', popularity.deckCount.toString()).replace('{percentage}%', '')
+                          : t.cardDetails.presentInDecks.replace('{count}', popularity.deckCount.toString()).replace('{percentage}%', '')
+                        }
+                      </div>
+                      <div className="mt-2 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            popularity.percentage >= 20 ? 'bg-green-400' :
+                            popularity.percentage >= 10 ? 'bg-emerald-400' :
+                            popularity.percentage >= 5 ? 'bg-yellow-400' :
+                            popularity.percentage >= 2 ? 'bg-orange-400' :
+                            'bg-gray-400'
+                          }`}
+                          style={{ width: `${Math.min(popularity.percentage * 2, 100)}%` }}
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* Abilities text and Flavor text */}
             {((activeTranslation.abilities && activeTranslation.abilities.length > 0) || activeTranslation.text || activeTranslation.flavorText) && (
