@@ -16,6 +16,7 @@ interface B2AuthResponse {
   authorizationToken: string;
   apiUrl: string;
   downloadUrl: string;
+  accountId: string;
 }
 
 interface B2FileVersion {
@@ -45,6 +46,7 @@ async function authorizeB2(): Promise<B2AuthResponse> {
     authorizationToken: response.data.authorizationToken,
     apiUrl: response.data.apiUrl,
     downloadUrl: response.data.downloadUrl,
+    accountId: response.data.accountId,
   };
 }
 
@@ -127,7 +129,7 @@ async function cleanB2OldVersions() {
   const bucketsResponse = await axios.post(
     `${auth.apiUrl}/b2api/v2/b2_list_buckets`,
     {
-      accountId: env.B2_KEY_ID.split(':')[0] || env.B2_KEY_ID,
+      accountId: auth.accountId,
       bucketName: env.B2_BUCKET_NAME,
     },
     {
