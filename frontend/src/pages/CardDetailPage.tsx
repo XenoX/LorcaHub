@@ -853,15 +853,23 @@ export function CardDetailPage() {
                             ? 'bg-purple-500/20 border border-purple-500/30'
                             : 'bg-gray-700/50'
                         }`}>
-                          <span className="text-sm font-mono flex items-center gap-2">
-                            {formatSetReference(reprint.setCode)}{' '}
-                            <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
-                            {isCurrentCard && (
+                          {isCurrentCard ? (
+                            <span className="text-sm font-mono flex items-center gap-2">
+                              {formatSetReference(reprint.setCode)}{' '}
+                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
                               <span className="text-xs bg-purple-500 text-white px-1.5 py-0.5 rounded">
                                 {t.cardDetails.current}
                               </span>
-                            )}
-                          </span>
+                            </span>
+                          ) : (
+                            <Link
+                              to={`/cards/${reprint.id}`}
+                              className="text-sm font-mono flex items-center gap-2 hover:text-purple-400 transition-colors"
+                            >
+                              {formatSetReference(reprint.setCode)}{' '}
+                              <span className="text-gray-400 group-hover:text-purple-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            </Link>
+                          )}
                           <CardQuantityControl
                             cardId={reprint.id}
                             initialQuantity={collectionInfo?.quantity || 0}
@@ -940,14 +948,14 @@ export function CardDetailPage() {
                 <Link
                   key={reprint.id}
                   to={`/cards/${reprint.id}`}
-                  className={`relative group block ${reprint.id === card.id ? 'ring-2 ring-purple-500 rounded-xl' : ''}`}
+                  className={`relative group block overflow-hidden rounded-xl ${reprint.id === card.id ? 'ring-2 ring-purple-500' : ''}`}
                 >
                   <img
                     src={getProxiedImageUrl(reprint.imageUrl)}
                     alt={`${reprint.fullName} - ${formatSetReference(reprint.setCode)}`}
                     className="w-full rounded-xl shadow-lg transition-transform group-hover:scale-105"
                   />
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 rounded-b-xl">
+                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 pb-4 pt-6 rounded-b-xl transition-transform group-hover:scale-105 origin-bottom">
                     <div className="text-xs text-white font-medium text-center">
                       {formatSetReference(reprint.setCode)} • {formatCardNumber(reprint.number, reprint.variant)}
                     </div>
