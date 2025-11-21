@@ -46,8 +46,9 @@ export class B2StorageService {
 
   /**
    * Delete old images for a card that don't match the new content hash
+   * @param excludeFiles - Additional files to exclude from deletion (e.g., source file when re-uploading from B2)
    */
-  private async deleteOldCardImages(prefix: string, newFileName: string): Promise<void> {
+  private async deleteOldCardImages(prefix: string, newFileName: string, excludeFiles: string[] = []): Promise<void> {
     try {
       const response = await this.s3Client.send(
         new ListObjectsV2Command({
@@ -57,8 +58,13 @@ export class B2StorageService {
       );
 
       if (response.Contents) {
+        // Build regex to match only files with this exact prefix followed by hash
+        // prefix is like "en/5/7_" or "en/5/7_c1_"
+        // We want to match "en/5/7_HASH.jpg" but not "en/5/7_c1_HASH.jpg" when prefix is "en/5/7_"
+        const prefixRegex = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-f0-9]{40}\\.jpg$`);
+
         for (const obj of response.Contents) {
-          if (obj.Key && obj.Key !== newFileName && obj.Key.endsWith('.jpg')) {
+          if (obj.Key && obj.Key !== newFileName && prefixRegex.test(obj.Key) && !excludeFiles.includes(obj.Key)) {
             console.log(`🗑️ Deleting old image: ${obj.Key}`);
             await this.deleteFile(obj.Key);
           }
@@ -67,6 +73,15 @@ export class B2StorageService {
     } catch (error: any) {
       console.error(`Failed to cleanup old images with prefix ${prefix}:`, error.message);
     }
+  }
+
+  /**
+   * Extract file key from B2 URL
+   * Example: https://f003.backblazeb2.com/file/lorcahub-card-images/en/1/1_hash.jpg -> en/1/1_hash.jpg
+   */
+  private extractFileKeyFromB2Url(url: string): string | null {
+    const match = url.match(/\/file\/[^/]+\/(.+)$/);
+    return match ? match[1] : null;
   }
 
   /**
@@ -122,8 +137,14 @@ export class B2StorageService {
       }
 
       // Delete old images for this card (different content hash)
+      // Exclude the source file if it's from B2 to avoid deleting what we just downloaded from
       const prefix = this.generateFilePrefix(language, setCode, cardNumber, variant);
-      await this.deleteOldCardImages(prefix, fileName);
+      const excludeFiles: string[] = [];
+      const sourceFileKey = this.extractFileKeyFromB2Url(sourceUrl);
+      if (sourceFileKey) {
+        excludeFiles.push(sourceFileKey);
+      }
+      await this.deleteOldCardImages(prefix, fileName, excludeFiles);
 
       // Upload new image to B2
       console.log(`Uploading to B2: ${fileName}`);
