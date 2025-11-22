@@ -1,5 +1,83 @@
+import axios, { AxiosResponse } from 'axios';
 import { b2Storage } from '../services/storage/B2StorageService';
 import { env } from '../config/env';
+
+interface B2AuthResponse {
+  authorizationToken: string;
+  apiUrl: string;
+  downloadUrl: string;
+  accountId: string;
+}
+
+interface B2FileVersion {
+  fileId: string;
+  fileName: string;
+  uploadTimestamp: number;
+  size: number;
+  action: string;
+}
+
+interface B2ListFilesResponse {
+  files: B2FileVersion[];
+  nextFileName: string | null;
+}
+
+async function authorizeB2(): Promise<B2AuthResponse> {
+  const credentials = Buffer.from(`${env.B2_KEY_ID}:${env.B2_APPLICATION_KEY}`).toString('base64');
+
+  const response = await axios.get('https://api.backblazeb2.com/b2api/v2/b2_authorize_account', {
+    headers: {
+      Authorization: `Basic ${credentials}`,
+    },
+  });
+
+  return {
+    authorizationToken: response.data.authorizationToken,
+    apiUrl: response.data.apiUrl,
+    downloadUrl: response.data.downloadUrl,
+    accountId: response.data.accountId,
+  };
+}
+
+async function listFileVersions(auth: B2AuthResponse, bucketId: string, fileName: string): Promise<B2FileVersion[]> {
+  const response: AxiosResponse<B2ListFilesResponse> = await axios.post(
+    `${auth.apiUrl}/b2api/v2/b2_list_file_names`,
+    {
+      bucketId,
+      prefix: fileName,
+      maxFileCount: 100,
+    },
+    {
+      headers: {
+        Authorization: auth.authorizationToken,
+      },
+    }
+  );
+
+  // Filter to exact match only
+  return response.data.files.filter(f => f.fileName === fileName);
+}
+
+async function deleteFileVersion(auth: B2AuthResponse, fileId: string, fileName: string): Promise<boolean> {
+  try {
+    await axios.post(
+      `${auth.apiUrl}/b2api/v2/b2_delete_file_version`,
+      {
+        fileId,
+        fileName,
+      },
+      {
+        headers: {
+          Authorization: auth.authorizationToken,
+        },
+      }
+    );
+    return true;
+  } catch (error: any) {
+    console.error(`  Failed to delete ${fileName} (${fileId}): ${error.message}`);
+    return false;
+  }
+}
 
 /**
  * Script to clean up B2 images uploaded today
@@ -68,15 +146,36 @@ async function cleanB2Images() {
     return;
   }
 
-  // Delete files from B2
+  // Authenticate with B2 native API
+  console.log('🔐 Authenticating with B2...\n');
+  const auth = await authorizeB2();
+
+  // Delete files from B2 using native API
   console.log('🗑️  Deleting files from B2...\n');
   let deleted = 0;
   let failed = 0;
 
   for (const obj of todayObjects) {
-    const success = await b2Storage.deleteFile(obj.key);
-    if (success) {
-      console.log(`  ✓ Deleted: ${obj.key}`);
+    // Get file versions to get the fileId
+    const versions = await listFileVersions(auth, env.B2_BUCKET_ID, obj.key);
+
+    if (versions.length === 0) {
+      console.log(`  ✗ Not found: ${obj.key}`);
+      failed++;
+      continue;
+    }
+
+    // Delete all versions of this file
+    let allDeleted = true;
+    for (const version of versions) {
+      const success = await deleteFileVersion(auth, version.fileId, version.fileName);
+      if (!success) {
+        allDeleted = false;
+      }
+    }
+
+    if (allDeleted) {
+      console.log(`  ✓ Deleted: ${obj.key} (${versions.length} version${versions.length > 1 ? 's' : ''})`);
       deleted++;
     } else {
       console.log(`  ✗ Failed: ${obj.key}`);
