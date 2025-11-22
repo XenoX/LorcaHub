@@ -527,7 +527,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                   onMouseUp={() => handleHoldEnd(() => onRemoveCard(firstCard.cardId))}
                   onMouseLeave={handleHoldCancel}
                   onTouchStart={() => handleMinusHoldStart(firstCard.cardId, totalQuantity)}
-                  onTouchEnd={() => handleHoldEnd(() => onRemoveCard(firstCard.cardId))}
+                  onTouchEnd={(e) => { e.preventDefault(); handleHoldEnd(() => onRemoveCard(firstCard.cardId)); }}
                   className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                   aria-label={t.decks.removeCard}
                 >
@@ -541,7 +541,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                   onMouseUp={() => handleHoldEnd(() => onAddCard(firstCard.cardId))}
                   onMouseLeave={handleHoldCancel}
                   onTouchStart={() => handlePlusHoldStart(firstCard.cardId)}
-                  onTouchEnd={() => handleHoldEnd(() => onAddCard(firstCard.cardId))}
+                  onTouchEnd={(e) => { e.preventDefault(); handleHoldEnd(() => onAddCard(firstCard.cardId)); }}
                   className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                   aria-label={t.decks.addCard}
                   title={t.decks.addCard}
@@ -626,7 +626,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                         onMouseUp={() => handleHoldEnd(() => onRemoveCard(deckCard.cardId))}
                         onMouseLeave={handleHoldCancel}
                         onTouchStart={() => handleMinusHoldStart(deckCard.cardId, deckCard.quantity)}
-                        onTouchEnd={() => handleHoldEnd(() => onRemoveCard(deckCard.cardId))}
+                        onTouchEnd={(e) => { e.preventDefault(); handleHoldEnd(() => onRemoveCard(deckCard.cardId)); }}
                         className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                         aria-label={t.decks.removeCard}
                       >
@@ -640,7 +640,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                         onMouseUp={() => handleHoldEnd(() => onAddCard(deckCard.cardId))}
                         onMouseLeave={handleHoldCancel}
                         onTouchStart={() => handlePlusHoldStart(deckCard.cardId)}
-                        onTouchEnd={() => handleHoldEnd(() => onAddCard(deckCard.cardId))}
+                        onTouchEnd={(e) => { e.preventDefault(); handleHoldEnd(() => onAddCard(deckCard.cardId)); }}
                         className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center transition text-xs font-bold"
                         aria-label={t.decks.addCard}
                         title={t.decks.addCard}
