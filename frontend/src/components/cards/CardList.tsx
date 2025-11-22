@@ -274,7 +274,7 @@ export function CardList() {
         />
 
         {/* Résultats */}
-        <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-6 shadow-2xl border border-gray-700">
+        <div className="md:bg-gradient-to-br md:from-gray-800 md:via-gray-800 md:to-gray-700 md:rounded-xl md:p-6 md:shadow-2xl md:border md:border-gray-700">
           {/* Info */}
           <div className="mb-4 flex flex-col md:flex-row items-start justify-between gap-4">
             <div className="space-y-2 flex-1">
