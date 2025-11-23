@@ -23,7 +23,7 @@ export function HomePage() {
         {/* Background logo */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <img
-            src="/lorcahub_logo.png"
+            src="/lorcahub_gold_logo.png"
             alt=""
             className="h-full w-auto opacity-10 select-none object-contain"
           />
@@ -129,7 +129,8 @@ export function HomePage() {
           <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-purple-500 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
             <div className="w-full h-48 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
               <svg className="w-24 h-24 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
             <h3 className="text-2xl font-bold mb-3 text-purple-400">{t.home.gameSimulatorTitle}</h3>
@@ -138,7 +139,26 @@ export function HomePage() {
             </p>
           </div>
 
-          {/* Feature 3: Deck Comparison */}
+          {/* Feature 3: Deck Tracking */}
+          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-orange-500 transition-all duration-300 hover:shadow-xl hover:shadow-orange-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
+            <div className="w-full h-48 bg-gradient-to-br from-orange-500/10 to-red-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
+              <svg className="w-24 h-24 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+            <h3 className="text-2xl font-bold mb-3 text-orange-400">{t.home.deckTrackingTitle}</h3>
+            <p className="text-gray-300 mb-4">
+              {t.home.deckTrackingDesc}
+            </p>
+            <div className="text-gray-400 text-sm">
+              ✓ {t.home.deckTrackingFeature1}<br />
+              ✓ {t.home.deckTrackingFeature2}<br />
+              ✓ {t.home.deckTrackingFeature3}<br />
+              ✓ {t.home.deckTrackingFeature4}
+            </div>
+          </div>
+
+          {/* Feature 4: Deck Comparison */}
           <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-blue-500 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
             <div className="w-full h-48 bg-gradient-to-br from-blue-500/10 to-cyan-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
               <svg className="w-24 h-24 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -191,26 +211,6 @@ export function HomePage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
             </Link>
-          </div>
-
-          {/* Feature 6: Import/Export */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-orange-500 transition-all duration-300 hover:shadow-xl hover:shadow-orange-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-orange-500/10 to-red-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-orange-400">{t.home.importExportTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.importExportDesc}
-            </p>
-            <div className="text-gray-400 text-sm">
-              ✓ {t.home.importExportFeature1}<br />
-              ✓ {t.home.importExportFeature2}<br />
-              ✓ {t.home.importExportFeature3}<br />
-              ✓ {t.home.importExportFeature4}<br />
-              ✓ {t.home.importExportFeature5}
-            </div>
           </div>
 
           {/* Feature 7: Mobile App */}
