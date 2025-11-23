@@ -1,6 +1,0 @@
--- AlterTable
-ALTER TABLE "Card" ALTER COLUMN "variant" DROP NOT NULL,
-ALTER COLUMN "variant" DROP DEFAULT;
-
--- AddForeignKey
-ALTER TABLE "Card" ADD CONSTRAINT "Card_setCode_fkey" FOREIGN KEY ("setCode") REFERENCES "Set"("setCode") ON DELETE CASCADE ON UPDATE CASCADE;
