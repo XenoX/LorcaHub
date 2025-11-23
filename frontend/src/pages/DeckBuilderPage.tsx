@@ -44,6 +44,7 @@ import { CardMentionInput } from '../components/decks/CardMentionInput';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
 import { CardWithLoader } from '../components/decks/CardWithLoader';
 import { ReportButton } from '../components/reports/ReportButton';
+import { Avatar } from '../components/common/Avatar';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
 import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator';
 import { useDeckFilters } from '../hooks/useDeckFilters';
@@ -1157,7 +1158,24 @@ export function DeckBuilderPage() {
                 )}
               </div>
               <div className="space-y-2">
-                <div className="flex items-center gap-2 md:gap-4">
+                <div className="flex items-center gap-2 md:gap-4 flex-wrap">
+                  {/* Creator info */}
+                  {deck.user && (
+                    <Link
+                      to={`/profile/${deck.user.id}`}
+                      className="flex items-center gap-2 text-gray-400 hover:text-purple-400 transition"
+                    >
+                      <Avatar
+                        src={deck.user.avatar}
+                        username={deck.user.username || deck.user.discordUsername}
+                        size="sm"
+                      />
+                      <span className="text-sm">
+                        {deck.user.username || deck.user.discordUsername}
+                      </span>
+                    </Link>
+                  )}
+
                   <div className="flex items-center gap-2 text-gray-400">
                     <CardStackIcon className="w-4 h-4" />
                     <span>{totalCards}<span className="hidden md:inline"> {t.decks.cards}</span></span>
@@ -1295,46 +1313,78 @@ export function DeckBuilderPage() {
                   {t.decks.actionsMenu.simulate || 'Simulate Game'}
                 </button>
 
-                {/* Duplicate button - only if logged in */}
-                {user && (
-                  <button
-                    onClick={() => setShowDuplicateConfirm(true)}
-                    className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                    title={t.decks.actionsMenu.duplicate}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                    {t.decks.actionsMenu.duplicate}
-                  </button>
-                )}
+                {/* Actions dropdown - contains Duplicate, Edit, Delete */}
+                {(user || isOwner) && (
+                  <div className="relative actions-menu-container">
+                    <button
+                      onClick={() => setIsActionsMenuOpen(!isActionsMenuOpen)}
+                      className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                    >
+                      {t.decks.actionsMenu.title}
+                      <svg
+                        className={`w-4 h-4 transition-transform ${isActionsMenuOpen ? 'rotate-180' : ''}`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
 
-                {/* Edit button - only for owner */}
-                {isOwner && (
-                  <button
-                    onClick={handleOpenEditModal}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                    title={t.decks.actionsMenu.edit}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                    {t.decks.actionsMenu.edit}
-                  </button>
-                )}
+                    {isActionsMenuOpen && (
+                      <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-lg border border-gray-700 z-50">
+                        <div className="py-1">
+                          {/* Duplicate - only if logged in */}
+                          {user && (
+                            <button
+                              onClick={() => {
+                                setIsActionsMenuOpen(false);
+                                setShowDuplicateConfirm(true);
+                              }}
+                              className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                              </svg>
+                              {t.decks.actionsMenu.duplicate}
+                            </button>
+                          )}
 
-                {/* Delete button - only for owner */}
-                {isOwner && (
-                  <button
-                    onClick={() => setShowDeleteConfirm(true)}
-                    className="px-4 py-2 bg-gray-700 hover:bg-red-600 text-gray-400 hover:text-white rounded-lg font-semibold transition flex items-center gap-2"
-                    title={t.decks.actionsMenu.delete}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                    {t.decks.actionsMenu.delete}
-                  </button>
+                          {/* Edit - only for owner */}
+                          {isOwner && (
+                            <button
+                              onClick={() => {
+                                setIsActionsMenuOpen(false);
+                                handleOpenEditModal();
+                              }}
+                              className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                              </svg>
+                              {t.decks.actionsMenu.edit}
+                            </button>
+                          )}
+
+                          {/* Delete - only for owner */}
+                          {isOwner && (
+                            <button
+                              onClick={() => {
+                                setIsActionsMenuOpen(false);
+                                setShowDeleteConfirm(true);
+                              }}
+                              className="w-full px-4 py-2 text-left text-red-400 hover:bg-gray-700 hover:text-red-300 transition flex items-center gap-2"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                              {t.decks.actionsMenu.delete}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -1551,7 +1601,7 @@ export function DeckBuilderPage() {
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Left: Card images (75%) */}
             <div className="lg:col-span-3">
-              <div className="bg-gray-800 rounded-lg p-6">
+              <div className="md:bg-gray-800 md:rounded-lg md:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <h2 className="text-xl font-bold text-white hidden md:block">{t.decks.deckCards}</h2>
@@ -2452,7 +2502,7 @@ export function DeckBuilderPage() {
             <div className="lg:col-span-1 space-y-4">
               {/* YouTube Video - show if URL exists */}
               {deck.youtubeUrl && getYoutubeEmbedUrl(deck.youtubeUrl) && (
-                <div className="bg-gray-800 rounded-lg p-6">
+                <div className="md:bg-gray-800 md:rounded-lg md:p-6">
                   <h2 className="text-xl font-bold text-white mb-4">Vidéo</h2>
                   <div className="aspect-video w-full rounded-lg overflow-hidden">
                     <iframe
@@ -2468,7 +2518,7 @@ export function DeckBuilderPage() {
               )}
 
               {/* Statistics */}
-              <div className="bg-gray-800 rounded-lg p-6 space-y-4">
+              <div className="px-2 md:px-6 md:bg-gray-800 md:rounded-lg md:p-6 space-y-4">
                 <h2 className="text-xl font-bold text-white pb-2">{t.decks.statistics}</h2>
 
                 {/* Total cards */}
@@ -2614,7 +2664,7 @@ export function DeckBuilderPage() {
             />
 
             {/* Cards grid with background */}
-            <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-6 shadow-2xl border border-gray-700">
+            <div className="px-2 md:px-6 md:bg-gradient-to-br md:from-gray-800 md:via-gray-800 md:to-gray-700 md:rounded-xl md:p-6 md:shadow-2xl md:border md:border-gray-700">
               {/* Display options dropdown */}
               <div className="mb-4 flex justify-end">
                 <CardDisplayOptionsDropdown
