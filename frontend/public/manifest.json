@@ -22,5 +22,27 @@
     }
   ],
   "categories": ["games", "entertainment"],
-  "screenshots": []
+  "shortcuts": [
+    {
+      "name": "Mes Decks",
+      "short_name": "Decks",
+      "description": "Gérez vos decks Lorcana",
+      "url": "/decks?tab=myDecks",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Ma Collection",
+      "short_name": "Collection",
+      "description": "Suivez votre collection de cartes",
+      "url": "/collection",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Toutes les Cartes",
+      "short_name": "Cartes",
+      "description": "Explorez toutes les cartes Lorcana",
+      "url": "/cards",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    }
+  ]
 }
