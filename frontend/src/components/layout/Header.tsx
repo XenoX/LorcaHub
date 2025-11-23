@@ -11,6 +11,22 @@ const languageFlags: Record<Language, string> = {
   it: '🇮🇹'
 };
 
+// Native language names (always displayed in their own language)
+const languageNativeNames: Record<Language, string> = {
+  fr: 'Français',
+  en: 'English',
+  de: 'Deutsch',
+  it: 'Italiano'
+};
+
+// Short codes for mobile
+const languageShortCodes: Record<Language, string> = {
+  fr: 'FR',
+  en: 'EN',
+  de: 'DE',
+  it: 'IT'
+};
+
 export function Header() {
   const { language, setLanguage, t } = useLanguage();
   const { user, isAuthenticated, isModerator, logout } = useAuth();
@@ -136,7 +152,7 @@ export function Header() {
                         } ${lang === 'fr' ? 'rounded-t-lg' : ''} ${lang === 'it' ? 'rounded-b-lg' : ''}`}
                       >
                         <span className="text-xl">{languageFlags[lang]}</span>
-                        <span>{t.languages[lang]}</span>
+                        <span>{languageNativeNames[lang]}</span>
                       </button>
                     ))}
                   </div>
@@ -357,7 +373,7 @@ export function Header() {
                         }`}
                       >
                         <span className="text-xl">{languageFlags[lang]}</span>
-                        <span>{t.languages[lang]}</span>
+                        <span>{languageShortCodes[lang]}</span>
                       </button>
                     ))}
                   </div>
