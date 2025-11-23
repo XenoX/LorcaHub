@@ -180,9 +180,10 @@ export class CardService {
     const sortDirection = sortOrder.toLowerCase() as 'asc' | 'desc';
 
     // Build orderBy clause based on sortBy parameter
+    // Use set.number (Int) instead of setCode (String) for proper numeric sorting
     const orderByClause: any = sortBy === 'cost'
-      ? [{ cost: sortDirection }, { setCode: sortDirection }, { number: sortDirection }]
-      : [{ setCode: sortDirection }, { number: sortDirection }];
+      ? [{ cost: sortDirection }, { set: { number: sortDirection } }, { number: sortDirection }]
+      : [{ set: { number: sortDirection } }, { number: sortDirection }];
 
     // Determine if we need post-filtering (Prisma doesn't support these filters natively)
     // Also need post-filtering for 'name' and 'color' sorts (JS-based)
@@ -555,7 +556,7 @@ export class CardService {
         },
         cardMarketPrices: true,
       },
-      orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+      orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
     });
   }
 
