@@ -72,7 +72,7 @@ export function CollectionPage() {
         <div className="mb-8">
           <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
             <div className="flex-1 w-full md:w-auto">
-              <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+              <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
                 {t.collection?.title || 'Ma Collection'}
               </h1>
             </div>
@@ -114,7 +114,7 @@ export function CollectionPage() {
               </div>
             </div>
           </div>
-          <p className="text-xl text-gray-400">
+          <p className="hidden md:block text-xl text-gray-400">
             {t.collection?.subtitle || 'Suivez votre progression à travers tous les chapitres'}
           </p>
         </div>
