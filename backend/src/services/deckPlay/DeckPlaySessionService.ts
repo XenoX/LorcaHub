@@ -126,18 +126,39 @@ export class DeckPlaySessionService {
     deckId: string,
     userId: string
   ): Promise<SessionWithMatches[]> {
-    // Verify deck ownership
+    // Verify deck ownership or team membership
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
-      select: { userId: true },
+      select: { userId: true, sharedWithTeam: true },
     });
 
     if (!deck) {
       throw new Error('Deck not found');
     }
 
+    // Check if user is owner or team member with access
     if (deck.userId !== userId) {
-      throw new Error('You do not own this deck');
+      // If deck is shared with team, check team membership
+      if (deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this deck');
+        }
+      } else {
+        throw new Error('You do not have access to this deck');
+      }
     }
 
     const sessions = await prisma.deckPlaySession.findMany({
@@ -172,7 +193,7 @@ export class DeckPlaySessionService {
       where: { id: sessionId },
       include: {
         deck: {
-          select: { userId: true },
+          select: { userId: true, sharedWithTeam: true },
         },
         matches: {
           orderBy: { createdAt: 'desc' },
@@ -192,8 +213,29 @@ export class DeckPlaySessionService {
       throw new Error('Session not found');
     }
 
+    // Check if user is owner or team member with access
     if (session.deck.userId !== userId) {
-      throw new Error('You do not own this session');
+      // If deck is shared with team, check team membership
+      if (session.deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: session.deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this session');
+        }
+      } else {
+        throw new Error('You do not have access to this session');
+      }
     }
 
     return session as SessionWithMatches;
