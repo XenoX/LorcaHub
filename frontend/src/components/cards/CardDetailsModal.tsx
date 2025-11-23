@@ -340,7 +340,8 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
               title={t.cardDetails.viewFullPage}
             >
               <ExternalLink size={16} />
-              {t.cardDetails.viewFullPage}
+              <span className="md:hidden">{t.cardDetails.viewMore}</span>
+              <span className="hidden md:inline">{t.cardDetails.viewFullPage}</span>
             </Link>
             <button
               onClick={onClose}
