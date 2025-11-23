@@ -98,7 +98,7 @@ describe('CardService', () => {
         },
         take: 50,
         skip: 0,
-        orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+        orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
       });
 
       expect(result.cards).toHaveLength(1);
@@ -549,7 +549,7 @@ describe('CardService', () => {
 
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+          orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
         })
       );
     });
@@ -559,7 +559,7 @@ describe('CardService', () => {
 
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+          orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
         })
       );
     });
@@ -569,7 +569,7 @@ describe('CardService', () => {
 
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: [{ setCode: 'desc' }, { number: 'desc' }],
+          orderBy: [{ set: { number: 'desc' } }, { number: 'desc' }],
         })
       );
     });
@@ -754,7 +754,7 @@ describe('CardService', () => {
             where: { language: 'en' },
           },
         },
-        orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+        orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
       });
 
       expect(result).toEqual(mockCards);
@@ -771,7 +771,7 @@ describe('CardService', () => {
             where: { language: 'fr' },
           },
         },
-        orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+        orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
       });
     });
 
@@ -780,7 +780,7 @@ describe('CardService', () => {
 
       expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: [{ setCode: 'asc' }, { number: 'asc' }],
+          orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
         })
       );
     });
