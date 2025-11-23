@@ -386,12 +386,12 @@ export class DeckPlayStatsService {
     sessionId: string,
     userId: string
   ): Promise<SessionStats> {
-    // Verify ownership
+    // Verify ownership or team membership
     const session = await prisma.deckPlaySession.findUnique({
       where: { id: sessionId },
       include: {
         deck: {
-          select: { userId: true },
+          select: { userId: true, sharedWithTeam: true },
         },
         matches: {
           include: {
@@ -405,8 +405,28 @@ export class DeckPlayStatsService {
       throw new Error('Session not found');
     }
 
+    // Check if user is owner or team member with access
     if (session.deck.userId !== userId) {
-      throw new Error('You do not own this session');
+      if (session.deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: session.deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this session');
+        }
+      } else {
+        throw new Error('You do not have access to this session');
+      }
     }
 
     return this.processMatches(session.matches);
@@ -420,18 +440,38 @@ export class DeckPlayStatsService {
     userId: string,
     sessionIds?: string[]
   ): Promise<SessionStats> {
-    // Verify deck ownership
+    // Verify deck ownership or team membership
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
-      select: { userId: true },
+      select: { userId: true, sharedWithTeam: true },
     });
 
     if (!deck) {
       throw new Error('Deck not found');
     }
 
+    // Check if user is owner or team member with access
     if (deck.userId !== userId) {
-      throw new Error('You do not own this deck');
+      if (deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this deck');
+        }
+      } else {
+        throw new Error('You do not have access to this deck');
+      }
     }
 
     // Build query
