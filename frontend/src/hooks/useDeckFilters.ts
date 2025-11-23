@@ -17,7 +17,7 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
     limit: 40,
     offset: 0,
     sortBy: 'set',
-    sortOrder: SortOrder.ASC,
+    sortOrder: SortOrder.DESC,
     minimal: true,
   });
   const [filtersReady, setFiltersReady] = useState(false);
@@ -45,7 +45,7 @@ export function useDeckFilters({ deck, language, deckId }: UseDeckFiltersProps) 
         limit: 40,
         offset: 0,
         sortBy: 'set',
-        sortOrder: SortOrder.ASC,
+        sortOrder: SortOrder.DESC,
         colors: deck.colors.length > 0 ? deck.colors : undefined,
         format: deck.format,
         setType: ['expansion'],
