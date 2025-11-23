@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { deckPlayService } from '../services/deckPlayService';
 import { useLanguage } from '../i18n/LanguageContext';
+import type { Language } from '../i18n/translations';
 import { ColorIcon } from '../components/cards/ColorIcon';
 import { SessionStats } from '../components/deckPlay/SessionStats';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
@@ -10,10 +11,25 @@ import type { SessionWithMatches } from '../types/deckPlay.types';
 import { calculateMatchResult, DeckPlayGameResult } from '../types/deckPlay.types';
 import { LORCANA_COLORS } from '../types/card.types';
 
+const languageFlags: Record<Language, string> = {
+  fr: '🇫🇷',
+  en: '🇬🇧',
+  de: '🇩🇪',
+  it: '🇮🇹'
+};
+
+const languageNativeNames: Record<Language, string> = {
+  fr: 'Français',
+  en: 'English',
+  de: 'Deutsch',
+  it: 'Italiano'
+};
+
 export function PublicSessionsPage() {
   const { shareToken } = useParams<{ shareToken: string }>();
-  const { t, language } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const [selectedSession, setSelectedSession] = useState<SessionWithMatches | null>(null);
+  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
 
   // Fetch deck info
   const { data: deck, isLoading: isDeckLoading, error: deckError } = useQuery({
@@ -78,8 +94,66 @@ export function PublicSessionsPage() {
     .join('\n');
 
   return (
-    <div className="min-h-screen bg-gray-900 py-8">
-      <div className="max-w-6xl mx-auto px-4">
+    <div className="min-h-screen bg-gray-900 py-8 relative">
+      {/* Background logo */}
+      <div
+        className="fixed inset-0 h-screen bg-center bg-no-repeat bg-contain opacity-5 pointer-events-none"
+        style={{ backgroundImage: 'url(/lorcahub_gold_logo.png)' }}
+      />
+      <div className="max-w-6xl mx-auto px-4 relative z-10">
+        {/* Top bar with LorcaHub link and language selector */}
+        <div className="flex justify-between items-center mb-6">
+          <Link
+            to="/"
+            className="text-purple-400 hover:text-purple-300 transition flex items-center gap-2"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            LorcaHub
+          </Link>
+
+          {/* Language selector */}
+          <div className="relative">
+            <button
+              onClick={() => setShowLanguageMenu(!showLanguageMenu)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 transition text-gray-300"
+            >
+              <span className="text-xl">{languageFlags[language]}</span>
+              <svg className={`w-4 h-4 transition-transform ${showLanguageMenu ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            {showLanguageMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => setShowLanguageMenu(false)}
+                />
+                <div className="absolute right-0 mt-2 w-44 bg-gray-800 rounded-lg shadow-xl border border-gray-700 z-20">
+                  {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
+                    <button
+                      key={lang}
+                      onClick={() => {
+                        setLanguage(lang);
+                        setShowLanguageMenu(false);
+                      }}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition ${
+                        language === lang
+                          ? 'bg-amber-600 text-white'
+                          : 'text-gray-300 hover:bg-gray-700'
+                      } ${lang === 'fr' ? 'rounded-t-lg' : ''} ${lang === 'it' ? 'rounded-b-lg' : ''}`}
+                    >
+                      <span className="text-xl">{languageFlags[lang]}</span>
+                      <span>{languageNativeNames[lang]}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
         {/* Header */}
         <div className="bg-gray-800 rounded-lg p-6 mb-6">
           <div className="flex items-center gap-4 mb-4">
@@ -102,9 +176,22 @@ export function PublicSessionsPage() {
               )}
             </div>
           </div>
-          <span className="px-3 py-1 bg-purple-600/20 text-purple-400 rounded-full text-sm font-medium">
-            {deck.format}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="px-3 py-1 bg-purple-600/20 text-purple-400 rounded-full text-sm font-medium">
+              {deck.format}
+            </span>
+            {deck.isPublic && (
+              <Link
+                to={`/decks/${deck.id}`}
+                className="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white rounded-full text-sm font-medium transition flex items-center gap-1"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+                {t.deckPlay?.viewDeck || 'View deck'}
+              </Link>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
