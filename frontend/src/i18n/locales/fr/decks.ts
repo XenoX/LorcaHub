@@ -245,6 +245,8 @@ export const decks = {
   coreValidationMaxCopiesError: 'Maximum 4 copies d\'une même carte : {cards}',
   tournamentInfo: 'La fiche d\'inscription est générée au format officiel Ravensburger pour les tournois CORE.',
   exportAllDecks: 'Exporter tous mes decks',
+  export: 'Exporter',
+  import: 'Importer',
   playOnInkTable: 'Jouer sur Ink Table',
   playOnLorcanito: 'Jouer sur Lorcanito',
   chooseViewMode: 'Choisissez le mode de vue :',

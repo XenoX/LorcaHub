@@ -247,8 +247,8 @@ function DecksPageContent() {
 
       <div className="container mx-auto px-4 md:px-0 py-8">
         {/* Header */}
-        <div className="flex flex-row justify-between items-center gap-4 mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">{t.decks.title}</h1>
+        <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
+          <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">{t.decks.title}</h1>
           <div className="flex flex-wrap gap-3">
             {/* Import decks button - only visible in "My Decks" tab */}
             {activeTab === 'myDecks' && user && (
@@ -259,7 +259,8 @@ function DecksPageContent() {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                 </svg>
-                {t.decks.importAllDecks}
+                <span className="md:hidden">{t.decks.import}</span>
+                <span className="hidden md:inline">{t.decks.importAllDecks}</span>
               </button>
             )}
             {/* Export all decks button - only visible in "My Decks" tab */}
@@ -271,7 +272,8 @@ function DecksPageContent() {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                {t.decks.exportAllDecks}
+                <span className="md:hidden">{t.decks.export}</span>
+                <span className="hidden md:inline">{t.decks.exportAllDecks}</span>
               </button>
             )}
             <button

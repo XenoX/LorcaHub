@@ -35,7 +35,7 @@ export const collection = {
     collectionModeHint: 'Seleziona "Possedute" o "Mancanti" per vedere l\'effetto della modalità collezione',
     // Public collection
     publicCollection: 'Collezione Pubblica',
-    publicCollectionDescription: 'Permetti ad altri di vedere la tua collezione tramite un link condivisibile',
+    publicCollectionDescription: 'Permetti ad altri di vedere la tua collezione',
     toggleError: 'Impossibile attivare/disattivare la visibilità della collezione',
     toggleVisibility: 'Attiva/disattiva visibilità della collezione',
     shareYourCollection: 'Condividi la tua collezione',

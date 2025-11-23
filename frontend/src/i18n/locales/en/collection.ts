@@ -35,7 +35,7 @@ export const collection = {
   collectionModeHint: 'Select "Owned" or "Missing" to see the effect of the collection mode',
   // Public collection
   publicCollection: 'Public Collection',
-  publicCollectionDescription: 'Allow others to view your collection via a shareable link',
+  publicCollectionDescription: 'Allow others to view your collection',
   toggleError: 'Failed to toggle collection visibility',
   toggleVisibility: 'Toggle collection visibility',
   shareYourCollection: 'Share Your Collection',

@@ -35,7 +35,7 @@ export const collection = {
   collectionModeHint: 'Wählen Sie "Besessen" oder "Fehlend", um die Wirkung des Sammlungsmodus zu sehen',
   // Public collection
   publicCollection: 'Öffentliche Sammlung',
-  publicCollectionDescription: 'Erlauben Sie anderen, Ihre Sammlung über einen teilbaren Link anzusehen',
+  publicCollectionDescription: 'Erlauben Sie anderen, Ihre Sammlung anzusehen',
   toggleError: 'Fehler beim Umschalten der Sammlungssichtbarkeit',
   toggleVisibility: 'Sammlungssichtbarkeit umschalten',
   shareYourCollection: 'Ihre Sammlung teilen',
