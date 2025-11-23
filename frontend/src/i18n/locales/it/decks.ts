@@ -1,7 +1,9 @@
 export const decks = {
     title: 'I miei mazzi',
     communityDecks: 'Mazzi della comunità',
+    communityShort: 'Comunità',
     officialDecks: 'Mazzi ufficiali',
+    officialShort: 'Ufficiale',
     myDecks: 'I miei mazzi',
     createDeck: 'Crea mazzo',
     editDeck: 'Modifica mazzo',

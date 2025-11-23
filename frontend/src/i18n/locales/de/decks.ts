@@ -1,7 +1,9 @@
 export const decks = {
   title: 'Meine Decks',
   communityDecks: 'Community-Decks',
+  communityShort: 'Community',
   officialDecks: 'Offizielle Decks',
+  officialShort: 'Offiziell',
   myDecks: 'Meine Decks',
   createDeck: 'Deck erstellen',
   editDeck: 'Deck bearbeiten',
