@@ -50,6 +50,7 @@ export interface DeckWithCards extends Deck {
     id: string;
     username: string | null;
     discordUsername?: string | null;
+    avatar?: string | null;
   };
   _count?: {
     likes: number;

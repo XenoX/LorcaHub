@@ -75,6 +75,7 @@ export class DeckService {
             id: true,
             username: true,
             discordUsername: true,
+            avatar: true,
           },
         },
         _count: {
