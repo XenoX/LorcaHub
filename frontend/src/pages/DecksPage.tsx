@@ -294,7 +294,8 @@ function DecksPageContent() {
                   : 'text-gray-300 hover:text-white'
               }`}
             >
-              {t.decks.communityDecks}
+              <span className="md:hidden">{t.decks.communityShort}</span>
+              <span className="hidden md:inline">{t.decks.communityDecks}</span>
             </button>
             <button
               onClick={() => setActiveTab('official')}
@@ -304,7 +305,8 @@ function DecksPageContent() {
                   : 'text-gray-300 hover:text-white'
               }`}
             >
-              {t.decks.officialDecks}
+              <span className="md:hidden">{t.decks.officialShort}</span>
+              <span className="hidden md:inline">{t.decks.officialDecks}</span>
             </button>
             <button
               onClick={() => setActiveTab('myDecks')}
