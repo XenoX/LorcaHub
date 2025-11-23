@@ -1,3 +1,0 @@
--- AlterTable
-ALTER TABLE "TournamentMatch" ADD COLUMN     "player1Lore" INTEGER NOT NULL DEFAULT 0,
-ADD COLUMN     "player2Lore" INTEGER NOT NULL DEFAULT 0;

@@ -100,7 +100,7 @@ export function PublicSessionsPage() {
         className="fixed inset-0 h-screen bg-center bg-no-repeat bg-contain opacity-5 pointer-events-none"
         style={{ backgroundImage: 'url(/lorcahub_gold_logo.png)' }}
       />
-      <div className="max-w-6xl mx-auto px-4 relative z-10">
+      <div className="max-w-screen-2xl mx-auto px-4 relative z-10">
         {/* Top bar with LorcaHub link and language selector */}
         <div className="flex justify-between items-center mb-6">
           <Link
