@@ -257,7 +257,7 @@ export function CardList() {
     <div className="p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen">
       <div className="container mx-auto space-y-6">
         {/* Header */}
-        <div className="text-center animate-fade-in">
+        <div className="hidden md:block text-center animate-fade-in">
           <h1 className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 mb-2 animate-pulse-subtle">
             {t.cardList.title}
           </h1>
