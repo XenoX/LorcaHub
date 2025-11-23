@@ -88,4 +88,5 @@ export const deckPlay = {
   confirmRevokeShareLink: 'Are you sure you want to revoke this share link? Anyone with the current link will no longer be able to access your sessions.',
   invalidShareLink: 'Invalid Share Link',
   shareExpiredOrRevoked: 'This link may have expired or been revoked.',
+  viewDeck: 'View deck',
 };
