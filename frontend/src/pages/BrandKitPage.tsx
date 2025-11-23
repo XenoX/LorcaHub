@@ -31,7 +31,6 @@ export function BrandKitPage() {
 
   const logos = [
     { name: 'Logo Principal (SVG)', path: '/lorcahub_logo.svg', format: 'SVG', recommended: true },
-    { name: 'Logo Principal (PNG)', path: '/lorcahub_logo.png', format: 'PNG' },
     { name: 'Logo Gold (PNG)', path: '/lorcahub_gold_logo.png', format: 'PNG' },
     { name: 'Texte avec Gradient (SVG)', path: '/lorcahub_gradiant_text.svg', format: 'SVG', recommended: true },
     { name: 'Texte avec Gradient (PNG)', path: '/lorcahub_gradiant_text.png', format: 'PNG' },
