@@ -748,11 +748,8 @@ export function DeckBuilderPage() {
   // Check if user is the owner of the deck
   const isOwner = user && deck && deck.userId === user.id;
 
-  // Check if user is a team member viewing a shared deck
-  const isTeamMember = !isOwner && deck?.sharedWithTeam && user;
-
-  // Can view sessions tab (owner or team member)
-  const canViewSessions = isOwner || isTeamMember;
+  // Can view sessions tab (from backend: owner or team member)
+  const canViewSessions = deck?.canViewSessions || false;
 
   // Track previous sort mode to detect changes
   const prevSortModeRef = useRef(sortMode);

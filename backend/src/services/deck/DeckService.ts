@@ -97,6 +97,9 @@ export class DeckService {
       return null;
     }
 
+    // Track if user is a team member with access
+    let isTeamMember = false;
+
     // Check access permissions
     if (userId && deck.userId !== userId && !deck.isPublic) {
       // Check if user is ADMIN or MODERATOR
@@ -128,10 +131,29 @@ export class DeckService {
           if (!sharedTeam) {
             return null;
           }
+          // User is a team member with access
+          isTeamMember = true;
         } else {
           // Deck is private and not shared with team
           return null;
         }
+      }
+    } else if (userId && deck.userId !== userId && deck.isPublic && deck.sharedWithTeam) {
+      // For public decks shared with team, check if user is a team member
+      const sharedTeam = await prisma.teamMember.findFirst({
+        where: {
+          userId,
+          team: {
+            members: {
+              some: {
+                userId: deck.userId,
+              },
+            },
+          },
+        },
+      });
+      if (sharedTeam) {
+        isTeamMember = true;
       }
     }
 
@@ -146,7 +168,13 @@ export class DeckService {
       }
     });
 
-    return deck;
+    // Add canViewSessions field: owner or team member can view sessions
+    const canViewSessions = (userId && deck.userId === userId) || isTeamMember;
+
+    return {
+      ...deck,
+      canViewSessions,
+    };
   }
 
   static async getUserDecks(

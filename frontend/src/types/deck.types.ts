@@ -56,6 +56,7 @@ export interface DeckWithCards extends Deck {
   };
   likes?: Array<{ id: string }>;
   collectionPercentage?: number;
+  canViewSessions?: boolean;
 }
 
 export interface CreateDeckRequest {
