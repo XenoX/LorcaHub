@@ -33,6 +33,7 @@ export const cardDetails = {
   copyImageError: 'Failed to copy image',
   allVersions: 'All Versions',
   viewFullPage: 'View full page',
+  viewMore: 'View +',
   cardLanguage: 'Card Language',
   popularity: 'Popularity',
   presentInDecks: 'Present in {count} decks',

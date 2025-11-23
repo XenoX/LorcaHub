@@ -33,6 +33,7 @@ export const cardDetails = {
     copyImageError: 'Copia fallita',
     allVersions: 'Tutte le Versioni',
     viewFullPage: 'Visualizza pagina completa',
+    viewMore: 'Vedi +',
     cardLanguage: 'Lingua della carta',
     popularity: 'Popolarità',
     presentInDecks: 'Presente in {count} mazzi ({percentage}%)',
