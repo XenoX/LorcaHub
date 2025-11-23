@@ -10,9 +10,10 @@ import type { SessionWithMatches } from '../../types/deckPlay.types';
 
 interface SessionsTabProps {
   deckId: string;
+  readOnly?: boolean;
 }
 
-export function SessionsTab({ deckId }: SessionsTabProps) {
+export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
   const { t } = useLanguage();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -60,6 +61,7 @@ export function SessionsTab({ deckId }: SessionsTabProps) {
           session={selectedSession}
           onBack={() => setSelectedSession(null)}
           onEdit={(session) => handleEditSession(session)}
+          readOnly={readOnly}
         />
       ) : (
         <div className="space-y-6">
@@ -68,12 +70,14 @@ export function SessionsTab({ deckId }: SessionsTabProps) {
         <h2 className="text-2xl font-bold text-white">
           {t.deckPlay.sessions}
         </h2>
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
-        >
-          {t.deckPlay.createSession}
-        </button>
+        {!readOnly && (
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
+          >
+            {t.deckPlay.createSession}
+          </button>
+        )}
       </div>
 
       {/* Sessions list */}
@@ -108,6 +112,7 @@ export function SessionsTab({ deckId }: SessionsTabProps) {
               deckId={deckId}
               onClick={() => setSelectedSession(session)}
               onEdit={() => handleEditSession(session)}
+              readOnly={readOnly}
             />
           ))}
         </div>
