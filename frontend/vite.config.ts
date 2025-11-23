@@ -16,8 +16,8 @@ export default defineConfig({
         name: 'LorcaHub - Disney Lorcana TCG',
         short_name: 'LorcaHub',
         description: 'Plateforme en ligne pour Disney Lorcana TCG',
-        theme_color: '#1a1a2e',
-        background_color: '#0f0f1a',
+        theme_color: '#111827',
+        background_color: '#111827',
         display: 'standalone',
         icons: [
           {
