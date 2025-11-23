@@ -13,6 +13,7 @@ export const decks = {
   deckNameTooLong: 'Deck name cannot exceed 50 characters',
   deckDescription: 'Description',
   deckDescriptionPlaceholder: 'Describe your deck...',
+  youtubeUrl: 'YouTube Link',
   cardMentionHint: 'Use # to mention a card (e.g., #Mickey Mouse)',
   selectColors: 'Select colors',
   selectArchetypes: 'Archetypes',

@@ -2801,7 +2801,7 @@ export function DeckBuilderPage() {
               {/* Deck description */}
               <div>
                 <label htmlFor="editDeckDescription" className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.deckDescription}
+                  {t.decks.deckDescription} <span className="text-gray-500">({t.common.optional})</span>
                 </label>
                 <p className="text-xs text-gray-400 mb-2">
                   {t.decks.cardMentionHint}
@@ -2822,7 +2822,7 @@ export function DeckBuilderPage() {
               {/* YouTube URL */}
               <div>
                 <label htmlFor="editDeckYoutubeUrl" className="block text-sm font-medium text-gray-300 mb-2">
-                  Lien YouTube (optionnel)
+                  {t.decks.youtubeUrl} <span className="text-gray-500">({t.common.optional})</span>
                 </label>
                 <input
                   type="text"
@@ -2873,7 +2873,7 @@ export function DeckBuilderPage() {
                 {/* Archetype selection */}
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
-                    {t.decks.selectArchetypes || 'Archetypes (Optional)'}
+                    {t.decks.selectArchetypes} <span className="text-gray-500">({t.common.optional})</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {DECK_ARCHETYPES.map((archetype) => (

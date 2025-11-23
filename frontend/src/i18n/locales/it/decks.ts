@@ -13,6 +13,7 @@ export const decks = {
     deckNameTooLong: 'Il nome del mazzo non può superare i 50 caratteri',
     deckDescription: 'Descrizione',
     deckDescriptionPlaceholder: 'Descrivi il tuo mazzo...',
+    youtubeUrl: 'Link YouTube',
     cardMentionHint: 'Usa # per menzionare una carta (es: #Mickey Mouse)',
     selectColors: 'Seleziona colori',
     selectArchetypes: 'Archetipi',
