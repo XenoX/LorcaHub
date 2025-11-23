@@ -15,7 +15,7 @@ export const decks = {
   deckDescriptionPlaceholder: 'Describe your deck...',
   cardMentionHint: 'Use # to mention a card (e.g., #Mickey Mouse)',
   selectColors: 'Select colors',
-  selectArchetypes: 'Archetypes (Optional)',
+  selectArchetypes: 'Archetypes',
   selectFormat: 'Format',
   noDeckYet: 'Click on a card to add it',
   createFirst: 'Create your first deck to get started!',
@@ -157,7 +157,6 @@ export const decks = {
   colorWarningTitle: 'Color Warning',
   colorWarningMessage: 'This card has colors that are not in your deck. Adding this card will update your deck colors.',
   newColors: 'New deck colors:',
-  formatAutoInfo: 'The deck format will be determined automatically based on the cards added (CORE if all cards are CORE-allowed, otherwise INFINITY).',
   // Share modal
   share: {
     title: 'Share deck',
