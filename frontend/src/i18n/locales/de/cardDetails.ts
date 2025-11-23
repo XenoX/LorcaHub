@@ -32,7 +32,6 @@ export const cardDetails = {
   copiedImage: 'Bild kopiert!',
   copyImageError: 'Kopieren fehlgeschlagen',
   allVersions: 'Alle Versionen',
-  current: 'Aktuell',
   viewFullPage: 'Vollständige Seite anzeigen',
   cardLanguage: 'Kartensprache',
   popularity: 'Beliebtheit',

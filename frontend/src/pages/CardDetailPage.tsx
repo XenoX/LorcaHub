@@ -860,9 +860,6 @@ export function CardDetailPage() {
                             <span className="text-sm font-mono flex items-center gap-2">
                               {formatSetReference(reprint.setCode)}{' '}
                               <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
-                              <span className="text-xs bg-purple-500 text-white px-1.5 py-0.5 rounded">
-                                {t.cardDetails.current}
-                              </span>
                             </span>
                           ) : (
                             <Link
@@ -963,11 +960,6 @@ export function CardDetailPage() {
                       {formatSetReference(reprint.setCode)} • {formatCardNumber(reprint.number, reprint.variant)}
                     </div>
                   </div>
-                  {reprint.id === card.id && (
-                    <div className="absolute top-2 right-2 bg-purple-500 text-white text-xs px-2 py-1 rounded-full font-medium">
-                      {t.cardDetails.current}
-                    </div>
-                  )}
                 </Link>
               ))}
             </div>

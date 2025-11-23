@@ -781,11 +781,6 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                           <span className="text-sm font-mono flex items-center gap-2">
                             {formatSetReference(reprint.setCode)}{' '}
                             <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
-                            {isCurrentCard && (
-                              <span className="text-xs bg-purple-500 text-white px-1.5 py-0.5 rounded">
-                                {t.cardDetails.current}
-                              </span>
-                            )}
                           </span>
                           <CardQuantityControl
                             cardId={reprint.id}
