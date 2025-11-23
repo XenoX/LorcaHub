@@ -370,6 +370,7 @@ model Deck {
   isPublic Boolean @default(false) // Deck visible par la communauté
   isOfficial Boolean @default(false) // Deck officiel (importé depuis LorcanaJSON)
   sharedWithTeam Boolean @default(true) // Deck partagé avec les équipes de l'utilisateur
+  sessionsShareToken String? @unique // Token pour partager les sessions publiquement
 
   // Relations
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)

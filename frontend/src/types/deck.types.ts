@@ -50,12 +50,15 @@ export interface DeckWithCards extends Deck {
     id: string;
     username: string | null;
     discordUsername?: string | null;
+    avatar?: string | null;
   };
   _count?: {
     likes: number;
   };
   likes?: Array<{ id: string }>;
   collectionPercentage?: number;
+  canViewSessions?: boolean;
+  sessionsShareToken?: string | null;
 }
 
 export interface CreateDeckRequest {

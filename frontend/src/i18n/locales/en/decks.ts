@@ -1,7 +1,9 @@
 export const decks = {
   title: 'Decks',
   communityDecks: 'Community Decks',
+  communityShort: 'Community',
   officialDecks: 'Official Decks',
+  officialShort: 'Official',
   myDecks: 'My decks',
   createDeck: 'Create deck',
   editDeck: 'Edit deck',
@@ -11,9 +13,10 @@ export const decks = {
   deckNameTooLong: 'Deck name cannot exceed 50 characters',
   deckDescription: 'Description',
   deckDescriptionPlaceholder: 'Describe your deck...',
+  youtubeUrl: 'YouTube Link',
   cardMentionHint: 'Use # to mention a card (e.g., #Mickey Mouse)',
   selectColors: 'Select colors',
-  selectArchetypes: 'Archetypes (Optional)',
+  selectArchetypes: 'Archetypes',
   selectFormat: 'Format',
   noDeckYet: 'Click on a card to add it',
   createFirst: 'Create your first deck to get started!',
@@ -155,7 +158,6 @@ export const decks = {
   colorWarningTitle: 'Color Warning',
   colorWarningMessage: 'This card has colors that are not in your deck. Adding this card will update your deck colors.',
   newColors: 'New deck colors:',
-  formatAutoInfo: 'The deck format will be determined automatically based on the cards added (CORE if all cards are CORE-allowed, otherwise INFINITY).',
   // Share modal
   share: {
     title: 'Share deck',

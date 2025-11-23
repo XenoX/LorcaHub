@@ -265,12 +265,21 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
       onClick={onClose}
     >
       <div
-        className="bg-gray-800 rounded-lg p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto"
+        className="bg-gray-800 rounded-none md:rounded-lg p-4 md:p-8 w-full h-full md:h-auto md:max-w-2xl md:mx-4 md:max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-2xl font-bold text-white mb-6">
-          {activeTab === 'create' ? t.decks.createDeck : t.decks.importDeck}
-        </h2>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-white">
+            {activeTab === 'create' ? t.decks.createDeck : t.decks.importDeck}
+          </h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-white text-3xl font-light transition-colors"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
 
         {/* Tabs */}
         <div className="flex gap-2 mb-6 border-b border-gray-700">
@@ -301,13 +310,6 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         {/* Create Tab */}
         {activeTab === 'create' && (
           <>
-            <div className="mb-4 p-3 bg-blue-900/30 border border-blue-500/50 rounded-lg">
-              <p className="text-blue-300 text-sm">
-                {t.decks.formatAutoInfo ||
-                  'Le format du deck sera déterminé automatiquement en fonction des cartes ajoutées.'}
-              </p>
-            </div>
-
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Deck name */}
               <div>
@@ -346,7 +348,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                   htmlFor="deckDescription"
                   className="block text-sm font-medium text-gray-300 mb-2"
                 >
-                  {t.decks.deckDescription}
+                  {t.decks.deckDescription} <span className="text-gray-500">({t.common.optional})</span>
                 </label>
                 <p className="text-xs text-gray-400 mb-2">
                   {t.decks.cardMentionHint}
@@ -390,7 +392,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 {/* Archetype selection */}
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
-                    {t.decks.selectArchetypes || 'Archetypes (Optional)'}
+                    {t.decks.selectArchetypes} <span className="text-gray-500">({t.common.optional})</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {DECK_ARCHETYPES.map((archetype) => (
@@ -540,7 +542,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 {/* Deck name (optional) */}
                 <div>
                   <label htmlFor="importDeckName" className="block text-sm font-medium text-gray-300 mb-2">
-                    {t.decks.importDeckName || 'Deck name (optional)'}
+                    {t.decks.deckName} <span className="text-gray-500">({t.common.optional})</span>
                   </label>
                   <input
                     type="text"

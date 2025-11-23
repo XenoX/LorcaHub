@@ -76,4 +76,16 @@ export const deckPlay = {
   wentSecond: 'Ich habe gezogen',
   onThePlay: 'Am Zug',
   onTheDraw: 'Am Nachzug',
+
+  // Sharing
+  shareSessions: 'Sitzungen teilen',
+  shareSessionsDescription: 'Teilen Sie Ihre Sitzungen öffentlich. Jeder mit dem Link kann Ihre Sitzungen, Spiele und Statistiken sehen.',
+  generateShareLink: 'Freigabelink generieren',
+  shareLink: 'Freigabelink',
+  copyLink: 'Link kopieren',
+  linkCopied: 'Link kopiert!',
+  revokeShareLink: 'Freigabelink widerrufen',
+  confirmRevokeShareLink: 'Sind Sie sicher, dass Sie diesen Freigabelink widerrufen möchten? Jeder mit dem aktuellen Link kann nicht mehr auf Ihre Sitzungen zugreifen.',
+  invalidShareLink: 'Ungültiger Freigabelink',
+  shareExpiredOrRevoked: 'Dieser Link ist möglicherweise abgelaufen oder wurde widerrufen.',
 };

@@ -386,12 +386,12 @@ export class DeckPlayStatsService {
     sessionId: string,
     userId: string
   ): Promise<SessionStats> {
-    // Verify ownership
+    // Verify ownership or team membership
     const session = await prisma.deckPlaySession.findUnique({
       where: { id: sessionId },
       include: {
         deck: {
-          select: { userId: true },
+          select: { userId: true, sharedWithTeam: true },
         },
         matches: {
           include: {
@@ -405,8 +405,28 @@ export class DeckPlayStatsService {
       throw new Error('Session not found');
     }
 
+    // Check if user is owner or team member with access
     if (session.deck.userId !== userId) {
-      throw new Error('You do not own this session');
+      if (session.deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: session.deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this session');
+        }
+      } else {
+        throw new Error('You do not have access to this session');
+      }
     }
 
     return this.processMatches(session.matches);
@@ -420,18 +440,38 @@ export class DeckPlayStatsService {
     userId: string,
     sessionIds?: string[]
   ): Promise<SessionStats> {
-    // Verify deck ownership
+    // Verify deck ownership or team membership
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
-      select: { userId: true },
+      select: { userId: true, sharedWithTeam: true },
     });
 
     if (!deck) {
       throw new Error('Deck not found');
     }
 
+    // Check if user is owner or team member with access
     if (deck.userId !== userId) {
-      throw new Error('You do not own this deck');
+      if (deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this deck');
+        }
+      } else {
+        throw new Error('You do not have access to this deck');
+      }
     }
 
     // Build query
@@ -450,6 +490,82 @@ export class DeckPlayStatsService {
     // Get all matches with games
     const matches = await prisma.deckPlayMatch.findMany({
       where,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        games: true,
+      },
+    });
+
+    return this.processMatches(matches);
+  }
+
+  /**
+   * Get stats for a session by share token (public access)
+   */
+  static async getSessionStatsByShareToken(
+    sessionId: string,
+    shareToken: string
+  ): Promise<SessionStats> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    const session = await prisma.deckPlaySession.findUnique({
+      where: { id: sessionId },
+      include: {
+        matches: {
+          include: {
+            games: true,
+          },
+        },
+      },
+    });
+
+    if (!session) {
+      throw new Error('Session not found');
+    }
+
+    // Verify session belongs to the deck
+    if (session.deckId !== deck.id) {
+      throw new Error('Session does not belong to this deck');
+    }
+
+    return this.processMatches(session.matches);
+  }
+
+  /**
+   * Get global stats by share token (public access)
+   */
+  static async getGlobalStatsByShareToken(shareToken: string): Promise<SessionStats> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    // Get all sessions for this deck
+    const sessions = await prisma.deckPlaySession.findMany({
+      where: { deckId: deck.id },
+      select: { id: true },
+    });
+
+    // Get all matches with games
+    const matches = await prisma.deckPlayMatch.findMany({
+      where: {
+        sessionId: {
+          in: sessions.map((s) => s.id),
+        },
+      },
       orderBy: { createdAt: 'desc' },
       include: {
         games: true,

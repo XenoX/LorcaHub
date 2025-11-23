@@ -1,7 +1,9 @@
 export const decks = {
     title: 'I miei mazzi',
     communityDecks: 'Mazzi della comunità',
+    communityShort: 'Comunità',
     officialDecks: 'Mazzi ufficiali',
+    officialShort: 'Ufficiale',
     myDecks: 'I miei mazzi',
     createDeck: 'Crea mazzo',
     editDeck: 'Modifica mazzo',
@@ -11,9 +13,10 @@ export const decks = {
     deckNameTooLong: 'Il nome del mazzo non può superare i 50 caratteri',
     deckDescription: 'Descrizione',
     deckDescriptionPlaceholder: 'Descrivi il tuo mazzo...',
+    youtubeUrl: 'Link YouTube',
     cardMentionHint: 'Usa # per menzionare una carta (es: #Mickey Mouse)',
     selectColors: 'Seleziona colori',
-    selectArchetypes: 'Archetipi (Opzionale)',
+    selectArchetypes: 'Archetipi',
     selectFormat: 'Formato',
     noDeckYet: 'Clicca su una carta per aggiungerla',
     createFirst: 'Crea il tuo primo mazzo per iniziare!',
@@ -155,7 +158,6 @@ export const decks = {
     colorWarningTitle: 'Avviso Colore',
     colorWarningMessage: 'Questa carta ha colori che non sono nel tuo mazzo. Aggiungere questa carta aggiornerà i colori del tuo mazzo.',
     newColors: 'Nuovi colori del mazzo:',
-    formatAutoInfo: 'Il formato del mazzo sarà determinato automaticamente in base alle carte aggiunte (CORE se tutte le carte sono consentite in CORE, altrimenti INFINITY).',
     // Share modal
     share: {
       title: 'Condividi mazzo',

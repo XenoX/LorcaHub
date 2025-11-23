@@ -126,18 +126,39 @@ export class DeckPlaySessionService {
     deckId: string,
     userId: string
   ): Promise<SessionWithMatches[]> {
-    // Verify deck ownership
+    // Verify deck ownership or team membership
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
-      select: { userId: true },
+      select: { userId: true, sharedWithTeam: true },
     });
 
     if (!deck) {
       throw new Error('Deck not found');
     }
 
+    // Check if user is owner or team member with access
     if (deck.userId !== userId) {
-      throw new Error('You do not own this deck');
+      // If deck is shared with team, check team membership
+      if (deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this deck');
+        }
+      } else {
+        throw new Error('You do not have access to this deck');
+      }
     }
 
     const sessions = await prisma.deckPlaySession.findMany({
@@ -172,7 +193,7 @@ export class DeckPlaySessionService {
       where: { id: sessionId },
       include: {
         deck: {
-          select: { userId: true },
+          select: { userId: true, sharedWithTeam: true },
         },
         matches: {
           orderBy: { createdAt: 'desc' },
@@ -192,8 +213,29 @@ export class DeckPlaySessionService {
       throw new Error('Session not found');
     }
 
+    // Check if user is owner or team member with access
     if (session.deck.userId !== userId) {
-      throw new Error('You do not own this session');
+      // If deck is shared with team, check team membership
+      if (session.deck.sharedWithTeam) {
+        const sharedTeam = await prisma.teamMember.findFirst({
+          where: {
+            userId,
+            team: {
+              members: {
+                some: {
+                  userId: session.deck.userId,
+                },
+              },
+            },
+          },
+        });
+
+        if (!sharedTeam) {
+          throw new Error('You do not have access to this session');
+        }
+      } else {
+        throw new Error('You do not have access to this session');
+      }
     }
 
     return session as SessionWithMatches;
@@ -357,5 +399,86 @@ export class DeckPlaySessionService {
     });
 
     return { added, removed, modified };
+  }
+
+  /**
+   * Get all sessions for a deck by share token (public access)
+   */
+  static async getSessionsByShareToken(shareToken: string): Promise<SessionWithMatches[]> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    const sessions = await prisma.deckPlaySession.findMany({
+      where: { deckId: deck.id },
+      include: {
+        matches: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            games: {
+              orderBy: { gameNumber: 'asc' },
+            },
+          },
+        },
+        _count: {
+          select: { matches: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return sessions;
+  }
+
+  /**
+   * Get a single session by share token (public access)
+   */
+  static async getSessionByShareToken(
+    sessionId: string,
+    shareToken: string
+  ): Promise<SessionWithMatches> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    const session = await prisma.deckPlaySession.findUnique({
+      where: { id: sessionId },
+      include: {
+        matches: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            games: {
+              orderBy: { gameNumber: 'asc' },
+            },
+          },
+        },
+        _count: {
+          select: { matches: true },
+        },
+      },
+    });
+
+    if (!session) {
+      throw new Error('Session not found');
+    }
+
+    // Verify session belongs to the deck
+    if (session.deckId !== deck.id) {
+      throw new Error('Session does not belong to this deck');
+    }
+
+    return session as SessionWithMatches;
   }
 }

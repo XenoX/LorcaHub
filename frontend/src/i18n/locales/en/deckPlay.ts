@@ -76,4 +76,16 @@ export const deckPlay = {
   wentSecond: 'I Drew First',
   onThePlay: 'On the Play',
   onTheDraw: 'On the Draw',
+
+  // Sharing
+  shareSessions: 'Share Sessions',
+  shareSessionsDescription: 'Share your sessions publicly. Anyone with the link can view your sessions, matches and statistics.',
+  generateShareLink: 'Generate Share Link',
+  shareLink: 'Share Link',
+  copyLink: 'Copy Link',
+  linkCopied: 'Link Copied!',
+  revokeShareLink: 'Revoke Share Link',
+  confirmRevokeShareLink: 'Are you sure you want to revoke this share link? Anyone with the current link will no longer be able to access your sessions.',
+  invalidShareLink: 'Invalid Share Link',
+  shareExpiredOrRevoked: 'This link may have expired or been revoked.',
 };

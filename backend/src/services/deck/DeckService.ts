@@ -75,6 +75,7 @@ export class DeckService {
             id: true,
             username: true,
             discordUsername: true,
+            avatar: true,
           },
         },
         _count: {
@@ -96,6 +97,9 @@ export class DeckService {
     if (!deck) {
       return null;
     }
+
+    // Track if user is a team member with access
+    let isTeamMember = false;
 
     // Check access permissions
     if (userId && deck.userId !== userId && !deck.isPublic) {
@@ -128,10 +132,29 @@ export class DeckService {
           if (!sharedTeam) {
             return null;
           }
+          // User is a team member with access
+          isTeamMember = true;
         } else {
           // Deck is private and not shared with team
           return null;
         }
+      }
+    } else if (userId && deck.userId !== userId && deck.isPublic && deck.sharedWithTeam) {
+      // For public decks shared with team, check if user is a team member
+      const sharedTeam = await prisma.teamMember.findFirst({
+        where: {
+          userId,
+          team: {
+            members: {
+              some: {
+                userId: deck.userId,
+              },
+            },
+          },
+        },
+      });
+      if (sharedTeam) {
+        isTeamMember = true;
       }
     }
 
@@ -146,7 +169,13 @@ export class DeckService {
       }
     });
 
-    return deck;
+    // Add canViewSessions field: owner or team member can view sessions
+    const canViewSessions = (userId && deck.userId === userId) || isTeamMember;
+
+    return {
+      ...deck,
+      canViewSessions,
+    };
   }
 
   static async getUserDecks(
@@ -1307,5 +1336,98 @@ export class DeckService {
     });
 
     return true;
+  }
+
+  /**
+   * Generate a share token for sessions
+   */
+  static async generateSessionsShareToken(deckId: string, userId: string): Promise<string> {
+    // Check if deck exists and user owns it
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { userId: true, sessionsShareToken: true },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    if (deck.userId !== userId) {
+      throw new Error('You do not own this deck');
+    }
+
+    // If token already exists, return it
+    if (deck.sessionsShareToken) {
+      return deck.sessionsShareToken;
+    }
+
+    // Generate new UUID token
+    const { randomUUID } = await import('crypto');
+    const token = randomUUID();
+
+    // Save token to deck
+    await prisma.deck.update({
+      where: { id: deckId },
+      data: { sessionsShareToken: token },
+    });
+
+    return token;
+  }
+
+  /**
+   * Revoke the sessions share token
+   */
+  static async revokeSessionsShareToken(deckId: string, userId: string): Promise<void> {
+    // Check if deck exists and user owns it
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { userId: true },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    if (deck.userId !== userId) {
+      throw new Error('You do not own this deck');
+    }
+
+    // Remove token
+    await prisma.deck.update({
+      where: { id: deckId },
+      data: { sessionsShareToken: null },
+    });
+  }
+
+  /**
+   * Get deck by sessions share token (public access)
+   */
+  static async getDeckBySessionsShareToken(shareToken: string) {
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            username: true,
+          },
+        },
+      },
+    });
+
+    if (!deck) {
+      return null;
+    }
+
+    return deck;
   }
 }

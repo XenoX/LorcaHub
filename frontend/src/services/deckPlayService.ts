@@ -139,4 +139,63 @@ export const deckPlayService = {
     const response = await api.post<SessionStats>(`/decks/${deckId}/stats/global`, data || {});
     return response.data;
   },
+
+  // ============================================
+  // PUBLIC SHARING METHODS
+  // ============================================
+
+  /**
+   * Generate or get existing share token for sessions
+   */
+  async generateShareToken(deckId: string): Promise<string> {
+    const response = await api.post<{ token: string }>(`/decks/${deckId}/sessions/share`);
+    return response.data.token;
+  },
+
+  /**
+   * Revoke share token for sessions
+   */
+  async revokeShareToken(deckId: string): Promise<void> {
+    await api.delete(`/decks/${deckId}/sessions/share`);
+  },
+
+  /**
+   * Get deck by share token (public)
+   */
+  async getSharedDeck(shareToken: string): Promise<any> {
+    const response = await api.get(`/decks/shared/${shareToken}`);
+    return response.data;
+  },
+
+  /**
+   * Get all sessions by share token (public)
+   */
+  async getSharedSessions(shareToken: string): Promise<SessionWithMatches[]> {
+    const response = await api.get<SessionWithMatches[]>(`/decks/shared/${shareToken}/sessions`);
+    return response.data;
+  },
+
+  /**
+   * Get a single session by share token (public)
+   */
+  async getSharedSession(shareToken: string, sessionId: string): Promise<SessionWithMatches> {
+    const response = await api.get<SessionWithMatches>(`/decks/shared/${shareToken}/sessions/${sessionId}`);
+    return response.data;
+  },
+
+  /**
+   * Get session stats by share token (public)
+   */
+  async getSharedSessionStats(shareToken: string, sessionId: string): Promise<SessionStats> {
+    const response = await api.get<SessionStats>(`/decks/shared/${shareToken}/sessions/${sessionId}/stats`);
+    return response.data;
+  },
+
+  /**
+   * Get global stats by share token (public)
+   */
+  async getSharedGlobalStats(shareToken: string): Promise<SessionStats> {
+    const response = await api.get<SessionStats>(`/decks/shared/${shareToken}/stats/global`);
+    return response.data;
+  },
 };
