@@ -74,7 +74,7 @@ export function CardDisplayOptionsDropdown({
       </button>
 
       {isDropdownOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-gray-800 border border-gray-600 rounded-lg shadow-xl z-50">
+        <div className="absolute left-0 md:left-auto md:right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-gray-800 border border-gray-600 rounded-lg shadow-xl z-50">
           <div className="p-4 space-y-4">
             {/* Cards per page */}
             {showLimitOption && (
