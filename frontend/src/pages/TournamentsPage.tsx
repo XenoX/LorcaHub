@@ -120,7 +120,7 @@ export function TournamentsPage() {
           <div className="mb-8">
             <h1 className="text-3xl md:text-4xl font-bold mb-4 flex items-center gap-2">
               <Trophy className="text-amber-400" size={32} />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
                 {t.tournaments.list.title}
               </span>
             </h1>

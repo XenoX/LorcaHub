@@ -35,7 +35,7 @@ export const collection = {
   collectionModeHint: 'Sélectionnez "Possédées" ou "Manquantes" pour voir l\'effet du mode de collection',
   // Public collection
   publicCollection: 'Collection Publique',
-  publicCollectionDescription: 'Permettre aux autres de voir votre collection via un lien partageable',
+  publicCollectionDescription: 'Permettre aux autres de voir votre collection',
   toggleError: 'Échec du basculement de la visibilité de la collection',
   toggleVisibility: 'Basculer la visibilité de la collection',
   shareYourCollection: 'Partager votre collection',
