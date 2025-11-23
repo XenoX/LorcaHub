@@ -14,5 +14,6 @@ export const common = {
   success: 'Erfolg',
   error: 'Fehler',
   required: 'Erforderlich',
+  optional: 'Optional',
   delete: 'Löschen',
 };

@@ -15,7 +15,7 @@ export const decks = {
     deckDescriptionPlaceholder: 'Descrivi il tuo mazzo...',
     cardMentionHint: 'Usa # per menzionare una carta (es: #Mickey Mouse)',
     selectColors: 'Seleziona colori',
-    selectArchetypes: 'Archetipi (Opzionale)',
+    selectArchetypes: 'Archetipi',
     selectFormat: 'Formato',
     noDeckYet: 'Clicca su una carta per aggiungerla',
     createFirst: 'Crea il tuo primo mazzo per iniziare!',
@@ -157,7 +157,6 @@ export const decks = {
     colorWarningTitle: 'Avviso Colore',
     colorWarningMessage: 'Questa carta ha colori che non sono nel tuo mazzo. Aggiungere questa carta aggiornerà i colori del tuo mazzo.',
     newColors: 'Nuovi colori del mazzo:',
-    formatAutoInfo: 'Il formato del mazzo sarà determinato automaticamente in base alle carte aggiunte (CORE se tutte le carte sono consentite in CORE, altrimenti INFINITY).',
     // Share modal
     share: {
       title: 'Condividi mazzo',

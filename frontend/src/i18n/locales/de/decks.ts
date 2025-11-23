@@ -15,7 +15,7 @@ export const decks = {
   deckDescriptionPlaceholder: 'Beschreiben Sie Ihr Deck...',
   cardMentionHint: 'Verwenden Sie # um eine Karte zu erwähnen (z.B. #Mickey Mouse)',
   selectColors: 'Farben auswählen',
-  selectArchetypes: 'Archetypen (Optional)',
+  selectArchetypes: 'Archetypen',
   selectFormat: 'Format',
   noDeckYet: 'Klicken Sie auf eine Karte, um sie hinzuzufügen',
   createFirst: 'Erstellen Sie Ihr erstes Deck, um loszulegen!',
@@ -157,7 +157,6 @@ export const decks = {
   colorWarningTitle: 'Farbwarnung',
   colorWarningMessage: 'Diese Karte hat Farben, die nicht in Ihrem Deck sind. Das Hinzufügen dieser Karte aktualisiert die Farben Ihres Decks.',
   newColors: 'Neue Deck-Farben:',
-  formatAutoInfo: 'Das Deck-Format wird automatisch basierend auf den hinzugefügten Karten bestimmt (CORE, wenn alle Karten CORE-erlaubt sind, sonst INFINITY).',
   // Share modal
   share: {
     title: 'Deck teilen',
