@@ -37,6 +37,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckStatistics } from '../components/decks/DeckStatistics';
 import { ShareModal } from '../components/decks/ShareModal';
 import { SessionsTab } from '../components/deckPlay/SessionsTab';
+import { ShareSessionsModal } from '../components/deckPlay/ShareSessionsModal';
 import { DeckImageExporter } from '../components/decks/DeckImageExporter';
 import ExportDeckModal from '../components/decks/ExportDeckModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
@@ -195,6 +196,9 @@ export function DeckBuilderPage() {
 
   // State for delete confirmation dialog
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // State for share sessions modal
+  const [isShareSessionsModalOpen, setIsShareSessionsModalOpen] = useState(false);
 
   // State for duplicate confirmation dialog
   const [showDuplicateConfirm, setShowDuplicateConfirm] = useState(false);
@@ -2712,7 +2716,23 @@ export function DeckBuilderPage() {
 
         {/* Sessions tab - Show play sessions and match tracking */}
         {activeTab === 'sessions' && canViewSessions && id && (
-          <SessionsTab deckId={id} readOnly={!isOwner} />
+          <div className="space-y-4">
+            {/* Share button for owners */}
+            {isOwner && (
+              <div className="flex justify-end">
+                <button
+                  onClick={() => setIsShareSessionsModalOpen(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition text-sm"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                  </svg>
+                  {t.deckPlay?.shareSessions || 'Share Sessions'}
+                </button>
+              </div>
+            )}
+            <SessionsTab deckId={id} readOnly={!isOwner} />
+          </div>
         )}
       </div>
 
@@ -3046,6 +3066,22 @@ export function DeckBuilderPage() {
         exportCropCards={showCroppedCards}
         onExportCropCardsChange={setShowCroppedCards}
       />
+
+      {/* Share sessions modal - only for owners */}
+      {isOwner && id && (
+        <ShareSessionsModal
+          isOpen={isShareSessionsModalOpen}
+          onClose={() => setIsShareSessionsModalOpen(false)}
+          deckId={id}
+          existingToken={deck?.sessionsShareToken || null}
+          onTokenChanged={(token) => {
+            queryClient.setQueryData(['deck', id, language], (old: any) => {
+              if (!old) return old;
+              return { ...old, sessionsShareToken: token };
+            });
+          }}
+        />
+      )}
 
       <Footer />
     </div>

@@ -1336,4 +1336,97 @@ export class DeckService {
 
     return true;
   }
+
+  /**
+   * Generate a share token for sessions
+   */
+  static async generateSessionsShareToken(deckId: string, userId: string): Promise<string> {
+    // Check if deck exists and user owns it
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { userId: true, sessionsShareToken: true },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    if (deck.userId !== userId) {
+      throw new Error('You do not own this deck');
+    }
+
+    // If token already exists, return it
+    if (deck.sessionsShareToken) {
+      return deck.sessionsShareToken;
+    }
+
+    // Generate new UUID token
+    const { randomUUID } = await import('crypto');
+    const token = randomUUID();
+
+    // Save token to deck
+    await prisma.deck.update({
+      where: { id: deckId },
+      data: { sessionsShareToken: token },
+    });
+
+    return token;
+  }
+
+  /**
+   * Revoke the sessions share token
+   */
+  static async revokeSessionsShareToken(deckId: string, userId: string): Promise<void> {
+    // Check if deck exists and user owns it
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { userId: true },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    if (deck.userId !== userId) {
+      throw new Error('You do not own this deck');
+    }
+
+    // Remove token
+    await prisma.deck.update({
+      where: { id: deckId },
+      data: { sessionsShareToken: null },
+    });
+  }
+
+  /**
+   * Get deck by sessions share token (public access)
+   */
+  static async getDeckBySessionsShareToken(shareToken: string) {
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      include: {
+        deckCards: {
+          include: {
+            card: {
+              include: {
+                translations: true,
+              },
+            },
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            username: true,
+          },
+        },
+      },
+    });
+
+    if (!deck) {
+      return null;
+    }
+
+    return deck;
+  }
 }

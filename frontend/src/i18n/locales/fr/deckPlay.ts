@@ -76,4 +76,16 @@ export const deckPlay = {
   wentSecond: 'J\'ai pioché',
   onThePlay: 'En premier joueur',
   onTheDraw: 'En second',
+
+  // Sharing
+  shareSessions: 'Partager les sessions',
+  shareSessionsDescription: 'Partagez vos sessions publiquement. Toute personne ayant le lien pourra voir vos sessions, matchs et statistiques.',
+  generateShareLink: 'Générer un lien de partage',
+  shareLink: 'Lien de partage',
+  copyLink: 'Copier le lien',
+  linkCopied: 'Lien copié !',
+  revokeShareLink: 'Révoquer le lien de partage',
+  confirmRevokeShareLink: 'Êtes-vous sûr de vouloir révoquer ce lien de partage ? Toute personne ayant le lien actuel ne pourra plus accéder à vos sessions.',
+  invalidShareLink: 'Lien de partage invalide',
+  shareExpiredOrRevoked: 'Ce lien a peut-être expiré ou a été révoqué.',
 };

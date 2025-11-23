@@ -400,4 +400,85 @@ export class DeckPlaySessionService {
 
     return { added, removed, modified };
   }
+
+  /**
+   * Get all sessions for a deck by share token (public access)
+   */
+  static async getSessionsByShareToken(shareToken: string): Promise<SessionWithMatches[]> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    const sessions = await prisma.deckPlaySession.findMany({
+      where: { deckId: deck.id },
+      include: {
+        matches: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            games: {
+              orderBy: { gameNumber: 'asc' },
+            },
+          },
+        },
+        _count: {
+          select: { matches: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return sessions;
+  }
+
+  /**
+   * Get a single session by share token (public access)
+   */
+  static async getSessionByShareToken(
+    sessionId: string,
+    shareToken: string
+  ): Promise<SessionWithMatches> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    const session = await prisma.deckPlaySession.findUnique({
+      where: { id: sessionId },
+      include: {
+        matches: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            games: {
+              orderBy: { gameNumber: 'asc' },
+            },
+          },
+        },
+        _count: {
+          select: { matches: true },
+        },
+      },
+    });
+
+    if (!session) {
+      throw new Error('Session not found');
+    }
+
+    // Verify session belongs to the deck
+    if (session.deckId !== deck.id) {
+      throw new Error('Session does not belong to this deck');
+    }
+
+    return session as SessionWithMatches;
+  }
 }
