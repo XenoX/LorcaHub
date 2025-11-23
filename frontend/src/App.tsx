@@ -118,6 +118,7 @@ function App() {
                 <Route path="/profile/:userId" element={<UserProfilePage />} />
                 <Route path="/decks" element={<DecksPage />} />
                 <Route path="/decks/compare" element={<DeckComparePage />} />
+                <Route path="/decks/shared/:shareToken" element={<PublicSessionsPage />} />
                 <Route path="/decks/:id" element={<DeckBuilderPage />} />
                 <Route path="/decks/:id/simulator" element={<DeckSimulatorPage />} />
                 <Route
@@ -240,8 +241,6 @@ function App() {
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                 {/* Brand Kit */}
                 <Route path="/brand-kit" element={<BrandKitPage />} />
-                {/* Public sessions route */}
-                <Route path="/decks/shared/:shareToken" element={<PublicSessionsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <ScrollToTop />

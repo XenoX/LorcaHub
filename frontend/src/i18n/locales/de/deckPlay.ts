@@ -88,4 +88,5 @@ export const deckPlay = {
   confirmRevokeShareLink: 'Sind Sie sicher, dass Sie diesen Freigabelink widerrufen möchten? Jeder mit dem aktuellen Link kann nicht mehr auf Ihre Sitzungen zugreifen.',
   invalidShareLink: 'Ungültiger Freigabelink',
   shareExpiredOrRevoked: 'Dieser Link ist möglicherweise abgelaufen oder wurde widerrufen.',
+  viewDeck: 'Deck ansehen',
 };

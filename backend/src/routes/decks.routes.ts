@@ -225,6 +225,104 @@ router.get('/tournament/:tournamentDeckId', async (req: Request, res: Response) 
   }
 });
 
+// ============= PUBLIC SHARED SESSIONS ROUTES (no authentication) =============
+
+/**
+ * GET /api/decks/shared/:shareToken
+ * Get deck info by share token (public)
+ */
+router.get('/shared/:shareToken', async (req: Request, res: Response) => {
+  try {
+    const { shareToken } = req.params;
+
+    const deck = await DeckService.getDeckBySessionsShareToken(shareToken);
+    if (!deck) {
+      return res.status(404).json({ error: 'Invalid share token' });
+    }
+
+    res.json(deck);
+  } catch (error: any) {
+    console.error('Error fetching deck by share token:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * GET /api/decks/shared/:shareToken/sessions
+ * Get all sessions by share token (public)
+ */
+router.get('/shared/:shareToken/sessions', async (req: Request, res: Response) => {
+  try {
+    const { shareToken } = req.params;
+
+    const sessions = await DeckPlaySessionService.getSessionsByShareToken(shareToken);
+    res.json(sessions);
+  } catch (error: any) {
+    console.error('Error fetching sessions by share token:', error);
+    if (error.message === 'Invalid share token') {
+      return res.status(404).json({ error: 'Invalid share token' });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * GET /api/decks/shared/:shareToken/sessions/:sessionId
+ * Get a single session by share token (public)
+ */
+router.get('/shared/:shareToken/sessions/:sessionId', async (req: Request, res: Response) => {
+  try {
+    const { shareToken, sessionId } = req.params;
+
+    const session = await DeckPlaySessionService.getSessionByShareToken(sessionId, shareToken);
+    res.json(session);
+  } catch (error: any) {
+    console.error('Error fetching session by share token:', error);
+    if (error.message === 'Invalid share token' || error.message === 'Session not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * GET /api/decks/shared/:shareToken/sessions/:sessionId/stats
+ * Get session stats by share token (public)
+ */
+router.get('/shared/:shareToken/sessions/:sessionId/stats', async (req: Request, res: Response) => {
+  try {
+    const { shareToken, sessionId } = req.params;
+
+    const stats = await DeckPlayStatsService.getSessionStatsByShareToken(sessionId, shareToken);
+    res.json(stats);
+  } catch (error: any) {
+    console.error('Error fetching session stats by share token:', error);
+    if (error.message === 'Invalid share token' || error.message === 'Session not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * GET /api/decks/shared/:shareToken/stats/global
+ * Get global stats by share token (public)
+ */
+router.get('/shared/:shareToken/stats/global', async (req: Request, res: Response) => {
+  try {
+    const { shareToken } = req.params;
+
+    const stats = await DeckPlayStatsService.getGlobalStatsByShareToken(shareToken);
+    res.json(stats);
+  } catch (error: any) {
+    console.error('Error fetching global stats by share token:', error);
+    if (error.message === 'Invalid share token') {
+      return res.status(404).json({ error: 'Invalid share token' });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // All other deck routes require authentication
 router.use(authenticate);
 
@@ -674,104 +772,6 @@ router.delete('/:deckId/sessions/share', async (req: AuthRequest, res: Response)
     }
     if (error.message === 'You do not own this deck') {
       return res.status(403).json({ error: 'Forbidden' });
-    }
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-// ============= PUBLIC ROUTES (no authentication) =============
-
-/**
- * GET /api/decks/shared/:shareToken
- * Get deck info by share token (public)
- */
-router.get('/shared/:shareToken', async (req: Request, res: Response) => {
-  try {
-    const { shareToken } = req.params;
-
-    const deck = await DeckService.getDeckBySessionsShareToken(shareToken);
-    if (!deck) {
-      return res.status(404).json({ error: 'Invalid share token' });
-    }
-
-    res.json(deck);
-  } catch (error: any) {
-    console.error('Error fetching deck by share token:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-/**
- * GET /api/decks/shared/:shareToken/sessions
- * Get all sessions by share token (public)
- */
-router.get('/shared/:shareToken/sessions', async (req: Request, res: Response) => {
-  try {
-    const { shareToken } = req.params;
-
-    const sessions = await DeckPlaySessionService.getSessionsByShareToken(shareToken);
-    res.json(sessions);
-  } catch (error: any) {
-    console.error('Error fetching sessions by share token:', error);
-    if (error.message === 'Invalid share token') {
-      return res.status(404).json({ error: 'Invalid share token' });
-    }
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-/**
- * GET /api/decks/shared/:shareToken/sessions/:sessionId
- * Get a single session by share token (public)
- */
-router.get('/shared/:shareToken/sessions/:sessionId', async (req: Request, res: Response) => {
-  try {
-    const { shareToken, sessionId } = req.params;
-
-    const session = await DeckPlaySessionService.getSessionByShareToken(sessionId, shareToken);
-    res.json(session);
-  } catch (error: any) {
-    console.error('Error fetching session by share token:', error);
-    if (error.message === 'Invalid share token' || error.message === 'Session not found') {
-      return res.status(404).json({ error: error.message });
-    }
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-/**
- * GET /api/decks/shared/:shareToken/sessions/:sessionId/stats
- * Get session stats by share token (public)
- */
-router.get('/shared/:shareToken/sessions/:sessionId/stats', async (req: Request, res: Response) => {
-  try {
-    const { shareToken, sessionId } = req.params;
-
-    const stats = await DeckPlayStatsService.getSessionStatsByShareToken(sessionId, shareToken);
-    res.json(stats);
-  } catch (error: any) {
-    console.error('Error fetching session stats by share token:', error);
-    if (error.message === 'Invalid share token' || error.message === 'Session not found') {
-      return res.status(404).json({ error: error.message });
-    }
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-/**
- * GET /api/decks/shared/:shareToken/stats/global
- * Get global stats by share token (public)
- */
-router.get('/shared/:shareToken/stats/global', async (req: Request, res: Response) => {
-  try {
-    const { shareToken } = req.params;
-
-    const stats = await DeckPlayStatsService.getGlobalStatsByShareToken(shareToken);
-    res.json(stats);
-  } catch (error: any) {
-    console.error('Error fetching global stats by share token:', error);
-    if (error.message === 'Invalid share token') {
-      return res.status(404).json({ error: 'Invalid share token' });
     }
     res.status(500).json({ error: 'Internal server error' });
   }
