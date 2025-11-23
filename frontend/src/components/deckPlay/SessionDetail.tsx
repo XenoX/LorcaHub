@@ -14,9 +14,10 @@ interface SessionDetailProps {
   session: SessionWithMatches;
   onBack: () => void;
   onEdit: (session: SessionWithMatches) => void;
+  readOnly?: boolean;
 }
 
-export function SessionDetail({ session, onBack, onEdit }: SessionDetailProps) {
+export function SessionDetail({ session, onBack, onEdit, readOnly = false }: SessionDetailProps) {
   const { t } = useLanguage();
 
   const [isAddMatchModalOpen, setIsAddMatchModalOpen] = useState(false);
@@ -78,23 +79,25 @@ export function SessionDetail({ session, onBack, onEdit }: SessionDetailProps) {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => onEdit(sessionData)}
-            className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition flex items-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-            {t.deckPlay.editSession}
-          </button>
-          <button
-            onClick={() => setIsAddMatchModalOpen(true)}
-            className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
-          >
-            {t.deckPlay.addMatch}
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => onEdit(sessionData)}
+              className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition flex items-center gap-2"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              {t.deckPlay.editSession}
+            </button>
+            <button
+              onClick={() => setIsAddMatchModalOpen(true)}
+              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
+            >
+              {t.deckPlay.addMatch}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Deck Diff */}
@@ -136,15 +139,17 @@ export function SessionDetail({ session, onBack, onEdit }: SessionDetailProps) {
             <p className="text-gray-400 mb-6 max-w-md mx-auto">
               {t.deckPlay.noMatchesRecordedDescription}
             </p>
-            <button
-              onClick={() => setIsAddMatchModalOpen(true)}
-              className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition-colors inline-flex items-center gap-2 shadow-lg shadow-purple-500/20"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-              {t.deckPlay.addMatch}
-            </button>
+            {!readOnly && (
+              <button
+                onClick={() => setIsAddMatchModalOpen(true)}
+                className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition-colors inline-flex items-center gap-2 shadow-lg shadow-purple-500/20"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                {t.deckPlay.addMatch}
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -156,6 +161,7 @@ export function SessionDetail({ session, onBack, onEdit }: SessionDetailProps) {
                 onEdit={() => handleEditMatch(match)}
                 onAddGame={() => setAddingGameToMatch(match)}
                 onEditGame={(game) => setEditingGame(game)}
+                readOnly={readOnly}
               />
             ))}
           </div>

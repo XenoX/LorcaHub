@@ -748,6 +748,12 @@ export function DeckBuilderPage() {
   // Check if user is the owner of the deck
   const isOwner = user && deck && deck.userId === user.id;
 
+  // Check if user is a team member viewing a shared deck
+  const isTeamMember = !isOwner && deck?.sharedWithTeam && user;
+
+  // Can view sessions tab (owner or team member)
+  const canViewSessions = isOwner || isTeamMember;
+
   // Track previous sort mode to detect changes
   const prevSortModeRef = useRef(sortMode);
 
@@ -1451,8 +1457,8 @@ export function DeckBuilderPage() {
         </div>
       </div>
 
-        {/* Tabs - only show if user is owner */}
-        {isOwner && (
+        {/* Tabs - show for owner or team members */}
+        {canViewSessions && (
           <div className="mb-6 w-full">
             <div className="flex bg-gray-700 rounded-lg p-1">
               <button
@@ -1485,30 +1491,32 @@ export function DeckBuilderPage() {
                 </svg>
                 {t.decks.viewTab}
               </button>
-              <button
-                onClick={() => setActiveTab('edit')}
-                className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
-                  activeTab === 'edit'
-                    ? 'bg-purple-600 text-white shadow-lg'
-                    : 'text-gray-300 hover:text-white'
-                }`}
-              >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
+              {isOwner && (
+                <button
+                  onClick={() => setActiveTab('edit')}
+                  className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                    activeTab === 'edit'
+                      ? 'bg-purple-600 text-white shadow-lg'
+                      : 'text-gray-300 hover:text-white'
+                  }`}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                  />
-                </svg>
-                {t.decks.editTab}
-              </button>
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                    />
+                  </svg>
+                  {t.decks.editTab}
+                </button>
+              )}
               <button
                 onClick={() => setActiveTab('sessions')}
                 className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
@@ -2706,8 +2714,8 @@ export function DeckBuilderPage() {
         )}
 
         {/* Sessions tab - Show play sessions and match tracking */}
-        {activeTab === 'sessions' && isOwner && id && (
-          <SessionsTab deckId={id} />
+        {activeTab === 'sessions' && canViewSessions && id && (
+          <SessionsTab deckId={id} readOnly={!isOwner} />
         )}
       </div>
 
