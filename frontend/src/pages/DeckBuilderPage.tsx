@@ -2750,7 +2750,7 @@ export function DeckBuilderPage() {
           onClick={() => setIsEditModalOpen(false)}
         >
           <div
-            className="bg-gray-800 rounded-lg p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto relative"
+            className="bg-gray-800 rounded-none md:rounded-lg p-4 md:p-8 w-full h-full md:h-auto md:max-w-2xl md:mx-4 md:max-h-[90vh] overflow-y-auto relative"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close button */}
