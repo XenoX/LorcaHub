@@ -52,6 +52,7 @@ import { AdminReportsPage } from './pages/admin/AdminReportsPage'
 import { DevImpersonatePage } from './pages/DevImpersonatePage'
 import { BrandKitPage } from './pages/BrandKitPage'
 import { CardDetailPage } from './pages/CardDetailPage'
+import { PublicSessionsPage } from './pages/PublicSessionsPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -239,6 +240,8 @@ function App() {
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                 {/* Brand Kit */}
                 <Route path="/brand-kit" element={<BrandKitPage />} />
+                {/* Public sessions route */}
+                <Route path="/decks/shared/:shareToken" element={<PublicSessionsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <ScrollToTop />

@@ -76,4 +76,16 @@ export const deckPlay = {
   wentSecond: 'Ho pescato',
   onThePlay: 'In Gioco',
   onTheDraw: 'In Risposta',
+
+  // Sharing
+  shareSessions: 'Condividi Sessioni',
+  shareSessionsDescription: 'Condividi le tue sessioni pubblicamente. Chiunque abbia il link può vedere le tue sessioni, partite e statistiche.',
+  generateShareLink: 'Genera Link di Condivisione',
+  shareLink: 'Link di Condivisione',
+  copyLink: 'Copia Link',
+  linkCopied: 'Link Copiato!',
+  revokeShareLink: 'Revoca Link di Condivisione',
+  confirmRevokeShareLink: 'Sei sicuro di voler revocare questo link di condivisione? Chiunque abbia il link attuale non potrà più accedere alle tue sessioni.',
+  invalidShareLink: 'Link di Condivisione non Valido',
+  shareExpiredOrRevoked: 'Questo link potrebbe essere scaduto o essere stato revocato.',
 };

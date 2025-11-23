@@ -498,4 +498,80 @@ export class DeckPlayStatsService {
 
     return this.processMatches(matches);
   }
+
+  /**
+   * Get stats for a session by share token (public access)
+   */
+  static async getSessionStatsByShareToken(
+    sessionId: string,
+    shareToken: string
+  ): Promise<SessionStats> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    const session = await prisma.deckPlaySession.findUnique({
+      where: { id: sessionId },
+      include: {
+        matches: {
+          include: {
+            games: true,
+          },
+        },
+      },
+    });
+
+    if (!session) {
+      throw new Error('Session not found');
+    }
+
+    // Verify session belongs to the deck
+    if (session.deckId !== deck.id) {
+      throw new Error('Session does not belong to this deck');
+    }
+
+    return this.processMatches(session.matches);
+  }
+
+  /**
+   * Get global stats by share token (public access)
+   */
+  static async getGlobalStatsByShareToken(shareToken: string): Promise<SessionStats> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    // Get all sessions for this deck
+    const sessions = await prisma.deckPlaySession.findMany({
+      where: { deckId: deck.id },
+      select: { id: true },
+    });
+
+    // Get all matches with games
+    const matches = await prisma.deckPlayMatch.findMany({
+      where: {
+        sessionId: {
+          in: sessions.map((s) => s.id),
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        games: true,
+      },
+    });
+
+    return this.processMatches(matches);
+  }
 }
