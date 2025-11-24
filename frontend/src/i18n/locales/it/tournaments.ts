@@ -72,6 +72,19 @@ export const tournaments = {
       withdraw: 'Ritirati',
       drop: 'Abbandona Torneo',
 
+      // Section headers
+      essentialInfo: 'Informazioni Essenziali',
+      schedule: 'Programma',
+      configuration: 'Configurazione',
+      locationAccess: 'Luogo & Accesso',
+      rulesAndFees: 'Regole & Quote',
+      deckRegistration: 'Registrazione Mazzo',
+      required: 'Obbligatorio',
+      optional: 'Opzionale',
+      notRequired: 'Non obbligatorio',
+      swissRoundsCount: 'Round svizzero',
+      eliminationRoundsCount: 'Round eliminazione',
+
       // Draft warning
       draftWarning: 'Questo torneo è attualmente in modalità bozza e non è visibile pubblicamente. Pubblicalo per consentire ai giocatori di iscriversi.',
 

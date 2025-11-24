@@ -72,6 +72,19 @@ export const tournaments = {
     withdraw: 'Zurückziehen',
     drop: 'Turnier aufgeben',
 
+    // Section headers
+    essentialInfo: 'Wesentliche Informationen',
+    schedule: 'Zeitplan',
+    configuration: 'Konfiguration',
+    locationAccess: 'Ort & Zugang',
+    rulesAndFees: 'Regeln & Gebühren',
+    deckRegistration: 'Deck-Registrierung',
+    required: 'Erforderlich',
+    optional: 'Optional',
+    notRequired: 'Nicht erforderlich',
+    swissRoundsCount: 'Schweizer Runde',
+    eliminationRoundsCount: 'Eliminierungsrunden',
+
     // Draft warning
     draftWarning: 'Dieses Turnier befindet sich derzeit im Entwurfsmodus und ist nicht öffentlich sichtbar. Veröffentlichen Sie es, damit sich Spieler anmelden können.',
 

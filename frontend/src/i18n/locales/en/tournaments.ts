@@ -72,6 +72,19 @@ export const tournaments = {
     withdraw: 'Withdraw',
     drop: 'Drop from Tournament',
 
+    // Section headers
+    essentialInfo: 'Essential Information',
+    schedule: 'Schedule',
+    configuration: 'Configuration',
+    locationAccess: 'Location & Access',
+    rulesAndFees: 'Rules & Fees',
+    deckRegistration: 'Deck Registration',
+    required: 'Required',
+    optional: 'Optional',
+    notRequired: 'Not required',
+    swissRoundsCount: 'Swiss round',
+    eliminationRoundsCount: 'Elimination rounds',
+
     // Draft warning
     draftWarning: 'This tournament is currently in draft mode and is not publicly visible. Publish it to allow players to register.',
 

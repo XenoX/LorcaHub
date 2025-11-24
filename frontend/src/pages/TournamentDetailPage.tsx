@@ -642,7 +642,7 @@ export function TournamentDetailPage() {
            isRegistered &&
            userParticipation?.role === ParticipantRole.PLAYER &&
            (userParticipation?.status === ParticipantStatus.APPROVED || userParticipation?.status === ParticipantStatus.WAITLISTED || userParticipation?.status === ParticipantStatus.PENDING) && (
-            <div className="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6">
+            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-lg md:border md:border-gray-700">
               <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                 <User size={24} className="text-purple-400" />
                 {t.tournaments.detail.myParticipation}
@@ -849,7 +849,7 @@ export function TournamentDetailPage() {
               const isCurrentRoundCompleted = currentRound && isRoundFullyCompleted && !isEliminated;
 
               return (
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+                <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-bold text-white">{t.tournaments.detail.myParticipation}</h2>
                   </div>
@@ -908,9 +908,9 @@ export function TournamentDetailPage() {
 
                   {/* Layout: Match (Current/Completed) + Player Stats side by side on 2xl screens */}
                   <div className={`grid grid-cols-1 ${
-                    // Show 2 columns on 2xl when there's an active match OR a completed contestable match
-                    (myCurrentMatch && !isDropped && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2) ||
-                    (canContestMatch && myCompletedMatch && !isDropped)
+                    // Show 2 columns on 2xl when there's an active match OR a completed contestable match (and player stats are visible)
+                    (myCurrentMatch && !isDropped && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && !isEliminated) ||
+                    (canContestMatch && myCompletedMatch && !isDropped && !isEliminated)
                       ? '2xl:grid-cols-2'
                       : ''
                   } gap-6 mb-6`}>
@@ -1441,7 +1441,7 @@ export function TournamentDetailPage() {
 
           {/* Rounds Tab Content */}
           {activeTab === 'rounds' && (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <RoundsView
                 tournament={tournament}
                 currentUserId={user?.id}
@@ -1454,7 +1454,7 @@ export function TournamentDetailPage() {
 
           {/* Bracket Tab Content */}
           {activeTab === 'bracket' && (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               {rounds.some(r => r.roundType === 'ELIMINATION' && r.isPublished) ? (
                 <BracketView
                   rounds={rounds}
@@ -1476,7 +1476,7 @@ export function TournamentDetailPage() {
           {activeTab === 'standings' &&
            (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
            !(tournament.structure === TournamentStructure.SINGLE_ELIMINATION && tournament.status !== TournamentStatus.COMPLETED) && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
               {rounds.some(r => r.isPublished) ? (
                 <StandingsView
@@ -1514,293 +1514,443 @@ export function TournamentDetailPage() {
               : 'grid-cols-1'
           }`}>
             {/* Tournament Info */}
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-                {/* Tournament Info Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-gray-300">
-              <div className="flex items-center gap-3">
-                <Calendar size={20} className="text-purple-400" />
+            <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+                {/* Tournament Info - Reorganized */}
+                <div className="space-y-6">
+
+                {/* 1. INFORMATIONS ESSENTIELLES */}
                 <div>
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.startDate}</p>
-                  {(() => {
-                    const dateInfo = formatTournamentDateWithTimezone(
-                      tournament.startDate,
-                      tournament.timezone,
-                      tournament.playType === TournamentPlayType.REMOTE,
-                      language
-                    );
-                    return (
-                      <>
-                        <p className="font-semibold">{dateInfo.primary}</p>
-                        {dateInfo.secondary && (
-                          <p className="text-xs text-gray-400">{dateInfo.secondary}</p>
+                  <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                    <Trophy size={16} className="text-indigo-400" />
+                    {t.tournaments.detail.essentialInfo || 'Informations essentielles'}
+                  </h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {/* Format */}
+                    <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/10 border border-purple-500/20 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        {tournament.format === TournamentFormat.INFINITY ? (
+                          <Sparkles size={16} className="text-purple-400" />
+                        ) : (
+                          <Circle size={16} className="text-blue-400" />
                         )}
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
+                        <p className="text-xs text-gray-400">{t.tournaments.detail.format}</p>
+                      </div>
+                      <p className="font-bold text-white">{tournament.format}</p>
+                    </div>
 
-              {tournament.endDate && (
-                <div className="flex items-center gap-3">
-                  <Calendar size={20} className="text-purple-400" />
-                  <div>
-                    <p className="text-sm text-gray-400">{t.tournaments.detail.endDate}</p>
-                    {(() => {
-                      const dateInfo = formatTournamentDateWithTimezone(
-                        tournament.endDate,
-                        tournament.timezone,
-                        tournament.playType === TournamentPlayType.REMOTE,
-                        language
-                      );
-                      return (
-                        <>
-                          <p className="font-semibold">{dateInfo.primary}</p>
-                          {dateInfo.secondary && (
-                            <p className="text-xs text-gray-400">{dateInfo.secondary}</p>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
-                </div>
-              )}
-
-              {tournament.checkInEnabled && (
-                <div className="flex items-center gap-3">
-                  <Clock size={20} className="text-green-400" />
-                  <div>
-                    <p className="text-sm text-gray-400">{t.tournaments.detail.checkInPeriod}</p>
-                    {(() => {
-                      const startDate = new Date(tournament.startDate);
-                      const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
-                      const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
-
-                      const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
-                      const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
-
-                      const formatTime = (date: Date) => {
-                        return date.toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
-                        });
-                      };
-
-                      const formatDate = (date: Date) => {
-                        return date.toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
-                          day: 'numeric',
-                          month: 'short',
-                          timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
-                        });
-                      };
-
-                      // Check if check-in spans multiple days
-                      const startDay = formatDate(checkInStart);
-                      const endDay = formatDate(checkInEnd);
-
-                      if (startDay === endDay) {
-                        return (
-                          <p className="font-semibold">
-                            {formatTime(checkInStart)} - {formatTime(checkInEnd)}
-                          </p>
-                        );
-                      } else {
-                        return (
-                          <p className="font-semibold">
-                            {startDay} {formatTime(checkInStart)} - {endDay} {formatTime(checkInEnd)}
-                          </p>
-                        );
-                      }
-                    })()}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center gap-3">
-                {tournament.format === TournamentFormat.INFINITY ? (
-                  <Sparkles size={20} className="text-purple-400" />
-                ) : (
-                  <Circle size={20} className="text-blue-400" />
-                )}
-                <div>
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.format}</p>
-                  <p className="font-semibold">{tournament.format}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {tournament.playType === TournamentPlayType.REMOTE ? (
-                  <Wifi size={20} className="text-blue-400" />
-                ) : (
-                  <Store size={20} className="text-green-400" />
-                )}
-                <div>
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.type}</p>
-                  <p className="font-semibold">
-                    {tournament.playType === TournamentPlayType.REMOTE ? t.tournaments.detail.typeRemote : t.tournaments.detail.typePhysical}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <Target size={20} className="text-purple-400" />
-                <div>
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.matchFormat}</p>
-                  <p className="font-semibold">
-                    {tournament.matchFormat === 'BO1' ? t.tournaments.detail.bestOf1 : tournament.matchFormat === 'BO3' ? t.tournaments.detail.bestOf3 : t.tournaments.detail.bestOf5}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <Trophy size={20} className="text-yellow-400" />
-                <div>
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.structure || 'Structure'}</p>
-                  <p className="font-semibold">
-                    {tournament.structure === TournamentStructure.SWISS && (t.tournaments.form.structureSwiss || 'Swiss Rounds')}
-                    {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && (t.tournaments.form.structureSingleElimination || 'Single Elimination')}
-                    {tournament.structure === TournamentStructure.HYBRID && (t.tournaments.form.structureHybrid || 'Hybrid (Swiss + Top Cut)')}
-                  </p>
-                  {tournament.structure === TournamentStructure.HYBRID && tournament.topCutSize && (
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      Top {tournament.topCutSize} {t.tournaments.detail.topCutPlayers || 'players'}
-                      {tournament.topCutMatchFormat && tournament.topCutMatchFormat !== tournament.matchFormat && (
-                        <span> • {tournament.topCutMatchFormat === 'BO1' ? t.tournaments.detail.bestOf1 : tournament.topCutMatchFormat === 'BO3' ? t.tournaments.detail.bestOf3 : t.tournaments.detail.bestOf5}</span>
-                      )}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {(tournament.structure === TournamentStructure.SWISS || tournament.structure === TournamentStructure.HYBRID) && (
-              <div className="flex items-center gap-3">
-                <Hash size={20} className="text-pink-400" />
-                <div>
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.rounds}</p>
-                  <p className="font-semibold">
-                    {(() => {
-                      if (tournament.numberOfRounds) return tournament.numberOfRounds;
-                      // Swiss system default calculation
-                      const playerCount = tournament.maxPlayers;
-                      if (playerCount <= 8) return 3;
-                      if (playerCount <= 16) return 4;
-                      if (playerCount <= 32) return 5;
-                      if (playerCount <= 64) return 6;
-                      if (playerCount <= 128) return 7;
-                      if (playerCount <= 226) return 8;
-                      return 9;
-                    })()}
-                  </p>
-                  {!tournament.numberOfRounds && (
-                    <p className="text-xs text-gray-500 italic mt-0.5">
-                      {t.tournaments.detail.roundsFlexible}
-                    </p>
-                  )}
-                </div>
-              </div>
-              )}
-
-              {tournament.roundDurationMinutes && (
-                <div className="flex items-center gap-3">
-                  <Clock size={20} className="text-amber-400" />
-                  <div>
-                    <p className="text-sm text-gray-400">{t.tournaments.detail.roundDuration}</p>
-                    <p className="font-semibold">{tournament.roundDurationMinutes} {t.tournaments.detail.minutes}</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center gap-3">
-                <Users size={20} className="text-cyan-400" />
-                <div>
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.participants}</p>
-                  <p className="font-semibold">{approvedPlayers} / {tournament.maxPlayers}</p>
-                  {(() => {
-                    const waitlistCapacity = Math.ceil(tournament.maxPlayers * 0.25);
-                    return (
-                      <p className="text-xs text-gray-400">
-                        {waitlistCapacity} {waitlistCapacity > 1 ? t.tournaments.detail.spots : t.tournaments.detail.spot} {t.tournaments.detail.waitlist}
+                    {/* Play Type */}
+                    <div className={`${tournament.playType === TournamentPlayType.REMOTE ? 'bg-gradient-to-br from-blue-500/10 to-blue-600/10 border-blue-500/20' : 'bg-gradient-to-br from-green-500/10 to-green-600/10 border-green-500/20'} border rounded-lg p-3`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        {tournament.playType === TournamentPlayType.REMOTE ? (
+                          <Wifi size={16} className="text-blue-400" />
+                        ) : (
+                          <Store size={16} className="text-green-400" />
+                        )}
+                        <p className="text-xs text-gray-400">{t.tournaments.detail.type}</p>
+                      </div>
+                      <p className="font-bold text-white">
+                        {tournament.playType === TournamentPlayType.REMOTE ? t.tournaments.detail.typeRemote : t.tournaments.detail.typePhysical}
                       </p>
-                    );
-                  })()}
-                </div>
-              </div>
+                    </div>
 
-              <div className="flex items-center gap-3">
-                <Printer size={20} className="text-indigo-400" />
-                <div>
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.proxies}</p>
-                  <p className="font-semibold">
-                    {tournament.proxiesAllowed ? t.tournaments.detail.allowed : t.tournaments.detail.forbidden}
-                  </p>
-                </div>
-              </div>
+                    {/* Structure */}
+                    <div className="bg-gradient-to-br from-yellow-500/10 to-yellow-600/10 border border-yellow-500/20 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Trophy size={16} className="text-yellow-400" />
+                        <p className="text-xs text-gray-400">{t.tournaments.detail.structure || 'Structure'}</p>
+                      </div>
+                      <p className="font-bold text-white text-sm">
+                        {tournament.structure === TournamentStructure.SWISS && (t.tournaments.form.structureSwiss || 'Swiss')}
+                        {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && (t.tournaments.form.structureSingleElimination || 'Elimination')}
+                        {tournament.structure === TournamentStructure.HYBRID && (t.tournaments.form.structureHybrid || 'Hybrid')}
+                      </p>
+                      {tournament.structure === TournamentStructure.HYBRID && tournament.topCutSize && (
+                        <p className="text-xs text-gray-400 mt-1">Top {tournament.topCutSize}</p>
+                      )}
+                    </div>
 
-              {tournament.entryFee && tournament.entryFee > 0 && (
-                <div className="flex items-center gap-3">
-                  <DollarSign size={20} className="text-yellow-400" />
-                  <div>
-                    <p className="text-sm text-gray-400">{t.tournaments.detail.entryFee}</p>
-                    <p className="font-semibold">{tournament.entryFee}€</p>
+                    {/* Match Format */}
+                    <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/10 border border-purple-500/20 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Target size={16} className="text-purple-400" />
+                        <p className="text-xs text-gray-400">{t.tournaments.detail.matchFormat}</p>
+                      </div>
+                      <p className="font-bold text-white">{tournament.matchFormat}</p>
+                      {tournament.structure === TournamentStructure.HYBRID && tournament.topCutMatchFormat && tournament.topCutMatchFormat !== tournament.matchFormat && (
+                        <p className="text-xs text-gray-400 mt-1">Top: {tournament.topCutMatchFormat}</p>
+                      )}
+                    </div>
                   </div>
                 </div>
-              )}
 
-              {tournament.location && (
-                <div className="flex items-center gap-3 md:col-span-2">
-                  <MapPin size={20} className="text-red-400" />
-                  <div>
-                    <p className="text-sm text-gray-400">{t.tournaments.detail.location}</p>
-                    {tournament.location.startsWith('http://') || tournament.location.startsWith('https://') ? (
-                      <a
-                        href={tournament.location}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-semibold text-red-400 hover:text-red-300 hover:underline inline-flex items-center gap-1"
-                      >
-                        {tournament.location}
-                        <ExternalLink size={16} className="flex-shrink-0" />
-                      </a>
-                    ) : (
-                      <p className="font-semibold">{tournament.location}</p>
+                {/* 2. CALENDRIER */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                    <Calendar size={16} className="text-green-400" />
+                    {t.tournaments.detail.schedule || 'Calendrier'}
+                  </h3>
+                  <div className="bg-gray-900/30 rounded-lg p-4 space-y-3">
+                    {/* Start Date */}
+                    <div className="flex items-center gap-3">
+                      <Calendar size={20} className="text-green-400" />
+                      <div className="flex-1">
+                        <p className="text-sm text-gray-400">{t.tournaments.detail.startDate}</p>
+                        {(() => {
+                          const dateInfo = formatTournamentDateWithTimezone(
+                            tournament.startDate,
+                            tournament.timezone,
+                            tournament.playType === TournamentPlayType.REMOTE,
+                            language
+                          );
+                          return (
+                            <>
+                              <p className="font-semibold text-white">{dateInfo.primary}</p>
+                              {dateInfo.secondary && (
+                                <p className="text-xs text-gray-400">{dateInfo.secondary}</p>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    </div>
+
+                    {/* End Date */}
+                    {tournament.endDate && (
+                      <div className="flex items-center gap-3">
+                        <Calendar size={20} className="text-green-400" />
+                        <div className="flex-1">
+                          <p className="text-sm text-gray-400">{t.tournaments.detail.endDate}</p>
+                          {(() => {
+                            const dateInfo = formatTournamentDateWithTimezone(
+                              tournament.endDate,
+                              tournament.timezone,
+                              tournament.playType === TournamentPlayType.REMOTE,
+                              language
+                            );
+                            return (
+                              <>
+                                <p className="font-semibold text-white">{dateInfo.primary}</p>
+                                {dateInfo.secondary && (
+                                  <p className="text-xs text-gray-400">{dateInfo.secondary}</p>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Check-in Period */}
+                    {tournament.checkInEnabled && (
+                      <div className="flex items-center gap-3 bg-green-500/5 border border-green-500/20 rounded p-2 -m-2">
+                        <Clock size={20} className="text-green-400" />
+                        <div className="flex-1">
+                          <p className="text-sm text-gray-400">{t.tournaments.detail.checkInPeriod}</p>
+                          {(() => {
+                            const startDate = new Date(tournament.startDate);
+                            const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
+                            const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
+                            const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
+                            const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
+                            const formatTime = (date: Date) => {
+                              return date.toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
+                              });
+                            };
+                            const formatDate = (date: Date) => {
+                              return date.toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+                                day: 'numeric',
+                                month: 'short',
+                                timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
+                              });
+                            };
+                            const startDay = formatDate(checkInStart);
+                            const endDay = formatDate(checkInEnd);
+                            if (startDay === endDay) {
+                              return (
+                                <p className="font-semibold text-white">
+                                  {formatTime(checkInStart)} - {formatTime(checkInEnd)}
+                                </p>
+                              );
+                            } else {
+                              return (
+                                <p className="font-semibold text-white">
+                                  {startDay} {formatTime(checkInStart)} - {endDay} {formatTime(checkInEnd)}
+                                </p>
+                              );
+                            }
+                          })()}
+                        </div>
+                      </div>
                     )}
                   </div>
                 </div>
-              )}
 
-              {tournament.streamUrl && (
-                <div className="flex items-center gap-3 md:col-span-2">
-                  <ExternalLink size={20} className="text-pink-400" />
+                {/* 3. CONFIGURATION */}
+                {((tournament.structure === TournamentStructure.SWISS || tournament.structure === TournamentStructure.HYBRID) || tournament.roundDurationMinutes) && (
                   <div>
-                    <p className="text-sm text-gray-400">{t.tournaments.detail.streamUrl}</p>
-                    <a
-                      href={tournament.streamUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-pink-400 hover:text-pink-300 hover:underline"
-                    >
-                      {t.tournaments.detail.watchStream}
-                    </a>
+                    <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                      <Hash size={16} className="text-purple-400" />
+                      {t.tournaments.detail.configuration || 'Configuration'}
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {/* Number of Rounds - Swiss */}
+                      {(tournament.structure === TournamentStructure.SWISS || tournament.structure === TournamentStructure.HYBRID) && (
+                        <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                          <Hash size={20} className="text-pink-400" />
+                          <div>
+                            <p className="text-sm text-gray-400">
+                              {tournament.structure === TournamentStructure.HYBRID
+                                ? (t.tournaments.detail.swissRoundsCount || 'Ronde suisse')
+                                : t.tournaments.detail.rounds}
+                            </p>
+                            <p className="font-semibold text-white">
+                              {(() => {
+                                if (tournament.numberOfRounds) return tournament.numberOfRounds;
+                                const playerCount = tournament.maxPlayers;
+                                if (playerCount <= 8) return 3;
+                                if (playerCount <= 16) return 4;
+                                if (playerCount <= 32) return 5;
+                                if (playerCount <= 64) return 6;
+                                if (playerCount <= 128) return 7;
+                                if (playerCount <= 226) return 8;
+                                return 9;
+                              })()}
+                            </p>
+                            {!tournament.numberOfRounds && (
+                              <p className="text-xs text-gray-500 italic">{t.tournaments.detail.roundsFlexible}</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Number of Rounds - Elimination (Hybrid only) */}
+                      {tournament.structure === TournamentStructure.HYBRID && tournament.topCutSize && (
+                        <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                          <Trophy size={20} className="text-yellow-400" />
+                          <div>
+                            <p className="text-sm text-gray-400">{t.tournaments.detail.eliminationRoundsCount || 'Rondes élimination'}</p>
+                            <p className="font-semibold text-white">
+                              {Math.log2(tournament.topCutSize)}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Round Duration */}
+                      {tournament.roundDurationMinutes && (
+                        <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                          <Clock size={20} className="text-amber-400" />
+                          <div>
+                            <p className="text-sm text-gray-400">{t.tournaments.detail.roundDuration}</p>
+                            <p className="font-semibold text-white">{tournament.roundDurationMinutes} {t.tournaments.detail.minutes}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. PARTICIPANTS */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                    <Users size={16} className="text-cyan-400" />
+                    {t.tournaments.detail.participants}
+                  </h3>
+                  <div className="bg-gray-900/30 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-2xl font-bold text-white">{approvedPlayers} / {tournament.maxPlayers}</span>
+                      <span className="text-sm text-gray-400">{Math.round((approvedPlayers / tournament.maxPlayers) * 100)}%</span>
+                    </div>
+                    {/* Progress Bar */}
+                    <div className="w-full bg-gray-700 rounded-full h-3 mb-2 overflow-hidden">
+                      <div
+                        className="bg-gradient-to-r from-cyan-500 to-blue-500 h-full rounded-full transition-all duration-300"
+                        style={{ width: `${Math.min((approvedPlayers / tournament.maxPlayers) * 100, 100)}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-gray-400">
+                      {(() => {
+                        const waitlistCapacity = Math.ceil(tournament.maxPlayers * 0.25);
+                        return `${waitlistCapacity} ${waitlistCapacity > 1 ? t.tournaments.detail.spots : t.tournaments.detail.spot} ${t.tournaments.detail.waitlist}`;
+                      })()}
+                    </p>
                   </div>
                 </div>
-              )}
+
+                {/* 5. LIEU & ACCÈS */}
+                {(tournament.location || tournament.streamUrl) && (
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                      <MapPin size={16} className="text-red-400" />
+                      {t.tournaments.detail.locationAccess || 'Lieu & Accès'}
+                    </h3>
+                    <div className="space-y-3">
+                      {/* Location */}
+                      {tournament.location && (
+                        <div className="bg-gray-900/30 rounded-lg p-4 flex items-start gap-3">
+                          <MapPin size={20} className="text-red-400 mt-0.5" />
+                          <div className="flex-1">
+                            <p className="text-sm text-gray-400 mb-1">{t.tournaments.detail.location}</p>
+                            {tournament.location.startsWith('http://') || tournament.location.startsWith('https://') ? (
+                              <a
+                                href={tournament.location}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-semibold text-red-400 hover:text-red-300 hover:underline inline-flex items-center gap-1 break-all"
+                              >
+                                {tournament.location}
+                                <ExternalLink size={16} className="flex-shrink-0" />
+                              </a>
+                            ) : (
+                              <p className="font-semibold text-white">{tournament.location}</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Stream URL */}
+                      {tournament.streamUrl && (
+                        <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                          <ExternalLink size={20} className="text-pink-400" />
+                          <div className="flex-1">
+                            <p className="text-sm text-gray-400 mb-1">{t.tournaments.detail.streamUrl}</p>
+                            <a
+                              href={tournament.streamUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold text-pink-400 hover:text-pink-300 hover:underline"
+                            >
+                              {t.tournaments.detail.watchStream}
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 6. RÈGLES & FRAIS */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                    <Printer size={16} className="text-indigo-400" />
+                    {t.tournaments.detail.rulesAndFees || 'Règles & Frais'}
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {/* Proxies */}
+                    <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                      <Printer size={20} className="text-indigo-400" />
+                      <div>
+                        <p className="text-sm text-gray-400">{t.tournaments.detail.proxies}</p>
+                        <p className={`font-semibold ${tournament.proxiesAllowed ? 'text-green-400' : 'text-red-400'}`}>
+                          {tournament.proxiesAllowed ? t.tournaments.detail.allowed : t.tournaments.detail.forbidden}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Deck Registration */}
+                    <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                      <Target size={20} className="text-purple-400" />
+                      <div>
+                        <p className="text-sm text-gray-400">{t.tournaments.detail.deckRegistration || 'Enregistrement deck'}</p>
+                        <p className={`font-semibold ${tournament.requireDeckRegistration ? 'text-orange-400' : 'text-gray-400'}`}>
+                          {tournament.requireDeckRegistration ? (t.tournaments.detail.required || 'Requis') : (t.tournaments.detail.notRequired || 'Non requis')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Entry Fee */}
+                    {tournament.entryFee && tournament.entryFee > 0 && (
+                      <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                        <DollarSign size={20} className="text-yellow-400" />
+                        <div>
+                          <p className="text-sm text-gray-400">{t.tournaments.detail.entryFee}</p>
+                          <p className="font-semibold text-yellow-400">{tournament.entryFee}€</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+              </div>
             </div>
 
-            {/* Right Column: Google Map (Large screens only) */}
+            {/* Right Column: Google Map + Staff (Large screens only) */}
             {tournament.playType === TournamentPlayType.PHYSICAL &&
               tournament.location &&
               !tournament.location.startsWith('http://') &&
               !tournament.location.startsWith('https://') && (
-                <div className="hidden xl:block">
-                  <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 h-full flex flex-col">
+                <div className="hidden xl:block space-y-6">
+                  {/* Google Map */}
+                  <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700 flex flex-col">
                     <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                       <MapPin size={24} className="text-red-400" />
                       {t.tournaments.detail.locationTitle}
                     </h2>
                     <div className="flex-1">
-                      <GoogleMap address={tournament.location} className="h-full" />
+                      <GoogleMap address={tournament.location} className="h-80" />
                     </div>
+                  </div>
+
+                  {/* Tournament Staff Info - Desktop */}
+                  <div className="space-y-6">
+                    {/* Creator/Organizer Info */}
+                    <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+                      <h2 className="text-xl font-bold text-white mb-4">
+                        {tournament.tournamentOrganizer ? t.tournaments.detail.creator : t.tournaments.detail.organizer}
+                      </h2>
+                      <div className="flex items-center gap-4">
+                        <User size={48} className="text-purple-400" />
+                        <div>
+                          <p className="text-lg font-semibold text-white">
+                            {tournament.organizedBy || tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
+                          </p>
+                          {tournament.organizedBy && (
+                            <p className="text-sm text-gray-400">
+                              {t.tournaments.detail.createdBy} {tournament.creator.username || tournament.creator.discordUsername}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Tournament Organizer Info */}
+                    {tournament.tournamentOrganizer && (
+                      <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+                        <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.tournamentOrganizer}</h2>
+                        <div className="flex items-center gap-4">
+                          <Trophy size={48} className="text-blue-400" />
+                          <div>
+                            <p className="text-lg font-semibold text-white">
+                              {tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername || 'Unknown'}
+                            </p>
+                            <p className="text-sm text-gray-400">
+                              {t.tournaments.detail.organizationManager}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Head Judge Info */}
+                    {tournament.headJudge && (
+                      <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+                        <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.headJudge}</h2>
+                        <div className="flex items-center gap-4">
+                          <Gavel size={48} className="text-amber-400" />
+                          <div>
+                            <p className="text-lg font-semibold text-white">
+                              {tournament.headJudge.username || tournament.headJudge.discordUsername || 'Unknown'}
+                            </p>
+                            <p className="text-sm text-gray-400">
+                              {t.tournaments.detail.chiefJudge}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -1808,7 +1958,7 @@ export function TournamentDetailPage() {
 
           {/* Description - Full width */}
           {tournament.description && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.description}</h2>
               <div
                 className="text-gray-300 prose prose-invert max-w-none"
@@ -1832,7 +1982,7 @@ export function TournamentDetailPage() {
             tournament.location &&
             !tournament.location.startsWith('http://') &&
             !tournament.location.startsWith('https://') && (
-              <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 xl:hidden mb-6">
+              <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700 xl:hidden">
                 <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                   <MapPin size={24} className="text-red-400" />
                   {t.tournaments.detail.locationTitle}
@@ -1841,8 +1991,16 @@ export function TournamentDetailPage() {
               </div>
             )}
 
-          {/* Tournament Staff Info - Grid Layout on Desktop */}
+          {/* Tournament Staff Info - Mobile/Tablet (or Desktop if no map) */}
           <div className={`grid grid-cols-1 gap-6 mb-6 ${
+            // Hide on xl only if there's a map (staff is in right column)
+            tournament.playType === TournamentPlayType.PHYSICAL &&
+            tournament.location &&
+            !tournament.location.startsWith('http://') &&
+            !tournament.location.startsWith('https://')
+              ? 'xl:hidden'
+              : ''
+          } ${
             tournament.tournamentOrganizer && tournament.headJudge
               ? 'lg:grid-cols-3'
               : tournament.tournamentOrganizer || tournament.headJudge
@@ -1850,7 +2008,7 @@ export function TournamentDetailPage() {
               : 'lg:grid-cols-1'
           }`}>
             {/* Organizer Info */}
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <h2 className="text-xl font-bold text-white mb-4">
                 {tournament.tournamentOrganizer ? t.tournaments.detail.creator : t.tournaments.detail.organizer}
               </h2>
@@ -1871,7 +2029,7 @@ export function TournamentDetailPage() {
 
             {/* Tournament Organizer Info */}
             {tournament.tournamentOrganizer && (
-              <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+              <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
                 <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.tournamentOrganizer}</h2>
                 <div className="flex items-center gap-4">
                   <Trophy size={48} className="text-blue-400" />
@@ -1889,7 +2047,7 @@ export function TournamentDetailPage() {
 
             {/* Head Judge Info */}
             {tournament.headJudge && (
-              <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+              <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
                 <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.headJudge}</h2>
                 <div className="flex items-center gap-4">
                   <Gavel size={48} className="text-amber-400" />
@@ -1908,7 +2066,7 @@ export function TournamentDetailPage() {
 
           {/* Participants List */}
           {tournament.participants && tournament.participants.length > 0 && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.participantsList}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {tournament.participants

@@ -72,6 +72,19 @@ export const tournaments = {
     withdraw: 'Se retirer',
     drop: 'Abandonner le tournoi',
 
+    // Section headers
+    essentialInfo: 'Informations essentielles',
+    schedule: 'Calendrier',
+    configuration: 'Configuration',
+    locationAccess: 'Lieu & Accès',
+    rulesAndFees: 'Règles & Frais',
+    deckRegistration: 'Enregistrement deck',
+    required: 'Requis',
+    optional: 'Optionnel',
+    notRequired: 'Non requis',
+    swissRoundsCount: 'Ronde suisse',
+    eliminationRoundsCount: 'Rondes élimination',
+
     // Draft warning
     draftWarning: 'Ce tournoi est actuellement en brouillon et n\'est pas visible publiquement. Publiez-le pour que les joueurs puissent s\'inscrire.',
 
