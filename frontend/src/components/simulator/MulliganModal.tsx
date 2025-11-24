@@ -121,6 +121,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
               {probabilities.map((prob) => {
                 const translation = prob.card.translations.find((t) => t.language === language);
                 const cardName = translation?.fullName || prob.card.translations[0]?.fullName;
+                const imageUrl = translation?.imageUrl || prob.card.imageUrl;
 
                 return (
                   <div
@@ -128,7 +129,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
                     className="flex items-center gap-3 bg-gray-900 rounded-lg p-3 border border-gray-700"
                   >
                     <img
-                      src={prob.card.imageUrl}
+                      src={imageUrl}
                       alt={cardName}
                       className="w-12 h-auto rounded"
                     />

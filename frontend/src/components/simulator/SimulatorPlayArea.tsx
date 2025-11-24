@@ -1,8 +1,30 @@
 import { useDroppable, useDraggable } from '@dnd-kit/core';
 import { useState, useRef } from 'react';
+import { Search } from 'lucide-react';
 import type { CardInGame } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useLongPress } from '@/hooks/useLongPress';
+
+// Full screen card preview modal
+function CardPreviewModal({ card, onClose }: { card: CardInGame; onClose: () => void }) {
+  const { language } = useLanguage();
+  const translation = card.card.translations.find((t) => t.language === language);
+  const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+  const imageUrl = translation?.imageUrl || card.card.imageUrl;
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/90 flex items-center justify-center z-[100] p-4"
+      onClick={onClose}
+    >
+      <img
+        src={imageUrl}
+        alt={cardName}
+        className="max-h-[90vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
+      />
+    </div>
+  );
+}
 
 interface SimulatorPlayAreaProps {
   board: CardInGame[];
@@ -22,7 +44,7 @@ interface SimulatorPlayAreaProps {
   isMobile?: boolean;
 }
 
-function DraggableBoardCard({ card, onBoardCardClick, onTapCard, onUntapCard, isMobile }: { card: CardInGame; onBoardCardClick?: (card: CardInGame) => void; onTapCard?: (instanceId: string) => void; onUntapCard?: (instanceId: string) => void; isMobile?: boolean }) {
+function DraggableBoardCard({ card, onBoardCardClick, onViewCard, onTapCard, onUntapCard, isMobile }: { card: CardInGame; onBoardCardClick?: (card: CardInGame) => void; onViewCard: (card: CardInGame) => void; onTapCard?: (instanceId: string) => void; onUntapCard?: (instanceId: string) => void; isMobile?: boolean }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `board-${card.instanceId}`,
@@ -32,6 +54,7 @@ function DraggableBoardCard({ card, onBoardCardClick, onTapCard, onUntapCard, is
 
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+  const imageUrl = translation?.imageUrl || card.card.imageUrl;
 
   // Track if long press was triggered
   const longPressTriggeredRef = useRef(false);
@@ -79,6 +102,15 @@ function DraggableBoardCard({ card, onBoardCardClick, onTapCard, onUntapCard, is
     handleTapToggle();
   };
 
+  const handleZoomClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onViewCard(card);
+  };
+
+  const handleZoomPointerDown = (e: React.PointerEvent) => {
+    e.stopPropagation();
+  };
+
   return (
     <div
       ref={setNodeRef}
@@ -87,20 +119,29 @@ function DraggableBoardCard({ card, onBoardCardClick, onTapCard, onUntapCard, is
       {...longPressHandlers}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
-      className={`transition-all cursor-pointer ${
+      className={`relative transition-all cursor-pointer group ${
         isDragging ? 'opacity-50 scale-95' : 'hover:scale-105'
       } ${card.isTapped ? 'rotate-90' : ''}`}
     >
       <img
-        src={card.card.imageUrl}
+        src={imageUrl}
         alt={cardName}
         className="w-32 h-auto rounded-lg shadow-lg transition-transform duration-200"
       />
+      {/* Zoom icon */}
+      <button
+        onClick={handleZoomClick}
+        onPointerDown={handleZoomPointerDown}
+        className="absolute bottom-1 right-1 p-1.5 bg-black/70 rounded-full lg:opacity-0 lg:group-hover:opacity-100 transition-opacity hover:bg-black/90"
+        title="View card"
+      >
+        <Search size={14} className="text-white" />
+      </button>
     </div>
   );
 }
 
-function DraggableInkCard({ card, onInkCardClick, onTapCard, onUntapCard, isMobile }: { card: CardInGame; onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void; onTapCard?: (instanceId: string) => void; onUntapCard?: (instanceId: string) => void; isMobile?: boolean }) {
+function DraggableInkCard({ card, onInkCardClick, onViewCard, onTapCard, onUntapCard, isMobile }: { card: CardInGame; onInkCardClick?: (card: CardInGame, isHidden?: boolean) => void; onViewCard: (card: CardInGame) => void; onTapCard?: (instanceId: string) => void; onUntapCard?: (instanceId: string) => void; isMobile?: boolean }) {
   const { language } = useLanguage();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `inkZone-${card.instanceId}`,
@@ -110,6 +151,7 @@ function DraggableInkCard({ card, onInkCardClick, onTapCard, onUntapCard, isMobi
 
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+  const imageUrl = translation?.imageUrl || card.card.imageUrl;
 
   // Track if long press was triggered
   const longPressTriggeredRef = useRef(false);
@@ -157,6 +199,15 @@ function DraggableInkCard({ card, onInkCardClick, onTapCard, onUntapCard, isMobi
     handleTapToggle();
   };
 
+  const handleZoomClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onViewCard(card);
+  };
+
+  const handleZoomPointerDown = (e: React.PointerEvent) => {
+    e.stopPropagation();
+  };
+
   return (
     <div
       ref={setNodeRef}
@@ -171,10 +222,19 @@ function DraggableInkCard({ card, onInkCardClick, onTapCard, onUntapCard, isMobi
       title={cardName}
     >
       <img
-        src={card.card.imageUrl}
+        src={imageUrl}
         alt={cardName}
         className="w-full h-auto rounded opacity-70 group-hover:opacity-100 transition-opacity hover:scale-105 transition-transform duration-200"
       />
+      {/* Zoom icon */}
+      <button
+        onClick={handleZoomClick}
+        onPointerDown={handleZoomPointerDown}
+        className="absolute bottom-0.5 right-0.5 p-1 bg-black/70 rounded-full lg:opacity-0 lg:group-hover:opacity-100 transition-opacity hover:bg-black/90"
+        title="View card"
+      >
+        <Search size={10} className="text-white" />
+      </button>
     </div>
   );
 }
@@ -298,6 +358,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
   const { t, language } = useLanguage();
   const [showAllInk, setShowAllInk] = useState(false);
   const [showScryMenu, setShowScryMenu] = useState(false);
+  const [previewCard, setPreviewCard] = useState<CardInGame | null>(null);
 
   // Droppables
   const { setNodeRef: setBoardRef, isOver: isBoardOver } = useDroppable({ id: 'board' });
@@ -310,6 +371,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
   const topDiscardCard = discard[discard.length - 1];
   const topDiscardTranslation = topDiscardCard?.card.translations.find((t) => t.language === language);
   const topDiscardName = topDiscardTranslation?.fullName || topDiscardCard?.card.translations[0]?.fullName;
+  const topDiscardImageUrl = topDiscardTranslation?.imageUrl || topDiscardCard?.card.imageUrl;
 
   return (
     <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
@@ -427,7 +489,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
               ) : (
                 <div className="flex flex-wrap gap-8">
                   {board.map((card) => (
-                    <DraggableBoardCard key={card.instanceId} card={card} onBoardCardClick={onBoardCardClick} onTapCard={onTapCard} onUntapCard={onUntapCard} isMobile={isMobile} />
+                    <DraggableBoardCard key={card.instanceId} card={card} onBoardCardClick={onBoardCardClick} onViewCard={setPreviewCard} onTapCard={onTapCard} onUntapCard={onUntapCard} isMobile={isMobile} />
                   ))}
                 </div>
               )}
@@ -488,6 +550,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                         key={cardInstance.instanceId}
                         card={cardInstance}
                         onInkCardClick={onInkCardClick}
+                        onViewCard={setPreviewCard}
                         onTapCard={onTapCard}
                         onUntapCard={onUntapCard}
                         isMobile={isMobile}
@@ -598,7 +661,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             >
               {topDiscardCard ? (
                 <img
-                  src={topDiscardCard.card.imageUrl}
+                  src={topDiscardImageUrl}
                   alt={topDiscardName}
                   className="w-full h-full object-contain rounded-lg"
                 />
@@ -613,6 +676,11 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
           </div>
         </div>
       </div>
+
+      {/* Card preview modal */}
+      {previewCard && (
+        <CardPreviewModal card={previewCard} onClose={() => setPreviewCard(null)} />
+      )}
     </div>
   );
 }
