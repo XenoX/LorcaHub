@@ -127,6 +127,22 @@ export function PermissionsTable() {
             <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
             <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
           </tr>
+          <tr className="border-b border-gray-700/30 hover:bg-gray-700/20">
+            <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.manualCheckIn || 'Check-in manuel (si deck non requis)'}</td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+          </tr>
+          <tr className="border-b border-gray-700/30 hover:bg-gray-700/20">
+            <td className="py-2 px-4">{t.tournaments.admin.permissionsTable.cancelCheckIn || 'Annuler un check-in'}</td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><XCircle size={18} className="text-red-500 mx-auto" /></td>
+            <td className="text-center py-2 px-4"><CheckCircle size={18} className="text-green-500 mx-auto" /></td>
+          </tr>
 
           {/* Round Management */}
           <tr className="border-b border-gray-700/50">

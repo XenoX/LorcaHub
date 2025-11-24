@@ -19,9 +19,20 @@ function isInCheckInPeriod(tournament: Tournament): boolean {
   const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
 
   const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
-  const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
 
-  return now >= checkInStart && now <= checkInEnd;
+  // Check if we've passed the start time
+  if (now < checkInStart) {
+    return false;
+  }
+
+  // If checkInEndMinutes is 0, check-in remains open as long as tournament is PUBLISHED
+  if (checkInEndMinutes === 0) {
+    return tournament.status === 'PUBLISHED';
+  }
+
+  // Normal case: check against the end time
+  const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
+  return now <= checkInEnd;
 }
 
 interface TournamentRegistrationModalProps {

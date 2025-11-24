@@ -936,6 +936,8 @@ export const tournaments = {
         waitlistParticipant: 'Mettere in lista d\'attesa',
         removeParticipant: 'Rimuovere un partecipante',
         dropPlayer: 'Ritirare un giocatore',
+        manualCheckIn: 'Check-in manuale (se deck non richiesto)',
+        cancelCheckIn: 'Annullare il check-in',
         roundManagement: 'Gestione dei Turni',
         generateRounds: 'Generare i turni',
         publishRounds: 'Pubblicare i turni',
@@ -1267,6 +1269,12 @@ export const tournaments = {
         title: 'Pronto a creare il tuo torneo?',
         description: 'Ora hai tutte le informazioni per un torneo di successo!',
         button: 'Crea Torneo',
+      },
+
+      discord: {
+        title: 'Hai bisogno di aiuto o una dimostrazione?',
+        description: 'Unisciti al nostro server Discord per fare domande, richiedere una dimostrazione del sistema di tornei o chattare con la community degli organizzatori!',
+        button: 'Unisciti a Discord',
       },
     },
 
