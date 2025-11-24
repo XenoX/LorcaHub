@@ -51,7 +51,8 @@ import {
   Zap,
   Award,
   TrendingUp,
-  MessageSquare
+  MessageSquare,
+  AlertTriangle
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -69,7 +70,46 @@ import { Podium } from '../components/tournaments/Podium';
 import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
+import { TournamentCheckInModal } from '../components/tournaments/TournamentCheckInModal';
+import { DeckSelector } from '../components/tournaments/DeckSelector';
 import { useTournamentSocket } from '../hooks/useTournamentSocket';
+
+// Helper to check if we're in check-in period
+// If checkInEndMinutes is 0, check-in remains open as long as tournament status is PUBLISHED
+function isInCheckInPeriod(tournament: {
+  startDate: Date;
+  checkInEnabled?: boolean;
+  checkInStartMinutes?: number;
+  checkInEndMinutes?: number;
+  status?: TournamentStatus;
+}): boolean {
+  if (!tournament.checkInEnabled) return false;
+
+  const now = new Date();
+  const startDate = new Date(tournament.startDate);
+  const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
+  const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
+
+  const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
+
+  // Check if we've passed the start time
+  if (now < checkInStart) {
+    return false;
+  }
+
+  // If checkInEndMinutes is 0, check-in remains open as long as tournament is PUBLISHED
+  if (checkInEndMinutes === 0) {
+    if (tournament.status !== undefined) {
+      return tournament.status === TournamentStatus.PUBLISHED;
+    }
+    // Fallback: check if we haven't passed the start date
+    return now <= startDate;
+  }
+
+  // Normal case: check against the end time
+  const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
+  return now <= checkInEnd;
+}
 
 export function TournamentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -90,6 +130,7 @@ export function TournamentDetailPage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [showRegistrationModal, setShowRegistrationModal] = useState(false);
+  const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [showWithdrawDialog, setShowWithdrawDialog] = useState(false);
   const [showDropDialog, setShowDropDialog] = useState(false);
   const [showResultModal, setShowResultModal] = useState(false);
@@ -102,6 +143,8 @@ export function TournamentDetailPage() {
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
+  const [showModifyDeckModal, setShowModifyDeckModal] = useState(false);
+  const [modifyDeckSelectedId, setModifyDeckSelectedId] = useState<string | undefined>(undefined);
 
   // Check if Web Share API is available
   useEffect(() => {
@@ -223,6 +266,19 @@ export function TournamentDetailPage() {
     },
     onError: (error: any) => {
       showToast(error.response?.data?.error || t.tournaments.detail.droppedError, 'error');
+    },
+  });
+
+  // Update deck during check-in phase mutation
+  const updateCheckInDeckMutation = useMutation({
+    mutationFn: (deckId: string) => tournamentService.updateCheckInDeck(id!, deckId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      showToast((t.tournaments.checkIn as any)?.modifyDeckSuccess || 'Deck updated', 'success');
+      setShowModifyDeckModal(false);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || (t.tournaments.checkIn as any)?.modifyDeckError || 'Error updating deck', 'error');
     },
   });
 
@@ -554,15 +610,6 @@ export function TournamentDetailPage() {
                         {t.tournaments.detail.register}
                       </button>
                     )}
-                    {isRegistered && tournament.status === TournamentStatus.PUBLISHED && (
-                      <button
-                        onClick={handleWithdraw}
-                        disabled={withdrawMutation.isPending}
-                        className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white border border-gray-600 rounded-lg font-medium transition disabled:opacity-50"
-                      >
-                        {t.tournaments.detail.withdraw}
-                      </button>
-                    )}
                   </div>
                 </div>
               </div>
@@ -588,6 +635,144 @@ export function TournamentDetailPage() {
               </div>
             );
           })()}
+
+          {/* Ma Participation - For registered players during PUBLISHED tournament */}
+          {tournament.status === TournamentStatus.PUBLISHED &&
+           user &&
+           isRegistered &&
+           userParticipation?.role === ParticipantRole.PLAYER &&
+           (userParticipation?.status === ParticipantStatus.APPROVED || userParticipation?.status === ParticipantStatus.WAITLISTED || userParticipation?.status === ParticipantStatus.PENDING) && (
+            <div className="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6">
+              <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                <User size={24} className="text-purple-400" />
+                {t.tournaments.detail.myParticipation}
+              </h3>
+
+              {/* Registration confirmation, pending or waitlist status */}
+              {userParticipation.status === ParticipantStatus.APPROVED ? (
+                <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-3 mb-4">
+                  <div className="flex items-center gap-2 text-green-300">
+                    <CheckCircle size={18} />
+                    <span className="font-medium">{t.tournaments.detail.registeredForTournament}</span>
+                  </div>
+                </div>
+              ) : userParticipation.status === ParticipantStatus.PENDING ? (
+                <div className="bg-yellow-900/20 border border-yellow-600/30 rounded-lg p-3 mb-4">
+                  <div className="flex items-center gap-2 text-yellow-300">
+                    <Clock size={18} />
+                    <span className="font-medium">{(t.tournaments.detail as any).pendingApprovalMessage || 'Votre inscription est en attente d\'approbation'}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-orange-900/20 border border-orange-600/30 rounded-lg p-3 mb-4">
+                  <div className="flex items-center gap-2 text-orange-300">
+                    <Clock size={18} />
+                    <span className="font-medium">{(t.tournaments.detail as any).waitlistedForTournament || 'Vous êtes en liste d\'attente pour ce tournoi'}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Check-in status - only for approved players */}
+              {userParticipation.status === ParticipantStatus.APPROVED && tournament.checkInEnabled && (
+                <div className="mb-4">
+                  {userParticipation.checkedIn ? (
+                    <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-3">
+                      <div className="flex items-center gap-2 text-green-300">
+                        <CheckCircle size={18} />
+                        <span className="font-medium">{t.tournaments.detail.checkInCompleted}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={`rounded-lg p-3 ${isInCheckInPeriod(tournament) ? 'bg-yellow-900/20 border border-yellow-600/30' : 'bg-gray-700/50 border border-gray-600'}`}>
+                      <div className="flex items-center gap-2 mb-2">
+                        <AlertTriangle size={18} className={isInCheckInPeriod(tournament) ? 'text-yellow-400' : 'text-gray-400'} />
+                        <span className={`font-medium ${isInCheckInPeriod(tournament) ? 'text-yellow-300' : 'text-gray-300'}`}>
+                          {t.tournaments.detail.checkInRequired}
+                        </span>
+                      </div>
+                      <div className="text-sm text-gray-400 mb-3">
+                        <span className="font-medium">{t.tournaments.detail.checkInWindow}: </span>
+                        {(() => {
+                          const startDate = new Date(tournament.startDate);
+                          const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
+                          const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
+                          const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
+                          const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
+                          const locale = language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US';
+                          const formatTime = (date: Date) => date.toLocaleTimeString(locale, {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
+                          });
+                          return `${formatTime(checkInStart)} - ${formatTime(checkInEnd)}`;
+                        })()}
+                      </div>
+                      {isInCheckInPeriod(tournament) ? (
+                        <button
+                          onClick={() => setShowCheckInModal(true)}
+                          className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                        >
+                          <CheckCircle size={18} />
+                          {(t.tournaments.checkIn as any)?.checkInButton || 'Check-in'}
+                        </button>
+                      ) : (
+                        <span className="text-sm text-gray-500">
+                          {new Date() < new Date(new Date(tournament.startDate).getTime() - (tournament.checkInStartMinutes ?? 60) * 60 * 1000)
+                            ? t.tournaments.detail.checkInNotYetOpen
+                            : t.tournaments.detail.checkInClosed}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Deck status - only for approved players */}
+              {userParticipation.status === ParticipantStatus.APPROVED && tournament.requireDeckRegistration && (
+                <div className="mb-4">
+                  <div className="flex items-center gap-2 text-gray-300 mb-1">
+                    <span className="font-medium">{t.tournaments.detail.deckRequired}:</span>
+                  </div>
+                  {(userParticipation.tournamentDeck || userParticipation.deck) ? (
+                    <div className="bg-gray-700/50 rounded-lg p-3 flex items-center justify-between">
+                      <span className="text-white font-medium">
+                        {userParticipation.tournamentDeck?.name || userParticipation.deck?.name}
+                      </span>
+                      {userParticipation.checkedIn && tournament.checkInEnabled && isInCheckInPeriod(tournament) && (
+                        <button
+                          onClick={() => {
+                            setModifyDeckSelectedId(userParticipation.deckId || undefined);
+                            setShowModifyDeckModal(true);
+                          }}
+                          className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg transition"
+                        >
+                          {(t.tournaments.checkIn as any)?.modifyDeck || 'Modify deck'}
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="bg-gray-700/50 rounded-lg p-3">
+                      <span className="text-gray-400">{t.tournaments.detail.deckNotSelected}</span>
+                      {tournament.checkInEnabled && (
+                        <span className="text-gray-500 text-sm ml-2">({t.tournaments.detail.selectDuringCheckIn})</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Withdraw button */}
+              <div className="pt-4 border-t border-gray-700">
+                <button
+                  onClick={handleWithdraw}
+                  disabled={withdrawMutation.isPending}
+                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white border border-gray-600 rounded-lg font-medium transition disabled:opacity-50"
+                >
+                  {t.tournaments.detail.withdraw}
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Ma Participation - Only for approved players during ONGOING tournament */}
           {tournament.status === TournamentStatus.ONGOING &&
@@ -1380,6 +1565,57 @@ export function TournamentDetailPage() {
                 </div>
               )}
 
+              {tournament.checkInEnabled && (
+                <div className="flex items-center gap-3">
+                  <Clock size={20} className="text-green-400" />
+                  <div>
+                    <p className="text-sm text-gray-400">{t.tournaments.detail.checkInPeriod}</p>
+                    {(() => {
+                      const startDate = new Date(tournament.startDate);
+                      const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
+                      const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
+
+                      const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
+                      const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
+
+                      const formatTime = (date: Date) => {
+                        return date.toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
+                        });
+                      };
+
+                      const formatDate = (date: Date) => {
+                        return date.toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+                          day: 'numeric',
+                          month: 'short',
+                          timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
+                        });
+                      };
+
+                      // Check if check-in spans multiple days
+                      const startDay = formatDate(checkInStart);
+                      const endDay = formatDate(checkInEnd);
+
+                      if (startDay === endDay) {
+                        return (
+                          <p className="font-semibold">
+                            {formatTime(checkInStart)} - {formatTime(checkInEnd)}
+                          </p>
+                        );
+                      } else {
+                        return (
+                          <p className="font-semibold">
+                            {startDay} {formatTime(checkInStart)} - {endDay} {formatTime(checkInEnd)}
+                          </p>
+                        );
+                      }
+                    })()}
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center gap-3">
                 {tournament.format === TournamentFormat.INFINITY ? (
                   <Sparkles size={20} className="text-purple-400" />
@@ -1785,6 +2021,52 @@ export function TournamentDetailPage() {
           tournament={tournament}
           onClose={() => setShowRegistrationModal(false)}
         />
+      )}
+
+      {/* Check-in Modal */}
+      {showCheckInModal && tournament && userParticipation && (
+        <TournamentCheckInModal
+          tournament={tournament}
+          participant={userParticipation}
+          onClose={() => setShowCheckInModal(false)}
+        />
+      )}
+
+      {/* Modify Deck Modal */}
+      {showModifyDeckModal && tournament && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 border border-gray-700">
+            <h3 className="text-xl font-bold text-white mb-4">
+              {(t.tournaments.checkIn as any)?.modifyDeck || 'Modify deck'}
+            </h3>
+
+            <DeckSelector
+              tournamentFormat={tournament.format}
+              selectedDeckId={modifyDeckSelectedId}
+              onDeckSelect={setModifyDeckSelectedId}
+            />
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowModifyDeckModal(false)}
+                className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
+              >
+                {t.tournaments.common.cancel}
+              </button>
+              <button
+                onClick={() => {
+                  if (modifyDeckSelectedId) {
+                    updateCheckInDeckMutation.mutate(modifyDeckSelectedId);
+                  }
+                }}
+                disabled={!modifyDeckSelectedId || updateCheckInDeckMutation.isPending}
+                className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50"
+              >
+                {updateCheckInDeckMutation.isPending ? '...' : t.tournaments.common.save}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Result Modal */}

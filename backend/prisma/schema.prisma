@@ -789,6 +789,7 @@ model Tournament {
   matchFormat     MatchFormat        @default(BO3) // Format des matchs (BO1, BO3, BO5)
   roundDurationMinutes Int?          // Durée d'une ronde en minutes (optionnel, pour afficher un timer)
   requireDeckRegistration Boolean    @default(true) // Si true, les joueurs doivent s'inscrire avec un deck
+  requireApproval Boolean            @default(false) // Si true, les inscriptions doivent être approuvées manuellement
 
   // Champs spécifiques pour Single Elimination et Hybrid
   topCutSize      Int?               // Nombre de joueurs pour le top cut (mode HYBRID) - Doit être puissance de 2 (4, 8, 16, 32...)

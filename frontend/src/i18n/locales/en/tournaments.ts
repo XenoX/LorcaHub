@@ -83,6 +83,17 @@ export const tournaments = {
 
     // My participation section
     myParticipation: 'My Participation',
+    registeredForTournament: 'You are registered for this tournament',
+    pendingApprovalMessage: 'Your registration is pending approval',
+    waitlistedForTournament: 'You are on the waitlist for this tournament',
+    checkInRequired: 'Check-in required',
+    checkInWindow: 'Check-in window',
+    checkInCompleted: 'Check-in completed',
+    checkInNotYetOpen: 'Check-in not yet open',
+    checkInClosed: 'Check-in closed',
+    deckRequired: 'Deck required',
+    deckNotSelected: 'Not selected',
+    selectDuringCheckIn: 'Selection during check-in',
     currentMatch: 'Current Match',
     currentMatchRound: 'Current Match - Round {round}',
     round: 'Round',
@@ -148,6 +159,7 @@ export const tournaments = {
     // Tournament information
     startDate: 'Start Date',
     endDate: 'End Date',
+    checkInPeriod: 'Check-in Period',
     format: 'Format',
     type: 'Type',
     typePhysical: 'In-Person',
@@ -274,7 +286,6 @@ export const tournaments = {
     startDateCannotChange: 'Date cannot be changed for an ongoing or completed tournament',
 
     endDate: 'End Date',
-    endDateOptional: 'End Date (optional)',
     endDateValidation: 'End date cannot be before start date',
 
     location: 'Venue Address',
@@ -283,17 +294,14 @@ export const tournaments = {
     discordPlaceholder: 'https://discord.gg/...',
 
     organizedBy: 'Organized by',
-    organizedByOptional: 'Organized by (optional)',
     organizedByPlaceholder: 'Association, company name, etc.',
     organizedByHelp: 'If filled, this name will replace your username as the organizer name',
 
     organizer: 'Tournament Organizer',
-    organizerOptional: 'Tournament Organizer (optional)',
     organizerPlaceholder: 'Search for a user...',
     organizerHelp: 'User who will have organizer rights for the tournament',
 
     headJudge: 'Head Judge',
-    headJudgeOptional: 'Head Judge (optional)',
     headJudgeHelp: 'Head judge who will have extended rights to manage rounds and incidents',
 
     permissionsInfo: 'A detailed permissions table is available in the',
@@ -316,7 +324,6 @@ export const tournaments = {
     topCutSizePlaceholder: 'Select Top Cut size',
     topCutSizeHelp: 'Number of players who will advance to the elimination bracket after Swiss rounds (must be a power of 2)',
     topCutMatchFormat: 'Top Cut Match Format',
-    topCutMatchFormatOptional: 'Top Cut Match Format (optional)',
     topCutMatchFormatPlaceholder: 'Same as main format if not specified',
     topCutMatchFormatHelp: 'Match format for elimination bracket. If not specified, uses the same format as Swiss rounds.',
     thirdPlaceMatch: '3rd Place Match',
@@ -328,13 +335,16 @@ export const tournaments = {
 
     entryFee: 'Entry Fee (€)',
     entryFeePlaceholder: '0',
-    entryFeeHelp: 'Entry price in euros. If free, registrations will be automatically approved.',
+    entryFeeHelp: 'Entry price in euros (optional)',
+
+    requireApproval: 'Require Approval',
+    requireApprovalHelp: 'If enabled, player registrations must be manually approved',
+    requireApprovalCannotChange: 'This setting cannot be changed once the tournament is published.',
 
     numberOfRounds: 'Number of Rounds',
-    numberOfRoundsOptional: 'Number of Rounds (optional)',
     numberOfRoundsPlaceholder: 'Leave blank to use recommendation',
     numberOfRoundsHelp: 'If not specified, the number of rounds will be calculated automatically according to Swiss system recommendations',
-    numberOfSwissRoundsOptional: 'Number of Swiss Rounds (optional)',
+    numberOfSwissRounds: 'Number of Swiss Rounds',
     numberOfSwissRoundsHelp: 'Number of Swiss rounds before Top Cut (auto-calculated if not set)',
     swissRecommendations: '📊 Swiss System Recommendations:',
     swissTable: {
@@ -343,7 +353,6 @@ export const tournaments = {
     },
 
     roundDuration: 'Round Duration in Minutes',
-    roundDurationOptional: 'Round Duration in Minutes (optional)',
     roundDurationPlaceholder: '50',
     roundDurationHelp: 'If specified, a countdown will appear at the top of the page during the tournament',
 
@@ -351,15 +360,23 @@ export const tournaments = {
     estimatedDurationHelp: 'Approximate total time based on number of rounds, match format, and round duration. Actual duration may vary.',
 
     requireDeck: 'Deck Registration Required',
-    requireDeckHelp: 'If checked, players must select a deck when registering',
+    requireDeckHelp: 'If checked, players must select a deck when registering or during check-in',
     requireDeckCannotChange: 'This setting can only be changed before tournament publication',
+
+    // Check-in settings
+    checkInSettings: 'Check-in Settings',
+    checkInEnabled: 'Enable Player Check-in',
+    checkInEnabledHelp: 'When enabled, registered players must check-in before the tournament starts to confirm their attendance',
+    checkInStartMinutes: 'Check-in Opens (minutes before start)',
+    checkInStartMinutesHelp: 'How many minutes before the tournament start time the check-in window opens',
+    checkInEndMinutes: 'Check-in Closes (minutes before start)',
+    checkInEndMinutesHelp: 'How many minutes before the tournament start time the check-in window closes (0 = until tournament starts)',
 
     timezone: 'Timezone',
     timezoneRequired: 'Timezone *',
     timezoneWarning: '⚠️ Tournament dates will be interpreted in this timezone',
 
     imageUrl: 'Tournament Image URL',
-    imageUrlOptional: 'Tournament Image URL (optional)',
     imageUrlPlaceholder: 'https://...',
     imageError: '❌ URL must point to an image hosted on one of the following services:',
     allowedServices: 'Allowed services:',
@@ -374,7 +391,6 @@ export const tournaments = {
     imageHelp: 'If not specified, a default image will be displayed',
 
     streamUrl: 'Stream Link',
-    streamUrlOptional: 'Stream Link (optional)',
     streamUrlPlaceholder: 'https://twitch.tv/...',
 
     proxiesAllowed: 'Proxies Allowed',
@@ -845,6 +861,12 @@ export const tournaments = {
       confirm: 'Start',
       cancel: 'Cancel',
     },
+    startWithExclusionsDialog: {
+      title: 'Players Not Checked-In',
+      message: 'The following players have not checked in and will be excluded from the tournament:',
+      confirm: 'Start Anyway',
+      cancel: 'Cancel',
+    },
     cancelStartDialog: {
       title: 'Cancel Start',
       message: 'Are you sure you want to cancel the tournament start? The tournament will return to published status and registration will be reopened.',
@@ -1039,6 +1061,45 @@ export const tournaments = {
     // Important reminder
     importantLabel: 'Important:',
     rulesReminder: 'By registering, you commit to respecting the tournament rules. Please carefully read the complete tournament description before confirming your registration.',
+
+    // Check-in info (when registering outside check-in period)
+    deckAtCheckInTitle: 'Deck required at check-in',
+    deckAtCheckInMessage: 'You will need to register your deck during check-in before the tournament. You can start creating it now to save time.',
+  },
+
+  // Check-in
+  checkIn: {
+    // Modal
+    title: 'Check-in',
+    confirmPresenceTitle: 'Confirm your presence',
+    confirmPresenceMessage: 'You are about to confirm your participation in the tournament.',
+    deckRequiredTitle: 'Deck required',
+    deckRequiredMessage: 'You must select your deck for this tournament. Once checked in, you will not be able to change it.',
+
+    // Buttons
+    checkInButton: 'Check-in',
+    checkingIn: 'Checking in...',
+
+    // Status
+    checkedIn: 'Checked-in',
+    notCheckedIn: 'Not checked-in',
+
+    // Toast messages
+    successCheckIn: 'Check-in successful!',
+    errorCheckIn: 'Error during check-in',
+
+    // Admin
+    manualCheckIn: 'Manual check-in',
+    adminCheckInSuccess: 'Participant checked in successfully',
+    adminCheckInError: 'Error during manual check-in',
+    cancelCheckIn: 'Cancel check-in',
+    cancelCheckInSuccess: 'Check-in cancelled successfully',
+    cancelCheckInError: 'Error cancelling check-in',
+
+    // Modify deck
+    modifyDeck: 'Modify deck',
+    modifyDeckSuccess: 'Deck updated successfully',
+    modifyDeckError: 'Error updating deck',
   },
 
   // Deck selector

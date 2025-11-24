@@ -581,6 +581,262 @@ async function seedTournaments() {
     });
   }
 
+  // ========================================
+  // CHECK-IN PHASE TOURNAMENTS
+  // ========================================
+
+  console.log('✅ Creating CHECK-IN phase tournaments...');
+
+  // Calculate a date that puts the tournament in check-in phase
+  // Start date = 30 minutes from now, check-in started 60 minutes before = check-in is open
+  const checkInStartDate = new Date(Date.now() + 30 * 60 * 1000); // 30 min from now
+
+  // CHECK-IN 1: SE 8 slots WITHOUT deck registration
+  const checkInT1 = await prisma.tournament.create({
+    data: {
+      name: '[CHECK-IN] SE 8 Slots BO3 CORE - Sans Deck',
+      startDate: checkInStartDate,
+      playType: TournamentPlayType.PHYSICAL,
+      location: 'Toulouse, France',
+      description: '<p>Tournoi en phase de check-in - Single Elimination sans deck requis</p>',
+      maxPlayers: 8,
+      format: TournamentFormat.CORE,
+      proxiesAllowed: true,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: organizer.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.SINGLE_ELIMINATION,
+      matchFormat: MatchFormat.BO3,
+      requireDeckRegistration: false,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 50,
+      checkInEnabled: true,
+      checkInStartMinutes: 60,
+      checkInEndMinutes: 0,
+    },
+  });
+
+  // Add 5 approved players
+  for (let i = 0; i < 5; i++) {
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: checkInT1.id,
+        userId: players[200 + i].id,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: i + 1,
+      },
+    });
+  }
+
+  // CHECK-IN 2: SE 8 slots WITH deck registration
+  const checkInT2 = await prisma.tournament.create({
+    data: {
+      name: '[CHECK-IN] SE 8 Slots BO3 INFINITY - Avec Deck',
+      startDate: checkInStartDate,
+      playType: TournamentPlayType.PHYSICAL,
+      location: 'Strasbourg, France',
+      description: '<p>Tournoi en phase de check-in - Single Elimination avec deck requis</p>',
+      maxPlayers: 8,
+      format: TournamentFormat.INFINITY,
+      proxiesAllowed: false,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: organizer.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.SINGLE_ELIMINATION,
+      matchFormat: MatchFormat.BO3,
+      requireDeckRegistration: true,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 50,
+      checkInEnabled: true,
+      checkInStartMinutes: 60,
+      checkInEndMinutes: 0,
+    },
+  });
+
+  // Add 5 approved players WITHOUT decks (they need to select during check-in)
+  const checkInT2Players = players.slice(40, 45);
+  for (let i = 0; i < checkInT2Players.length; i++) {
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: checkInT2.id,
+        userId: checkInT2Players[i].id,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: i + 1,
+        // No deck - will be selected during check-in
+      },
+    });
+  }
+
+  // CHECK-IN 3: Swiss 8 slots WITHOUT deck registration
+  const checkInT3 = await prisma.tournament.create({
+    data: {
+      name: '[CHECK-IN] Swiss 8 Slots BO1 CORE - Sans Deck',
+      startDate: checkInStartDate,
+      playType: TournamentPlayType.REMOTE,
+      location: 'Discord #check-in-test',
+      description: '<p>Tournoi en phase de check-in - Swiss sans deck requis</p>',
+      maxPlayers: 8,
+      format: TournamentFormat.CORE,
+      proxiesAllowed: true,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: admin.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.SWISS,
+      numberOfRounds: 3,
+      matchFormat: MatchFormat.BO1,
+      requireDeckRegistration: false,
+      roundDurationMinutes: 30,
+      checkInEnabled: true,
+      checkInStartMinutes: 60,
+      checkInEndMinutes: 0,
+    },
+  });
+
+  // Add 5 approved players
+  for (let i = 0; i < 5; i++) {
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: checkInT3.id,
+        userId: players[205 + i].id,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: i + 1,
+      },
+    });
+  }
+
+  // CHECK-IN 4: Swiss 8 slots WITH deck registration
+  const checkInT4 = await prisma.tournament.create({
+    data: {
+      name: '[CHECK-IN] Swiss 8 Slots BO3 INFINITY - Avec Deck',
+      startDate: checkInStartDate,
+      playType: TournamentPlayType.REMOTE,
+      location: 'Discord #check-in-deck',
+      description: '<p>Tournoi en phase de check-in - Swiss avec deck requis</p>',
+      maxPlayers: 8,
+      format: TournamentFormat.INFINITY,
+      proxiesAllowed: false,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: admin.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.SWISS,
+      numberOfRounds: 3,
+      matchFormat: MatchFormat.BO3,
+      requireDeckRegistration: true,
+      roundDurationMinutes: 50,
+      checkInEnabled: true,
+      checkInStartMinutes: 60,
+      checkInEndMinutes: 0,
+    },
+  });
+
+  // Add 5 approved players WITHOUT decks (they need to select during check-in)
+  const checkInT4Players = players.slice(45, 50);
+  for (let i = 0; i < checkInT4Players.length; i++) {
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: checkInT4.id,
+        userId: checkInT4Players[i].id,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: i + 1,
+        // No deck - will be selected during check-in
+      },
+    });
+  }
+
+  // CHECK-IN 5: Hybrid 8 slots WITHOUT deck registration
+  const checkInT5 = await prisma.tournament.create({
+    data: {
+      name: '[CHECK-IN] Hybrid 8 Slots BO1/BO3 CORE - Sans Deck',
+      startDate: checkInStartDate,
+      playType: TournamentPlayType.PHYSICAL,
+      location: 'Nantes, France',
+      description: '<p>Tournoi en phase de check-in - Hybrid sans deck requis</p>',
+      maxPlayers: 8,
+      format: TournamentFormat.CORE,
+      proxiesAllowed: true,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: organizer.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.HYBRID,
+      numberOfRounds: 2,
+      matchFormat: MatchFormat.BO1,
+      topCutSize: 4,
+      topCutMatchFormat: MatchFormat.BO3,
+      requireDeckRegistration: false,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 30,
+      checkInEnabled: true,
+      checkInStartMinutes: 60,
+      checkInEndMinutes: 0,
+    },
+  });
+
+  // Add 5 approved players
+  for (let i = 0; i < 5; i++) {
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: checkInT5.id,
+        userId: players[210 + i].id,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: i + 1,
+      },
+    });
+  }
+
+  // CHECK-IN 6: Hybrid 8 slots WITH deck registration
+  const checkInT6 = await prisma.tournament.create({
+    data: {
+      name: '[CHECK-IN] Hybrid 8 Slots BO1/BO3 INFINITY - Avec Deck',
+      startDate: checkInStartDate,
+      playType: TournamentPlayType.PHYSICAL,
+      location: 'Lille, France',
+      description: '<p>Tournoi en phase de check-in - Hybrid avec deck requis</p>',
+      maxPlayers: 8,
+      format: TournamentFormat.INFINITY,
+      proxiesAllowed: false,
+      isPublic: true,
+      status: TournamentStatus.PUBLISHED,
+      creatorId: organizer.id,
+      timezone: 'Europe/Paris',
+      structure: TournamentStructure.HYBRID,
+      numberOfRounds: 2,
+      matchFormat: MatchFormat.BO1,
+      topCutSize: 4,
+      topCutMatchFormat: MatchFormat.BO3,
+      requireDeckRegistration: true,
+      thirdPlaceMatch: true,
+      roundDurationMinutes: 30,
+      checkInEnabled: true,
+      checkInStartMinutes: 60,
+      checkInEndMinutes: 0,
+    },
+  });
+
+  // Add 5 approved players WITHOUT decks (they need to select during check-in)
+  const checkInT6Players = players.slice(50, 55);
+  for (let i = 0; i < checkInT6Players.length; i++) {
+    await prisma.tournamentParticipant.create({
+      data: {
+        tournamentId: checkInT6.id,
+        userId: checkInT6Players[i].id,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        approvalOrder: i + 1,
+        // No deck - will be selected during check-in
+      },
+    });
+  }
+
   // PUB WITH PART 5: Hybrid 256 BO1/BO3 CORE avec 200 joueurs - GROS TOURNOI
   const pubWithT5 = await prisma.tournament.create({
     data: {
@@ -675,7 +931,7 @@ async function seedTournaments() {
   console.log('✨ Tournament fixtures completed!');
   console.log('\n📊 Summary:');
   console.log(`- Users created: ${players.length + judges.length + streamers.length + 2}`);
-  console.log(`- Tournaments created: 11`);
+  console.log(`- Tournaments created: 17`);
   console.log('  - DRAFT: 3 (SE, Swiss, Hybrid)');
   console.log('  - PUBLISHED without participants: 2');
   console.log('  - PUBLISHED with participants: 6');
@@ -684,12 +940,17 @@ async function seedTournaments() {
   console.log('    • 25+5 players Hybrid (25 approved, 5 pending)');
   console.log('    • 32/32 players SE (FULL + waitlist)');
   console.log('    • 200/256 players Hybrid CHAMPIONSHIP (BO1 Swiss, BO3 Playoffs)');
+  console.log('  - CHECK-IN phase: 6 (each with 5 players)');
+  console.log('    • SE 8 slots: Sans Deck + Avec Deck');
+  console.log('    • Swiss 8 slots: Sans Deck + Avec Deck');
+  console.log('    • Hybrid 8 slots: Sans Deck + Avec Deck');
   console.log('\n🎯 Tournament configurations:');
   console.log('  - Structures: SE, Swiss, Hybrid');
   console.log('  - Formats: CORE, INFINITY');
   console.log('  - Match formats: BO1, BO3, BO5');
   console.log('  - Sizes: 8, 16, 32, 64, 256 slots');
   console.log('  - Deck registration: Required and Optional');
+  console.log('  - Check-in: Enabled with 60min window');
   console.log('\n🔐 Test accounts:');
   console.log('- Organizer: organizer@test.com / password123');
   console.log('- Admin: admin@test.com / password123');

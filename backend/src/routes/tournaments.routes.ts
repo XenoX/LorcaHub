@@ -68,12 +68,16 @@ const createTournamentSchema = z.object({
   matchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional().default('BO3'),
   roundDurationMinutes: z.number().int().min(1).max(600).optional(),
   requireDeckRegistration: z.boolean().optional().default(true),
+  requireApproval: z.boolean().optional().default(false),
   topCutSize: z.number().int().min(4).max(64).optional().refine(
     (n) => !n || (n & (n - 1)) === 0,
     { message: 'Top Cut size must be a power of 2 (4, 8, 16, 32, 64)' }
   ),
   topCutMatchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional(),
   thirdPlaceMatch: z.boolean().optional().default(true),
+  checkInEnabled: z.boolean().optional().default(true),
+  checkInStartMinutes: z.number().int().min(0).max(1440).optional().default(60),
+  checkInEndMinutes: z.number().int().min(0).max(1440).optional().default(0),
 });
 
 const updateTournamentSchema = z.object({
@@ -100,12 +104,16 @@ const updateTournamentSchema = z.object({
   matchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional(),
   roundDurationMinutes: z.number().int().min(1).max(600).optional().nullable(),
   requireDeckRegistration: z.boolean().optional(),
+  requireApproval: z.boolean().optional(),
   topCutSize: z.number().int().min(4).max(64).optional().nullable().refine(
     (n) => !n || (n & (n - 1)) === 0,
     { message: 'Top Cut size must be a power of 2 (4, 8, 16, 32, 64)' }
   ),
   topCutMatchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional().nullable(),
   thirdPlaceMatch: z.boolean().optional(),
+  checkInEnabled: z.boolean().optional(),
+  checkInStartMinutes: z.number().int().min(0).max(1440).optional(),
+  checkInEndMinutes: z.number().int().min(0).max(1440).optional(),
 });
 
 const registerParticipantSchema = z.object({
@@ -373,6 +381,17 @@ router.post('/:id/withdraw', authenticate, async (req: AuthRequest, res: Respons
     if (error.message === 'TOURNAMENT_ALREADY_STARTED') {
       return res.status(400).json({ error: 'TOURNAMENT_ALREADY_STARTED' });
     }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Get non-checked-in players (for warning before start)
+router.get('/:id/non-checked-in-players', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const players = await TournamentService.getNonCheckedInPlayers(id);
+    res.json(players);
+  } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
@@ -660,6 +679,84 @@ router.post('/:id/participants/:participantId/manual-checkin', authenticate, asy
     }
     if (error.message === 'ALREADY_CHECKED_IN') {
       return res.status(400).json({ error: 'ALREADY_CHECKED_IN' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Admin cancel check-in
+router.post('/:id/participants/:participantId/cancel-checkin', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, participantId } = req.params;
+    const adminId = req.user!.id;
+
+    const participant = await TournamentService.cancelCheckIn(id, participantId, adminId);
+
+    res.json(participant);
+  } catch (error: any) {
+    if (error.message === 'TOURNAMENT_NOT_FOUND') {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+    if (error.message === 'FORBIDDEN') {
+      return res.status(403).json({ error: 'FORBIDDEN' });
+    }
+    if (error.message === 'TOURNAMENT_NOT_PUBLISHED') {
+      return res.status(400).json({ error: 'TOURNAMENT_NOT_PUBLISHED' });
+    }
+    if (error.message === 'PARTICIPANT_NOT_FOUND') {
+      return res.status(404).json({ error: 'PARTICIPANT_NOT_FOUND' });
+    }
+    if (error.message === 'NOT_CHECKED_IN') {
+      return res.status(400).json({ error: 'NOT_CHECKED_IN' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Player update deck during check-in phase
+router.patch('/:id/checkin-deck', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const { deckId } = req.body;
+
+    if (!deckId) {
+      return res.status(400).json({ error: 'DECK_ID_REQUIRED' });
+    }
+
+    const participant = await TournamentService.updateCheckInDeck(id, userId, deckId);
+
+    res.json(participant);
+  } catch (error: any) {
+    if (error.message === 'TOURNAMENT_NOT_FOUND') {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+    if (error.message === 'TOURNAMENT_NOT_PUBLISHED') {
+      return res.status(400).json({ error: 'TOURNAMENT_NOT_PUBLISHED' });
+    }
+    if (error.message === 'DECK_NOT_REQUIRED') {
+      return res.status(400).json({ error: 'DECK_NOT_REQUIRED' });
+    }
+    if (error.message === 'CHECKIN_NOT_ENABLED') {
+      return res.status(400).json({ error: 'CHECKIN_NOT_ENABLED' });
+    }
+    if (error.message === 'CHECKIN_NOT_OPEN') {
+      return res.status(400).json({ error: 'CHECKIN_NOT_OPEN' });
+    }
+    if (error.message === 'NOT_REGISTERED') {
+      return res.status(400).json({ error: 'NOT_REGISTERED' });
+    }
+    if (error.message === 'NOT_CHECKED_IN') {
+      return res.status(400).json({ error: 'NOT_CHECKED_IN' });
+    }
+    if (error.message === 'DECK_NOT_FOUND') {
+      return res.status(404).json({ error: 'DECK_NOT_FOUND' });
+    }
+    if (error.message === 'INVALID_DECK_FORMAT') {
+      return res.status(400).json({ error: 'INVALID_DECK_FORMAT' });
+    }
+    if (error.message === 'INVALID_DECK') {
+      return res.status(400).json({ error: 'INVALID_DECK' });
     }
     res.status(500).json({ error: error.message });
   }

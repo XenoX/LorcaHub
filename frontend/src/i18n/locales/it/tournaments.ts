@@ -83,6 +83,17 @@ export const tournaments = {
 
       // My participation section
       myParticipation: 'La Mia Partecipazione',
+      registeredForTournament: 'Sei iscritto a questo torneo',
+      pendingApprovalMessage: 'La tua iscrizione è in attesa di approvazione',
+      waitlistedForTournament: 'Sei in lista d\'attesa per questo torneo',
+      checkInRequired: 'Check-in richiesto',
+      checkInWindow: 'Finestra di check-in',
+      checkInCompleted: 'Check-in completato',
+      checkInNotYetOpen: 'Check-in non ancora aperto',
+      checkInClosed: 'Check-in chiuso',
+      deckRequired: 'Deck richiesto',
+      deckNotSelected: 'Non selezionato',
+      selectDuringCheckIn: 'Selezione durante il check-in',
       currentMatch: 'Match in Corso',
       currentMatchRound: 'Match in Corso - Round {round}',
       round: 'Round',
@@ -148,6 +159,7 @@ export const tournaments = {
       // Tournament information
       startDate: 'Data di Inizio',
       endDate: 'Data di Fine',
+      checkInPeriod: 'Periodo di Check-in',
       format: 'Formato',
       type: 'Tipo',
       typePhysical: 'In Presenza',
@@ -274,7 +286,6 @@ export const tournaments = {
       startDateCannotChange: 'La data non può essere modificata per un torneo in corso o completato',
 
       endDate: 'Data di Fine',
-      endDateOptional: 'Data di Fine (opzionale)',
       endDateValidation: 'La data di fine non può essere prima della data di inizio',
 
       location: 'Indirizzo del Luogo',
@@ -283,17 +294,14 @@ export const tournaments = {
       discordPlaceholder: 'https://discord.gg/...',
 
       organizedBy: 'Organizzato da',
-      organizedByOptional: 'Organizzato da (opzionale)',
       organizedByPlaceholder: 'Nome associazione, azienda, ecc.',
       organizedByHelp: 'Se compilato, questo nome sostituirà il tuo username come nome dell\'organizzatore',
 
       organizer: 'Organizzatore del Torneo',
-      organizerOptional: 'Organizzatore del Torneo (opzionale)',
       organizerPlaceholder: 'Cerca un utente...',
       organizerHelp: 'Utente che avrà i diritti di organizzatore per il torneo',
 
       headJudge: 'Arbitro Principale',
-      headJudgeOptional: 'Arbitro Principale (opzionale)',
       headJudgeHelp: 'Arbitro principale che avrà diritti estesi per gestire i round e gli incidenti',
 
       permissionsInfo: 'Una tabella dettagliata dei permessi è disponibile nella',
@@ -316,7 +324,6 @@ export const tournaments = {
       topCutSizePlaceholder: 'Seleziona dimensione Top Cut',
       topCutSizeHelp: 'Numero di giocatori che accederanno al tabellone di eliminazione dopo i turni svizzeri (deve essere una potenza di 2)',
       topCutMatchFormat: 'Formato Match Top Cut',
-      topCutMatchFormatOptional: 'Formato Match Top Cut (opzionale)',
       topCutMatchFormatPlaceholder: 'Stesso formato principale se non specificato',
       topCutMatchFormatHelp: 'Formato match per il tabellone di eliminazione. Se non specificato, usa lo stesso formato dei turni svizzeri.',
       thirdPlaceMatch: 'Finale 3° posto',
@@ -328,13 +335,16 @@ export const tournaments = {
 
       entryFee: 'Quota Iscrizione (€)',
       entryFeePlaceholder: '0',
-      entryFeeHelp: 'Prezzo di iscrizione in euro. Se gratuito, le iscrizioni saranno approvate automaticamente.',
+      entryFeeHelp: 'Prezzo di iscrizione in euro (opzionale)',
+
+      requireApproval: 'Approvazione richiesta',
+      requireApprovalHelp: 'Se abilitato, le iscrizioni dei giocatori dovranno essere approvate manualmente',
+      requireApprovalCannotChange: 'Questa impostazione non può essere modificata una volta pubblicato il torneo.',
 
       numberOfRounds: 'Numero di Round',
-      numberOfRoundsOptional: 'Numero di Round (opzionale)',
       numberOfRoundsPlaceholder: 'Lascia vuoto per usare il consiglio',
       numberOfRoundsHelp: 'Se non specificato, il numero di round sarà calcolato automaticamente secondo le raccomandazioni del sistema Svizzero',
-      numberOfSwissRoundsOptional: 'Numero di turni svizzeri (opzionale)',
+      numberOfSwissRounds: 'Numero di turni svizzeri',
       numberOfSwissRoundsHelp: 'Numero di turni svizzeri prima del Top Cut (calcolato automaticamente se non impostato)',
       swissRecommendations: '📊 Raccomandazioni Sistema Svizzero:',
       swissTable: {
@@ -343,7 +353,6 @@ export const tournaments = {
       },
 
       roundDuration: 'Durata di un Round in Minuti',
-      roundDurationOptional: 'Durata di un Round in Minuti (opzionale)',
       roundDurationPlaceholder: '50',
       roundDurationHelp: 'Se specificato, un conto alla rovescia apparirà in cima alla pagina durante il torneo',
 
@@ -351,15 +360,23 @@ export const tournaments = {
       estimatedDurationHelp: 'Tempo totale approssimativo basato sul numero di turni, formato partita e durata dei turni. La durata effettiva può variare.',
 
       requireDeck: 'Registrazione Deck Obbligatoria',
-      requireDeckHelp: 'Se selezionato, i giocatori dovranno selezionare un deck durante l\'iscrizione',
+      requireDeckHelp: 'Se selezionato, i giocatori dovranno selezionare un deck durante l\'iscrizione o il check-in',
       requireDeckCannotChange: 'Questa impostazione può essere modificata solo prima della pubblicazione del torneo',
+
+      // Check-in settings
+      checkInSettings: 'Impostazioni Check-in',
+      checkInEnabled: 'Abilita Check-in Giocatori',
+      checkInEnabledHelp: 'Se abilitato, i giocatori iscritti devono fare il check-in prima dell\'inizio del torneo per confermare la loro presenza',
+      checkInStartMinutes: 'Apertura check-in (minuti prima dell\'inizio)',
+      checkInStartMinutesHelp: 'Quanti minuti prima dell\'inizio del torneo si apre la finestra di check-in',
+      checkInEndMinutes: 'Chiusura check-in (minuti prima dell\'inizio)',
+      checkInEndMinutesHelp: 'Quanti minuti prima dell\'inizio del torneo si chiude la finestra di check-in (0 = fino all\'inizio)',
 
       timezone: 'Fuso Orario',
       timezoneRequired: 'Fuso Orario *',
       timezoneWarning: '⚠️ Le date del torneo saranno interpretate in questo fuso orario',
 
       imageUrl: 'URL Immagine del Torneo',
-      imageUrlOptional: 'URL Immagine del Torneo (opzionale)',
       imageUrlPlaceholder: 'https://...',
       imageError: '❌ L\'URL deve puntare a un\'immagine ospitata su uno dei seguenti servizi:',
       allowedServices: 'Servizi consentiti:',
@@ -374,7 +391,6 @@ export const tournaments = {
       imageHelp: 'Se non specificato, verrà visualizzata un\'immagine predefinita',
 
       streamUrl: 'Link dello Stream',
-      streamUrlOptional: 'Link dello Stream (opzionale)',
       streamUrlPlaceholder: 'https://twitch.tv/...',
 
       proxiesAllowed: 'Proxy Consentiti',
@@ -845,6 +861,12 @@ export const tournaments = {
         confirm: 'Inizia',
         cancel: 'Annulla',
       },
+      startWithExclusionsDialog: {
+        title: 'Giocatori non registrati',
+        message: 'I seguenti giocatori non hanno effettuato il check-in e saranno esclusi dal torneo:',
+        confirm: 'Inizia comunque',
+        cancel: 'Annulla',
+      },
       cancelStartDialog: {
         title: 'Annulla Avvio',
         message: 'Sei sicuro di voler annullare l\'avvio del torneo? Il torneo tornerà allo stato pubblicato e le registrazioni saranno riaperte.',
@@ -1039,6 +1061,45 @@ export const tournaments = {
       // Important reminder
       importantLabel: 'Importante:',
       rulesReminder: 'Iscrivendoti, ti impegni a rispettare le regole del torneo. Si prega di leggere attentamente la descrizione completa del torneo prima di confermare la tua iscrizione.',
+
+      // Check-in info (when registering outside check-in period)
+      deckAtCheckInTitle: 'Deck richiesto al check-in',
+      deckAtCheckInMessage: 'Dovrai registrare il tuo deck durante il check-in prima del torneo. Puoi iniziare a crearlo ora per risparmiare tempo.',
+    },
+
+    // Check-in
+    checkIn: {
+      // Modal
+      title: 'Check-in',
+      confirmPresenceTitle: 'Conferma la tua presenza',
+      confirmPresenceMessage: 'Stai per confermare la tua partecipazione al torneo.',
+      deckRequiredTitle: 'Deck richiesto',
+      deckRequiredMessage: 'Devi selezionare il tuo deck per questo torneo. Una volta effettuato il check-in, non potrai più modificarlo.',
+
+      // Buttons
+      checkInButton: 'Check-in',
+      checkingIn: 'Check-in in corso...',
+
+      // Status
+      checkedIn: 'Checked-in',
+      notCheckedIn: 'Non checked-in',
+
+      // Toast messages
+      successCheckIn: 'Check-in riuscito!',
+      errorCheckIn: 'Errore durante il check-in',
+
+      // Admin
+      manualCheckIn: 'Check-in manuale',
+      adminCheckInSuccess: 'Partecipante checked-in con successo',
+      adminCheckInError: 'Errore durante il check-in manuale',
+      cancelCheckIn: 'Annulla check-in',
+      cancelCheckInSuccess: 'Check-in annullato con successo',
+      cancelCheckInError: 'Errore durante l\'annullamento del check-in',
+
+      // Modify deck
+      modifyDeck: 'Modifica deck',
+      modifyDeckSuccess: 'Deck aggiornato con successo',
+      modifyDeckError: 'Errore durante l\'aggiornamento del deck',
     },
 
     // Deck selector
