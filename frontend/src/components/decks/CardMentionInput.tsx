@@ -1,9 +1,38 @@
 import { useState, useRef, useEffect, KeyboardEvent, ChangeEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Droplet } from 'lucide-react';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { Card } from '../../types/card.types';
 import { CardRarity } from '../../types/card.types';
+
+// Type translations by language
+const TYPE_TRANSLATIONS: Record<string, Record<string, string>> = {
+  en: {
+    CHARACTER: 'Character',
+    ACTION: 'Action',
+    ITEM: 'Item',
+    LOCATION: 'Location',
+  },
+  fr: {
+    CHARACTER: 'Personnage',
+    ACTION: 'Action',
+    ITEM: 'Objet',
+    LOCATION: 'Lieu',
+  },
+  de: {
+    CHARACTER: 'Charakter',
+    ACTION: 'Aktion',
+    ITEM: 'Gegenstand',
+    LOCATION: 'Ort',
+  },
+  it: {
+    CHARACTER: 'Personaggio',
+    ACTION: 'Azione',
+    ITEM: 'Oggetto',
+    LOCATION: 'Luogo',
+  },
+};
 
 interface CardMentionInputProps {
   value: string;
@@ -17,6 +46,7 @@ interface CardMentionInputProps {
 interface MentionSuggestion {
   card: Card;
   displayName: string;
+  imageUrl: string;
 }
 
 export function CardMentionInput({
@@ -100,6 +130,7 @@ export function CardMentionInput({
         return {
           card,
           displayName: translation?.fullName || card.id,
+          imageUrl: translation?.imageUrl || card.imageUrl,
         };
       });
     },
@@ -208,7 +239,7 @@ export function CardMentionInput({
             >
               {/* Card thumbnail */}
               <img
-                src={suggestion.card.imageUrl}
+                src={suggestion.imageUrl}
                 alt={suggestion.displayName}
                 className="w-10 h-14 object-cover rounded"
               />
@@ -218,9 +249,14 @@ export function CardMentionInput({
                 <p className="text-white text-sm font-medium truncate">
                   {suggestion.displayName}
                 </p>
-                <p className="text-gray-400 text-xs">
-                  {suggestion.card.type} • {suggestion.card.cost} ink
-                </p>
+                <div className="flex items-center gap-1 text-gray-400 text-xs">
+                  <span>{(TYPE_TRANSLATIONS[language] || TYPE_TRANSLATIONS.en)[suggestion.card.type] || suggestion.card.type}</span>
+                  <span>•</span>
+                  <span>{suggestion.card.cost}</span>
+                  {suggestion.card.inkwell && (
+                    <Droplet className="text-blue-400" size={12} />
+                  )}
+                </div>
               </div>
             </button>
           ))}
