@@ -250,7 +250,7 @@ export function PublicSpecialCardsPage() {
                 {/* Section Cards Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-0.5">
                   {section.cards.map((cardInfo) => (
-                    <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
+                    <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} readOnly={true} onCardClick={handleCardClick} />
                   ))}
                 </div>
               </div>
