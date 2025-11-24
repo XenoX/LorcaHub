@@ -2,7 +2,6 @@ export const home = {
   title: 'LorcaHub',
   subtitle: 'Votre plateforme ultime pour la construction de decks, la gestion de collection et la simulation de parties Disney Lorcana',
   freeBadge: '100% gratuit - pour toujours',
-  betaBadge: 'Bêta',
   browseCards: 'Parcourir les cartes',
   exploreDecks: 'Explorer les decks',
   featuresTitle: 'Des fonctionnalités puissantes pour chaque joueur',

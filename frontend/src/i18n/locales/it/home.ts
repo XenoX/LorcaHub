@@ -2,7 +2,6 @@ export const home = {
     title: 'LorcaHub',
     subtitle: 'La tua piattaforma definitiva per la creazione di mazzi, la gestione della collezione e la simulazione di partite di Disney Lorcana',
     freeBadge: '100% gratuito - per sempre',
-    betaBadge: 'Beta',
     browseCards: 'Sfoglia le carte',
     exploreDecks: 'Esplora i mazzi',
     featuresTitle: 'Funzionalità potenti per ogni giocatore',
