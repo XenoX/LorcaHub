@@ -878,6 +878,11 @@ export class TournamentService {
           throw new Error('DECK_FORMAT_MISMATCH');
         }
 
+        // Verify deck is valid
+        if (!deck.isValid) {
+          throw new Error('INVALID_DECK');
+        }
+
         // Store original deck reference for information
         originalDeckId = deck.id;
 
@@ -2056,6 +2061,11 @@ export class TournamentService {
           deck.format !== TournamentFormat.CORE &&
           deck.format !== TournamentFormat.INFINITY) {
         throw new Error('DECK_FORMAT_MISMATCH');
+      }
+
+      // Verify deck is valid
+      if (!deck.isValid) {
+        throw new Error('INVALID_DECK');
       }
 
       // Store original deck reference

@@ -1250,11 +1250,23 @@ export const tournaments = {
         },
         {
           title: 'Capacité et participation',
-          description: 'Définissez le nombre maximum de joueurs, le prix d\'entrée, et si les proxies sont autorisés.',
+          description: 'Définissez le nombre maximum de joueurs, le prix d\'entrée (PAF), l\'approbation des inscriptions, et si les proxies sont autorisés.',
           tips: [
             'Limitez le nombre de joueurs en fonction de votre espace disponible',
+            'Le prix d\'entrée (PAF) est optionnel et n\'affecte pas l\'approbation des inscriptions',
+            'Activez "Approbation requise" si vous souhaitez valider manuellement chaque inscription',
             'Indiquez clairement si les proxies sont autorisés ou non',
-            'Exigez l\'enregistrement des decks pour éviter les changements en cours de tournoi',
+          ],
+        },
+        {
+          title: 'Enregistrement des decks et Check-in',
+          description: 'Configurez quand et comment les joueurs doivent enregistrer leur deck, avec ou sans phase de check-in.',
+          tips: [
+            'Si le check-in est DÉSACTIVÉ et qu\'un deck est requis : les joueurs sélectionnent leur deck lors de l\'inscription',
+            'Si le check-in est ACTIVÉ et qu\'un deck est requis : les joueurs sélectionnent leur deck pendant la période de check-in',
+            'Le check-in permet de confirmer la présence des joueurs avant le début du tournoi',
+            'Définissez la fenêtre de check-in (ex: 60 min avant le début jusqu\'au lancement du tournoi)',
+            'Si check-in ET deck requis : les joueurs non check-in seront automatiquement exclus au démarrage',
           ],
         },
         {
@@ -1294,10 +1306,12 @@ export const tournaments = {
       tasks: [
         {
           title: 'Démarrage du tournoi',
-          description: 'Une fois les inscriptions closes, démarrez le tournoi depuis la page d\'administration.',
+          description: 'Une fois les inscriptions closes et le check-in effectué (si activé), démarrez le tournoi depuis la page d\'administration.',
           actions: [
-            'Vérifiez que tous les joueurs ont enregistré leurs decks (si requis)',
-            'Validez manuellement les participants si l\'approbation est requise',
+            'Si l\'approbation est requise : validez manuellement les participants en attente',
+            'Si le check-in est activé : attendez la fin de la période de check-in',
+            'Si check-in activé ET deck requis : les joueurs non check-in seront automatiquement exclus',
+            'Vérifiez que tous les joueurs requis ont fait leur check-in (si activé avec deck)',
             'Cliquez sur "Démarrer le tournoi" pour créer la première ronde',
             'Les appariements de la première ronde sont générés automatiquement',
           ],
@@ -1422,6 +1436,14 @@ export const tournaments = {
           definition: 'Cartes de remplacement imprimées représentant des cartes officielles. L\'organisateur décide de les autoriser ou non.',
         },
         {
+          term: 'Check-in',
+          definition: 'Phase de confirmation de présence avant le début du tournoi. Les joueurs doivent confirmer leur participation et sélectionner leur deck (si requis) pendant une période définie. Si le check-in ET le deck sont requis, les joueurs non check-in sont automatiquement exclus au démarrage.',
+        },
+        {
+          term: 'Approbation des inscriptions',
+          definition: 'Option permettant à l\'organisateur de valider manuellement chaque inscription de joueur. Indépendante du prix d\'entrée (PAF).',
+        },
+        {
           term: 'Drop',
           definition: 'Un joueur qui se retire du tournoi. Il reste dans le classement mais n\'est plus apparié pour les rondes suivantes.',
         },
@@ -1471,8 +1493,20 @@ export const tournaments = {
           answer: 'Lancez le Top Cut une fois toutes les rondes suisses terminées et tous les résultats confirmés. Le bouton "Lancer le Top Cut" apparaît sur la page d\'administration.',
         },
         {
+          question: 'Quelle est la différence entre l\'approbation des inscriptions et le prix d\'entrée (PAF) ?',
+          answer: 'L\'approbation des inscriptions est un paramètre indépendant qui vous permet de valider manuellement chaque inscription. Le PAF est simplement le prix d\'entrée du tournoi et n\'affecte pas l\'approbation. Vous pouvez avoir un tournoi gratuit avec approbation requise, ou un tournoi payant avec inscription automatique.',
+        },
+        {
+          question: 'Quand les joueurs doivent-ils enregistrer leur deck ?',
+          answer: 'Cela dépend de votre configuration : Si le check-in est DÉSACTIVÉ et qu\'un deck est requis, les joueurs sélectionnent leur deck lors de l\'inscription. Si le check-in est ACTIVÉ et qu\'un deck est requis, les joueurs sélectionnent leur deck pendant la période de check-in (et peuvent le modifier jusqu\'à la fin du check-in).',
+        },
+        {
+          question: 'À quoi sert la phase de check-in ?',
+          answer: 'Le check-in permet de confirmer la présence des joueurs avant le début du tournoi. Vous définissez une fenêtre de temps (ex: 60 minutes avant le début) pendant laquelle les joueurs doivent confirmer leur participation. Si un deck est requis, ils le sélectionnent également à ce moment. Important : les joueurs non check-in sont automatiquement exclus au démarrage UNIQUEMENT si le check-in ET le deck sont tous deux requis.',
+        },
+        {
           question: 'Les joueurs peuvent-ils modifier leur deck pendant le tournoi ?',
-          answer: 'Non, sauf si vous l\'autorisez explicitement dans vos règles spéciales. C\'est pourquoi l\'enregistrement des decks est fortement recommandé pour les tournois compétitifs.',
+          answer: 'Non, une fois le tournoi démarré, les decks sont verrouillés. Si le check-in est activé, les joueurs peuvent modifier leur deck pendant la période de check-in. Sinon, le deck est définitif dès l\'inscription.',
         },
         {
           question: 'Puis-je annuler un tournoi après l\'avoir démarré ?',

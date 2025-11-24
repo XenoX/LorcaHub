@@ -1250,11 +1250,23 @@ export const tournaments = {
         },
         {
           title: 'Capacity and Participation',
-          description: 'Set maximum number of players, entry fee, and whether proxies are allowed.',
+          description: 'Set maximum number of players, entry fee, registration approval, and whether proxies are allowed.',
           tips: [
             'Limit players based on your available space',
+            'Entry fee is optional and does not affect registration approval',
+            'Enable "Require approval" if you want to manually validate each registration',
             'Clearly indicate if proxies are allowed or not',
-            'Require deck registration to prevent mid-tournament changes',
+          ],
+        },
+        {
+          title: 'Deck Registration and Check-in',
+          description: 'Configure when and how players must register their deck, with or without a check-in phase.',
+          tips: [
+            'If check-in is DISABLED and deck is required: players select their deck during registration',
+            'If check-in is ENABLED and deck is required: players select their deck during the check-in period',
+            'Check-in allows confirming player presence before the tournament starts',
+            'Define the check-in window (e.g., 60 min before start until tournament launch)',
+            'If check-in AND deck required: players who don\'t check-in will be automatically excluded at start',
           ],
         },
         {
@@ -1294,10 +1306,12 @@ export const tournaments = {
       tasks: [
         {
           title: 'Starting the Tournament',
-          description: 'Once registrations are closed, start the tournament from the administration page.',
+          description: 'Once registrations are closed and check-in is done (if enabled), start the tournament from the administration page.',
           actions: [
-            'Verify all players have registered their decks (if required)',
-            'Manually validate participants if approval is required',
+            'If approval is required: manually validate pending participants',
+            'If check-in is enabled: wait for the check-in period to end',
+            'If check-in enabled AND deck required: players who haven\'t checked in will be automatically excluded',
+            'Verify that all required players have checked in (if enabled with deck)',
             'Click "Start Tournament" to create the first round',
             'First round pairings are generated automatically',
           ],
@@ -1422,6 +1436,14 @@ export const tournaments = {
           definition: 'Printed replacement cards representing official cards. The organizer decides to allow them or not.',
         },
         {
+          term: 'Check-in',
+          definition: 'Presence confirmation phase before the tournament starts. Players must confirm their participation and select their deck (if required) during a defined period. If check-in AND deck are both required, players who don\'t check-in are automatically excluded at start.',
+        },
+        {
+          term: 'Registration Approval',
+          definition: 'Option allowing the organizer to manually validate each player registration. Independent of entry fee.',
+        },
+        {
           term: 'Drop',
           definition: 'A player who withdraws from the tournament. They remain in standings but aren\'t paired for subsequent rounds.',
         },
@@ -1471,8 +1493,20 @@ export const tournaments = {
           answer: 'Launch Top Cut once all Swiss rounds are complete and all results are confirmed. The "Start Top Cut" button appears on the administration page.',
         },
         {
+          question: 'What is the difference between registration approval and entry fee?',
+          answer: 'Registration approval is an independent setting that allows you to manually validate each registration. Entry fee is simply the tournament entrance price and does not affect approval. You can have a free tournament with approval required, or a paid tournament with automatic registration.',
+        },
+        {
+          question: 'When do players need to register their deck?',
+          answer: 'It depends on your configuration: If check-in is DISABLED and deck is required, players select their deck during registration. If check-in is ENABLED and deck is required, players select their deck during the check-in period (and can modify it until check-in ends).',
+        },
+        {
+          question: 'What is the check-in phase for?',
+          answer: 'Check-in allows confirming player presence before the tournament starts. You define a time window (e.g., 60 minutes before start) during which players must confirm their participation. If a deck is required, they also select it at this time. Important: players who don\'t check-in are automatically excluded at start ONLY if both check-in AND deck are required.',
+        },
+        {
           question: 'Can players modify their deck during the tournament?',
-          answer: 'No, unless you explicitly allow it in your special rules. This is why deck registration is strongly recommended for competitive tournaments.',
+          answer: 'No, once the tournament has started, decks are locked. If check-in is enabled, players can modify their deck during the check-in period. Otherwise, the deck is final from registration.',
         },
         {
           question: 'Can I cancel a tournament after starting it?',
