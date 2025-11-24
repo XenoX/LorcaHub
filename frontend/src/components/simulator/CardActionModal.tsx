@@ -28,6 +28,7 @@ export function CardActionModal({ isOpen, card, source, onAction, onClose, hideC
 
   const cardTranslation = card.card.translations.find((t) => t.language === language);
   const cardName = cardTranslation?.fullName || card.card.translations[0]?.fullName;
+  const imageUrl = cardTranslation?.imageUrl || card.card.imageUrl;
 
   const handleAction = (action: CardAction) => {
     onAction(action);
@@ -35,25 +36,36 @@ export function CardActionModal({ isOpen, card, source, onAction, onClose, hideC
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-gray-900 rounded-2xl p-6 max-w-md w-full border border-gray-700" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-0 sm:p-4" onClick={onClose}>
+      <div className="relative bg-gray-900 sm:rounded-2xl p-4 sm:p-6 w-full h-full sm:h-auto sm:max-w-md border-0 sm:border border-gray-700 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        {/* Close button */}
+        <button
+          onClick={onClose}
+          className="absolute top-3 right-3 p-2 text-gray-400 hover:text-white transition-colors"
+          aria-label="Close"
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
         {/* Card preview */}
-        <div className="mb-6 flex flex-col items-center">
+        <div className="mb-4 sm:mb-6 flex flex-col items-center">
           {hideCardInfo ? (
             <>
               <img
                 src="/card-back.png"
                 alt="Hidden card"
-                className="w-48 h-auto rounded-lg shadow-lg mb-3"
+                className="w-80 sm:w-64 md:w-48 h-auto rounded-lg shadow-lg mb-3"
               />
               <h3 className="text-lg font-semibold text-white text-center">{t.simulator?.hiddenInkCard || 'Carte d\'encre masquée'}</h3>
             </>
           ) : (
             <>
               <img
-                src={card.card.imageUrl}
+                src={imageUrl}
                 alt={cardName}
-                className="w-48 h-auto rounded-lg shadow-lg mb-3"
+                className="w-80 sm:w-64 md:w-48 h-auto rounded-lg shadow-lg mb-3"
               />
               <h3 className="text-lg font-semibold text-white text-center">{cardName}</h3>
             </>

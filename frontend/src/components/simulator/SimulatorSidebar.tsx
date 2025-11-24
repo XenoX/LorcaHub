@@ -165,6 +165,7 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
                 {probabilities.map((prob: CardProbability) => {
                   const translation = prob.card.translations.find((t) => t.language === language);
                   const cardName = translation?.fullName || prob.card.translations[0]?.fullName;
+                  const imageUrl = translation?.imageUrl || prob.card.imageUrl;
 
                   return (
                     <div
@@ -173,7 +174,7 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
                     >
                       <div className="flex items-center gap-3">
                         <img
-                          src={prob.card.imageUrl}
+                          src={imageUrl}
                           alt={cardName}
                           className="w-12 h-auto rounded"
                         />
@@ -227,6 +228,7 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
                   {discard.map((cardInstance) => {
                     const translation = cardInstance.card.translations.find((t) => t.language === language);
                     const cardName = translation?.fullName || cardInstance.card.translations[0]?.fullName;
+                    const imageUrl = translation?.imageUrl || cardInstance.card.imageUrl;
 
                     return (
                       <button
@@ -236,7 +238,7 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
                         title={`Return ${cardName}`}
                       >
                         <img
-                          src={cardInstance.card.imageUrl}
+                          src={imageUrl}
                           alt={cardName}
                           className="w-24 h-auto rounded-lg shadow-lg opacity-80 hover:opacity-100"
                         />
