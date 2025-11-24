@@ -54,7 +54,7 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
       >
         {/* Card image */}
         <img
-          src={card?.imageUrl || ''}
+          src={translation?.imageUrl || card?.imageUrl || ''}
           alt={translation?.name || 'Card'}
           className="w-16 h-22 object-cover rounded"
         />
