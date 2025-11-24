@@ -588,6 +588,84 @@ router.delete('/:id/participants/:participantId', authenticate, async (req: Auth
 });
 
 // ============================================
+// CHECK-IN ROUTES
+// ============================================
+
+// Protected route: Player check-in
+router.post('/:id/checkin', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const { deckId } = req.body;
+
+    const participant = await TournamentService.checkIn(id, userId, deckId);
+
+    res.json(participant);
+  } catch (error: any) {
+    if (error.message === 'TOURNAMENT_NOT_FOUND') {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+    if (error.message === 'TOURNAMENT_NOT_PUBLISHED') {
+      return res.status(400).json({ error: 'TOURNAMENT_NOT_PUBLISHED' });
+    }
+    if (error.message === 'CHECKIN_NOT_ENABLED') {
+      return res.status(400).json({ error: 'CHECKIN_NOT_ENABLED' });
+    }
+    if (error.message === 'CHECKIN_NOT_OPEN') {
+      return res.status(400).json({ error: 'CHECKIN_NOT_OPEN' });
+    }
+    if (error.message === 'NOT_REGISTERED') {
+      return res.status(400).json({ error: 'NOT_REGISTERED' });
+    }
+    if (error.message === 'ALREADY_CHECKED_IN') {
+      return res.status(400).json({ error: 'ALREADY_CHECKED_IN' });
+    }
+    if (error.message === 'DECK_REQUIRED') {
+      return res.status(400).json({ error: 'DECK_REQUIRED' });
+    }
+    if (error.message === 'DECK_NOT_FOUND') {
+      return res.status(404).json({ error: 'DECK_NOT_FOUND' });
+    }
+    if (error.message === 'DECK_FORMAT_MISMATCH') {
+      return res.status(400).json({ error: 'DECK_FORMAT_MISMATCH' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Admin manual check-in (only if deck not required)
+router.post('/:id/participants/:participantId/manual-checkin', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, participantId } = req.params;
+    const adminId = req.user!.id;
+
+    const participant = await TournamentService.adminCheckIn(id, participantId, adminId);
+
+    res.json(participant);
+  } catch (error: any) {
+    if (error.message === 'TOURNAMENT_NOT_FOUND') {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+    if (error.message === 'FORBIDDEN') {
+      return res.status(403).json({ error: 'FORBIDDEN' });
+    }
+    if (error.message === 'TOURNAMENT_NOT_PUBLISHED') {
+      return res.status(400).json({ error: 'TOURNAMENT_NOT_PUBLISHED' });
+    }
+    if (error.message === 'MANUAL_CHECKIN_NOT_ALLOWED') {
+      return res.status(400).json({ error: 'MANUAL_CHECKIN_NOT_ALLOWED' });
+    }
+    if (error.message === 'PARTICIPANT_NOT_FOUND') {
+      return res.status(404).json({ error: 'PARTICIPANT_NOT_FOUND' });
+    }
+    if (error.message === 'ALREADY_CHECKED_IN') {
+      return res.status(400).json({ error: 'ALREADY_CHECKED_IN' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================
 // TOURNAMENT MATCH SYSTEM ROUTES
 // ============================================
 

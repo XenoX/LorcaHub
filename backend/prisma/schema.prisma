@@ -222,6 +222,7 @@ model User {
   tournamentsAsTO   Tournament[] @relation("TournamentOrganizer")
   tournamentsAsJudge Tournament[] @relation("TournamentHeadJudge")
   tournamentParticipations TournamentParticipant[]
+  participantCheckIns      TournamentParticipant[] @relation("ParticipantCheckedInBy")
 
   // Tournament matches
   player1TournamentMatches TournamentMatch[] @relation("Player1Matches")
@@ -798,6 +799,11 @@ model Tournament {
   // Broadcast message
   broadcastMessage String?           @db.Text // Message visible par tous les participants
 
+  // Check-in configuration
+  checkInEnabled       Boolean        @default(true)  // Si true, les joueurs doivent check-in avant le tournoi
+  checkInStartMinutes  Int            @default(60)    // Minutes avant le début où le check-in ouvre
+  checkInEndMinutes    Int            @default(0)     // Minutes avant le début où le check-in ferme (0 = jusqu'au démarrage)
+
   // Rôles officiels
   creatorId       String
   tournamentOrganizerId String?       // TO (peut être différent du créateur)
@@ -835,12 +841,18 @@ model TournamentParticipant {
   streamUrl       String?             // Pour streamers uniquement
   notes           String?             @db.Text
 
+  // Check-in status
+  checkedIn       Boolean             @default(false)
+  checkedInAt     DateTime?
+  checkedInById   String?             // Admin qui a fait le check-in manuel
+
   // Relations
   tournament      Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
   deck            Deck? @relation(fields: [deckId], references: [id])
   tournamentDeck  TournamentDeck? @relation(fields: [tournamentDeckId], references: [id])
   standing        TournamentStanding?
+  checkedInBy     User? @relation("ParticipantCheckedInBy", fields: [checkedInById], references: [id])
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
