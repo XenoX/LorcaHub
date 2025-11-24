@@ -49,6 +49,7 @@ function DestinationModal({
   const { t, language } = useLanguage();
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+  const imageUrl = translation?.imageUrl || card.card.imageUrl;
 
   // Get available destinations (exclude current source)
   const getDestinations = (): DestinationChoice[] => {
@@ -103,7 +104,7 @@ function DestinationModal({
         <div className="p-4 border-b border-gray-700">
           <div className="flex items-center gap-3">
             <img
-              src={card.card.imageUrl}
+              src={imageUrl}
               alt={cardName}
               className="w-16 h-auto rounded-lg shadow-lg"
             />
@@ -157,6 +158,7 @@ function DraggableScryCard({ card, source }: { card: CardInGame; source: string 
 
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+  const imageUrl = translation?.imageUrl || card.card.imageUrl;
 
   return (
     <div
@@ -168,7 +170,7 @@ function DraggableScryCard({ card, source }: { card: CardInGame; source: string 
       }`}
     >
       <img
-        src={card.card.imageUrl}
+        src={imageUrl}
         alt={cardName}
         className="w-20 h-auto rounded-lg shadow-lg"
       />
@@ -191,11 +193,12 @@ function ClickableScryCard({
   const { language } = useLanguage();
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+  const imageUrl = translation?.imageUrl || card.card.imageUrl;
 
   return (
     <div className="relative" onClick={onClick}>
       <img
-        src={card.card.imageUrl}
+        src={imageUrl}
         alt={cardName}
         className="w-20 h-auto rounded-lg shadow-lg active:scale-95 transition-transform"
       />

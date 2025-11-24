@@ -151,6 +151,7 @@ export function StartingHandModal({ isOpen, allCards, onComplete }: StartingHand
             const selectedCount = instances.filter((inst) => selectedCards.has(inst.instanceId)).length;
             const translation = cardInstance.card.translations.find((t) => t.language === language);
             const cardName = translation?.fullName || cardInstance.card.translations[0]?.fullName;
+            const imageUrl = translation?.imageUrl || cardInstance.card.imageUrl;
 
             return (
               <div key={globalId} className="relative">
@@ -179,7 +180,7 @@ export function StartingHandModal({ isOpen, allCards, onComplete }: StartingHand
                   title={`${cardName} (${selectedCount}/${quantity})`}
                 >
                   <img
-                    src={cardInstance.card.imageUrl}
+                    src={imageUrl}
                     alt={cardName}
                     className="w-40 h-auto rounded-lg shadow-lg"
                   />

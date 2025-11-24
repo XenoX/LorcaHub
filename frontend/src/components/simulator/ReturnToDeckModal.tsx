@@ -22,6 +22,7 @@ export function ReturnToDeckModal({
 
   const translation = card.card.translations.find((t) => t.language === language);
   const cardName = translation?.fullName || card.card.translations[0]?.fullName;
+  const imageUrl = translation?.imageUrl || card.card.imageUrl;
 
   const handleReturnToHand = () => {
     onReturnToHand(card);
@@ -53,7 +54,7 @@ export function ReturnToDeckModal({
 
         <div className="flex justify-center mb-8">
           <img
-            src={card.card.imageUrl}
+            src={imageUrl}
             alt={cardName}
             className="w-64 h-auto rounded-lg shadow-2xl"
           />
