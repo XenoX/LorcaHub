@@ -184,27 +184,27 @@ export function SpecialCardsPage() {
             <span>{t.collection?.backToCollection || 'Retour à la collection'}</span>
           </button>
 
-          <div className="flex justify-between items-start mb-4">
+          <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-4">
             <div>
-              <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600 mb-2">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600 mb-2">
                 {t.collection?.specialCategory || 'Spéciales'} - {t.collection?.cardsList || 'Liste des cartes'}
               </h1>
 
               {allCards && (
-                <p className="text-xl text-gray-400">
+                <p className="text-lg md:text-xl text-gray-400">
                   {filteredCards.length} / {availableCards.length} {availableCards.length === 1 ? t.collection?.card || 'carte' : t.collection?.cards || 'cartes'}
                 </p>
               )}
             </div>
 
             {allCards && (
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 self-end md:self-auto">
                 {/* Export button */}
                 <button
                   onClick={() => setIsExportModalOpen(true)}
-                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg flex items-center gap-2"
+                  className="px-3 py-1.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white text-sm rounded-lg font-medium transition-all transform hover:scale-105 shadow-lg flex items-center gap-1.5"
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                   </svg>
                   {t.collection?.exportButton || 'Export'}
@@ -212,7 +212,7 @@ export function SpecialCardsPage() {
 
                 {/* Stats */}
                 <div className="text-right">
-                  <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
+                  <div className="text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
                     {percentage}%
                   </div>
                   <p className="text-gray-400 text-sm">

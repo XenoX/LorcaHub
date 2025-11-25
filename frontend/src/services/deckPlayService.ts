@@ -198,4 +198,12 @@ export const deckPlayService = {
     const response = await api.get<SessionStats>(`/decks/shared/${shareToken}/stats/global`);
     return response.data;
   },
+
+  /**
+   * Get deck diff for a session by share token (public)
+   */
+  async getSharedDeckDiff(shareToken: string, sessionId: string): Promise<DeckDiff | null> {
+    const response = await api.get<DeckDiff | null>(`/decks/shared/${shareToken}/sessions/${sessionId}/diff`);
+    return response.data;
+  },
 };

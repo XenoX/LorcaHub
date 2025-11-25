@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ColorIcons } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
+import { PinchZoomImage } from '@/components/gestures/PinchZoomImage';
 import { formatSetReference } from '@/utils/sets';
 import { getProxiedImageUrl } from '@/utils/imageProxy';
 import type { Card } from '@/types/card.types';
@@ -355,9 +356,10 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
         <div className="grid md:grid-cols-2 gap-6">
           {/* Image */}
           <div className="space-y-4">
+            {/* Desktop: 3D hover effect */}
             <div
               ref={cardRef}
-              className="relative"
+              className="relative hidden md:block"
               onMouseMove={handleMouseMove}
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}
@@ -435,6 +437,18 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                     }
                   `}</style>
                 </div>
+              </div>
+            </div>
+
+            {/* Mobile: Pinch-to-zoom */}
+            <div className="md:hidden relative rounded-lg overflow-hidden">
+              <PinchZoomImage
+                src={activeTranslation?.imageUrl || ''}
+                alt={activeTranslation?.fullName || ''}
+                className="w-full rounded-lg"
+              />
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 rounded pointer-events-none">
+                Pincez pour zoomer
               </div>
             </div>
 
