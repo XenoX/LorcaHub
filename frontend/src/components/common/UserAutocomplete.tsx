@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, ReactNode } from 'react';
 import { userService, UserSearchResult } from '../../services/userService';
 import { User } from 'lucide-react';
 
@@ -7,7 +7,7 @@ interface UserAutocompleteProps {
   onChange: (userId: string, displayName: string) => void;
   placeholder?: string;
   className?: string;
-  label?: string;
+  label?: ReactNode;
 }
 
 export function UserAutocomplete({

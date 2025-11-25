@@ -72,6 +72,19 @@ export const tournaments = {
     withdraw: 'Withdraw',
     drop: 'Drop from Tournament',
 
+    // Section headers
+    essentialInfo: 'Essential Information',
+    schedule: 'Schedule',
+    configuration: 'Configuration',
+    locationAccess: 'Location & Access',
+    rulesAndFees: 'Rules & Fees',
+    deckRegistration: 'Deck Registration',
+    required: 'Required',
+    optional: 'Optional',
+    notRequired: 'Not required',
+    swissRoundsCount: 'Swiss round',
+    eliminationRoundsCount: 'Elimination rounds',
+
     // Draft warning
     draftWarning: 'This tournament is currently in draft mode and is not publicly visible. Publish it to allow players to register.',
 
@@ -83,6 +96,17 @@ export const tournaments = {
 
     // My participation section
     myParticipation: 'My Participation',
+    registeredForTournament: 'You are registered for this tournament',
+    pendingApprovalMessage: 'Your registration is pending approval',
+    waitlistedForTournament: 'You are on the waitlist for this tournament',
+    checkInRequired: 'Check-in required',
+    checkInWindow: 'Check-in window',
+    checkInCompleted: 'Check-in completed',
+    checkInNotYetOpen: 'Check-in not yet open',
+    checkInClosed: 'Check-in closed',
+    deckRequired: 'Deck required',
+    deckNotSelected: 'Not selected',
+    selectDuringCheckIn: 'Selection during check-in',
     currentMatch: 'Current Match',
     currentMatchRound: 'Current Match - Round {round}',
     round: 'Round',
@@ -148,6 +172,7 @@ export const tournaments = {
     // Tournament information
     startDate: 'Start Date',
     endDate: 'End Date',
+    checkInPeriod: 'Check-in Period',
     format: 'Format',
     type: 'Type',
     typePhysical: 'In-Person',
@@ -166,6 +191,8 @@ export const tournaments = {
     spots: 'spots',
     spot: 'spot',
     waitlist: 'waitlisted',
+    remaining: 'remaining',
+    remainingSingular: 'remaining',
     proxies: 'Proxies',
     allowed: 'Allowed',
     forbidden: 'Forbidden',
@@ -274,7 +301,6 @@ export const tournaments = {
     startDateCannotChange: 'Date cannot be changed for an ongoing or completed tournament',
 
     endDate: 'End Date',
-    endDateOptional: 'End Date (optional)',
     endDateValidation: 'End date cannot be before start date',
 
     location: 'Venue Address',
@@ -283,17 +309,14 @@ export const tournaments = {
     discordPlaceholder: 'https://discord.gg/...',
 
     organizedBy: 'Organized by',
-    organizedByOptional: 'Organized by (optional)',
     organizedByPlaceholder: 'Association, company name, etc.',
     organizedByHelp: 'If filled, this name will replace your username as the organizer name',
 
     organizer: 'Tournament Organizer',
-    organizerOptional: 'Tournament Organizer (optional)',
     organizerPlaceholder: 'Search for a user...',
     organizerHelp: 'User who will have organizer rights for the tournament',
 
     headJudge: 'Head Judge',
-    headJudgeOptional: 'Head Judge (optional)',
     headJudgeHelp: 'Head judge who will have extended rights to manage rounds and incidents',
 
     permissionsInfo: 'A detailed permissions table is available in the',
@@ -316,7 +339,6 @@ export const tournaments = {
     topCutSizePlaceholder: 'Select Top Cut size',
     topCutSizeHelp: 'Number of players who will advance to the elimination bracket after Swiss rounds (must be a power of 2)',
     topCutMatchFormat: 'Top Cut Match Format',
-    topCutMatchFormatOptional: 'Top Cut Match Format (optional)',
     topCutMatchFormatPlaceholder: 'Same as main format if not specified',
     topCutMatchFormatHelp: 'Match format for elimination bracket. If not specified, uses the same format as Swiss rounds.',
     thirdPlaceMatch: '3rd Place Match',
@@ -328,13 +350,16 @@ export const tournaments = {
 
     entryFee: 'Entry Fee (€)',
     entryFeePlaceholder: '0',
-    entryFeeHelp: 'Entry price in euros. If free, registrations will be automatically approved.',
+    entryFeeHelp: 'Entry price in euros (optional)',
+
+    requireApproval: 'Require Approval',
+    requireApprovalHelp: 'If enabled, player registrations must be manually approved',
+    requireApprovalCannotChange: 'This setting cannot be changed once the tournament is published.',
 
     numberOfRounds: 'Number of Rounds',
-    numberOfRoundsOptional: 'Number of Rounds (optional)',
     numberOfRoundsPlaceholder: 'Leave blank to use recommendation',
     numberOfRoundsHelp: 'If not specified, the number of rounds will be calculated automatically according to Swiss system recommendations',
-    numberOfSwissRoundsOptional: 'Number of Swiss Rounds (optional)',
+    numberOfSwissRounds: 'Number of Swiss Rounds',
     numberOfSwissRoundsHelp: 'Number of Swiss rounds before Top Cut (auto-calculated if not set)',
     swissRecommendations: '📊 Swiss System Recommendations:',
     swissTable: {
@@ -343,7 +368,6 @@ export const tournaments = {
     },
 
     roundDuration: 'Round Duration in Minutes',
-    roundDurationOptional: 'Round Duration in Minutes (optional)',
     roundDurationPlaceholder: '50',
     roundDurationHelp: 'If specified, a countdown will appear at the top of the page during the tournament',
 
@@ -351,15 +375,23 @@ export const tournaments = {
     estimatedDurationHelp: 'Approximate total time based on number of rounds, match format, and round duration. Actual duration may vary.',
 
     requireDeck: 'Deck Registration Required',
-    requireDeckHelp: 'If checked, players must select a deck when registering',
+    requireDeckHelp: 'If checked, players must select a deck when registering or during check-in',
     requireDeckCannotChange: 'This setting can only be changed before tournament publication',
+
+    // Check-in settings
+    checkInSettings: 'Check-in Settings',
+    checkInEnabled: 'Enable Player Check-in',
+    checkInEnabledHelp: 'When enabled, registered players must check-in before the tournament starts to confirm their attendance',
+    checkInStartMinutes: 'Check-in Opens (minutes before start)',
+    checkInStartMinutesHelp: 'How many minutes before the tournament start time the check-in window opens',
+    checkInEndMinutes: 'Check-in Closes (minutes before start)',
+    checkInEndMinutesHelp: 'How many minutes before the tournament start time the check-in window closes (0 = until tournament starts)',
 
     timezone: 'Timezone',
     timezoneRequired: 'Timezone *',
     timezoneWarning: '⚠️ Tournament dates will be interpreted in this timezone',
 
     imageUrl: 'Tournament Image URL',
-    imageUrlOptional: 'Tournament Image URL (optional)',
     imageUrlPlaceholder: 'https://...',
     imageError: '❌ URL must point to an image hosted on one of the following services:',
     allowedServices: 'Allowed services:',
@@ -374,7 +406,6 @@ export const tournaments = {
     imageHelp: 'If not specified, a default image will be displayed',
 
     streamUrl: 'Stream Link',
-    streamUrlOptional: 'Stream Link (optional)',
     streamUrlPlaceholder: 'https://twitch.tv/...',
 
     proxiesAllowed: 'Proxies Allowed',
@@ -845,6 +876,12 @@ export const tournaments = {
       confirm: 'Start',
       cancel: 'Cancel',
     },
+    startWithExclusionsDialog: {
+      title: 'Players Not Checked-In',
+      message: 'The following players have not checked in and will be excluded from the tournament:',
+      confirm: 'Start Anyway',
+      cancel: 'Cancel',
+    },
     cancelStartDialog: {
       title: 'Cancel Start',
       message: 'Are you sure you want to cancel the tournament start? The tournament will return to published status and registration will be reopened.',
@@ -914,6 +951,8 @@ export const tournaments = {
       waitlistParticipant: 'Waitlist participant',
       removeParticipant: 'Remove participant',
       dropPlayer: 'Drop player',
+      manualCheckIn: 'Manual check-in (if deck not required)',
+      cancelCheckIn: 'Cancel check-in',
       roundManagement: 'Round Management',
       generateRounds: 'Generate rounds',
       publishRounds: 'Publish rounds',
@@ -1039,6 +1078,45 @@ export const tournaments = {
     // Important reminder
     importantLabel: 'Important:',
     rulesReminder: 'By registering, you commit to respecting the tournament rules. Please carefully read the complete tournament description before confirming your registration.',
+
+    // Check-in info (when registering outside check-in period)
+    deckAtCheckInTitle: 'Deck required at check-in',
+    deckAtCheckInMessage: 'You will need to register your deck during check-in before the tournament. You can start creating it now to save time.',
+  },
+
+  // Check-in
+  checkIn: {
+    // Modal
+    title: 'Check-in',
+    confirmPresenceTitle: 'Confirm your presence',
+    confirmPresenceMessage: 'You are about to confirm your participation in the tournament.',
+    deckRequiredTitle: 'Deck required',
+    deckRequiredMessage: 'You must select your deck for this tournament. Once checked in, you will not be able to change it.',
+
+    // Buttons
+    checkInButton: 'Check-in',
+    checkingIn: 'Checking in...',
+
+    // Status
+    checkedIn: 'Checked-in',
+    notCheckedIn: 'Not checked-in',
+
+    // Toast messages
+    successCheckIn: 'Check-in successful!',
+    errorCheckIn: 'Error during check-in',
+
+    // Admin
+    manualCheckIn: 'Manual check-in',
+    adminCheckInSuccess: 'Participant checked in successfully',
+    adminCheckInError: 'Error during manual check-in',
+    cancelCheckIn: 'Cancel check-in',
+    cancelCheckInSuccess: 'Check-in cancelled successfully',
+    cancelCheckInError: 'Error cancelling check-in',
+
+    // Modify deck
+    modifyDeck: 'Modify deck',
+    modifyDeckSuccess: 'Deck updated successfully',
+    modifyDeckError: 'Error updating deck',
   },
 
   // Deck selector
@@ -1189,11 +1267,23 @@ export const tournaments = {
         },
         {
           title: 'Capacity and Participation',
-          description: 'Set maximum number of players, entry fee, and whether proxies are allowed.',
+          description: 'Set maximum number of players, entry fee, registration approval, and whether proxies are allowed.',
           tips: [
             'Limit players based on your available space',
+            'Entry fee is optional and does not affect registration approval',
+            'Enable "Require approval" if you want to manually validate each registration',
             'Clearly indicate if proxies are allowed or not',
-            'Require deck registration to prevent mid-tournament changes',
+          ],
+        },
+        {
+          title: 'Deck Registration and Check-in',
+          description: 'Configure when and how players must register their deck, with or without a check-in phase.',
+          tips: [
+            'If check-in is DISABLED and deck is required: players select their deck during registration',
+            'If check-in is ENABLED and deck is required: players select their deck during the check-in period',
+            'Check-in allows confirming player presence before the tournament starts',
+            'Define the check-in window (e.g., 60 min before start until tournament launch)',
+            'If check-in AND deck required: players who don\'t check-in will be automatically excluded at start',
           ],
         },
         {
@@ -1233,10 +1323,12 @@ export const tournaments = {
       tasks: [
         {
           title: 'Starting the Tournament',
-          description: 'Once registrations are closed, start the tournament from the administration page.',
+          description: 'Once registrations are closed and check-in is done (if enabled), start the tournament from the administration page.',
           actions: [
-            'Verify all players have registered their decks (if required)',
-            'Manually validate participants if approval is required',
+            'If approval is required: manually validate pending participants',
+            'If check-in is enabled: wait for the check-in period to end',
+            'If check-in enabled AND deck required: players who haven\'t checked in will be automatically excluded',
+            'Verify that all required players have checked in (if enabled with deck)',
             'Click "Start Tournament" to create the first round',
             'First round pairings are generated automatically',
           ],
@@ -1361,6 +1453,14 @@ export const tournaments = {
           definition: 'Printed replacement cards representing official cards. The organizer decides to allow them or not.',
         },
         {
+          term: 'Check-in',
+          definition: 'Presence confirmation phase before the tournament starts. Players must confirm their participation and select their deck (if required) during a defined period. If check-in AND deck are both required, players who don\'t check-in are automatically excluded at start.',
+        },
+        {
+          term: 'Registration Approval',
+          definition: 'Option allowing the organizer to manually validate each player registration. Independent of entry fee.',
+        },
+        {
           term: 'Drop',
           definition: 'A player who withdraws from the tournament. They remain in standings but aren\'t paired for subsequent rounds.',
         },
@@ -1410,8 +1510,20 @@ export const tournaments = {
           answer: 'Launch Top Cut once all Swiss rounds are complete and all results are confirmed. The "Start Top Cut" button appears on the administration page.',
         },
         {
+          question: 'What is the difference between registration approval and entry fee?',
+          answer: 'Registration approval is an independent setting that allows you to manually validate each registration. Entry fee is simply the tournament entrance price and does not affect approval. You can have a free tournament with approval required, or a paid tournament with automatic registration.',
+        },
+        {
+          question: 'When do players need to register their deck?',
+          answer: 'It depends on your configuration: If check-in is DISABLED and deck is required, players select their deck during registration. If check-in is ENABLED and deck is required, players select their deck during the check-in period (and can modify it until check-in ends).',
+        },
+        {
+          question: 'What is the check-in phase for?',
+          answer: 'Check-in allows confirming player presence before the tournament starts. You define a time window (e.g., 60 minutes before start) during which players must confirm their participation. If a deck is required, they also select it at this time. Important: players who don\'t check-in are automatically excluded at start ONLY if both check-in AND deck are required.',
+        },
+        {
           question: 'Can players modify their deck during the tournament?',
-          answer: 'No, unless you explicitly allow it in your special rules. This is why deck registration is strongly recommended for competitive tournaments.',
+          answer: 'No, once the tournament has started, decks are locked. If check-in is enabled, players can modify their deck during the check-in period. Otherwise, the deck is final from registration.',
         },
         {
           question: 'Can I cancel a tournament after starting it?',
@@ -1428,6 +1540,12 @@ export const tournaments = {
       title: 'Ready to create your tournament?',
       description: 'You now have all the information needed to organize a successful tournament. Get started!',
       button: 'Create a Tournament',
+    },
+
+    discord: {
+      title: 'Need help or a demonstration?',
+      description: 'Join our Discord server to ask questions, request a demonstration of the tournament system, or chat with the organizer community!',
+      button: 'Join Discord',
     },
   },
 

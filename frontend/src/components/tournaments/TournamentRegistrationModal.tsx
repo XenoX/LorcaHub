@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { X, Info } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -8,6 +8,32 @@ import { tournamentService } from '../../services/tournamentService';
 import { DeckSelector } from './DeckSelector';
 import { ParticipantRole, ParticipantStatus } from '../../types/tournament.types';
 import type { Tournament } from '../../types/tournament.types';
+
+// Helper to check if we're in check-in period
+function isInCheckInPeriod(tournament: Tournament): boolean {
+  if (!tournament.checkInEnabled) return false;
+
+  const now = new Date();
+  const startDate = new Date(tournament.startDate);
+  const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
+  const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
+
+  const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
+
+  // Check if we've passed the start time
+  if (now < checkInStart) {
+    return false;
+  }
+
+  // If checkInEndMinutes is 0, check-in remains open as long as tournament is PUBLISHED
+  if (checkInEndMinutes === 0) {
+    return tournament.status === 'PUBLISHED';
+  }
+
+  // Normal case: check against the end time
+  const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
+  return now <= checkInEnd;
+}
 
 interface TournamentRegistrationModalProps {
   tournament: Tournament;
@@ -35,6 +61,19 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
     ).length || 0;
     return totalActivePlayers >= totalCapacity;
   }, [tournament]);
+
+  // Check-in period logic
+  const inCheckInPeriod = useMemo(() => isInCheckInPeriod(tournament), [tournament]);
+
+  // Should we require deck now?
+  // - If check-in enabled and outside check-in period: NO deck required at registration
+  // - If check-in enabled and in check-in period: deck required
+  // - If check-in disabled: deck required at registration
+  const shouldRequireDeckNow = useMemo(() => {
+    if (!tournament.requireDeckRegistration) return false;
+    if (!tournament.checkInEnabled) return true; // No check-in, require deck at registration
+    return inCheckInPeriod; // Check-in enabled, only require deck during check-in period
+  }, [tournament, inCheckInPeriod]);
 
   const [selectedRole, setSelectedRole] = useState<ParticipantRole>(() => {
     // If player role is full and user is head judge, default to STREAMER
@@ -80,7 +119,7 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
     e.preventDefault();
 
     // Validation
-    if (selectedRole === ParticipantRole.PLAYER && tournament.requireDeckRegistration && !selectedDeckId) {
+    if (selectedRole === ParticipantRole.PLAYER && shouldRequireDeckNow && !selectedDeckId) {
       showToast(t.tournaments.registrationModal.errorDeckRequired, 'error');
       return;
     }
@@ -215,12 +254,29 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
           </div>
 
           {/* Deck Selection for PLAYER role */}
-          {selectedRole === ParticipantRole.PLAYER && tournament.requireDeckRegistration && (
+          {selectedRole === ParticipantRole.PLAYER && shouldRequireDeckNow && (
             <DeckSelector
               tournamentFormat={tournament.format}
               selectedDeckId={selectedDeckId}
               onDeckSelect={setSelectedDeckId}
             />
+          )}
+
+          {/* Check-in info message when deck will be required later */}
+          {selectedRole === ParticipantRole.PLAYER && tournament.requireDeckRegistration && tournament.checkInEnabled && !inCheckInPeriod && (
+            <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <Info size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-blue-300 text-sm font-medium">
+                    {(t.tournaments.registrationModal as any).deckAtCheckInTitle || 'Deck requis au check-in'}
+                  </p>
+                  <p className="text-blue-300/80 text-sm mt-1">
+                    {(t.tournaments.registrationModal as any).deckAtCheckInMessage || 'Vous devrez enregistrer votre deck lors du check-in avant le tournoi. Vous pouvez commencer à le créer dès maintenant pour gagner du temps.'}
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
 
           {/* Stream URL for STREAMER role */}

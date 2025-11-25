@@ -123,7 +123,8 @@ export function MyTournamentsPage() {
           </button>
         </div>
 
-        {/* Filters */}
+        {/* Filters - Only show if user has at least 4 tournaments */}
+        {tournaments && tournaments.length >= 4 && (
         <div className="bg-gray-800 rounded-lg border border-gray-700 p-6 mb-6">
           <div className="flex items-center gap-2 mb-4">
             <Filter size={20} className="text-purple-400" />
@@ -185,6 +186,7 @@ export function MyTournamentsPage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Content */}
         {isLoading ? (

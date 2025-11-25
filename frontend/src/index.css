@@ -61,6 +61,34 @@ body {
   animation: shine 4s ease-in-out 1s 1;
 }
 
+/* Golden spotlight animation for team names */
+@keyframes golden-spotlight {
+  0%, 100% {
+    background-position: 200% center;
+  }
+  50% {
+    background-position: -200% center;
+  }
+}
+
+.golden-spotlight-text {
+  background: linear-gradient(
+    90deg,
+    #fbbf24 0%,
+    #fbbf24 35%,
+    #fef3c7 45%,
+    #fffbeb 50%,
+    #fef3c7 55%,
+    #fbbf24 65%,
+    #fbbf24 100%
+  );
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: golden-spotlight 10s ease-in-out infinite;
+}
+
 /* Force initial opacity to 0 for fade-in elements */
 .animate-fade-in {
   opacity: 0;

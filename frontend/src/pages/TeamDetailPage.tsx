@@ -348,7 +348,7 @@ export function TeamDetailPage() {
                 {/* Team Info */}
                 <div>
                   <div className="flex items-center gap-3 mb-2">
-                    <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+                    <h1 className="text-3xl font-bold golden-spotlight-text">
                       {getTeamTag(team)} {team.name}
                     </h1>
                     {/* Recruiting badge - visible only on desktop next to title */}
