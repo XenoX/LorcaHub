@@ -568,7 +568,7 @@ export function TournamentDetailPage() {
               <img
                 src={getTournamentImage(tournament)}
                 alt={tournament.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover opacity-70"
                 loading="lazy"
                 referrerPolicy="no-referrer"
                 crossOrigin="anonymous"
@@ -1692,13 +1692,26 @@ export function TournamentDetailPage() {
                 </div>
 
                 {/* 3. CONFIGURATION */}
-                {((tournament.structure === TournamentStructure.SWISS || tournament.structure === TournamentStructure.HYBRID) || tournament.roundDurationMinutes) && (
+                {((tournament.structure === TournamentStructure.SWISS || tournament.structure === TournamentStructure.HYBRID || tournament.structure === TournamentStructure.SINGLE_ELIMINATION) || tournament.roundDurationMinutes) && (
                   <div>
                     <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
                       <Hash size={16} className="text-purple-400" />
                       {t.tournaments.detail.configuration || 'Configuration'}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {/* Number of Rounds - Single Elimination */}
+                      {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && (
+                        <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                          <Trophy size={20} className="text-yellow-400" />
+                          <div>
+                            <p className="text-sm text-gray-400">{t.tournaments.detail.eliminationRoundsCount || 'Tours'}</p>
+                            <p className="font-semibold text-white">
+                              {Math.ceil(Math.log2(tournament.maxPlayers))}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Number of Rounds - Swiss */}
                       {(tournament.structure === TournamentStructure.SWISS || tournament.structure === TournamentStructure.HYBRID) && (
                         <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
@@ -1965,23 +1978,23 @@ export function TournamentDetailPage() {
           </div>
 
           {/* Description - Full width */}
-          {tournament.description && (
+          {tournament.description && tournament.description.replace(/<[^>]*>/g, '').trim() && (
             <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
-              <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.description}</h2>
               <div
                 className="text-gray-300 prose prose-invert max-w-none"
                 dangerouslySetInnerHTML={{ __html: tournament.description }}
               />
-              {/* Report button - shown when not creator */}
-              {user && tournament.creatorId !== user.id && (
-                <div className="mt-4">
-                  <ReportButton
-                    resourceType="TOURNAMENT"
-                    resourceId={tournament.id}
-                    resourceName={tournament.name}
-                  />
-                </div>
-              )}
+            </div>
+          )}
+
+          {/* Report button - shown when not creator */}
+          {user && tournament.creatorId !== user.id && (
+            <div className="mb-4 md:mb-6 px-3 md:px-0">
+              <ReportButton
+                resourceType="TOURNAMENT"
+                resourceId={tournament.id}
+                resourceName={tournament.name}
+              />
             </div>
           )}
 
