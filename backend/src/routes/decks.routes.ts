@@ -305,6 +305,25 @@ router.get('/shared/:shareToken/sessions/:sessionId/stats', async (req: Request,
 });
 
 /**
+ * GET /api/decks/shared/:shareToken/sessions/:sessionId/diff
+ * Get deck diff for a session by share token (public)
+ */
+router.get('/shared/:shareToken/sessions/:sessionId/diff', async (req: Request, res: Response) => {
+  try {
+    const { shareToken, sessionId } = req.params;
+
+    const diff = await DeckPlaySessionService.getDeckDiffByShareToken(sessionId, shareToken);
+    res.json(diff);
+  } catch (error: any) {
+    console.error('Error fetching deck diff by share token:', error);
+    if (error.message === 'Invalid share token' || error.message === 'Session not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
  * GET /api/decks/shared/:shareToken/stats/global
  * Get global stats by share token (public)
  */

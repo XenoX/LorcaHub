@@ -33,6 +33,7 @@ interface DeckDiff {
   added: DeckDiffCard[];
   removed: DeckDiffCard[];
   modified: Array<DeckDiffCard & { oldQuantity: number; newQuantity: number }>;
+  isInitialDeck?: boolean;
 }
 
 export class DeckPlaySessionService {
@@ -311,12 +312,26 @@ export class DeckPlaySessionService {
       orderBy: { createdAt: 'desc' },
     });
 
-    // No previous session = no diff
+    const currentSnapshot = session.deckSnapshot as unknown as DeckSnapshot;
+
+    // No previous session = show full deck as "initial deck"
     if (!previousSession) {
-      return null;
+      const initialDeck: DeckDiffCard[] = currentSnapshot.deckCards
+        .filter((card) => !card.isSideboard)
+        .map((card) => ({ cardId: card.cardId, quantity: card.quantity }));
+
+      if (initialDeck.length === 0) {
+        return null;
+      }
+
+      return {
+        added: initialDeck,
+        removed: [],
+        modified: [],
+        isInitialDeck: true,
+      };
     }
 
-    const currentSnapshot = session.deckSnapshot as unknown as DeckSnapshot;
     const previousSnapshot = previousSession.deckSnapshot as unknown as DeckSnapshot;
 
     // Build card maps for comparison
@@ -480,5 +495,119 @@ export class DeckPlaySessionService {
     }
 
     return session as SessionWithMatches;
+  }
+
+  /**
+   * Get deck diff between current session and previous session (public access via share token)
+   */
+  static async getDeckDiffByShareToken(
+    sessionId: string,
+    shareToken: string
+  ): Promise<DeckDiff | null> {
+    // Find deck by share token
+    const deck = await prisma.deck.findUnique({
+      where: { sessionsShareToken: shareToken },
+      select: { id: true },
+    });
+
+    if (!deck) {
+      throw new Error('Invalid share token');
+    }
+
+    // Get the session
+    const session = await prisma.deckPlaySession.findUnique({
+      where: { id: sessionId },
+    });
+
+    if (!session) {
+      throw new Error('Session not found');
+    }
+
+    // Verify session belongs to the deck
+    if (session.deckId !== deck.id) {
+      throw new Error('Session does not belong to this deck');
+    }
+
+    // Get previous session (by creation date)
+    const previousSession = await prisma.deckPlaySession.findFirst({
+      where: {
+        deckId: session.deckId,
+        createdAt: {
+          lt: session.createdAt,
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const currentSnapshot = session.deckSnapshot as unknown as DeckSnapshot;
+
+    // No previous session = show full deck as "initial deck"
+    if (!previousSession) {
+      const initialDeck: DeckDiffCard[] = currentSnapshot.deckCards
+        .filter((card) => !card.isSideboard)
+        .map((card) => ({ cardId: card.cardId, quantity: card.quantity }));
+
+      if (initialDeck.length === 0) {
+        return null;
+      }
+
+      return {
+        added: initialDeck,
+        removed: [],
+        modified: [],
+        isInitialDeck: true,
+      };
+    }
+
+    const previousSnapshot = previousSession.deckSnapshot as unknown as DeckSnapshot;
+
+    // Build card maps for comparison
+    const currentCards = new Map<string, number>();
+    const previousCards = new Map<string, number>();
+
+    currentSnapshot.deckCards
+      .filter((card) => !card.isSideboard)
+      .forEach((card) => {
+        currentCards.set(card.cardId, card.quantity);
+      });
+
+    previousSnapshot.deckCards
+      .filter((card) => !card.isSideboard)
+      .forEach((card) => {
+        previousCards.set(card.cardId, card.quantity);
+      });
+
+    const added: DeckDiffCard[] = [];
+    const removed: DeckDiffCard[] = [];
+    const modified: Array<DeckDiffCard & { oldQuantity: number; newQuantity: number }> = [];
+
+    // Find added and modified cards
+    for (const [cardId, quantity] of currentCards) {
+      const prevQuantity = previousCards.get(cardId);
+      if (prevQuantity === undefined) {
+        added.push({ cardId, quantity });
+      } else if (prevQuantity !== quantity) {
+        modified.push({
+          cardId,
+          quantity,
+          oldQuantity: prevQuantity,
+          newQuantity: quantity,
+        });
+      }
+    }
+
+    // Find removed cards
+    for (const [cardId, quantity] of previousCards) {
+      if (!currentCards.has(cardId)) {
+        removed.push({ cardId, quantity });
+      }
+    }
+
+    // If no changes, return null
+    if (added.length === 0 && removed.length === 0 && modified.length === 0) {
+      return null;
+    }
+
+    return { added, removed, modified };
   }
 }

@@ -63,6 +63,8 @@ export const deckPlay = {
 
   // Deck Diff
   deckDiff: 'Changements du deck',
+  initialDeck: 'Deck initial',
+  cards: 'cartes',
   noDeckDiff: 'Aucun changement depuis la session précédente',
   added: 'Ajoutées',
   removed: 'Retirées',

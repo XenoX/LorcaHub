@@ -6,6 +6,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import type { Language } from '../i18n/translations';
 import { ColorIcon } from '../components/cards/ColorIcon';
 import { SessionStats } from '../components/deckPlay/SessionStats';
+import { DeckDiffDisplay } from '../components/deckPlay/DeckDiffDisplay';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
 import type { SessionWithMatches } from '../types/deckPlay.types';
 import { calculateMatchResult, DeckPlayGameResult } from '../types/deckPlay.types';
@@ -56,6 +57,13 @@ export function PublicSessionsPage() {
   const { data: sessionStats } = useQuery({
     queryKey: ['sharedSessionStats', shareToken, selectedSession?.id],
     queryFn: () => deckPlayService.getSharedSessionStats(shareToken!, selectedSession!.id),
+    enabled: !!shareToken && !!selectedSession,
+  });
+
+  // Fetch deck diff for selected session
+  const { data: deckDiff } = useQuery({
+    queryKey: ['sharedDeckDiff', shareToken, selectedSession?.id],
+    queryFn: () => deckPlayService.getSharedDeckDiff(shareToken!, selectedSession!.id),
     enabled: !!shareToken && !!selectedSession,
   });
 
@@ -238,6 +246,13 @@ export function PublicSessionsPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Deck Diff */}
+                {deckDiff && (
+                  <div className="mb-6">
+                    <DeckDiffDisplay deckDiff={deckDiff} />
+                  </div>
+                )}
 
                 {/* Session Stats */}
                 {sessionStats && <SessionStats stats={sessionStats} />}

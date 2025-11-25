@@ -63,6 +63,8 @@ export const deckPlay = {
 
   // Deck Diff
   deckDiff: 'Modifiche del Mazzo',
+  initialDeck: 'Mazzo iniziale',
+  cards: 'carte',
   noDeckDiff: 'Nessuna modifica dalla sessione precedente',
   added: 'Aggiunte',
   removed: 'Rimosse',
