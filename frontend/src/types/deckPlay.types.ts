@@ -176,6 +176,7 @@ export interface DeckDiff {
   added: DeckDiffCard[];
   removed: DeckDiffCard[];
   modified: Array<DeckDiffCard & { oldQuantity: number; newQuantity: number }>;
+  isInitialDeck?: boolean;
 }
 
 // API Request/Response types
