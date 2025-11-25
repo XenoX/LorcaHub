@@ -498,7 +498,9 @@ export function TeamDetailPage() {
                         )}
                         {member.role === 'CREATOR' && <span className="text-gray-500">•</span>}
                         <span className="text-xs text-gray-400">
-                          {t.teams.joinedOn || 'Joined'} {new Date(member.joinedAt).toLocaleDateString()}
+                          {t.teams.joinedOn || 'Joined'} {new Date(member.joinedAt).toLocaleDateString(
+                            ['fr', 'de', 'it'].includes(language) ? `${language}-${language.toUpperCase()}` : 'en-US'
+                          )}
                         </span>
                       </div>
                     </div>
