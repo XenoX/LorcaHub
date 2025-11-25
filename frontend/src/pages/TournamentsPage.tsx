@@ -248,7 +248,7 @@ export function TournamentsPage() {
                     <img
                       src={getTournamentImage(tournament)}
                       alt={tournament.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover opacity-80"
                       loading="lazy"
                       referrerPolicy="no-referrer"
                       crossOrigin="anonymous"

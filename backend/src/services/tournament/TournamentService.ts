@@ -31,6 +31,9 @@ interface CreateTournamentData {
   topCutSize?: number;
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5';
   thirdPlaceMatch?: boolean;
+  checkInEnabled?: boolean;
+  checkInStartMinutes?: number;
+  checkInEndMinutes?: number;
 }
 
 interface UpdateTournamentData {
@@ -60,6 +63,9 @@ interface UpdateTournamentData {
   topCutSize?: number | null;
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5' | null;
   thirdPlaceMatch?: boolean;
+  checkInEnabled?: boolean;
+  checkInStartMinutes?: number;
+  checkInEndMinutes?: number;
 }
 
 interface TournamentFilters {
@@ -447,6 +453,22 @@ export class TournamentService {
             notIn: [ParticipantStatus.WITHDRAWN, ParticipantStatus.REJECTED],
           },
         },
+        include: {
+          deck: {
+            select: {
+              id: true,
+              name: true,
+              colors: true,
+            },
+          },
+          tournamentDeck: {
+            select: {
+              id: true,
+              name: true,
+              colors: true,
+            },
+          },
+        },
       });
     }
 
@@ -675,6 +697,9 @@ export class TournamentService {
     if (filteredData.topCutSize !== undefined) updateData.topCutSize = filteredData.topCutSize;
     if (filteredData.topCutMatchFormat !== undefined) updateData.topCutMatchFormat = filteredData.topCutMatchFormat as any;
     if (filteredData.thirdPlaceMatch !== undefined) updateData.thirdPlaceMatch = filteredData.thirdPlaceMatch;
+    if (filteredData.checkInEnabled !== undefined) updateData.checkInEnabled = filteredData.checkInEnabled;
+    if (filteredData.checkInStartMinutes !== undefined) updateData.checkInStartMinutes = filteredData.checkInStartMinutes;
+    if (filteredData.checkInEndMinutes !== undefined) updateData.checkInEndMinutes = filteredData.checkInEndMinutes;
 
     const updated = await prisma.tournament.update({
       where: { id: tournamentId },
@@ -780,6 +805,9 @@ export class TournamentService {
     let originalDeckId: string | undefined;
     let tournamentDeckId: string | undefined;
 
+    // Check if we're in check-in period (for auto check-in on registration)
+    const isInCheckInPeriod = this.isCheckInPeriod(tournament);
+
     // If registering as player, check for tournament capacity (including waitlist)
     if (data.role === 'PLAYER') {
       const approvedPlayerCount = await this.getApprovedPlayerCount(tournamentId);
@@ -804,9 +832,16 @@ export class TournamentService {
         throw new Error('TOURNAMENT_FULL');
       }
 
-      // Deck is required for players if tournament requires it
+      // Deck requirement logic:
+      // - If check-in is enabled and we're OUTSIDE check-in period: deck NOT required at registration
+      // - If check-in is enabled and we're IN check-in period: deck required + auto check-in
+      // - If check-in is disabled: deck required at registration (original behavior)
       if (tournament.requireDeckRegistration && !data.deckId) {
-        throw new Error('DECK_REQUIRED');
+        if (!tournament.checkInEnabled || isInCheckInPeriod) {
+          // Check-in disabled OR in check-in period: deck is required now
+          throw new Error('DECK_REQUIRED');
+        }
+        // Otherwise: check-in enabled and outside check-in period, deck will be required at check-in
       }
 
       // Process deck if provided
@@ -841,6 +876,11 @@ export class TournamentService {
             deck.format !== TournamentFormat.CORE &&
             deck.format !== TournamentFormat.INFINITY) {
           throw new Error('DECK_FORMAT_MISMATCH');
+        }
+
+        // Verify deck is valid
+        if (!deck.isValid) {
+          throw new Error('INVALID_DECK');
         }
 
         // Store original deck reference for information
@@ -888,16 +928,19 @@ export class TournamentService {
       if (approvedPlayerCount >= tournament.maxPlayers) {
         // Tournament is full, player goes to waitlist
         status = ParticipantStatus.WAITLISTED;
-      } else if (!tournament.entryFee || tournament.entryFee.equals(0)) {
-        // No entry fee, auto-approve
-        status = ParticipantStatus.APPROVED;
-      } else {
-        // Has entry fee, requires approval
+      } else if (tournament.requireApproval) {
+        // Approval required, set as pending
         status = ParticipantStatus.PENDING;
+      } else {
+        // No approval required, auto-approve
+        status = ParticipantStatus.APPROVED;
       }
     } else {
       status = ParticipantStatus.PENDING;
     }
+
+    // Determine if player should be auto checked-in (registering during check-in period)
+    const shouldAutoCheckIn = data.role === 'PLAYER' && isInCheckInPeriod && tournament.checkInEnabled;
 
     // Use upsert to allow re-registration after withdrawal/rejection
     const participant = await prisma.tournamentParticipant.upsert({
@@ -914,6 +957,11 @@ export class TournamentService {
         tournamentDeckId,
         streamUrl: data.streamUrl,
         notes: data.notes,
+        // Auto check-in if registering during check-in period
+        ...(shouldAutoCheckIn && {
+          checkedIn: true,
+          checkedInAt: new Date(),
+        }),
       },
       create: {
         tournamentId,
@@ -924,6 +972,11 @@ export class TournamentService {
         tournamentDeckId,
         streamUrl: data.streamUrl,
         notes: data.notes,
+        // Auto check-in if registering during check-in period
+        ...(shouldAutoCheckIn && {
+          checkedIn: true,
+          checkedInAt: new Date(),
+        }),
       },
       include: {
         user: {
@@ -1002,6 +1055,47 @@ export class TournamentService {
   }
 
   /**
+   * Get list of approved players who haven't checked in
+   */
+  static async getNonCheckedInPlayers(tournamentId: string) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      return [];
+    }
+
+    // Only relevant for tournaments with check-in enabled and deck required
+    if (!tournament.checkInEnabled || !tournament.requireDeckRegistration) {
+      return [];
+    }
+
+    const nonCheckedInPlayers = await prisma.tournamentParticipant.findMany({
+      where: {
+        tournamentId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+        checkedIn: false,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+          },
+        },
+      },
+    });
+
+    return nonCheckedInPlayers.map(p => ({
+      id: p.id,
+      username: p.user.username || p.user.discordUsername || 'Unknown',
+    }));
+  }
+
+  /**
    * Start tournament
    */
   static async startTournament(tournamentId: string, userId: string) {
@@ -1024,7 +1118,37 @@ export class TournamentService {
       throw new Error('TOURNAMENT_NOT_PUBLISHED');
     }
 
-    // Check minimum player count
+    // If tournament has check-in enabled and deck required, exclude non-checked-in players
+    const excludedPlayers: string[] = [];
+    if (tournament.checkInEnabled && tournament.requireDeckRegistration) {
+      const nonCheckedInPlayers = await prisma.tournamentParticipant.findMany({
+        where: {
+          tournamentId,
+          role: ParticipantRole.PLAYER,
+          status: ParticipantStatus.APPROVED,
+          checkedIn: false,
+        },
+        include: {
+          user: {
+            select: {
+              username: true,
+              discordUsername: true,
+            },
+          },
+        },
+      });
+
+      // Change status of non-checked-in players to WITHDRAWN
+      for (const participant of nonCheckedInPlayers) {
+        await prisma.tournamentParticipant.update({
+          where: { id: participant.id },
+          data: { status: ParticipantStatus.WITHDRAWN },
+        });
+        excludedPlayers.push(participant.user.username || participant.user.discordUsername || 'Unknown');
+      }
+    }
+
+    // Check minimum player count (after excluding non-checked-in players)
     const approvedPlayerCount = await this.getApprovedPlayerCount(tournamentId);
     if (approvedPlayerCount < 2) {
       throw new Error('MINIMUM_TWO_PLAYERS_REQUIRED');
@@ -1058,6 +1182,7 @@ export class TournamentService {
     return {
       ...updated,
       entryFee: updated.entryFee ? parseFloat(updated.entryFee.toString()) : null,
+      excludedPlayers,
     };
   }
 
@@ -1783,5 +1908,492 @@ export class TournamentService {
     });
 
     return tournament?.broadcastMessage || null;
+  }
+
+  /**
+   * Check if tournament is currently in check-in period
+   * If checkInEndMinutes is 0, check-in remains open as long as tournament status is PUBLISHED
+   */
+  static isCheckInPeriod(tournament: {
+    startDate: Date;
+    checkInEnabled: boolean;
+    checkInStartMinutes: number;
+    checkInEndMinutes: number;
+    status?: TournamentStatus;
+  }): boolean {
+    if (!tournament.checkInEnabled) {
+      return false;
+    }
+
+    const now = new Date();
+    const startDate = new Date(tournament.startDate);
+    const checkInStart = new Date(startDate.getTime() - tournament.checkInStartMinutes * 60 * 1000);
+
+    // Check if we've passed the start time
+    if (now < checkInStart) {
+      return false;
+    }
+
+    // If checkInEndMinutes is 0, check-in remains open as long as tournament is PUBLISHED
+    if (tournament.checkInEndMinutes === 0) {
+      // If status is provided, use it; otherwise fall back to time-based check
+      if (tournament.status !== undefined) {
+        return tournament.status === TournamentStatus.PUBLISHED;
+      }
+      // Fallback: check if we haven't passed the start date
+      return now <= startDate;
+    }
+
+    // Normal case: check against the end time
+    const checkInEnd = new Date(startDate.getTime() - tournament.checkInEndMinutes * 60 * 1000);
+    return now <= checkInEnd;
+  }
+
+  /**
+   * Get check-in period information for a tournament
+   */
+  static getCheckInInfo(tournament: {
+    startDate: Date;
+    checkInEnabled: boolean;
+    checkInStartMinutes: number;
+    checkInEndMinutes: number;
+  }): {
+    enabled: boolean;
+    isOpen: boolean;
+    startTime: Date;
+    endTime: Date;
+  } {
+    const startDate = new Date(tournament.startDate);
+    const checkInStart = new Date(startDate.getTime() - tournament.checkInStartMinutes * 60 * 1000);
+    const checkInEnd = new Date(startDate.getTime() - tournament.checkInEndMinutes * 60 * 1000);
+
+    return {
+      enabled: tournament.checkInEnabled,
+      isOpen: this.isCheckInPeriod(tournament),
+      startTime: checkInStart,
+      endTime: checkInEnd,
+    };
+  }
+
+  /**
+   * Player check-in for tournament
+   */
+  static async checkIn(tournamentId: string, userId: string, deckId?: string) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Tournament must be published
+    if (tournament.status !== TournamentStatus.PUBLISHED) {
+      throw new Error('TOURNAMENT_NOT_PUBLISHED');
+    }
+
+    // Check-in must be enabled
+    if (!tournament.checkInEnabled) {
+      throw new Error('CHECKIN_NOT_ENABLED');
+    }
+
+    // Must be in check-in period
+    if (!this.isCheckInPeriod(tournament)) {
+      throw new Error('CHECKIN_NOT_OPEN');
+    }
+
+    // Find participant
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId,
+        userId,
+        role: ParticipantRole.PLAYER,
+        status: {
+          in: [ParticipantStatus.APPROVED, ParticipantStatus.PENDING],
+        },
+      },
+    });
+
+    if (!participant) {
+      throw new Error('NOT_REGISTERED');
+    }
+
+    // Already checked in
+    if (participant.checkedIn) {
+      throw new Error('ALREADY_CHECKED_IN');
+    }
+
+    // Variables to store deck references
+    let originalDeckId: string | undefined = participant.deckId || undefined;
+    let tournamentDeckId: string | undefined = participant.tournamentDeckId || undefined;
+
+    // If deck is required and not already registered, process deck
+    if (tournament.requireDeckRegistration && !participant.tournamentDeckId) {
+      if (!deckId) {
+        throw new Error('DECK_REQUIRED');
+      }
+
+      // Verify deck exists and belongs to user
+      const deck = await prisma.deck.findUnique({
+        where: { id: deckId },
+        include: {
+          deckCards: {
+            include: {
+              card: true,
+            },
+          },
+        },
+      });
+
+      if (!deck) {
+        throw new Error('DECK_NOT_FOUND');
+      }
+
+      if (deck.userId !== userId) {
+        throw new Error('DECK_NOT_FOUND');
+      }
+
+      // Verify deck format is compatible with tournament format
+      if (tournament.format === TournamentFormat.CORE && deck.format !== TournamentFormat.CORE) {
+        throw new Error('DECK_FORMAT_MISMATCH');
+      }
+      if (tournament.format === TournamentFormat.INFINITY &&
+          deck.format !== TournamentFormat.CORE &&
+          deck.format !== TournamentFormat.INFINITY) {
+        throw new Error('DECK_FORMAT_MISMATCH');
+      }
+
+      // Verify deck is valid
+      if (!deck.isValid) {
+        throw new Error('INVALID_DECK');
+      }
+
+      // Store original deck reference
+      originalDeckId = deck.id;
+
+      // Create a snapshot of the deck for the tournament
+      const tournamentDeck = await prisma.tournamentDeck.create({
+        data: {
+          name: deck.name,
+          format: deck.format,
+          colors: deck.colors,
+          isValid: deck.isValid,
+          originalDeckId: deck.id,
+          cards: {
+            create: deck.deckCards.map((deckCard) => ({
+              cardId: deckCard.cardId,
+              quantity: deckCard.quantity,
+              isSideboard: deckCard.isSideboard,
+            })),
+          },
+        },
+      });
+
+      tournamentDeckId = tournamentDeck.id;
+    }
+
+    // Update participant with check-in status and deck
+    const updatedParticipant = await prisma.tournamentParticipant.update({
+      where: { id: participant.id },
+      data: {
+        checkedIn: true,
+        checkedInAt: new Date(),
+        deckId: originalDeckId,
+        tournamentDeckId,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+        tournamentDeck: {
+          select: {
+            id: true,
+            name: true,
+            format: true,
+            colors: true,
+            isValid: true,
+          },
+        },
+      },
+    });
+
+    return updatedParticipant;
+  }
+
+  /**
+   * Admin manual check-in for participant (only if deck not required)
+   */
+  static async adminCheckIn(tournamentId: string, participantId: string, adminId: string) {
+    // Verify admin has permission
+    const canManage = await this.canManageTournament(tournamentId, adminId);
+    if (!canManage) {
+      throw new Error('FORBIDDEN');
+    }
+
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Tournament must be published
+    if (tournament.status !== TournamentStatus.PUBLISHED) {
+      throw new Error('TOURNAMENT_NOT_PUBLISHED');
+    }
+
+    // Cannot manually check-in if deck is required
+    if (tournament.requireDeckRegistration) {
+      throw new Error('MANUAL_CHECKIN_NOT_ALLOWED');
+    }
+
+    // Find participant
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        id: participantId,
+        tournamentId,
+        role: ParticipantRole.PLAYER,
+        status: {
+          in: [ParticipantStatus.APPROVED, ParticipantStatus.PENDING],
+        },
+      },
+    });
+
+    if (!participant) {
+      throw new Error('PARTICIPANT_NOT_FOUND');
+    }
+
+    // Already checked in
+    if (participant.checkedIn) {
+      throw new Error('ALREADY_CHECKED_IN');
+    }
+
+    // Update participant with check-in status
+    const updatedParticipant = await prisma.tournamentParticipant.update({
+      where: { id: participant.id },
+      data: {
+        checkedIn: true,
+        checkedInAt: new Date(),
+        checkedInById: adminId,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    return updatedParticipant;
+  }
+
+  /**
+   * Admin cancel check-in for participant
+   */
+  static async cancelCheckIn(tournamentId: string, participantId: string, adminId: string) {
+    // Verify admin has permission
+    const canManage = await this.canManageTournament(tournamentId, adminId);
+    if (!canManage) {
+      throw new Error('FORBIDDEN');
+    }
+
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Tournament must be published
+    if (tournament.status !== TournamentStatus.PUBLISHED) {
+      throw new Error('TOURNAMENT_NOT_PUBLISHED');
+    }
+
+    // Find participant
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        id: participantId,
+        tournamentId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+      },
+    });
+
+    if (!participant) {
+      throw new Error('PARTICIPANT_NOT_FOUND');
+    }
+
+    // Must be checked in
+    if (!participant.checkedIn) {
+      throw new Error('NOT_CHECKED_IN');
+    }
+
+    // Update participant to remove check-in status
+    const updatedParticipant = await prisma.tournamentParticipant.update({
+      where: { id: participant.id },
+      data: {
+        checkedIn: false,
+        checkedInAt: null,
+        checkedInById: null,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    return updatedParticipant;
+  }
+
+  /**
+   * Player update deck during check-in phase (only for tournaments with deck required)
+   */
+  static async updateCheckInDeck(tournamentId: string, userId: string, newDeckId: string) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Tournament must be published
+    if (tournament.status !== TournamentStatus.PUBLISHED) {
+      throw new Error('TOURNAMENT_NOT_PUBLISHED');
+    }
+
+    // Must require deck registration
+    if (!tournament.requireDeckRegistration) {
+      throw new Error('DECK_NOT_REQUIRED');
+    }
+
+    // Must be in check-in period
+    if (!tournament.checkInEnabled) {
+      throw new Error('CHECKIN_NOT_ENABLED');
+    }
+
+    // Use the centralized check-in period validation
+    if (!this.isCheckInPeriod(tournament)) {
+      throw new Error('CHECKIN_NOT_OPEN');
+    }
+
+    // Find participant
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId,
+        userId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+      },
+    });
+
+    if (!participant) {
+      throw new Error('NOT_REGISTERED');
+    }
+
+    // Must be checked in
+    if (!participant.checkedIn) {
+      throw new Error('NOT_CHECKED_IN');
+    }
+
+    // Verify the new deck exists and belongs to user
+    const newDeck = await prisma.deck.findFirst({
+      where: {
+        id: newDeckId,
+        userId,
+      },
+    });
+
+    if (!newDeck) {
+      throw new Error('DECK_NOT_FOUND');
+    }
+
+    // Validate deck format
+    if (tournament.format === TournamentFormat.CORE && newDeck.format !== 'CORE') {
+      throw new Error('INVALID_DECK_FORMAT');
+    }
+
+    if (!newDeck.isValid) {
+      throw new Error('INVALID_DECK');
+    }
+
+    // Create a copy of the new deck for the tournament
+    const deckCards = await prisma.deckCard.findMany({
+      where: { deckId: newDeckId },
+    });
+
+    // Delete the old tournament deck if it exists
+    if (participant.tournamentDeckId) {
+      await prisma.tournamentDeckCard.deleteMany({
+        where: { tournamentDeckId: participant.tournamentDeckId },
+      });
+      await prisma.tournamentDeck.delete({
+        where: { id: participant.tournamentDeckId },
+      });
+    }
+
+    // Create new tournament deck
+    const tournamentDeck = await prisma.tournamentDeck.create({
+      data: {
+        name: newDeck.name,
+        format: newDeck.format,
+        colors: newDeck.colors,
+        isValid: newDeck.isValid,
+        originalDeckId: newDeckId,
+        cards: {
+          create: deckCards.map(dc => ({
+            cardId: dc.cardId,
+            quantity: dc.quantity,
+          })),
+        },
+      },
+    });
+
+    // Update participant with new deck reference
+    const updatedParticipant = await prisma.tournamentParticipant.update({
+      where: { id: participant.id },
+      data: {
+        deckId: newDeckId,
+        tournamentDeckId: tournamentDeck.id,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+        tournamentDeck: {
+          select: {
+            id: true,
+            name: true,
+            format: true,
+            colors: true,
+            isValid: true,
+          },
+        },
+      },
+    });
+
+    return updatedParticipant;
   }
 }
