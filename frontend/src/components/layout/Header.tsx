@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useMobileMenu } from '@/contexts/MobileMenuContext';
 import type { Language } from '@/i18n/translations';
 
 const languageFlags: Record<Language, string> = {
@@ -31,9 +32,9 @@ export function Header() {
   const { language, setLanguage, t } = useLanguage();
   const { user, isAuthenticated, isModerator, logout } = useAuth();
   const location = useLocation();
+  const { isOpen: showMobileMenu, toggle: toggleMobileMenu, close: closeMobileMenu } = useMobileMenu();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -267,7 +268,7 @@ export function Header() {
 
             {/* Bouton Hamburger (Mobile) */}
             <button
-              onClick={() => setShowMobileMenu(!showMobileMenu)}
+              onClick={toggleMobileMenu}
               className="md:hidden p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition"
               aria-label="Menu"
             >
@@ -290,7 +291,7 @@ export function Header() {
             {/* Overlay */}
             <div
               className="fixed inset-0 bg-black/50 z-30 md:hidden"
-              onClick={() => setShowMobileMenu(false)}
+              onClick={() => closeMobileMenu()}
             ></div>
 
             {/* Panneau Mobile */}
@@ -300,7 +301,7 @@ export function Header() {
                 <nav className="flex flex-col gap-2 mb-6">
                   <Link
                     to="/cards"
-                    onClick={() => setShowMobileMenu(false)}
+                    onClick={() => closeMobileMenu()}
                     className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
                       isActive('/cards')
                         ? 'bg-amber-600 text-white'
@@ -311,7 +312,7 @@ export function Header() {
                   </Link>
                   <Link
                     to="/decks"
-                    onClick={() => setShowMobileMenu(false)}
+                    onClick={() => closeMobileMenu()}
                     className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
                       isActive('/decks')
                         ? 'bg-amber-600 text-white'
@@ -322,7 +323,7 @@ export function Header() {
                   </Link>
                   <Link
                     to="/collection"
-                    onClick={() => setShowMobileMenu(false)}
+                    onClick={() => closeMobileMenu()}
                     className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
                       isActive('/collection')
                         ? 'bg-amber-600 text-white'
@@ -333,7 +334,7 @@ export function Header() {
                   </Link>
                   <Link
                     to="/teams"
-                    onClick={() => setShowMobileMenu(false)}
+                    onClick={() => closeMobileMenu()}
                     className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
                       location.pathname.startsWith('/teams')
                         ? 'bg-amber-600 text-white'
@@ -344,7 +345,7 @@ export function Header() {
                   </Link>
                   <Link
                     to="/tournaments"
-                    onClick={() => setShowMobileMenu(false)}
+                    onClick={() => closeMobileMenu()}
                     className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
                       location.pathname.startsWith('/tournaments')
                         ? 'bg-amber-600 text-white'
@@ -364,7 +365,7 @@ export function Header() {
                         key={lang}
                         onClick={() => {
                           setLanguage(lang);
-                          setShowMobileMenu(false);
+                          closeMobileMenu();
                         }}
                         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition ${
                           language === lang
@@ -405,21 +406,21 @@ export function Header() {
                     <div className="flex flex-col gap-2">
                       <Link
                         to="/profile"
-                        onClick={() => setShowMobileMenu(false)}
+                        onClick={() => closeMobileMenu()}
                         className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
                       >
                         {t.nav.profile}
                       </Link>
                       <Link
                         to="/decks?tab=myDecks"
-                        onClick={() => setShowMobileMenu(false)}
+                        onClick={() => closeMobileMenu()}
                         className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
                       >
                         {t.nav.myDecks}
                       </Link>
                       <Link
                         to="/profile/tournaments"
-                        onClick={() => setShowMobileMenu(false)}
+                        onClick={() => closeMobileMenu()}
                         className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
                       >
                         {t.nav.myTournaments || 'My Tournaments'}
@@ -429,7 +430,7 @@ export function Header() {
                       {isModerator && (
                         <Link
                           to="/admin"
-                          onClick={() => setShowMobileMenu(false)}
+                          onClick={() => closeMobileMenu()}
                           className="px-4 py-3 text-sm text-purple-400 hover:bg-gray-700 rounded-lg transition flex items-center gap-2"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -442,7 +443,7 @@ export function Header() {
                       <button
                         onClick={() => {
                           logout();
-                          setShowMobileMenu(false);
+                          closeMobileMenu();
                         }}
                         className="px-4 py-3 text-sm text-red-400 hover:bg-gray-700 rounded-lg transition flex items-center gap-2"
                       >
@@ -457,7 +458,7 @@ export function Header() {
                   <div className="border-t border-gray-700 pt-4">
                     <Link
                       to="/login"
-                      onClick={() => setShowMobileMenu(false)}
+                      onClick={() => closeMobileMenu()}
                       className="block w-full px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-lg transition text-center"
                     >
                       {t.nav.login}

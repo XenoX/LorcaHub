@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Card } from '../../types/card.types';
 import { useProxy } from '../../contexts/ProxyContext';
+import { LongPressPreview } from '../gestures/LongPressPreview';
 import { ExternalLink, Loader2 } from 'lucide-react';
 
 interface CardItemProps {
@@ -57,9 +58,19 @@ export function CardItem({ card, onClick }: CardItemProps) {
   const colors = card.colors && card.colors.length > 0 ? card.colors : ['Amber'];
   const isMultiColor = colors.length > 1;
 
+  // Preview content for long press
+  const previewContent = (
+    <img
+      src={translation.imageUrl}
+      alt={translation.fullName}
+      className="max-w-[85vw] max-h-[75vh] rounded-xl shadow-2xl"
+    />
+  );
+
   if (isMultiColor) {
     const gradientColors = colors.map(getColorHex).join(', ');
     return (
+      <LongPressPreview previewContent={previewContent}>
       <div
         className={`w-full relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
         onClick={handleClick}
@@ -139,12 +150,14 @@ export function CardItem({ card, onClick }: CardItemProps) {
           )}
         </button>
       </div>
+      </LongPressPreview>
     );
   }
 
   // Single color
   const ringColor = getColorHex(colors[0]);
   return (
+    <LongPressPreview previewContent={previewContent}>
     <div
       className={`w-full relative cursor-pointer rounded-xl hover:ring-4 transition-all duration-300 overflow-hidden transform hover:scale-105 hover:shadow-2xl group ${selected ? 'ring-4 ring-green-500' : ''}`}
       style={{ '--tw-ring-color': ringColor } as React.CSSProperties}
@@ -206,6 +219,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
         )}
       </button>
     </div>
+    </LongPressPreview>
   );
 }
 

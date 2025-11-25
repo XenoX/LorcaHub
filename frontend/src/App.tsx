@@ -7,6 +7,8 @@ import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { ToastProvider } from './contexts/ToastContext'
 import { ProxyProvider } from './contexts/ProxyContext'
+import { MobileMenuProvider } from './contexts/MobileMenuContext'
+import { SwipeHandler } from './components/gestures/SwipeHandler'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { AdminRoute } from './components/auth/AdminRoute'
 import { Header } from './components/layout/Header'
@@ -89,9 +91,11 @@ function App() {
       <LanguageProvider defaultLanguage="fr">
         <AuthProvider>
           <ToastProvider>
+            <MobileMenuProvider>
             <LanguageSync />
             <QueryClientProvider client={queryClient}>
               <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <SwipeHandler />
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/cards" element={<CardsPage />} />
@@ -246,6 +250,7 @@ function App() {
               <ScrollToTop />
             </BrowserRouter>
           </QueryClientProvider>
+            </MobileMenuProvider>
           </ToastProvider>
         </AuthProvider>
       </LanguageProvider>
