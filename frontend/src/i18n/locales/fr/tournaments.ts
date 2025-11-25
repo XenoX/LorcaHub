@@ -82,7 +82,7 @@ export const tournaments = {
     required: 'Requis',
     optional: 'Optionnel',
     notRequired: 'Non requis',
-    swissRoundsCount: 'Ronde suisse',
+    swissRoundsCount: 'Rondes suisse',
     eliminationRoundsCount: 'Rondes élimination',
 
     // Draft warning
@@ -191,6 +191,8 @@ export const tournaments = {
     spots: 'places',
     spot: 'place',
     waitlist: 'en liste d\'attente',
+    remaining: 'restantes',
+    remainingSingular: 'restante',
     proxies: 'Proxies',
     allowed: 'Autorisés',
     forbidden: 'Interdits',

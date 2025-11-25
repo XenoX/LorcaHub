@@ -191,6 +191,8 @@ export const tournaments = {
     spots: 'spots',
     spot: 'spot',
     waitlist: 'waitlisted',
+    remaining: 'remaining',
+    remainingSingular: 'remaining',
     proxies: 'Proxies',
     allowed: 'Allowed',
     forbidden: 'Forbidden',

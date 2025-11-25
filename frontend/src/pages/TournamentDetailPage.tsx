@@ -494,6 +494,9 @@ export function TournamentDetailPage() {
   const approvedPlayers = tournament.participants?.filter(
     p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
   ).length || 0;
+  const waitlistedPlayers = tournament.participants?.filter(
+    p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.WAITLISTED
+  ).length || 0;
 
   // Build rich description for social media sharing
   const formattedDate = formatTournamentDateWithTimezone(tournament.startDate, tournament.timezone, tournament.playType === TournamentPlayType.REMOTE, language);
@@ -579,20 +582,20 @@ export function TournamentDetailPage() {
               <div className="absolute bottom-0 left-0 right-0 p-6">
                 <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                   <div>
-                    <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">{tournament.name}</h1>
+                    <h1 className="text-xl sm:text-2xl md:text-4xl font-bold text-white mb-2">{tournament.name}</h1>
                     <span className={`inline-block px-4 py-1 rounded-full text-sm font-semibold ${statusBadge.color} text-white`}>
                       {statusBadge.label}
                     </span>
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex gap-2 flex-wrap">
+                  <div className="flex gap-2 flex-wrap justify-end">
                     <button
                       onClick={() => setShowShareModal(true)}
-                      className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition flex items-center gap-2"
+                      className="p-2 bg-gray-700/70 hover:bg-gray-600 text-white rounded-lg transition flex items-center justify-center"
+                      title={t.tournaments.detail.share}
                     >
                       <Share2 size={18} />
-                      {t.tournaments.detail.share}
                     </button>
                     {canAccessAdminPage && (
                       <button
@@ -1703,7 +1706,7 @@ export function TournamentDetailPage() {
                           <div>
                             <p className="text-sm text-gray-400">
                               {tournament.structure === TournamentStructure.HYBRID
-                                ? (t.tournaments.detail.swissRoundsCount || 'Ronde suisse')
+                                ? (t.tournaments.detail.swissRoundsCount || 'Rondes suisse')
                                 : t.tournaments.detail.rounds}
                             </p>
                             <p className="font-semibold text-white">
@@ -1774,7 +1777,12 @@ export function TournamentDetailPage() {
                     <p className="text-xs text-gray-400">
                       {(() => {
                         const waitlistCapacity = Math.ceil(tournament.maxPlayers * 0.25);
-                        return `${waitlistCapacity} ${waitlistCapacity > 1 ? t.tournaments.detail.spots : t.tournaments.detail.spot} ${t.tournaments.detail.waitlist}`;
+                        const remainingWaitlist = waitlistCapacity - waitlistedPlayers;
+                        const capacityText = `${waitlistCapacity} ${waitlistCapacity > 1 ? t.tournaments.detail.spots : t.tournaments.detail.spot} ${t.tournaments.detail.waitlist}`;
+                        if (waitlistedPlayers > 0 && remainingWaitlist !== waitlistCapacity) {
+                          return `${capacityText} (${remainingWaitlist} ${remainingWaitlist > 1 ? (t.tournaments.detail.remaining || 'restantes') : (t.tournaments.detail.remainingSingular || 'restante')})`;
+                        }
+                        return capacityText;
                       })()}
                     </p>
                   </div>
