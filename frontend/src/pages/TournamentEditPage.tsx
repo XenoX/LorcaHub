@@ -63,6 +63,10 @@ export function TournamentEditPage() {
     matchFormat: MatchFormat.BO3,
     roundDurationMinutes: null as number | null,
     requireDeckRegistration: true,
+    requireApproval: false,
+    checkInEnabled: true,
+    checkInStartMinutes: 60,
+    checkInEndMinutes: 0,
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -154,6 +158,10 @@ export function TournamentEditPage() {
         matchFormat: tournament.matchFormat || MatchFormat.BO3,
         roundDurationMinutes: tournament.roundDurationMinutes || null,
         requireDeckRegistration: tournament.requireDeckRegistration ?? true,
+        requireApproval: tournament.requireApproval ?? false,
+        checkInEnabled: tournament.checkInEnabled ?? true,
+        checkInStartMinutes: tournament.checkInStartMinutes ?? 60,
+        checkInEndMinutes: tournament.checkInEndMinutes ?? 0,
       });
     }
   }, [tournament]);
@@ -164,7 +172,7 @@ export function TournamentEditPage() {
       const startDateTime = `${formData.startDate}T${formData.startTime}`;
       const endDateTime = formData.endDate ? `${formData.endDate}T${formData.endTime}` : null;
 
-      const { requireDeckRegistration, startTime, endTime, ...restFormData } = formData;
+      const { requireDeckRegistration, requireApproval, startTime, endTime, ...restFormData } = formData;
       return tournamentService.updateTournament(id!, {
         ...restFormData,
         startDate: convertLocalDateToTimezoneUTC(startDateTime, formData.timezone),
@@ -185,8 +193,11 @@ export function TournamentEditPage() {
         numberOfRounds: formData.numberOfRounds || null,
         matchFormat: formData.matchFormat,
         roundDurationMinutes: formData.roundDurationMinutes || null,
-        // Only send requireDeckRegistration if tournament is still in DRAFT status
-        ...(tournament?.status === 'DRAFT' && { requireDeckRegistration }),
+        // Only send requireDeckRegistration and requireApproval if tournament is still in DRAFT status
+        ...(tournament?.status === 'DRAFT' && { requireDeckRegistration, requireApproval }),
+        checkInEnabled: formData.checkInEnabled,
+        checkInStartMinutes: formData.checkInStartMinutes,
+        checkInEndMinutes: formData.checkInEndMinutes,
       });
     },
     onSuccess: () => {
@@ -599,7 +610,7 @@ export function TournamentEditPage() {
 
                         <div>
                           <label className="block text-sm font-medium text-gray-300 mb-2">
-                            {t.tournaments.form.topCutMatchFormatOptional || 'Top Cut Match Format'}
+                            {t.tournaments.form.topCutMatchFormat} <span className="text-gray-500">({t.common.optional})</span>
                           </label>
                           <select
                             value={formData.topCutMatchFormat || ''}
@@ -678,7 +689,7 @@ export function TournamentEditPage() {
                     <div>
                       <label className="block text-sm font-medium text-gray-300 mb-2">
                         <Calendar className="inline mr-1" size={16} />
-                        {t.tournaments.form.endDateOptional}
+                        {t.tournaments.form.endDate} <span className="text-gray-500">({t.common.optional})</span>
                       </label>
                       <div className="grid grid-cols-2 gap-2">
                         <input
@@ -797,7 +808,7 @@ export function TournamentEditPage() {
                       {(formData.structure === TournamentStructure.SWISS || formData.structure === TournamentStructure.HYBRID) && (
                         <div>
                           <label className="block text-sm font-medium text-gray-300 mb-2">
-                            {t.tournaments.form.numberOfRoundsOptional}
+                            {t.tournaments.form.numberOfRounds} <span className="text-gray-500">({t.common.optional})</span>
                           </label>
                           <input
                             type="number"
@@ -842,7 +853,7 @@ export function TournamentEditPage() {
                       {/* Round Duration */}
                       <div>
                         <label className="block text-sm font-medium text-gray-300 mb-2">
-                          {t.tournaments.form.roundDurationOptional}
+                          {t.tournaments.form.roundDuration} <span className="text-gray-500">({t.common.optional})</span>
                         </label>
                         <input
                           type="number"
@@ -914,6 +925,67 @@ export function TournamentEditPage() {
                           </p>
                         </div>
                       </div>
+                    </div>
+
+                    {/* Check-in Settings */}
+                    <div className="bg-gray-900/30 rounded-lg p-4 border border-gray-700 space-y-4">
+                      <h4 className="text-sm font-medium text-gray-300">{t.tournaments.form.checkInSettings}</h4>
+
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          id="checkInEnabled"
+                          checked={formData.checkInEnabled}
+                          onChange={(e) => setFormData({ ...formData, checkInEnabled: e.target.checked })}
+                          className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
+                        />
+                        <div>
+                          <label htmlFor="checkInEnabled" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                            {t.tournaments.form.checkInEnabled}
+                          </label>
+                          <p className="text-xs text-gray-400 mt-1">
+                            {t.tournaments.form.checkInEnabledHelp}
+                          </p>
+                        </div>
+                      </div>
+
+                      {formData.checkInEnabled && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-300">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                              {t.tournaments.form.checkInStartMinutes} <span className="text-gray-500">({t.common.optional})</span>
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              max="1440"
+                              value={formData.checkInStartMinutes}
+                              onChange={(e) => setFormData({ ...formData, checkInStartMinutes: parseInt(e.target.value) || 0 })}
+                              className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            />
+                            <p className="text-xs text-gray-400 mt-1">
+                              {t.tournaments.form.checkInStartMinutesHelp}
+                            </p>
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                              {t.tournaments.form.checkInEndMinutes} <span className="text-gray-500">({t.common.optional})</span>
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              max="1440"
+                              value={formData.checkInEndMinutes}
+                              onChange={(e) => setFormData({ ...formData, checkInEndMinutes: parseInt(e.target.value) || 0 })}
+                              className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            />
+                            <p className="text-xs text-gray-400 mt-1">
+                              {t.tournaments.form.checkInEndMinutesHelp}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -994,7 +1066,7 @@ export function TournamentEditPage() {
                       {/* Organized By */}
                       <div>
                         <label className="block text-sm font-medium text-gray-300 mb-2">
-                          {t.tournaments.form.organizedByOptional}
+                          {t.tournaments.form.organizedBy} <span className="text-gray-500">({t.common.optional})</span>
                         </label>
                         <input
                           type="text"
@@ -1011,7 +1083,7 @@ export function TournamentEditPage() {
                       {/* Tournament Organizer */}
                       <div>
                         <UserAutocomplete
-                          label={t.tournaments.form.organizerOptional}
+                          label={<>{t.tournaments.form.organizer} <span className="text-gray-500">({t.common.optional})</span></>}
                           value={formData.tournamentOrganizerId}
                           onChange={(userId) => setFormData({ ...formData, tournamentOrganizerId: userId })}
                           placeholder={t.tournaments.form.organizerPlaceholder}
@@ -1025,7 +1097,7 @@ export function TournamentEditPage() {
                       {/* Head Judge */}
                       <div>
                         <UserAutocomplete
-                          label={t.tournaments.form.headJudgeOptional}
+                          label={<>{t.tournaments.form.headJudge} <span className="text-gray-500">({t.common.optional})</span></>}
                           value={formData.headJudgeId}
                           onChange={(userId) => setFormData({ ...formData, headJudgeId: userId })}
                           placeholder={t.tournaments.form.organizerPlaceholder}
@@ -1092,6 +1164,27 @@ export function TournamentEditPage() {
                         </p>
                       </div>
                     </div>
+
+                    {/* Require Approval Checkbox */}
+                    <div className="flex items-start gap-3 mt-4">
+                      <input
+                        type="checkbox"
+                        id="requireApproval"
+                        checked={formData.requireApproval}
+                        onChange={(e) => setFormData({ ...formData, requireApproval: e.target.checked })}
+                        disabled={tournament?.status !== 'DRAFT'}
+                        className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                      />
+                      <label htmlFor="requireApproval" className="text-sm text-gray-300">
+                        <span className="font-medium">{(t.tournaments.form as any).requireApproval || 'Approbation requise'}</span>
+                        <p className="text-xs text-gray-400 mt-1">
+                          {(t.tournaments.form as any).requireApprovalHelp || 'Si activé, les inscriptions des joueurs devront être approuvées manuellement'}
+                          {tournament?.status !== 'DRAFT' && (
+                            <span className="text-amber-400"> {(t.tournaments.form as any).requireApprovalCannotChange || 'Ce paramètre ne peut plus être modifié une fois le tournoi publié.'}</span>
+                          )}
+                        </p>
+                      </label>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1119,7 +1212,7 @@ export function TournamentEditPage() {
                   {/* Image URL */}
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-2">
-                      {t.tournaments.form.imageUrlOptional}
+                      {t.tournaments.form.imageUrl} <span className="text-gray-500">({t.common.optional})</span>
                     </label>
                     <input
                       type="url"
@@ -1166,7 +1259,7 @@ export function TournamentEditPage() {
                   {/* Stream URL */}
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-2">
-                      {t.tournaments.form.streamUrlOptional}
+                      {t.tournaments.form.streamUrl} <span className="text-gray-500">({t.common.optional})</span>
                     </label>
                     <input
                       type="url"

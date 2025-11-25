@@ -60,9 +60,9 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament }) =>
       case TournamentStatus.DRAFT:
         return 'bg-gray-600';
       case TournamentStatus.PUBLISHED:
-        return 'bg-blue-600';
-      case TournamentStatus.ONGOING:
         return 'bg-green-600';
+      case TournamentStatus.ONGOING:
+        return 'bg-blue-600';
       case TournamentStatus.COMPLETED:
         return 'bg-purple-600';
       case TournamentStatus.CANCELLED:
@@ -137,21 +137,25 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament }) =>
   const canManage = tournament.userRoles.includes('creator') || tournament.userRoles.includes('organizer');
 
   return (
-    <div className="bg-gray-800 rounded-lg border border-gray-700 hover:border-purple-500 transition-all overflow-hidden">
-      <div className="flex">
-        {/* Image */}
-        {tournament.imageUrl && (
-          <div className="w-32 h-32 flex-shrink-0 overflow-hidden bg-gray-700">
-            <img
-              src={tournament.imageUrl}
-              alt={tournament.name}
-              className="w-full h-full object-cover"
-            />
-          </div>
-        )}
+    <div className="relative bg-gray-800 rounded-lg border border-gray-700 hover:border-purple-500 transition-all overflow-hidden">
+      {/* Background Image */}
+      {tournament.imageUrl && (
+        <>
+          <div
+            className={`absolute inset-0 bg-cover bg-center opacity-30 ${
+              tournament.status === TournamentStatus.DRAFT || tournament.status === TournamentStatus.COMPLETED
+                ? 'grayscale'
+                : ''
+            }`}
+            style={{ backgroundImage: `url(${tournament.imageUrl})` }}
+          />
+          {/* Dark overlay for better text readability */}
+          <div className="absolute inset-0 bg-gray-900/60" />
+        </>
+      )}
 
-        {/* Content */}
-        <div className="flex-1 p-4">
+      {/* Content */}
+      <div className="relative z-10 p-4">
           <div className="flex items-start justify-between mb-2">
             <div className="flex-1">
               <Link
@@ -182,7 +186,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament }) =>
           </div>
 
           {/* Tournament info */}
-          <div className="flex flex-wrap gap-4 text-sm text-gray-400 mb-3">
+          <div className="flex flex-wrap gap-4 text-sm text-gray-200 mb-3">
             <div className="flex items-center gap-1">
               <span className="text-purple-400">📅</span>
               {formatDate(tournament.startDate)}
@@ -219,7 +223,6 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament }) =>
             )}
           </div>
         </div>
-      </div>
     </div>
   );
 };

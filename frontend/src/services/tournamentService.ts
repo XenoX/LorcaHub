@@ -85,10 +85,57 @@ export const tournamentService = {
   },
 
   /**
+   * Check-in to tournament (player self check-in with optional deck)
+   */
+  async checkIn(id: string, deckId?: string): Promise<TournamentParticipant> {
+    const response = await api.post<TournamentParticipant>(`/tournaments/${id}/checkin`, { deckId });
+    return response.data;
+  },
+
+  /**
+   * Admin manual check-in for a participant (only if no deck required)
+   */
+  async adminCheckIn(tournamentId: string, participantId: string): Promise<TournamentParticipant> {
+    const response = await api.post<TournamentParticipant>(
+      `/tournaments/${tournamentId}/participants/${participantId}/manual-checkin`
+    );
+    return response.data;
+  },
+
+  /**
+   * Admin cancel check-in for a participant
+   */
+  async cancelCheckIn(tournamentId: string, participantId: string): Promise<TournamentParticipant> {
+    const response = await api.post<TournamentParticipant>(
+      `/tournaments/${tournamentId}/participants/${participantId}/cancel-checkin`
+    );
+    return response.data;
+  },
+
+  /**
+   * Player update deck during check-in phase
+   */
+  async updateCheckInDeck(tournamentId: string, deckId: string): Promise<TournamentParticipant> {
+    const response = await api.patch<TournamentParticipant>(
+      `/tournaments/${tournamentId}/checkin-deck`,
+      { deckId }
+    );
+    return response.data;
+  },
+
+  /**
+   * Get non-checked-in players (for tournaments with deck required and check-in enabled)
+   */
+  async getNonCheckedInPlayers(id: string): Promise<{ id: string; username: string }[]> {
+    const response = await api.get<{ id: string; username: string }[]>(`/tournaments/${id}/non-checked-in-players`);
+    return response.data;
+  },
+
+  /**
    * Start tournament (creator/TO only)
    */
-  async startTournament(id: string): Promise<Tournament> {
-    const response = await api.post<Tournament>(`/tournaments/${id}/start`);
+  async startTournament(id: string): Promise<Tournament & { excludedPlayers?: string[] }> {
+    const response = await api.post<Tournament & { excludedPlayers?: string[] }>(`/tournaments/${id}/start`);
     return response.data;
   },
 

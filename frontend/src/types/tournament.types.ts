@@ -55,6 +55,9 @@ export interface TournamentParticipant {
   tournamentDeckId?: string;
   streamUrl?: string;
   notes?: string;
+  checkedIn?: boolean;
+  checkedInAt?: Date;
+  checkedInById?: string;
   createdAt: Date;
   updatedAt: Date;
   user: {
@@ -95,12 +98,16 @@ export interface Tournament {
   matchFormat: MatchFormat;
   roundDurationMinutes?: number | null;
   requireDeckRegistration: boolean;
+  requireApproval: boolean;
   structure: TournamentStructure;
   topCutSize?: number | null;
   topCutMatchFormat?: MatchFormat | null;
   eliminationStartRound?: number | null;
   thirdPlaceMatch: boolean;
   broadcastMessage?: string | null;
+  checkInEnabled?: boolean;
+  checkInStartMinutes?: number;
+  checkInEndMinutes?: number;
   creatorId: string;
   tournamentOrganizerId?: string;
   headJudgeId?: string;
@@ -154,11 +161,15 @@ export interface CreateTournamentData {
   matchFormat?: MatchFormat;
   roundDurationMinutes?: number;
   requireDeckRegistration?: boolean;
+  requireApproval?: boolean;
   allowLateRegistration?: boolean;
   structure?: TournamentStructure;
   topCutSize?: number;
   topCutMatchFormat?: MatchFormat;
   thirdPlaceMatch?: boolean;
+  checkInEnabled?: boolean;
+  checkInStartMinutes?: number;
+  checkInEndMinutes?: number;
 }
 
 export interface UpdateTournamentData {
@@ -187,6 +198,9 @@ export interface UpdateTournamentData {
   topCutSize?: number | null;
   topCutMatchFormat?: MatchFormat | null;
   thirdPlaceMatch?: boolean;
+  checkInEnabled?: boolean;
+  checkInStartMinutes?: number;
+  checkInEndMinutes?: number;
 }
 
 export interface RegisterParticipantData {

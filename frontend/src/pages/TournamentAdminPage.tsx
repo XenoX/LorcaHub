@@ -90,6 +90,8 @@ export function TournamentAdminPage() {
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showStartDialog, setShowStartDialog] = useState(false);
+  const [showStartWithExclusionsDialog, setShowStartWithExclusionsDialog] = useState(false);
+  const [nonCheckedInPlayers, setNonCheckedInPlayers] = useState<{ id: string; username: string }[]>([]);
   const [showCancelStartDialog, setShowCancelStartDialog] = useState(false);
   const [showRoundsValidationDialog, setShowRoundsValidationDialog] = useState(false);
   const [showApproveDialog, setShowApproveDialog] = useState(false);
@@ -266,6 +268,32 @@ export function TournamentAdminPage() {
     },
   });
 
+  // Admin check-in mutation
+  const adminCheckInMutation = useMutation({
+    mutationFn: (participantId: string) => tournamentService.adminCheckIn(id!, participantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      showToast((t.tournaments.checkIn as any)?.adminCheckInSuccess || 'Participant checked in', 'success');
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, (t.tournaments.checkIn as any)?.adminCheckInError || 'Check-in error'), 'error');
+    },
+  });
+
+  // Cancel check-in mutation
+  const cancelCheckInMutation = useMutation({
+    mutationFn: (participantId: string) => tournamentService.cancelCheckIn(id!, participantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      showToast((t.tournaments.checkIn as any)?.cancelCheckInSuccess || 'Check-in cancelled', 'success');
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, (t.tournaments.checkIn as any)?.cancelCheckInError || 'Cancel check-in error'), 'error');
+    },
+  });
+
   // Start tournament mutation
   const startMutation = useMutation({
     mutationFn: () => tournamentService.startTournament(id!),
@@ -395,7 +423,7 @@ export function TournamentAdminPage() {
     return 9;
   };
 
-  const handleStart = () => {
+  const handleStart = async () => {
     if (!tournament || !participants) return;
 
     // Count approved players
@@ -407,6 +435,21 @@ export function TournamentAdminPage() {
     if (playerCount === 0) {
       showToast(t.tournaments.admin.noApprovedPlayers, 'error');
       return;
+    }
+
+    // Check for non-checked-in players if check-in is enabled and deck is required
+    if (tournament.checkInEnabled && tournament.requireDeckRegistration) {
+      try {
+        const nonCheckedIn = await tournamentService.getNonCheckedInPlayers(id!);
+        if (nonCheckedIn.length > 0) {
+          setNonCheckedInPlayers(nonCheckedIn);
+          setShowStartWithExclusionsDialog(true);
+          return;
+        }
+      } catch (error) {
+        // If we can't fetch non-checked-in players, continue with normal flow
+        console.error('Failed to fetch non-checked-in players:', error);
+      }
     }
 
     const recommendedRounds = getRecommendedRounds(playerCount);
@@ -423,6 +466,12 @@ export function TournamentAdminPage() {
 
   const handleConfirmStart = () => {
     setShowStartDialog(false);
+    startMutation.mutate();
+  };
+
+  const handleConfirmStartWithExclusions = () => {
+    setShowStartWithExclusionsDialog(false);
+    setNonCheckedInPlayers([]);
     startMutation.mutate();
   };
 
@@ -1019,8 +1068,23 @@ export function TournamentAdminPage() {
                               </p>
                             )}
                           </div>
-                          <div>
+                          <div className="flex flex-col gap-1 items-end">
                             {getStatusBadge(participant.status)}
+                            {/* Check-in status badge for players */}
+                            {participant.role === ParticipantRole.PLAYER &&
+                             participant.status === ParticipantStatus.APPROVED &&
+                             tournament?.checkInEnabled && (
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
+                                participant.checkedIn
+                                  ? 'bg-green-900/30 text-green-300 border border-green-600/50'
+                                  : 'bg-gray-700 text-gray-400 border border-gray-600/50'
+                              }`}>
+                                <CheckCircle size={12} />
+                                {participant.checkedIn
+                                  ? ((t.tournaments.checkIn as any)?.checkedIn || 'Checked-in')
+                                  : ((t.tournaments.checkIn as any)?.notCheckedIn || 'Not checked-in')}
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -1065,6 +1129,39 @@ export function TournamentAdminPage() {
                               title={t.tournaments.admin.waitlist}
                             >
                               <ListX size={18} />
+                            </button>
+                          )}
+                          {/* Manual check-in button (only when deck is not required) */}
+                          {canEditTournament &&
+                            participant.role === ParticipantRole.PLAYER &&
+                            participant.status === ParticipantStatus.APPROVED &&
+                            tournament?.status === TournamentStatus.PUBLISHED &&
+                            tournament?.checkInEnabled &&
+                            !tournament?.requireDeckRegistration &&
+                            !participant.checkedIn && (
+                            <button
+                              onClick={() => adminCheckInMutation.mutate(participant.id)}
+                              disabled={adminCheckInMutation.isPending}
+                              className="p-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50"
+                              title={(t.tournaments.checkIn as any)?.manualCheckIn || 'Manual check-in'}
+                            >
+                              <CheckCircle size={18} />
+                            </button>
+                          )}
+                          {/* Cancel check-in button */}
+                          {canEditTournament &&
+                            participant.role === ParticipantRole.PLAYER &&
+                            participant.status === ParticipantStatus.APPROVED &&
+                            tournament?.status === TournamentStatus.PUBLISHED &&
+                            tournament?.checkInEnabled &&
+                            participant.checkedIn && (
+                            <button
+                              onClick={() => cancelCheckInMutation.mutate(participant.id)}
+                              disabled={cancelCheckInMutation.isPending}
+                              className="p-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg transition disabled:opacity-50"
+                              title={(t.tournaments.checkIn as any)?.cancelCheckIn || 'Cancel check-in'}
+                            >
+                              <XCircle size={18} />
                             </button>
                           )}
                           {canEditTournament && (participant.status === ParticipantStatus.PENDING ||
@@ -1189,6 +1286,30 @@ export function TournamentAdminPage() {
         cancelLabel={t.tournaments.admin.startDialog.cancel}
         variant="warning"
       />
+
+      {/* Start With Exclusions Dialog */}
+      <ConfirmDialog
+        isOpen={showStartWithExclusionsDialog}
+        onClose={() => {
+          setShowStartWithExclusionsDialog(false);
+          setNonCheckedInPlayers([]);
+        }}
+        onConfirm={handleConfirmStartWithExclusions}
+        title={(t.tournaments.admin as any).startWithExclusionsDialog?.title || 'Players Not Checked-In'}
+        message={(t.tournaments.admin as any).startWithExclusionsDialog?.message || 'The following players have not checked in and will be excluded from the tournament:'}
+        confirmLabel={(t.tournaments.admin as any).startWithExclusionsDialog?.confirm || 'Start Anyway'}
+        cancelLabel={(t.tournaments.admin as any).startWithExclusionsDialog?.cancel || 'Cancel'}
+        variant="warning"
+      >
+        <ul className="mt-3 space-y-1 max-h-48 overflow-y-auto">
+          {nonCheckedInPlayers.map((player) => (
+            <li key={player.id} className="text-sm text-orange-300 flex items-center gap-2">
+              <XCircle size={14} />
+              {player.username}
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
 
       {/* Cancel Start Dialog */}
       <ConfirmDialog
