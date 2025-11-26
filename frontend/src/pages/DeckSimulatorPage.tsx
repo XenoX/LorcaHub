@@ -8,6 +8,8 @@ import { Header } from '../components/layout/Header';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useGameSimulator } from '../hooks/useGameSimulator';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { useSimulatorShortcuts } from '../hooks/useSimulatorShortcuts';
+import { matchesShortcut } from '../types/keyboardShortcuts';
 import { isActionCard } from '../utils/gameSimulatorUtils';
 import { SimulatorHeader } from '../components/simulator/SimulatorHeader';
 import { SimulatorHand } from '../components/simulator/SimulatorHand';
@@ -48,6 +50,9 @@ export function DeckSimulatorPage() {
   // State for lore counter
   const [loreCounter, setLoreCounter] = useState(0);
 
+  // State for shortcuts modal
+  const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
+
   // Fetch deck details
   const { data: deck, isLoading: deckLoading } = useQuery({
     queryKey: ['deck', id, language],
@@ -57,6 +62,9 @@ export function DeckSimulatorPage() {
 
   // Initialize game simulator
   const { state, actions } = useGameSimulator(deck, language);
+
+  // Initialize keyboard shortcuts
+  const { shortcuts, updateShortcut, resetToDefaults, hasConflict } = useSimulatorShortcuts();
 
   // Handle back button
   const handleBack = () => {
@@ -72,41 +80,62 @@ export function DeckSimulatorPage() {
       }
 
       // Ignore if a modal is open
-      if (state.phase === 'starting' || state.phase === 'mulligan' || state.scryState || actionModalState.isOpen) {
+      if (state.phase === 'starting' || state.phase === 'mulligan' || state.scryState || actionModalState.isOpen || isShortcutsModalOpen) {
         return;
       }
 
-      switch (e.key.toLowerCase()) {
-        case 'd':
-          // Draw card
-          if (state.deck.length > 0) {
-            actions.draw();
-          }
-          break;
-        case 's':
-          // Shuffle deck
-          actions.shuffle();
-          break;
-        case 'n':
-          // Next turn
-          actions.nextTurn();
-          break;
-        case '+':
-        case '=':
-          // Increment lore counter
-          setLoreCounter(prev => prev + 1);
-          break;
-        case '-':
-        case '_':
-          // Decrement lore counter
-          setLoreCounter(prev => Math.max(0, prev - 1));
-          break;
+      // Draw card
+      if (matchesShortcut(e, shortcuts.draw)) {
+        if (state.deck.length > 0) {
+          actions.draw();
+        }
+        return;
+      }
+
+      // Shuffle deck
+      if (matchesShortcut(e, shortcuts.shuffle)) {
+        actions.shuffle();
+        return;
+      }
+
+      // Next turn
+      if (matchesShortcut(e, shortcuts.nextTurn)) {
+        actions.nextTurn();
+        return;
+      }
+
+      // Increment lore counter
+      if (matchesShortcut(e, shortcuts.incrementLore)) {
+        setLoreCounter(prev => prev + 1);
+        return;
+      }
+
+      // Decrement lore counter
+      if (matchesShortcut(e, shortcuts.decrementLore)) {
+        setLoreCounter(prev => Math.max(0, prev - 1));
+        return;
+      }
+
+      // Ink top card
+      if (matchesShortcut(e, shortcuts.inkTopCard)) {
+        if (state.deck.length > 0) {
+          actions.inkTopCard();
+        }
+        return;
+      }
+
+      // New simulation
+      if (matchesShortcut(e, shortcuts.newSimulation)) {
+        e.preventDefault();
+        actions.reset();
+        setLoreCounter(0);
+        return;
       }
     };
 
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [state.deck.length, state.phase, state.scryState, actionModalState.isOpen, actions, setLoreCounter]);
+  }, [state.deck.length, state.phase, state.scryState, actionModalState.isOpen, isShortcutsModalOpen, actions, shortcuts]);
 
   // Find card from drag event
   const findCard = (dragId: string): CardInGame | null => {
@@ -393,6 +422,12 @@ export function DeckSimulatorPage() {
                 setLoreCounter(0);
               }}
               onBack={handleBack}
+              shortcuts={shortcuts}
+              onUpdateShortcut={updateShortcut}
+              onResetShortcuts={resetToDefaults}
+              hasShortcutConflict={hasConflict}
+              isShortcutsModalOpen={isShortcutsModalOpen}
+              onShortcutsModalToggle={setIsShortcutsModalOpen}
             />
 
             <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
@@ -415,6 +450,7 @@ export function DeckSimulatorPage() {
                   onTapCard={actions.tapCard}
                   onUntapCard={actions.untapCard}
                   isMobile={isMobile}
+                  shortcuts={shortcuts}
                 />
 
                 {/* Hand */}
@@ -450,6 +486,7 @@ export function DeckSimulatorPage() {
             hand={state.hand}
             deck={state.deck}
             onComplete={actions.completeMulligan}
+            shortcuts={shortcuts}
           />
 
           {/* Action Card Animation */}

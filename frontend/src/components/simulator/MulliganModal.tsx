@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { CardInGame, MulliganDecision } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { calculateMulliganProbabilities } from '@/utils/gameSimulatorUtils';
+import { matchesShortcut, formatShortcut, type SimulatorShortcuts } from '@/types/keyboardShortcuts';
 
 interface MulliganModalProps {
   isOpen: boolean;
@@ -14,9 +15,10 @@ interface MulliganModalProps {
     finalDeck?: CardInGame[],
     mulliganCount?: number
   ) => void;
+  shortcuts: SimulatorShortcuts;
 }
 
-export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalProps) {
+export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: MulliganModalProps) {
   const { t, language } = useLanguage();
   const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set());
 
@@ -43,11 +45,13 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Enter: Keep all / Start simulation
-      if (e.key === 'Enter') {
+      if (matchesShortcut(e, shortcuts.mulliganKeep)) {
         onComplete('keep', undefined, currentHand, currentDeck, mulliganCount);
+        return;
       }
-      // M: Mulligan selected (if cards selected and not in preview mode)
-      if ((e.key === 'm' || e.key === 'M') && !isPreviewMode && selectedCards.size > 0) {
+
+      // Mulligan selected (if cards selected and not in preview mode)
+      if (matchesShortcut(e, shortcuts.mulliganSelected) && !isPreviewMode && selectedCards.size > 0) {
         const cardsToMulligan = currentHand.filter((card) => selectedCards.has(card.instanceId));
         const keptCards = currentHand.filter((card) => !selectedCards.has(card.instanceId));
         const shuffled = [...currentDeck, ...cardsToMulligan].sort(() => Math.random() - 0.5);
@@ -58,9 +62,11 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
         setSelectedCards(new Set());
         setIsPreviewMode(true);
         setMulliganCount((prev) => prev + 1);
+        return;
       }
-      // R or M: Restart mulligan (in preview mode)
-      if ((e.key === 'r' || e.key === 'R' || e.key === 'm' || e.key === 'M') && isPreviewMode) {
+
+      // Restart mulligan (in preview mode) - check mulliganAgain or mulliganSelected
+      if (isPreviewMode && (matchesShortcut(e, shortcuts.mulliganAgain) || matchesShortcut(e, shortcuts.mulliganSelected))) {
         // Do mulligan locally to avoid modal flicker
         const allCards = [...currentDeck, ...currentHand];
         const shuffled = allCards.sort(() => Math.random() - 0.5);
@@ -70,12 +76,13 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
         setCurrentDeck(newDeck);
         setSelectedCards(new Set());
         setIsPreviewMode(false);
+        return;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isPreviewMode, selectedCards, currentHand, currentDeck, mulliganCount, onComplete]);
+  }, [isOpen, isPreviewMode, selectedCards, currentHand, currentDeck, mulliganCount, onComplete, shortcuts]);
 
   // Calculate probabilities for mulligan
   const probabilities = useMemo(() => {
@@ -307,7 +314,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
                 className="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl text-lg flex items-center gap-2"
               >
                 {t.simulator?.startSimulation || 'Start Simulation'}
-                <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">↵</kbd>
+                <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.mulliganKeep)}</kbd>
               </button>
 
               <button
@@ -315,7 +322,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
                 className="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl text-lg flex items-center gap-2"
               >
                 {t.simulator?.mulliganAgain || 'Mulligan Again'}
-                <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">M</kbd>
+                <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.mulliganAgain)}</kbd>
               </button>
             </>
           ) : (
@@ -325,7 +332,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
                 className="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl text-lg flex items-center gap-2"
               >
                 {t.simulator?.keepAll || 'Keep All'}
-                <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">↵</kbd>
+                <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.mulliganKeep)}</kbd>
               </button>
 
               <button
@@ -338,7 +345,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete }: MulliganModalP
                 }`}
               >
                 {t.simulator?.mulliganSelected || 'Mulligan Selected'} ({selectedCards.size})
-                <kbd className={`px-1.5 py-0.5 text-xs rounded ${selectedCards.size > 0 ? 'bg-white/20' : 'bg-white/10'}`}>M</kbd>
+                <kbd className={`px-1.5 py-0.5 text-xs rounded ${selectedCards.size > 0 ? 'bg-white/20' : 'bg-white/10'}`}>{formatShortcut(shortcuts.mulliganSelected)}</kbd>
               </button>
             </>
           )}
