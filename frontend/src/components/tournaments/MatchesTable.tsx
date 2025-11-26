@@ -19,6 +19,7 @@ interface MatchesTableProps {
   round?: TournamentRound;
   onResultReported?: () => void;
   onMatchEdited?: () => void;
+  isFiltered?: boolean; // If true, hide "missing players" warning (visual filter active)
 }
 
 export function MatchesTable({
@@ -29,7 +30,8 @@ export function MatchesTable({
   canEdit,
   round,
   onResultReported,
-  onMatchEdited
+  onMatchEdited,
+  isFiltered = false
 }: MatchesTableProps) {
   const t = useTranslation();
   const [selectedMatch, setSelectedMatch] = useState<TournamentMatch | null>(null);
@@ -321,7 +323,7 @@ export function MatchesTable({
       )}
 
       {/* Warning for missing players (admin only, for Swiss rounds and first round of Single Elimination tournaments) */}
-      {canEdit && missingPlayers.length > 0 && (!isEliminationRound || isFirstRoundOfSingleElimination()) && (
+      {canEdit && !isFiltered && missingPlayers.length > 0 && (!isEliminationRound || isFirstRoundOfSingleElimination()) && (
         <div className="mb-4 p-4 bg-orange-900/20 border border-orange-700 rounded-lg">
           <div className="flex items-start gap-3">
             <div className="text-orange-400 text-xl">⚠️</div>
@@ -499,7 +501,7 @@ export function MatchesTable({
                           title={t.tournaments.matches.reportResult}
                         >
                           <Trophy size={14} />
-                          {t.tournaments.matches.reportResult}
+                          {t.tournaments.matches.reportResultButton}
                         </button>
                       )}
                       {canEditMatch(match) && (

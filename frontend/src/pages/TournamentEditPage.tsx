@@ -250,10 +250,11 @@ export function TournamentEditPage() {
       return;
     }
 
-    // Check if start date is in the past
+    // Check if start date is in the past (only for tournaments that haven't started yet)
     const now = new Date();
     const startDateTime = new Date(`${formData.startDate}T${formData.startTime}`);
-    if (startDateTime < now) {
+    const isNotStarted = tournament?.status === TournamentStatus.DRAFT || tournament?.status === TournamentStatus.PUBLISHED;
+    if (isNotStarted && startDateTime < now) {
       showToast(t.tournaments.form.startDatePastValidation, 'error');
       return;
     }

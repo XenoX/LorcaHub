@@ -72,6 +72,25 @@ export const tournaments = {
     withdraw: 'Withdraw',
     drop: 'Drop from Tournament',
 
+    // Waiting for tournament start
+    waitingForStartTitle: 'Waiting for Start',
+    waitingForStartMatch: 'Once the tournament starts, your match will appear here automatically',
+    waitingForStartSound: 'A sound will play to notify you when a new match is available',
+    waitingForStartNoRefresh: 'No need to refresh the page, updates are in real-time',
+    testSound: 'Test Sound',
+    soundPermissionHint: 'How to enable sound notifications?',
+    soundPermissionInstructions: 'To enable sounds: click the 🔒 icon in the address bar → Site permissions → Sound → Allow',
+    soundEnabled: 'Sound enabled! You will be notified when the tournament starts.',
+    soundBlocked: 'Sounds are blocked by your browser. Click again or allow sounds in site settings.',
+
+    // Match chat
+    chat: {
+      title: 'Chat with Opponent',
+      placeholder: 'Type a message...',
+      noMessages: 'No messages yet. Say hello!',
+      send: 'Send',
+    },
+
     // Section headers
     essentialInfo: 'Essential Information',
     schedule: 'Schedule',
@@ -522,6 +541,7 @@ export const tournaments = {
     generateNext: 'Generate Next Round',
     noRoundsYet: 'No rounds have been generated yet',
     clickToGenerate: 'Click "Generate Next Round" to begin',
+    noMatchingPlayers: 'No matches found for this search',
 
     // Round card
     round: 'Round {number}',
@@ -822,6 +842,7 @@ export const tournaments = {
     decklistVisibility: 'Decklist Visibility',
     decklistVisibilityHelp: 'Head judge and approved judges can view decklists of registered players.',
     refreshDecklists: 'Refresh Lists',
+    searchParticipants: 'Search participants...',
     refreshHistory: 'Refresh History',
     droppedAfterRound: 'Dropped',
     registeredOn: 'Registered on',
@@ -1179,6 +1200,29 @@ export const tournaments = {
     // Result details
     type: 'Type',
     reason: 'Reason',
+
+    // Filters
+    filter: 'Filter',
+    filterByType: 'Filter by action type',
+    selectAll: 'All',
+    selectNone: 'None',
+    noMatchingActions: 'No actions match the filters',
+    filterLabels: {
+      created: 'Created',
+      updated: 'Updated',
+      published: 'Published',
+      started: 'Started',
+      startCancelled: 'Start cancelled',
+      roundGenerated: 'Round generated',
+      roundPublished: 'Round published',
+      roundDeleted: 'Round deleted',
+      matchEdited: 'Match edited',
+      resultReported: 'Result reported',
+      resultOverridden: 'Result overridden',
+      playerDropped: 'Player dropped',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+    },
   },
 
   // Tournament Guide

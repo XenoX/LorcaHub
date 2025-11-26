@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import type { CardInGame } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useLongPress } from '@/hooks/useLongPress';
+import { formatShortcut, type SimulatorShortcuts } from '@/types/keyboardShortcuts';
 
 // Full screen card preview modal
 function CardPreviewModal({ card, onClose }: { card: CardInGame; onClose: () => void }) {
@@ -42,6 +43,7 @@ interface SimulatorPlayAreaProps {
   onTapCard?: (instanceId: string) => void;
   onUntapCard?: (instanceId: string) => void;
   isMobile?: boolean;
+  shortcuts: SimulatorShortcuts;
 }
 
 function DraggableBoardCard({ card, onBoardCardClick, onViewCard, onTapCard, onUntapCard, isMobile }: { card: CardInGame; onBoardCardClick?: (card: CardInGame) => void; onViewCard: (card: CardInGame) => void; onTapCard?: (instanceId: string) => void; onUntapCard?: (instanceId: string) => void; isMobile?: boolean }) {
@@ -354,7 +356,7 @@ function DraggableHiddenInkZone({ inkZone, onInkCardClick, onTapCard, onUntapCar
   );
 }
 
-export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onInkTopCard, onBoardCardClick, onInkCardClick, onTapCard, onUntapCard, isMobile }: SimulatorPlayAreaProps) {
+export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw, onDraw, onShuffle, onNextTurn, onStartScry, onInkTopCard, onBoardCardClick, onInkCardClick, onTapCard, onUntapCard, isMobile, shortcuts }: SimulatorPlayAreaProps) {
   const { t, language } = useLanguage();
   const [showAllInk, setShowAllInk] = useState(false);
   const [showScryMenu, setShowScryMenu] = useState(false);
@@ -391,14 +393,14 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                 : 'bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
           >
-            {t.simulator?.draw || 'Draw'} <span className="opacity-60">(D)</span>
+            {t.simulator?.draw || 'Draw'} <kbd className="ml-1 px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.draw)}</kbd>
           </button>
 
           <button
             onClick={onShuffle}
             className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl text-sm"
           >
-            {t.simulator?.shuffle || 'Shuffle Deck'} <span className="opacity-60">(S)</span>
+            {t.simulator?.shuffle || 'Shuffle Deck'} <kbd className="ml-1 px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.shuffle)}</kbd>
           </button>
 
           <button
@@ -410,7 +412,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                 : 'bg-gray-700 text-gray-500 cursor-not-allowed'
             }`}
           >
-            💧 {t.simulator?.inkTopCard || 'Ink Top Card'}
+            💧 {t.simulator?.inkTopCard || 'Ink Top Card'} <kbd className="ml-1 px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.inkTopCard)}</kbd>
           </button>
 
           {/* Scry button with dropdown */}
@@ -458,7 +460,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             onClick={onNextTurn}
             className="px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl text-sm"
           >
-            {t.simulator?.nextTurn || 'Next Turn'} <span className="opacity-60">(N)</span>
+            {t.simulator?.nextTurn || 'Next Turn'} <kbd className="ml-1 px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.nextTurn)}</kbd>
           </button>
         </div>
       </div>

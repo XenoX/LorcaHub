@@ -72,6 +72,25 @@ export const tournaments = {
     withdraw: 'Se retirer',
     drop: 'Abandonner le tournoi',
 
+    // Waiting for tournament start
+    waitingForStartTitle: 'En attente du démarrage',
+    waitingForStartMatch: 'Dès que le tournoi démarre, votre match s\'affichera ici automatiquement',
+    waitingForStartSound: 'Un son retentira pour vous prévenir qu\'un nouveau match est disponible',
+    waitingForStartNoRefresh: 'Pas besoin de rafraîchir la page, les mises à jour sont en temps réel',
+    testSound: 'Tester le son',
+    soundPermissionHint: 'Comment activer les notifications sonores ?',
+    soundPermissionInstructions: 'Pour activer les sons : cliquez sur l\'icône 🔒 dans la barre d\'adresse → Autorisations du site → Son → Autoriser',
+    soundEnabled: 'Son activé ! Vous serez notifié au démarrage du tournoi.',
+    soundBlocked: 'Les sons sont bloqués par votre navigateur. Cliquez à nouveau ou autorisez les sons dans les paramètres du site.',
+
+    // Match chat
+    chat: {
+      title: 'Chat avec l\'adversaire',
+      placeholder: 'Tapez un message...',
+      noMessages: 'Aucun message. Dites bonjour !',
+      send: 'Envoyer',
+    },
+
     // Section headers
     essentialInfo: 'Informations essentielles',
     schedule: 'Calendrier',
@@ -522,6 +541,7 @@ export const tournaments = {
     generateNext: 'Générer la prochaine ronde',
     noRoundsYet: 'Aucune ronde n\'a encore été générée',
     clickToGenerate: 'Cliquez sur "Générer la prochaine ronde" pour commencer',
+    noMatchingPlayers: 'Aucun match trouvé pour cette recherche',
 
     // Round card
     round: 'Ronde {number}',
@@ -822,6 +842,7 @@ export const tournaments = {
     decklistVisibility: 'Visibilité des decklists',
     decklistVisibilityHelp: 'L\'arbitre principal et les arbitres approuvés peuvent consulter les decklists des joueurs inscrits au tournoi.',
     refreshDecklists: 'Rafraîchir les listes',
+    searchParticipants: 'Rechercher un participant...',
     refreshHistory: 'Rafraîchir l\'historique',
     droppedAfterRound: 'Abandonné',
     registeredOn: 'Inscrit le',
@@ -1179,6 +1200,29 @@ export const tournaments = {
     // Result details
     type: 'Type',
     reason: 'Raison',
+
+    // Filters
+    filter: 'Filtrer',
+    filterByType: 'Filtrer par type d\'action',
+    selectAll: 'Tout',
+    selectNone: 'Aucun',
+    noMatchingActions: 'Aucune action ne correspond aux filtres',
+    filterLabels: {
+      created: 'Créé',
+      updated: 'Modifié',
+      published: 'Publié',
+      started: 'Démarré',
+      startCancelled: 'Démarrage annulé',
+      roundGenerated: 'Ronde générée',
+      roundPublished: 'Ronde publiée',
+      roundDeleted: 'Ronde supprimée',
+      matchEdited: 'Match modifié',
+      resultReported: 'Résultat reporté',
+      resultOverridden: 'Résultat modifié',
+      playerDropped: 'Joueur retiré',
+      completed: 'Terminé',
+      cancelled: 'Annulé',
+    },
   },
 
   // Tournament Guide

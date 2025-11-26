@@ -10,4 +10,15 @@ export const nav = {
   myDecks: 'My decks',
   myTournaments: 'My tournaments',
   logout: 'Logout',
+  // Dropdown menus
+  cardsMenu: 'Cards',
+  allCards: 'All cards',
+  myCollection: 'My collection',
+  decksMenu: 'Decks',
+  communityDecks: 'Community',
+  officialDecks: 'Official',
+  esportMenu: 'Esport',
+  toolsMenu: 'Tools',
+  proxy: 'Proxy',
+  simulator: 'Simulator',
 };

@@ -228,4 +228,35 @@ export class TournamentSocketService {
       timestamp: new Date().toISOString(),
     });
   }
+
+  /**
+   * Emit new chat message to match participants
+   */
+  static emitMatchChatMessage(
+    tournamentId: string,
+    matchId: string,
+    message: {
+      id: string;
+      content: string;
+      createdAt: Date;
+      sender: {
+        id: string;
+        username: string | null;
+        discordUsername: string | null;
+        avatar: string | null;
+      };
+    }
+  ) {
+    // Emit to participants room (both players will receive it)
+    this.getIo().to(`tournament:${tournamentId}:participant`).emit('match:chat-message', {
+      matchId,
+      message: {
+        id: message.id,
+        content: message.content,
+        createdAt: message.createdAt.toISOString(),
+        sender: message.sender,
+      },
+      timestamp: new Date().toISOString(),
+    });
+  }
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import { Search, X } from 'lucide-react';
 import { StandingsTable } from './StandingsTable';
 import type { TournamentStanding, TournamentStatus, TournamentStructure } from '../../types/tournament.types';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -11,6 +12,58 @@ interface StandingsViewProps {
   showDecklistButton?: boolean;
 }
 
+// Search input component to avoid repetition
+function StandingsSearchInput({
+  value,
+  onChange,
+  placeholder
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <div className="relative mb-4">
+      <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`w-full pl-10 ${value ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500`}
+      />
+      {value && (
+        <button
+          onClick={() => onChange('')}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+        >
+          <X size={18} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Helper to filter standings by search query
+function filterStandings(standings: TournamentStanding[], query: string): TournamentStanding[] {
+  if (!query.trim()) return standings;
+  const lowerQuery = query.toLowerCase();
+  return standings.filter(s => {
+    const username = (s.participant?.user?.username || '').toLowerCase();
+    const discordUsername = (s.participant?.user?.discordUsername || '').toLowerCase();
+    return username.includes(lowerQuery) || discordUsername.includes(lowerQuery);
+  });
+}
+
+// Helper to compute original ranks map from sorted standings
+function computeOriginalRanks(sortedStandings: TournamentStanding[]): Map<string, number> {
+  const ranksMap = new Map<string, number>();
+  sortedStandings.forEach((standing, index) => {
+    ranksMap.set(standing.id, index + 1);
+  });
+  return ranksMap;
+}
+
 export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton }: StandingsViewProps) {
   const t = useTranslation();
   const isHybrid = tournamentStructure === 'HYBRID';
@@ -19,6 +72,12 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
   // Default to 'final' tab if tournament is HYBRID and COMPLETED, otherwise 'rounds'
   const defaultTab = isHybrid && tournamentStatus === 'COMPLETED' && hasTopCutStarted ? 'final' : 'rounds';
   const [activeTab, setActiveTab] = useState<'rounds' | 'playoff' | 'final'>(defaultTab);
+
+  // Separate search queries for each tab
+  const [roundsSearchQuery, setRoundsSearchQuery] = useState('');
+  const [playoffSearchQuery, setPlayoffSearchQuery] = useState('');
+  const [finalSearchQuery, setFinalSearchQuery] = useState('');
+  const [simpleSearchQuery, setSimpleSearchQuery] = useState(''); // For non-hybrid tournaments
 
   // For Hybrid tournaments with Top Cut started, show tabs
   if (isHybrid && hasTopCutStarted) {
@@ -112,54 +171,77 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
 
         {/* Tab Content */}
         {activeTab === 'rounds' ? (
-          <StandingsTable
-            standings={swissStandings}
-            tournamentStatus={tournamentStatus}
-            tournamentStructure={tournamentStructure}
-            disableSort={true}
-            onViewDecklist={onViewDecklist}
-            showDecklistButton={showDecklistButton}
-          />
+          <div>
+            <StandingsSearchInput
+              value={roundsSearchQuery}
+              onChange={setRoundsSearchQuery}
+              placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+            />
+            <StandingsTable
+              standings={filterStandings(swissStandings, roundsSearchQuery)}
+              tournamentStatus={tournamentStatus}
+              tournamentStructure={tournamentStructure}
+              disableSort={true}
+              onViewDecklist={onViewDecklist}
+              showDecklistButton={showDecklistButton}
+              originalRanks={roundsSearchQuery.trim() ? computeOriginalRanks(swissStandings) : undefined}
+            />
+          </div>
         ) : activeTab === 'playoff' ? (
-          <StandingsTable
-            standings={playoffStandings}
-            tournamentStatus={tournamentStatus}
-            tournamentStructure={'SINGLE_ELIMINATION' as TournamentStructure} // Display as SE tournament for playoff standings
-            disableSort={true}
-            onViewDecklist={onViewDecklist}
-            showDecklistButton={showDecklistButton}
-          />
+          <div>
+            <StandingsSearchInput
+              value={playoffSearchQuery}
+              onChange={setPlayoffSearchQuery}
+              placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+            />
+            <StandingsTable
+              standings={filterStandings(playoffStandings, playoffSearchQuery)}
+              tournamentStatus={tournamentStatus}
+              tournamentStructure={'SINGLE_ELIMINATION' as TournamentStructure} // Display as SE tournament for playoff standings
+              disableSort={true}
+              onViewDecklist={onViewDecklist}
+              showDecklistButton={showDecklistButton}
+              originalRanks={playoffSearchQuery.trim() ? computeOriginalRanks(playoffStandings) : undefined}
+            />
+          </div>
         ) : (
           <div className="space-y-8">
+            <StandingsSearchInput
+              value={finalSearchQuery}
+              onChange={setFinalSearchQuery}
+              placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+            />
             {/* Playoff standings section */}
             <div>
               <h3 className="text-lg font-bold text-purple-400 mb-4">
                 TOP {finalPlayoffStandings.length}
               </h3>
               <StandingsTable
-                standings={finalPlayoffStandings}
+                standings={filterStandings(finalPlayoffStandings, finalSearchQuery)}
                 tournamentStatus={tournamentStatus}
                 tournamentStructure={'SINGLE_ELIMINATION' as TournamentStructure}
                 disableSort={true}
                 onViewDecklist={onViewDecklist}
                 showDecklistButton={showDecklistButton}
+                originalRanks={finalSearchQuery.trim() ? computeOriginalRanks(finalPlayoffStandings) : undefined}
               />
             </div>
 
             {/* Swiss standings section (for players who didn't make top cut) */}
-            {finalSwissStandings.length > 0 && (
+            {filterStandings(finalSwissStandings, finalSearchQuery).length > 0 && (
               <div>
                 <h3 className="text-lg font-bold text-indigo-400 mb-4">
                   {t.tournaments.standings.remainingStandings || 'Suite du classement'}
                 </h3>
                 <StandingsTable
-                  standings={finalSwissStandings}
+                  standings={filterStandings(finalSwissStandings, finalSearchQuery)}
                   tournamentStatus={tournamentStatus}
                   tournamentStructure={tournamentStructure}
                   disableSort={true}
                   onViewDecklist={onViewDecklist}
                   showDecklistButton={showDecklistButton}
                   startRankOffset={finalPlayoffStandings.length}
+                  originalRanks={finalSearchQuery.trim() ? computeOriginalRanks(finalSwissStandings) : undefined}
                 />
               </div>
             )}
@@ -170,13 +252,52 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
   }
 
   // For other tournament types or Hybrid before Top Cut, show single table
+  // Sort standings the same way StandingsTable does to compute original ranks
+  const sortedStandings = useMemo(() => {
+    const isSingleElimination = tournamentStructure === 'SINGLE_ELIMINATION';
+    return [...standings].sort((a, b) => {
+      if (isSingleElimination) {
+        const aHasTopPlacement = a.finalPlacement !== null && a.finalPlacement <= 4;
+        const bHasTopPlacement = b.finalPlacement !== null && b.finalPlacement <= 4;
+        if (aHasTopPlacement && bHasTopPlacement) {
+          return a.finalPlacement! - b.finalPlacement!;
+        }
+        if (aHasTopPlacement) return -1;
+        if (bHasTopPlacement) return 1;
+        if (b.eliminationWins !== a.eliminationWins) {
+          return b.eliminationWins - a.eliminationWins;
+        }
+        return a.eliminationLosses - b.eliminationLosses;
+      }
+      // Swiss sorting
+      if (a.finalPlacement !== null && b.finalPlacement !== null) {
+        return a.finalPlacement - b.finalPlacement;
+      }
+      if (a.finalPlacement !== null) return -1;
+      if (b.finalPlacement !== null) return 1;
+      if (b.matchPoints !== a.matchPoints) return b.matchPoints - a.matchPoints;
+      if (b.omwPercent !== a.omwPercent) return b.omwPercent - a.omwPercent;
+      if (b.gwPercent !== a.gwPercent) return b.gwPercent - a.gwPercent;
+      return b.ogwPercent - a.ogwPercent;
+    });
+  }, [standings, tournamentStructure]);
+
   return (
-    <StandingsTable
-      standings={standings}
-      tournamentStatus={tournamentStatus}
-      tournamentStructure={tournamentStructure}
-      onViewDecklist={onViewDecklist}
-      showDecklistButton={showDecklistButton}
-    />
+    <div>
+      <StandingsSearchInput
+        value={simpleSearchQuery}
+        onChange={setSimpleSearchQuery}
+        placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+      />
+      <StandingsTable
+        standings={filterStandings(sortedStandings, simpleSearchQuery)}
+        tournamentStatus={tournamentStatus}
+        tournamentStructure={tournamentStructure}
+        disableSort={true}
+        onViewDecklist={onViewDecklist}
+        showDecklistButton={showDecklistButton}
+        originalRanks={simpleSearchQuery.trim() ? computeOriginalRanks(sortedStandings) : undefined}
+      />
+    </div>
   );
 }

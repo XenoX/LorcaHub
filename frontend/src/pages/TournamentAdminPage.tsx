@@ -33,6 +33,7 @@ import {
 import {
   CheckCircle,
   XCircle,
+  X,
   Trash2,
   PlayCircle,
   Ban,
@@ -45,6 +46,7 @@ import {
   RefreshCw,
   ExternalLink,
   Trophy,
+  Search,
   Gavel,
   History,
   Target,
@@ -106,6 +108,7 @@ export function TournamentAdminPage() {
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'staff' | 'history' | 'permissions'>('participants');
+  const [participantSearchQuery, setParticipantSearchQuery] = useState('');
 
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
   const { data: standings = [] } = useQuery({
@@ -588,7 +591,16 @@ export function TournamentAdminPage() {
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
-  const groupedParticipants = sortedParticipants?.reduce((acc, p) => {
+  // Filter participants by search query
+  const filteredParticipants = sortedParticipants?.filter((p) => {
+    if (!participantSearchQuery.trim()) return true;
+    const query = participantSearchQuery.toLowerCase();
+    const username = (p.user.username || '').toLowerCase();
+    const discordUsername = (p.user.discordUsername || '').toLowerCase();
+    return username.includes(query) || discordUsername.includes(query);
+  });
+
+  const groupedParticipants = filteredParticipants?.reduce((acc, p) => {
     if (!acc[p.role]) acc[p.role] = [];
     acc[p.role].push(p);
     return acc;
@@ -976,8 +988,26 @@ export function TournamentAdminPage() {
                 </div>
               )}
 
-              {/* Refresh Button */}
-              <div className="flex justify-end mb-6">
+              {/* Search and Refresh */}
+              <div className="flex flex-col sm:flex-row gap-4 mb-6">
+                <div className="relative flex-1">
+                  <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="text"
+                    value={participantSearchQuery}
+                    onChange={(e) => setParticipantSearchQuery(e.target.value)}
+                    placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+                    className={`w-full pl-10 ${participantSearchQuery ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500`}
+                  />
+                  {participantSearchQuery && (
+                    <button
+                      onClick={() => setParticipantSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
                 <button
                   onClick={handleRefresh}
                   disabled={isRefreshing}

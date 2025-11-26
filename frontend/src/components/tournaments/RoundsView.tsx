@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle, Search, X } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -32,8 +32,11 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'swiss' | 'playoffs'>('swiss');
+  const [playerSearchQuery, setPlayerSearchQuery] = useState('');
   const hasAutoExpandedRef = useRef(false);
   const hasAutoSelectedTabRef = useRef(false);
+  const previousUserMatchIdsRef = useRef<Set<string>>(new Set());
+  const hasPlayedInitialSoundRef = useRef(false);
 
   // Fetch rounds - WebSocket handles real-time updates, polling is just fallback
   const { data: allRounds = [], isLoading } = useQuery({
@@ -65,6 +68,42 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   // Extract matches from rounds (no need for separate API call)
   // Since /rounds includes all matches, we flatten them here
   const matches = allRounds.flatMap(round => round.matches || []);
+
+  // Detect new matches for the current user and play sound
+  useEffect(() => {
+    if (!currentUserId || matches.length === 0) return;
+
+    // Get current user's matches (only from published rounds)
+    const publishedRoundIds = new Set(allRounds.filter(r => r.isPublished).map(r => r.id));
+    const userMatches = matches.filter(m =>
+      publishedRoundIds.has(m.roundId) &&
+      (m.player1Id === currentUserId || m.player2Id === currentUserId)
+    );
+    const currentUserMatchIds = new Set(userMatches.map(m => m.id));
+
+    // Skip sound on initial load - only play for new matches appearing after page load
+    if (!hasPlayedInitialSoundRef.current) {
+      previousUserMatchIdsRef.current = currentUserMatchIds;
+      hasPlayedInitialSoundRef.current = true;
+      return;
+    }
+
+    // Check if there's a new match
+    const newMatchIds = [...currentUserMatchIds].filter(id => !previousUserMatchIdsRef.current.has(id));
+
+    if (newMatchIds.length > 0) {
+      // Play sound for new match
+      const audio = new Audio('/sounds/let-it-go-frozen.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(err => {
+        // Ignore autoplay errors (browser may block if no user interaction)
+        console.log('Could not play sound:', err.message);
+      });
+    }
+
+    // Update previous match IDs
+    previousUserMatchIdsRef.current = currentUserMatchIds;
+  }, [matches, currentUserId, allRounds]);
 
   // Get incidents from the cache (already fetched by MatchesTable)
   // Use the same query key as MatchesTable to avoid duplicate requests
@@ -175,6 +214,32 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
   const getMatchesForRound = (roundId: string) => {
     return matches.filter(m => m.roundId === roundId);
+  };
+
+  // Filter matches by player search query
+  const filterMatchesByPlayer = (roundMatches: typeof matches) => {
+    if (!playerSearchQuery.trim()) return roundMatches;
+    const query = playerSearchQuery.toLowerCase();
+    return roundMatches.filter(m => {
+      const player1Username = (m.player1?.username || '').toLowerCase();
+      const player1Discord = (m.player1?.discordUsername || '').toLowerCase();
+      const player2Username = (m.player2?.username || '').toLowerCase();
+      const player2Discord = (m.player2?.discordUsername || '').toLowerCase();
+      return player1Username.includes(query) || player1Discord.includes(query) ||
+             player2Username.includes(query) || player2Discord.includes(query);
+    });
+  };
+
+  // Get filtered matches for a round (for display)
+  const getFilteredMatchesForRound = (roundId: string) => {
+    const roundMatches = getMatchesForRound(roundId);
+    return filterMatchesByPlayer(roundMatches);
+  };
+
+  // Check if a round has any matches matching the search
+  const roundHasMatchingPlayers = (roundId: string) => {
+    if (!playerSearchQuery.trim()) return true;
+    return getFilteredMatchesForRound(roundId).length > 0;
   };
 
   const getRoundStats = (roundId: string) => {
@@ -405,6 +470,26 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
         </div>
       )}
 
+      {/* Search Input */}
+      <div className="relative">
+        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+        <input
+          type="text"
+          value={playerSearchQuery}
+          onChange={(e) => setPlayerSearchQuery(e.target.value)}
+          placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+          className={`w-full pl-10 ${playerSearchQuery ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500`}
+        />
+        {playerSearchQuery && (
+          <button
+            onClick={() => setPlayerSearchQuery('')}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+          >
+            <X size={18} />
+          </button>
+        )}
+      </div>
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -463,12 +548,17 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
             </p>
           )}
         </div>
+      ) : rounds.filter(round => roundHasMatchingPlayers(round.id)).length === 0 ? (
+        <div className="text-center py-12 bg-gray-800/30 rounded-lg">
+          <Search size={48} className="mx-auto mb-4 text-gray-600" />
+          <p className="text-gray-400">{t.tournaments.rounds.noMatchingPlayers || 'No matches found for this search'}</p>
+        </div>
       ) : (
         <div className="space-y-3">
-          {rounds.map((round) => {
+          {rounds.filter(round => roundHasMatchingPlayers(round.id)).map((round) => {
             const stats = getRoundStats(round.id);
             const isExpanded = expandedRounds.has(round.id);
-            const roundMatches = getMatchesForRound(round.id);
+            const roundMatches = getFilteredMatchesForRound(round.id);
 
             return (
               <div
@@ -626,6 +716,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                       currentUserRole={currentUserRole}
                       canEdit={canManage}
                       round={round}
+                      isFiltered={!!playerSearchQuery.trim()}
                       onResultReported={() => {
                         queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
                         queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });

@@ -10,6 +10,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { MatchLoreCounter } from '../components/tournaments/MatchLoreCounter';
+import { MatchChat } from '../components/tournaments/MatchChat';
 import {
   TournamentStatus,
   ParticipantRole,
@@ -52,7 +53,9 @@ import {
   Award,
   TrendingUp,
   MessageSquare,
-  AlertTriangle
+  AlertTriangle,
+  Search,
+  Volume2
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -145,6 +148,7 @@ export function TournamentDetailPage() {
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showModifyDeckModal, setShowModifyDeckModal] = useState(false);
   const [modifyDeckSelectedId, setModifyDeckSelectedId] = useState<string | undefined>(undefined);
+  const [participantSearchQuery, setParticipantSearchQuery] = useState('');
 
   // Check if Web Share API is available
   useEffect(() => {
@@ -764,6 +768,74 @@ export function TournamentDetailPage() {
                 </div>
               )}
 
+              {/* Info about tournament start notification - only for approved players who have checked in (if required) */}
+              {userParticipation.status === ParticipantStatus.APPROVED &&
+               (!tournament.checkInEnabled || userParticipation.checkedIn) && (
+                <div className="mb-4 p-4 bg-indigo-900/20 border border-indigo-600/30 rounded-lg">
+                  <div className="flex items-start gap-3">
+                    <Info size={20} className="text-indigo-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-indigo-300 font-medium mb-2">
+                        {t.tournaments.detail.waitingForStartTitle || 'En attente du démarrage'}
+                      </p>
+                      <ul className="text-indigo-200 text-sm space-y-1.5">
+                        <li className="flex items-start gap-2">
+                          <span className="text-indigo-400">•</span>
+                          <span>{t.tournaments.detail.waitingForStartMatch || 'Dès que le tournoi démarre, votre match s\'affichera ici automatiquement'}</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="text-indigo-400">•</span>
+                          <span>{t.tournaments.detail.waitingForStartSound || 'Un son retentira pour vous prévenir qu\'un nouveau match est disponible'}</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="text-indigo-400">•</span>
+                          <span>{t.tournaments.detail.waitingForStartNoRefresh || 'Pas besoin de rafraîchir la page, les mises à jour sont en temps réel'}</span>
+                        </li>
+                      </ul>
+                      <div className="mt-3 flex items-center gap-3">
+                        <button
+                          onClick={() => {
+                            // Create and play audio synchronously within the click handler for Firefox compatibility
+                            const audio = document.createElement('audio');
+                            audio.src = '/sounds/let-it-go-frozen.mp3';
+                            audio.volume = 0.5;
+
+                            // Must call play() synchronously in the event handler for Firefox
+                            const playPromise = audio.play();
+
+                            if (playPromise !== undefined) {
+                              playPromise.then(() => {
+                                showToast(t.tournaments.detail.soundEnabled || 'Son activé ! Vous serez notifié au démarrage du tournoi.', 'success');
+                              }).catch((err) => {
+                                console.log('Audio play failed:', err);
+                                showToast(t.tournaments.detail.soundBlocked || 'Les sons sont bloqués par votre navigateur. Cliquez à nouveau ou autorisez les sons dans les paramètres du site.', 'warning');
+                              });
+                            }
+                          }}
+                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm rounded-lg transition flex items-center gap-2"
+                        >
+                          <Volume2 size={16} />
+                          {t.tournaments.detail.testSound || 'Tester le son'}
+                        </button>
+                        <button
+                          onClick={() => {
+                            showToast(
+                              t.tournaments.detail.soundPermissionInstructions ||
+                              'Pour activer les sons : cliquez sur l\'icône 🔒 dans la barre d\'adresse → Autorisations du site → Son → Autoriser',
+                              'info',
+                              8000
+                            );
+                          }}
+                          className="text-xs text-indigo-300/70 hover:text-indigo-200 underline underline-offset-2 transition"
+                        >
+                          {t.tournaments.detail.soundPermissionHint || 'Comment activer les notifications sonores ?'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Withdraw button */}
               <div className="pt-4 border-t border-gray-700">
                 <button
@@ -950,6 +1022,15 @@ export function TournamentDetailPage() {
                             setShowIncidentModal(true);
                           }}
                         />
+                        )}
+
+                        {/* Chat with opponent */}
+                        {(myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                          <MatchChat
+                            tournamentId={tournament.id}
+                            matchId={myCurrentMatch.id}
+                            currentUserId={user.id}
+                          />
                         )}
                       </div>
                     )}
@@ -1195,17 +1276,20 @@ export function TournamentDetailPage() {
                               let currentRound = 0;
                               let totalRounds = 0;
 
+                              // Filter out THIRD_PLACE rounds as they run in parallel with finals
+                              const mainRounds = rounds.filter(r => r.eliminationRound !== 'THIRD_PLACE');
+
                               if (tournament.structure === TournamentStructure.SWISS) {
                                 // Swiss: based on number of rounds
                                 totalRounds = tournament.numberOfRounds || 0;
-                                const publishedRounds = rounds.filter(r => r.roundNumber <= (tournament.numberOfRounds || 0));
+                                const publishedRounds = mainRounds.filter(r => r.roundNumber <= (tournament.numberOfRounds || 0));
                                 currentRound = publishedRounds.length;
                               } else if (tournament.structure === TournamentStructure.SINGLE_ELIMINATION) {
                                 // Single Elimination: calculate based on participant count
                                 const participantCount = tournament.participants?.length || 0;
                                 if (participantCount > 0) {
                                   totalRounds = Math.ceil(Math.log2(participantCount));
-                                  currentRound = rounds.filter(r => r.isPublished).length;
+                                  currentRound = mainRounds.filter(r => r.isPublished).length;
                                 }
                               } else if (tournament.structure === TournamentStructure.HYBRID) {
                                 // Hybrid: Swiss rounds + playoff rounds
@@ -1214,7 +1298,7 @@ export function TournamentDetailPage() {
                                 const playoffRounds = Math.ceil(Math.log2(topCutSize));
                                 totalRounds = swissRounds + playoffRounds;
 
-                                const publishedRounds = rounds.filter(r => r.isPublished);
+                                const publishedRounds = mainRounds.filter(r => r.isPublished);
                                 currentRound = publishedRounds.length;
                               }
 
@@ -1481,6 +1565,7 @@ export function TournamentDetailPage() {
            !(tournament.structure === TournamentStructure.SINGLE_ELIMINATION && tournament.status !== TournamentStatus.COMPLETED) && (
             <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
+
               {rounds.some(r => r.isPublished) ? (
                 <StandingsView
                   standings={standings}
@@ -2089,6 +2174,27 @@ export function TournamentDetailPage() {
           {tournament.participants && tournament.participants.length > 0 && (
             <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.participantsList}</h2>
+
+              {/* Search Input */}
+              <div className="relative mb-4">
+                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  value={participantSearchQuery}
+                  onChange={(e) => setParticipantSearchQuery(e.target.value)}
+                  placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+                  className={`w-full pl-10 ${participantSearchQuery ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500`}
+                />
+                {participantSearchQuery && (
+                  <button
+                    onClick={() => setParticipantSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                  >
+                    <X size={18} />
+                  </button>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {tournament.participants
                   .filter(p =>
@@ -2096,6 +2202,13 @@ export function TournamentDetailPage() {
                     p.status === ParticipantStatus.PENDING ||
                     p.status === ParticipantStatus.WAITLISTED
                   )
+                  .filter(p => {
+                    if (!participantSearchQuery.trim()) return true;
+                    const query = participantSearchQuery.toLowerCase();
+                    const username = (p.user.username || '').toLowerCase();
+                    const discordUsername = (p.user.discordUsername || '').toLowerCase();
+                    return username.includes(query) || discordUsername.includes(query);
+                  })
                   .map((participant) => {
                     const isCurrentUser = user?.id === participant.userId;
                     const isPending = participant.status === ParticipantStatus.PENDING;

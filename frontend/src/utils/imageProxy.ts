@@ -4,12 +4,13 @@
  * @param forceProxy - Force proxying even for non-blocked domains (useful for exports to avoid ad-blockers)
  */
 export function getProxiedImageUrl(imageUrl: string, forceProxy = false): string {
-  // Check if the image is from Ravensburger or Disney domains (which have CORS issues)
+  // Check if the image is from domains with CORS issues
   const needsProxy =
     forceProxy ||
     imageUrl.includes('api.lorcana.ravensburger.com') ||
     imageUrl.includes('cdn.ravensburger.com') ||
-    imageUrl.includes('www.disneylorcana.com');
+    imageUrl.includes('www.disneylorcana.com') ||
+    imageUrl.includes('backblazeb2.com');
 
   if (!needsProxy) {
     return imageUrl;
