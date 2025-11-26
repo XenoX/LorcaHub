@@ -62,55 +62,58 @@ export function SimulatorGuidePage() {
             </p>
           </div>
 
-          {/* How to Access */}
-          <div className="bg-gray-800 rounded-xl border border-gray-700 p-6 mb-8">
-            <div className="flex items-center gap-3 mb-6">
-              <Target className="w-6 h-6 text-indigo-400" />
-              <h2 className="text-xl font-bold text-white">{t.simulator.howToAccessTitle}</h2>
-            </div>
-            <p className="text-gray-300 mb-6">{t.simulator.howToAccessDesc}</p>
-            <div className="grid md:grid-cols-4 gap-4">
-              {[
-                t.simulator.accessStep1,
-                t.simulator.accessStep2,
-                t.simulator.accessStep3,
-                t.simulator.accessStep4,
-              ].map((step, index) => (
-                <div key={index} className="flex flex-col items-center text-center bg-gray-900/50 rounded-lg p-4">
-                  <div className="w-10 h-10 bg-indigo-600 rounded-full flex items-center justify-center font-bold text-white mb-3">
-                    {index + 1}
-                  </div>
-                  <p className="text-gray-300 text-sm">{step}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-6 text-center">
-              <Link
-                to="/decks"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors"
-              >
-                {t.nav.decks}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Features Grid */}
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-white mb-6">{t.simulator.featuresTitle}</h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {features.map((feature, index) => {
-                const Icon = feature.icon;
-                return (
-                  <div key={index} className="bg-gray-800 rounded-xl border border-gray-700 p-6 hover:border-gray-600 transition-colors">
-                    <div className={`inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br ${feature.color} rounded-xl mb-4`}>
-                      <Icon className="w-6 h-6 text-white" />
+          {/* How to Access & Features - Two columns on large screens */}
+          <div className="grid lg:grid-cols-2 gap-8 mb-8">
+            {/* How to Access */}
+            <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
+              <div className="flex items-center gap-3 mb-6">
+                <Target className="w-6 h-6 text-indigo-400" />
+                <h2 className="text-xl font-bold text-white">{t.simulator.howToAccessTitle}</h2>
+              </div>
+              <p className="text-gray-300 mb-6">{t.simulator.howToAccessDesc}</p>
+              <div className="grid grid-cols-2 gap-4">
+                {[
+                  t.simulator.accessStep1,
+                  t.simulator.accessStep2,
+                  t.simulator.accessStep3,
+                  t.simulator.accessStep4,
+                ].map((step, index) => (
+                  <div key={index} className="flex flex-col items-center text-center bg-gray-900/50 rounded-lg p-4">
+                    <div className="w-10 h-10 bg-indigo-600 rounded-full flex items-center justify-center font-bold text-white mb-3">
+                      {index + 1}
                     </div>
-                    <h3 className="text-lg font-semibold text-white mb-2">{feature.title}</h3>
-                    <p className="text-gray-400 text-sm">{feature.desc}</p>
+                    <p className="text-gray-300 text-sm">{step}</p>
                   </div>
-                );
-              })}
+                ))}
+              </div>
+              <div className="mt-6 text-center">
+                <Link
+                  to="/decks"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors"
+                >
+                  {t.nav.decks}
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Features Grid */}
+            <div>
+              <h2 className="text-xl font-bold text-white mb-6 lg:hidden">{t.simulator.featuresTitle}</h2>
+              <div className="grid grid-cols-2 gap-4">
+                {features.map((feature, index) => {
+                  const Icon = feature.icon;
+                  return (
+                    <div key={index} className="bg-gray-800 rounded-xl border border-gray-700 p-4 hover:border-gray-600 transition-colors">
+                      <div className={`inline-flex items-center justify-center w-10 h-10 bg-gradient-to-br ${feature.color} rounded-xl mb-3`}>
+                        <Icon className="w-5 h-5 text-white" />
+                      </div>
+                      <h3 className="text-sm font-semibold text-white mb-1">{feature.title}</h3>
+                      <p className="text-gray-400 text-xs">{feature.desc}</p>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
