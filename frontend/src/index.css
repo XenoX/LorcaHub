@@ -95,11 +95,15 @@ body {
     left: -8rem;
     opacity: 0;
   }
-  10% {
+  5% {
     opacity: 0.8;
   }
-  90% {
+  40% {
     opacity: 0.8;
+  }
+  45% {
+    left: 100%;
+    opacity: 0;
   }
   100% {
     left: 100%;
