@@ -281,16 +281,29 @@ export function CardDetailPage() {
 
     setCopyingImage(true);
     try {
-      const imageUrl = getProxiedImageUrl(translation.imageUrl);
+      // Check if clipboard API is available
+      if (!navigator.clipboard || !window.ClipboardItem) {
+        throw new Error('Clipboard API not available');
+      }
 
-      // Create an image element to load the image
+      const proxyUrl = getProxiedImageUrl(translation.imageUrl);
+
+      // Fetch image through backend proxy to avoid CORS issues
+      const response = await fetch(proxyUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.status}`);
+      }
+
+      const blob = await response.blob();
+
+      // Convert to PNG for better compatibility
       const img = new Image();
-      img.crossOrigin = 'anonymous';
+      const objectUrl = URL.createObjectURL(blob);
 
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
         img.onerror = reject;
-        img.src = imageUrl;
+        img.src = objectUrl;
       });
 
       // Draw image to canvas and convert to PNG blob
@@ -300,6 +313,9 @@ export function CardDetailPage() {
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Could not get canvas context');
       ctx.drawImage(img, 0, 0);
+
+      // Clean up object URL
+      URL.revokeObjectURL(objectUrl);
 
       // Convert canvas to PNG blob
       const pngBlob = await new Promise<Blob>((resolve, reject) => {

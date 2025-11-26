@@ -39,5 +39,5 @@ export const cardDetails = {
   presentInDecks: 'In {count} Decks vorhanden ({percentage}%)',
   presentInDecksSingular: 'In {count} Deck vorhanden ({percentage}%)',
   noDecksWithCard: 'In keinem Deck verwendet',
-  zoomHint: 'Lange drücken zum Zoomen',
+  zoomHint: 'Tippen zum Zoomen',
 };
