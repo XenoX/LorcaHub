@@ -408,6 +408,22 @@ export interface CreateIncidentData {
 }
 
 // ============================================
+// MATCH CHAT TYPES
+// ============================================
+
+export interface ChatMessage {
+  id: string;
+  content: string;
+  createdAt: string;
+  sender: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+    avatar: string | null;
+  };
+}
+
+// ============================================
 // MY TOURNAMENTS PAGE TYPES
 // ============================================
 

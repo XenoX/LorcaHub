@@ -6,6 +6,7 @@ import { TournamentMatchService } from '../services/tournament/TournamentMatchSe
 import { TournamentMatchIncidentService } from '../services/tournament/TournamentMatchIncidentService';
 import { TournamentStandingsService } from '../services/tournament/TournamentStandingsService';
 import { TournamentHistoryService } from '../services/tournament/TournamentHistoryService';
+import { MatchChatService } from '../services/tournament/MatchChatService';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { MatchResultType } from '@prisma/client';
 import { sanitizeNestedUsers } from '../utils/userSanitizer';
@@ -60,6 +61,12 @@ const ERROR_STATUS_MAP: Record<string, number> = {
   DECK_ID_REQUIRED: 400,
   INVALID_DECK_FORMAT: 400,
   INVALID_DECK: 400,
+
+  // 400 Bad Request - Match Chat
+  MATCH_NOT_FOUND: 404,
+  NOT_A_PLAYER_IN_MATCH: 403,
+  MATCH_NOT_ACTIVE: 400,
+  INVALID_MESSAGE_CONTENT: 400,
 };
 
 /**
@@ -876,6 +883,43 @@ router.patch('/:id/matches/:matchId/lore', authenticate, async (req: AuthRequest
     res.json(updatedMatch);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
+  }
+});
+
+// ============================================
+// MATCH CHAT
+// ============================================
+
+const sendMessageSchema = z.object({
+  content: z.string().min(1).max(500),
+});
+
+// Get chat messages for a match
+router.get('/:id/matches/:matchId/chat', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { matchId } = req.params;
+    const userId = req.userId!;
+    const limit = parseInt(req.query.limit as string) || 50;
+    const before = req.query.before as string | undefined;
+
+    const messages = await MatchChatService.getMessages(matchId, userId, limit, before);
+    res.json(messages);
+  } catch (error: any) {
+    handleTournamentError(error, res);
+  }
+});
+
+// Send a chat message
+router.post('/:id/matches/:matchId/chat', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { matchId } = req.params;
+    const userId = req.userId!;
+    const { content } = sendMessageSchema.parse(req.body);
+
+    const message = await MatchChatService.sendMessage(matchId, userId, content);
+    res.status(201).json(message);
+  } catch (error: any) {
+    handleTournamentError(error, res);
   }
 });
 

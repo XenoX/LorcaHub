@@ -1,0 +1,118 @@
+import { prisma } from '../../config/database';
+import { TournamentSocketService } from './TournamentSocketService';
+import { TournamentMatchStatus } from '@prisma/client';
+
+/**
+ * Match Chat Service
+ * Handles chat messages between match opponents
+ */
+export class MatchChatService {
+  /**
+   * Get chat messages for a match (with pagination)
+   */
+  static async getMessages(matchId: string, userId: string, limit = 50, before?: string) {
+    // Verify user is part of the match
+    const match = await prisma.tournamentMatch.findUnique({
+      where: { id: matchId },
+      select: { player1Id: true, player2Id: true },
+    });
+
+    if (!match) {
+      throw new Error('MATCH_NOT_FOUND');
+    }
+
+    if (match.player1Id !== userId && match.player2Id !== userId) {
+      throw new Error('NOT_A_PLAYER_IN_MATCH');
+    }
+
+    // Build where clause
+    const whereClause: { matchId: string; createdAt?: { lt: Date } } = { matchId };
+    if (before) {
+      whereClause.createdAt = { lt: new Date(before) };
+    }
+
+    // Fetch messages
+    const messages = await prisma.matchChatMessage.findMany({
+      where: whereClause,
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    // Return in chronological order
+    return messages.reverse();
+  }
+
+  /**
+   * Send a chat message
+   */
+  static async sendMessage(matchId: string, userId: string, content: string) {
+    // Validate content
+    const trimmedContent = content.trim();
+    if (!trimmedContent || trimmedContent.length > 500) {
+      throw new Error('INVALID_MESSAGE_CONTENT');
+    }
+
+    // Verify match exists and get details
+    const match = await prisma.tournamentMatch.findUnique({
+      where: { id: matchId },
+      select: {
+        id: true,
+        player1Id: true,
+        player2Id: true,
+        status: true,
+        tournamentId: true,
+      },
+    });
+
+    if (!match) {
+      throw new Error('MATCH_NOT_FOUND');
+    }
+
+    // Verify user is a player in this match
+    if (match.player1Id !== userId && match.player2Id !== userId) {
+      throw new Error('NOT_A_PLAYER_IN_MATCH');
+    }
+
+    // Only allow chat for active matches (PENDING or IN_PROGRESS)
+    if (
+      match.status !== TournamentMatchStatus.PENDING &&
+      match.status !== TournamentMatchStatus.IN_PROGRESS
+    ) {
+      throw new Error('MATCH_NOT_ACTIVE');
+    }
+
+    // Create the message
+    const message = await prisma.matchChatMessage.create({
+      data: {
+        matchId,
+        senderId: userId,
+        content: trimmedContent,
+      },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    // Emit via Socket.io
+    TournamentSocketService.emitMatchChatMessage(match.tournamentId, matchId, message);
+
+    return message;
+  }
+}

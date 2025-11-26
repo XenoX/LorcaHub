@@ -83,6 +83,14 @@ export const tournaments = {
       soundEnabled: 'Suono attivato! Sarai notificato all\'inizio del torneo.',
       soundBlocked: 'I suoni sono bloccati dal tuo browser. Clicca di nuovo o autorizza i suoni nelle impostazioni del sito.',
 
+      // Match chat
+      chat: {
+        title: 'Chat con l\'avversario',
+        placeholder: 'Scrivi un messaggio...',
+        noMessages: 'Nessun messaggio. Di\' ciao!',
+        send: 'Invia',
+      },
+
       // Section headers
       essentialInfo: 'Informazioni Essenziali',
       schedule: 'Programma',

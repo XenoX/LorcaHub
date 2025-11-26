@@ -17,6 +17,7 @@ import type {
   TournamentMatchIncident,
   CreateIncidentData,
   MyTournamentWithRoles,
+  ChatMessage,
 } from '../types/tournament.types';
 
 export const tournamentService = {
@@ -421,5 +422,39 @@ export const tournamentService = {
    */
   async updateMatchLore(tournamentId: string, matchId: string, loreValue: number): Promise<void> {
     await api.patch(`/tournaments/${tournamentId}/matches/${matchId}/lore`, { loreValue });
+  },
+
+  /**
+   * Get chat messages for a match
+   */
+  async getChatMessages(
+    tournamentId: string,
+    matchId: string,
+    limit?: number,
+    before?: string
+  ): Promise<ChatMessage[]> {
+    const params = new URLSearchParams();
+    if (limit) params.append('limit', limit.toString());
+    if (before) params.append('before', before);
+
+    const response = await api.get<ChatMessage[]>(
+      `/tournaments/${tournamentId}/matches/${matchId}/chat?${params.toString()}`
+    );
+    return response.data;
+  },
+
+  /**
+   * Send a chat message
+   */
+  async sendChatMessage(
+    tournamentId: string,
+    matchId: string,
+    content: string
+  ): Promise<ChatMessage> {
+    const response = await api.post<ChatMessage>(
+      `/tournaments/${tournamentId}/matches/${matchId}/chat`,
+      { content }
+    );
+    return response.data;
   },
 };
