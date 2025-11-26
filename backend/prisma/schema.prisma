@@ -235,6 +235,7 @@ model User {
   tournamentActionHistory  TournamentActionHistory[]
   reportedMatchIncidents   TournamentMatchIncident[]
   resolvedMatchIncidents   TournamentMatchIncident[] @relation("ResolvedIncidents")
+  matchChatMessages        MatchChatMessage[] @relation("ChatMessageSender")
 
   // Reports
   reportsCreated           Report[]                  @relation("ReportedBy")
@@ -923,6 +924,7 @@ model TournamentMatch {
   reportedBy      User?           @relation("ReportedMatches", fields: [reportedById], references: [id])
   resultOverrides TournamentMatchResultOverride[]
   incidents       TournamentMatchIncident[]
+  chatMessages    MatchChatMessage[]
 
   @@index([roundId])
   @@index([tournamentId])
@@ -1030,6 +1032,25 @@ model TournamentMatchIncident {
   @@index([reportedById])
   @@index([resolvedById])
   @@index([resolved])
+}
+
+// ============================================
+// MATCH CHAT
+// ============================================
+
+model MatchChatMessage {
+  id        String   @id @default(cuid())
+  matchId   String
+  senderId  String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  // Relations
+  match     TournamentMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  sender    User            @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
+  @@index([senderId])
 }
 
 // ============================================

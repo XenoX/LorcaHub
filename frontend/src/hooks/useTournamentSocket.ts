@@ -19,6 +19,20 @@ interface TournamentSocketEvents {
   'tournament:top-cut-started': { tournamentId: string };
   'tournament:completed': { tournamentId: string };
   'tournament:participant-status-changed': { tournamentId: string; participantId: string; status: string };
+  'match:chat-message': {
+    matchId: string;
+    message: {
+      id: string;
+      content: string;
+      createdAt: string;
+      sender: {
+        id: string;
+        username: string | null;
+        discordUsername: string | null;
+        avatar: string | null;
+      };
+    };
+  };
 }
 
 /**

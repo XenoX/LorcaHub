@@ -10,6 +10,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { MatchLoreCounter } from '../components/tournaments/MatchLoreCounter';
+import { MatchChat } from '../components/tournaments/MatchChat';
 import {
   TournamentStatus,
   ParticipantRole,
@@ -1021,6 +1022,15 @@ export function TournamentDetailPage() {
                             setShowIncidentModal(true);
                           }}
                         />
+                        )}
+
+                        {/* Chat with opponent */}
+                        {(myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                          <MatchChat
+                            tournamentId={tournament.id}
+                            matchId={myCurrentMatch.id}
+                            currentUserId={user.id}
+                          />
                         )}
                       </div>
                     )}

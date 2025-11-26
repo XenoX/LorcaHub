@@ -501,7 +501,7 @@ export function MatchesTable({
                           title={t.tournaments.matches.reportResult}
                         >
                           <Trophy size={14} />
-                          {t.tournaments.matches.reportResult}
+                          {t.tournaments.matches.reportResultButton}
                         </button>
                       )}
                       {canEditMatch(match) && (
