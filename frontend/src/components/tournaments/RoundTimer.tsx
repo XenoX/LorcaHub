@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Clock } from 'lucide-react';
 
 // Support both old and new interfaces
@@ -25,6 +25,8 @@ type RoundTimerProps = RoundTimerPropsNew | RoundTimerPropsOld;
 
 export function RoundTimer(props: RoundTimerProps) {
   const [currentTime, setCurrentTime] = useState(new Date());
+  const hasPlayedTimerEndSoundRef = useRef(false);
+  const previousRemainingSecondsRef = useRef<number | null>(null);
 
   useEffect(() => {
     // Mettre à jour chaque seconde
@@ -50,6 +52,36 @@ export function RoundTimer(props: RoundTimerProps) {
     startedAt = props.startedAt;
     durationMinutes = props.durationMinutes;
   }
+
+  // Calculate remaining seconds for the sound effect
+  const calculatedRemainingSeconds = (durationMinutes && startedAt)
+    ? (durationMinutes * 60) - Math.floor((currentTime.getTime() - new Date(startedAt).getTime()) / 1000)
+    : null;
+
+  // Play sound when timer reaches 0
+  useEffect(() => {
+    if (calculatedRemainingSeconds === null) return;
+
+    const previousSeconds = previousRemainingSecondsRef.current;
+
+    // Detect transition from positive to 0 or negative
+    if (
+      previousSeconds !== null &&
+      previousSeconds > 0 &&
+      calculatedRemainingSeconds <= 0 &&
+      !hasPlayedTimerEndSoundRef.current
+    ) {
+      // Play the clock tower sound
+      const audio = new Audio('/sounds/cinderellas_clock_tower_sfx.mp3');
+      audio.volume = 0.6;
+      audio.play().catch(err => {
+        console.log('Could not play timer end sound:', err.message);
+      });
+      hasPlayedTimerEndSoundRef.current = true;
+    }
+
+    previousRemainingSecondsRef.current = calculatedRemainingSeconds;
+  }, [calculatedRemainingSeconds]);
 
   // Return null if missing required data
   if (!durationMinutes || !startedAt) {
