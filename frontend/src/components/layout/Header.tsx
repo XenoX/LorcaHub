@@ -39,87 +39,119 @@ export function Header() {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header className="bg-gray-800 border-b border-gray-700">
+    <header className="relative bg-gradient-to-b from-gray-900 via-gray-900 to-gray-800 border-b-2 border-amber-500/30 shadow-lg shadow-amber-500/5">
+      {/* Ligne dorée brillante en bas avec spotlight */}
+      <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent"></div>
+      <div
+        className="absolute bottom-0 left-0 right-0 h-[2px] overflow-hidden"
+      >
+        <div
+          className="absolute h-full w-32 bg-gradient-to-r from-transparent via-amber-300 to-transparent opacity-80"
+          style={{
+            animation: 'spotlight 4s ease-in-out infinite',
+          }}
+        ></div>
+      </div>
+
       <div className="container mx-auto px-4 md:px-0 py-4">
         <div className="flex items-center justify-between">
           {/* Logo / Titre */}
-          <Link to="/" className="flex items-center gap-3">
-            <img
-              src="/lorcahub_gold_logo.png"
-              alt="LorcaHub Logo"
-              className="w-10 h-10"
-            />
-            <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-amber-400 to-purple-600 bg-clip-text text-transparent">
+          <Link to="/" className="flex items-center gap-3 group">
+            <div className="relative">
+              <img
+                src="/lorcahub_gold_logo.png"
+                alt="LorcaHub Logo"
+                className="w-10 h-10 transition-transform duration-300 group-hover:scale-110"
+              />
+              {/* Glow effect on hover */}
+              <div className="absolute inset-0 bg-amber-400/0 group-hover:bg-amber-400/20 rounded-full blur-xl transition-all duration-300"></div>
+            </div>
+            <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent drop-shadow-sm">
               LorcaHub
             </h1>
           </Link>
 
           {/* Navigation Desktop */}
-          <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden md:flex items-center gap-1">
             <Link
               to="/cards"
-              className={`text-sm font-medium transition ${
+              className={`relative text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 ${
                 isActive('/cards')
-                  ? 'text-amber-400'
-                  : 'text-gray-300 hover:text-white'
+                  ? 'text-amber-300 bg-amber-500/10'
+                  : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
               }`}
             >
               {t.nav.cards}
+              {isActive('/cards') && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
+              )}
             </Link>
             <Link
               to="/decks"
-              className={`text-sm font-medium transition ${
+              className={`relative text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 ${
                 isActive('/decks')
-                  ? 'text-amber-400'
-                  : 'text-gray-300 hover:text-white'
+                  ? 'text-amber-300 bg-amber-500/10'
+                  : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
               }`}
             >
               {t.nav.decks}
+              {isActive('/decks') && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
+              )}
             </Link>
             <Link
               to="/collection"
-              className={`text-sm font-medium transition ${
+              className={`relative text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 ${
                 isActive('/collection')
-                  ? 'text-amber-400'
-                  : 'text-gray-300 hover:text-white'
+                  ? 'text-amber-300 bg-amber-500/10'
+                  : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
               }`}
             >
               {t.nav.collection}
+              {isActive('/collection') && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
+              )}
             </Link>
             <Link
               to="/teams"
-              className={`text-sm font-medium transition ${
+              className={`relative text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 ${
                 location.pathname.startsWith('/teams')
-                  ? 'text-amber-400'
-                  : 'text-gray-300 hover:text-white'
+                  ? 'text-amber-300 bg-amber-500/10'
+                  : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
               }`}
             >
               {t.nav.teams}
+              {location.pathname.startsWith('/teams') && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
+              )}
             </Link>
             <Link
               to="/tournaments"
-              className={`text-sm font-medium transition ${
+              className={`relative text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200 ${
                 location.pathname.startsWith('/tournaments')
-                  ? 'text-amber-400'
-                  : 'text-gray-300 hover:text-white'
+                  ? 'text-amber-300 bg-amber-500/10'
+                  : 'text-gray-300 hover:text-amber-300 hover:bg-amber-500/5'
               }`}
             >
               {t.nav.tournaments}
+              {location.pathname.startsWith('/tournaments') && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-amber-400 rounded-full shadow-sm shadow-amber-400"></span>
+              )}
             </Link>
           </nav>
 
           {/* Actions Desktop + Mobile */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {/* Sélecteur de langue */}
             <div className="relative hidden md:block">
               <button
                 onClick={() => setShowLanguageMenu(!showLanguageMenu)}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800/50 border border-amber-500/20 hover:border-amber-500/40 hover:bg-gray-800 transition-all duration-200"
                 aria-label="Changer de langue"
               >
-                <span className="text-2xl">{languageFlags[language]}</span>
+                <span className="text-xl">{languageFlags[language]}</span>
                 <svg
-                  className="w-4 h-4 text-gray-400"
+                  className={`w-4 h-4 text-amber-400/60 transition-transform duration-200 ${showLanguageMenu ? 'rotate-180' : ''}`}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -138,7 +170,7 @@ export function Header() {
                   ></div>
 
                   {/* Menu */}
-                  <div className="absolute right-0 mt-2 w-44 bg-gray-800 rounded-lg shadow-xl border border-gray-700 z-20">
+                  <div className="absolute right-0 mt-2 w-44 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
                     {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
                       <button
                         key={lang}
@@ -146,11 +178,11 @@ export function Header() {
                           setLanguage(lang);
                           setShowLanguageMenu(false);
                         }}
-                        className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition ${
+                        className={`w-full flex items-center gap-3 px-4 py-3 text-sm transition-all duration-200 ${
                           language === lang
-                            ? 'bg-amber-600 text-white'
-                            : 'text-gray-300 hover:bg-gray-700'
-                        } ${lang === 'fr' ? 'rounded-t-lg' : ''} ${lang === 'it' ? 'rounded-b-lg' : ''}`}
+                            ? 'bg-amber-500/20 text-amber-300'
+                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                        }`}
                       >
                         <span className="text-xl">{languageFlags[lang]}</span>
                         <span>{languageNativeNames[lang]}</span>
@@ -166,22 +198,22 @@ export function Header() {
               <div className="relative hidden md:block">
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800/50 border border-amber-500/20 hover:border-amber-500/40 hover:bg-gray-800 transition-all duration-200"
                 >
                   {user.avatar ? (
                     <img
                       src={user.avatar}
                       alt={user.displayName}
-                      className="w-8 h-8 rounded-full border-2 border-purple-500"
+                      className="w-8 h-8 rounded-full border-2 border-amber-500/50"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-sm font-bold text-white">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white">
                       {user.displayName.charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <span className="text-sm font-medium text-white">{user.displayName}</span>
+                  <span className="text-sm font-medium text-gray-200">{user.displayName}</span>
                   <svg
-                    className="w-4 h-4 text-gray-400"
+                    className={`w-4 h-4 text-amber-400/60 transition-transform duration-200 ${showUserMenu ? 'rotate-180' : ''}`}
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -200,25 +232,25 @@ export function Header() {
                     ></div>
 
                     {/* Menu */}
-                    <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-xl border border-gray-700 z-20">
+                    <div className="absolute right-0 mt-2 w-48 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
                       <Link
                         to="/profile"
                         onClick={() => setShowUserMenu(false)}
-                        className="block px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-t-lg transition"
+                        className="block px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
                         {t.nav.profile}
                       </Link>
                       <Link
                         to="/decks?tab=myDecks"
                         onClick={() => setShowUserMenu(false)}
-                        className="block px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 transition"
+                        className="block px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
                         {t.nav.myDecks}
                       </Link>
                       <Link
                         to="/profile/tournaments"
                         onClick={() => setShowUserMenu(false)}
-                        className="block px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 transition"
+                        className="block px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
                         {t.nav.myTournaments || 'My Tournaments'}
                       </Link>
@@ -228,7 +260,7 @@ export function Header() {
                         <Link
                           to="/admin"
                           onClick={() => setShowUserMenu(false)}
-                          className="block px-4 py-3 text-sm text-purple-400 hover:bg-gray-700 transition flex items-center gap-2"
+                          className="block px-4 py-3 text-sm text-purple-400 hover:bg-purple-500/10 transition-all duration-200 flex items-center gap-2"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -238,7 +270,7 @@ export function Header() {
                       )}
 
                       {/* Separator */}
-                      <div className="border-t border-gray-700 my-1"></div>
+                      <div className="border-t border-amber-500/10 my-1"></div>
 
                       {/* Logout */}
                       <button
@@ -246,7 +278,7 @@ export function Header() {
                           logout();
                           setShowUserMenu(false);
                         }}
-                        className="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-gray-700 rounded-b-lg transition flex items-center gap-2"
+                        className="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-red-500/10 transition-all duration-200 flex items-center gap-2"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -260,8 +292,11 @@ export function Header() {
             ) : (
               <Link
                 to="/login"
-                className="hidden md:block px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-lg transition-all transform hover:scale-105"
+                className="hidden md:flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-gray-900 font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg shadow-amber-500/20"
               >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                </svg>
                 {t.nav.login}
               </Link>
             )}
@@ -269,15 +304,15 @@ export function Header() {
             {/* Bouton Hamburger (Mobile) */}
             <button
               onClick={toggleMobileMenu}
-              className="md:hidden p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition"
+              className="md:hidden p-2 rounded-lg bg-gray-800/50 border border-amber-500/20 hover:border-amber-500/40 transition-all duration-200"
               aria-label="Menu"
             >
               {showMobileMenu ? (
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               ) : (
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               )}
@@ -290,22 +325,22 @@ export function Header() {
           <>
             {/* Overlay */}
             <div
-              className="fixed inset-0 bg-black/50 z-30 md:hidden"
+              className="fixed inset-0 bg-black/60 z-30 md:hidden"
               onClick={() => closeMobileMenu()}
             ></div>
 
             {/* Panneau Mobile */}
-            <div className="fixed top-[73px] right-0 bottom-0 w-64 bg-gray-800 shadow-xl z-40 md:hidden overflow-y-auto border-l border-gray-700">
+            <div className="fixed top-[73px] right-0 bottom-0 w-72 bg-gradient-to-b from-gray-900 to-gray-800 shadow-xl z-40 md:hidden overflow-y-auto border-l border-amber-500/20">
               <div className="flex flex-col p-4">
                 {/* Navigation Links */}
-                <nav className="flex flex-col gap-2 mb-6">
+                <nav className="flex flex-col gap-1 mb-6">
                   <Link
                     to="/cards"
                     onClick={() => closeMobileMenu()}
-                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
                       isActive('/cards')
-                        ? 'bg-amber-600 text-white'
-                        : 'text-gray-300 hover:bg-gray-700'
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
                     {t.nav.cards}
@@ -313,10 +348,10 @@ export function Header() {
                   <Link
                     to="/decks"
                     onClick={() => closeMobileMenu()}
-                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
                       isActive('/decks')
-                        ? 'bg-amber-600 text-white'
-                        : 'text-gray-300 hover:bg-gray-700'
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
                     {t.nav.decks}
@@ -324,10 +359,10 @@ export function Header() {
                   <Link
                     to="/collection"
                     onClick={() => closeMobileMenu()}
-                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
                       isActive('/collection')
-                        ? 'bg-amber-600 text-white'
-                        : 'text-gray-300 hover:bg-gray-700'
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
                     {t.nav.collection}
@@ -335,10 +370,10 @@ export function Header() {
                   <Link
                     to="/teams"
                     onClick={() => closeMobileMenu()}
-                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
                       location.pathname.startsWith('/teams')
-                        ? 'bg-amber-600 text-white'
-                        : 'text-gray-300 hover:bg-gray-700'
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
                     {t.nav.teams}
@@ -346,10 +381,10 @@ export function Header() {
                   <Link
                     to="/tournaments"
                     onClick={() => closeMobileMenu()}
-                    className={`px-4 py-3 rounded-lg text-sm font-medium transition ${
+                    className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
                       location.pathname.startsWith('/tournaments')
-                        ? 'bg-amber-600 text-white'
-                        : 'text-gray-300 hover:bg-gray-700'
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
                     {t.nav.tournaments}
@@ -358,7 +393,7 @@ export function Header() {
 
                 {/* Sélecteur de langue */}
                 <div className="mb-6">
-                  <p className="text-xs text-gray-400 uppercase mb-2">Langue</p>
+                  <p className="text-xs text-amber-400/60 uppercase mb-2 px-2 font-medium">Langue</p>
                   <div className="grid grid-cols-2 gap-2">
                     {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
                       <button
@@ -367,10 +402,10 @@ export function Header() {
                           setLanguage(lang);
                           closeMobileMenu();
                         }}
-                        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition ${
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
                           language === lang
-                            ? 'bg-amber-600 text-white'
-                            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            : 'bg-gray-800/50 text-gray-300 border border-amber-500/10 hover:border-amber-500/30 hover:text-amber-300'
                         }`}
                       >
                         <span className="text-xl">{languageFlags[lang]}</span>
@@ -382,46 +417,46 @@ export function Header() {
 
                 {/* User Menu ou Login */}
                 {isAuthenticated && user ? (
-                  <div className="border-t border-gray-700 pt-4">
+                  <div className="border-t border-amber-500/10 pt-4">
                     {/* User Info */}
                     <div className="flex items-center gap-3 px-4 py-3 mb-2">
                       {user.avatar ? (
                         <img
                           src={user.avatar}
                           alt={user.displayName}
-                          className="w-10 h-10 rounded-full border-2 border-purple-500"
+                          className="w-10 h-10 rounded-full border-2 border-amber-500/50"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-sm font-bold text-white">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white">
                           {user.displayName.charAt(0).toUpperCase()}
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-white truncate">{user.displayName}</p>
+                        <p className="text-sm font-medium text-gray-200 truncate">{user.displayName}</p>
                         <p className="text-xs text-gray-400 truncate">{user.email}</p>
                       </div>
                     </div>
 
                     {/* User Actions */}
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-1">
                       <Link
                         to="/profile"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
+                        className="px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
                       >
                         {t.nav.profile}
                       </Link>
                       <Link
                         to="/decks?tab=myDecks"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
+                        className="px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
                       >
                         {t.nav.myDecks}
                       </Link>
                       <Link
                         to="/profile/tournaments"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition"
+                        className="px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
                       >
                         {t.nav.myTournaments || 'My Tournaments'}
                       </Link>
@@ -431,7 +466,7 @@ export function Header() {
                         <Link
                           to="/admin"
                           onClick={() => closeMobileMenu()}
-                          className="px-4 py-3 text-sm text-purple-400 hover:bg-gray-700 rounded-lg transition flex items-center gap-2"
+                          className="px-4 py-3 text-sm text-purple-400 hover:bg-purple-500/10 rounded-lg transition-all duration-200 flex items-center gap-2"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -445,7 +480,7 @@ export function Header() {
                           logout();
                           closeMobileMenu();
                         }}
-                        className="px-4 py-3 text-sm text-red-400 hover:bg-gray-700 rounded-lg transition flex items-center gap-2"
+                        className="px-4 py-3 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-all duration-200 flex items-center gap-2"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -455,12 +490,15 @@ export function Header() {
                     </div>
                   </div>
                 ) : (
-                  <div className="border-t border-gray-700 pt-4">
+                  <div className="border-t border-amber-500/10 pt-4">
                     <Link
                       to="/login"
                       onClick={() => closeMobileMenu()}
-                      className="block w-full px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-lg transition text-center"
+                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-gray-900 font-semibold rounded-lg transition-all duration-200 shadow-lg shadow-amber-500/20"
                     >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                      </svg>
                       {t.nav.login}
                     </Link>
                   </div>

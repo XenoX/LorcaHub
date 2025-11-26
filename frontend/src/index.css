@@ -89,6 +89,24 @@ body {
   animation: golden-spotlight 10s ease-in-out infinite;
 }
 
+/* Header border spotlight animation */
+@keyframes spotlight {
+  0% {
+    left: -8rem;
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  90% {
+    opacity: 0.8;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
 /* Force initial opacity to 0 for fade-in elements */
 .animate-fade-in {
   opacity: 0;
