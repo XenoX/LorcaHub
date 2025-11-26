@@ -55,6 +55,8 @@ import { DevImpersonatePage } from './pages/DevImpersonatePage'
 import { BrandKitPage } from './pages/BrandKitPage'
 import { CardDetailPage } from './pages/CardDetailPage'
 import { PublicSessionsPage } from './pages/PublicSessionsPage'
+import { ProxyGuidePage } from './pages/ProxyGuidePage'
+import { SimulatorGuidePage } from './pages/SimulatorGuidePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -239,6 +241,9 @@ function App() {
                     </AdminRoute>
                   }
                 />
+                {/* Tools routes */}
+                <Route path="/tools/proxy" element={<ProxyGuidePage />} />
+                <Route path="/tools/simulator" element={<SimulatorGuidePage />} />
                 {/* Legal pages */}
                 <Route path="/legal-notice" element={<LegalNoticePage />} />
                 <Route path="/terms-of-service" element={<TermsOfServicePage />} />
