@@ -112,12 +112,14 @@ function DecksPageContent() {
         deckFilters.liked,
         deckFilters.collectionRange
       );
-      // Only update if different from current URL
-      if (newParams.toString() !== searchParams.toString()) {
+      // Only update if different from current URL (use window.location.search to avoid dependency loop)
+      const currentParams = new URLSearchParams(window.location.search);
+      if (newParams.toString() !== currentParams.toString()) {
         setSearchParams(newParams, { replace: true });
       }
     }
-  }, [activeTab, deckFilters, isInitialized, setSearchParams, searchParams]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, deckFilters, isInitialized, setSearchParams]);
 
   // Ref for infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
