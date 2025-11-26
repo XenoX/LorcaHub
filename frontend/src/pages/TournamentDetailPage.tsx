@@ -53,7 +53,8 @@ import {
   TrendingUp,
   MessageSquare,
   AlertTriangle,
-  Search
+  Search,
+  Volume2
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -763,6 +764,74 @@ export function TournamentDetailPage() {
                       )}
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Info about tournament start notification - only for approved players who have checked in (if required) */}
+              {userParticipation.status === ParticipantStatus.APPROVED &&
+               (!tournament.checkInEnabled || userParticipation.checkedIn) && (
+                <div className="mb-4 p-4 bg-indigo-900/20 border border-indigo-600/30 rounded-lg">
+                  <div className="flex items-start gap-3">
+                    <Info size={20} className="text-indigo-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-indigo-300 font-medium mb-2">
+                        {t.tournaments.detail.waitingForStartTitle || 'En attente du démarrage'}
+                      </p>
+                      <ul className="text-indigo-200 text-sm space-y-1.5">
+                        <li className="flex items-start gap-2">
+                          <span className="text-indigo-400">•</span>
+                          <span>{t.tournaments.detail.waitingForStartMatch || 'Dès que le tournoi démarre, votre match s\'affichera ici automatiquement'}</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="text-indigo-400">•</span>
+                          <span>{t.tournaments.detail.waitingForStartSound || 'Un son retentira pour vous prévenir qu\'un nouveau match est disponible'}</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="text-indigo-400">•</span>
+                          <span>{t.tournaments.detail.waitingForStartNoRefresh || 'Pas besoin de rafraîchir la page, les mises à jour sont en temps réel'}</span>
+                        </li>
+                      </ul>
+                      <div className="mt-3 flex items-center gap-3">
+                        <button
+                          onClick={() => {
+                            // Create and play audio synchronously within the click handler for Firefox compatibility
+                            const audio = document.createElement('audio');
+                            audio.src = '/sounds/let-it-go-frozen.mp3';
+                            audio.volume = 0.5;
+
+                            // Must call play() synchronously in the event handler for Firefox
+                            const playPromise = audio.play();
+
+                            if (playPromise !== undefined) {
+                              playPromise.then(() => {
+                                showToast(t.tournaments.detail.soundEnabled || 'Son activé ! Vous serez notifié au démarrage du tournoi.', 'success');
+                              }).catch((err) => {
+                                console.log('Audio play failed:', err);
+                                showToast(t.tournaments.detail.soundBlocked || 'Les sons sont bloqués par votre navigateur. Cliquez à nouveau ou autorisez les sons dans les paramètres du site.', 'warning');
+                              });
+                            }
+                          }}
+                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm rounded-lg transition flex items-center gap-2"
+                        >
+                          <Volume2 size={16} />
+                          {t.tournaments.detail.testSound || 'Tester le son'}
+                        </button>
+                        <button
+                          onClick={() => {
+                            showToast(
+                              t.tournaments.detail.soundPermissionInstructions ||
+                              'Pour activer les sons : cliquez sur l\'icône 🔒 dans la barre d\'adresse → Autorisations du site → Son → Autoriser',
+                              'info',
+                              8000
+                            );
+                          }}
+                          className="text-xs text-indigo-300/70 hover:text-indigo-200 underline underline-offset-2 transition"
+                        >
+                          {t.tournaments.detail.soundPermissionHint || 'Comment activer les notifications sonores ?'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
 

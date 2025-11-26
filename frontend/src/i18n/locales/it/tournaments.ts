@@ -72,6 +72,17 @@ export const tournaments = {
       withdraw: 'Ritirati',
       drop: 'Abbandona Torneo',
 
+      // Waiting for tournament start
+      waitingForStartTitle: 'In attesa dell\'inizio',
+      waitingForStartMatch: 'Appena il torneo inizia, il tuo match apparirà qui automaticamente',
+      waitingForStartSound: 'Un suono ti avviserà quando un nuovo match è disponibile',
+      waitingForStartNoRefresh: 'Non è necessario aggiornare la pagina, gli aggiornamenti sono in tempo reale',
+      testSound: 'Testa suono',
+      soundPermissionHint: 'Come attivare le notifiche sonore?',
+      soundPermissionInstructions: 'Per attivare i suoni: clicca sull\'icona 🔒 nella barra degli indirizzi → Autorizzazioni sito → Audio → Consenti',
+      soundEnabled: 'Suono attivato! Sarai notificato all\'inizio del torneo.',
+      soundBlocked: 'I suoni sono bloccati dal tuo browser. Clicca di nuovo o autorizza i suoni nelle impostazioni del sito.',
+
       // Section headers
       essentialInfo: 'Informazioni Essenziali',
       schedule: 'Programma',
