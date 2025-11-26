@@ -21,4 +21,5 @@ export const nav = {
   toolsMenu: 'Tools',
   proxy: 'Proxy',
   simulator: 'Simulator',
+  deckTracker: 'Deck Tracker',
 };

@@ -124,9 +124,18 @@ export function HomePage() {
               </svg>
             </div>
             <h3 className="text-2xl font-bold mb-3 text-purple-400">{t.home.gameSimulatorTitle}</h3>
-            <p className="text-gray-300">
+            <p className="text-gray-300 mb-4">
               {t.home.gameSimulatorDesc}
             </p>
+            <Link
+              to="/tools/simulator"
+              className="text-purple-400 hover:text-purple-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
+            >
+              {t.home.gameSimulatorCta}
+              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </Link>
           </div>
 
           {/* Feature 3: Deck Tracking */}
@@ -140,12 +149,21 @@ export function HomePage() {
             <p className="text-gray-300 mb-4">
               {t.home.deckTrackingDesc}
             </p>
-            <div className="text-gray-400 text-sm">
+            <div className="text-gray-400 text-sm mb-4">
               ✓ {t.home.deckTrackingFeature1}<br />
               ✓ {t.home.deckTrackingFeature2}<br />
               ✓ {t.home.deckTrackingFeature3}<br />
               ✓ {t.home.deckTrackingFeature4}
             </div>
+            <Link
+              to="/tools/tracker"
+              className="text-orange-400 hover:text-orange-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
+            >
+              {t.home.deckTrackingCta}
+              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </Link>
           </div>
 
           {/* Feature 4: Deck Comparison */}
@@ -257,7 +275,7 @@ export function HomePage() {
               {t.home.proxyGeneratorDesc}
             </p>
             <Link
-              to="/cards"
+              to="/tools/proxy"
               className="text-teal-400 hover:text-teal-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
             >
               {t.home.proxyGeneratorCta}
