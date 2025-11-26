@@ -52,7 +52,8 @@ import {
   Award,
   TrendingUp,
   MessageSquare,
-  AlertTriangle
+  AlertTriangle,
+  Search
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -145,6 +146,7 @@ export function TournamentDetailPage() {
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showModifyDeckModal, setShowModifyDeckModal] = useState(false);
   const [modifyDeckSelectedId, setModifyDeckSelectedId] = useState<string | undefined>(undefined);
+  const [participantSearchQuery, setParticipantSearchQuery] = useState('');
 
   // Check if Web Share API is available
   useEffect(() => {
@@ -1481,6 +1483,7 @@ export function TournamentDetailPage() {
            !(tournament.structure === TournamentStructure.SINGLE_ELIMINATION && tournament.status !== TournamentStatus.COMPLETED) && (
             <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
+
               {rounds.some(r => r.isPublished) ? (
                 <StandingsView
                   standings={standings}
@@ -2089,6 +2092,27 @@ export function TournamentDetailPage() {
           {tournament.participants && tournament.participants.length > 0 && (
             <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
               <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.participantsList}</h2>
+
+              {/* Search Input */}
+              <div className="relative mb-4">
+                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  value={participantSearchQuery}
+                  onChange={(e) => setParticipantSearchQuery(e.target.value)}
+                  placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+                  className={`w-full pl-10 ${participantSearchQuery ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500`}
+                />
+                {participantSearchQuery && (
+                  <button
+                    onClick={() => setParticipantSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                  >
+                    <X size={18} />
+                  </button>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {tournament.participants
                   .filter(p =>
@@ -2096,6 +2120,13 @@ export function TournamentDetailPage() {
                     p.status === ParticipantStatus.PENDING ||
                     p.status === ParticipantStatus.WAITLISTED
                   )
+                  .filter(p => {
+                    if (!participantSearchQuery.trim()) return true;
+                    const query = participantSearchQuery.toLowerCase();
+                    const username = (p.user.username || '').toLowerCase();
+                    const discordUsername = (p.user.discordUsername || '').toLowerCase();
+                    return username.includes(query) || discordUsername.includes(query);
+                  })
                   .map((participant) => {
                     const isCurrentUser = user?.id === participant.userId;
                     const isPending = participant.status === ParticipantStatus.PENDING;
