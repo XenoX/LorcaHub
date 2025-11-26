@@ -39,5 +39,5 @@ export const cardDetails = {
   presentInDecks: 'Présente dans {count} decks',
   presentInDecksSingular: 'Présente dans {count} deck',
   noDecksWithCard: 'Utilisée dans aucun deck',
-  zoomHint: 'Maintenez appuyé pour zoomer',
+  zoomHint: 'Appuyez pour zoomer',
 };

@@ -7,24 +7,15 @@ interface PinchZoomImageProps {
   style?: React.CSSProperties;
 }
 
-const LONG_PRESS_DELAY = 400; // ms
-
 export function PinchZoomImage({ src, alt, className = '', style = {} }: PinchZoomImageProps) {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isZooming, setIsZooming] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const touchStartPosRef = useRef({ x: 0, y: 0 });
   const lastPositionRef = useRef({ x: 0, y: 0 });
-
-  const clearLongPressTimer = useCallback(() => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-  }, []);
+  const hasMoved = useRef(false);
 
   const toggleZoom = useCallback(() => {
     if (scale > 1) {
@@ -37,35 +28,27 @@ export function PinchZoomImage({ src, alt, className = '', style = {} }: PinchZo
       // Zoom in
       setScale(2.5);
       setIsZooming(true);
-      // Vibrate if supported
-      if (navigator.vibrate) {
-        navigator.vibrate(30);
-      }
     }
   }, [scale]);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
     touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
-
-    // Start long press timer
-    longPressTimerRef.current = setTimeout(() => {
-      toggleZoom();
-    }, LONG_PRESS_DELAY);
+    hasMoved.current = false;
 
     if (scale > 1) {
       setIsDragging(true);
     }
-  }, [scale, toggleZoom]);
+  }, [scale]);
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
     const deltaX = Math.abs(touch.clientX - touchStartPosRef.current.x);
     const deltaY = Math.abs(touch.clientY - touchStartPosRef.current.y);
 
-    // Cancel long press if finger moved
+    // Mark as moved if finger moved significantly
     if (deltaX > 10 || deltaY > 10) {
-      clearLongPressTimer();
+      hasMoved.current = true;
     }
 
     // Handle drag when zoomed
@@ -79,13 +62,16 @@ export function PinchZoomImage({ src, alt, className = '', style = {} }: PinchZo
 
       setPosition({ x: newX, y: newY });
     }
-  }, [scale, isDragging, clearLongPressTimer]);
+  }, [scale, isDragging]);
 
   const handleTouchEnd = useCallback(() => {
-    clearLongPressTimer();
+    // Toggle zoom only if finger didn't move (tap)
+    if (!hasMoved.current) {
+      toggleZoom();
+    }
     setIsDragging(false);
     lastPositionRef.current = position;
-  }, [clearLongPressTimer, position]);
+  }, [position, toggleZoom]);
 
   return (
     <div
@@ -93,11 +79,11 @@ export function PinchZoomImage({ src, alt, className = '', style = {} }: PinchZo
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
+      onTouchCancel={() => setIsDragging(false)}
       className={`overflow-hidden touch-manipulation ${className}`}
       style={{
         ...style,
-        cursor: scale > 1 ? 'grab' : 'default',
+        cursor: scale > 1 ? 'grab' : 'pointer',
       }}
     >
       <img

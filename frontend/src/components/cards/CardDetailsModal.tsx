@@ -448,7 +448,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
                 className="w-full rounded-lg"
               />
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 rounded pointer-events-none">
-                {t.cardDetails.zoomHint || 'Maintenez appuyé pour zoomer'}
+                {t.cardDetails.zoomHint}
               </div>
             </div>
 
