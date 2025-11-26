@@ -1197,17 +1197,20 @@ export function TournamentDetailPage() {
                               let currentRound = 0;
                               let totalRounds = 0;
 
+                              // Filter out THIRD_PLACE rounds as they run in parallel with finals
+                              const mainRounds = rounds.filter(r => r.eliminationRound !== 'THIRD_PLACE');
+
                               if (tournament.structure === TournamentStructure.SWISS) {
                                 // Swiss: based on number of rounds
                                 totalRounds = tournament.numberOfRounds || 0;
-                                const publishedRounds = rounds.filter(r => r.roundNumber <= (tournament.numberOfRounds || 0));
+                                const publishedRounds = mainRounds.filter(r => r.roundNumber <= (tournament.numberOfRounds || 0));
                                 currentRound = publishedRounds.length;
                               } else if (tournament.structure === TournamentStructure.SINGLE_ELIMINATION) {
                                 // Single Elimination: calculate based on participant count
                                 const participantCount = tournament.participants?.length || 0;
                                 if (participantCount > 0) {
                                   totalRounds = Math.ceil(Math.log2(participantCount));
-                                  currentRound = rounds.filter(r => r.isPublished).length;
+                                  currentRound = mainRounds.filter(r => r.isPublished).length;
                                 }
                               } else if (tournament.structure === TournamentStructure.HYBRID) {
                                 // Hybrid: Swiss rounds + playoff rounds
@@ -1216,7 +1219,7 @@ export function TournamentDetailPage() {
                                 const playoffRounds = Math.ceil(Math.log2(topCutSize));
                                 totalRounds = swissRounds + playoffRounds;
 
-                                const publishedRounds = rounds.filter(r => r.isPublished);
+                                const publishedRounds = mainRounds.filter(r => r.isPublished);
                                 currentRound = publishedRounds.length;
                               }
 

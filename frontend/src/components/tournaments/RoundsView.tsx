@@ -35,6 +35,8 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [playerSearchQuery, setPlayerSearchQuery] = useState('');
   const hasAutoExpandedRef = useRef(false);
   const hasAutoSelectedTabRef = useRef(false);
+  const previousUserMatchIdsRef = useRef<Set<string>>(new Set());
+  const hasPlayedInitialSoundRef = useRef(false);
 
   // Fetch rounds - WebSocket handles real-time updates, polling is just fallback
   const { data: allRounds = [], isLoading } = useQuery({
@@ -66,6 +68,42 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   // Extract matches from rounds (no need for separate API call)
   // Since /rounds includes all matches, we flatten them here
   const matches = allRounds.flatMap(round => round.matches || []);
+
+  // Detect new matches for the current user and play sound
+  useEffect(() => {
+    if (!currentUserId || matches.length === 0) return;
+
+    // Get current user's matches (only from published rounds)
+    const publishedRoundIds = new Set(allRounds.filter(r => r.isPublished).map(r => r.id));
+    const userMatches = matches.filter(m =>
+      publishedRoundIds.has(m.roundId) &&
+      (m.player1Id === currentUserId || m.player2Id === currentUserId)
+    );
+    const currentUserMatchIds = new Set(userMatches.map(m => m.id));
+
+    // Skip sound on initial load - only play for new matches appearing after page load
+    if (!hasPlayedInitialSoundRef.current) {
+      previousUserMatchIdsRef.current = currentUserMatchIds;
+      hasPlayedInitialSoundRef.current = true;
+      return;
+    }
+
+    // Check if there's a new match
+    const newMatchIds = [...currentUserMatchIds].filter(id => !previousUserMatchIdsRef.current.has(id));
+
+    if (newMatchIds.length > 0) {
+      // Play sound for new match
+      const audio = new Audio('/sounds/let-it-go-frozen.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(err => {
+        // Ignore autoplay errors (browser may block if no user interaction)
+        console.log('Could not play sound:', err.message);
+      });
+    }
+
+    // Update previous match IDs
+    previousUserMatchIdsRef.current = currentUserMatchIds;
+  }, [matches, currentUserId, allRounds]);
 
   // Get incidents from the cache (already fetched by MatchesTable)
   // Use the same query key as MatchesTable to avoid duplicate requests
