@@ -1,5 +1,9 @@
+import { Settings } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import loreIcon from '@/assets/icons/lore.png';
+import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
+import type { SimulatorShortcuts, KeyboardShortcut } from '@/types/keyboardShortcuts';
+import { formatShortcut } from '@/types/keyboardShortcuts';
 
 interface SimulatorHeaderProps {
   deckName: string;
@@ -9,12 +13,43 @@ interface SimulatorHeaderProps {
   onLoreDecrement: () => void;
   onReset: () => void;
   onBack?: () => void;
+  // Keyboard shortcuts
+  shortcuts: SimulatorShortcuts;
+  onUpdateShortcut: (actionId: keyof SimulatorShortcuts, shortcut: KeyboardShortcut) => void;
+  onResetShortcuts: () => void;
+  hasShortcutConflict: (actionId: keyof SimulatorShortcuts, shortcut: KeyboardShortcut) => string | null;
+  // Shortcuts modal control
+  isShortcutsModalOpen: boolean;
+  onShortcutsModalToggle: (open: boolean) => void;
 }
 
-export function SimulatorHeader({ deckName, turnCounter, loreCounter, onLoreIncrement, onLoreDecrement, onReset, onBack }: SimulatorHeaderProps) {
+export function SimulatorHeader({
+  deckName,
+  turnCounter,
+  loreCounter,
+  onLoreIncrement,
+  onLoreDecrement,
+  onReset,
+  onBack,
+  shortcuts,
+  onUpdateShortcut,
+  onResetShortcuts,
+  hasShortcutConflict,
+  isShortcutsModalOpen,
+  onShortcutsModalToggle,
+}: SimulatorHeaderProps) {
   const { t } = useLanguage();
 
   return (
+    <>
+      <KeyboardShortcutsModal
+        isOpen={isShortcutsModalOpen}
+        onClose={() => onShortcutsModalToggle(false)}
+        shortcuts={shortcuts}
+        onUpdateShortcut={onUpdateShortcut}
+        onResetToDefaults={onResetShortcuts}
+        hasConflict={hasShortcutConflict}
+      />
     <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -37,9 +72,10 @@ export function SimulatorHeader({ deckName, turnCounter, loreCounter, onLoreIncr
             </div>
             <button
               onClick={onReset}
-              className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-300 text-sm rounded transition-colors"
+              className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-300 text-sm rounded transition-colors flex items-center gap-1"
             >
               {t.simulator?.newSimulation || 'Nouvelle simulation'}
+              <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.newSimulation)}</kbd>
             </button>
           </div>
         </div>
@@ -77,8 +113,18 @@ export function SimulatorHeader({ deckName, turnCounter, loreCounter, onLoreIncr
               <span className="text-lg">+</span>
             </button>
           </div>
+
+          {/* Settings button */}
+          <button
+            onClick={() => onShortcutsModalToggle(true)}
+            className="p-2 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white rounded-lg transition-colors"
+            title={t.simulator?.shortcutsTitle || 'Keyboard shortcuts'}
+          >
+            <Settings className="w-5 h-5" />
+          </button>
         </div>
       </div>
     </div>
+    </>
   );
 }
