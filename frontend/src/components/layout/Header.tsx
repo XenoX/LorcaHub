@@ -305,6 +305,17 @@ export function Header() {
                     >
                       {t.nav.simulator}
                     </Link>
+                    <Link
+                      to="/tools/tracker"
+                      onClick={closeDropdown}
+                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                        isActive('/tools/tracker')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      {t.nav.deckTracker}
+                    </Link>
                   </div>
                 </>
               )}
@@ -611,6 +622,17 @@ export function Header() {
                         }`}
                       >
                         {t.nav.simulator}
+                      </Link>
+                      <Link
+                        to="/tools/tracker"
+                        onClick={() => closeMobileMenu()}
+                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          isActive('/tools/tracker')
+                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                        }`}
+                      >
+                        {t.nav.deckTracker}
                       </Link>
                     </div>
                   </div>

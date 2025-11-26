@@ -85,7 +85,7 @@ function DecksPageContent() {
     collectionRange: [0, 100],
   });
 
-  // Initialize filters from URL on mount
+  // Sync filters from URL (on mount and when URL changes externally)
   useEffect(() => {
     const urlFilters = searchParamsToFilters(searchParams);
     setActiveTab(urlFilters.tab);
@@ -96,13 +96,15 @@ function DecksPageContent() {
       liked: urlFilters.liked,
       collectionRange: urlFilters.collectionRange,
     });
-    setIsInitialized(true);
-  }, []); // Only run once on mount
+    if (!isInitialized) {
+      setIsInitialized(true);
+    }
+  }, [searchParams]); // Re-run when URL changes
 
-  // Update URL when filters change
+  // Update URL when filters change (avoid loop by comparing with current URL)
   useEffect(() => {
     if (isInitialized) {
-      const params = filtersToSearchParams(
+      const newParams = filtersToSearchParams(
         activeTab,
         deckFilters.format,
         deckFilters.colors,
@@ -110,9 +112,12 @@ function DecksPageContent() {
         deckFilters.liked,
         deckFilters.collectionRange
       );
-      setSearchParams(params, { replace: true });
+      // Only update if different from current URL
+      if (newParams.toString() !== searchParams.toString()) {
+        setSearchParams(newParams, { replace: true });
+      }
     }
-  }, [activeTab, deckFilters, isInitialized, setSearchParams]);
+  }, [activeTab, deckFilters, isInitialized, setSearchParams, searchParams]);
 
   // Ref for infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
