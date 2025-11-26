@@ -1200,6 +1200,29 @@ export const tournaments = {
       // Result details
       type: 'Tipo',
       reason: 'Motivo',
+
+      // Filters
+      filter: 'Filtra',
+      filterByType: 'Filtra per tipo di azione',
+      selectAll: 'Tutti',
+      selectNone: 'Nessuno',
+      noMatchingActions: 'Nessuna azione corrisponde ai filtri',
+      filterLabels: {
+        created: 'Creato',
+        updated: 'Aggiornato',
+        published: 'Pubblicato',
+        started: 'Iniziato',
+        startCancelled: 'Avvio annullato',
+        roundGenerated: 'Turno generato',
+        roundPublished: 'Turno pubblicato',
+        roundDeleted: 'Turno eliminato',
+        matchEdited: 'Match modificato',
+        resultReported: 'Risultato riportato',
+        resultOverridden: 'Risultato modificato',
+        playerDropped: 'Giocatore ritirato',
+        completed: 'Completato',
+        cancelled: 'Annullato',
+      },
     },
 
     // Tournament Guide
