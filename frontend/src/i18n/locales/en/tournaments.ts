@@ -1200,6 +1200,29 @@ export const tournaments = {
     // Result details
     type: 'Type',
     reason: 'Reason',
+
+    // Filters
+    filter: 'Filter',
+    filterByType: 'Filter by action type',
+    selectAll: 'All',
+    selectNone: 'None',
+    noMatchingActions: 'No actions match the filters',
+    filterLabels: {
+      created: 'Created',
+      updated: 'Updated',
+      published: 'Published',
+      started: 'Started',
+      startCancelled: 'Start cancelled',
+      roundGenerated: 'Round generated',
+      roundPublished: 'Round published',
+      roundDeleted: 'Round deleted',
+      matchEdited: 'Match edited',
+      resultReported: 'Result reported',
+      resultOverridden: 'Result overridden',
+      playerDropped: 'Player dropped',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+    },
   },
 
   // Tournament Guide
