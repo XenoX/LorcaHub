@@ -137,14 +137,14 @@ export function ProfileSettings() {
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-4 md:py-8">
         <div className="max-w-2xl mx-auto">
-          <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mb-8">
+          <h1 className="text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mb-4 md:mb-8">
             {t.profile.title}
           </h1>
 
           {/* Carte de profil */}
-          <div className="bg-gray-800 rounded-xl p-6 shadow-xl border border-gray-700 space-y-6">
+          <div className="md:bg-gray-800 md:rounded-xl p-0 md:p-6 md:shadow-xl md:border md:border-gray-700 space-y-6">
             {/* Avatar */}
             <div className="flex items-center gap-4">
               {user.avatar ? (
@@ -275,7 +275,7 @@ export function ProfileSettings() {
           </div>
 
           {/* Informations du compte */}
-          <div className="bg-gray-800 rounded-xl p-6 shadow-xl border border-gray-700 mt-6">
+          <div className="md:bg-gray-800 md:rounded-xl p-0 md:p-6 md:shadow-xl md:border md:border-gray-700 mt-6">
             <h3 className="text-xl font-bold text-white mb-4">{t.profile.accountInfo}</h3>
             <div className="space-y-3 text-sm">
               {user.email && (
@@ -298,7 +298,7 @@ export function ProfileSettings() {
           </div>
 
           {/* Teams Section */}
-          <div className="bg-gray-800 rounded-xl p-6 shadow-xl border border-gray-700 mt-6">
+          <div className="md:bg-gray-800 md:rounded-xl p-0 md:p-6 md:shadow-xl md:border md:border-gray-700 mt-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-bold text-white">{t.teams.myTeams}</h3>
               <button
@@ -461,7 +461,7 @@ export function ProfileSettings() {
           </div>
 
           {/* GDPR - Personal Data Export */}
-          <div className="bg-gray-800 rounded-xl p-6 shadow-xl border border-gray-700 mt-6">
+          <div className="md:bg-gray-800 md:rounded-xl p-0 md:p-6 md:shadow-xl md:border md:border-gray-700 mt-6">
             <h3 className="text-xl font-bold text-white mb-2">{t.profile.personalData || 'Mes Données Personnelles'}</h3>
             <p className="text-sm text-gray-400 mb-4">
               {t.profile.personalDataDescription || 'Conformément au RGPD, vous pouvez télécharger toutes vos données personnelles au format JSON ou CSV.'}
@@ -509,7 +509,7 @@ export function ProfileSettings() {
           </div>
 
           {/* Danger Zone - Delete Account */}
-          <div className="bg-red-900/10 rounded-xl p-6 shadow-xl border-2 border-red-500/30 mt-6">
+          <div className="md:bg-red-900/10 md:rounded-xl p-0 md:p-6 md:shadow-xl md:border-2 md:border-red-500/30 mt-6">
             <h3 className="text-xl font-bold text-red-400 mb-2">⚠️ {t.profile.deleteAccount.dangerZone}</h3>
             <p className="text-sm text-gray-400 mb-4">
               {t.profile.deleteAccount.dangerZoneDescription}
