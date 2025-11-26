@@ -75,17 +75,21 @@ export function CardItem({ card, onClick }: CardItemProps) {
         className={`w-full relative cursor-pointer rounded-xl overflow-hidden group transform transition-all duration-300 hover:scale-105 hover:shadow-2xl ${selected ? 'ring-4 ring-green-500' : ''}`}
         onClick={handleClick}
       >
-        {/* Placeholder while image is loading */}
-        {!imageLoaded && (
-          <div className="absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl animate-pulse flex items-center justify-center z-10">
-            <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
-          </div>
-        )}
-        {/* Image */}
+        {/* Placeholder with fade-out animation */}
+        <div
+          className={`absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl flex items-center justify-center z-10 transition-opacity duration-500 ${
+            imageLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100 animate-pulse'
+          }`}
+        >
+          <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
+        </div>
+        {/* Image with fade-in animation */}
         <img
           src={translation.imageUrl}
           alt={translation.fullName}
-          className="w-full object-contain transition-all duration-300 rounded-xl"
+          className={`w-full object-contain rounded-xl transition-opacity duration-500 ${
+            imageLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
         />
@@ -163,16 +167,21 @@ export function CardItem({ card, onClick }: CardItemProps) {
       style={{ '--tw-ring-color': ringColor } as React.CSSProperties}
       onClick={handleClick}
     >
-      {/* Placeholder while image is loading */}
-      {!imageLoaded && (
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl animate-pulse flex items-center justify-center z-10">
-          <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
-        </div>
-      )}
+      {/* Placeholder with fade-out animation */}
+      <div
+        className={`absolute inset-0 bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl flex items-center justify-center z-10 transition-opacity duration-500 ${
+          imageLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100 animate-pulse'
+        }`}
+      >
+        <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
+      </div>
+      {/* Image with fade-in animation */}
       <img
         src={translation.imageUrl}
         alt={translation.fullName}
-        className="w-full object-contain transition-all duration-300 rounded-xl"
+        className={`w-full object-contain rounded-xl transition-opacity duration-500 ${
+          imageLoaded ? 'opacity-100' : 'opacity-0'
+        }`}
         loading="lazy"
         onLoad={() => setImageLoaded(true)}
       />

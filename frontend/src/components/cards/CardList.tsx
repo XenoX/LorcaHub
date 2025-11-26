@@ -11,6 +11,7 @@ import { FloatingProxyButton } from './FloatingProxyButton';
 import { ProxyModal } from './ProxyModal';
 import { CardDisplayOptionsDropdown } from './CardDisplayOptionsDropdown';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { Loader2 } from 'lucide-react';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (filters: CardFilters): URLSearchParams => {
@@ -208,6 +209,7 @@ export function CardList() {
 
   const handleResetFilters = () => {
     lastLoadedOffsetRef.current = -1;
+    setAllCards([]);
     setFilters({
       language,
       limit: 40,
@@ -229,14 +231,14 @@ export function CardList() {
 
   const handleSortByChange = (newSortBy: 'set' | 'name' | 'cost' | 'color') => {
     lastLoadedOffsetRef.current = -1;
-    setFilters(prev => ({ ...prev, sortBy: newSortBy, offset: 0 }));
     setAllCards([]);
+    setFilters(prev => ({ ...prev, sortBy: newSortBy, offset: 0 }));
   };
 
   const handleSortOrderChange = (newSortOrder: SortOrder) => {
     lastLoadedOffsetRef.current = -1;
-    setFilters(prev => ({ ...prev, sortOrder: newSortOrder, offset: 0 }));
     setAllCards([]);
+    setFilters(prev => ({ ...prev, sortOrder: newSortOrder, offset: 0 }));
   };
 
   const handleDisplayLimitChange = (newLimit: number) => {
@@ -319,48 +321,43 @@ export function CardList() {
           )}
 
           {/* Grille de cartes */}
-          {isLoading && allCards.length === 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4">
-              {[...Array(10)].map((_, i) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4">
+            {allCards.length > 0 ? (
+              allCards.map((card) => (
+                <div key={card.id} className="h-full">
+                  <CardItem
+                    card={card}
+                    onClick={handleCardClick}
+                  />
+                </div>
+              ))
+            ) : isLoading ? (
+              [...Array(filters.limit || 40)].map((_, i) => (
                 <div
                   key={i}
-                  className="aspect-[2/3] bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl animate-pulse shadow-lg"
-                  style={{ animationDelay: `${i * 0.1}s` }}
-                />
-              ))}
-            </div>
-          ) : allCards.length > 0 ? (
-            <>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4">
-                {allCards.map((card) => (
-                  <div
-                    key={card.id}
-                    className="h-full"
-                  >
-                    <CardItem
-                      card={card}
-                      onClick={handleCardClick}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {/* Bouton "Charger plus" */}
-              {data && data.offset + data.limit < data.total && (
-                <div className="mt-6 text-center">
-                  <button
-                    onClick={handleLoadMore}
-                    disabled={isLoading}
-                    className="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:from-gray-500 disabled:to-gray-600 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 disabled:hover:scale-100 transition-all duration-200"
-                  >
-                    {isLoading ? '⏳ Chargement...' : `✨ ${t.cardList.loadMore}`}
-                  </button>
+                  className="aspect-[2/3] bg-gradient-to-br from-gray-700 via-gray-600 to-gray-700 rounded-xl animate-pulse shadow-lg flex items-center justify-center"
+                  style={{ animationDelay: `${(i % 10) * 0.1}s` }}
+                >
+                  <Loader2 className="w-8 h-8 text-gray-500 animate-spin" />
                 </div>
-              )}
-            </>
-          ) : (
-            <div className="text-center py-12 text-transparent bg-clip-text bg-gradient-to-r from-gray-400 to-gray-500 text-xl">
-              {t.cardList.noResults}
+              ))
+            ) : !error ? (
+              <div className="col-span-full text-center py-12 text-transparent bg-clip-text bg-gradient-to-r from-gray-400 to-gray-500 text-xl">
+                {t.cardList.noResults}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Bouton "Charger plus" */}
+          {allCards.length > 0 && data && data.offset + data.limit < data.total && (
+            <div className="mt-6 text-center">
+              <button
+                onClick={handleLoadMore}
+                disabled={isLoading}
+                className="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:from-gray-500 disabled:to-gray-600 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 disabled:hover:scale-100 transition-all duration-200"
+              >
+                {isLoading ? '⏳ Chargement...' : `✨ ${t.cardList.loadMore}`}
+              </button>
             </div>
           )}
         </div>
