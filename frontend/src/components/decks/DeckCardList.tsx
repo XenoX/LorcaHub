@@ -726,7 +726,8 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
               : 'text-gray-400 hover:text-gray-300'
           }`}
         >
-          {t.decks.myDeck}
+          <span className="xl:hidden">{t.decks.myDeckShort}</span>
+          <span className="hidden xl:inline">{t.decks.myDeck}</span>
           {mainDeckCards.length > 0 && (
             <span className="ml-2 text-xs bg-gray-700 px-2 py-0.5 rounded-full">
               {mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0)}
@@ -756,7 +757,8 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
               : 'text-gray-400 hover:text-gray-300'
           }`}
         >
-          {t.decks.deckStats}
+          <span className="xl:hidden">{t.decks.deckStatsShort}</span>
+          <span className="hidden xl:inline">{t.decks.deckStats}</span>
         </button>
       </div>
 

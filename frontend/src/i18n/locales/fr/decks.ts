@@ -58,10 +58,12 @@ export const decks = {
   // Deck builder
   availableCards: 'Cartes disponibles',
   myDeck: 'Mon Deck',
+  myDeckShort: 'Deck',
   addCard: 'Ajouter',
   removeCard: 'Retirer',
   cardCount: 'Nombre de cartes',
   deckStats: 'Statistiques',
+  deckStatsShort: 'Stats',
   totalCards: 'Total',
   characters: 'Personnages',
   actions: 'Actions',

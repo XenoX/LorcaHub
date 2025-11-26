@@ -58,10 +58,12 @@ export const decks = {
     // Deck builder
     availableCards: 'Carte disponibili',
     myDeck: 'Il mio Mazzo',
+    myDeckShort: 'Mazzo',
     addCard: 'Aggiungi',
     removeCard: 'Rimuovi',
     cardCount: 'Numero di carte',
     deckStats: 'Statistiche',
+    deckStatsShort: 'Stats',
     totalCards: 'Totale',
     characters: 'Personaggi',
     actions: 'Azioni',
