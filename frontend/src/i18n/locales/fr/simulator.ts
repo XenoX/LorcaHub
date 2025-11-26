@@ -162,7 +162,7 @@ export const simulator = {
   actionInkTopCard: 'Carte du dessus encrée',
   hiddenInkCard: 'Carte d\'encre masquée',
   // Guide page
-  guideTitle: 'Le Simulateur de partie',
+  guideTitle: 'Simulateur de partie',
   guideSubtitle: 'Testez vos decks et entraînez-vous',
   guideIntro: 'Le simulateur vous permet de tester vos decks en solo : piochez, jouez des cartes, gérez votre encre et simulez des parties complètes pour optimiser votre stratégie.',
   howToAccessTitle: 'Comment y accéder',
