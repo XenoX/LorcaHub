@@ -14,9 +14,10 @@ interface StandingsTableProps {
   showDecklistButton?: boolean;
   hideMatchPoints?: boolean; // If true, hide the match points column
   startRankOffset?: number; // Offset to add to rank display (e.g., for continuing ranks after top cut)
+  originalRanks?: Map<string, number>; // Map of standing.id to original rank (for filtered views)
 }
 
-export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false, startRankOffset = 0 }: StandingsTableProps) {
+export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false, startRankOffset = 0, originalRanks }: StandingsTableProps) {
   const t = useTranslation();
   const navigate = useNavigate();
   const formatPercentage = (value: number): string => {
@@ -96,6 +97,11 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
 
   // For SE tournaments, calculate grouped ranks based on W-L record
   const getRankDisplay = (standing: TournamentStanding, index: number): string => {
+    // If originalRanks is provided, use the original rank
+    if (originalRanks && originalRanks.has(standing.id)) {
+      return originalRanks.get(standing.id)!.toString();
+    }
+
     if (!isSingleElimination) {
       return (index + 1 + startRankOffset).toString();
     }

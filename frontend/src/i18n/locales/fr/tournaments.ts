@@ -522,6 +522,7 @@ export const tournaments = {
     generateNext: 'Générer la prochaine ronde',
     noRoundsYet: 'Aucune ronde n\'a encore été générée',
     clickToGenerate: 'Cliquez sur "Générer la prochaine ronde" pour commencer',
+    noMatchingPlayers: 'Aucun match trouvé pour cette recherche',
 
     // Round card
     round: 'Ronde {number}',
@@ -822,6 +823,7 @@ export const tournaments = {
     decklistVisibility: 'Visibilité des decklists',
     decklistVisibilityHelp: 'L\'arbitre principal et les arbitres approuvés peuvent consulter les decklists des joueurs inscrits au tournoi.',
     refreshDecklists: 'Rafraîchir les listes',
+    searchParticipants: 'Rechercher un participant...',
     refreshHistory: 'Rafraîchir l\'historique',
     droppedAfterRound: 'Abandonné',
     registeredOn: 'Inscrit le',
