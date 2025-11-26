@@ -126,21 +126,40 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
    * Complete mulligan phase
    */
   const completeMulligan = useCallback(
-    (decision: MulliganDecision, cardsToMulligan?: CardInGame[]) => {
+    (
+      decision: MulliganDecision,
+      cardsToMulligan?: CardInGame[],
+      finalHand?: CardInGame[],
+      finalDeck?: CardInGame[],
+      mulliganCount?: number
+    ) => {
       setState((prev) => {
         if (decision === 'keep') {
+          // If finalHand and finalDeck are provided, use them (from iterative mulligans)
+          const hand = finalHand ?? prev.hand;
+          const deck = finalDeck ?? prev.deck;
+          const historyEntry =
+            mulliganCount && mulliganCount > 0
+              ? {
+                  type: 'mulligan_iterative' as const,
+                  timestamp: new Date(),
+                  turn: prev.turnCounter,
+                  translationKey: 'detailMulliganIterative' as const,
+                  params: { count: mulliganCount },
+                }
+              : {
+                  type: 'mulligan_keep' as const,
+                  timestamp: new Date(),
+                  turn: prev.turnCounter,
+                  translationKey: 'detailKeptHand' as const,
+                };
+
           return {
             ...prev,
+            hand,
+            deck,
             phase: 'playing',
-            history: [
-              ...prev.history,
-              {
-                type: 'mulligan_keep',
-                timestamp: new Date(),
-                turn: prev.turnCounter,
-                translationKey: 'detailKeptHand',
-              },
-            ],
+            history: [...prev.history, historyEntry],
           };
         }
 

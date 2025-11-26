@@ -33,6 +33,7 @@ export type GameActionType =
   | 'mulligan_keep'
   | 'mulligan_partial'
   | 'mulligan_all'
+  | 'mulligan_iterative'
   | 'shuffle'
   | 'return_to_deck_top'
   | 'return_to_deck_bottom'
