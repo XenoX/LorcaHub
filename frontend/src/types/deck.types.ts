@@ -85,6 +85,7 @@ export interface UpdateDeckRequest {
 export interface AddCardToDeckRequest {
   cardId: string;
   quantity?: number;
+  isSideboard?: boolean;
 }
 
 export interface DeckValidationResult {

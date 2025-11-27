@@ -57,14 +57,7 @@ export class DeckService {
           include: {
             card: {
               include: {
-                translations: {
-                  where: {
-                    OR: [
-                      { language },
-                      { language: 'en' },
-                    ],
-                  },
-                },
+                translations: true,
                 cardMarketPrices: true,
               },
             },
@@ -421,14 +414,7 @@ export class DeckService {
           include: {
             card: {
               include: {
-                translations: {
-                  where: {
-                    OR: [
-                      { language },
-                      { language: 'en' },
-                    ],
-                  },
-                },
+                translations: true,
                 cardMarketPrices: true,
               },
             },
@@ -456,7 +442,7 @@ export class DeckService {
     return decks;
   }
 
-  static async addCardToDeck(deckId: string, cardId: string, quantity: number = 1) {
+  static async addCardToDeck(deckId: string, cardId: string, quantity: number = 1, isSideboard: boolean = false) {
     // Get deck
     const deck = await prisma.deck.findUnique({
       where: { id: deckId },
@@ -482,13 +468,13 @@ export class DeckService {
       throw new Error('Card not found');
     }
 
-    // Check if card already in main deck (not sideboard)
+    // Check if card already exists in the target location (main deck or sideboard)
     const existingDeckCard = await prisma.deckCard.findUnique({
       where: {
         deckId_cardId_isSideboard: {
           deckId,
           cardId,
-          isSideboard: false,
+          isSideboard,
         },
       },
     });
@@ -501,13 +487,13 @@ export class DeckService {
         data: { quantity: existingDeckCard.quantity + quantity },
       });
     } else {
-      // Create new deck card (main deck, not sideboard)
+      // Create new deck card
       deckCard = await prisma.deckCard.create({
         data: {
           deckId,
           cardId,
           quantity,
-          isSideboard: false,
+          isSideboard,
         },
       });
     }

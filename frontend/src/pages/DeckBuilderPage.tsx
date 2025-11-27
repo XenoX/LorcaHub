@@ -28,8 +28,6 @@ import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { CardFiltersComponent } from '../components/cards/CardFilters';
-import { DeckCardList } from '../components/decks/DeckCardList';
 import { CardDetailsModal } from '../components/cards/CardDetailsModal';
 import { ColorIcons, ColorIcon } from '../components/cards/ColorIcon';
 import { CardStackIcon } from '../components/cards/CardStackIcon';
@@ -42,7 +40,6 @@ import { DeckImageExporter } from '../components/decks/DeckImageExporter';
 import ExportDeckModal from '../components/decks/ExportDeckModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
-import { CardWithLoader } from '../components/decks/CardWithLoader';
 import { ReportButton } from '../components/reports/ReportButton';
 import { Avatar } from '../components/common/Avatar';
 import { calculateDeckFormatValidity } from '../utils/deckValidation';
@@ -54,12 +51,13 @@ import { LORCANA_COLORS, SortOrder } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
 import { CardRarity } from '../types/card.types';
 import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
-import { CardDisplayOptionsDropdown } from '../components/cards/CardDisplayOptionsDropdown';
+import { SlidePanel } from '../components/common/SlidePanel';
+import { AddCardsPanel } from '../components/decks/AddCardsPanel';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
 
-type TabType = 'view' | 'edit' | 'sessions';
+type TabType = 'view' | 'sessions';
 
 // SortableCard component for drag and drop
 interface SortableCardProps {
@@ -113,17 +111,28 @@ export function DeckBuilderPage() {
   // Tab state - default to 'view', or use tab from URL
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam === 'edit' || tabParam === 'sessions') {
-      return tabParam as TabType;
+    if (tabParam === 'sessions') {
+      return 'sessions';
     }
     return 'view';
   });
 
+  // State for add cards panel
+  const [isAddPanelOpen, setIsAddPanelOpen] = useState(false);
+
+  // Hold button refs for quick quantity changes
+  const holdTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const holdActionExecutedRef = useRef<boolean>(false);
+
   // Update activeTab when URL search params change
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam === 'edit' || tabParam === 'sessions') {
-      setActiveTab(tabParam as TabType);
+    if (tabParam === 'sessions') {
+      setActiveTab('sessions');
+    } else if (tabParam === 'edit') {
+      // Redirect old edit tab to view and open add panel
+      setActiveTab('view');
+      setIsAddPanelOpen(true);
     } else {
       setActiveTab('view');
     }
@@ -179,7 +188,7 @@ export function DeckBuilderPage() {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
 
   // Modal state for color confirmation
-  const [colorConfirmCard, setColorConfirmCard] = useState<{ card: Card; newColors: string[] } | null>(null);
+  const [colorConfirmCard, setColorConfirmCard] = useState<{ card: Card; newColors: string[]; isSideboard?: boolean; currentServerQuantity?: number } | null>(null);
 
   // Modal state for edit deck
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -217,6 +226,14 @@ export function DeckBuilderPage() {
 
   // State for export sort mode
   const [exportSortMode, setExportSortMode] = useState<'type' | 'cost' | 'name' | 'custom'>('cost');
+
+  // State for tracking loaded card images (for skeleton display)
+  const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
+
+  // State for action wheel visibility on touch devices
+  const [activeActionWheel, setActiveActionWheel] = useState<string | null>(null);
+  // Track if wheel was just opened (to prevent immediate button clicks on touch)
+  const [wheelJustOpened, setWheelJustOpened] = useState<string | null>(null);
 
   // State for export columns
   const [exportColumns, setExportColumns] = useState<number>(6);
@@ -262,12 +279,13 @@ export function DeckBuilderPage() {
     setHasMore,
   } = useInfiniteCardScroll({ filters, enabled: !!id && !!user && !!deck && deck.userId === user.id && filtersReady });
 
-  // Toast throttle ref to avoid showing too many toasts in a row
-  const toastThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Save indicator state and ref for debouncing
+  const [showSaveIndicator, setShowSaveIndicator] = useState(false);
+  const saveIndicatorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const {
     optimisticQuantities,
-    newlyAddedCards,
+    newlyAddedCards: _newlyAddedCards,
     handleAddCard: handleAddCardDirect,
     handleRemoveCardDirect,
     handleDeckListModification,
@@ -277,14 +295,16 @@ export function DeckBuilderPage() {
     deckId: id!,
     language,
     onSuccess: () => {
-      // Throttle toast notifications: only show one toast even if multiple modifications happen
-      if (toastThrottleRef.current) {
-        clearTimeout(toastThrottleRef.current);
+      // Show save indicator and reset timeout on each save
+      setShowSaveIndicator(true);
+      if (saveIndicatorTimeoutRef.current) {
+        clearTimeout(saveIndicatorTimeoutRef.current);
       }
-      toastThrottleRef.current = setTimeout(() => {
-        showToast(t.decks.cardSaved, 'success', 2000);
-        toastThrottleRef.current = null;
-      }, 300);
+      // Hide indicator after 1.5 seconds of inactivity
+      saveIndicatorTimeoutRef.current = setTimeout(() => {
+        setShowSaveIndicator(false);
+        saveIndicatorTimeoutRef.current = null;
+      }, 1500);
     }
   });
 
@@ -344,6 +364,41 @@ export function DeckBuilderPage() {
     setAllCards([]);
     setHasMore(true);
   };
+
+  // Handle image load for skeleton display
+  const handleImageLoad = (imageUrl: string) => {
+    setLoadedImages(prev => new Set(prev).add(imageUrl));
+  };
+
+  // Handle card tap for action wheel on touch devices
+  const handleCardTap = (cardId: string, e: React.MouseEvent | React.TouchEvent) => {
+    // Check if it's a touch event (mobile/tablet)
+    if ('touches' in e || (e.nativeEvent as PointerEvent).pointerType === 'touch') {
+      e.preventDefault();
+      e.stopPropagation();
+
+      // If opening the wheel (not closing), set the "just opened" flag
+      if (activeActionWheel !== cardId) {
+        setWheelJustOpened(cardId);
+        // Clear the flag after 300ms to allow button interactions
+        setTimeout(() => setWheelJustOpened(null), 300);
+      }
+
+      setActiveActionWheel(prev => prev === cardId ? null : cardId);
+    }
+  };
+
+  // Close action wheel when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => {
+      if (activeActionWheel) {
+        setActiveActionWheel(null);
+        setWheelJustOpened(null);
+      }
+    };
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => document.removeEventListener('touchstart', handleClickOutside);
+  }, [activeActionWheel]);
 
   // Check for non-CORE sets when CORE format is selected
   const getNonCoreSetsWarning = () => {
@@ -466,12 +521,20 @@ export function DeckBuilderPage() {
     }
   };
 
-  const handleAddCard = (cardId: string) => {
+  const handleAddCard = (cardId: string, isSideboard: boolean = false) => {
     if (!deck) return;
 
-    // Find the card to add
-    const card = allCards.find(c => c.id === cardId);
+    // Find the card to add - first in allCards (search results), then in deck cards
+    let card = allCards.find(c => c.id === cardId);
+    const existingDeckCard = deck.deckCards.find(dc => dc.cardId === cardId && dc.isSideboard === isSideboard);
+    if (!card) {
+      // Look in deck cards if not found in search results
+      card = existingDeckCard?.card;
+    }
     if (!card) return;
+
+    // Get current server quantity for optimistic update
+    const currentServerQuantity = existingDeckCard?.quantity ?? 0;
 
     // Check if card has colors that are not in the deck
     const newColors = card.colors.filter(color => !deck.colors.includes(color));
@@ -479,10 +542,10 @@ export function DeckBuilderPage() {
     if (newColors.length > 0) {
       // Show confirmation modal - either deck has no colors or card has new colors
       const updatedColors = [...new Set([...deck.colors, ...newColors])].sort();
-      setColorConfirmCard({ card, newColors: updatedColors });
+      setColorConfirmCard({ card, newColors: updatedColors, isSideboard, currentServerQuantity });
     } else {
       // Delegate to hook for adding card
-      handleAddCardDirect(cardId);
+      handleAddCardDirect(cardId, 1, false, isSideboard, currentServerQuantity);
     }
   };
 
@@ -491,6 +554,8 @@ export function DeckBuilderPage() {
 
     const cardId = colorConfirmCard.card.id;
     const newColors = colorConfirmCard.newColors;
+    const isSideboard = colorConfirmCard.isSideboard || false;
+    const currentServerQuantity = colorConfirmCard.currentServerQuantity ?? 0;
 
     // Close modal
     setColorConfirmCard(null);
@@ -503,18 +568,10 @@ export function DeckBuilderPage() {
       await queryClient.invalidateQueries({ queryKey: ['deck', id, language] });
 
       // Add card using the hook
-      handleAddCardDirect(cardId);
+      handleAddCardDirect(cardId, 1, false, isSideboard, currentServerQuantity);
     } catch (error) {
       console.error('Error adding card with new colors:', error);
     }
-  };
-
-  const handleAddCardFromDeck = (cardId: string) => {
-    const deckCard = deck?.deckCards.find(dc => dc.cardId === cardId);
-    const serverQuantity = deckCard?.quantity ?? 0;
-
-    // Delegate to hook's debounced modification handler
-    handleDeckListModification('add', cardId, 1, serverQuantity);
   };
 
   const handleRemoveCard = (cardId: string, removeAll: boolean = false, isSideboard: boolean = false) => {
@@ -533,6 +590,51 @@ export function DeckBuilderPage() {
       // Delegate to hook's debounced modification handler for main deck
       handleDeckListModification('remove', cardId, quantityToRemove, serverQuantity);
     }
+  };
+
+  // Helper to handle hold for minus button (set to 1)
+  const handleMinusHoldStart = (cardId: string, currentQuantity: number) => {
+    holdActionExecutedRef.current = false;
+    holdTimeoutRef.current = setTimeout(() => {
+      holdActionExecutedRef.current = true;
+      // Remove all but 1
+      for (let i = 0; i < currentQuantity - 1; i++) {
+        handleRemoveCard(cardId);
+      }
+    }, 500);
+  };
+
+  // Helper to handle hold for plus button (add 10)
+  const handlePlusHoldStart = (cardId: string, isSideboard: boolean = false) => {
+    holdActionExecutedRef.current = false;
+    holdTimeoutRef.current = setTimeout(() => {
+      holdActionExecutedRef.current = true;
+      // Add 10 cards
+      for (let i = 0; i < 10; i++) {
+        handleAddCard(cardId, isSideboard);
+      }
+    }, 500);
+  };
+
+  // Cancel hold and execute normal click if hold wasn't triggered
+  const handleHoldEnd = (normalAction: () => void) => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    if (!holdActionExecutedRef.current) {
+      normalAction();
+    }
+    holdActionExecutedRef.current = false;
+  };
+
+  // Cancel hold without executing action (for mouse leave)
+  const handleHoldCancel = () => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    holdActionExecutedRef.current = false;
   };
 
   const handleResetFilters = () => {
@@ -1392,7 +1494,7 @@ export function DeckBuilderPage() {
               <div className="relative actions-menu-container lg:hidden">
                 <button
                   onClick={() => setIsActionsMenuOpen(!isActionsMenuOpen)}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  className="px-4 py-2 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-lg font-semibold transition flex items-center gap-2"
                 >
                   {t.decks.actionsMenu.title}
                   <svg
@@ -1527,47 +1629,12 @@ export function DeckBuilderPage() {
                   viewBox="0 0 24 24"
                   xmlns="http://www.w3.org/2000/svg"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                  />
+                  {/* Stacked cards icon */}
+                  <rect x="4" y="6" width="12" height="16" rx="1" strokeWidth={2} />
+                  <rect x="8" y="2" width="12" height="16" rx="1" strokeWidth={2} />
                 </svg>
                 {t.decks.viewTab}
               </button>
-              {isOwner && (
-                <button
-                  onClick={() => setActiveTab('edit')}
-                  className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
-                    activeTab === 'edit'
-                      ? 'bg-purple-600 text-white shadow-lg'
-                      : 'text-gray-300 hover:text-white'
-                  }`}
-                >
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                    />
-                  </svg>
-                  {t.decks.editTab}
-                </button>
-              )}
               <button
                 onClick={() => setActiveTab('sessions')}
                 className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
@@ -1598,9 +1665,9 @@ export function DeckBuilderPage() {
 
         {/* View tab - Show cards with images and statistics */}
         {activeTab === 'view' && (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
             {/* Left: Card images (75%) */}
-            <div className="lg:col-span-3">
+            <div className="xl:col-span-3">
               <div className="md:bg-gray-800 md:rounded-lg md:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
@@ -1860,6 +1927,18 @@ export function DeckBuilderPage() {
                     </div>
                   </div>
                 </div>
+
+                {/* Info message for editing cards - only for owner, not in list view */}
+                {isOwner && optimisticDeckCards.length > 0 && viewMode !== 'list' && (
+                  <div className="mb-4 text-xs text-gray-400 flex items-center gap-2">
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span className="hidden md:inline">{t.decks?.editCardHintDesktop || 'Hover over a card to change its quantity'}</span>
+                    <span className="md:hidden">{t.decks?.editCardHintMobile || 'Tap a card to change its quantity'}</span>
+                  </div>
+                )}
+
                 {optimisticDeckCards.length === 0 ? (
                   <div className="text-center text-gray-400 py-12">
                     {t.decks.noDeckCards}
@@ -1930,8 +2009,8 @@ export function DeckBuilderPage() {
                                 disabled={!isEditingOrder}
                               >
                               {viewMode === 'list' ? (
-                                /* List view - 4 cards per row */
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+                                /* List view - 3 cards per row */
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                   {cards.map((deckCard) => {
                                     const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                     const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -2061,17 +2140,66 @@ export function DeckBuilderPage() {
                                           </div>
                                         )}
 
-                                        {/* Quantity display (read-only) */}
-                                        <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
-                                          {quantity}
-                                        </span>
+                                        {/* Edit controls - only for owner */}
+                                        {isOwner && !deckCard.isSideboard && (
+                                          <div className="flex items-center gap-1 flex-shrink-0">
+                                            <button
+                                              onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
+                                              onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId))}
+                                              onMouseLeave={handleHoldCancel}
+                                              onClick={(e) => e.stopPropagation()}
+                                              className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center text-sm font-bold transition"
+                                            >
+                                              -
+                                            </button>
+                                            <span className={`w-5 text-center font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                              {quantity}
+                                            </span>
+                                            <button
+                                              onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
+                                              onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId))}
+                                              onMouseLeave={handleHoldCancel}
+                                              onClick={(e) => e.stopPropagation()}
+                                              className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center text-sm font-bold transition"
+                                            >
+                                              +
+                                            </button>
+                                            {/* Move to sideboard button */}
+                                            <button
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleMoveToSideboard(deckCard.cardId);
+                                              }}
+                                              className="w-6 h-6 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded flex items-center justify-center transition ml-1"
+                                              title={t.decks?.addToSideboard || 'Add to sideboard'}
+                                            >
+                                              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                              </svg>
+                                            </button>
+                                          </div>
+                                        )}
+
+                                        {/* Quantity display (read-only) - only when not owner */}
+                                        {!isOwner && (
+                                          <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                            {quantity}
+                                          </span>
+                                        )}
+
+                                        {/* Quantity for sideboard cards (owner view) */}
+                                        {isOwner && deckCard.isSideboard && (
+                                          <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                            {quantity}
+                                          </span>
+                                        )}
                                       </div>
                                     );
                                   })}
                                 </div>
                               ) : (
                                 /* Grid view (stack or badge) */
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                                   {cards.map((deckCard) => {
                                     const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                     const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -2102,7 +2230,14 @@ export function DeckBuilderPage() {
 
                                       return (
                                         <SortableCard key={deckCard.id} id={deckCard.id} disabled={!isEditingOrder}>
-                                        <div className="flex flex-col">
+                                        <div
+                                          className="flex flex-col group/stack"
+                                          onTouchStart={(e) => {
+                                            if (isOwner && !isEditingOrder) {
+                                              handleCardTap(deckCard.id, e);
+                                            }
+                                          }}
+                                        >
                                           <div
                                             className="relative w-full"
                                             style={{
@@ -2119,7 +2254,7 @@ export function DeckBuilderPage() {
                                               return (
                                                 <div
                                                   key={index}
-                                                  className={`absolute top-0 left-0 w-full transition-transform hover:scale-105 ${isEditingOrder ? 'cursor-move' : 'cursor-pointer'}`}
+                                                  className={`absolute top-0 left-0 w-full transition-transform group-hover/stack:scale-[1.02] ${isEditingOrder ? 'cursor-move' : ''}`}
                                                   style={{
                                                     top: `${index * stackOffset}px`,
                                                     zIndex: index + 1,
@@ -2131,24 +2266,26 @@ export function DeckBuilderPage() {
                                                       const clickX = e.clientX - rect.left;
                                                       const isLeftHalf = clickX < rect.width / 2;
                                                       moveCardInOrder(deckCard.id, isLeftHalf ? 'left' : 'right');
-                                                    } else {
-                                                      // Normal mode, open card details
-                                                      setSelectedCard(deckCard.card);
                                                     }
+                                                    // Card details modal is triggered via the action wheel magnifying glass button
                                                   }}
                                                 >
                                                   {showCroppedCards ? (
                                                     <div className="relative w-full overflow-hidden rounded-lg" style={{ paddingTop: '88%' }}>
+                                                      {!loadedImages.has(imageUrl) && (
+                                                        <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" />
+                                                      )}
                                                       <img
                                                         src={imageUrl}
                                                         alt={`${cardName} ${index + 1}`}
-                                                        className="absolute top-0 left-0 w-full shadow-lg"
+                                                        className={`absolute top-0 left-0 w-full shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                                         style={{
                                                           height: '159%',
                                                           objectFit: 'cover',
                                                           objectPosition: 'top',
                                                           filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
                                                         }}
+                                                        onLoad={() => handleImageLoad(imageUrl)}
                                                       />
                                                       {shouldBeGrayscale && (
                                                         <div
@@ -2162,13 +2299,17 @@ export function DeckBuilderPage() {
                                                     </div>
                                                   ) : (
                                                     <div className="relative w-full">
+                                                      {!loadedImages.has(imageUrl) && (
+                                                        <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" style={{ paddingTop: '140%' }} />
+                                                      )}
                                                       <img
                                                         src={imageUrl}
                                                         alt={`${cardName} ${index + 1}`}
-                                                        className="w-full rounded-lg shadow-lg"
+                                                        className={`w-full rounded-lg shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                                         style={{
                                                           filter: shouldBeGrayscale ? 'grayscale(100%) brightness(0.75)' : 'none',
                                                         }}
+                                                        onLoad={() => handleImageLoad(imageUrl)}
                                                       />
                                                       {shouldBeGrayscale && (
                                                         <div
@@ -2184,6 +2325,61 @@ export function DeckBuilderPage() {
                                                 </div>
                                               );
                                             })}
+
+                                            {/* Action wheel overlay - only for owner */}
+                                            {isOwner && !isEditingOrder && (
+                                              <div
+                                                className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${activeActionWheel === deckCard.id ? `opacity-100 ${wheelJustOpened === deckCard.id ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/stack:opacity-100 group-hover/stack:pointer-events-auto'}`}
+                                                style={{ zIndex: quantity + 10 }}
+                                              >
+                                                <div className="relative bg-black/60 rounded-3xl w-40 h-40 flex items-center justify-center" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+                                                  {/* Center: Quantity */}
+                                                  <div className="w-14 h-14 bg-gray-900/90 backdrop-blur-sm rounded-full flex items-center justify-center font-bold text-white text-xl shadow-xl">
+                                                    {quantity}
+                                                  </div>
+                                                  {/* Left: Minus */}
+                                                  <button
+                                                    onTouchEnd={(e) => { e.preventDefault(); handleRemoveCard(deckCard.cardId); }}
+                                                    onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
+                                                    onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId))}
+                                                    onMouseLeave={handleHoldCancel}
+                                                    className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#E0115F] hover:bg-[#B30E4D] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                  >
+                                                    -
+                                                  </button>
+                                                  {/* Right: Plus */}
+                                                  <button
+                                                    onTouchEnd={(e) => { e.preventDefault(); handleAddCard(deckCard.cardId); }}
+                                                    onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
+                                                    onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId))}
+                                                    onMouseLeave={handleHoldCancel}
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#00B050] hover:bg-[#008C3E] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                  >
+                                                    +
+                                                  </button>
+                                                  {/* Top: View details */}
+                                                  <button
+                                                    onClick={() => setSelectedCard(deckCard.card)}
+                                                    className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-[#0066CC] hover:bg-[#0052A3] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                    title={t.cardList?.viewCard || 'View card'}
+                                                  >
+                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                    </svg>
+                                                  </button>
+                                                  {/* Bottom: Move to sideboard */}
+                                                  <button
+                                                    onClick={() => handleMoveToSideboard(deckCard.cardId)}
+                                                    className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                    title={t.decks?.addToSideboard || 'Add to sideboard'}
+                                                  >
+                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                                    </svg>
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            )}
                                           </div>
                                         </div>
                                         </SortableCard>
@@ -2192,11 +2388,18 @@ export function DeckBuilderPage() {
                                       // Badge view: single image with quantity badge
                                       return (
                                         <SortableCard key={deckCard.id} id={deckCard.id} disabled={!isEditingOrder}>
-                                        <div className="flex flex-col">
-                                          <div className="relative group">
+                                        <div
+                                          className="flex flex-col"
+                                          onTouchStart={(e) => {
+                                            if (isOwner && !isEditingOrder) {
+                                              handleCardTap(deckCard.id, e);
+                                            }
+                                          }}
+                                        >
+                                          <div className="relative group/badge">
                                             <div
-                                              className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${isEditingOrder ? 'cursor-move' : 'cursor-pointer'}`}
-                                              style={showCroppedCards ? { paddingTop: '88%' } : undefined}
+                                              className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${isEditingOrder ? 'cursor-move' : ''}`}
+                                              style={showCroppedCards ? { paddingTop: '88%' } : { paddingTop: !loadedImages.has(imageUrl) ? '140%' : undefined }}
                                               onClick={(e) => {
                                                 if (isEditingOrder) {
                                                   // In edit mode, detect left/right half click
@@ -2204,28 +2407,83 @@ export function DeckBuilderPage() {
                                                   const clickX = e.clientX - rect.left;
                                                   const isLeftHalf = clickX < rect.width / 2;
                                                   moveCardInOrder(deckCard.id, isLeftHalf ? 'left' : 'right');
-                                                } else {
-                                                  // Normal mode, open card details
-                                                  setSelectedCard(deckCard.card);
                                                 }
+                                                // Card details modal is triggered via the action wheel magnifying glass button
                                               }}
                                             >
+                                              {!loadedImages.has(imageUrl) && (
+                                                <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" />
+                                              )}
                                               <img
                                                 src={imageUrl}
                                                 alt={cardName}
-                                                className={`w-full rounded-lg shadow-lg transition-transform group-hover:scale-105 ${
+                                                className={`w-full rounded-lg shadow-lg transition-transform group-hover/badge:scale-[1.02] transition-opacity duration-300 ${
                                                   showCroppedCards ? 'absolute top-0 left-0' : ''
-                                                }`}
+                                                } ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                                 style={showCroppedCards ? {
                                                   height: '159%',
                                                   objectFit: 'cover',
                                                   objectPosition: 'top'
                                                 } : undefined}
+                                                onLoad={() => handleImageLoad(imageUrl)}
                                               />
                                             </div>
-                                            <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg`}>
+                                            {/* Quantity badge - hide on hover/touch for owners */}
+                                            <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg ${isOwner && !isEditingOrder ? `group-hover/badge:opacity-0 ${activeActionWheel === deckCard.id ? 'opacity-0' : ''}` : ''} transition-opacity`}>
                                               {quantity}
                                             </div>
+
+                                            {/* Action wheel - only for owner */}
+                                            {isOwner && !isEditingOrder && (
+                                              <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 z-30 ${activeActionWheel === deckCard.id ? `opacity-100 ${wheelJustOpened === deckCard.id ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/badge:opacity-100 group-hover/badge:pointer-events-auto'}`}>
+                                                <div className="relative bg-black/60 rounded-3xl w-40 h-40 flex items-center justify-center" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+                                                  {/* Center: Quantity */}
+                                                  <div className="w-14 h-14 bg-gray-900/90 backdrop-blur-sm rounded-full flex items-center justify-center font-bold text-white text-xl shadow-xl">
+                                                    {quantity}
+                                                  </div>
+                                                  {/* Left: Minus */}
+                                                  <button
+                                                    onTouchEnd={(e) => { e.preventDefault(); handleRemoveCard(deckCard.cardId); }}
+                                                    onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
+                                                    onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId))}
+                                                    onMouseLeave={handleHoldCancel}
+                                                    className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#E0115F] hover:bg-[#B30E4D] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                  >
+                                                    -
+                                                  </button>
+                                                  {/* Right: Plus */}
+                                                  <button
+                                                    onTouchEnd={(e) => { e.preventDefault(); handleAddCard(deckCard.cardId); }}
+                                                    onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
+                                                    onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId))}
+                                                    onMouseLeave={handleHoldCancel}
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#00B050] hover:bg-[#008C3E] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                                  >
+                                                    +
+                                                  </button>
+                                                  {/* Top: View details */}
+                                                  <button
+                                                    onClick={() => setSelectedCard(deckCard.card)}
+                                                    className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-[#0066CC] hover:bg-[#0052A3] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                    title={t.cardList?.viewCard || 'View card'}
+                                                  >
+                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                    </svg>
+                                                  </button>
+                                                  {/* Bottom: Move to sideboard */}
+                                                  <button
+                                                    onClick={() => handleMoveToSideboard(deckCard.cardId)}
+                                                    className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                    title={t.decks?.addToSideboard || 'Add to sideboard'}
+                                                  >
+                                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                                                    </svg>
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            )}
 
                                             {/* Collection info badge (bottom right) */}
                                             {showCollectionIndicators && collectionStats && user && cardCollectionInfo && (
@@ -2288,7 +2546,8 @@ export function DeckBuilderPage() {
                         .filter(dc => dc.isSideboard)
                         .sort(sortByCostThenName);
 
-                      if (sideboardCards.length === 0) return null;
+                      // Show section if there are cards, or if owner (so they can add cards)
+                      if (sideboardCards.length === 0 && !isOwner) return null;
 
                       return (
                         <div key="sideboard-section" className="mt-8">
@@ -2304,10 +2563,17 @@ export function DeckBuilderPage() {
                             <div className="flex-1 h-px bg-purple-600"></div>
                           </div>
 
+                          {/* Empty state for sideboard */}
+                          {sideboardCards.length === 0 && (
+                            <div className="text-center text-gray-400 py-8">
+                              {t.decks.noSideboardCards || 'No cards in sideboard'}
+                            </div>
+                          )}
+
                           {/* Display sideboard cards - changes based on view mode */}
-                          {viewMode === 'list' ? (
-                            /* List view - 4 cards per row */
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+                          {sideboardCards.length > 0 && viewMode === 'list' ? (
+                            /* List view - 3 cards per row */
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                               {sideboardCards.map((deckCard) => {
                                 const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                 const cardName = translation?.name ?? 'Card';
@@ -2382,17 +2648,59 @@ export function DeckBuilderPage() {
                                       )}
                                     </div>
 
-                                    {/* Quantity display */}
-                                    <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
-                                      {quantity}
-                                    </span>
+                                    {/* Edit controls - only for owner */}
+                                    {isOwner && (
+                                      <div className="flex items-center gap-1 flex-shrink-0">
+                                        <button
+                                          onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
+                                          onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId, false, true))}
+                                          onMouseLeave={handleHoldCancel}
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded flex items-center justify-center text-sm font-bold transition"
+                                        >
+                                          -
+                                        </button>
+                                        <span className={`w-5 text-center font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                          {quantity}
+                                        </span>
+                                        <button
+                                          onMouseDown={() => handlePlusHoldStart(deckCard.cardId, true)}
+                                          onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId, true))}
+                                          onMouseLeave={handleHoldCancel}
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center text-sm font-bold transition"
+                                        >
+                                          +
+                                        </button>
+                                        {/* Move to deck button */}
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleMoveToDeck(deckCard.cardId);
+                                          }}
+                                          className="w-6 h-6 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded flex items-center justify-center transition ml-1"
+                                          title={t.decks?.moveToDeck || 'Move to deck'}
+                                        >
+                                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                                          </svg>
+                                        </button>
+                                      </div>
+                                    )}
+
+                                    {/* Quantity display (read-only) - only when not owner */}
+                                    {!isOwner && (
+                                      <span className={`font-bold text-sm ${quantity > 4 ? 'text-orange-500' : 'text-white'}`}>
+                                        {quantity}
+                                      </span>
+                                    )}
                                   </div>
                                 );
                               })}
                             </div>
-                          ) : (
+                          ) : sideboardCards.length > 0 ? (
                             /* Grid view (stack or badge) */
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                               {sideboardCards.map((deckCard) => {
                                 const translation = deckCard.card.translations.find(t => t.language === language) || deckCard.card.translations[0];
                                 const imageUrl = translation?.imageUrl || deckCard.card.imageUrl;
@@ -2416,80 +2724,214 @@ export function DeckBuilderPage() {
                                   return (
                                     <div
                                       key={deckCard.id}
-                                      className="relative w-full"
-                                      style={{
-                                        paddingTop: showCroppedCards
-                                          ? `calc(88% + ${totalStackHeight}px)`
-                                          : `calc(140% + ${totalStackHeight}px)`,
+                                      className="group/stack-sb"
+                                      onTouchStart={(e) => {
+                                        if (isOwner) {
+                                          handleCardTap(`sb-${deckCard.id}`, e);
+                                        }
                                       }}
                                     >
-                                      {Array.from({ length: quantity }).map((_, index) => (
-                                        <div
-                                          key={index}
-                                          className="absolute top-0 left-0 w-full cursor-pointer transition-transform hover:scale-105"
-                                          style={{
-                                            top: `${index * stackOffset}px`,
-                                            zIndex: index + 1,
-                                          }}
-                                          onClick={() => setSelectedCard(deckCard.card)}
-                                        >
-                                          {showCroppedCards ? (
-                                            <div className="relative w-full overflow-hidden rounded-lg" style={{ paddingTop: '88%' }}>
-                                              <img
-                                                src={imageUrl}
-                                                alt={`${cardName} ${index + 1}`}
-                                                className="absolute top-0 left-0 w-full shadow-lg"
-                                                style={{
-                                                  height: '159%',
-                                                  objectFit: 'cover',
-                                                  objectPosition: 'top',
-                                                }}
-                                              />
+                                      <div
+                                        className="relative w-full"
+                                        style={{
+                                          paddingTop: showCroppedCards
+                                            ? `calc(88% + ${totalStackHeight}px)`
+                                            : `calc(140% + ${totalStackHeight}px)`,
+                                        }}
+                                      >
+                                        {Array.from({ length: quantity }).map((_, index) => (
+                                          <div
+                                            key={index}
+                                            className="absolute top-0 left-0 w-full transition-transform group-hover/stack-sb:scale-[1.02]"
+                                            style={{
+                                              top: `${index * stackOffset}px`,
+                                              zIndex: index + 1,
+                                            }}
+                                          >
+                                            {showCroppedCards ? (
+                                              <div className="relative w-full overflow-hidden rounded-lg" style={{ paddingTop: '88%' }}>
+                                                {!loadedImages.has(imageUrl) && (
+                                                  <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" />
+                                                )}
+                                                <img
+                                                  src={imageUrl}
+                                                  alt={`${cardName} ${index + 1}`}
+                                                  className={`absolute top-0 left-0 w-full shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
+                                                  style={{
+                                                    height: '159%',
+                                                    objectFit: 'cover',
+                                                    objectPosition: 'top',
+                                                  }}
+                                                  onLoad={() => handleImageLoad(imageUrl)}
+                                                />
+                                              </div>
+                                            ) : (
+                                              <div className="relative w-full">
+                                                {!loadedImages.has(imageUrl) && (
+                                                  <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" style={{ paddingTop: '140%' }} />
+                                                )}
+                                                <img
+                                                  src={imageUrl}
+                                                  alt={`${cardName} ${index + 1}`}
+                                                  className={`w-full rounded-lg shadow-lg transition-opacity duration-300 ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
+                                                  onLoad={() => handleImageLoad(imageUrl)}
+                                                />
+                                              </div>
+                                            )}
+                                          </div>
+                                        ))}
+
+                                        {/* Action wheel overlay - only for owner */}
+                                        {isOwner && (
+                                          <div
+                                            className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${activeActionWheel === `sb-${deckCard.id}` ? `opacity-100 ${wheelJustOpened === `sb-${deckCard.id}` ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/stack-sb:opacity-100 group-hover/stack-sb:pointer-events-auto'}`}
+                                            style={{ zIndex: quantity + 10 }}
+                                          >
+                                            <div className="relative bg-black/60 rounded-3xl w-40 h-40 flex items-center justify-center" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+                                              {/* Center: Quantity */}
+                                              <div className="w-14 h-14 bg-gray-900/90 backdrop-blur-sm rounded-full flex items-center justify-center font-bold text-white text-xl shadow-xl">
+                                                {quantity}
+                                              </div>
+                                              {/* Left: Minus */}
+                                              <button
+                                                onTouchEnd={(e) => { e.preventDefault(); handleRemoveCard(deckCard.cardId, false, true); }}
+                                                onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
+                                                onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId, false, true))}
+                                                onMouseLeave={handleHoldCancel}
+                                                className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#E0115F] hover:bg-[#B30E4D] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                              >
+                                                -
+                                              </button>
+                                              {/* Right: Plus */}
+                                              <button
+                                                onTouchEnd={(e) => { e.preventDefault(); handleAddCard(deckCard.cardId, true); }}
+                                                onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
+                                                onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId, true))}
+                                                onMouseLeave={handleHoldCancel}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#00B050] hover:bg-[#008C3E] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                              >
+                                                +
+                                              </button>
+                                              {/* Top: Move to deck (arrow up) */}
+                                              <button
+                                                onClick={() => handleMoveToDeck(deckCard.cardId)}
+                                                className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                title={t.decks?.moveToDeck || 'Move to deck'}
+                                              >
+                                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                                                </svg>
+                                              </button>
+                                              {/* Bottom: View details */}
+                                              <button
+                                                onClick={() => setSelectedCard(deckCard.card)}
+                                                className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-[#0066CC] hover:bg-[#0052A3] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                                title={t.cardList?.viewCard || 'View card'}
+                                              >
+                                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                </svg>
+                                              </button>
                                             </div>
-                                          ) : (
-                                            <div className="relative w-full">
-                                              <img
-                                                src={imageUrl}
-                                                alt={`${cardName} ${index + 1}`}
-                                                className="w-full rounded-lg shadow-lg"
-                                              />
-                                            </div>
-                                          )}
-                                        </div>
-                                      ))}
+                                          </div>
+                                        )}
+                                      </div>
                                     </div>
                                   );
                                 } else {
                                   // Badge view: single image with quantity badge
                                   return (
-                                    <div key={deckCard.id} className="relative group">
+                                    <div
+                                      key={deckCard.id}
+                                      className="relative group/badge-sb"
+                                      onTouchStart={(e) => {
+                                        if (isOwner) {
+                                          handleCardTap(`sb-${deckCard.id}`, e);
+                                        }
+                                      }}
+                                    >
                                       <div
                                         className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''}`}
-                                        style={showCroppedCards ? { paddingTop: '88%' } : undefined}
+                                        style={showCroppedCards ? { paddingTop: '88%' } : { paddingTop: !loadedImages.has(imageUrl) ? '140%' : undefined }}
                                       >
+                                        {!loadedImages.has(imageUrl) && (
+                                          <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" />
+                                        )}
                                         <img
                                           src={imageUrl}
                                           alt={cardName}
-                                          className={`w-full rounded-lg shadow-lg transition-transform group-hover:scale-105 cursor-pointer ${
+                                          className={`w-full rounded-lg shadow-lg transition-transform group-hover/badge-sb:scale-[1.02] transition-opacity duration-300 ${
                                             showCroppedCards ? 'absolute top-0 left-0' : ''
-                                          }`}
+                                          } ${loadedImages.has(imageUrl) ? 'opacity-100' : 'opacity-0'}`}
                                           style={showCroppedCards ? {
                                             height: '159%',
                                             objectFit: 'cover',
                                             objectPosition: 'top'
                                           } : undefined}
-                                          onClick={() => setSelectedCard(deckCard.card)}
+                                          onLoad={() => handleImageLoad(imageUrl)}
                                         />
                                       </div>
-                                      <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg`}>
+                                      {/* Quantity badge - hide on hover/touch for owners */}
+                                      <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg ${isOwner ? `group-hover/badge-sb:opacity-0 ${activeActionWheel === `sb-${deckCard.id}` ? 'opacity-0' : ''}` : ''} transition-opacity`}>
                                         {quantity}
                                       </div>
+
+                                      {/* Action wheel - only for owner */}
+                                      {isOwner && (
+                                        <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 z-30 ${activeActionWheel === `sb-${deckCard.id}` ? `opacity-100 ${wheelJustOpened === `sb-${deckCard.id}` ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/badge-sb:opacity-100 group-hover/badge-sb:pointer-events-auto'}`}>
+                                          <div className="relative bg-black/60 rounded-3xl w-40 h-40 flex items-center justify-center" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+                                            {/* Center: Quantity */}
+                                            <div className="w-14 h-14 bg-gray-900/90 backdrop-blur-sm rounded-full flex items-center justify-center font-bold text-white text-xl shadow-xl">
+                                              {quantity}
+                                            </div>
+                                            {/* Left: Minus */}
+                                            <button
+                                              onMouseDown={() => handleMinusHoldStart(deckCard.cardId, quantity)}
+                                              onMouseUp={() => handleHoldEnd(() => handleRemoveCard(deckCard.cardId, false, true))}
+                                              onMouseLeave={handleHoldCancel}
+                                              className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#E0115F] hover:bg-[#B30E4D] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                            >
+                                              -
+                                            </button>
+                                            {/* Right: Plus */}
+                                            <button
+                                              onTouchEnd={(e) => { e.preventDefault(); handleAddCard(deckCard.cardId, true); }}
+                                              onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
+                                              onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId, true))}
+                                              onMouseLeave={handleHoldCancel}
+                                              className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-[#00B050] hover:bg-[#008C3E] text-white rounded-full flex items-center justify-center text-2xl font-bold transition shadow-lg"
+                                            >
+                                              +
+                                            </button>
+                                            {/* Top: Move to deck (arrow up) */}
+                                            <button
+                                              onClick={() => handleMoveToDeck(deckCard.cardId)}
+                                              className="absolute left-1/2 top-2 -translate-x-1/2 w-11 h-11 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                              title={t.decks?.moveToDeck || 'Move to deck'}
+                                            >
+                                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                                              </svg>
+                                            </button>
+                                            {/* Bottom: View details */}
+                                            <button
+                                              onClick={() => setSelectedCard(deckCard.card)}
+                                              className="absolute left-1/2 bottom-2 -translate-x-1/2 w-11 h-11 bg-[#0066CC] hover:bg-[#0052A3] text-white rounded-full flex items-center justify-center transition shadow-lg"
+                                              title={t.cardList?.viewCard || 'View card'}
+                                            >
+                                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                              </svg>
+                                            </button>
+                                          </div>
+                                        </div>
+                                      )}
                                     </div>
                                   );
                                 }
                               })}
                             </div>
-                          )}
+                          ) : null}
                         </div>
                       );
                     })()}
@@ -2499,7 +2941,7 @@ export function DeckBuilderPage() {
             </div>
 
             {/* Right: Advanced statistics (25%) */}
-            <div className="lg:col-span-1 space-y-4">
+            <div className="xl:col-span-1 space-y-4">
               {/* YouTube Video - show if URL exists */}
               {deck.youtubeUrl && getYoutubeEmbedUrl(deck.youtubeUrl) && (
                 <div className="md:bg-gray-800 md:rounded-lg md:p-6">
@@ -2628,7 +3070,7 @@ export function DeckBuilderPage() {
                 </div>
 
                 {/* Shared statistics component */}
-                <DeckStatistics deckCards={mainDeckCards} />
+                <DeckStatistics deckCards={mainDeckCards} sets={sets} />
               </div>
             </div>
 
@@ -2648,119 +3090,6 @@ export function DeckBuilderPage() {
                 />
               </div>
             )}
-          </div>
-        )}
-
-        {/* Edit tab - Show 2-column layout with card grid and deck list */}
-        {activeTab === 'edit' && isOwner && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left: Available cards */}
-          <div className="lg:col-span-2 space-y-6 order-2 lg:order-1">
-            {/* Filters */}
-            <CardFiltersComponent
-              filters={filters}
-              onChange={handleFiltersChange}
-              onReset={handleResetFilters}
-            />
-
-            {/* Cards grid with background */}
-            <div className="px-2 md:px-6 md:bg-gradient-to-br md:from-gray-800 md:via-gray-800 md:to-gray-700 md:rounded-xl md:p-6 md:shadow-2xl md:border md:border-gray-700">
-              {/* Display options dropdown */}
-              <div className="mb-4 flex justify-end">
-                <CardDisplayOptionsDropdown
-                  limit={filters.limit || 40}
-                  sortBy={filters.sortBy || 'set'}
-                  sortOrder={filters.sortOrder || SortOrder.ASC}
-                  onLimitChange={handleDisplayLimitChange}
-                  onSortByChange={handleSortByChange}
-                  onSortOrderChange={handleSortOrderChange}
-                  showLimitOption={false}
-                />
-              </div>
-
-              {/* Warning for non-CORE sets when CORE format is selected */}
-              {nonCoreSetsWarning && nonCoreSetsWarning.length > 0 && (
-                <div className="mb-4 bg-orange-900/30 border border-orange-600/50 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
-                    <svg className="w-6 h-6 text-orange-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    <div className="flex-1">
-                      <p className="text-orange-200 font-semibold mb-1">
-                        {t.decks?.nonCoreWarningTitle || 'Chapitre(s) non compatible(s) avec le format CORE'}
-                      </p>
-                      <p className="text-orange-300 text-sm">
-                        {nonCoreSetsWarning.length === 1
-                          ? (t.decks?.nonCoreWarningSingle || 'Le chapitre {setName} n\'est pas autorisé en format CORE. Supprimez le filtre de format pour voir les cartes de ce chapitre.').replace('{setName}', nonCoreSetsWarning[0]?.name || '')
-                          : (t.decks?.nonCoreWarningMultiple || 'Les chapitres suivants ne sont pas autorisés en format CORE : {setNames}. Supprimez le filtre de format pour voir les cartes de ces chapitres.').replace('{setNames}', nonCoreSetsWarning.map(s => s?.name).join(', '))
-                        }
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {cardsLoading && filters.offset === 0 ? (
-                <div className="text-center text-white py-8">{t.cardList.loading}</div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-4">
-                    {allCards.map((card) => {
-                      const deckCard = deck.deckCards.find((dc) => dc.cardId === card.id);
-                      const serverQuantity = deckCard?.quantity ?? 0;
-                      // Use optimistic quantity if available, otherwise use server quantity
-                      const quantity = optimisticQuantities[card.id] ?? serverQuantity;
-                      const translation = card.translations[0];
-                      const imageUrl = translation?.imageUrl || '';
-                      const cardName = translation?.fullName ?? 'Card';
-
-                      return (
-                        <CardWithLoader
-                          key={card.id}
-                          card={card}
-                          imageUrl={imageUrl}
-                          cardName={cardName}
-                          quantity={quantity}
-                          onAddCard={() => handleAddCard(card.id)}
-                          onViewCard={() => setSelectedCard(card)}
-                        />
-                      );
-                    })}
-                  </div>
-
-                  {/* Sentinel for infinite scroll */}
-                  {hasMore && (
-                    <div ref={sentinelRef} className="py-8 text-center">
-                      {isLoadingMore && (
-                        <div className="text-white">{t.cardList.loading}</div>
-                      )}
-                    </div>
-                  )}
-
-                  {!hasMore && allCards.length > 0 && (
-                    <div className="text-center text-gray-400 py-4">
-                      {t.cardList.noMoreCards}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Right: My Deck */}
-          <div className="lg:sticky lg:top-4 lg:self-start order-1 lg:order-2">
-            <DeckCardList
-              deckCards={optimisticDeckCards}
-              onRemoveCard={handleRemoveCard}
-              onAddCard={handleAddCardFromDeck}
-              onMoveToSideboard={handleMoveToSideboard}
-              onMoveToDeck={handleMoveToDeck}
-              newlyAddedCards={newlyAddedCards}
-              collectionStats={collectionStats}
-              isOwner={isOwner ?? false}
-              onReorderCards={(cardOrders) => reorderMutation.mutate(cardOrders)}
-            />
-          </div>
           </div>
         )}
 
@@ -3021,7 +3350,7 @@ export function DeckBuilderPage() {
                 <button
                   type="submit"
                   disabled={!editDeckName.trim() || editDeckName.length > 50 || updateDeckMutation.isPending}
-                  className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 px-4 py-2 bg-[#9D5CD0] hover:bg-[#7C3FA6] text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {updateDeckMutation.isPending ? '...' : t.common.confirm}
                 </button>
@@ -3131,6 +3460,60 @@ export function DeckBuilderPage() {
             });
           }}
         />
+      )}
+
+      {/* Floating add cards button - only for owner */}
+      {isOwner && activeTab === 'view' && (
+        <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3">
+          {/* Save indicator */}
+          <div className={`flex items-center gap-1.5 px-3 py-2 bg-green-600/90 text-white rounded-full shadow-lg transition-all duration-300 ${showSaveIndicator ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'}`}>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+            </svg>
+            <span className="text-sm font-medium">{t.decks?.saved || 'Saved'}</span>
+          </div>
+          <button
+            onClick={() => setIsAddPanelOpen(true)}
+            className="px-5 py-3 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-full shadow-2xl flex items-center gap-2 transition-all hover:scale-105 animate-attention-pulse"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            <span className="font-semibold">{t.decks?.addCards || 'Add cards'}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Add cards slide panel */}
+      {isOwner && deck && (
+        <SlidePanel
+          isOpen={isAddPanelOpen}
+          onClose={() => setIsAddPanelOpen(false)}
+          title={t.decks?.addCards || 'Add cards'}
+          width="xl"
+          resizable
+          storageKey="addCards"
+        >
+          <AddCardsPanel
+            filters={filters}
+            onFiltersChange={handleFiltersChange}
+            onResetFilters={handleResetFilters}
+            onDisplayLimitChange={handleDisplayLimitChange}
+            onSortByChange={handleSortByChange}
+            onSortOrderChange={handleSortOrderChange}
+            cards={allCards}
+            isLoading={cardsLoading}
+            hasMore={hasMore}
+            isLoadingMore={isLoadingMore}
+            sentinelRef={sentinelRef}
+            deckCards={deck.deckCards}
+            optimisticQuantities={optimisticQuantities}
+            onAddCard={handleAddCard}
+            onViewCard={setSelectedCard}
+            nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
+            autoFocus={isAddPanelOpen}
+          />
+        </SlidePanel>
       )}
 
       <Footer />

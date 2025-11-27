@@ -31,6 +31,9 @@ export const decks = {
   deckCreated: 'Deck erfolgreich erstellt',
   deckUpdated: 'Deck erfolgreich aktualisiert',
   cardSaved: 'Gespeichert ✓',
+  saved: 'Gespeichert',
+  editCardHintDesktop: 'Fahren Sie über eine Karte, um die Anzahl zu ändern',
+  editCardHintMobile: 'Tippen Sie auf eine Karte, um die Anzahl zu ändern',
   sideboard: 'Reservebank',
   addToSideboard: 'Zur Reservebank hinzufügen',
   moveToDeck: 'Zum Deck hinzufügen',
@@ -107,7 +110,8 @@ export const decks = {
   },
   cardsByRarity: 'Karten nach Seltenheit',
   cardsBySet: 'Karten pro Kapitel',
-  characterSubtypes: 'Charakter-Untertypen',
+  cardsByColor: 'Karten nach Farbe',
+  characterSubtypes: 'Charakter-Klassifikationen',
   // Collection integration
   collectionPercentage: 'Sammlungsprozentsatz',
   possessed: 'im Besitz',
@@ -117,10 +121,12 @@ export const decks = {
   showCollectionIndicators: 'Sammlungsindikatoren anzeigen',
   hideCollectionIndicators: 'Sammlungsindikatoren ausblenden',
   // Tabs
-  viewTab: 'Ansicht',
+  viewTab: 'Deck',
   editTab: 'Bearbeiten',
+  addCards: 'Karten hinzufügen',
   deckCards: 'Deck-Karten',
   noDeckCards: 'Keine Karten in diesem Deck',
+  noSideboardCards: 'Keine Karten im Sideboard',
   statistics: 'Statistiken',
   // Non-CORE set warnings
   nonCoreWarningTitle: 'Nicht CORE-kompatible(s) Kapitel',
@@ -324,7 +330,7 @@ export const decks = {
     inkableDistribution: 'Tintenbare Karten',
     inkable: 'Tintenbar',
     nonInkable: 'Nicht tintenbar',
-    subtypeDistribution: 'Untertypverteilung',
-    noSubtypes: 'Keine Untertypen',
+    subtypeDistribution: 'Klassifikationsverteilung',
+    noSubtypes: 'Keine Klassifikationen',
   }
 };

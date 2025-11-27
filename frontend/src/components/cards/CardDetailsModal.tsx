@@ -308,7 +308,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
   if (isLoadingCard || !displayCard) {
     return (
       <div
-        className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in"
+        className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-[60] animate-fade-in"
         onClick={onClose}
       >
         <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-2xl p-8 shadow-2xl border border-amber-500/30">
@@ -323,7 +323,7 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-0 md:p-4 z-50 animate-fade-in"
+      className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-0 md:p-4 z-[60] animate-fade-in"
       onClick={onClose}
     >
       <div

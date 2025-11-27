@@ -20,11 +20,14 @@ export function CardWithLoader({
   const [isLoaded, setIsLoaded] = useState(false);
 
   return (
-    <div className="relative">
+    <div className="relative" style={{ paddingTop: !isLoaded ? '140%' : undefined }}>
+      {!isLoaded && (
+        <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" />
+      )}
       <img
         src={imageUrl}
         alt={cardName}
-        className="w-full rounded-lg shadow-lg hover:scale-105 transition-transform cursor-pointer"
+        className={`w-full rounded-lg shadow-lg hover:scale-105 transition-transform cursor-pointer transition-opacity duration-300 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
         onClick={onAddCard}
         onLoad={() => setIsLoaded(true)}
       />

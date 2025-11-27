@@ -172,4 +172,7 @@ export const teams = {
   // Visibility badges
   membersOnly: 'Members only',
   creatorOnly: 'Creator only',
+
+  // Deck filters
+  deckSearchPlaceholder: 'Name, creator...',
 };

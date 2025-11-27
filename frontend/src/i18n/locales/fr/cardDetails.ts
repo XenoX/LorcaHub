@@ -13,7 +13,7 @@ export const cardDetails = {
   signInToManageCollection: 'Connectez-vous pour gérer votre collection',
   set: 'Set(s)',
   cardIdentifier: 'Identifiant',
-  subtypes: 'Sous-types',
+  subtypes: 'Classifications',
   story: 'Licence',
   artists: 'Artistes',
   viewOnCardMarket: 'Voir sur CardMarket',

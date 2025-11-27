@@ -31,6 +31,9 @@ export const decks = {
   deckCreated: 'Deck created successfully',
   deckUpdated: 'Deck updated successfully',
   cardSaved: 'Saved ✓',
+  saved: 'Saved',
+  editCardHintDesktop: 'Hover over a card to change its quantity',
+  editCardHintMobile: 'Tap a card to change its quantity',
   sideboard: 'Sideboard',
   addToSideboard: 'Add to sideboard',
   moveToDeck: 'Add to deck',
@@ -107,7 +110,8 @@ export const decks = {
   },
   cardsByRarity: 'Cards by rarity',
   cardsBySet: 'Cards by chapter',
-  characterSubtypes: 'Character subtypes',
+  cardsByColor: 'Cards by color',
+  characterSubtypes: 'Character classifications',
   // Collection integration
   collectionPercentage: 'Collection percentage',
   possessed: 'possessed',
@@ -117,10 +121,12 @@ export const decks = {
   showCollectionIndicators: 'Show collection indicators',
   hideCollectionIndicators: 'Hide collection indicators',
   // Tabs
-  viewTab: 'View',
+  viewTab: 'Deck',
   editTab: 'Edit',
+  addCards: 'Add cards',
   deckCards: 'Deck Cards',
   noDeckCards: 'No cards in this deck',
+  noSideboardCards: 'No cards in sideboard',
   statistics: 'Statistics',
   // Non-CORE set warnings
   nonCoreWarningTitle: 'Non-CORE compatible chapter(s)',
@@ -324,7 +330,7 @@ export const decks = {
     inkableDistribution: 'Inkable cards',
     inkable: 'Inkable',
     nonInkable: 'Non-inkable',
-    subtypeDistribution: 'Subtype distribution',
-    noSubtypes: 'No subtypes',
+    subtypeDistribution: 'Classification distribution',
+    noSubtypes: 'No classifications',
   },
 };
