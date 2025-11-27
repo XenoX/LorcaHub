@@ -14,7 +14,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { EditTeamModal } from '../components/teams/EditTeamModal';
 import { DeleteTeamModal } from '../components/teams/DeleteTeamModal';
 import { ReportButton } from '../components/reports/ReportButton';
-import { ColorIcons } from '../components/cards/ColorIcon';
+import { ColorIcons, ColorIcon } from '../components/cards/ColorIcon';
 import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import type { Team, TeamMember } from '../types/team.types';
@@ -50,6 +50,11 @@ export function TeamDetailPage() {
     message: '',
     onConfirm: () => {},
   });
+
+  // Team decks filter state
+  const [deckSearchQuery, setDeckSearchQuery] = useState('');
+  const [deckColorFilter, setDeckColorFilter] = useState<string[]>([]);
+  const allColors = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
 
   // Fetch team details
   const {
@@ -522,7 +527,7 @@ export function TeamDetailPage() {
           {isMember && (
             <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
+                <h2 className="text-xl font-bold text-white">
                   {t.decks.teamDecks}
                 </h2>
                 <span className="px-3 py-1 bg-blue-900/30 text-blue-300 text-xs font-medium rounded-full border border-blue-500/30 flex items-center gap-1">
@@ -532,13 +537,95 @@ export function TeamDetailPage() {
                   {t.teams.membersOnly || 'Membres uniquement'}
                 </span>
               </div>
+
+              {/* Deck filters */}
+              {teamDecks && teamDecks.length > 0 && (
+                <div className="flex flex-wrap items-center gap-4 mb-4">
+                  {/* Search input */}
+                  <div className="relative flex-1 min-w-[200px]">
+                    <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input
+                      type="text"
+                      placeholder={t.teams?.deckSearchPlaceholder || 'Name, creator...'}
+                      value={deckSearchQuery}
+                      onChange={(e) => setDeckSearchQuery(e.target.value)}
+                      className="w-full pl-10 pr-8 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 text-sm"
+                    />
+                    {deckSearchQuery && (
+                      <button
+                        onClick={() => setDeckSearchQuery('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Color filter */}
+                  <div className="flex items-center gap-1">
+                    {allColors.map((color) => (
+                      <button
+                        key={color}
+                        onClick={() => {
+                          setDeckColorFilter(prev =>
+                            prev.includes(color)
+                              ? prev.filter(c => c !== color)
+                              : [...prev, color]
+                          );
+                        }}
+                        className={`p-1 rounded-lg transition-all ${
+                          deckColorFilter.includes(color)
+                            ? 'bg-gray-600 ring-2 ring-purple-500'
+                            : 'hover:bg-gray-700 opacity-50 hover:opacity-100'
+                        }`}
+                      >
+                        <ColorIcon color={color} size="sm" />
+                      </button>
+                    ))}
+                    {deckColorFilter.length > 0 && (
+                      <button
+                        onClick={() => setDeckColorFilter([])}
+                        className="ml-2 text-xs text-gray-400 hover:text-white transition-colors"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {isLoadingDecks ? (
                 <div className="flex items-center justify-center py-12">
                   <LoadingSpinner />
                 </div>
               ) : teamDecks && teamDecks.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {teamDecks.map((deck) => (
+                  {teamDecks
+                    .filter((deck) => {
+                      // Text search filter
+                      if (deckSearchQuery) {
+                        const query = deckSearchQuery.toLowerCase();
+                        const matchesName = deck.name.toLowerCase().includes(query);
+                        const matchesUsername = deck.user?.username?.toLowerCase().includes(query);
+                        const matchesDiscord = deck.user?.discordUsername?.toLowerCase().includes(query);
+                        if (!matchesName && !matchesUsername && !matchesDiscord) {
+                          return false;
+                        }
+                      }
+                      // Color filter
+                      if (deckColorFilter.length > 0) {
+                        const hasAllColors = deckColorFilter.every(color => deck.colors.includes(color));
+                        if (!hasAllColors) {
+                          return false;
+                        }
+                      }
+                      return true;
+                    })
+                    .map((deck) => (
                     <Link
                       key={deck.id}
                       to={`/decks/${deck.id}`}
