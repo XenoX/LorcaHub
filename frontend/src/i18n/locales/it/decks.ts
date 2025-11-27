@@ -110,6 +110,7 @@ export const decks = {
     },
     cardsByRarity: 'Carte per rarità',
     cardsBySet: 'Carte per capitolo',
+    cardsByColor: 'Carte per colore',
     characterSubtypes: 'Classificazioni dei personaggi',
     // Collection integration
     collectionPercentage: 'Percentuale di collezione',
