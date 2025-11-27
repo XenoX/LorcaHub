@@ -68,6 +68,11 @@ export default {
           '0%, 100%': { transform: 'translateY(0)' },
           '50%': { transform: 'translateY(-10px)' },
         },
+        'attention-pulse': {
+          '0%, 85%, 100%': { transform: 'scale(1)', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' },
+          '90%': { transform: 'scale(1.05)', boxShadow: '0 0 30px rgba(147, 51, 234, 0.5)' },
+          '95%': { transform: 'scale(1.02)', boxShadow: '0 0 20px rgba(147, 51, 234, 0.3)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 1s ease-out both',
@@ -77,6 +82,7 @@ export default {
         'slide-in-right': 'slide-in-right 0.3s ease-out',
         'shimmer': 'shimmer 2s ease-in-out infinite',
         'bounce-slow': 'bounce-slow 2s ease-in-out infinite',
+        'attention-pulse': 'attention-pulse 8s ease-in-out infinite',
       },
     },
   },

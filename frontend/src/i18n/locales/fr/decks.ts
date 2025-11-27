@@ -110,7 +110,7 @@ export const decks = {
   },
   cardsByRarity: 'Cartes par rareté',
   cardsBySet: 'Cartes par chapitre',
-  characterSubtypes: 'Sous-types des personnages',
+  characterSubtypes: 'Classifications des personnages',
   // Collection integration
   collectionPercentage: 'Pourcentage de collection',
   possessed: 'possédées',
@@ -329,7 +329,7 @@ export const decks = {
     inkableDistribution: 'Cartes encrables',
     inkable: 'Encrables',
     nonInkable: 'Non-encrables',
-    subtypeDistribution: 'Distribution par sous-type',
-    noSubtypes: 'Aucun sous-type',
+    subtypeDistribution: 'Distribution par classification',
+    noSubtypes: 'Aucune classification',
   },
 };

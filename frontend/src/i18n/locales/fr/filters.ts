@@ -3,7 +3,7 @@ export const filters = {
   reset: 'Réinitialiser',
   search: {
     label: 'Recherche',
-    placeholder: 'Rechercher cartes, capacités, sous-types...',
+    placeholder: 'Rechercher cartes, capacités, classifications...',
     loading: 'Chargement...',
     noResults: 'Aucun résultat trouvé',
   },
@@ -29,12 +29,12 @@ export const filters = {
   categories: {
     cards: 'Cartes',
     abilities: 'Capacités',
-    subtypes: 'Sous-types',
+    subtypes: 'Classifications',
   },
   filterTypes: {
     name: 'Nom',
     ability: 'Capacité',
-    subtype: 'Sous-type',
+    subtype: 'Classification',
     text: 'Texte',
   },
 };
