@@ -117,10 +117,12 @@ export const decks = {
   showCollectionIndicators: 'Show collection indicators',
   hideCollectionIndicators: 'Hide collection indicators',
   // Tabs
-  viewTab: 'View',
+  viewTab: 'Deck',
   editTab: 'Edit',
+  addCards: 'Add cards',
   deckCards: 'Deck Cards',
   noDeckCards: 'No cards in this deck',
+  noSideboardCards: 'No cards in sideboard',
   statistics: 'Statistics',
   // Non-CORE set warnings
   nonCoreWarningTitle: 'Non-CORE compatible chapter(s)',
