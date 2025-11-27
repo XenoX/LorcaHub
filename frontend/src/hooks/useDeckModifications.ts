@@ -30,27 +30,28 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
 
   // Add card mutation
   const addCardMutation = useMutation({
-    mutationFn: ({ cardId, quantity = 1 }: { cardId: string; quantity?: number }) =>
-      deckService.addCardToDeck(deckId, { cardId, quantity }),
+    mutationFn: ({ cardId, quantity = 1, isSideboard = false }: { cardId: string; quantity?: number; isSideboard?: boolean }) =>
+      deckService.addCardToDeck(deckId, { cardId, quantity, isSideboard }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['deck', deckId, language] });
       queryClient.invalidateQueries({ queryKey: ['deckCollectionStats', deckId] });
       onSuccess?.('add');
     },
-    onSettled: (_data, _error, { cardId }) => {
+    onSettled: (_data, _error, { cardId, isSideboard }) => {
+      const key = getDeckCardKey(cardId, isSideboard || false);
       // Clear any existing timer for this card
-      if (clearOptimisticTimerRef.current[cardId]) {
-        clearTimeout(clearOptimisticTimerRef.current[cardId]);
+      if (clearOptimisticTimerRef.current[key]) {
+        clearTimeout(clearOptimisticTimerRef.current[key]);
       }
 
       // Wait 500ms before clearing optimistic state (in case user keeps clicking)
-      clearOptimisticTimerRef.current[cardId] = setTimeout(() => {
+      clearOptimisticTimerRef.current[key] = setTimeout(() => {
         setOptimisticQuantities(prev => {
           const next = { ...prev };
-          delete next[cardId];
+          delete next[key];
           return next;
         });
-        delete clearOptimisticTimerRef.current[cardId];
+        delete clearOptimisticTimerRef.current[key];
       }, 500);
     },
   });
@@ -105,25 +106,26 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
     },
   });
 
-  const handleAddCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false) => {
+  const handleAddCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false, isSideboard = false, currentServerQuantity?: number) => {
+    const key = getDeckCardKey(cardId, isSideboard);
     if (!skipOptimisticUpdate) {
       // Only do optimistic update if not already done
       setOptimisticQuantities(prev => ({
         ...prev,
-        [cardId]: (prev[cardId] || 0) + quantity,
+        [key]: (prev[key] ?? currentServerQuantity ?? 0) + quantity,
       }));
 
       // Track as newly added for animation
-      setNewlyAddedCards(prev => new Set(prev).add(cardId));
+      setNewlyAddedCards(prev => new Set(prev).add(key));
       setTimeout(() => {
         setNewlyAddedCards(prev => {
           const next = new Set(prev);
-          next.delete(cardId);
+          next.delete(key);
           return next;
         });
       }, 2000);
     }
-    addCardMutation.mutate({ cardId, quantity });
+    addCardMutation.mutate({ cardId, quantity, isSideboard });
   };
 
   const handleRemoveCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false, isSideboard = false, currentServerQuantity?: number) => {
