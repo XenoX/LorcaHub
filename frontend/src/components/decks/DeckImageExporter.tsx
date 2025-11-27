@@ -473,6 +473,11 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
                   </>
                 )}
                 <span>{mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0)} cards</span>
+                <span>•</span>
+                <span className="flex items-center gap-1">
+                  <img src={inkcostIcon} alt="Non-inkable" className="w-5 h-5" style={{ marginTop: '14px' }} />
+                  {mainDeckCards.filter(dc => !dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
+                </span>
               </div>
             </div>
 
