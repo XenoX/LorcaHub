@@ -303,7 +303,14 @@ export function DeckStatistics({ deckCards }: DeckStatisticsProps) {
         <div className="text-sm font-semibold text-gray-300 mb-2">{t.decks.cardsBySet}</div>
         <div className="grid grid-cols-2 gap-2 text-xs">
           {Object.entries(bySet)
-            .sort(([a], [b]) => a.localeCompare(b))
+            .sort(([a], [b]) => {
+              const numA = parseInt(a, 10);
+              const numB = parseInt(b, 10);
+              if (!isNaN(numA) && !isNaN(numB)) {
+                return numA - numB;
+              }
+              return a.localeCompare(b);
+            })
             .map(([setCode, count]) => (
               <div key={setCode} className="flex justify-between">
                 <span className="text-gray-400">
