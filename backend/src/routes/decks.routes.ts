@@ -348,6 +348,7 @@ router.use(authenticate);
 const addCardSchema = z.object({
   cardId: z.string(),
   quantity: z.number().min(1).max(99).default(1),
+  isSideboard: z.boolean().optional().default(false),
 });
 
 // Create deck
@@ -429,7 +430,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
 router.post('/:id/cards', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { cardId, quantity } = addCardSchema.parse(req.body);
+    const { cardId, quantity, isSideboard } = addCardSchema.parse(req.body);
 
     // Verify ownership
     const deck = await DeckService.getDeckById(id, req.userId);
@@ -437,7 +438,7 @@ router.post('/:id/cards', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: 'Deck not found' });
     }
 
-    await DeckService.addCardToDeck(id, cardId, quantity);
+    await DeckService.addCardToDeck(id, cardId, quantity, isSideboard);
 
     // Return updated deck
     const updatedDeck = await DeckService.getDeckById(id, req.userId);
