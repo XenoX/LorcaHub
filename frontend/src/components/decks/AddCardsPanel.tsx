@@ -62,12 +62,13 @@ export function AddCardsPanel({
   return (
     <div className="flex flex-col h-full">
       {/* Filters */}
-      <div className="p-4 border-b border-gray-700">
+      <div className="p-4 border-b border-gray-700 @container/filters">
         <CardFiltersComponent
           filters={filters}
           onChange={onFiltersChange}
           onReset={onResetFilters}
           autoFocus={autoFocus}
+          useContainerQueries
         />
       </div>
 
@@ -104,12 +105,12 @@ export function AddCardsPanel({
       )}
 
       {/* Cards grid */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-4 @container">
         {isLoading && filters.offset === 0 ? (
           <div className="text-center text-white py-8">{t.cardList.loading}</div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 @[500px]:grid-cols-3 @[700px]:grid-cols-4 gap-3">
               {cards.map((card) => {
                 const deckCard = deckCards.find((dc) => dc.cardId === card.id);
                 const serverQuantity = deckCard?.quantity ?? 0;

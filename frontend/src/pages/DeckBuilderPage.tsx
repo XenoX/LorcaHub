@@ -3491,6 +3491,8 @@ export function DeckBuilderPage() {
           onClose={() => setIsAddPanelOpen(false)}
           title={t.decks?.addCards || 'Add cards'}
           width="xl"
+          resizable
+          storageKey="addCards"
         >
           <AddCardsPanel
             filters={filters}

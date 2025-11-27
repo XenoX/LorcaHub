@@ -18,9 +18,10 @@ interface CardFiltersProps {
   onChange: (filters: CardFilters) => void;
   onReset: () => void;
   autoFocus?: boolean;
+  useContainerQueries?: boolean;
 }
 
-export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: CardFiltersProps) {
+export function CardFiltersComponent({ filters, onChange, onReset, autoFocus, useContainerQueries }: CardFiltersProps) {
   const handleReset = () => {
     setSelectedFilters([]);
     onReset();
@@ -191,13 +192,19 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
         <div className="flex gap-2">
           <button
             onClick={handleReset}
-            className={`px-4 py-2 text-sm rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
+            className={`px-3 py-2 text-sm rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
               hasActiveFilters()
                 ? 'bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700'
                 : 'bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700'
             }`}
+            title={t.filters.reset}
           >
-            {t.filters.reset}
+            {/* Icon on small screens */}
+            <svg className={`w-5 h-5 ${useContainerQueries ? '@[350px]/filters:hidden' : 'sm:hidden'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            {/* Label on larger screens */}
+            <span className={useContainerQueries ? 'hidden @[350px]/filters:inline' : 'hidden sm:inline'}>{t.filters.reset}</span>
           </button>
           <button
             onClick={() => setIsExpanded(!isExpanded)}
@@ -228,7 +235,7 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
           />
 
           {/* Couleurs et Raretés */}
-          <div className="grid grid-cols-1 md:grid-cols-[2fr_3fr] lg:grid-cols-2 gap-3 items-start">
+          <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[450px]/filters:grid-cols-2' : 'md:grid-cols-[2fr_3fr] lg:grid-cols-2'}`}>
             {/* Couleurs */}
             <div className="flex flex-wrap gap-2 items-start content-start">
               {LORCANA_COLORS.map((color) => (
@@ -258,7 +265,7 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
             </div>
 
             {/* Raretés */}
-            <div className="flex flex-wrap gap-2 justify-start md:justify-end items-start content-start">
+            <div className={`flex flex-wrap gap-2 justify-start items-start content-start ${useContainerQueries ? '@[450px]/filters:justify-end' : 'md:justify-end'}`}>
               {['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY', 'EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].map((rarity) => (
                 <button
                   key={rarity}
@@ -276,7 +283,7 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
           </div>
 
           {/* Coûts et Encrable */}
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-start">
+          <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[400px]/filters:grid-cols-[1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
             {/* Coûts */}
             <div className="flex flex-wrap gap-2">
               {[...Array(10)].map((_, i) => {
@@ -330,7 +337,7 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
           </div>
 
           {/* Types et Format */}
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-start">
+          <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[500px]/filters:grid-cols-[1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
             {/* Types */}
             <div className="flex flex-wrap gap-2">
               {['CHARACTER', 'ACTION', 'ITEM', 'LOCATION', 'SONG'].map((type) => (
@@ -388,41 +395,25 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
           </div>
 
           {/* Stats numériques (Strength, Willpower, Lore) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className={`grid grid-cols-1 gap-3 ${useContainerQueries ? '@[450px]/filters:grid-cols-3' : 'md:grid-cols-3'}`}>
             {/* Strength */}
             <div className="flex justify-start">
-              <div className="flex gap-2 items-center">
+              <div className="flex gap-1 items-center">
                 <img src={strengthIcon} alt="Strength" className="h-6 w-auto" />
-                <div className="flex gap-1">
-                  {[
-                    { operator: 'min' as ComparisonOperator, label: '≥' },
-                    { operator: 'equal' as ComparisonOperator, label: '=' },
-                    { operator: 'max' as ComparisonOperator, label: '≤' },
-                  ].map(({ operator, label }) => (
-                    <button
-                      key={operator}
-                      type="button"
-                      onClick={() => {
-                        if (filters.strength?.operator === operator) {
-                          const { strength, ...rest } = filters;
-                          onChange(rest);
-                        } else {
-                          onChange({
-                            ...filters,
-                            strength: { operator, value: filters.strength?.value || 0 },
-                          });
-                        }
-                      }}
-                      className={`px-3 py-1 rounded text-sm font-medium transition ${
-                        filters.strength?.operator === operator
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <select
+                  value={filters.strength?.operator || 'equal'}
+                  onChange={(e) => {
+                    onChange({
+                      ...filters,
+                      strength: { operator: e.target.value as ComparisonOperator, value: filters.strength?.value || 0 },
+                    });
+                  }}
+                  className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
+                >
+                  <option value="min">≥</option>
+                  <option value="equal">=</option>
+                  <option value="max">≤</option>
+                </select>
                 <input
                   type="text"
                   value={filters.strength?.value || ''}
@@ -448,46 +439,30 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
                       e.preventDefault();
                     }
                   }}
-                  className="w-20 px-2 py-1 bg-gray-700 text-white rounded text-sm"
+                  className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
                   placeholder="0"
                 />
               </div>
             </div>
 
             {/* Willpower */}
-            <div className="flex justify-start md:justify-center">
-              <div className="flex gap-2 items-center">
+            <div className={`flex justify-start ${useContainerQueries ? '@[450px]/filters:justify-center' : 'md:justify-center'}`}>
+              <div className="flex gap-1 items-center">
                 <img src={willpowerIcon} alt="Willpower" className="h-6 w-auto" />
-                <div className="flex gap-1">
-                  {[
-                    { operator: 'min' as ComparisonOperator, label: '≥' },
-                    { operator: 'equal' as ComparisonOperator, label: '=' },
-                    { operator: 'max' as ComparisonOperator, label: '≤' },
-                  ].map(({ operator, label }) => (
-                    <button
-                      key={operator}
-                      type="button"
-                      onClick={() => {
-                        if (filters.willpower?.operator === operator) {
-                          const { willpower, ...rest } = filters;
-                          onChange(rest);
-                        } else {
-                          onChange({
-                            ...filters,
-                            willpower: { operator, value: filters.willpower?.value || 0 },
-                          });
-                        }
-                      }}
-                      className={`px-3 py-1 rounded text-sm font-medium transition ${
-                        filters.willpower?.operator === operator
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <select
+                  value={filters.willpower?.operator || 'equal'}
+                  onChange={(e) => {
+                    onChange({
+                      ...filters,
+                      willpower: { operator: e.target.value as ComparisonOperator, value: filters.willpower?.value || 0 },
+                    });
+                  }}
+                  className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
+                >
+                  <option value="min">≥</option>
+                  <option value="equal">=</option>
+                  <option value="max">≤</option>
+                </select>
                 <input
                   type="text"
                   value={filters.willpower?.value || ''}
@@ -513,46 +488,30 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
                       e.preventDefault();
                     }
                   }}
-                  className="w-20 px-2 py-1 bg-gray-700 text-white rounded text-sm"
+                  className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
                   placeholder="0"
                 />
               </div>
             </div>
 
             {/* Lore */}
-            <div className="flex justify-start md:justify-end">
-              <div className="flex gap-2 items-center">
+            <div className={`flex justify-start ${useContainerQueries ? '@[450px]/filters:justify-end' : 'md:justify-end'}`}>
+              <div className="flex gap-1 items-center">
                 <img src={loreIcon} alt="Lore" className="h-6 w-auto" />
-                <div className="flex gap-1">
-                  {[
-                    { operator: 'min' as ComparisonOperator, label: '≥' },
-                    { operator: 'equal' as ComparisonOperator, label: '=' },
-                    { operator: 'max' as ComparisonOperator, label: '≤' },
-                  ].map(({ operator, label }) => (
-                    <button
-                      key={operator}
-                      type="button"
-                      onClick={() => {
-                        if (filters.lore?.operator === operator) {
-                          const { lore, ...rest } = filters;
-                          onChange(rest);
-                        } else {
-                          onChange({
-                            ...filters,
-                            lore: { operator, value: filters.lore?.value || 0 },
-                          });
-                        }
-                      }}
-                      className={`px-3 py-1 rounded text-sm font-medium transition ${
-                        filters.lore?.operator === operator
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <select
+                  value={filters.lore?.operator || 'equal'}
+                  onChange={(e) => {
+                    onChange({
+                      ...filters,
+                      lore: { operator: e.target.value as ComparisonOperator, value: filters.lore?.value || 0 },
+                    });
+                  }}
+                  className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
+                >
+                  <option value="min">≥</option>
+                  <option value="equal">=</option>
+                  <option value="max">≤</option>
+                </select>
                 <input
                   type="text"
                   value={filters.lore?.value || ''}
@@ -578,7 +537,7 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: 
                       e.preventDefault();
                     }
                   }}
-                  className="w-20 px-2 py-1 bg-gray-700 text-white rounded text-sm"
+                  className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
                   placeholder="0"
                 />
               </div>
