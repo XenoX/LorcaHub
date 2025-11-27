@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { DeckCard } from '@/types/deck.types.ts';
 import type { Set } from '@/services/setService';
 import { RarityIcon } from '../cards/RarityIcon';
+import { ColorIcon } from '../cards/ColorIcon';
 import { getSetAcronym } from '@/utils/sets';
 import strengthIcon from '../../assets/icons/strength.png';
 import willpowerIcon from '../../assets/icons/willpower.png';
@@ -48,20 +49,59 @@ function SectionHeader({
   );
 }
 
+const STORAGE_KEY = 'deckStatistics.collapsedSections';
+
+type SectionKey = 'costCurve' | 'characterAverages' | 'colors' | 'keywords' | 'classifications' | 'rarities' | 'chapters';
+
+function getInitialExpandedState(): Record<SectionKey, boolean> {
+  const allExpanded: Record<SectionKey, boolean> = {
+    costCurve: true,
+    characterAverages: true,
+    colors: true,
+    keywords: true,
+    classifications: true,
+    rarities: true,
+    chapters: true,
+  };
+
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const collapsedSections: SectionKey[] = JSON.parse(stored);
+      collapsedSections.forEach(section => {
+        if (section in allExpanded) {
+          allExpanded[section] = false;
+        }
+      });
+    }
+  } catch {
+    // Ignore localStorage errors
+  }
+
+  return allExpanded;
+}
+
 export function DeckStatistics({ deckCards, sets = [] }: DeckStatisticsProps) {
   const { t, language } = useLanguage();
 
-  // Expanded state for each section
-  const [expanded, setExpanded] = useState({
-    costCurve: true,
-    characterAverages: true,
-    keywords: false,
-    classifications: false,
-    rarities: false,
-    chapters: false,
-  });
+  // Expanded state for each section (all expanded by default, collapsed ones stored in localStorage)
+  const [expanded, setExpanded] = useState<Record<SectionKey, boolean>>(getInitialExpandedState);
 
-  const toggleSection = (section: keyof typeof expanded) => {
+  // Save collapsed sections to localStorage
+  useEffect(() => {
+    const collapsedSections = (Object.keys(expanded) as SectionKey[]).filter(key => !expanded[key]);
+    try {
+      if (collapsedSections.length > 0) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(collapsedSections));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // Ignore localStorage errors
+    }
+  }, [expanded]);
+
+  const toggleSection = (section: SectionKey) => {
     setExpanded(prev => ({ ...prev, [section]: !prev[section] }));
   };
 
@@ -147,6 +187,18 @@ export function DeckStatistics({ deckCards, sets = [] }: DeckStatisticsProps) {
     bySet[setCode] = (bySet[setCode] || 0) + dc.quantity;
   });
 
+  // Calculate cards by color (bi-color cards are treated as a separate "color")
+  const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+  const byColor: Record<string, number> = {};
+  deckCards.forEach((dc) => {
+    // Sort colors according to official order to ensure consistent key
+    const sortedColors = [...dc.card.colors].sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+    const colorKey = sortedColors.join('/');
+    byColor[colorKey] = (byColor[colorKey] || 0) + dc.quantity;
+  });
+
+  const hasColors = Object.keys(byColor).length > 0;
+
   // Special origin classifications to display separately (EN/FR + DE + IT)
   const originTypes = new Set([
     'Dreamborn', 'Storyborn', 'Floodborn', // EN & FR
@@ -210,6 +262,50 @@ export function DeckStatistics({ deckCards, sets = [] }: DeckStatisticsProps) {
                 <img src={loreIcon} alt="Lore" className="w-5 h-5" />
                 <span className="text-white font-semibold">{avgLore}</span>
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Cards by color */}
+      {hasColors && (
+        <div>
+          <SectionHeader
+            title={t.decks.cardsByColor}
+            isExpanded={expanded.colors}
+            onToggle={() => toggleSection('colors')}
+          />
+          {expanded.colors && (
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              {Object.entries(byColor)
+                .sort(([a], [b]) => {
+                  // Sort by first color in official order
+                  const aColors = a.split('/');
+                  const bColors = b.split('/');
+                  const aIndex = colorOrder.indexOf(aColors[0]);
+                  const bIndex = colorOrder.indexOf(bColors[0]);
+                  if (aIndex !== bIndex) return aIndex - bIndex;
+                  // If same first color, single colors come before bi-colors
+                  if (aColors.length !== bColors.length) return aColors.length - bColors.length;
+                  // If both bi-color with same first, sort by second color
+                  if (aColors.length > 1 && bColors.length > 1) {
+                    return colorOrder.indexOf(aColors[1]) - colorOrder.indexOf(bColors[1]);
+                  }
+                  return 0;
+                })
+                .map(([colorKey, count]) => {
+                  const colors = colorKey.split('/');
+                  return (
+                    <div key={colorKey} className="flex items-center justify-between">
+                      <div className="flex items-center gap-0.5">
+                        {colors.map((color) => (
+                          <ColorIcon key={color} color={color} size="sm" className="!w-4 !h-4" />
+                        ))}
+                      </div>
+                      <span className="text-white font-semibold">{count}</span>
+                    </div>
+                  );
+                })}
             </div>
           )}
         </div>
