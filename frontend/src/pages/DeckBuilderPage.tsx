@@ -3070,7 +3070,7 @@ export function DeckBuilderPage() {
                 </div>
 
                 {/* Shared statistics component */}
-                <DeckStatistics deckCards={mainDeckCards} />
+                <DeckStatistics deckCards={mainDeckCards} sets={sets} />
               </div>
             </div>
 

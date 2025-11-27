@@ -57,14 +57,7 @@ export class DeckService {
           include: {
             card: {
               include: {
-                translations: {
-                  where: {
-                    OR: [
-                      { language },
-                      { language: 'en' },
-                    ],
-                  },
-                },
+                translations: true,
                 cardMarketPrices: true,
               },
             },
@@ -421,14 +414,7 @@ export class DeckService {
           include: {
             card: {
               include: {
-                translations: {
-                  where: {
-                    OR: [
-                      { language },
-                      { language: 'en' },
-                    ],
-                  },
-                },
+                translations: true,
                 cardMarketPrices: true,
               },
             },

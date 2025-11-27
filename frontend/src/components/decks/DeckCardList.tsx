@@ -18,6 +18,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { DeckCard, DeckCollectionStats } from '@/types/deck.types.ts';
+import type { Set as LorcanaSet } from '@/services/setService';
 import { InkCost } from '../cards/InkCost';
 import { CardType } from '@/types/card.types.ts';
 import { CardStackIcon } from '../cards/CardStackIcon';
@@ -68,6 +69,7 @@ interface DeckCardListProps {
   collectionStats?: DeckCollectionStats;
   isOwner?: boolean;
   onReorderCards?: (cardOrders: Array<{ deckCardId: string; position: number }>) => void;
+  sets?: LorcanaSet[];
 }
 
 // Map Lorcana colors to CSS colors
@@ -134,7 +136,7 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
-export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideboard, onMoveToDeck, newlyAddedCards, collectionStats, isOwner, onReorderCards }: DeckCardListProps) {
+export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideboard, onMoveToDeck, newlyAddedCards, collectionStats, isOwner, onReorderCards, sets }: DeckCardListProps) {
   const { t, language } = useLanguage();
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
@@ -868,7 +870,7 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
         </div>
 
         {/* Shared statistics component (only main deck) */}
-        <DeckStatistics deckCards={mainDeckCards} />
+        <DeckStatistics deckCards={mainDeckCards} sets={sets} />
       </div>
       )}
 
