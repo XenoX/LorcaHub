@@ -26,4 +26,5 @@ export const cardList = {
     sortDesc: 'Ordine decrescente',
     changeSortToDesc: 'Cambia in ordine decrescente',
     changeSortToAsc: 'Cambia in ordine crescente',
+    viewCard: 'Visualizza carta',
   };
