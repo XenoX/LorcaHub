@@ -605,13 +605,13 @@ export function DeckBuilderPage() {
   };
 
   // Helper to handle hold for plus button (add 10)
-  const handlePlusHoldStart = (cardId: string) => {
+  const handlePlusHoldStart = (cardId: string, isSideboard: boolean = false) => {
     holdActionExecutedRef.current = false;
     holdTimeoutRef.current = setTimeout(() => {
       holdActionExecutedRef.current = true;
       // Add 10 cards
       for (let i = 0; i < 10; i++) {
-        handleAddCard(cardId);
+        handleAddCard(cardId, isSideboard);
       }
     }, 500);
   };
@@ -1928,8 +1928,8 @@ export function DeckBuilderPage() {
                   </div>
                 </div>
 
-                {/* Info message for editing cards - only for owner */}
-                {isOwner && optimisticDeckCards.length > 0 && (
+                {/* Info message for editing cards - only for owner, not in list view */}
+                {isOwner && optimisticDeckCards.length > 0 && viewMode !== 'list' && (
                   <div className="mb-4 text-xs text-gray-400 flex items-center gap-2">
                     <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -2664,8 +2664,8 @@ export function DeckBuilderPage() {
                                           {quantity}
                                         </span>
                                         <button
-                                          onMouseDown={() => handlePlusHoldStart(deckCard.cardId)}
-                                          onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId))}
+                                          onMouseDown={() => handlePlusHoldStart(deckCard.cardId, true)}
+                                          onMouseUp={() => handleHoldEnd(() => handleAddCard(deckCard.cardId, true))}
                                           onMouseLeave={handleHoldCancel}
                                           onClick={(e) => e.stopPropagation()}
                                           className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded flex items-center justify-center text-sm font-bold transition"
