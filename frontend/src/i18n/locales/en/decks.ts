@@ -110,7 +110,7 @@ export const decks = {
   },
   cardsByRarity: 'Cards by rarity',
   cardsBySet: 'Cards by chapter',
-  characterSubtypes: 'Character subtypes',
+  characterSubtypes: 'Character classifications',
   // Collection integration
   collectionPercentage: 'Collection percentage',
   possessed: 'possessed',
@@ -329,7 +329,7 @@ export const decks = {
     inkableDistribution: 'Inkable cards',
     inkable: 'Inkable',
     nonInkable: 'Non-inkable',
-    subtypeDistribution: 'Subtype distribution',
-    noSubtypes: 'No subtypes',
+    subtypeDistribution: 'Classification distribution',
+    noSubtypes: 'No classifications',
   },
 };

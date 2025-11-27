@@ -110,7 +110,7 @@ export const decks = {
   },
   cardsByRarity: 'Karten nach Seltenheit',
   cardsBySet: 'Karten pro Kapitel',
-  characterSubtypes: 'Charakter-Untertypen',
+  characterSubtypes: 'Charakter-Klassifikationen',
   // Collection integration
   collectionPercentage: 'Sammlungsprozentsatz',
   possessed: 'im Besitz',
@@ -329,7 +329,7 @@ export const decks = {
     inkableDistribution: 'Tintenbare Karten',
     inkable: 'Tintenbar',
     nonInkable: 'Nicht tintenbar',
-    subtypeDistribution: 'Untertypverteilung',
-    noSubtypes: 'Keine Untertypen',
+    subtypeDistribution: 'Klassifikationsverteilung',
+    noSubtypes: 'Keine Klassifikationen',
   }
 };
