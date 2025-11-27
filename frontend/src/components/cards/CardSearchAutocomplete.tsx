@@ -16,6 +16,7 @@ interface CardSearchAutocompleteProps {
   onFiltersChange: (filters: SelectedFilter[]) => void;
   language: string;
   placeholder?: string;
+  autoFocus?: boolean;
 }
 
 export function CardSearchAutocomplete({
@@ -23,6 +24,7 @@ export function CardSearchAutocomplete({
   onFiltersChange,
   language,
   placeholder,
+  autoFocus,
 }: CardSearchAutocompleteProps) {
   const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -78,6 +80,17 @@ export function CardSearchAutocomplete({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Auto focus input when autoFocus prop is true
+  useEffect(() => {
+    if (autoFocus && inputRef.current) {
+      // Small delay to ensure the panel is fully rendered
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [autoFocus]);
 
   // Build flat list of suggestions for keyboard navigation (excluding already selected filters)
   const flatSuggestions = useCallback(() => {

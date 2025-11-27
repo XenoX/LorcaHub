@@ -17,9 +17,10 @@ interface CardFiltersProps {
   filters: CardFilters;
   onChange: (filters: CardFilters) => void;
   onReset: () => void;
+  autoFocus?: boolean;
 }
 
-export function CardFiltersComponent({ filters, onChange, onReset }: CardFiltersProps) {
+export function CardFiltersComponent({ filters, onChange, onReset, autoFocus }: CardFiltersProps) {
   const handleReset = () => {
     setSelectedFilters([]);
     onReset();
@@ -223,6 +224,7 @@ export function CardFiltersComponent({ filters, onChange, onReset }: CardFilters
             onFiltersChange={handleFiltersChange}
             language={language}
             placeholder={t.filters.search.placeholder}
+            autoFocus={autoFocus}
           />
 
           {/* Couleurs et Raretés */}
