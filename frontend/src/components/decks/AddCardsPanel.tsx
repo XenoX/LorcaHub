@@ -33,6 +33,9 @@ interface AddCardsPanelProps {
 
   // Warnings
   nonCoreSetsWarning?: Array<{ name: string }>;
+
+  // Auto focus search input
+  autoFocus?: boolean;
 }
 
 export function AddCardsPanel({
@@ -52,6 +55,7 @@ export function AddCardsPanel({
   onAddCard,
   onViewCard,
   nonCoreSetsWarning,
+  autoFocus,
 }: AddCardsPanelProps) {
   const { t } = useLanguage();
 
@@ -63,6 +67,7 @@ export function AddCardsPanel({
           filters={filters}
           onChange={onFiltersChange}
           onReset={onResetFilters}
+          autoFocus={autoFocus}
         />
       </div>
 

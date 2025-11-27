@@ -48,7 +48,7 @@ export function SlidePanel({ isOpen, onClose, children, title, width = 'lg' }: S
     <>
       {/* Overlay */}
       <div
-        className="fixed inset-0 bg-black/60 z-40 transition-opacity"
+        className="fixed inset-0 bg-black/30 z-40 transition-opacity"
         onClick={onClose}
       />
 
