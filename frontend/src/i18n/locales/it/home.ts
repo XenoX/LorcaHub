@@ -30,7 +30,7 @@ export const home = {
     mobileAppDesc: 'LorcaHub è 100% funzionale su mobile! Goditi tutte le funzionalità direttamente dal tuo smartphone o tablet. Installa l\'app per un\'esperienza ottimale.',
     mobileAppCta: 'Scarica l\'app',
     mobileAppDesktopMessage: 'Scansiona il codice QR su mobile per scaricare',
-    mobileAppInstallInstructions: 'Per installare l\'app, usa il menu "Aggiungi a schermata Home" nel tuo browser.',
+    mobileAppInstallInstructions: 'Per installare l\'app, tocca il menu del browser (i 3 puntini verticali ⋮), quindi seleziona "Aggiungi a schermata Home".',
     tournamentsTitle: 'Tornei',
     tournamentsDesc: 'Organizza e partecipa a tornei! Crea eventi fisici o online, gestisci le iscrizioni, monitora i risultati in tempo reale con il sistema Swiss. Scopri la scena competitiva di Lorcana.',
     tournamentsCta: 'Visualizza tornei',
