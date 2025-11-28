@@ -5,7 +5,14 @@ import { deckService } from '../services/deckService';
 interface UseDeckModificationsProps {
   deckId: string;
   language: string;
-  onSuccess?: (action: 'add' | 'remove' | 'moveToSideboard' | 'moveToDeck') => void;
+  onSuccess?: (action: 'add' | 'remove' | 'moveToSideboard' | 'moveToDeck' | 'undo') => void;
+}
+
+interface ActionHistoryItem {
+  type: 'add' | 'remove';
+  cardId: string;
+  quantity: number;
+  isSideboard: boolean;
 }
 
 export function useDeckModifications({ deckId, language, onSuccess }: UseDeckModificationsProps) {
@@ -17,6 +24,9 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
 
   // Optimistic updates for instant UI feedback
   const [optimisticQuantities, setOptimisticQuantities] = useState<Record<string, number>>({});
+
+  // Track action history for undo functionality
+  const [actionHistory, setActionHistory] = useState<ActionHistoryItem[]>([]);
 
   // Track newly added cards for animation
   const [newlyAddedCards, setNewlyAddedCards] = useState<Set<string>>(new Set());
@@ -44,7 +54,6 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
         clearTimeout(clearOptimisticTimerRef.current[key]);
       }
 
-      // Wait 500ms before clearing optimistic state (in case user keeps clicking)
       clearOptimisticTimerRef.current[key] = setTimeout(() => {
         setOptimisticQuantities(prev => {
           const next = { ...prev };
@@ -72,7 +81,6 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
         clearTimeout(clearOptimisticTimerRef.current[key]);
       }
 
-      // Wait 500ms before clearing optimistic state (in case user keeps clicking)
       clearOptimisticTimerRef.current[key] = setTimeout(() => {
         setOptimisticQuantities(prev => {
           const next = { ...prev };
@@ -106,8 +114,9 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
     },
   });
 
-  const handleAddCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false, isSideboard = false, currentServerQuantity?: number) => {
+  const handleAddCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false, isSideboard = false, currentServerQuantity?: number, skipHistory = false) => {
     const key = getDeckCardKey(cardId, isSideboard);
+
     if (!skipOptimisticUpdate) {
       // Only do optimistic update if not already done
       setOptimisticQuantities(prev => ({
@@ -125,18 +134,31 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
         });
       }, 2000);
     }
+
+    // Store INVERSE action for undo (unless this is already an undo)
+    if (!skipHistory) {
+      setActionHistory(prev => [...prev, { type: 'remove', cardId, quantity, isSideboard }]);
+    }
+
     addCardMutation.mutate({ cardId, quantity, isSideboard });
   };
 
-  const handleRemoveCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false, isSideboard = false, currentServerQuantity?: number) => {
+  const handleRemoveCard = (cardId: string, quantity = 1, skipOptimisticUpdate = false, isSideboard = false, currentServerQuantity?: number, skipHistory = false) => {
+    const key = getDeckCardKey(cardId, isSideboard);
+
     if (!skipOptimisticUpdate) {
       // Only do optimistic update if not already done
-      const key = getDeckCardKey(cardId, isSideboard);
       setOptimisticQuantities(prev => ({
         ...prev,
         [key]: Math.max(0, (prev[key] ?? currentServerQuantity ?? 0) - quantity),
       }));
     }
+
+    // Store INVERSE action for undo (unless this is already an undo)
+    if (!skipHistory) {
+      setActionHistory(prev => [...prev, { type: 'add', cardId, quantity, isSideboard }]);
+    }
+
     removeCardMutation.mutate({ cardId, quantity, isSideboard });
   };
 
@@ -208,15 +230,40 @@ export function useDeckModifications({ deckId, language, onSuccess }: UseDeckMod
     moveToDeckMutation.mutate({ cardId, quantity });
   };
 
+  // Undo last action - executes the inverse action stored in history
+  // We skip optimistic updates for undo to avoid flicker when cards are added back to the list
+  const handleUndo = () => {
+    if (actionHistory.length === 0) return;
+
+    // Get the last action (which is the INVERSE of what user did)
+    const lastAction = actionHistory[actionHistory.length - 1];
+    const { type, cardId, quantity, isSideboard } = lastAction;
+
+    // Remove from history first
+    setActionHistory(prev => prev.slice(0, -1));
+
+    // Execute mutation directly without optimistic update
+    // This avoids flicker when a card needs to be re-added to the list
+    if (type === 'add') {
+      addCardMutation.mutate({ cardId, quantity, isSideboard });
+    } else {
+      removeCardMutation.mutate({ cardId, quantity, isSideboard });
+    }
+
+    onSuccess?.('undo');
+  };
+
   return {
     optimisticQuantities,
     newlyAddedCards,
+    actionHistory,
     handleAddCard,
     handleRemoveCard,
     handleRemoveCardDirect: handleRemoveCard,
     handleDeckListModification,
     handleMoveToSideboard,
     handleMoveToDeck,
+    handleUndo,
     isModifying: addCardMutation.isPending || removeCardMutation.isPending ||
                  moveToSideboardMutation.isPending || moveToDeckMutation.isPending,
   };

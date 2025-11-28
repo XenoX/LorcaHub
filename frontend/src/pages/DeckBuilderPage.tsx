@@ -286,11 +286,13 @@ export function DeckBuilderPage() {
   const {
     optimisticQuantities,
     newlyAddedCards: _newlyAddedCards,
+    actionHistory,
     handleAddCard: handleAddCardDirect,
     handleRemoveCardDirect,
     handleDeckListModification,
     handleMoveToSideboard,
     handleMoveToDeck,
+    handleUndo,
   } = useDeckModifications({
     deckId: id!,
     language,
@@ -3489,26 +3491,42 @@ export function DeckBuilderPage() {
         />
       )}
 
-      {/* Floating add cards button - only for owner */}
+      {/* Floating buttons - only for owner */}
       {isOwner && activeTab === 'view' && (
-        <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3">
-          {/* Save indicator */}
-          <div className={`flex items-center gap-1.5 px-3 py-2 bg-green-600/90 text-white rounded-full shadow-lg transition-all duration-300 ${showSaveIndicator ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4 pointer-events-none'}`}>
+        <>
+          {/* Save indicator - bottom left */}
+          <div className={`fixed bottom-6 left-6 z-40 flex items-center gap-1.5 px-3 py-2 bg-green-600/90 text-white rounded-full shadow-lg transition-all duration-300 ${showSaveIndicator ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4 pointer-events-none'}`}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
             </svg>
             <span className="text-sm font-medium">{t.decks?.saved || 'Saved'}</span>
           </div>
-          <button
-            onClick={() => setIsAddPanelOpen(true)}
-            className="px-5 py-3 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-full shadow-2xl flex items-center gap-2 transition-all hover:scale-105 animate-attention-pulse"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            <span className="font-semibold">{t.decks?.addCards || 'Add cards'}</span>
-          </button>
-        </div>
+          {/* Undo and Add cards buttons - bottom right */}
+          <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3">
+            {/* Undo button - only visible when there's an action to undo */}
+            {actionHistory.length > 0 && (
+              <button
+                onClick={handleUndo}
+                className="px-3 py-2 bg-gray-700/90 hover:bg-gray-600/90 text-white rounded-full shadow-lg flex items-center gap-2 transition-all hover:scale-105"
+                title={t.common?.undo || 'Undo'}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+                </svg>
+                <span className="text-sm font-medium">{t.common?.undo || 'Undo'}</span>
+              </button>
+            )}
+            <button
+              onClick={() => setIsAddPanelOpen(true)}
+              className="px-5 py-3 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-full shadow-2xl flex items-center gap-2 transition-all hover:scale-105 animate-attention-pulse"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              <span className="font-semibold">{t.decks?.addCards || 'Add cards'}</span>
+            </button>
+          </div>
+        </>
       )}
 
       {/* Add cards slide panel */}
