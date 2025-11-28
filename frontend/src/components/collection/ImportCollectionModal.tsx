@@ -19,6 +19,7 @@ type ImportMode = 'replace' | 'merge';
 
 interface ImportPreviewResult {
   totalSuccess: number;
+  totalQuantity: number;
   failedIds: string[];
 }
 
@@ -28,7 +29,6 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
 
   const [detectedFormat, setDetectedFormat] = useState<ImportFormat | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>('merge');
-  const [importText, setImportText] = useState('');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<ImportPreviewResult | null>(null);
@@ -39,43 +39,12 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
   const resetForm = () => {
     setDetectedFormat(null);
     setImportMode('merge');
-    setImportText('');
     setImportFile(null);
     setIsImporting(false);
     setImportResult(null);
     setParsedData(null);
     setImportError(null);
     setOriginalContent('');
-  };
-
-  // Auto-detect format from content
-  const detectFormatFromContent = (content: string): ImportFormat | null => {
-    if (!content.trim()) {
-      return null;
-    }
-
-    // Try to detect JSON (starts with [ or {)
-    const trimmed = content.trim();
-    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
-      try {
-        JSON.parse(trimmed);
-        return 'json';
-      } catch {
-        // Not valid JSON
-      }
-    }
-
-    // Check if it looks like CSV (has commas and multiple lines)
-    const lines = trimmed.split('\n').filter(line => line.trim());
-    if (lines.length > 1 && lines[0].includes(',')) {
-      // Check if first line looks like CSV header
-      const firstLine = lines[0].toLowerCase();
-      if (firstLine.includes('normal') && firstLine.includes('foil') && firstLine.includes('name')) {
-        return 'csv';
-      }
-    }
-
-    return null;
   };
 
   const handleClose = () => {
@@ -89,7 +58,6 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
       setImportFile(file);
       setImportError(null);
       setImportResult(null);
-      setImportText(''); // Clear text input when file is selected
 
       // Auto-detect format from file extension
       const fileName = file.name.toLowerCase();
@@ -101,23 +69,6 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
         setDetectedFormat(null);
         setImportError('Format de fichier non reconnu. Veuillez utiliser un fichier .json ou .csv');
       }
-    }
-  };
-
-  const handleTextChange = (text: string) => {
-    setImportText(text);
-    setImportFile(null); // Clear file when text is entered
-    setImportError(null);
-    setImportResult(null);
-
-    // Auto-detect format from content
-    if (text.trim()) {
-      const format = detectFormatFromContent(text);
-      setDetectedFormat(format);
-      // Don't show error immediately, let the user finish typing
-      // The error will be shown when they try to analyze
-    } else {
-      setDetectedFormat(null);
     }
   };
 
@@ -133,11 +84,14 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
     setParsedData(null);
 
     try {
-      // Get content from file or text
-      let content = importText;
-      if (importFile) {
-        content = await importFile.text();
+      // Get content from file
+      if (!importFile) {
+        setImportError(t.collection?.importNoContent || 'Please provide a file to import.');
+        setIsImporting(false);
+        return;
       }
+
+      const content = await importFile.text();
 
       if (!content.trim()) {
         setImportError(t.collection?.importNoContent || 'Please provide content to import.');
@@ -336,23 +290,16 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
               )}
             </div>
 
-            {/* Or separator */}
-            <div className="text-center text-gray-400 text-sm">
-              {t.collection?.importOr || 'Or'}
-            </div>
-
-            {/* Text input */}
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                {t.collection?.pasteContent || 'Paste content'}
-              </label>
-              <textarea
-                value={importText}
-                onChange={(e) => handleTextChange(e.target.value)}
-                placeholder={t.collection?.importPlaceholder || 'Paste your collection in JSON or CSV format here...'}
-                rows={12}
-                className="w-full px-4 py-3 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none font-mono text-sm"
-              />
+            {/* Info message */}
+            <div className="p-4 bg-blue-900/30 border border-blue-500/50 rounded-lg">
+              <div className="flex items-start gap-3">
+                <svg className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p className="text-sm text-blue-300">
+                  {t.collection?.importTimeWarning || 'L\'import peut prendre plusieurs minutes selon la taille de votre collection.'}
+                </p>
+              </div>
             </div>
 
             {/* Import result */}
@@ -363,7 +310,7 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
                 </h3>
                 <div className="space-y-2">
                   <p className="text-green-400">
-                    ✓ {importResult.totalSuccess} {t.collection?.cardsImported || 'card(s) ready to import'}
+                    ✓ {importResult.totalSuccess} {t.collection?.uniqueCardsReady || 'cartes uniques prêtes à importer'} ({importResult.totalQuantity} total)
                   </p>
                   {importResult.failedIds.length > 0 && (
                     <div>
@@ -447,7 +394,7 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
                   </svg>
                   {isImporting
                     ? t.collection?.importing || 'Importing...'
-                    : 'Analyser'}
+                    : t.collection?.analyze || 'Analyze'}
                 </button>
               )}
             </div>

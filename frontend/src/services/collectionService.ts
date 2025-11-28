@@ -168,6 +168,7 @@ class CollectionService {
    */
   async previewImport(format: 'json' | 'csv', data: any[]): Promise<{
     totalSuccess: number;
+    totalQuantity: number;
     failedIds: string[];
   }> {
     const response = await api.post('/collection/import/preview', {
