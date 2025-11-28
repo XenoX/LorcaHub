@@ -1415,8 +1415,21 @@ export function DeckBuilderPage() {
                   {t.decks.actionsMenu.simulate || 'Simulate Game'}
                 </button>
 
-                {/* Actions dropdown - contains Duplicate, Edit, Delete */}
-                {(user || isOwner) && (
+                {/* Direct Duplicate button - for logged in non-owners */}
+                {user && !isOwner && (
+                  <button
+                    onClick={() => setShowDuplicateConfirm(true)}
+                    className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    {t.decks.actionsMenu.duplicate}
+                  </button>
+                )}
+
+                {/* Actions dropdown - contains Duplicate, Edit, Delete - only for owner */}
+                {isOwner && (
                   <div className="relative actions-menu-container">
                     <button
                       onClick={() => setIsActionsMenuOpen(!isActionsMenuOpen)}
@@ -1436,53 +1449,47 @@ export function DeckBuilderPage() {
                     {isActionsMenuOpen && (
                       <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-lg border border-gray-700 z-50">
                         <div className="py-1">
-                          {/* Duplicate - only if logged in */}
-                          {user && (
-                            <button
-                              onClick={() => {
-                                setIsActionsMenuOpen(false);
-                                setShowDuplicateConfirm(true);
-                              }}
-                              className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                              </svg>
-                              {t.decks.actionsMenu.duplicate}
-                            </button>
-                          )}
+                          {/* Duplicate */}
+                          <button
+                            onClick={() => {
+                              setIsActionsMenuOpen(false);
+                              setShowDuplicateConfirm(true);
+                            }}
+                            className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            {t.decks.actionsMenu.duplicate}
+                          </button>
 
-                          {/* Edit - only for owner */}
-                          {isOwner && (
-                            <button
-                              onClick={() => {
-                                setIsActionsMenuOpen(false);
-                                handleOpenEditModal();
-                              }}
-                              className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                              </svg>
-                              {t.decks.actionsMenu.edit}
-                            </button>
-                          )}
+                          {/* Edit */}
+                          <button
+                            onClick={() => {
+                              setIsActionsMenuOpen(false);
+                              handleOpenEditModal();
+                            }}
+                            className="w-full px-4 py-2 text-left text-white hover:bg-gray-700 transition flex items-center gap-2"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                            {t.decks.actionsMenu.edit}
+                          </button>
 
-                          {/* Delete - only for owner */}
-                          {isOwner && (
-                            <button
-                              onClick={() => {
-                                setIsActionsMenuOpen(false);
-                                setShowDeleteConfirm(true);
-                              }}
-                              className="w-full px-4 py-2 text-left text-red-400 hover:bg-gray-700 hover:text-red-300 transition flex items-center gap-2"
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                              </svg>
-                              {t.decks.actionsMenu.delete}
-                            </button>
-                          )}
+                          {/* Delete */}
+                          <button
+                            onClick={() => {
+                              setIsActionsMenuOpen(false);
+                              setShowDeleteConfirm(true);
+                            }}
+                            className="w-full px-4 py-2 text-left text-red-400 hover:bg-gray-700 hover:text-red-300 transition flex items-center gap-2"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            {t.decks.actionsMenu.delete}
+                          </button>
                         </div>
                       </div>
                     )}
@@ -2254,7 +2261,7 @@ export function DeckBuilderPage() {
                                               return (
                                                 <div
                                                   key={index}
-                                                  className={`absolute top-0 left-0 w-full transition-transform group-hover/stack:scale-[1.02] ${isEditingOrder ? 'cursor-move' : ''}`}
+                                                  className={`absolute top-0 left-0 w-full transition-transform group-hover/stack:scale-[1.02] ${isEditingOrder ? 'cursor-move' : !isOwner ? 'cursor-pointer' : ''}`}
                                                   style={{
                                                     top: `${index * stackOffset}px`,
                                                     zIndex: index + 1,
@@ -2266,8 +2273,11 @@ export function DeckBuilderPage() {
                                                       const clickX = e.clientX - rect.left;
                                                       const isLeftHalf = clickX < rect.width / 2;
                                                       moveCardInOrder(deckCard.id, isLeftHalf ? 'left' : 'right');
+                                                    } else if (!isOwner) {
+                                                      // For non-owners, open card details modal on click
+                                                      setSelectedCard(deckCard.card);
                                                     }
-                                                    // Card details modal is triggered via the action wheel magnifying glass button
+                                                    // For owners, card details modal is triggered via the action wheel magnifying glass button
                                                   }}
                                                 >
                                                   {showCroppedCards ? (
@@ -2398,7 +2408,7 @@ export function DeckBuilderPage() {
                                         >
                                           <div className="relative group/badge">
                                             <div
-                                              className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${isEditingOrder ? 'cursor-move' : ''}`}
+                                              className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${isEditingOrder ? 'cursor-move' : !isOwner ? 'cursor-pointer' : ''}`}
                                               style={showCroppedCards ? { paddingTop: '88%' } : { paddingTop: !loadedImages.has(imageUrl) ? '140%' : undefined }}
                                               onClick={(e) => {
                                                 if (isEditingOrder) {
@@ -2407,8 +2417,11 @@ export function DeckBuilderPage() {
                                                   const clickX = e.clientX - rect.left;
                                                   const isLeftHalf = clickX < rect.width / 2;
                                                   moveCardInOrder(deckCard.id, isLeftHalf ? 'left' : 'right');
+                                                } else if (!isOwner) {
+                                                  // For non-owners, open card details modal on click
+                                                  setSelectedCard(deckCard.card);
                                                 }
-                                                // Card details modal is triggered via the action wheel magnifying glass button
+                                                // For owners, card details modal is triggered via the action wheel magnifying glass button
                                               }}
                                             >
                                               {!loadedImages.has(imageUrl) && (
@@ -2742,10 +2755,17 @@ export function DeckBuilderPage() {
                                         {Array.from({ length: quantity }).map((_, index) => (
                                           <div
                                             key={index}
-                                            className="absolute top-0 left-0 w-full transition-transform group-hover/stack-sb:scale-[1.02]"
+                                            className={`absolute top-0 left-0 w-full transition-transform group-hover/stack-sb:scale-[1.02] ${!isOwner ? 'cursor-pointer' : ''}`}
                                             style={{
                                               top: `${index * stackOffset}px`,
                                               zIndex: index + 1,
+                                            }}
+                                            onClick={() => {
+                                              if (!isOwner) {
+                                                // For non-owners, open card details modal on click
+                                                setSelectedCard(deckCard.card);
+                                              }
+                                              // For owners, card details modal is triggered via the action wheel magnifying glass button
                                             }}
                                           >
                                             {showCroppedCards ? (
@@ -2851,8 +2871,15 @@ export function DeckBuilderPage() {
                                       }}
                                     >
                                       <div
-                                        className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''}`}
+                                        className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${!isOwner ? 'cursor-pointer' : ''}`}
                                         style={showCroppedCards ? { paddingTop: '88%' } : { paddingTop: !loadedImages.has(imageUrl) ? '140%' : undefined }}
+                                        onClick={() => {
+                                          if (!isOwner) {
+                                            // For non-owners, open card details modal on click
+                                            setSelectedCard(deckCard.card);
+                                          }
+                                          // For owners, card details modal is triggered via the action wheel magnifying glass button
+                                        }}
                                       >
                                         {!loadedImages.has(imageUrl) && (
                                           <div className="absolute inset-0 bg-gray-700 animate-pulse rounded-lg" />
