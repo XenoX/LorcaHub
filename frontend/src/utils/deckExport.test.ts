@@ -371,14 +371,14 @@ describe('deckExport', () => {
     it('should export deck in Dreamborn format', () => {
       const result = exportDeckToDreambornFormat(mockDeck);
 
-      expect(result).toBe('Mickey_Mouse_Brave Little Tailor$2|Smash$4');
+      expect(result).toBe('Mickey Mouse_Brave Little Tailor$2|Smash$4');
     });
 
-    it('should replace spaces with underscores in card name only', () => {
+    it('should keep spaces in name and use underscore to separate name from version', () => {
       const result = exportDeckToDreambornFormat(mockDeck);
 
-      // Name should have underscores, version should keep spaces
-      expect(result).toContain('Mickey_Mouse_Brave Little Tailor');
+      // Name keeps spaces, underscore separates name from version
+      expect(result).toContain('Mickey Mouse_Brave Little Tailor');
     });
 
     it('should handle cards without version', () => {
@@ -483,8 +483,8 @@ describe('deckExport', () => {
       const result = exportDeckToDreambornFormat(deckWithSideboard);
 
       // Should only include main deck cards, not sideboard
-      expect(result).toBe('Mickey_Mouse_Brave Little Tailor$2|Smash$4');
-      expect(result).not.toContain('Donald_Duck');
+      expect(result).toBe('Mickey Mouse_Brave Little Tailor$2|Smash$4');
+      expect(result).not.toContain('Donald Duck');
     });
   });
 
@@ -504,7 +504,7 @@ describe('deckExport', () => {
 
       // Decode and verify it contains the expected format
       const decodedList = atob(base64List!);
-      expect(decodedList).toContain('Mickey_Mouse');
+      expect(decodedList).toContain('Mickey Mouse');
       expect(decodedList).toContain('Smash');
     });
 
@@ -536,7 +536,7 @@ describe('deckExport', () => {
 
       // Decode and verify it contains the expected format
       const decodedList = atob(base64List!);
-      expect(decodedList).toContain('Mickey_Mouse');
+      expect(decodedList).toContain('Mickey Mouse');
       expect(decodedList).toContain('Smash');
     });
   });
