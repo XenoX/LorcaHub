@@ -16,4 +16,5 @@ export const common = {
   required: 'Requis',
   optional: 'Optionnel',
   delete: 'Supprimer',
+  undo: 'Annuler',
 };

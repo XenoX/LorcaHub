@@ -232,35 +232,9 @@ export function HomePage() {
             <p className="text-gray-300 mb-4">
               {t.home.mobileAppDesc}
             </p>
-            {(() => {
-              const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-              return isMobile ? (
-                <button
-                  onClick={() => {
-                    if ('serviceWorker' in navigator) {
-                      // Trigger PWA install prompt
-                      const installPrompt = (window as any).deferredPrompt;
-                      if (installPrompt) {
-                        installPrompt.prompt();
-                      } else {
-                        // Show instructions if install prompt not available
-                        alert(t.home.mobileAppInstallInstructions || 'Pour installer l\'application, utilisez le menu "Ajouter à l\'écran d\'accueil" de votre navigateur.');
-                      }
-                    }
-                  }}
-                  className="text-rose-400 hover:text-rose-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-                >
-                  {t.home.mobileAppCta}
-                  <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                </button>
-              ) : (
-                <span className="text-rose-400 font-semibold inline-flex items-center">
-                  {t.home.mobileAppDesktopMessage}
-                </span>
-              );
-            })()}
+            <p className="text-gray-400 text-sm">
+              {t.home.mobileAppInstallInstructions}
+            </p>
           </div>
 
           {/* Feature 8: Proxy Generator */}

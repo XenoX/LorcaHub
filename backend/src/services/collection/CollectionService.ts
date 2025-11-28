@@ -672,6 +672,105 @@ export class CollectionService {
   }
 
   /**
+   * Load all sets into a cache for fast lookup
+   * Returns maps for setCode → setCode and setNumber → setCode
+   */
+  private async loadSetCache(): Promise<{
+    byCode: Map<string, string>;
+    byNumber: Map<number, string>;
+  }> {
+    const sets = await prisma.set.findMany({
+      select: { setCode: true, number: true },
+    });
+
+    const byCode = new Map<string, string>();
+    const byNumber = new Map<number, string>();
+
+    for (const set of sets) {
+      byCode.set(set.setCode, set.setCode);
+      if (set.number !== null) {
+        byNumber.set(set.number, set.setCode);
+      }
+    }
+
+    return { byCode, byNumber };
+  }
+
+  /**
+   * Load all cards into a cache for fast lookup
+   * Returns a map with key "setCode:number:variant" → cardId
+   */
+  private async loadCardCache(): Promise<Map<string, string>> {
+    const cards = await prisma.card.findMany({
+      select: { id: true, setCode: true, number: true, variant: true },
+    });
+
+    const cache = new Map<string, string>();
+    for (const card of cards) {
+      const variant = card.variant || '';
+      const key = `${card.setCode}:${card.number}:${variant}`;
+      cache.set(key, card.id);
+    }
+
+    return cache;
+  }
+
+  /**
+   * Load all card translations for name lookup
+   * Returns a map with normalized fullName (lowercase) → cardId
+   */
+  private async loadTranslationCache(): Promise<Map<string, string>> {
+    const translations = await prisma.cardTranslation.findMany({
+      select: { cardId: true, fullName: true },
+    });
+
+    const cache = new Map<string, string>();
+    for (const t of translations) {
+      if (t.fullName) {
+        // Normalize: lowercase and replace curly quotes
+        const normalized = t.fullName
+          .toLowerCase()
+          .replace(/['']/g, "'")
+          .replace(/[""]/g, '"');
+        // Only store first match (in case of duplicates)
+        if (!cache.has(normalized)) {
+          cache.set(normalized, t.cardId);
+        }
+      }
+    }
+
+    return cache;
+  }
+
+  /**
+   * Maps a set identifier using cached data
+   */
+  private mapSetIdentifierWithCache(
+    setIdentifier: string,
+    setCache: { byCode: Map<string, string>; byNumber: Map<number, string> }
+  ): string {
+    // Normalize: remove leading zeros from pure numbers
+    let normalized = setIdentifier.toString();
+    if (/^\d+$/.test(normalized)) {
+      normalized = parseInt(normalized, 10).toString();
+    }
+
+    // First, try as setCode (direct match)
+    if (setCache.byCode.has(normalized)) {
+      return setCache.byCode.get(normalized)!;
+    }
+
+    // If not found, try as set number
+    const setNumber = parseInt(normalized, 10);
+    if (!isNaN(setNumber) && setCache.byNumber.has(setNumber)) {
+      return setCache.byNumber.get(setNumber)!;
+    }
+
+    // Return normalized identifier as fallback
+    return normalized;
+  }
+
+  /**
    * Maps a set identifier (number or code) to the actual setCode in database
    * Handles cases where CSV uses set numbers instead of set codes
    * Example: "7" might be set number 7 (gateway1) or setCode "7" (expansion 7)
@@ -711,15 +810,29 @@ export class CollectionService {
   }
 
   /**
-   * Preview collection import
+   * Preview collection import (optimized with batch loading)
    * Counts how many cards would be imported and returns IDs of failed cards
    */
   async previewImport(userId: string, format: string, data: any[]) {
     let totalSuccess = 0;
+    let totalQuantity = 0;
     const failedIds: string[] = [];
 
     if (format === 'json') {
       // JSON format: [{ id, quantity, foilQuantity }, ...]
+      // Batch load: get all card IDs that exist
+      const idsToCheck = data
+        .filter(item => item.quantity !== 0 || item.foilQuantity !== 0)
+        .map(item => item.id)
+        .filter(Boolean);
+
+      const existingCards = await prisma.card.findMany({
+        where: { id: { in: idsToCheck } },
+        select: { id: true },
+      });
+
+      const existingCardIds = new Set(existingCards.map(c => c.id));
+
       for (const item of data) {
         const { id, quantity, foilQuantity } = item;
 
@@ -728,20 +841,22 @@ export class CollectionService {
           continue;
         }
 
-        // Find by card ID
-        const card = await prisma.card.findUnique({
-          where: { id },
-          select: { id: true },
-        });
-
-        if (card) {
+        if (existingCardIds.has(id)) {
           totalSuccess++;
+          totalQuantity += (quantity || 0) + (foilQuantity || 0);
         } else {
           failedIds.push(id?.toString() || 'unknown');
         }
       }
     } else if (format === 'csv') {
       // CSV format: [{ name, setCode, number, variant, quantity, foilQuantity }, ...]
+      // Batch load all caches upfront
+      const [setCache, cardCache, translationCache] = await Promise.all([
+        this.loadSetCache(),
+        this.loadCardCache(),
+        this.loadTranslationCache(),
+      ]);
+
       for (const item of data) {
         const { name, setCode, number, variant, quantity, foilQuantity } = item;
 
@@ -757,67 +872,36 @@ export class CollectionService {
           continue;
         }
 
-        // Map set identifier to actual setCode (handles both set numbers and set codes)
-        const normalizedSetCode = await this.mapSetIdentifierToSetCode(setCode);
-
-        // Search card by setCode, number, and variant (unique combination)
+        // Map set identifier to actual setCode using cache
+        const normalizedSetCode = this.mapSetIdentifierWithCache(setCode, setCache);
         const cardNumber = parseInt(number.toString(), 10);
+        const normalizedVariant = (variant !== undefined && variant !== null && variant !== '') ? variant : '';
+
+        // Try to find card in cache
+        let cardId: string | undefined;
 
         // First, try with exact variant match
-        let whereClause: any = {
-          setCode: normalizedSetCode,
-          number: cardNumber,
-        };
-
-        if (variant !== undefined && variant !== null && variant !== '') {
-          whereClause.variant = variant;
-        } else {
-          whereClause.variant = ''; // Empty string for cards without variant
-        }
-
-        let card = await prisma.card.findFirst({
-          where: whereClause,
-          select: { id: true },
-        });
+        const key = `${normalizedSetCode}:${cardNumber}:${normalizedVariant}`;
+        cardId = cardCache.get(key);
 
         // If not found and we had a variant, try without variant (fallback)
-        // This handles cases like "8-30p2" where p2 doesn't exist but "8-30" does
-        if (!card && variant) {
-          card = await prisma.card.findFirst({
-            where: {
-              setCode: normalizedSetCode,
-              number: cardNumber,
-              variant: '', // Empty string for cards without variant
-            },
-            select: { id: true },
-          });
+        if (!cardId && normalizedVariant) {
+          const keyNoVariant = `${normalizedSetCode}:${cardNumber}:`;
+          cardId = cardCache.get(keyNoVariant);
         }
 
-        // If still not found and we have a name, try searching by name in all languages
-        // This handles cases where Dreamborn uses different numbering than official API
-        if (!card && name) {
-          // Normalize apostrophes: replace curly quotes (', ', ", ") with straight quotes (', ")
+        // If still not found and we have a name, try searching by name
+        if (!cardId && name) {
           const normalizedName = name
-            .replace(/['']/g, "'") // Replace curly single quotes with straight apostrophe
-            .replace(/[""]/g, '"'); // Replace curly double quotes with straight quotes
-
-          const cardByName = await prisma.cardTranslation.findFirst({
-            where: {
-              fullName: {
-                equals: normalizedName,
-                mode: 'insensitive', // Case-insensitive search
-              },
-            },
-            select: { cardId: true },
-          });
-
-          if (cardByName) {
-            card = { id: cardByName.cardId };
-          }
+            .toLowerCase()
+            .replace(/['']/g, "'")
+            .replace(/[""]/g, '"');
+          cardId = translationCache.get(normalizedName);
         }
 
-        if (card) {
+        if (cardId) {
           totalSuccess++;
+          totalQuantity += (quantity || 0) + (foilQuantity || 0);
         } else {
           const variantStr = variant ? `${variant}` : '';
           failedIds.push(`${normalizedSetCode}-${number}${variantStr}`);
@@ -829,13 +913,14 @@ export class CollectionService {
 
     return {
       totalSuccess,
+      totalQuantity,
       failedIds,
     };
   }
 
   /**
-   * Confirm and execute collection import
-   * Searches for cards again and imports them
+   * Confirm and execute collection import (optimized with batch loading)
+   * Searches for cards using cached data and imports them
    */
   async confirmImport(userId: string, mode: 'merge' | 'replace', format: string, data: any[]) {
     // If replace mode, clear the collection first
@@ -849,6 +934,19 @@ export class CollectionService {
 
     if (format === 'json') {
       // JSON format: [{ id, quantity, foilQuantity }, ...]
+      // Batch load: get all card IDs that exist
+      const idsToCheck = data
+        .filter(item => item.quantity !== 0 || item.foilQuantity !== 0)
+        .map(item => item.id)
+        .filter(Boolean);
+
+      const existingCards = await prisma.card.findMany({
+        where: { id: { in: idsToCheck } },
+        select: { id: true },
+      });
+
+      const existingCardIds = new Set(existingCards.map(c => c.id));
+
       for (const item of data) {
         const { id, quantity, foilQuantity } = item;
 
@@ -857,16 +955,10 @@ export class CollectionService {
           continue;
         }
 
-        // Find by card ID
-        const card = await prisma.card.findUnique({
-          where: { id },
-          select: { id: true },
-        });
-
-        if (card) {
+        if (existingCardIds.has(id)) {
           updates.push({
             userId,
-            cardId: card.id,
+            cardId: id,
             quantity: quantity || 0,
             foilQuantity: foilQuantity || 0,
           });
@@ -874,18 +966,23 @@ export class CollectionService {
       }
     } else if (format === 'csv') {
       // CSV format: [{ name, setCode, number, variant, quantity, foilQuantity }, ...]
+      // Batch load all caches upfront
+      const [setCache, cardCache, translationCache] = await Promise.all([
+        this.loadSetCache(),
+        this.loadCardCache(),
+        this.loadTranslationCache(),
+      ]);
+
       for (const item of data) {
         const { name, setCode, number, variant, quantity, foilQuantity } = item;
 
         // Validate quantities are numbers
         if (typeof quantity !== 'number' || typeof foilQuantity !== 'number') {
-          console.error(`[CSV Import Error] Invalid quantity types for ${setCode}-${number}: quantity=${typeof quantity}, foilQuantity=${typeof foilQuantity}`);
           continue;
         }
 
         // Validate quantities are non-negative
         if (quantity < 0 || foilQuantity < 0) {
-          console.error(`[CSV Import Error] Negative quantities for ${setCode}-${number}: quantity=${quantity}, foilQuantity=${foilQuantity}`);
           continue;
         }
 
@@ -896,129 +993,71 @@ export class CollectionService {
 
         // Validate that we have setCode and number
         if (!setCode || number === undefined || number === null) {
-          console.error(`[CSV Import Error] Missing setCode or number: setCode=${setCode}, number=${number}`);
           continue;
         }
 
-        // Map set identifier to actual setCode (handles both set numbers and set codes)
-        const normalizedSetCode = await this.mapSetIdentifierToSetCode(setCode);
+        // Map set identifier to actual setCode using cache
+        const normalizedSetCode = this.mapSetIdentifierWithCache(setCode, setCache);
         const cardNumber = parseInt(number.toString(), 10);
+        const normalizedVariant = (variant !== undefined && variant !== null && variant !== '') ? variant : '';
+
+        // Try to find card in cache
+        let cardId: string | undefined;
 
         // First, try with exact variant match
-        let whereClause: any = {
-          setCode: normalizedSetCode,
-          number: cardNumber,
-        };
-
-        if (variant !== undefined && variant !== null && variant !== '') {
-          whereClause.variant = variant;
-        } else {
-          whereClause.variant = ''; // Empty string for cards without variant
-        }
-
-        let card = await prisma.card.findFirst({
-          where: whereClause,
-          select: { id: true, setCode: true, number: true, variant: true },
-        });
+        const key = `${normalizedSetCode}:${cardNumber}:${normalizedVariant}`;
+        cardId = cardCache.get(key);
 
         // If not found and we had a variant, try without variant (fallback)
-        // This handles cases like "8-30p2" where p2 doesn't exist but "8-30" does
-        if (!card && variant) {
-          card = await prisma.card.findFirst({
-            where: {
-              setCode: normalizedSetCode,
-              number: cardNumber,
-              variant: null,
-            },
-            select: { id: true, setCode: true, number: true, variant: true },
-          });
+        if (!cardId && normalizedVariant) {
+          const keyNoVariant = `${normalizedSetCode}:${cardNumber}:`;
+          cardId = cardCache.get(keyNoVariant);
         }
 
-        // If still not found and we have a name, try searching by name in all languages
-        // This handles cases where Dreamborn uses different numbering than official API
-        if (!card && name) {
-          // Normalize apostrophes: replace curly quotes (', ', ", ") with straight quotes (', ")
+        // If still not found and we have a name, try searching by name
+        if (!cardId && name) {
           const normalizedName = name
-            .replace(/['']/g, "'") // Replace curly single quotes with straight apostrophe
-            .replace(/[""]/g, '"'); // Replace curly double quotes with straight quotes
-
-          const cardByName = await prisma.cardTranslation.findFirst({
-            where: {
-              fullName: {
-                equals: normalizedName,
-                mode: 'insensitive', // Case-insensitive search
-              },
-            },
-            select: {
-              cardId: true,
-              card: {
-                select: {
-                  id: true,
-                  setCode: true,
-                  number: true,
-                  variant: true,
-                }
-              }
-            },
-          });
-
-          if (cardByName && cardByName.card) {
-            card = cardByName.card;
-            console.log(`[CSV Import] Found card by name: "${normalizedName}" (original: "${name}") → ${card.setCode} #${card.number}`);
-          }
+            .toLowerCase()
+            .replace(/['']/g, "'")
+            .replace(/[""]/g, '"');
+          cardId = translationCache.get(normalizedName);
         }
 
-        if (card) {
-          const normalQuantity = quantity || 0;
-          const foilQty = foilQuantity || 0;
-
-          // Debug logging for CSV imports
-          const variantStr = card.variant ? `${card.variant}` : '';
-          console.log(`[CSV Import] Set ${card.setCode} #${card.number}${variantStr}: Importing quantity=${normalQuantity}, foilQuantity=${foilQty}`);
-
+        if (cardId) {
           updates.push({
             userId,
-            cardId: card.id,
-            quantity: normalQuantity,
-            foilQuantity: foilQty,
+            cardId,
+            quantity: quantity || 0,
+            foilQuantity: foilQuantity || 0,
           });
-        } else {
-          // Card not found - log for debugging
-          const variantStr = variant ? `${variant}` : '';
-          console.warn(`[CSV Import] Card not found: Set ${normalizedSetCode} #${number}${variantStr}`);
         }
       }
     } else {
       throw new Error('Invalid format. Must be "json" or "csv"');
     }
 
-    // Debug: Log what we're about to save
-    if (format === 'csv' && updates.length > 0) {
-      console.log(`[CSV Import] About to save ${updates.length} cards to database`);
-      // Log first 3 for debugging
-      updates.slice(0, 3).forEach((u, i) => {
-        console.log(`  [${i}] CardId: ${u.cardId}, quantity: ${u.quantity}, foilQuantity: ${u.foilQuantity}`);
-      });
-    }
-
-    // Use transaction for better performance
-    await prisma.$transaction(
-      updates.map(update =>
-        prisma.userCardCollection.upsert({
-          where: {
-            userId_cardId: {
-              userId: update.userId,
-              cardId: update.cardId,
+    // Use transaction for better performance - batch in chunks of 500 to avoid timeout
+    const BATCH_SIZE = 500;
+    for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+      const batch = updates.slice(i, i + BATCH_SIZE);
+      await prisma.$transaction(
+        batch.map(update =>
+          prisma.userCardCollection.upsert({
+            where: {
+              userId_cardId: {
+                userId: update.userId,
+                cardId: update.cardId,
+              },
             },
-          },
-          update: {
-            quantity: update.quantity,
-            foilQuantity: update.foilQuantity,
-          },
-          create: update,
-        })
-      )
-    );
+            update: {
+              quantity: update.quantity,
+              foilQuantity: update.foilQuantity,
+            },
+            create: update,
+          })
+        )
+      );
+    }
 
     return {
       success: true,

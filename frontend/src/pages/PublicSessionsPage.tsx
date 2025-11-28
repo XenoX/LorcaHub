@@ -184,6 +184,11 @@ export function PublicSessionsPage() {
               )}
             </div>
           </div>
+          {deck.description && (
+            <div className="text-gray-300 text-sm mb-4">
+              <CardReferencedText text={deck.description} />
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <span className="px-3 py-1 bg-purple-600/20 text-purple-400 rounded-full text-sm font-medium">
               {deck.format}

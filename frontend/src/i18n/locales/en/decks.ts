@@ -298,6 +298,9 @@ export const decks = {
   importSuccessMessage: 'Deck ready to import',
   importNoCardsFound: 'No cards were found. Please check the card names.',
   // Bulk import
+  singleImport: 'Single Deck',
+  bulkImport: 'Bulk Import',
+  bulkImportInfo: 'Import multiple decks at once from a JSON file exported from LorcaHub.',
   importAllDecks: 'Import Decks',
   selectedFile: 'Selected file',
   decksImportedSuccessfully: 'deck(s) imported successfully',
