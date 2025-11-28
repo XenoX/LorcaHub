@@ -298,6 +298,9 @@ export const decks = {
     importSuccessMessage: 'Mazzo pronto per l\'importazione',
     importNoCardsFound: 'Nessuna carta è stata trovata. Verifica i nomi delle carte.',
     // Bulk import
+    singleImport: 'Mazzo singolo',
+    bulkImport: 'Importazione multipla',
+    bulkImportInfo: 'Importa più mazzi contemporaneamente da un file JSON esportato da LorcaHub.',
     importAllDecks: 'Importa mazzi',
     selectedFile: 'File selezionato',
     decksImportedSuccessfully: 'mazzo/i importato/i con successo',
