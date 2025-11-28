@@ -46,7 +46,8 @@ export function exportDeckAsText(
 
 /**
  * Export deck to Dreamborn format (for Ink Table and Lorcanito)
- * Format: Name_Version with spaces$Quantity|Name_Version with spaces$Quantity|...
+ * Format: Name with spaces_Version with spaces$Quantity|...
+ * Note: Spaces are kept in name and version, only underscore separates name from version
  * Note: Only main deck cards are exported (sideboard cards are excluded)
  */
 export function exportDeckToDreambornFormat(deck: DeckWithCards): string {
@@ -60,12 +61,11 @@ export function exportDeckToDreambornFormat(deck: DeckWithCards): string {
     const translation = deckCard.card.translations.find((t) => t.language === 'en');
     if (!translation) return;
 
-    // Replace spaces with underscores in the name only
-    const name = translation.name.replace(/ /g, '_');
-    // Keep spaces in the version!
+    // Keep spaces in both name and version - only underscore separates them
+    const name = translation.name;
     const version = translation.version || '';
 
-    // Format: Name_Version with spaces$Quantity
+    // Format: Name with spaces_Version with spaces$Quantity
     const cardString = version ? `${name}_${version}$${deckCard.quantity}` : `${name}$${deckCard.quantity}`;
     cards.push(cardString);
   });
