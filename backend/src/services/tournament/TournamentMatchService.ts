@@ -139,17 +139,8 @@ export class TournamentMatchService {
       data: matchesData,
     });
 
-    // Mettre à jour les standings pour les matchs BYE (déjà complétés)
-    const byeMatches = await prisma.tournamentMatch.findMany({
-      where: {
-        roundId: round.id,
-        isBye: true,
-      },
-    });
-
-    for (const byeMatch of byeMatches) {
-      await TournamentStandingsService.updateStandingsForMatch(byeMatch.id);
-    }
+    // Note: Les standings pour les matchs BYE seront mis à jour lors de la publication de la ronde
+    // pour éviter de montrer des changements de classement aux joueurs avant que la ronde soit visible
 
     // Logger l'action
     await TournamentHistoryService.logAction(
@@ -196,6 +187,18 @@ export class TournamentMatchService {
         startedAt: new Date(), // Démarre le timer automatiquement
       },
     });
+
+    // Mettre à jour les standings pour les matchs BYE (maintenant que la ronde est publiée)
+    const byeMatches = await prisma.tournamentMatch.findMany({
+      where: {
+        roundId,
+        isBye: true,
+      },
+    });
+
+    for (const byeMatch of byeMatches) {
+      await TournamentStandingsService.updateStandingsForMatch(byeMatch.id);
+    }
 
     // Si c'est une ronde d'élimination, marquer les matchs de la ronde précédente comme non-overridable
     if (round.roundType === RoundType.ELIMINATION) {
