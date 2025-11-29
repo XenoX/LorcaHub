@@ -17,9 +17,10 @@ interface RoundsViewProps {
   currentUserRole?: string;
   canManage: boolean;
   canGenerateRounds?: boolean; // Separate permission for generating rounds and starting top cut
+  canViewDecklists?: boolean; // Permission for judges/head judge to view decklists
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
@@ -788,6 +789,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         currentUserId={currentUserId}
                         currentUserRole={currentUserRole}
                         canEdit={canManage}
+                        canViewDecklists={canViewDecklists}
                         round={round}
                         isFiltered={!!playerSearchQuery.trim() || showOnlyUnfinishedMatches}
                         onPlayerClick={(playerName) => {

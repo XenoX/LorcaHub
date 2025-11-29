@@ -386,6 +386,12 @@ export function TournamentDetailPage() {
     isApprovedJudge
   );
 
+  // Can view decklists (approved judge or head judge)
+  const canViewDecklists = tournament && user && (
+    isApprovedJudge ||
+    tournament.headJudgeId === user.id
+  );
+
   const handleRegister = () => {
     setShowRegistrationModal(true);
   };
@@ -1535,6 +1541,7 @@ export function TournamentDetailPage() {
                 currentUserRole={user?.role}
                 canManage={canManageTournament || false}
                 canGenerateRounds={canGenerateRounds || false}
+                canViewDecklists={canViewDecklists || false}
               />
             </div>
           )}
