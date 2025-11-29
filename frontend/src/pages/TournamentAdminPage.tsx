@@ -952,6 +952,7 @@ export function TournamentAdminPage() {
                 currentUserRole={user?.role}
                 canManage={!!canEditTournament}
                 canGenerateRounds={!!canEditTournament}
+                canViewDecklists={canViewDecklists}
               />
             </div>
           )}

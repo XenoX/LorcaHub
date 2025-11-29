@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Trophy, Edit2, AlertTriangle } from 'lucide-react';
+import { Trophy, Edit2, AlertTriangle, Layers } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../common/Avatar';
 import { ResultModal } from './ResultModal';
 import { EditMatchModal } from './EditMatchModal';
 import { MatchIncidentModal } from './MatchIncidentModal';
+import { DecklistViewModal } from './DecklistViewModal';
 import type { TournamentMatch, Tournament, TournamentRound } from '../../types/tournament.types';
-import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType, TournamentStructure } from '../../types/tournament.types';
+import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType, TournamentStructure, ParticipantRole } from '../../types/tournament.types';
 import { tournamentService } from '../../services/tournamentService';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -16,6 +17,7 @@ interface MatchesTableProps {
   currentUserId: string | undefined;
   currentUserRole?: string;
   canEdit: boolean;
+  canViewDecklists?: boolean; // If true, show deck icon for judges/head judge
   round?: TournamentRound;
   onResultReported?: () => void;
   onMatchEdited?: () => void;
@@ -29,6 +31,7 @@ export function MatchesTable({
   currentUserId,
   currentUserRole,
   canEdit,
+  canViewDecklists = false,
   round,
   onResultReported,
   onMatchEdited,
@@ -42,6 +45,8 @@ export function MatchesTable({
   const [showIncidentModal, setShowIncidentModal] = useState(false);
   const [selectedIncidentMatch, setSelectedIncidentMatch] = useState<TournamentMatch | null>(null);
   const [openInOverrideMode, setOpenInOverrideMode] = useState(false);
+  const [showDecklistModal, setShowDecklistModal] = useState(false);
+  const [selectedDecklistInfo, setSelectedDecklistInfo] = useState<{ tournamentDeckId: string; playerName: string } | null>(null);
 
   // Fetch all rounds to determine if this is the first elimination round
   const { data: allRounds = [] } = useQuery({
@@ -299,6 +304,24 @@ export function MatchesTable({
     onMatchEdited?.();
   };
 
+  // Get tournament deck ID for a player
+  const getPlayerTournamentDeckId = (playerId: string | null): string | undefined => {
+    if (!playerId) return undefined;
+    const participant = tournament.participants?.find(
+      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+    );
+    return participant?.tournamentDeckId;
+  };
+
+  // Handle deck icon click
+  const handleViewDecklist = (playerId: string | null, playerName: string) => {
+    const tournamentDeckId = getPlayerTournamentDeckId(playerId);
+    if (tournamentDeckId) {
+      setSelectedDecklistInfo({ tournamentDeckId, playerName });
+      setShowDecklistModal(true);
+    }
+  };
+
   if (matches.length === 0) {
     return (
       <div className="text-center py-12 text-gray-400">
@@ -421,6 +444,18 @@ export function MatchesTable({
                         {match.player1Id && duplicatePlayers.has(match.player1Id) && (
                           <span className="text-red-400 text-xs font-semibold">⚠️</span>
                         )}
+                        {canViewDecklists && getPlayerTournamentDeckId(match.player1Id) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewDecklist(match.player1Id, match.player1?.username || match.player1?.discordUsername || 'Player 1');
+                            }}
+                            className="text-gray-400 hover:text-purple-400 transition-colors"
+                            title={t.tournaments.matches.viewDecklistButton || 'View decklist'}
+                          >
+                            <Layers size={16} />
+                          </button>
+                        )}
                       </>
                     ) : (
                       <span className="text-gray-500">-</span>
@@ -469,6 +504,18 @@ export function MatchesTable({
                       )}
                       {match.player2Id && duplicatePlayers.has(match.player2Id) && (
                         <span className="text-red-400 text-xs font-semibold">⚠️</span>
+                      )}
+                      {canViewDecklists && getPlayerTournamentDeckId(match.player2Id) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewDecklist(match.player2Id, match.player2?.username || match.player2?.discordUsername || 'Player 2');
+                          }}
+                          className="text-gray-400 hover:text-purple-400 transition-colors"
+                          title={t.tournaments.matches.viewDecklistButton || 'View decklist'}
+                        >
+                          <Layers size={16} />
+                        </button>
                       )}
                     </div>
                   ) : (
@@ -607,6 +654,18 @@ export function MatchesTable({
           currentUserId={currentUserId}
           currentUserRole={currentUserRole}
           canManage={canEdit}
+        />
+      )}
+
+      {/* Decklist Modal */}
+      {showDecklistModal && selectedDecklistInfo && (
+        <DecklistViewModal
+          tournamentDeckId={selectedDecklistInfo.tournamentDeckId}
+          playerName={selectedDecklistInfo.playerName}
+          onClose={() => {
+            setShowDecklistModal(false);
+            setSelectedDecklistInfo(null);
+          }}
         />
       )}
     </>

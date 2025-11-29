@@ -658,6 +658,7 @@ export const tournaments = {
       editError: 'Errore durante la modifica del match',
       selectPlayer1: 'Seleziona il giocatore 1',
       playersMustBeDifferent: 'I due giocatori devono essere diversi',
+      viewDecklistButton: 'Visualizza decklist',
     },
 
     // Result modal component
