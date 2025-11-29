@@ -599,6 +599,12 @@ export const tournaments = {
     startTopCutMessage: 'Êtes-vous sûr de vouloir lancer la phase de Top {topCutSize} ? Les {topCutSize} meilleurs joueurs avanceront dans le tableau d\'élimination directe. Cette action ne peut pas être annulée.',
     startTopCutConfirm: 'Lancer le Top Cut',
     startTopCutCancel: 'Annuler',
+
+    // Filter
+    showOnlyUnfinished: 'Non terminés uniquement',
+    allMatchesCompleted: 'Tous les matchs de cette ronde sont terminés',
+    disableFilterToSee: 'Désactivez le filtre pour voir les matchs',
+    showAllMatches: 'Afficher tous les matchs',
   },
 
   // Matches table component

@@ -20,6 +20,7 @@ interface MatchesTableProps {
   onResultReported?: () => void;
   onMatchEdited?: () => void;
   isFiltered?: boolean; // If true, hide "missing players" warning (visual filter active)
+  onPlayerClick?: (playerName: string) => void; // Callback when clicking on a player name
 }
 
 export function MatchesTable({
@@ -31,7 +32,8 @@ export function MatchesTable({
   round,
   onResultReported,
   onMatchEdited,
-  isFiltered = false
+  isFiltered = false,
+  onPlayerClick
 }: MatchesTableProps) {
   const t = useTranslation();
   const [selectedMatch, setSelectedMatch] = useState<TournamentMatch | null>(null);
@@ -393,17 +395,26 @@ export function MatchesTable({
                           alt={match.player1.username || match.player1.discordUsername || 'Player 1'}
                           size="sm"
                         />
-                        <span className={`${
-                          match.winnerId === match.player1Id
-                            ? 'text-white font-semibold'
-                            : match.player1Id && duplicatePlayers.has(match.player1Id)
-                            ? 'text-red-300 font-semibold'
-                            : isPlayerDropped(match.player1Id)
-                            ? 'text-red-400'
-                            : 'text-gray-300'
-                        } ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const playerName = match.player1?.username || match.player1?.discordUsername;
+                            if (playerName && onPlayerClick) {
+                              onPlayerClick(playerName);
+                            }
+                          }}
+                          className={`${
+                            match.winnerId === match.player1Id
+                              ? 'text-white font-semibold'
+                              : match.player1Id && duplicatePlayers.has(match.player1Id)
+                              ? 'text-red-300 font-semibold'
+                              : isPlayerDropped(match.player1Id)
+                              ? 'text-red-400'
+                              : 'text-gray-300'
+                          } ${match.player1Id === currentUserId ? 'font-bold' : ''} ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                        >
                           {match.player1.username || match.player1.discordUsername}
-                        </span>
+                        </button>
                         {match.winnerId === match.player1Id && (
                           <Trophy size={16} className="text-yellow-400" />
                         )}
@@ -433,17 +444,26 @@ export function MatchesTable({
                         alt={match.player2.username || match.player2.discordUsername || 'Player 2'}
                         size="sm"
                       />
-                      <span className={`${
-                        match.winnerId === match.player2Id
-                          ? 'text-white font-semibold'
-                          : match.player2Id && duplicatePlayers.has(match.player2Id)
-                          ? 'text-red-300 font-semibold'
-                          : isPlayerDropped(match.player2Id)
-                          ? 'text-red-400'
-                          : 'text-gray-300'
-                      } ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const playerName = match.player2?.username || match.player2?.discordUsername;
+                          if (playerName && onPlayerClick) {
+                            onPlayerClick(playerName);
+                          }
+                        }}
+                        className={`${
+                          match.winnerId === match.player2Id
+                            ? 'text-white font-semibold'
+                            : match.player2Id && duplicatePlayers.has(match.player2Id)
+                            ? 'text-red-300 font-semibold'
+                            : isPlayerDropped(match.player2Id)
+                            ? 'text-red-400'
+                            : 'text-gray-300'
+                        } ${match.player2Id === currentUserId ? 'font-bold' : ''} ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                      >
                         {match.player2.username || match.player2.discordUsername}
-                      </span>
+                      </button>
                       {match.winnerId === match.player2Id && (
                         <Trophy size={16} className="text-yellow-400" />
                       )}

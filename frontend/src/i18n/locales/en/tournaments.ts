@@ -599,6 +599,12 @@ export const tournaments = {
     startTopCutMessage: 'Are you sure you want to start the Top {topCutSize} phase? The top {topCutSize} players will advance to single elimination bracket. This action cannot be undone.',
     startTopCutConfirm: 'Start Top Cut',
     startTopCutCancel: 'Cancel',
+
+    // Filter
+    showOnlyUnfinished: 'Unfinished only',
+    allMatchesCompleted: 'All matches in this round are completed',
+    disableFilterToSee: 'Disable the filter to see the matches',
+    showAllMatches: 'Show all matches',
   },
 
   // Matches table component
