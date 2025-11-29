@@ -599,6 +599,12 @@ export const tournaments = {
     startTopCutMessage: 'Sind Sie sicher, dass Sie die Top {topCutSize}-Phase starten möchten? Die besten {topCutSize} Spieler werden in die K.O.-Runde aufgenommen. Diese Aktion kann nicht rückgängig gemacht werden.',
     startTopCutConfirm: 'Top Cut starten',
     startTopCutCancel: 'Abbrechen',
+
+    // Filter
+    showOnlyUnfinished: 'Nur unvollständige',
+    allMatchesCompleted: 'Alle Matches in dieser Runde sind abgeschlossen',
+    disableFilterToSee: 'Deaktivieren Sie den Filter, um die Matches anzuzeigen',
+    showAllMatches: 'Alle Matches anzeigen',
   },
 
   // Matches table component
