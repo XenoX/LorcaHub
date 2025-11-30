@@ -175,7 +175,9 @@ export function BracketView({ rounds, matches, currentUserId }: BracketViewProps
               {match.resultType === 'BYE' ? t.tournaments.bracket.bye :
                match.resultType === 'WIN_BY_FORFEIT' ? t.tournaments.bracket.forfeit :
                match.resultType === 'DRAW' ? t.tournaments.bracket.draw :
-               match.resultType.replace('WIN_', '').replace('_', '-')}
+               match.resultType === 'WIN_1_1_DRAW' ? '1-1-1' :
+               match.resultType === 'WIN_2_2_DRAW' ? '2-2-1' :
+               match.resultType.replace('WIN_', '').replace('_INCOMPLETE_BO5', '').replace('_INCOMPLETE', '').replace('_', '-')}
             </span>
           </div>
         )}

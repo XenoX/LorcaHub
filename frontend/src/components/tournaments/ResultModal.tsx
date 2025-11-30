@@ -211,6 +211,7 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
         winnerId = null;
       }
     } else if (activeTab === 'BO3') {
+      // Résultats complets
       if (player1Wins === 2 && player2Wins === 0) {
         resultType = MatchResultType.WIN_2_0;
         winnerId = match.player1Id;
@@ -223,12 +224,30 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
       } else if (player2Wins === 2 && player1Wins === 1) {
         resultType = MatchResultType.WIN_2_1;
         winnerId = match.player2Id;
+      // Résultats incomplets (timer expiré ou arbitre)
+      } else if (player1Wins === 1 && player2Wins === 0 && draws === 0) {
+        // 1-0 incomplet
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 1 && player1Wins === 0 && draws === 0) {
+        // 0-1 incomplet
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 1 && player2Wins === 0 && draws === 1) {
+        // 1-0-1 incomplet
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 1 && player1Wins === 0 && draws === 1) {
+        // 0-1-1 incomplet
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE;
+        winnerId = match.player2Id;
       } else if (player1Wins === 1 && player2Wins === 1 && draws === 1 && !isEliminationRound) {
         // 1-1-1 = égalité (non autorisé en élimination)
-        resultType = MatchResultType.DRAW;
+        resultType = MatchResultType.WIN_1_1_DRAW;
         winnerId = null;
       }
     } else if (activeTab === 'BO5') {
+      // Résultats complets
       if (player1Wins === 3 && player2Wins === 0) {
         resultType = MatchResultType.WIN_3_0;
         winnerId = match.player1Id;
@@ -247,9 +266,58 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
       } else if (player2Wins === 3 && player1Wins === 2) {
         resultType = MatchResultType.WIN_3_2;
         winnerId = match.player2Id;
+      // Résultats incomplets (timer expiré ou arbitre)
+      } else if (player1Wins === 1 && player2Wins === 0 && draws === 0) {
+        // 1-0 incomplet BO5
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE_BO5;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 1 && player1Wins === 0 && draws === 0) {
+        // 0-1 incomplet BO5
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE_BO5;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 2 && player2Wins === 0 && draws === 0) {
+        // 2-0 incomplet BO5
+        resultType = MatchResultType.WIN_2_0_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 2 && player1Wins === 0 && draws === 0) {
+        // 0-2 incomplet BO5
+        resultType = MatchResultType.WIN_2_0_INCOMPLETE;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 2 && player2Wins === 1 && draws === 0) {
+        // 2-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_1_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 2 && player1Wins === 1 && draws === 0) {
+        // 1-2 incomplet BO5
+        resultType = MatchResultType.WIN_2_1_INCOMPLETE;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 1 && player2Wins === 0 && draws === 1) {
+        // 1-0-1 incomplet BO5
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE_BO5;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 1 && player1Wins === 0 && draws === 1) {
+        // 0-1-1 incomplet BO5
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE_BO5;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 2 && player2Wins === 0 && draws === 1) {
+        // 2-0-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_0_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 2 && player1Wins === 0 && draws === 1) {
+        // 0-2-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_0_INCOMPLETE;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 2 && player2Wins === 1 && draws === 1) {
+        // 2-1-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_1_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 2 && player1Wins === 1 && draws === 1) {
+        // 1-2-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_1_INCOMPLETE;
+        winnerId = match.player2Id;
       } else if (player1Wins === 2 && player2Wins === 2 && draws === 1 && !isEliminationRound) {
         // 2-2-1 = égalité (non autorisé en élimination)
-        resultType = MatchResultType.DRAW;
+        resultType = MatchResultType.WIN_2_2_DRAW;
         winnerId = null;
       }
     }

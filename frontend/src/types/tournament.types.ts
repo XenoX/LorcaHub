@@ -258,12 +258,24 @@ export enum TournamentMatchStatus {
 }
 
 export enum MatchResultType {
+  // Best of 1
   WIN_1_0 = 'WIN_1_0',
+  // Best of 3 - Résultats complets
   WIN_2_0 = 'WIN_2_0',
   WIN_2_1 = 'WIN_2_1',
+  // Best of 3 - Résultats incomplets (timer expiré)
+  WIN_1_0_INCOMPLETE = 'WIN_1_0_INCOMPLETE',
+  WIN_1_1_DRAW = 'WIN_1_1_DRAW',
+  // Best of 5 - Résultats complets
   WIN_3_0 = 'WIN_3_0',
   WIN_3_1 = 'WIN_3_1',
   WIN_3_2 = 'WIN_3_2',
+  // Best of 5 - Résultats incomplets (timer expiré)
+  WIN_1_0_INCOMPLETE_BO5 = 'WIN_1_0_INCOMPLETE_BO5',
+  WIN_2_0_INCOMPLETE = 'WIN_2_0_INCOMPLETE',
+  WIN_2_1_INCOMPLETE = 'WIN_2_1_INCOMPLETE',
+  WIN_2_2_DRAW = 'WIN_2_2_DRAW',
+  // Autres
   DRAW = 'DRAW',
   BYE = 'BYE',
   WIN_BY_FORFEIT = 'WIN_BY_FORFEIT',
