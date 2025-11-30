@@ -2276,6 +2276,19 @@ export function TournamentDetailPage() {
                                   {playerStanding?.droppedAfterRound !== null && playerStanding?.droppedAfterRound !== undefined && ` (R${playerStanding.droppedAfterRound})`}
                                 </span>
                               )}
+                              {participant.role === ParticipantRole.STREAMER &&
+                                participant.status === ParticipantStatus.APPROVED &&
+                                participant.streamUrl && (
+                                <a
+                                  href={participant.streamUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-600 hover:bg-purple-500 text-white rounded text-xs font-medium transition-colors"
+                                >
+                                  <ExternalLink size={12} />
+                                  {t.tournaments.detail.watchStream || 'Watch stream'}
+                                </a>
+                              )}
                             </div>
                           </div>
                         </div>
