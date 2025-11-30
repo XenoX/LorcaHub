@@ -260,6 +260,16 @@ export const tournamentService = {
   },
 
   /**
+   * Start round timer (separate from publishing)
+   */
+  async startRoundTimer(tournamentId: string, roundId: string): Promise<{ success: boolean; startedAt: string }> {
+    const response = await api.post<{ success: boolean; startedAt: string }>(
+      `/tournaments/${tournamentId}/rounds/${roundId}/start-timer`
+    );
+    return response.data;
+  },
+
+  /**
    * Delete round (only unpublished rounds)
    */
   async deleteRound(tournamentId: string, roundId: string): Promise<void> {
@@ -422,6 +432,21 @@ export const tournamentService = {
    */
   async updateMatchLore(tournamentId: string, matchId: string, loreValue: number): Promise<void> {
     await api.patch(`/tournaments/${tournamentId}/matches/${matchId}/lore`, { loreValue });
+  },
+
+  /**
+   * Add time extension to a match (judges/TO/creator only)
+   */
+  async addTimeExtension(
+    tournamentId: string,
+    matchId: string,
+    minutes: number
+  ): Promise<{ success: boolean; totalExtensionMinutes: number }> {
+    const response = await api.post<{ success: boolean; totalExtensionMinutes: number }>(
+      `/tournaments/${tournamentId}/matches/${matchId}/time-extension`,
+      { minutes }
+    );
+    return response.data;
   },
 
   /**

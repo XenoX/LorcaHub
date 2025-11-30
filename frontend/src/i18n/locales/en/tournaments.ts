@@ -605,6 +605,16 @@ export const tournaments = {
     allMatchesCompleted: 'All matches in this round are completed',
     disableFilterToSee: 'Disable the filter to see the matches',
     showAllMatches: 'Show all matches',
+
+    // Timer
+    startTimer: 'Start timer',
+    timerStarted: 'Timer started',
+    timerNotStarted: 'Timer not started',
+    timerStartError: 'Failed to start timer',
+    startTimerTitle: 'Start Timer',
+    startTimerMessage: 'Start the timer for this round? All participants will be notified with a sound.',
+    startTimerConfirm: 'Start Timer',
+    startTimerCancel: 'Cancel',
   },
 
   // Matches table component
@@ -659,6 +669,18 @@ export const tournaments = {
     selectPlayer1: 'Please select player 1',
     playersMustBeDifferent: 'Both players must be different',
     viewDecklistButton: 'View decklist',
+
+    // Time extension
+    addTimeExtension: 'Add time',
+    timeExtensionGranted: 'Time extension of {minutes} minutes granted',
+    timeExtensionError: 'Failed to add time extension',
+    invalidTimeExtension: 'Please select a valid time extension (1-60 minutes)',
+    currentExtension: 'Current extension',
+    selectTimeExtension: 'Select time to add',
+    customTimeExtension: 'Or enter custom minutes (1-60)',
+    cancel: 'Cancel',
+    adding: 'Adding...',
+    addTime: 'Add Time',
   },
 
   // Result modal component
@@ -1198,6 +1220,7 @@ export const tournaments = {
     resultReported: 'Result reported (Round {number}){players}',
     resultOverridden: 'Result overridden by judge (Round {number}){players}',
     playerDropped: 'DROP (R{number}) "{name}"',
+    timeExtensionAdded: 'Time extension (+{minutes}min) - Round {number}{players}',
 
     // Player labels
     player1: 'Player 1',
@@ -1207,6 +1230,7 @@ export const tournaments = {
     // Result details
     type: 'Type',
     reason: 'Reason',
+    totalExtension: 'Total',
 
     // Filters
     filter: 'Filter',
@@ -1229,6 +1253,7 @@ export const tournaments = {
       playerDropped: 'Player dropped',
       completed: 'Completed',
       cancelled: 'Cancelled',
+      timeExtension: 'Time extension',
     },
   },
 

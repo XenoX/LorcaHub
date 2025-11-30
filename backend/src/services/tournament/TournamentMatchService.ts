@@ -184,7 +184,7 @@ export class TournamentMatchService {
       data: {
         isPublished: true,
         publishedAt: new Date(),
-        startedAt: new Date(), // Démarre le timer automatiquement
+        // Note: startedAt n'est plus défini ici, le timer est démarré manuellement via startRoundTimer()
       },
     });
 
@@ -1470,5 +1470,143 @@ export class TournamentMatchService {
     );
 
     return updatedMatch;
+  }
+
+  /**
+   * Démarre le timer d'une ronde (séparé de la publication)
+   */
+  static async startRoundTimer(
+    roundId: string,
+    tournamentId: string,
+    userId: string
+  ) {
+    const round = await prisma.tournamentRound.findUnique({
+      where: { id: roundId },
+    });
+
+    if (!round || round.tournamentId !== tournamentId) {
+      throw new Error('Round not found');
+    }
+
+    if (!round.isPublished) {
+      throw new Error('Round must be published before starting the timer');
+    }
+
+    if (round.startedAt) {
+      throw new Error('Timer has already been started for this round');
+    }
+
+    const startedAt = new Date();
+
+    await prisma.tournamentRound.update({
+      where: { id: roundId },
+      data: {
+        startedAt,
+      },
+    });
+
+    // Logger l'action
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      userId,
+      TournamentActionType.ROUND_PUBLISHED, // Réutiliser ROUND_PUBLISHED car pas de type spécifique pour timer
+      { roundNumber: round.roundNumber, action: 'timer_started' }
+    );
+
+    // Émettre l'événement WebSocket pour notifier tous les participants
+    TournamentSocketService.emitTimerStarted(
+      tournamentId,
+      roundId,
+      round.roundNumber,
+      startedAt
+    );
+
+    return { success: true, startedAt };
+  }
+
+  /**
+   * Ajoute une extension de temps à un match
+   */
+  static async addTimeExtension(
+    matchId: string,
+    tournamentId: string,
+    userId: string,
+    minutes: number
+  ) {
+    if (minutes <= 0 || minutes > 60) {
+      throw new Error('Extension must be between 1 and 60 minutes');
+    }
+
+    const match = await prisma.tournamentMatch.findUnique({
+      where: { id: matchId },
+      include: {
+        round: true,
+        player1: {
+          select: { id: true, username: true, discordUsername: true },
+        },
+        player2: {
+          select: { id: true, username: true, discordUsername: true },
+        },
+      },
+    });
+
+    if (!match || match.tournamentId !== tournamentId) {
+      throw new Error('Match not found');
+    }
+
+    if (match.status === TournamentMatchStatus.COMPLETED) {
+      throw new Error('Cannot add time extension to a completed match');
+    }
+
+    if (!match.round.isPublished) {
+      throw new Error('Round must be published before adding time extension');
+    }
+
+    // Calculer la nouvelle extension (ajouter aux minutes existantes si déjà une extension)
+    const newExtensionMinutes = (match.timeExtensionMinutes || 0) + minutes;
+
+    await prisma.tournamentMatch.update({
+      where: { id: matchId },
+      data: {
+        timeExtensionMinutes: newExtensionMinutes,
+        timeExtensionGrantedAt: new Date(),
+        timeExtensionGrantedById: userId,
+      },
+    });
+
+    // Logger l'action
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      userId,
+      TournamentActionType.TIME_EXTENSION_ADDED,
+      {
+        matchId,
+        roundNumber: match.round.roundNumber,
+        minutes,
+        totalExtension: newExtensionMinutes,
+        player1: match.player1 ? {
+          id: match.player1.id,
+          name: match.player1.username || match.player1.discordUsername,
+        } : null,
+        player2: match.player2 ? {
+          id: match.player2.id,
+          name: match.player2.username || match.player2.discordUsername,
+        } : null,
+      }
+    );
+
+    // Émettre l'événement WebSocket
+    TournamentSocketService.emitMatchTimeExtended(
+      tournamentId,
+      matchId,
+      newExtensionMinutes,
+      match.player1Id,
+      match.player2Id
+    );
+
+    return {
+      success: true,
+      totalExtensionMinutes: newExtensionMinutes,
+    };
   }
 }

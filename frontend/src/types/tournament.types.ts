@@ -284,6 +284,7 @@ export enum TournamentActionType {
   PLAYER_DROPPED = 'PLAYER_DROPPED',
   TOURNAMENT_COMPLETED = 'TOURNAMENT_COMPLETED',
   TOURNAMENT_CANCELLED = 'TOURNAMENT_CANCELLED',
+  TIME_EXTENSION_ADDED = 'TIME_EXTENSION_ADDED',
 }
 
 export interface User {
@@ -312,6 +313,10 @@ export interface TournamentMatch {
   bracketPosition: number | null;
   nextMatchId: string | null;
   isThirdPlaceMatch: boolean;
+  // Time extension fields
+  timeExtensionMinutes: number | null;
+  timeExtensionGrantedAt: Date | null;
+  timeExtensionGrantedById: string | null;
   createdAt: Date;
   updatedAt: Date;
   player1?: User | null;

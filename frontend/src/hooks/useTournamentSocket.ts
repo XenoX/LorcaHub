@@ -19,6 +19,8 @@ interface TournamentSocketEvents {
   'tournament:top-cut-started': { tournamentId: string };
   'tournament:completed': { tournamentId: string };
   'tournament:participant-status-changed': { tournamentId: string; participantId: string; status: string };
+  'tournament:timer-started': { tournamentId: string; roundId: string; roundNumber: number; startedAt: string };
+  'tournament:match-time-extended': { tournamentId: string; matchId: string; extensionMinutes: number; player1Id: string | null; player2Id: string | null };
   'match:chat-message': {
     matchId: string;
     message: {
@@ -122,6 +124,25 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
     };
 
+    // Timer started -> play sound and invalidate rounds
+    const onTimerStarted = () => {
+      // Play the disney-ding.mp3 sound to notify all participants
+      const audio = new Audio('/sounds/disney-ding.mp3');
+      audio.volume = 0.5;
+      audio.play().catch((err) => {
+        // Ignore autoplay errors (browser may block if no user interaction)
+        console.log('Could not play timer sound:', err.message);
+      });
+
+      // Invalidate rounds to update UI
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
+    };
+
+    // Match time extended -> invalidate rounds
+    const onMatchTimeExtended = () => {
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
+    };
+
     // Match lore updated -> update cache immediately for instant UI updates
     const onMatchLoreUpdated = (data: { matchId: string; player1Lore: number; player2Lore: number }) => {
       // Update tournament cache
@@ -165,6 +186,8 @@ export function useTournamentSocket(
     socket.on('tournament:player-dropped', onPlayerDropped);
     socket.on('tournament:top-cut-started', onTopCutStarted);
     socket.on('tournament:completed', onTournamentCompleted);
+    socket.on('tournament:timer-started', onTimerStarted);
+    socket.on('tournament:match-time-extended', onMatchTimeExtended);
 
     // Cleanup on unmount
     return () => {
@@ -183,6 +206,8 @@ export function useTournamentSocket(
       socket.off('tournament:player-dropped', onPlayerDropped);
       socket.off('tournament:top-cut-started', onTopCutStarted);
       socket.off('tournament:completed', onTournamentCompleted);
+      socket.off('tournament:timer-started', onTimerStarted);
+      socket.off('tournament:match-time-extended', onMatchTimeExtended);
     };
   }, [tournamentId, token, isAuthenticated, tournamentStatus, queryClient]);
 
