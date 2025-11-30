@@ -229,6 +229,7 @@ model User {
   player2TournamentMatches TournamentMatch[] @relation("Player2Matches")
   wonTournamentMatches     TournamentMatch[] @relation("WonMatches")
   reportedTournamentMatches TournamentMatch[] @relation("ReportedMatches")
+  timeExtensionGrantedMatches TournamentMatch[] @relation("TimeExtensionGrantedMatches")
   tournamentMatchOverrides TournamentMatchResultOverride[]
   previousWinnerOverrides  TournamentMatchResultOverride[] @relation("PreviousWinnerOverrides")
   newWinnerOverrides       TournamentMatchResultOverride[] @relation("NewWinnerOverrides")
@@ -762,6 +763,7 @@ enum TournamentActionType {
   PLAYER_DROPPED
   TOURNAMENT_COMPLETED
   TOURNAMENT_CANCELLED
+  TIME_EXTENSION_ADDED
 }
 
 model Tournament {
@@ -911,6 +913,12 @@ model TournamentMatch {
   bracketPosition Int?            // Position dans le bracket pour l'affichage UI
   nextMatchId     String?         // ID du match suivant où avance le gagnant
   isThirdPlaceMatch Boolean       @default(false) // True si c'est le match pour la 3e place
+
+  // Extension de temps pour ce match
+  timeExtensionMinutes  Int?      // Extension de temps en minutes (null = pas d'extension)
+  timeExtensionGrantedAt DateTime? // Quand l'extension a été accordée
+  timeExtensionGrantedById String? // ID de l'arbitre qui a accordé l'extension
+  timeExtensionGrantedBy User?    @relation("TimeExtensionGrantedMatches", fields: [timeExtensionGrantedById], references: [id])
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt

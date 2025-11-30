@@ -605,6 +605,16 @@ export const tournaments = {
       allMatchesCompleted: 'Tutti i match in questo round sono completati',
       disableFilterToSee: 'Disattiva il filtro per vedere i match',
       showAllMatches: 'Mostra tutti i match',
+
+      // Timer
+      startTimer: 'Avvia timer',
+      timerStarted: 'Timer avviato',
+      timerNotStarted: 'Timer non avviato',
+      timerStartError: 'Errore nell\'avvio del timer',
+      startTimerTitle: 'Avvia Timer',
+      startTimerMessage: 'Avviare il timer per questo round? Tutti i partecipanti saranno avvisati con un suono.',
+      startTimerConfirm: 'Avvia Timer',
+      startTimerCancel: 'Annulla',
     },
 
     // Matches table component
@@ -659,6 +669,18 @@ export const tournaments = {
       selectPlayer1: 'Seleziona il giocatore 1',
       playersMustBeDifferent: 'I due giocatori devono essere diversi',
       viewDecklistButton: 'Visualizza decklist',
+
+      // Time extension
+      addTimeExtension: 'Aggiungi tempo',
+      timeExtensionGranted: 'Estensione di {minutes} minuti concessa',
+      timeExtensionError: 'Errore nell\'aggiunta del tempo',
+      invalidTimeExtension: 'Seleziona un\'estensione valida (1-60 minuti)',
+      currentExtension: 'Estensione attuale',
+      selectTimeExtension: 'Seleziona il tempo da aggiungere',
+      customTimeExtension: 'Oppure inserisci minuti personalizzati (1-60)',
+      cancel: 'Annulla',
+      adding: 'Aggiunta...',
+      addTime: 'Aggiungi Tempo',
     },
 
     // Result modal component
@@ -1198,6 +1220,7 @@ export const tournaments = {
       resultReported: 'Risultato segnalato (Round {number}){players}',
       resultOverridden: 'Risultato sovrascritto dall\'arbitro (Round {number}){players}',
       playerDropped: 'DROP (R{number}) "{name}"',
+      timeExtensionAdded: 'Estensione di tempo (+{minutes}min) - Round {number}{players}',
 
       // Player labels
       player1: 'Giocatore 1',
@@ -1207,6 +1230,7 @@ export const tournaments = {
       // Result details
       type: 'Tipo',
       reason: 'Motivo',
+      totalExtension: 'Totale',
 
       // Filters
       filter: 'Filtra',
@@ -1229,6 +1253,7 @@ export const tournaments = {
         playerDropped: 'Giocatore ritirato',
         completed: 'Completato',
         cancelled: 'Annullato',
+        timeExtension: 'Estensione di tempo',
       },
     },
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle, Search, X, Filter } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle, Search, X, Filter, Play } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -31,6 +31,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showTopCutDialog, setShowTopCutDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showStartTimerDialog, setShowStartTimerDialog] = useState(false);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'swiss' | 'playoffs'>('swiss');
   const [playerSearchQuery, setPlayerSearchQuery] = useState('');
@@ -41,18 +42,10 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const previousUserMatchIdsRef = useRef<Set<string>>(new Set());
   const hasPlayedInitialSoundRef = useRef(false);
 
-  // Fetch rounds - WebSocket handles real-time updates, polling is just fallback
+  // Fetch rounds - WebSocket handles real-time updates via useTournamentSocket
   const { data: allRounds = [], isLoading } = useQuery({
     queryKey: ['rounds', tournament.id],
     queryFn: () => tournamentService.getRounds(tournament.id),
-    // Fallback polling (WebSocket handles real-time updates)
-    refetchInterval: () => {
-      // Only refresh if tournament is ongoing
-      if (tournament.status !== 'ONGOING') return false;
-
-      // Fallback polling every 2 minutes for everyone
-      return 120000;
-    },
   });
 
   // Filter rounds: show only published rounds for players, all rounds for managers
@@ -157,6 +150,20 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     },
   });
 
+  // Start timer mutation
+  const startTimerMutation = useMutation({
+    mutationFn: (roundId: string) => tournamentService.startRoundTimer(tournament.id, roundId),
+    onSuccess: () => {
+      showToast(t.tournaments.rounds.timerStarted || 'Timer started', 'success');
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+      setShowStartTimerDialog(false);
+      setSelectedRoundId(null);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.rounds.timerStartError || 'Failed to start timer', 'error');
+    },
+  });
+
   // Complete tournament mutation
   const completeTournamentMutation = useMutation({
     mutationFn: () => tournamentService.completeTournament(tournament.id),
@@ -213,6 +220,11 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const handleDeleteRound = (roundId: string) => {
     setSelectedRoundId(roundId);
     setShowDeleteDialog(true);
+  };
+
+  const handleStartTimer = (roundId: string) => {
+    setSelectedRoundId(roundId);
+    setShowStartTimerDialog(true);
   };
 
   const getMatchesForRound = (roundId: string) => {
@@ -709,6 +721,29 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         />
                       )}
 
+                      {/* Timer not started indicator */}
+                      {round.isPublished && !round.startedAt && tournament.roundDurationMinutes && getRoundStats(round.id).isInProgress && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-700 text-gray-300 gap-1.5">
+                          <Clock size={14} />
+                          {t.tournaments.rounds.timerNotStarted || 'Timer not started'}
+                        </span>
+                      )}
+
+                      {/* Start Timer Button */}
+                      {canManage && round.isPublished && !round.startedAt && tournament.roundDurationMinutes && getRoundStats(round.id).isInProgress && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleStartTimer(round.id);
+                          }}
+                          disabled={startTimerMutation.isPending}
+                          className="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                        >
+                          <Play size={14} />
+                          {t.tournaments.rounds.startTimer || 'Start timer'}
+                        </button>
+                      )}
+
                       {/* Publish and Delete Buttons */}
                       {canManage && !round.isPublished && (
                         <>
@@ -888,6 +923,24 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
           startTopCutMutation.mutate();
         }}
         onClose={() => setShowTopCutDialog(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showStartTimerDialog && selectedRoundId !== null}
+        title={t.tournaments.rounds.startTimerTitle || 'Start Timer'}
+        message={t.tournaments.rounds.startTimerMessage || 'Start the timer for this round? All participants will be notified with a sound.'}
+        confirmLabel={t.tournaments.rounds.startTimerConfirm || 'Start Timer'}
+        cancelLabel={t.tournaments.rounds.startTimerCancel || 'Cancel'}
+        variant="info"
+        onConfirm={() => {
+          if (selectedRoundId) {
+            startTimerMutation.mutate(selectedRoundId);
+          }
+        }}
+        onClose={() => {
+          setShowStartTimerDialog(false);
+          setSelectedRoundId(null);
+        }}
       />
     </div>
   );

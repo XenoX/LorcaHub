@@ -21,7 +21,8 @@ import {
   RefreshCw,
   Filter,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Timer
 } from 'lucide-react';
 import { TournamentActionType } from '../../types/tournament.types';
 import { formatDistanceToNow } from 'date-fns';
@@ -86,6 +87,7 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
       [TournamentActionType.PLAYER_DROPPED]: t.tournaments.history.filterLabels?.playerDropped || 'Joueur retiré',
       [TournamentActionType.TOURNAMENT_COMPLETED]: t.tournaments.history.filterLabels?.completed || 'Terminé',
       [TournamentActionType.TOURNAMENT_CANCELLED]: t.tournaments.history.filterLabels?.cancelled || 'Annulé',
+      [TournamentActionType.TIME_EXTENSION_ADDED]: t.tournaments.history.filterLabels?.timeExtension || 'Extension de temps',
     };
     return labels[type] || type;
   };
@@ -139,6 +141,8 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
         return <Trophy size={18} className="text-amber-400" />;
       case TournamentActionType.TOURNAMENT_CANCELLED:
         return <XCircle size={18} className="text-red-400" />;
+      case TournamentActionType.TIME_EXTENSION_ADDED:
+        return <Timer size={18} className="text-purple-400" />;
       default:
         return <Clock size={18} className="text-gray-400" />;
     }
@@ -190,6 +194,11 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
         return t.tournaments.history.tournamentCompleted;
       case TournamentActionType.TOURNAMENT_CANCELLED:
         return t.tournaments.history.tournamentCancelled;
+      case TournamentActionType.TIME_EXTENSION_ADDED:
+        return (t.tournaments.history.timeExtensionAdded || 'Extension de temps (+{minutes}min) - Ronde {number}')
+          .replace('{minutes}', String(actionData?.minutes || 0))
+          .replace('{number}', String(actionData?.roundNumber || ''))
+          .replace('{players}', getPlayersLabel(actionData));
       default:
         return actionType;
     }
@@ -205,6 +214,13 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
           <span className="text-xs text-gray-400">
             {actionData.resultType && `${t.tournaments.history.type}: ${actionData.resultType}`}
             {actionData.reason && ` - ${t.tournaments.history.reason}: ${actionData.reason}`}
+          </span>
+        );
+      case TournamentActionType.TIME_EXTENSION_ADDED:
+        return (
+          <span className="text-xs text-gray-400">
+            {actionData.player1?.name} vs {actionData.player2?.name || t.tournaments.history.bye}
+            {actionData.totalExtension > actionData.minutes && ` (${t.tournaments.history.totalExtension || 'Total'}: +${actionData.totalExtension}min)`}
           </span>
         );
       default:

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Trophy, Edit2, AlertTriangle, Layers } from 'lucide-react';
+import { Trophy, Edit2, AlertTriangle, Layers, Clock, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../common/Avatar';
 import { ResultModal } from './ResultModal';
 import { EditMatchModal } from './EditMatchModal';
 import { MatchIncidentModal } from './MatchIncidentModal';
 import { DecklistViewModal } from './DecklistViewModal';
+import { TimeExtensionModal } from './TimeExtensionModal';
 import type { TournamentMatch, Tournament, TournamentRound } from '../../types/tournament.types';
 import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType, TournamentStructure, ParticipantRole } from '../../types/tournament.types';
 import { tournamentService } from '../../services/tournamentService';
@@ -47,6 +48,8 @@ export function MatchesTable({
   const [openInOverrideMode, setOpenInOverrideMode] = useState(false);
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedDecklistInfo, setSelectedDecklistInfo] = useState<{ tournamentDeckId: string; playerName: string } | null>(null);
+  const [showTimeExtensionModal, setShowTimeExtensionModal] = useState(false);
+  const [selectedMatchForExtension, setSelectedMatchForExtension] = useState<TournamentMatch | null>(null);
 
   // Fetch all rounds to determine if this is the first elimination round
   const { data: allRounds = [] } = useQuery({
@@ -63,12 +66,11 @@ export function MatchesTable({
   });
 
   // Fetch tournament incidents for admins/judges (full details)
-  // WebSocket handles real-time updates, polling is just fallback
+  // WebSocket handles real-time updates via useTournamentSocket
   const { data: tournamentIncidents = [] } = useQuery({
     queryKey: ['tournaments', tournament.id, 'incidents'],
     queryFn: () => tournamentService.getTournamentIncidents(tournament.id),
     enabled: canEdit && !!currentUserId, // Only fetch if user is admin/judge
-    refetchInterval: 120000, // Fallback poll every 2 minutes
   });
 
   // Check if user is a participant
@@ -78,12 +80,11 @@ export function MatchesTable({
   );
 
   // Fetch match IDs with incidents for regular players
-  // WebSocket handles real-time updates, polling is just fallback
+  // WebSocket handles real-time updates via useTournamentSocket
   const { data: playerMatchIncidents = [] } = useQuery({
     queryKey: ['tournaments', tournament.id, 'my-incidents'],
     queryFn: () => tournamentService.getMyMatchIncidents(tournament.id),
     enabled: !canEdit && isParticipant, // Only fetch if user is a participant
-    refetchInterval: 120000, // Fallback poll every 2 minutes
   });
 
   // Check if a match has unresolved incidents
@@ -322,6 +323,21 @@ export function MatchesTable({
     }
   };
 
+  // Handle add time extension click
+  const handleAddTimeExtension = (match: TournamentMatch) => {
+    setSelectedMatchForExtension(match);
+    setShowTimeExtensionModal(true);
+  };
+
+  // Check if can add time extension to a match
+  const canAddTimeExtension = (match: TournamentMatch): boolean => {
+    if (!canEdit) return false;
+    if (match.status === TournamentMatchStatus.COMPLETED) return false;
+    if (match.isBye) return false;
+    if (!round?.isPublished) return false;
+    return true;
+  };
+
   if (matches.length === 0) {
     return (
       <div className="text-center py-12 text-gray-400">
@@ -543,17 +559,26 @@ export function MatchesTable({
 
                 {/* Status */}
                 <td className="py-3 px-4 text-center">
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    match.status === TournamentMatchStatus.COMPLETED
-                      ? 'bg-green-900/30 text-green-400'
-                      : match.status === TournamentMatchStatus.IN_PROGRESS
-                      ? 'bg-blue-900/30 text-blue-400'
-                      : 'bg-gray-700/30 text-gray-400'
-                  }`}>
-                    {match.status === TournamentMatchStatus.COMPLETED && t.tournaments.matches.completed}
-                    {match.status === TournamentMatchStatus.IN_PROGRESS && t.tournaments.matches.inProgress}
-                    {match.status === TournamentMatchStatus.PENDING && t.tournaments.matches.pending}
-                  </span>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      match.status === TournamentMatchStatus.COMPLETED
+                        ? 'bg-green-900/30 text-green-400'
+                        : match.status === TournamentMatchStatus.IN_PROGRESS
+                        ? 'bg-blue-900/30 text-blue-400'
+                        : 'bg-gray-700/30 text-gray-400'
+                    }`}>
+                      {match.status === TournamentMatchStatus.COMPLETED && t.tournaments.matches.completed}
+                      {match.status === TournamentMatchStatus.IN_PROGRESS && t.tournaments.matches.inProgress}
+                      {match.status === TournamentMatchStatus.PENDING && t.tournaments.matches.pending}
+                    </span>
+                    {/* Time extension badge */}
+                    {match.timeExtensionMinutes && match.timeExtensionMinutes > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-900/30 text-purple-400 rounded-full text-xs font-medium">
+                        <Clock size={12} />
+                        +{match.timeExtensionMinutes}min
+                      </span>
+                    )}
+                  </div>
                 </td>
 
                 {/* Actions */}
@@ -602,6 +627,16 @@ export function MatchesTable({
                         >
                           <Edit2 size={14} />
                           {t.tournaments.matches.overrideResultButton || 'Override'}
+                        </button>
+                      )}
+                      {/* Add time extension button */}
+                      {canAddTimeExtension(match) && (
+                        <button
+                          onClick={() => handleAddTimeExtension(match)}
+                          className="p-2 text-purple-400 hover:bg-purple-900/20 rounded transition-colors"
+                          title={t.tournaments.matches.addTimeExtension || 'Add time'}
+                        >
+                          <Plus size={16} />
                         </button>
                       )}
                     </div>
@@ -665,6 +700,18 @@ export function MatchesTable({
           onClose={() => {
             setShowDecklistModal(false);
             setSelectedDecklistInfo(null);
+          }}
+        />
+      )}
+
+      {/* Time Extension Modal */}
+      {showTimeExtensionModal && selectedMatchForExtension && (
+        <TimeExtensionModal
+          match={selectedMatchForExtension}
+          tournament={tournament}
+          onClose={() => {
+            setShowTimeExtensionModal(false);
+            setSelectedMatchForExtension(null);
           }}
         />
       )}

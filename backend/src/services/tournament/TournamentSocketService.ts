@@ -259,4 +259,44 @@ export class TournamentSocketService {
       timestamp: new Date().toISOString(),
     });
   }
+
+  /**
+   * Emit round timer started
+   * Notifies all participants that the round timer has begun
+   */
+  static emitTimerStarted(
+    tournamentId: string,
+    roundId: string,
+    roundNumber: number,
+    startedAt: Date
+  ) {
+    this.getIo().to(`tournament:${tournamentId}`).emit('tournament:timer-started', {
+      tournamentId,
+      roundId,
+      roundNumber,
+      startedAt: startedAt.toISOString(),
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  /**
+   * Emit match time extension granted
+   * Notifies participants that a match has received extra time
+   */
+  static emitMatchTimeExtended(
+    tournamentId: string,
+    matchId: string,
+    extensionMinutes: number,
+    player1Id: string | null,
+    player2Id: string | null
+  ) {
+    this.getIo().to(`tournament:${tournamentId}`).emit('tournament:match-time-extended', {
+      tournamentId,
+      matchId,
+      extensionMinutes,
+      player1Id,
+      player2Id,
+      timestamp: new Date().toISOString(),
+    });
+  }
 }

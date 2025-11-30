@@ -155,29 +155,27 @@ export function TournamentDetailPage() {
     setCanShare(!!navigator.share);
   }, []);
 
-  // Fetch broadcast message with fallback polling (WebSocket will handle real-time updates)
+  // Fetch broadcast message (WebSocket handles real-time updates via useTournamentSocket)
   const { data: broadcastMessage } = useQuery({
     queryKey: ['broadcastMessage', id],
     queryFn: () => tournamentService.getBroadcastMessage(id!),
     enabled: !!id && tournament?.status === TournamentStatus.ONGOING,
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 120000 : false, // Fallback poll every 2 minutes
   });
 
-  // Fetch standings (only for ONGOING or COMPLETED tournaments)
   // Fetch rounds (only for ONGOING or COMPLETED tournaments)
-  // WebSocket handles real-time updates, polling is just fallback
+  // WebSocket handles real-time updates via useTournamentSocket
   const { data: rounds = [] } = useQuery({
     queryKey: ['rounds', id],
     queryFn: () => tournamentService.getRounds(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 120000 : false, // Fallback poll every 2 minutes
   });
 
+  // Fetch standings (only for ONGOING or COMPLETED tournaments)
+  // WebSocket handles real-time updates via useTournamentSocket
   const { data: standings = [] } = useQuery({
     queryKey: ['standings', id],
     queryFn: () => tournamentService.getStandings(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    refetchInterval: tournament?.status === TournamentStatus.ONGOING ? 120000 : false, // Fallback poll every 2 minutes
   });
 
   // Extract matches from rounds instead of a separate API call
@@ -1019,6 +1017,7 @@ export function TournamentDetailPage() {
                           roundDurationMinutes={tournament.roundDurationMinutes}
                           roundType={myCurrentMatch.round?.roundType}
                           eliminationRound={myCurrentMatch.round?.eliminationRound}
+                          timeExtensionMinutes={myCurrentMatch.timeExtensionMinutes}
                           onReportResult={() => {
                             setSelectedMatch(myCurrentMatch);
                             setShowResultModal(true);
@@ -1030,8 +1029,8 @@ export function TournamentDetailPage() {
                         />
                         )}
 
-                        {/* Chat with opponent */}
-                        {(myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                        {/* Chat with opponent - Show here for non-SE tournaments */}
+                        {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
                           <MatchChat
                             tournamentId={tournament.id}
                             matchId={myCurrentMatch.id}
@@ -1185,6 +1184,14 @@ export function TournamentDetailPage() {
                     {/* Player Stats - Hide if eliminated */}
                     {!isEliminated && (
                       <div className="space-y-4">
+                      {/* Chat with opponent - Show here for SE tournaments (above stats) */}
+                      {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && myCurrentMatch && !isDropped && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                        <MatchChat
+                          tournamentId={tournament.id}
+                          matchId={myCurrentMatch.id}
+                          currentUserId={user.id}
+                        />
+                      )}
                       {/* Player Info Card */}
                       <div className="relative overflow-hidden mb-6 animate-fade-in">
                         <div className="relative">
