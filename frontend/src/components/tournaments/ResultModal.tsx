@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, UserX, AlertTriangle, Trophy } from 'lucide-react';
+import { X, UserX, AlertTriangle, Trophy, Clock } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -56,6 +56,103 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
 
   // Check if match can be overridden (backend determines this based on tournament type and next round status)
   const canBeOverridden = match.canBeOverridden;
+
+  // Determine if user is an arbiter (creator, judge, or admin)
+  const isArbiter = user && (
+    tournament.creatorId === user.id ||
+    tournament.tournamentOrganizerId === user.id ||
+    tournament.headJudgeId === user.id ||
+    user.role === 'ADMIN' ||
+    tournament.userParticipation?.role === 'JUDGE'
+  );
+
+  // Calculate if timer is expired
+  const isTimerExpired = useMemo(() => {
+    if (!match.round?.startedAt || !tournament.roundDurationMinutes) return false;
+    const startTime = new Date(match.round.startedAt).getTime();
+    const extensionMinutes = match.timeExtensionMinutes || 0;
+    const totalDuration = (tournament.roundDurationMinutes + extensionMinutes) * 60 * 1000;
+    return Date.now() > startTime + totalDuration;
+  }, [match.round?.startedAt, match.timeExtensionMinutes, tournament.roundDurationMinutes]);
+
+  /**
+   * Validate match result according to Lorcana rules
+   */
+  const validateMatchResult = (
+    format: BestOfFormat,
+    wins: number,
+    losses: number,
+    draws: number
+  ): { valid: boolean; error?: string } => {
+    const maxGames = format === 'BO1' ? 1 : format === 'BO3' ? 3 : 5;
+    const winsRequired = format === 'BO1' ? 1 : format === 'BO3' ? 2 : 3;
+    const totalGames = wins + losses + draws;
+    const isEliminationRound = match.round?.roundType === RoundType.ELIMINATION;
+
+    // 1. Check max games
+    if (totalGames > maxGames) {
+      return { valid: false, error: 'tooManyGames' };
+    }
+
+    // 2. Check only one draw allowed (except intentional draw 0-0-N)
+    const isIntentionalDraw = wins === 0 && losses === 0 && draws === maxGames;
+    if (draws > 1 && !isIntentionalDraw) {
+      return { valid: false, error: 'onlyOneDrawAllowed' };
+    }
+
+    // 3. If a player reached required wins, no draw possible after
+    if (wins >= winsRequired && draws > 0) {
+      return { valid: false, error: 'noDrawAfterWin' };
+    }
+    if (losses >= winsRequired && draws > 0) {
+      return { valid: false, error: 'noDrawAfterWin' };
+    }
+
+    // 4. If wins exceed required, invalid
+    if (wins > winsRequired || losses > winsRequired) {
+      return { valid: false, error: 'winsExceedRequired' };
+    }
+
+    // 5. Incomplete match (no winner yet)
+    const isMatchComplete = wins >= winsRequired || losses >= winsRequired || isIntentionalDraw;
+    if (!isMatchComplete) {
+      // In elimination, draw is not allowed (except intentional)
+      if (isEliminationRound && draws > 0 && !isIntentionalDraw) {
+        return { valid: false, error: 'noDrawInElimination' };
+      }
+      // Incomplete match only allowed if timer expired or arbiter
+      if (!isTimerExpired && !isArbiter) {
+        return { valid: false, error: 'matchIncomplete' };
+      }
+    }
+
+    return { valid: true };
+  };
+
+  // Get validation error message for current score
+  const getValidationMessage = (wins: number, losses: number, draws: number): string | null => {
+    const validation = validateMatchResult(activeTab, wins, losses, draws);
+    if (validation.valid) return null;
+
+    const winsRequired = activeTab === 'BO1' ? 1 : activeTab === 'BO3' ? 2 : 3;
+
+    switch (validation.error) {
+      case 'tooManyGames':
+        return t.tournaments.resultModal.validation?.tooManyGames || 'Trop de parties jouées';
+      case 'winsExceedRequired':
+        return (t.tournaments.resultModal.validation?.winsExceedRequired || '{wins} victoires suffisent').replace('{wins}', String(winsRequired));
+      case 'noDrawAfterWin':
+        return t.tournaments.resultModal.validation?.noDrawAfterWin || 'Pas de draw possible après une victoire décisive';
+      case 'onlyOneDrawAllowed':
+        return t.tournaments.resultModal.validation?.onlyOneDrawAllowed || 'Un seul draw possible par match';
+      case 'matchIncomplete':
+        return t.tournaments.resultModal.validation?.matchIncomplete || 'Match incomplet - timer non expiré';
+      case 'noDrawInElimination':
+        return t.tournaments.resultModal.validation?.noDrawInElimination || 'Pas de draw en ronde éliminatoire';
+      default:
+        return null;
+    }
+  };
 
   const reportMutation = useMutation({
     mutationFn: ({ resultType, winnerId }: { resultType: MatchResultType; winnerId: string | null }) =>
@@ -114,6 +211,7 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
         winnerId = null;
       }
     } else if (activeTab === 'BO3') {
+      // Résultats complets
       if (player1Wins === 2 && player2Wins === 0) {
         resultType = MatchResultType.WIN_2_0;
         winnerId = match.player1Id;
@@ -126,12 +224,30 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
       } else if (player2Wins === 2 && player1Wins === 1) {
         resultType = MatchResultType.WIN_2_1;
         winnerId = match.player2Id;
+      // Résultats incomplets (timer expiré ou arbitre)
+      } else if (player1Wins === 1 && player2Wins === 0 && draws === 0) {
+        // 1-0 incomplet
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 1 && player1Wins === 0 && draws === 0) {
+        // 0-1 incomplet
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 1 && player2Wins === 0 && draws === 1) {
+        // 1-0-1 incomplet
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 1 && player1Wins === 0 && draws === 1) {
+        // 0-1-1 incomplet
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE;
+        winnerId = match.player2Id;
       } else if (player1Wins === 1 && player2Wins === 1 && draws === 1 && !isEliminationRound) {
         // 1-1-1 = égalité (non autorisé en élimination)
-        resultType = MatchResultType.DRAW;
+        resultType = MatchResultType.WIN_1_1_DRAW;
         winnerId = null;
       }
     } else if (activeTab === 'BO5') {
+      // Résultats complets
       if (player1Wins === 3 && player2Wins === 0) {
         resultType = MatchResultType.WIN_3_0;
         winnerId = match.player1Id;
@@ -150,9 +266,58 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
       } else if (player2Wins === 3 && player1Wins === 2) {
         resultType = MatchResultType.WIN_3_2;
         winnerId = match.player2Id;
+      // Résultats incomplets (timer expiré ou arbitre)
+      } else if (player1Wins === 1 && player2Wins === 0 && draws === 0) {
+        // 1-0 incomplet BO5
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE_BO5;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 1 && player1Wins === 0 && draws === 0) {
+        // 0-1 incomplet BO5
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE_BO5;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 2 && player2Wins === 0 && draws === 0) {
+        // 2-0 incomplet BO5
+        resultType = MatchResultType.WIN_2_0_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 2 && player1Wins === 0 && draws === 0) {
+        // 0-2 incomplet BO5
+        resultType = MatchResultType.WIN_2_0_INCOMPLETE;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 2 && player2Wins === 1 && draws === 0) {
+        // 2-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_1_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 2 && player1Wins === 1 && draws === 0) {
+        // 1-2 incomplet BO5
+        resultType = MatchResultType.WIN_2_1_INCOMPLETE;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 1 && player2Wins === 0 && draws === 1) {
+        // 1-0-1 incomplet BO5
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE_BO5;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 1 && player1Wins === 0 && draws === 1) {
+        // 0-1-1 incomplet BO5
+        resultType = MatchResultType.WIN_1_0_INCOMPLETE_BO5;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 2 && player2Wins === 0 && draws === 1) {
+        // 2-0-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_0_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 2 && player1Wins === 0 && draws === 1) {
+        // 0-2-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_0_INCOMPLETE;
+        winnerId = match.player2Id;
+      } else if (player1Wins === 2 && player2Wins === 1 && draws === 1) {
+        // 2-1-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_1_INCOMPLETE;
+        winnerId = match.player1Id;
+      } else if (player2Wins === 2 && player1Wins === 1 && draws === 1) {
+        // 1-2-1 incomplet BO5
+        resultType = MatchResultType.WIN_2_1_INCOMPLETE;
+        winnerId = match.player2Id;
       } else if (player1Wins === 2 && player2Wins === 2 && draws === 1 && !isEliminationRound) {
         // 2-2-1 = égalité (non autorisé en élimination)
-        resultType = MatchResultType.DRAW;
+        resultType = MatchResultType.WIN_2_2_DRAW;
         winnerId = null;
       }
     }
@@ -191,34 +356,28 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
     const selectedGames = games.filter(g => g !== null).length;
     const player1Wins = games.filter(g => g === match.player1Id).length;
     const player2Wins = games.filter(g => g === match.player2Id).length;
-    const isEliminationRound = match.round?.roundType === RoundType.ELIMINATION;
+    const draws = games.filter(g => g === 'DRAW').length;
 
-    if (activeTab === 'BO1') {
-      // BO1 : 1 sélection suffit
-      if (selectedGames < 1) return true;
-      // En élimination, il faut un gagnant (pas de match nul)
-      if (isEliminationRound && player1Wins === 0 && player2Wins === 0) return true;
-      return false;
-    } else if (activeTab === 'BO3') {
-      // BO3 : un joueur a 2 victoires OU les 3 parties sont renseignées
-      const hasWinner = player1Wins >= 2 || player2Wins >= 2;
-      const allGamesPlayed = selectedGames === 3;
-      if (!hasWinner && !allGamesPlayed) return true;
-      // En élimination, il faut un gagnant (pas 1-1-1)
-      if (isEliminationRound && player1Wins === 1 && player2Wins === 1) return true;
-      return false;
-    } else if (activeTab === 'BO5') {
-      // BO5 : un joueur a 3 victoires OU les 5 parties sont renseignées
-      const hasWinner = player1Wins >= 3 || player2Wins >= 3;
-      const allGamesPlayed = selectedGames === 5;
-      if (!hasWinner && !allGamesPlayed) return true;
-      // En élimination, il faut un gagnant (pas 2-2-1)
-      if (isEliminationRound && player1Wins === 2 && player2Wins === 2) return true;
-      return false;
-    }
+    // No game selected yet
+    if (selectedGames === 0) return true;
 
-    return true;
+    // Use the validation function
+    const validation = validateMatchResult(activeTab, player1Wins, player2Wins, draws);
+    return !validation.valid;
   };
+
+  // Get current validation error for display
+  const currentValidationError = useMemo(() => {
+    const games = getCurrentGames();
+    const player1Wins = games.filter(g => g === match.player1Id).length;
+    const player2Wins = games.filter(g => g === match.player2Id).length;
+    const draws = games.filter(g => g === 'DRAW').length;
+    const selectedGames = games.filter(g => g !== null).length;
+
+    if (selectedGames === 0) return null;
+
+    return getValidationMessage(player1Wins, player2Wins, draws);
+  }, [bo1Games, bo3Games, bo5Games, activeTab, isTimerExpired, isArbiter]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -455,6 +614,35 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
 
           {/* Game Results */}
           {renderGameSelector()}
+
+          {/* Validation Error Message */}
+          {currentValidationError && (
+            <div className="bg-red-900/20 border border-red-700 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-red-300 font-medium">{currentValidationError}</p>
+                  {currentValidationError.includes('timer') && !isTimerExpired && (
+                    <p className="text-red-200/80 text-sm mt-1 flex items-center gap-1">
+                      <Clock size={14} />
+                      {t.tournaments.resultModal.validation?.availableWhenExpired || 'Ce résultat sera disponible quand le timer sera expiré'}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Timer Status Info */}
+          {!isArbiter && match.round?.startedAt && (
+            <div className={`rounded-lg p-3 text-sm flex items-center gap-2 ${isTimerExpired ? 'bg-green-900/20 border border-green-700 text-green-300' : 'bg-gray-800 text-gray-400'}`}>
+              <Clock size={16} />
+              {isTimerExpired
+                ? (t.tournaments.resultModal.validation?.timerExpired || 'Timer expiré - tous les résultats sont disponibles')
+                : (t.tournaments.resultModal.validation?.timerRunning || 'Timer en cours - certains résultats nécessitent que le timer soit expiré')
+              }
+            </div>
+          )}
 
           {/* Divider */}
           <div className="relative">

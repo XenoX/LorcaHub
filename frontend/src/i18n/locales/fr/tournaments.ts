@@ -82,6 +82,10 @@ export const tournaments = {
     soundPermissionInstructions: 'Pour activer les sons : cliquez sur l\'icône 🔒 dans la barre d\'adresse → Autorisations du site → Son → Autoriser',
     soundEnabled: 'Son activé ! Vous serez notifié au démarrage du tournoi.',
     soundBlocked: 'Les sons sont bloqués par votre navigateur. Cliquez à nouveau ou autorisez les sons dans les paramètres du site.',
+    soundNotificationsTitle: 'Notifications sonores',
+    soundNewMatch: 'Nouveau match disponible',
+    soundTimerStarted: 'Timer de ronde lancé',
+    soundTimerEnded: 'Temps écoulé',
 
     // Match chat
     chat: {
@@ -599,6 +603,22 @@ export const tournaments = {
     startTopCutMessage: 'Êtes-vous sûr de vouloir lancer la phase de Top {topCutSize} ? Les {topCutSize} meilleurs joueurs avanceront dans le tableau d\'élimination directe. Cette action ne peut pas être annulée.',
     startTopCutConfirm: 'Lancer le Top Cut',
     startTopCutCancel: 'Annuler',
+
+    // Filter
+    showOnlyUnfinished: 'Non terminés uniquement',
+    allMatchesCompleted: 'Tous les matchs de cette ronde sont terminés',
+    disableFilterToSee: 'Désactivez le filtre pour voir les matchs',
+    showAllMatches: 'Afficher tous les matchs',
+
+    // Timer
+    startTimer: 'Lancer le timer',
+    timerStarted: 'Timer lancé',
+    timerNotStarted: 'Timer non lancé',
+    timerStartError: 'Erreur lors du lancement du timer',
+    startTimerTitle: 'Lancer le Timer',
+    startTimerMessage: 'Lancer le timer pour cette ronde ? Tous les participants seront notifiés par un son.',
+    startTimerConfirm: 'Lancer le Timer',
+    startTimerCancel: 'Annuler',
   },
 
   // Matches table component
@@ -652,6 +672,19 @@ export const tournaments = {
     editError: 'Erreur lors de la modification du match',
     selectPlayer1: 'Veuillez sélectionner le joueur 1',
     playersMustBeDifferent: 'Les deux joueurs doivent être différents',
+    viewDecklistButton: 'Voir la decklist',
+
+    // Time extension
+    addTimeExtension: 'Ajouter du temps',
+    timeExtensionGranted: 'Extension de {minutes} minutes accordée',
+    timeExtensionError: 'Erreur lors de l\'ajout de temps',
+    invalidTimeExtension: 'Veuillez sélectionner une extension valide (1-60 minutes)',
+    currentExtension: 'Extension actuelle',
+    selectTimeExtension: 'Sélectionner le temps à ajouter',
+    customTimeExtension: 'Ou entrer un nombre de minutes (1-60)',
+    cancel: 'Annuler',
+    adding: 'Ajout...',
+    addTime: 'Ajouter du temps',
   },
 
   // Result modal component
@@ -1047,6 +1080,19 @@ export const tournaments = {
     errorEdit: 'Erreur lors de la modification du résultat',
     errorReasonRequired: 'Veuillez indiquer la raison de la modification',
     errorInvalidResult: 'Résultat invalide. Veuillez vérifier les sélections.',
+
+    // Validation messages
+    validation: {
+      tooManyGames: 'Trop de parties jouées',
+      winsExceedRequired: '{wins} victoires suffisent',
+      noDrawAfterWin: 'Pas de draw possible après une victoire décisive',
+      onlyOneDrawAllowed: 'Un seul draw possible par match',
+      matchIncomplete: 'Match incomplet - timer non expiré',
+      noDrawInElimination: 'Pas de draw en ronde éliminatoire',
+      availableWhenExpired: 'Ce résultat sera disponible quand le timer sera expiré',
+      timerExpired: 'Timer expiré - tous les résultats sont disponibles',
+      timerRunning: 'Timer en cours - certains résultats nécessitent que le timer soit expiré',
+    },
   },
 
   // Registration modal
@@ -1145,6 +1191,7 @@ export const tournaments = {
     // Label
     deckLabel: 'Deck',
     deckRequired: 'Deck *',
+    deckOptional: 'Deck (optionnel)',
 
     // Loading & Error states
     loadingDecks: 'Chargement de vos decks...',
@@ -1187,10 +1234,12 @@ export const tournaments = {
     roundGenerated: 'Ronde {number} générée',
     roundPublished: 'Ronde {number} publiée',
     roundDeleted: 'Ronde {number} supprimée ({count} match{plural})',
+    timerStarted: 'Timer lancé - Ronde {number}',
     matchEdited: 'Match modifié (Ronde {number})',
     resultReported: 'Résultat reporté (Ronde {number}){players}',
     resultOverridden: 'Résultat modifié par arbitre (Ronde {number}){players}',
     playerDropped: 'DROP (R{number}) "{name}"',
+    timeExtensionAdded: 'Extension de temps (+{minutes}min) - Ronde {number}{players}',
 
     // Player labels
     player1: 'Joueur 1',
@@ -1200,6 +1249,7 @@ export const tournaments = {
     // Result details
     type: 'Type',
     reason: 'Raison',
+    totalExtension: 'Total',
 
     // Filters
     filter: 'Filtrer',
@@ -1216,12 +1266,14 @@ export const tournaments = {
       roundGenerated: 'Ronde générée',
       roundPublished: 'Ronde publiée',
       roundDeleted: 'Ronde supprimée',
+      timerStarted: 'Timer lancé',
       matchEdited: 'Match modifié',
       resultReported: 'Résultat reporté',
       resultOverridden: 'Résultat modifié',
       playerDropped: 'Joueur retiré',
       completed: 'Terminé',
       cancelled: 'Annulé',
+      timeExtension: 'Extension de temps',
     },
   },
 

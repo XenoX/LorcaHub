@@ -7,6 +7,8 @@ interface Player {
   userId: string;
   matchPoints: number;
   omwPercent: number; // Opponent Match Win percentage for tie-breaking
+  gwPercent: number; // Game Win percentage for tie-breaking
+  ogwPercent: number; // Opponent Game Win percentage for tie-breaking
   previousOpponentIds: Set<string>; // Track opponents to avoid rematches
   hasHadBye: boolean;
 }
@@ -18,14 +20,26 @@ interface Pairing {
 
 export class SwissPairingService {
   /**
+   * Shuffle Fisher-Yates pour mélanger un tableau
+   */
+  private static shuffle<T>(array: T[]): void {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  /**
    * Génère les pairages pour une ronde Swiss
    * @param tournamentId ID du tournoi
    * @param roundNumber Numéro de la ronde à générer
+   * @param totalRounds Nombre total de rondes prévues (pour savoir si c'est la dernière)
    * @returns Liste des pairages
    */
   static async generatePairings(
     tournamentId: string,
-    roundNumber: number
+    roundNumber: number,
+    totalRounds?: number
   ): Promise<Pairing[]> {
     // 1. Récupérer tous les participants joueurs actifs (approuvés et non droppés)
     const participants = await prisma.tournamentParticipant.findMany({
@@ -99,103 +113,225 @@ export class SwissPairingService {
         userId: participant.userId,
         matchPoints: standing?.matchPoints || 0,
         omwPercent: standing?.omwPercent || 0,
+        gwPercent: standing?.gwPercent || 0,
+        ogwPercent: standing?.ogwPercent || 0,
         previousOpponentIds,
         hasHadBye,
       };
     });
 
-    // 4. Trier les joueurs par points, puis par OMW% (tie-breaker)
-    players.sort((a, b) => {
-      if (b.matchPoints !== a.matchPoints) {
-        return b.matchPoints - a.matchPoints;
-      }
-      return b.omwPercent - a.omwPercent;
-    });
+    // 4. Générer les pairages selon le type de ronde
+    const isFirstRound = roundNumber === 1;
+    const isLastRound = totalRounds !== undefined && roundNumber === totalRounds;
 
-    // 5. Générer les pairages Swiss
-    const pairings = this.pairPlayers(players);
+    const pairings = this.pairPlayers(players, isFirstRound, isLastRound);
 
     return pairings;
   }
 
   /**
    * Algorithme de pairage Swiss
-   * Groupe les joueurs par brackets (même nombre de points) et appaire dans chaque bracket
+   * - R1 : Shuffle complet puis pairing simple
+   * - Rondes intermédiaires : Grouper par points, shuffle dans chaque groupe, floating pour éviter rematches
+   * - Dernière ronde : Tri strict par classement, pairing 1v2, 3v4...
    */
-  private static pairPlayers(players: Player[]): Pairing[] {
+  private static pairPlayers(players: Player[], isFirstRound: boolean, isLastRound: boolean): Pairing[] {
     const pairings: Pairing[] = [];
-    const unpaired = new Set(players.map((p) => p.userId));
 
-    // Si le nombre de joueurs est impair, assigner le BYE dès le début
-    // Prioriser les joueurs avec le moins de points qui n'ont jamais eu de BYE
+    // Gérer le BYE si nombre impair
+    let byePlayer: Player | null = null;
     if (players.length % 2 === 1) {
-      // Trier par points (ascendant) pour donner le BYE au joueur le plus bas
-      const sortedForBye = [...players].sort((a, b) => {
-        // D'abord, prioriser ceux qui n'ont jamais eu de BYE
-        if (a.hasHadBye !== b.hasHadBye) {
-          return a.hasHadBye ? 1 : -1;
-        }
-        // Ensuite, donner le BYE au joueur avec le moins de points
-        return a.matchPoints - b.matchPoints;
-      });
-
-      const byePlayer = sortedForBye[0];
-      pairings.push({
-        player1Id: byePlayer.userId,
-        player2Id: null, // bye
-      });
-      unpaired.delete(byePlayer.userId);
-    }
-
-    // Grouper les joueurs par brackets (même nombre de points)
-    const brackets = new Map<number, Player[]>();
-    players.forEach((player) => {
-      if (unpaired.has(player.userId)) {
-        if (!brackets.has(player.matchPoints)) {
-          brackets.set(player.matchPoints, []);
-        }
-        brackets.get(player.matchPoints)!.push(player);
-      }
-    });
-
-    // Pairer dans chaque bracket, en commençant par le plus haut
-    const sortedBrackets = Array.from(brackets.entries()).sort(
-      ([a], [b]) => b - a
-    );
-
-    for (const [_, bracketPlayers] of sortedBrackets) {
-      this.pairBracket(bracketPlayers, unpaired, pairings);
-    }
-
-    // Gérer les joueurs restants (ne devrait plus arriver avec le BYE assigné au début)
-    if (unpaired.size > 1) {
-      // Si plusieurs joueurs restent, on les appaire de force
-      const remainingPlayers = players.filter((p) => unpaired.has(p.userId));
-      for (let i = 0; i < remainingPlayers.length - 1; i += 2) {
-        pairings.push({
-          player1Id: remainingPlayers[i].userId,
-          player2Id: remainingPlayers[i + 1].userId,
-        });
-      }
-      // S'il en reste un, bye (ne devrait pas arriver)
-      if (remainingPlayers.length % 2 === 1) {
-        const playerWithoutBye = remainingPlayers.find(p => !p.hasHadBye);
-        const byePlayer = playerWithoutBye || remainingPlayers[remainingPlayers.length - 1];
-        pairings.push({
-          player1Id: byePlayer.userId,
-          player2Id: null,
-        });
-      }
-    } else if (unpaired.size === 1) {
-      // Un seul joueur reste (ne devrait pas arriver avec le BYE assigné au début)
-      const byePlayer = players.find((p) => unpaired.has(p.userId))!;
+      byePlayer = this.selectByePlayer(players);
       pairings.push({
         player1Id: byePlayer.userId,
         player2Id: null,
       });
     }
 
+    // Filtrer les joueurs actifs (sans le joueur qui a le BYE)
+    const activePlayers = byePlayer
+      ? players.filter((p) => p.userId !== byePlayer!.userId)
+      : [...players];
+
+    if (isFirstRound) {
+      // RONDE 1 : Shuffle complet puis pairing simple
+      this.shuffle(activePlayers);
+      this.pairInOrder(activePlayers, pairings);
+    } else if (isLastRound) {
+      // DERNIÈRE RONDE : Tri strict par classement, pairing 1v2, 3v4...
+      this.sortByRanking(activePlayers);
+      this.pairByRanking(activePlayers, pairings);
+    } else {
+      // RONDES INTERMÉDIAIRES : Grouper par points, shuffle dans chaque groupe, floating
+      this.pairWithFloating(activePlayers, pairings);
+    }
+
     return pairings;
+  }
+
+  /**
+   * Sélectionne le joueur qui recevra le BYE
+   * Prioriser : joueurs sans BYE précédent > joueurs avec moins de points > aléatoire
+   */
+  private static selectByePlayer(players: Player[]): Player {
+    // Trouver le score minimum parmi les joueurs sans BYE précédent
+    const eligiblePlayers = players.filter(p => !p.hasHadBye);
+    const pool = eligiblePlayers.length > 0 ? eligiblePlayers : players;
+
+    // Trouver le score minimum
+    const minPoints = Math.min(...pool.map(p => p.matchPoints));
+
+    // Filtrer les joueurs avec le score minimum
+    const candidates = pool.filter(p => p.matchPoints === minPoints);
+
+    // Sélectionner aléatoirement parmi les candidats
+    const randomIndex = Math.floor(Math.random() * candidates.length);
+    return candidates[randomIndex];
+  }
+
+  /**
+   * Pairing simple dans l'ordre (pour R1 après shuffle)
+   */
+  private static pairInOrder(players: Player[], pairings: Pairing[]): void {
+    for (let i = 0; i < players.length - 1; i += 2) {
+      pairings.push({
+        player1Id: players[i].userId,
+        player2Id: players[i + 1].userId,
+      });
+    }
+  }
+
+  /**
+   * Tri par classement strict (points > OMW% > GW% > OGW%)
+   */
+  private static sortByRanking(players: Player[]): void {
+    players.sort((a, b) => {
+      if (b.matchPoints !== a.matchPoints) {
+        return b.matchPoints - a.matchPoints;
+      }
+      if (b.omwPercent !== a.omwPercent) {
+        return b.omwPercent - a.omwPercent;
+      }
+      if (b.gwPercent !== a.gwPercent) {
+        return b.gwPercent - a.gwPercent;
+      }
+      return b.ogwPercent - a.ogwPercent;
+    });
+  }
+
+  /**
+   * Pairing par classement pour la dernière ronde (1v2, 3v4...)
+   * Évite les rematches en cherchant le prochain adversaire valide
+   */
+  private static pairByRanking(players: Player[], pairings: Pairing[]): void {
+    const paired = new Set<string>();
+
+    for (let i = 0; i < players.length; i++) {
+      if (paired.has(players[i].userId)) continue;
+
+      const player1 = players[i];
+
+      // Chercher le prochain joueur non pairé qui n'est pas un rematch
+      for (let j = i + 1; j < players.length; j++) {
+        if (paired.has(players[j].userId)) continue;
+
+        const player2 = players[j];
+
+        if (!player1.previousOpponentIds.has(player2.userId)) {
+          pairings.push({
+            player1Id: player1.userId,
+            player2Id: player2.userId,
+          });
+          paired.add(player1.userId);
+          paired.add(player2.userId);
+          break;
+        }
+      }
+    }
+
+    // Pairer les restants (rematches forcés si nécessaire)
+    const remaining = players.filter((p) => !paired.has(p.userId));
+    for (let i = 0; i < remaining.length - 1; i += 2) {
+      pairings.push({
+        player1Id: remaining[i].userId,
+        player2Id: remaining[i + 1].userId,
+      });
+    }
+  }
+
+  /**
+   * Pairing pour rondes intermédiaires avec floating
+   * - Groupe par points
+   * - Shuffle dans chaque groupe
+   * - Float down si pas d'adversaire sans rematch
+   */
+  private static pairWithFloating(players: Player[], pairings: Pairing[]): void {
+    // Grouper les joueurs par points
+    const brackets = new Map<number, Player[]>();
+    players.forEach((player) => {
+      if (!brackets.has(player.matchPoints)) {
+        brackets.set(player.matchPoints, []);
+      }
+      brackets.get(player.matchPoints)!.push(player);
+    });
+
+    // Trier les brackets par points (du plus haut au plus bas)
+    const sortedBracketKeys = Array.from(brackets.keys()).sort((a, b) => b - a);
+
+    // Shuffle chaque bracket
+    for (const key of sortedBracketKeys) {
+      this.shuffle(brackets.get(key)!);
+    }
+
+    // Pairer avec floating
+    let floaters: Player[] = [];
+
+    for (const key of sortedBracketKeys) {
+      const bracket = brackets.get(key)!;
+      // Ajouter les floaters du bracket précédent au début
+      const pool = [...floaters, ...bracket];
+      floaters = [];
+
+      while (pool.length >= 2) {
+        const player1 = pool.shift()!;
+
+        // Chercher un adversaire sans rematch
+        const validIndex = pool.findIndex(
+          (p) => !player1.previousOpponentIds.has(p.userId)
+        );
+
+        if (validIndex !== -1) {
+          const player2 = pool.splice(validIndex, 1)[0];
+          pairings.push({
+            player1Id: player1.userId,
+            player2Id: player2.userId,
+          });
+        } else {
+          // Pas d'adversaire valide → float down vers le prochain bracket
+          floaters.push(player1);
+        }
+      }
+
+      // Joueur impair restant → float down
+      if (pool.length === 1) {
+        floaters.push(pool[0]);
+      }
+    }
+
+    // Dernier recours : pairer les floaters restants (rematch forcé si nécessaire)
+    while (floaters.length >= 2) {
+      const p1 = floaters.shift()!;
+      const p2 = floaters.shift()!;
+      pairings.push({
+        player1Id: p1.userId,
+        player2Id: p2.userId,
+      });
+    }
+
+    // S'il reste un floater, c'est une erreur (ne devrait pas arriver avec BYE géré en amont)
+    if (floaters.length === 1) {
+      console.warn('Un joueur reste sans adversaire après floating:', floaters[0].userId);
+    }
   }
 
   /**

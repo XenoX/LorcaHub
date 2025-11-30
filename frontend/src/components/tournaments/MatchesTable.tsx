@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Trophy, Edit2, AlertTriangle } from 'lucide-react';
+import { Trophy, Edit2, AlertTriangle, Layers, Clock, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../common/Avatar';
 import { ResultModal } from './ResultModal';
 import { EditMatchModal } from './EditMatchModal';
 import { MatchIncidentModal } from './MatchIncidentModal';
+import { DecklistViewModal } from './DecklistViewModal';
+import { TimeExtensionModal } from './TimeExtensionModal';
 import type { TournamentMatch, Tournament, TournamentRound } from '../../types/tournament.types';
-import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType, TournamentStructure } from '../../types/tournament.types';
+import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType, TournamentStructure, ParticipantRole } from '../../types/tournament.types';
 import { tournamentService } from '../../services/tournamentService';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -16,10 +18,12 @@ interface MatchesTableProps {
   currentUserId: string | undefined;
   currentUserRole?: string;
   canEdit: boolean;
+  canViewDecklists?: boolean; // If true, show deck icon for judges/head judge
   round?: TournamentRound;
   onResultReported?: () => void;
   onMatchEdited?: () => void;
   isFiltered?: boolean; // If true, hide "missing players" warning (visual filter active)
+  onPlayerClick?: (playerName: string) => void; // Callback when clicking on a player name
 }
 
 export function MatchesTable({
@@ -28,10 +32,12 @@ export function MatchesTable({
   currentUserId,
   currentUserRole,
   canEdit,
+  canViewDecklists = false,
   round,
   onResultReported,
   onMatchEdited,
-  isFiltered = false
+  isFiltered = false,
+  onPlayerClick
 }: MatchesTableProps) {
   const t = useTranslation();
   const [selectedMatch, setSelectedMatch] = useState<TournamentMatch | null>(null);
@@ -40,6 +46,10 @@ export function MatchesTable({
   const [showIncidentModal, setShowIncidentModal] = useState(false);
   const [selectedIncidentMatch, setSelectedIncidentMatch] = useState<TournamentMatch | null>(null);
   const [openInOverrideMode, setOpenInOverrideMode] = useState(false);
+  const [showDecklistModal, setShowDecklistModal] = useState(false);
+  const [selectedDecklistInfo, setSelectedDecklistInfo] = useState<{ tournamentDeckId: string; playerName: string } | null>(null);
+  const [showTimeExtensionModal, setShowTimeExtensionModal] = useState(false);
+  const [selectedMatchForExtension, setSelectedMatchForExtension] = useState<TournamentMatch | null>(null);
 
   // Fetch all rounds to determine if this is the first elimination round
   const { data: allRounds = [] } = useQuery({
@@ -56,12 +66,11 @@ export function MatchesTable({
   });
 
   // Fetch tournament incidents for admins/judges (full details)
-  // WebSocket handles real-time updates, polling is just fallback
+  // WebSocket handles real-time updates via useTournamentSocket
   const { data: tournamentIncidents = [] } = useQuery({
     queryKey: ['tournaments', tournament.id, 'incidents'],
     queryFn: () => tournamentService.getTournamentIncidents(tournament.id),
     enabled: canEdit && !!currentUserId, // Only fetch if user is admin/judge
-    refetchInterval: 120000, // Fallback poll every 2 minutes
   });
 
   // Check if user is a participant
@@ -71,12 +80,11 @@ export function MatchesTable({
   );
 
   // Fetch match IDs with incidents for regular players
-  // WebSocket handles real-time updates, polling is just fallback
+  // WebSocket handles real-time updates via useTournamentSocket
   const { data: playerMatchIncidents = [] } = useQuery({
     queryKey: ['tournaments', tournament.id, 'my-incidents'],
     queryFn: () => tournamentService.getMyMatchIncidents(tournament.id),
     enabled: !canEdit && isParticipant, // Only fetch if user is a participant
-    refetchInterval: 120000, // Fallback poll every 2 minutes
   });
 
   // Check if a match has unresolved incidents
@@ -250,12 +258,24 @@ export function MatchesTable({
     }
 
     const resultLabels: Record<MatchResultType, string> = {
+      // Best of 1
       [MatchResultType.WIN_1_0]: '1-0',
+      // Best of 3 - Complets
       [MatchResultType.WIN_2_0]: '2-0',
       [MatchResultType.WIN_2_1]: '2-1',
+      // Best of 3 - Incomplets
+      [MatchResultType.WIN_1_0_INCOMPLETE]: '1-0',
+      [MatchResultType.WIN_1_1_DRAW]: '1-1-1',
+      // Best of 5 - Complets
       [MatchResultType.WIN_3_0]: '3-0',
       [MatchResultType.WIN_3_1]: '3-1',
       [MatchResultType.WIN_3_2]: '3-2',
+      // Best of 5 - Incomplets
+      [MatchResultType.WIN_1_0_INCOMPLETE_BO5]: '1-0',
+      [MatchResultType.WIN_2_0_INCOMPLETE]: '2-0',
+      [MatchResultType.WIN_2_1_INCOMPLETE]: '2-1',
+      [MatchResultType.WIN_2_2_DRAW]: '2-2-1',
+      // Autres
       [MatchResultType.DRAW]: t.tournaments.matches.draw,
       [MatchResultType.BYE]: t.tournaments.matches.bye,
       [MatchResultType.WIN_BY_FORFEIT]: t.tournaments.matches.forfeit,
@@ -295,6 +315,39 @@ export function MatchesTable({
     setShowEditModal(false);
     setSelectedMatch(null);
     onMatchEdited?.();
+  };
+
+  // Get tournament deck ID for a player
+  const getPlayerTournamentDeckId = (playerId: string | null): string | undefined => {
+    if (!playerId) return undefined;
+    const participant = tournament.participants?.find(
+      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+    );
+    return participant?.tournamentDeckId;
+  };
+
+  // Handle deck icon click
+  const handleViewDecklist = (playerId: string | null, playerName: string) => {
+    const tournamentDeckId = getPlayerTournamentDeckId(playerId);
+    if (tournamentDeckId) {
+      setSelectedDecklistInfo({ tournamentDeckId, playerName });
+      setShowDecklistModal(true);
+    }
+  };
+
+  // Handle add time extension click
+  const handleAddTimeExtension = (match: TournamentMatch) => {
+    setSelectedMatchForExtension(match);
+    setShowTimeExtensionModal(true);
+  };
+
+  // Check if can add time extension to a match
+  const canAddTimeExtension = (match: TournamentMatch): boolean => {
+    if (!canEdit) return false;
+    if (match.status === TournamentMatchStatus.COMPLETED) return false;
+    if (match.isBye) return false;
+    if (!round?.isPublished) return false;
+    return true;
   };
 
   if (matches.length === 0) {
@@ -393,22 +446,43 @@ export function MatchesTable({
                           alt={match.player1.username || match.player1.discordUsername || 'Player 1'}
                           size="sm"
                         />
-                        <span className={`${
-                          match.winnerId === match.player1Id
-                            ? 'text-white font-semibold'
-                            : match.player1Id && duplicatePlayers.has(match.player1Id)
-                            ? 'text-red-300 font-semibold'
-                            : isPlayerDropped(match.player1Id)
-                            ? 'text-red-400'
-                            : 'text-gray-300'
-                        } ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const playerName = match.player1?.username || match.player1?.discordUsername;
+                            if (playerName && onPlayerClick) {
+                              onPlayerClick(playerName);
+                            }
+                          }}
+                          className={`${
+                            match.winnerId === match.player1Id
+                              ? 'text-white font-semibold'
+                              : match.player1Id && duplicatePlayers.has(match.player1Id)
+                              ? 'text-red-300 font-semibold'
+                              : isPlayerDropped(match.player1Id)
+                              ? 'text-red-400'
+                              : 'text-gray-300'
+                          } ${match.player1Id === currentUserId ? 'font-bold' : ''} ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                        >
                           {match.player1.username || match.player1.discordUsername}
-                        </span>
+                        </button>
                         {match.winnerId === match.player1Id && (
                           <Trophy size={16} className="text-yellow-400" />
                         )}
                         {match.player1Id && duplicatePlayers.has(match.player1Id) && (
                           <span className="text-red-400 text-xs font-semibold">⚠️</span>
+                        )}
+                        {canViewDecklists && getPlayerTournamentDeckId(match.player1Id) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewDecklist(match.player1Id, match.player1?.username || match.player1?.discordUsername || 'Player 1');
+                            }}
+                            className="text-gray-400 hover:text-purple-400 transition-colors"
+                            title={t.tournaments.matches.viewDecklistButton || 'View decklist'}
+                          >
+                            <Layers size={16} />
+                          </button>
                         )}
                       </>
                     ) : (
@@ -433,22 +507,43 @@ export function MatchesTable({
                         alt={match.player2.username || match.player2.discordUsername || 'Player 2'}
                         size="sm"
                       />
-                      <span className={`${
-                        match.winnerId === match.player2Id
-                          ? 'text-white font-semibold'
-                          : match.player2Id && duplicatePlayers.has(match.player2Id)
-                          ? 'text-red-300 font-semibold'
-                          : isPlayerDropped(match.player2Id)
-                          ? 'text-red-400'
-                          : 'text-gray-300'
-                      } ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const playerName = match.player2?.username || match.player2?.discordUsername;
+                          if (playerName && onPlayerClick) {
+                            onPlayerClick(playerName);
+                          }
+                        }}
+                        className={`${
+                          match.winnerId === match.player2Id
+                            ? 'text-white font-semibold'
+                            : match.player2Id && duplicatePlayers.has(match.player2Id)
+                            ? 'text-red-300 font-semibold'
+                            : isPlayerDropped(match.player2Id)
+                            ? 'text-red-400'
+                            : 'text-gray-300'
+                        } ${match.player2Id === currentUserId ? 'font-bold' : ''} ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                      >
                         {match.player2.username || match.player2.discordUsername}
-                      </span>
+                      </button>
                       {match.winnerId === match.player2Id && (
                         <Trophy size={16} className="text-yellow-400" />
                       )}
                       {match.player2Id && duplicatePlayers.has(match.player2Id) && (
                         <span className="text-red-400 text-xs font-semibold">⚠️</span>
+                      )}
+                      {canViewDecklists && getPlayerTournamentDeckId(match.player2Id) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewDecklist(match.player2Id, match.player2?.username || match.player2?.discordUsername || 'Player 2');
+                          }}
+                          className="text-gray-400 hover:text-purple-400 transition-colors"
+                          title={t.tournaments.matches.viewDecklistButton || 'View decklist'}
+                        >
+                          <Layers size={16} />
+                        </button>
                       )}
                     </div>
                   ) : (
@@ -476,17 +571,26 @@ export function MatchesTable({
 
                 {/* Status */}
                 <td className="py-3 px-4 text-center">
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    match.status === TournamentMatchStatus.COMPLETED
-                      ? 'bg-green-900/30 text-green-400'
-                      : match.status === TournamentMatchStatus.IN_PROGRESS
-                      ? 'bg-blue-900/30 text-blue-400'
-                      : 'bg-gray-700/30 text-gray-400'
-                  }`}>
-                    {match.status === TournamentMatchStatus.COMPLETED && t.tournaments.matches.completed}
-                    {match.status === TournamentMatchStatus.IN_PROGRESS && t.tournaments.matches.inProgress}
-                    {match.status === TournamentMatchStatus.PENDING && t.tournaments.matches.pending}
-                  </span>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      match.status === TournamentMatchStatus.COMPLETED
+                        ? 'bg-green-900/30 text-green-400'
+                        : match.status === TournamentMatchStatus.IN_PROGRESS
+                        ? 'bg-blue-900/30 text-blue-400'
+                        : 'bg-gray-700/30 text-gray-400'
+                    }`}>
+                      {match.status === TournamentMatchStatus.COMPLETED && t.tournaments.matches.completed}
+                      {match.status === TournamentMatchStatus.IN_PROGRESS && t.tournaments.matches.inProgress}
+                      {match.status === TournamentMatchStatus.PENDING && t.tournaments.matches.pending}
+                    </span>
+                    {/* Time extension badge */}
+                    {match.timeExtensionMinutes && match.timeExtensionMinutes > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-900/30 text-purple-400 rounded-full text-xs font-medium">
+                        <Clock size={12} />
+                        +{match.timeExtensionMinutes}min
+                      </span>
+                    )}
+                  </div>
                 </td>
 
                 {/* Actions */}
@@ -535,6 +639,16 @@ export function MatchesTable({
                         >
                           <Edit2 size={14} />
                           {t.tournaments.matches.overrideResultButton || 'Override'}
+                        </button>
+                      )}
+                      {/* Add time extension button */}
+                      {canAddTimeExtension(match) && (
+                        <button
+                          onClick={() => handleAddTimeExtension(match)}
+                          className="p-2 text-purple-400 hover:bg-purple-900/20 rounded transition-colors"
+                          title={t.tournaments.matches.addTimeExtension || 'Add time'}
+                        >
+                          <Plus size={16} />
                         </button>
                       )}
                     </div>
@@ -587,6 +701,30 @@ export function MatchesTable({
           currentUserId={currentUserId}
           currentUserRole={currentUserRole}
           canManage={canEdit}
+        />
+      )}
+
+      {/* Decklist Modal */}
+      {showDecklistModal && selectedDecklistInfo && (
+        <DecklistViewModal
+          tournamentDeckId={selectedDecklistInfo.tournamentDeckId}
+          playerName={selectedDecklistInfo.playerName}
+          onClose={() => {
+            setShowDecklistModal(false);
+            setSelectedDecklistInfo(null);
+          }}
+        />
+      )}
+
+      {/* Time Extension Modal */}
+      {showTimeExtensionModal && selectedMatchForExtension && (
+        <TimeExtensionModal
+          match={selectedMatchForExtension}
+          tournament={tournament}
+          onClose={() => {
+            setShowTimeExtensionModal(false);
+            setSelectedMatchForExtension(null);
+          }}
         />
       )}
     </>

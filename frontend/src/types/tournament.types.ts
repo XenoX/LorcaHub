@@ -258,12 +258,24 @@ export enum TournamentMatchStatus {
 }
 
 export enum MatchResultType {
+  // Best of 1
   WIN_1_0 = 'WIN_1_0',
+  // Best of 3 - Résultats complets
   WIN_2_0 = 'WIN_2_0',
   WIN_2_1 = 'WIN_2_1',
+  // Best of 3 - Résultats incomplets (timer expiré)
+  WIN_1_0_INCOMPLETE = 'WIN_1_0_INCOMPLETE',
+  WIN_1_1_DRAW = 'WIN_1_1_DRAW',
+  // Best of 5 - Résultats complets
   WIN_3_0 = 'WIN_3_0',
   WIN_3_1 = 'WIN_3_1',
   WIN_3_2 = 'WIN_3_2',
+  // Best of 5 - Résultats incomplets (timer expiré)
+  WIN_1_0_INCOMPLETE_BO5 = 'WIN_1_0_INCOMPLETE_BO5',
+  WIN_2_0_INCOMPLETE = 'WIN_2_0_INCOMPLETE',
+  WIN_2_1_INCOMPLETE = 'WIN_2_1_INCOMPLETE',
+  WIN_2_2_DRAW = 'WIN_2_2_DRAW',
+  // Autres
   DRAW = 'DRAW',
   BYE = 'BYE',
   WIN_BY_FORFEIT = 'WIN_BY_FORFEIT',
@@ -278,12 +290,14 @@ export enum TournamentActionType {
   ROUND_GENERATED = 'ROUND_GENERATED',
   ROUND_PUBLISHED = 'ROUND_PUBLISHED',
   ROUND_DELETED = 'ROUND_DELETED',
+  TIMER_STARTED = 'TIMER_STARTED',
   MATCH_EDITED = 'MATCH_EDITED',
   RESULT_REPORTED = 'RESULT_REPORTED',
   RESULT_OVERRIDDEN = 'RESULT_OVERRIDDEN',
   PLAYER_DROPPED = 'PLAYER_DROPPED',
   TOURNAMENT_COMPLETED = 'TOURNAMENT_COMPLETED',
   TOURNAMENT_CANCELLED = 'TOURNAMENT_CANCELLED',
+  TIME_EXTENSION_ADDED = 'TIME_EXTENSION_ADDED',
 }
 
 export interface User {
@@ -312,6 +326,10 @@ export interface TournamentMatch {
   bracketPosition: number | null;
   nextMatchId: string | null;
   isThirdPlaceMatch: boolean;
+  // Time extension fields
+  timeExtensionMinutes: number | null;
+  timeExtensionGrantedAt: Date | null;
+  timeExtensionGrantedById: string | null;
   createdAt: Date;
   updatedAt: Date;
   player1?: User | null;

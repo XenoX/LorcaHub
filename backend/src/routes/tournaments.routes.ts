@@ -677,6 +677,57 @@ router.post('/:id/rounds/:roundId/publish', authenticate, async (req: AuthReques
   }
 });
 
+// Démarrer le timer d'une ronde (créateur, TO, Head Judge, judges approuvés, ADMIN)
+router.post('/:id/rounds/:roundId/start-timer', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, roundId } = req.params;
+    const userId = req.userId!;
+
+    // Vérifier les permissions
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: {
+        creatorId: true,
+        tournamentOrganizerId: true,
+        headJudgeId: true,
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    const isCreator = tournament.creatorId === userId;
+    const isTO = tournament.tournamentOrganizerId === userId;
+    const isHeadJudge = tournament.headJudgeId === userId;
+    const isAdmin = user?.role === 'ADMIN';
+
+    // Vérifier si c'est un judge approuvé
+    const isApprovedJudge = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId: id,
+        userId,
+        role: 'JUDGE',
+        status: 'APPROVED',
+      },
+    });
+
+    if (!isCreator && !isTO && !isHeadJudge && !isAdmin && !isApprovedJudge) {
+      return res.status(403).json({ error: 'NO_PERMISSION' });
+    }
+
+    const result = await TournamentMatchService.startRoundTimer(roundId, id, userId);
+    res.json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Supprimer une ronde (seulement si non publiée)
 router.delete('/:id/rounds/:roundId', authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -724,7 +775,12 @@ router.patch('/:id/matches/:matchId', authenticate, async (req: AuthRequest, res
 
 // Reporter un résultat de match
 const reportResultSchema = z.object({
-  resultType: z.enum(['WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2', 'DRAW', 'BYE', 'WIN_BY_FORFEIT']),
+  resultType: z.enum([
+    'WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2',
+    'WIN_1_0_INCOMPLETE', 'WIN_1_1_DRAW', // BO3 incomplets
+    'WIN_1_0_INCOMPLETE_BO5', 'WIN_2_0_INCOMPLETE', 'WIN_2_1_INCOMPLETE', 'WIN_2_2_DRAW', // BO5 incomplets
+    'DRAW', 'BYE', 'WIN_BY_FORFEIT'
+  ]),
   winnerId: z.string().optional().nullable(),
 });
 
@@ -748,7 +804,12 @@ router.post('/:id/matches/:matchId/result', authenticate, async (req: AuthReques
 
 // Override un résultat (arbitres)
 const overrideResultSchema = z.object({
-  resultType: z.enum(['WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2', 'DRAW', 'BYE', 'WIN_BY_FORFEIT']),
+  resultType: z.enum([
+    'WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2',
+    'WIN_1_0_INCOMPLETE', 'WIN_1_1_DRAW', // BO3 incomplets
+    'WIN_1_0_INCOMPLETE_BO5', 'WIN_2_0_INCOMPLETE', 'WIN_2_1_INCOMPLETE', 'WIN_2_2_DRAW', // BO5 incomplets
+    'DRAW', 'BYE', 'WIN_BY_FORFEIT'
+  ]),
   winnerId: z.string().nullable(),
   reason: z.string().optional(),
 });
@@ -881,6 +942,66 @@ router.patch('/:id/matches/:matchId/lore', authenticate, async (req: AuthRequest
 
     const updatedMatch = await TournamentMatchService.updatePlayerLore(matchId, userId, loreValue);
     res.json(updatedMatch);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// ============================================
+// TIME EXTENSION
+// ============================================
+
+const timeExtensionSchema = z.object({
+  minutes: z.number().int().min(1).max(60),
+});
+
+// Ajouter une extension de temps à un match (créateur, TO, Head Judge, judges approuvés, ADMIN)
+router.post('/:id/matches/:matchId/time-extension', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, matchId } = req.params;
+    const userId = req.userId!;
+    const { minutes } = timeExtensionSchema.parse(req.body);
+
+    // Vérifier les permissions
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: {
+        creatorId: true,
+        tournamentOrganizerId: true,
+        headJudgeId: true,
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    const isCreator = tournament.creatorId === userId;
+    const isTO = tournament.tournamentOrganizerId === userId;
+    const isHeadJudge = tournament.headJudgeId === userId;
+    const isAdmin = user?.role === 'ADMIN';
+
+    // Vérifier si c'est un judge approuvé
+    const isApprovedJudge = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId: id,
+        userId,
+        role: 'JUDGE',
+        status: 'APPROVED',
+      },
+    });
+
+    if (!isCreator && !isTO && !isHeadJudge && !isAdmin && !isApprovedJudge) {
+      return res.status(403).json({ error: 'NO_PERMISSION' });
+    }
+
+    const result = await TournamentMatchService.addTimeExtension(matchId, id, userId, minutes);
+    res.json(result);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }

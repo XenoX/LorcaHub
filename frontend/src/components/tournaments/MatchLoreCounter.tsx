@@ -28,6 +28,7 @@ interface MatchLoreCounterProps {
   roundDurationMinutes?: number | null;
   roundType?: string;
   eliminationRound?: string | null;
+  timeExtensionMinutes?: number | null;
 }
 
 export function MatchLoreCounter({
@@ -50,6 +51,7 @@ export function MatchLoreCounter({
   roundDurationMinutes,
   roundType,
   eliminationRound,
+  timeExtensionMinutes,
 }: MatchLoreCounterProps) {
   const t = useTranslation();
   const isPlayer1 = currentUserId === player1Id;
@@ -67,7 +69,7 @@ export function MatchLoreCounter({
     setLocalOpponentLore(isPlayer1 ? player2Lore : player1Lore);
   }, [player1Lore, player2Lore, isPlayer1]);
 
-  // Calculate time remaining for the round
+  // Calculate time remaining for the round (including match time extension)
   useEffect(() => {
     // If no duration is set, don't show timer
     if (!roundDurationMinutes) {
@@ -82,10 +84,13 @@ export function MatchLoreCounter({
       return;
     }
 
+    // Calculate total duration including match extension
+    const totalDuration = roundDurationMinutes + (timeExtensionMinutes || 0);
+
     const calculateTimeRemaining = () => {
       const now = new Date();
       const startTime = new Date(roundStartedAt);
-      const endTime = new Date(startTime.getTime() + roundDurationMinutes * 60 * 1000);
+      const endTime = new Date(startTime.getTime() + totalDuration * 60 * 1000);
       const diff = endTime.getTime() - now.getTime();
 
       if (diff <= 0) {
@@ -108,7 +113,7 @@ export function MatchLoreCounter({
     const interval = setInterval(calculateTimeRemaining, 1000);
 
     return () => clearInterval(interval);
-  }, [roundStartedAt, roundDurationMinutes]);
+  }, [roundStartedAt, roundDurationMinutes, timeExtensionMinutes]);
 
   const opponentName = isPlayer1 ? player2Name : player1Name;
   const myAvatar = isPlayer1 ? player1Avatar : player2Avatar;
@@ -200,6 +205,13 @@ export function MatchLoreCounter({
               }`}>
                 <Clock size={14} />
                 <span className="text-xs font-bold tracking-wider">{timeRemaining}</span>
+              </div>
+            )}
+            {/* Time extension badge */}
+            {timeExtensionMinutes && timeExtensionMinutes > 0 && (
+              <div className="flex items-center gap-1 px-2 py-1 bg-purple-600 text-white rounded-full shadow-lg">
+                <Clock size={12} />
+                <span className="text-xs font-bold">+{timeExtensionMinutes}min</span>
               </div>
             )}
           </div>

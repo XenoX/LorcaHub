@@ -104,7 +104,7 @@ export function MatchChat({ tournamentId, matchId, currentUserId }: MatchChatPro
   const chatNoMessages = t.tournaments.detail.chat?.noMessages || 'Aucun message. Dites bonjour !';
 
   return (
-    <div className="mt-4 border border-gray-700 rounded-lg overflow-hidden">
+    <div className="border border-gray-700 rounded-lg overflow-hidden">
       {/* Header - Click to expand/collapse */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}

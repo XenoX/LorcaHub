@@ -134,32 +134,19 @@ export function TournamentAdminPage() {
   );
 
   // Fetch rounds to check if any rounds have been generated
+  // WebSocket handles real-time updates, polling removed
   const { data: rounds = [] } = useQuery({
     queryKey: ['rounds', id],
     queryFn: () => tournamentService.getRounds(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
-    // Auto-refresh when tournament is ongoing
-    refetchInterval: () => {
-      // Only refresh if tournament is ongoing and user can manage
-      if (tournament?.status !== TournamentStatus.ONGOING) return false;
-
-      // Refresh every 10 seconds for managers
-      if (canManage) return 10000;
-
-      return false;
-    },
   });
 
   // Fetch matches for bracket view
+  // WebSocket handles real-time updates, polling removed
   const { data: matches = [], dataUpdatedAt: matchesUpdatedAt } = useQuery({
     queryKey: ['matches', id],
     queryFn: () => tournamentService.getMatches(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED) && activeTab === 'bracket',
-    refetchInterval: () => {
-      if (tournament?.status !== TournamentStatus.ONGOING || activeTab !== 'bracket') return false;
-      if (canManage) return 10000;
-      return false;
-    },
   });
 
   // Can edit tournament settings (edit, publish, start, cancel, manage participants)
@@ -181,6 +168,9 @@ export function TournamentAdminPage() {
   // Check if user can view decklists (approved judge or head judge)
   const isHeadJudge = tournament?.headJudgeId === user?.id;
   const canViewDecklists = isApprovedJudge || isHeadJudge;
+
+  // Can start the round timer (TO, creator, admin, or head judge)
+  const canStartTimer = canEditTournament || isHeadJudge;
 
   // Redirect if no permission
   useEffect(() => {
@@ -952,6 +942,8 @@ export function TournamentAdminPage() {
                 currentUserRole={user?.role}
                 canManage={!!canEditTournament}
                 canGenerateRounds={!!canEditTournament}
+                canViewDecklists={canViewDecklists}
+                canStartTimer={!!canStartTimer}
               />
             </div>
           )}

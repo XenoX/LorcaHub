@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle, Search, X, Filter, Play } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -17,9 +17,11 @@ interface RoundsViewProps {
   currentUserRole?: string;
   canManage: boolean;
   canGenerateRounds?: boolean; // Separate permission for generating rounds and starting top cut
+  canViewDecklists?: boolean; // Permission for judges/head judge to view decklists
+  canStartTimer?: boolean; // Permission for starting the round timer (includes head judge)
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
@@ -30,26 +32,24 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showTopCutDialog, setShowTopCutDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showStartTimerDialog, setShowStartTimerDialog] = useState(false);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'swiss' | 'playoffs'>('swiss');
   const [playerSearchQuery, setPlayerSearchQuery] = useState('');
+  const [showOnlyUnfinishedMatches, setShowOnlyUnfinishedMatches] = useState(false);
+  const [searchInputHighlight, setSearchInputHighlight] = useState(false);
   const hasAutoExpandedRef = useRef(false);
   const hasAutoSelectedTabRef = useRef(false);
   const previousUserMatchIdsRef = useRef<Set<string>>(new Set());
   const hasPlayedInitialSoundRef = useRef(false);
 
-  // Fetch rounds - WebSocket handles real-time updates, polling is just fallback
+  // Fetch rounds - WebSocket handles real-time updates via useTournamentSocket
+  // Also poll every 30s as fallback for users without active socket connection
   const { data: allRounds = [], isLoading } = useQuery({
     queryKey: ['rounds', tournament.id],
     queryFn: () => tournamentService.getRounds(tournament.id),
-    // Fallback polling (WebSocket handles real-time updates)
-    refetchInterval: () => {
-      // Only refresh if tournament is ongoing
-      if (tournament.status !== 'ONGOING') return false;
-
-      // Fallback polling every 2 minutes for everyone
-      return 120000;
-    },
+    staleTime: 0, // Always refetch on invalidation for real-time tournament updates
+    refetchInterval: tournament.status === 'ONGOING' ? 30000 : false, // Poll every 30s during tournament
   });
 
   // Filter rounds: show only published rounds for players, all rounds for managers
@@ -154,6 +154,20 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     },
   });
 
+  // Start timer mutation
+  const startTimerMutation = useMutation({
+    mutationFn: (roundId: string) => tournamentService.startRoundTimer(tournament.id, roundId),
+    onSuccess: () => {
+      showToast(t.tournaments.rounds.timerStarted || 'Timer started', 'success');
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+      setShowStartTimerDialog(false);
+      setSelectedRoundId(null);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || t.tournaments.rounds.timerStartError || 'Failed to start timer', 'error');
+    },
+  });
+
   // Complete tournament mutation
   const completeTournamentMutation = useMutation({
     mutationFn: () => tournamentService.completeTournament(tournament.id),
@@ -212,34 +226,75 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     setShowDeleteDialog(true);
   };
 
+  const handleStartTimer = (roundId: string) => {
+    setSelectedRoundId(roundId);
+    setShowStartTimerDialog(true);
+  };
+
   const getMatchesForRound = (roundId: string) => {
     return matches.filter(m => m.roundId === roundId);
   };
 
-  // Filter matches by player search query
-  const filterMatchesByPlayer = (roundMatches: typeof matches) => {
-    if (!playerSearchQuery.trim()) return roundMatches;
-    const query = playerSearchQuery.toLowerCase();
-    return roundMatches.filter(m => {
-      const player1Username = (m.player1?.username || '').toLowerCase();
-      const player1Discord = (m.player1?.discordUsername || '').toLowerCase();
-      const player2Username = (m.player2?.username || '').toLowerCase();
-      const player2Discord = (m.player2?.discordUsername || '').toLowerCase();
-      return player1Username.includes(query) || player1Discord.includes(query) ||
-             player2Username.includes(query) || player2Discord.includes(query);
-    });
+  // Filter matches by player search query and completion status
+  const filterMatches = (roundMatches: typeof matches) => {
+    let filtered = roundMatches;
+
+    // Filter by player search query
+    if (playerSearchQuery.trim()) {
+      const query = playerSearchQuery.toLowerCase();
+      filtered = filtered.filter(m => {
+        const player1Username = (m.player1?.username || '').toLowerCase();
+        const player1Discord = (m.player1?.discordUsername || '').toLowerCase();
+        const player2Username = (m.player2?.username || '').toLowerCase();
+        const player2Discord = (m.player2?.discordUsername || '').toLowerCase();
+        return player1Username.includes(query) || player1Discord.includes(query) ||
+               player2Username.includes(query) || player2Discord.includes(query);
+      });
+    }
+
+    // Filter by completion status
+    if (showOnlyUnfinishedMatches) {
+      filtered = filtered.filter(m => m.status !== 'COMPLETED');
+    }
+
+    return filtered;
   };
 
   // Get filtered matches for a round (for display)
   const getFilteredMatchesForRound = (roundId: string) => {
     const roundMatches = getMatchesForRound(roundId);
-    return filterMatchesByPlayer(roundMatches);
+    return filterMatches(roundMatches);
   };
 
-  // Check if a round has any matches matching the search
-  const roundHasMatchingPlayers = (roundId: string) => {
-    if (!playerSearchQuery.trim()) return true;
-    return getFilteredMatchesForRound(roundId).length > 0;
+  // Check if a round has unfinished matches (before any filtering)
+  const roundHasUnfinishedMatches = (roundId: string) => {
+    const roundMatches = getMatchesForRound(roundId);
+    return roundMatches.some(m => m.status !== 'COMPLETED');
+  };
+
+  // Check if a round should be displayed
+  // Returns true if:
+  // - No search query AND (no unfinished filter OR round has unfinished matches OR we want to show message)
+  // - Has matching players (with search query)
+  const shouldShowRound = (roundId: string) => {
+    // If there's a player search query, check if any matches match
+    if (playerSearchQuery.trim()) {
+      // Apply player search first
+      const roundMatches = getMatchesForRound(roundId);
+      const query = playerSearchQuery.toLowerCase();
+      const playerFilteredMatches = roundMatches.filter(m => {
+        const player1Username = (m.player1?.username || '').toLowerCase();
+        const player1Discord = (m.player1?.discordUsername || '').toLowerCase();
+        const player2Username = (m.player2?.username || '').toLowerCase();
+        const player2Discord = (m.player2?.discordUsername || '').toLowerCase();
+        return player1Username.includes(query) || player1Discord.includes(query) ||
+               player2Username.includes(query) || player2Discord.includes(query);
+      });
+      if (playerFilteredMatches.length === 0) return false;
+    }
+
+    // Always show the round even if all matches are completed (we'll show a message instead)
+    return true;
   };
 
   const getRoundStats = (roundId: string) => {
@@ -470,24 +525,41 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
         </div>
       )}
 
-      {/* Search Input */}
-      <div className="relative">
-        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          value={playerSearchQuery}
-          onChange={(e) => setPlayerSearchQuery(e.target.value)}
-          placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
-          className={`w-full pl-10 ${playerSearchQuery ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500`}
-        />
-        {playerSearchQuery && (
-          <button
-            onClick={() => setPlayerSearchQuery('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-          >
-            <X size={18} />
-          </button>
-        )}
+      {/* Search Input and Filters */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search size={18} className={`absolute left-3 top-1/2 -translate-y-1/2 transition-colors duration-300 ${searchInputHighlight ? 'text-indigo-400' : 'text-gray-400'}`} />
+          <input
+            type="text"
+            value={playerSearchQuery}
+            onChange={(e) => setPlayerSearchQuery(e.target.value)}
+            placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+            className={`w-full pl-10 ${playerSearchQuery ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border-2 rounded-lg text-white placeholder-gray-400 focus:outline-none transition-all duration-300 ${
+              searchInputHighlight
+                ? 'border-indigo-500 shadow-lg shadow-indigo-500/30'
+                : 'border-gray-600 focus:border-purple-500'
+            }`}
+          />
+          {playerSearchQuery && (
+            <button
+              onClick={() => setPlayerSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        <button
+          onClick={() => setShowOnlyUnfinishedMatches(!showOnlyUnfinishedMatches)}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors whitespace-nowrap ${
+            showOnlyUnfinishedMatches
+              ? 'bg-indigo-600 border-indigo-500 text-white'
+              : 'bg-gray-700 border-gray-600 text-gray-300 hover:border-gray-500'
+          }`}
+        >
+          <Filter size={18} />
+          {t.tournaments.rounds.showOnlyUnfinished || 'Unfinished only'}
+        </button>
       </div>
 
       {/* Header */}
@@ -548,14 +620,14 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
             </p>
           )}
         </div>
-      ) : rounds.filter(round => roundHasMatchingPlayers(round.id)).length === 0 ? (
+      ) : rounds.filter(round => shouldShowRound(round.id)).length === 0 ? (
         <div className="text-center py-12 bg-gray-800/30 rounded-lg">
           <Search size={48} className="mx-auto mb-4 text-gray-600" />
           <p className="text-gray-400">{t.tournaments.rounds.noMatchingPlayers || 'No matches found for this search'}</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {rounds.filter(round => roundHasMatchingPlayers(round.id)).map((round) => {
+          {rounds.filter(round => shouldShowRound(round.id)).map((round) => {
             const stats = getRoundStats(round.id);
             const isExpanded = expandedRounds.has(round.id);
             const roundMatches = getFilteredMatchesForRound(round.id);
@@ -653,6 +725,29 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         />
                       )}
 
+                      {/* Timer not started indicator */}
+                      {round.isPublished && !round.startedAt && tournament.roundDurationMinutes && getRoundStats(round.id).isInProgress && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-700 text-gray-300 gap-1.5">
+                          <Clock size={14} />
+                          {t.tournaments.rounds.timerNotStarted || 'Timer not started'}
+                        </span>
+                      )}
+
+                      {/* Start Timer Button */}
+                      {canStartTimer && round.isPublished && !round.startedAt && tournament.roundDurationMinutes && getRoundStats(round.id).isInProgress && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleStartTimer(round.id);
+                          }}
+                          disabled={startTimerMutation.isPending}
+                          className="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                        >
+                          <Play size={14} />
+                          {t.tournaments.rounds.startTimer || 'Start timer'}
+                        </button>
+                      )}
+
                       {/* Publish and Delete Buttons */}
                       {canManage && !round.isPublished && (
                         <>
@@ -709,22 +804,47 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         </div>
                       </div>
                     )}
-                    <MatchesTable
-                      matches={roundMatches}
-                      tournament={tournament}
-                      currentUserId={currentUserId}
-                      currentUserRole={currentUserRole}
-                      canEdit={canManage}
-                      round={round}
-                      isFiltered={!!playerSearchQuery.trim()}
-                      onResultReported={() => {
-                        queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
-                        queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
-                      }}
-                      onMatchEdited={() => {
-                        queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
-                      }}
-                    />
+                    {/* Show message when filter is active and all matches in this round are completed */}
+                    {showOnlyUnfinishedMatches && roundMatches.length === 0 && !roundHasUnfinishedMatches(round.id) ? (
+                      <div className="text-center py-8 bg-gray-700/30 rounded-lg">
+                        <CheckCircle size={32} className="mx-auto mb-3 text-green-500" />
+                        <p className="text-gray-300 font-medium">
+                          {t.tournaments.rounds.allMatchesCompleted || 'All matches in this round are completed'}
+                        </p>
+                        <p className="text-sm text-gray-500 mt-1">
+                          {t.tournaments.rounds.disableFilterToSee || 'Disable the filter to see the matches'}
+                        </p>
+                        <button
+                          onClick={() => setShowOnlyUnfinishedMatches(false)}
+                          className="mt-3 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-500 transition-colors text-sm"
+                        >
+                          {t.tournaments.rounds.showAllMatches || 'Show all matches'}
+                        </button>
+                      </div>
+                    ) : (
+                      <MatchesTable
+                        matches={roundMatches}
+                        tournament={tournament}
+                        currentUserId={currentUserId}
+                        currentUserRole={currentUserRole}
+                        canEdit={canManage}
+                        canViewDecklists={canViewDecklists}
+                        round={round}
+                        isFiltered={!!playerSearchQuery.trim() || showOnlyUnfinishedMatches}
+                        onPlayerClick={(playerName) => {
+                          setPlayerSearchQuery(playerName);
+                          setSearchInputHighlight(true);
+                          setTimeout(() => setSearchInputHighlight(false), 800);
+                        }}
+                        onResultReported={() => {
+                          queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+                          queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
+                        }}
+                        onMatchEdited={() => {
+                          queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+                        }}
+                      />
+                    )}
                   </div>
                 )}
               </div>
@@ -807,6 +927,24 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
           startTopCutMutation.mutate();
         }}
         onClose={() => setShowTopCutDialog(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showStartTimerDialog && selectedRoundId !== null}
+        title={t.tournaments.rounds.startTimerTitle || 'Start Timer'}
+        message={t.tournaments.rounds.startTimerMessage || 'Start the timer for this round? All participants will be notified with a sound.'}
+        confirmLabel={t.tournaments.rounds.startTimerConfirm || 'Start Timer'}
+        cancelLabel={t.tournaments.rounds.startTimerCancel || 'Cancel'}
+        variant="info"
+        onConfirm={() => {
+          if (selectedRoundId) {
+            startTimerMutation.mutate(selectedRoundId);
+          }
+        }}
+        onClose={() => {
+          setShowStartTimerDialog(false);
+          setSelectedRoundId(null);
+        }}
       />
     </div>
   );

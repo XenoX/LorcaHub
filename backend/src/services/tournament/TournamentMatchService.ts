@@ -7,6 +7,7 @@ import { TournamentSocketService } from './TournamentSocketService';
 import {
   TournamentMatchStatus,
   MatchResultType,
+  MatchFormat,
   TournamentStructure,
   TournamentStatus,
   TournamentActionType,
@@ -16,6 +17,112 @@ import {
 } from '@prisma/client';
 
 export class TournamentMatchService {
+  /**
+   * Valide un résultat de match selon les règles Lorcana
+   * - En BO3, 2 victoires suffisent, en BO5, 3 victoires suffisent
+   * - Un seul draw possible (sauf draw intentionnel 0-0-N)
+   * - Pas de draw possible après avoir atteint les victoires requises
+   * - Résultats incomplets autorisés seulement si timer expiré ou arbitre
+   */
+  static validateMatchResult(
+    format: MatchFormat,
+    wins: number,
+    losses: number,
+    draws: number,
+    isTimerExpired: boolean,
+    isArbiter: boolean,
+    isEliminationRound: boolean
+  ): { valid: boolean; error?: string } {
+    const maxGames = format === MatchFormat.BO1 ? 1 : format === MatchFormat.BO3 ? 3 : 5;
+    const winsRequired = format === MatchFormat.BO1 ? 1 : format === MatchFormat.BO3 ? 2 : 3;
+    const totalGames = wins + losses + draws;
+
+    // 1. Vérifier le nombre max de parties
+    if (totalGames > maxGames) {
+      return { valid: false, error: 'tooManyGames' };
+    }
+
+    // 2. Vérifier qu'il n'y a pas plus d'un draw (sauf draw intentionnel)
+    const isIntentionalDraw = wins === 0 && losses === 0 && draws === maxGames;
+    if (draws > 1 && !isIntentionalDraw) {
+      return { valid: false, error: 'onlyOneDrawAllowed' };
+    }
+
+    // 3. Si un joueur a atteint les victoires requises, pas de draw possible après
+    if (wins >= winsRequired && draws > 0) {
+      return { valid: false, error: 'noDrawAfterWin' };
+    }
+    if (losses >= winsRequired && draws > 0) {
+      return { valid: false, error: 'noDrawAfterWin' };
+    }
+
+    // 4. Si un joueur a dépassé les victoires requises, invalide
+    if (wins > winsRequired || losses > winsRequired) {
+      return { valid: false, error: 'winsExceedRequired' };
+    }
+
+    // 5. Match incomplet (personne n'a gagné)
+    const isMatchComplete = wins >= winsRequired || losses >= winsRequired || isIntentionalDraw;
+    if (!isMatchComplete) {
+      // En élimination, un draw final n'est pas autorisé (sauf intentionnel)
+      if (isEliminationRound && draws > 0 && !isIntentionalDraw) {
+        return { valid: false, error: 'noDrawInElimination' };
+      }
+      // Match incomplet autorisé seulement si timer expiré ou arbitre
+      if (!isTimerExpired && !isArbiter) {
+        return { valid: false, error: 'matchIncomplete' };
+      }
+    }
+
+    return { valid: true };
+  }
+
+  /**
+   * Parse un resultType pour extraire wins, losses, draws
+   */
+  static parseResultType(resultType: MatchResultType, isReporterWinner: boolean): { wins: number; losses: number; draws: number } {
+    switch (resultType) {
+      // Best of 1
+      case MatchResultType.WIN_1_0:
+        return isReporterWinner ? { wins: 1, losses: 0, draws: 0 } : { wins: 0, losses: 1, draws: 0 };
+      // Best of 3 - Complets
+      case MatchResultType.WIN_2_0:
+        return isReporterWinner ? { wins: 2, losses: 0, draws: 0 } : { wins: 0, losses: 2, draws: 0 };
+      case MatchResultType.WIN_2_1:
+        return isReporterWinner ? { wins: 2, losses: 1, draws: 0 } : { wins: 1, losses: 2, draws: 0 };
+      // Best of 3 - Incomplets
+      case MatchResultType.WIN_1_0_INCOMPLETE:
+        return isReporterWinner ? { wins: 1, losses: 0, draws: 0 } : { wins: 0, losses: 1, draws: 0 };
+      case MatchResultType.WIN_1_1_DRAW:
+        return { wins: 1, losses: 1, draws: 1 };
+      // Best of 5 - Complets
+      case MatchResultType.WIN_3_0:
+        return isReporterWinner ? { wins: 3, losses: 0, draws: 0 } : { wins: 0, losses: 3, draws: 0 };
+      case MatchResultType.WIN_3_1:
+        return isReporterWinner ? { wins: 3, losses: 1, draws: 0 } : { wins: 1, losses: 3, draws: 0 };
+      case MatchResultType.WIN_3_2:
+        return isReporterWinner ? { wins: 3, losses: 2, draws: 0 } : { wins: 2, losses: 3, draws: 0 };
+      // Best of 5 - Incomplets
+      case MatchResultType.WIN_1_0_INCOMPLETE_BO5:
+        return isReporterWinner ? { wins: 1, losses: 0, draws: 0 } : { wins: 0, losses: 1, draws: 0 };
+      case MatchResultType.WIN_2_0_INCOMPLETE:
+        return isReporterWinner ? { wins: 2, losses: 0, draws: 0 } : { wins: 0, losses: 2, draws: 0 };
+      case MatchResultType.WIN_2_1_INCOMPLETE:
+        return isReporterWinner ? { wins: 2, losses: 1, draws: 0 } : { wins: 1, losses: 2, draws: 0 };
+      case MatchResultType.WIN_2_2_DRAW:
+        return { wins: 2, losses: 2, draws: 1 };
+      // Autres
+      case MatchResultType.DRAW:
+        // Draw intentionnel ou draw par timeout - on considère que c'est un match complet de draws
+        return { wins: 0, losses: 0, draws: 3 }; // Considéré comme draw intentionnel
+      case MatchResultType.BYE:
+      case MatchResultType.WIN_BY_FORFEIT:
+        return { wins: 1, losses: 0, draws: 0 };
+      default:
+        return { wins: 0, losses: 0, draws: 0 };
+    }
+  }
+
   /**
    * Génère une nouvelle ronde pour un tournoi Swiss ou Single Elimination
    */
@@ -102,7 +209,8 @@ export class TournamentMatchService {
     // Générer les pairages
     const pairings = await SwissPairingService.generatePairings(
       tournamentId,
-      nextRoundNumber
+      nextRoundNumber,
+      maxRounds
     );
 
     // Assigner les numéros de tables
@@ -139,17 +247,8 @@ export class TournamentMatchService {
       data: matchesData,
     });
 
-    // Mettre à jour les standings pour les matchs BYE (déjà complétés)
-    const byeMatches = await prisma.tournamentMatch.findMany({
-      where: {
-        roundId: round.id,
-        isBye: true,
-      },
-    });
-
-    for (const byeMatch of byeMatches) {
-      await TournamentStandingsService.updateStandingsForMatch(byeMatch.id);
-    }
+    // Note: Les standings pour les matchs BYE seront mis à jour lors de la publication de la ronde
+    // pour éviter de montrer des changements de classement aux joueurs avant que la ronde soit visible
 
     // Logger l'action
     await TournamentHistoryService.logAction(
@@ -193,9 +292,33 @@ export class TournamentMatchService {
       data: {
         isPublished: true,
         publishedAt: new Date(),
-        startedAt: new Date(), // Démarre le timer automatiquement
+        // Note: startedAt n'est plus défini ici, le timer est démarré manuellement via startRoundTimer()
       },
     });
+
+    // Passer tous les matchs non-BYE en IN_PROGRESS pour que les joueurs puissent voir leurs adversaires
+    await prisma.tournamentMatch.updateMany({
+      where: {
+        roundId,
+        isBye: false,
+        status: TournamentMatchStatus.PENDING,
+      },
+      data: {
+        status: TournamentMatchStatus.IN_PROGRESS,
+      },
+    });
+
+    // Mettre à jour les standings pour les matchs BYE (maintenant que la ronde est publiée)
+    const byeMatches = await prisma.tournamentMatch.findMany({
+      where: {
+        roundId,
+        isBye: true,
+      },
+    });
+
+    for (const byeMatch of byeMatches) {
+      await TournamentStandingsService.updateStandingsForMatch(byeMatch.id);
+    }
 
     // Si c'est une ronde d'élimination, marquer les matchs de la ronde précédente comme non-overridable
     if (round.roundType === RoundType.ELIMINATION) {
@@ -420,6 +543,52 @@ export class TournamentMatchService {
       throw new Error('Match is already completed');
     }
 
+    // Récupérer le tournoi pour les infos de format et timer
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: match.tournamentId },
+      include: {
+        participants: {
+          where: { userId },
+          select: { role: true, status: true },
+        },
+      },
+    });
+
+    if (!tournament) {
+      throw new Error('Tournament not found');
+    }
+
+    // Récupérer le rôle de l'utilisateur pour vérifier s'il est admin
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+    const isAdmin = user?.role === 'ADMIN';
+
+    // Déterminer si l'utilisateur est un arbitre (admin, créateur, TO, headJudge, Judge approuvé)
+    const userParticipation = tournament.participants[0];
+    const isArbiter =
+      isAdmin ||
+      tournament.creatorId === userId ||
+      tournament.tournamentOrganizerId === userId ||
+      tournament.headJudgeId === userId ||
+      (userParticipation?.role === ParticipantRole.JUDGE && userParticipation?.status === ParticipantStatus.APPROVED);
+
+    // Déterminer si le timer est expiré
+    let isTimerExpired = false;
+    if (match.round.startedAt && tournament.roundDurationMinutes) {
+      const startTime = new Date(match.round.startedAt).getTime();
+      const extensionMinutes = match.timeExtensionMinutes || 0;
+      const totalDuration = (tournament.roundDurationMinutes + extensionMinutes) * 60 * 1000;
+      isTimerExpired = Date.now() > startTime + totalDuration;
+    }
+
+    // Déterminer le format du match (BO1, BO3, BO5)
+    const isEliminationRound = match.round.roundType === RoundType.ELIMINATION;
+    const matchFormat = isEliminationRound && tournament.topCutMatchFormat
+      ? tournament.topCutMatchFormat
+      : tournament.matchFormat;
+
     // Déterminer le vainqueur
     let winnerId: string | null = null;
     if (match.isBye) {
@@ -437,6 +606,26 @@ export class TournamentMatchService {
       } else {
         // Par convention, si le reporter est player1, player1 gagne, sinon player2 gagne
         winnerId = userId === match.player1Id ? match.player1Id : match.player2Id;
+      }
+    }
+
+    // Valider le résultat selon les règles Lorcana (seulement pour BO3 et BO5)
+    if (matchFormat !== MatchFormat.BO1 && !match.isBye && resultType !== MatchResultType.WIN_BY_FORFEIT) {
+      const isReporterWinner = winnerId === userId || (providedWinnerId && providedWinnerId === match.player1Id);
+      const { wins, losses, draws } = this.parseResultType(resultType, !!isReporterWinner);
+
+      const validation = this.validateMatchResult(
+        matchFormat,
+        wins,
+        losses,
+        draws,
+        isTimerExpired,
+        isArbiter,
+        isEliminationRound
+      );
+
+      if (!validation.valid) {
+        throw new Error(`Invalid result: ${validation.error}`);
       }
     }
 
@@ -1467,5 +1656,143 @@ export class TournamentMatchService {
     );
 
     return updatedMatch;
+  }
+
+  /**
+   * Démarre le timer d'une ronde (séparé de la publication)
+   */
+  static async startRoundTimer(
+    roundId: string,
+    tournamentId: string,
+    userId: string
+  ) {
+    const round = await prisma.tournamentRound.findUnique({
+      where: { id: roundId },
+    });
+
+    if (!round || round.tournamentId !== tournamentId) {
+      throw new Error('Round not found');
+    }
+
+    if (!round.isPublished) {
+      throw new Error('Round must be published before starting the timer');
+    }
+
+    if (round.startedAt) {
+      throw new Error('Timer has already been started for this round');
+    }
+
+    const startedAt = new Date();
+
+    await prisma.tournamentRound.update({
+      where: { id: roundId },
+      data: {
+        startedAt,
+      },
+    });
+
+    // Logger l'action
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      userId,
+      TournamentActionType.TIMER_STARTED,
+      { roundNumber: round.roundNumber }
+    );
+
+    // Émettre l'événement WebSocket pour notifier tous les participants
+    TournamentSocketService.emitTimerStarted(
+      tournamentId,
+      roundId,
+      round.roundNumber,
+      startedAt
+    );
+
+    return { success: true, startedAt };
+  }
+
+  /**
+   * Ajoute une extension de temps à un match
+   */
+  static async addTimeExtension(
+    matchId: string,
+    tournamentId: string,
+    userId: string,
+    minutes: number
+  ) {
+    if (minutes <= 0 || minutes > 60) {
+      throw new Error('Extension must be between 1 and 60 minutes');
+    }
+
+    const match = await prisma.tournamentMatch.findUnique({
+      where: { id: matchId },
+      include: {
+        round: true,
+        player1: {
+          select: { id: true, username: true, discordUsername: true },
+        },
+        player2: {
+          select: { id: true, username: true, discordUsername: true },
+        },
+      },
+    });
+
+    if (!match || match.tournamentId !== tournamentId) {
+      throw new Error('Match not found');
+    }
+
+    if (match.status === TournamentMatchStatus.COMPLETED) {
+      throw new Error('Cannot add time extension to a completed match');
+    }
+
+    if (!match.round.isPublished) {
+      throw new Error('Round must be published before adding time extension');
+    }
+
+    // Calculer la nouvelle extension (ajouter aux minutes existantes si déjà une extension)
+    const newExtensionMinutes = (match.timeExtensionMinutes || 0) + minutes;
+
+    await prisma.tournamentMatch.update({
+      where: { id: matchId },
+      data: {
+        timeExtensionMinutes: newExtensionMinutes,
+        timeExtensionGrantedAt: new Date(),
+        timeExtensionGrantedById: userId,
+      },
+    });
+
+    // Logger l'action
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      userId,
+      TournamentActionType.TIME_EXTENSION_ADDED,
+      {
+        matchId,
+        roundNumber: match.round.roundNumber,
+        minutes,
+        totalExtension: newExtensionMinutes,
+        player1: match.player1 ? {
+          id: match.player1.id,
+          name: match.player1.username || match.player1.discordUsername,
+        } : null,
+        player2: match.player2 ? {
+          id: match.player2.id,
+          name: match.player2.username || match.player2.discordUsername,
+        } : null,
+      }
+    );
+
+    // Émettre l'événement WebSocket
+    TournamentSocketService.emitMatchTimeExtended(
+      tournamentId,
+      matchId,
+      newExtensionMinutes,
+      match.player1Id,
+      match.player2Id
+    );
+
+    return {
+      success: true,
+      totalExtensionMinutes: newExtensionMinutes,
+    };
   }
 }
