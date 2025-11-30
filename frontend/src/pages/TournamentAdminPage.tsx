@@ -169,6 +169,9 @@ export function TournamentAdminPage() {
   const isHeadJudge = tournament?.headJudgeId === user?.id;
   const canViewDecklists = isApprovedJudge || isHeadJudge;
 
+  // Can start the round timer (TO, creator, admin, or head judge)
+  const canStartTimer = canEditTournament || isHeadJudge;
+
   // Redirect if no permission
   useEffect(() => {
     if (tournament && !canManage) {
@@ -940,6 +943,7 @@ export function TournamentAdminPage() {
                 canManage={!!canEditTournament}
                 canGenerateRounds={!!canEditTournament}
                 canViewDecklists={canViewDecklists}
+                canStartTimer={!!canStartTimer}
               />
             </div>
           )}

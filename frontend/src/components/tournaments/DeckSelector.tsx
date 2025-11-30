@@ -11,9 +11,10 @@ interface DeckSelectorProps {
   tournamentFormat: TournamentFormat;
   selectedDeckId: string | undefined;
   onDeckSelect: (deckId: string | undefined) => void;
+  optional?: boolean;
 }
 
-export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect }: DeckSelectorProps) {
+export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, optional = false }: DeckSelectorProps) {
   const t = useTranslation();
 
   // Fetch all user's decks (we'll filter client-side)
@@ -42,11 +43,15 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect }:
     }
   }, [decks, selectedDeckId, onDeckSelect]);
 
+  const deckLabel = optional
+    ? ((t.tournaments.deckSelector as any).deckOptional || 'Deck (optionnel)')
+    : t.tournaments.deckSelector.deckRequired;
+
   if (isLoading) {
     return (
       <div className="space-y-2">
         <label className="block text-sm font-medium text-gray-300">
-          {t.tournaments.deckSelector.deckRequired}
+          {deckLabel}
         </label>
         <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 text-center text-gray-400">
           {t.tournaments.deckSelector.loadingDecks}
@@ -59,7 +64,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect }:
     return (
       <div className="space-y-2">
         <label className="block text-sm font-medium text-gray-300">
-          {t.tournaments.deckSelector.deckRequired}
+          {deckLabel}
         </label>
         <div className="bg-red-900/20 border border-red-800 rounded-lg p-4 text-center text-red-400">
           {t.tournaments.deckSelector.errorLoadingDecks}
@@ -76,7 +81,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect }:
     return (
       <div className="space-y-2">
         <label className="block text-sm font-medium text-gray-300">
-          {t.tournaments.deckSelector.deckRequired}
+          {deckLabel}
         </label>
         <div className="bg-yellow-900/20 border border-yellow-800 rounded-lg p-4">
           <div className="flex items-start gap-2">
@@ -107,6 +112,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect }:
         onDeckSelect={onDeckSelect}
         tournamentFormat={tournamentFormat}
         t={t}
+        optional={optional}
       />
     );
   }
@@ -115,7 +121,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect }:
   return (
     <div className="space-y-2">
       <label className="block text-sm font-medium text-gray-300">
-        {t.tournaments.deckSelector.deckRequired}
+        {deckLabel}
       </label>
       <div className="space-y-2">
         {decks.map((deck) => {
@@ -193,15 +199,20 @@ interface DeckDropdownProps {
   onDeckSelect: (deckId: string | undefined) => void;
   tournamentFormat: TournamentFormat;
   t: ReturnType<typeof useTranslation>;
+  optional?: boolean;
 }
 
-function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t }: DeckDropdownProps) {
+function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t, optional = false }: DeckDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const selectedDeck = decks.find((d) => d.id === selectedDeckId);
   const validDecks = decks.filter((d) => d.isValid);
   const invalidDecks = decks.filter((d) => !d.isValid);
+
+  const deckLabel = optional
+    ? ((t.tournaments.deckSelector as any).deckOptional || 'Deck (optionnel)')
+    : t.tournaments.deckSelector.deckRequired;
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -217,7 +228,7 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
   return (
     <div className="space-y-2">
       <label className="block text-sm font-medium text-gray-300">
-        {t.tournaments.deckSelector.deckRequired}
+        {deckLabel}
       </label>
 
       {/* Custom dropdown */}

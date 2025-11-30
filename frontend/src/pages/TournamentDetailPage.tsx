@@ -390,6 +390,14 @@ export function TournamentDetailPage() {
     tournament.headJudgeId === user.id
   );
 
+  // Can start the round timer (TO, creator, admin, or head judge)
+  const canStartTimer = tournament && user && (
+    tournament.creatorId === user.id ||
+    tournament.tournamentOrganizerId === user.id ||
+    tournament.headJudgeId === user.id ||
+    user.role === 'ADMIN'
+  );
+
   const handleRegister = () => {
     setShowRegistrationModal(true);
   };
@@ -789,38 +797,62 @@ export function TournamentDetailPage() {
                         </li>
                         <li className="flex items-start gap-2">
                           <span className="text-indigo-400">•</span>
-                          <span>{t.tournaments.detail.waitingForStartSound || 'Un son retentira pour vous prévenir qu\'un nouveau match est disponible'}</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="text-indigo-400">•</span>
                           <span>{t.tournaments.detail.waitingForStartNoRefresh || 'Pas besoin de rafraîchir la page, les mises à jour sont en temps réel'}</span>
                         </li>
                       </ul>
-                      <div className="mt-3 flex items-center gap-3">
-                        <button
-                          onClick={() => {
-                            // Create and play audio synchronously within the click handler for Firefox compatibility
-                            const audio = document.createElement('audio');
-                            audio.src = '/sounds/let-it-go-frozen.mp3';
-                            audio.volume = 0.5;
 
-                            // Must call play() synchronously in the event handler for Firefox
-                            const playPromise = audio.play();
+                      {/* Sound notifications explanation */}
+                      <div className="mt-4 p-3 bg-indigo-900/30 rounded-lg">
+                        <p className="text-indigo-300 font-medium text-sm mb-2">
+                          {(t.tournaments.detail as any).soundNotificationsTitle || 'Notifications sonores'}
+                        </p>
+                        <ul className="text-indigo-200 text-sm space-y-2">
+                          <li className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                const audio = new Audio('/sounds/let-it-go-frozen.mp3');
+                                audio.volume = 0.5;
+                                audio.play().catch(() => {});
+                              }}
+                              className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs rounded transition flex items-center gap-1"
+                            >
+                              <Volume2 size={12} />
+                              Test
+                            </button>
+                            <span>{(t.tournaments.detail as any).soundNewMatch || 'Nouveau match disponible'}</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                const audio = new Audio('/sounds/disney-ding.mp3');
+                                audio.volume = 0.5;
+                                audio.play().catch(() => {});
+                              }}
+                              className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs rounded transition flex items-center gap-1"
+                            >
+                              <Volume2 size={12} />
+                              Test
+                            </button>
+                            <span>{(t.tournaments.detail as any).soundTimerStarted || 'Timer de ronde lancé'}</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                const audio = new Audio('/sounds/cinderellas_clock_tower_sfx.mp3');
+                                audio.volume = 0.5;
+                                audio.play().catch(() => {});
+                              }}
+                              className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs rounded transition flex items-center gap-1"
+                            >
+                              <Volume2 size={12} />
+                              Test
+                            </button>
+                            <span>{(t.tournaments.detail as any).soundTimerEnded || 'Temps écoulé'}</span>
+                          </li>
+                        </ul>
+                      </div>
 
-                            if (playPromise !== undefined) {
-                              playPromise.then(() => {
-                                showToast(t.tournaments.detail.soundEnabled || 'Son activé ! Vous serez notifié au démarrage du tournoi.', 'success');
-                              }).catch((err) => {
-                                console.log('Audio play failed:', err);
-                                showToast(t.tournaments.detail.soundBlocked || 'Les sons sont bloqués par votre navigateur. Cliquez à nouveau ou autorisez les sons dans les paramètres du site.', 'warning');
-                              });
-                            }
-                          }}
-                          className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm rounded-lg transition flex items-center gap-2"
-                        >
-                          <Volume2 size={16} />
-                          {t.tournaments.detail.testSound || 'Tester le son'}
-                        </button>
+                      <div className="mt-3 flex items-center">
                         <button
                           onClick={() => {
                             showToast(
@@ -1549,6 +1581,7 @@ export function TournamentDetailPage() {
                 canManage={canManageTournament || false}
                 canGenerateRounds={canGenerateRounds || false}
                 canViewDecklists={canViewDecklists || false}
+                canStartTimer={canStartTimer || false}
               />
             </div>
           )}

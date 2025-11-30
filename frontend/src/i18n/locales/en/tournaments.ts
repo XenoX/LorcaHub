@@ -82,6 +82,10 @@ export const tournaments = {
     soundPermissionInstructions: 'To enable sounds: click the 🔒 icon in the address bar → Site permissions → Sound → Allow',
     soundEnabled: 'Sound enabled! You will be notified when the tournament starts.',
     soundBlocked: 'Sounds are blocked by your browser. Click again or allow sounds in site settings.',
+    soundNotificationsTitle: 'Sound notifications',
+    soundNewMatch: 'New match available',
+    soundTimerStarted: 'Round timer started',
+    soundTimerEnded: 'Time\'s up',
 
     // Match chat
     chat: {
@@ -1187,6 +1191,7 @@ export const tournaments = {
     // Label
     deckLabel: 'Deck',
     deckRequired: 'Deck *',
+    deckOptional: 'Deck (optional)',
 
     // Loading & Error states
     loadingDecks: 'Loading your decks...',
@@ -1229,6 +1234,7 @@ export const tournaments = {
     roundGenerated: 'Round {number} generated',
     roundPublished: 'Round {number} published',
     roundDeleted: 'Round {number} deleted ({count} match{plural})',
+    timerStarted: 'Timer started - Round {number}',
     matchEdited: 'Match edited (Round {number})',
     resultReported: 'Result reported (Round {number}){players}',
     resultOverridden: 'Result overridden by judge (Round {number}){players}',
@@ -1260,6 +1266,7 @@ export const tournaments = {
       roundGenerated: 'Round generated',
       roundPublished: 'Round published',
       roundDeleted: 'Round deleted',
+      timerStarted: 'Timer started',
       matchEdited: 'Match edited',
       resultReported: 'Result reported',
       resultOverridden: 'Result overridden',

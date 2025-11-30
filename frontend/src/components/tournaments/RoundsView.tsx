@@ -18,9 +18,10 @@ interface RoundsViewProps {
   canManage: boolean;
   canGenerateRounds?: boolean; // Separate permission for generating rounds and starting top cut
   canViewDecklists?: boolean; // Permission for judges/head judge to view decklists
+  canStartTimer?: boolean; // Permission for starting the round timer (includes head judge)
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
@@ -43,9 +44,12 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const hasPlayedInitialSoundRef = useRef(false);
 
   // Fetch rounds - WebSocket handles real-time updates via useTournamentSocket
+  // Also poll every 30s as fallback for users without active socket connection
   const { data: allRounds = [], isLoading } = useQuery({
     queryKey: ['rounds', tournament.id],
     queryFn: () => tournamentService.getRounds(tournament.id),
+    staleTime: 0, // Always refetch on invalidation for real-time tournament updates
+    refetchInterval: tournament.status === 'ONGOING' ? 30000 : false, // Poll every 30s during tournament
   });
 
   // Filter rounds: show only published rounds for players, all rounds for managers
@@ -730,7 +734,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                       )}
 
                       {/* Start Timer Button */}
-                      {canManage && round.isPublished && !round.startedAt && tournament.roundDurationMinutes && getRoundStats(round.id).isInProgress && (
+                      {canStartTimer && round.isPublished && !round.startedAt && tournament.roundDurationMinutes && getRoundStats(round.id).isInProgress && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
