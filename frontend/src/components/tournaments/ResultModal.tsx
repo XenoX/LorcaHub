@@ -245,6 +245,10 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
         // 1-1-1 = égalité (non autorisé en élimination)
         resultType = MatchResultType.WIN_1_1_DRAW;
         winnerId = null;
+      } else if (player1Wins === 0 && player2Wins === 0 && draws === 3 && !isEliminationRound) {
+        // 0-0-3 = draw intentionnel (non autorisé en élimination)
+        resultType = MatchResultType.DRAW;
+        winnerId = null;
       }
     } else if (activeTab === 'BO5') {
       // Résultats complets
@@ -318,6 +322,10 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
       } else if (player1Wins === 2 && player2Wins === 2 && draws === 1 && !isEliminationRound) {
         // 2-2-1 = égalité (non autorisé en élimination)
         resultType = MatchResultType.WIN_2_2_DRAW;
+        winnerId = null;
+      } else if (player1Wins === 0 && player2Wins === 0 && draws === 5 && !isEliminationRound) {
+        // 0-0-5 = draw intentionnel (non autorisé en élimination)
+        resultType = MatchResultType.DRAW;
         winnerId = null;
       }
     }
