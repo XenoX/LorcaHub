@@ -591,10 +591,15 @@ export class TournamentMatchService {
 
     // Déterminer le vainqueur
     let winnerId: string | null = null;
+    // Les résultats qui sont des matchs nuls (pas de gagnant)
+    const isDrawResult =
+      resultType === MatchResultType.DRAW ||
+      resultType === MatchResultType.WIN_1_1_DRAW ||  // BO3 1-1-1
+      resultType === MatchResultType.WIN_2_2_DRAW;    // BO5 2-2-1
     if (match.isBye) {
       winnerId = match.player1Id;
-    } else if (resultType === MatchResultType.DRAW) {
-      winnerId = null; // Nulle
+    } else if (isDrawResult) {
+      winnerId = null; // Match nul
     } else {
       // WIN_2_0 ou WIN_2_1 : utiliser le winnerId fourni ou déterminer automatiquement
       if (providedWinnerId !== undefined) {
