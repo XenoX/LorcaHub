@@ -82,18 +82,36 @@ export class TournamentMatchService {
    */
   static parseResultType(resultType: MatchResultType, isReporterWinner: boolean): { wins: number; losses: number; draws: number } {
     switch (resultType) {
+      // Best of 1
       case MatchResultType.WIN_1_0:
         return isReporterWinner ? { wins: 1, losses: 0, draws: 0 } : { wins: 0, losses: 1, draws: 0 };
+      // Best of 3 - Complets
       case MatchResultType.WIN_2_0:
         return isReporterWinner ? { wins: 2, losses: 0, draws: 0 } : { wins: 0, losses: 2, draws: 0 };
       case MatchResultType.WIN_2_1:
         return isReporterWinner ? { wins: 2, losses: 1, draws: 0 } : { wins: 1, losses: 2, draws: 0 };
+      // Best of 3 - Incomplets
+      case MatchResultType.WIN_1_0_INCOMPLETE:
+        return isReporterWinner ? { wins: 1, losses: 0, draws: 0 } : { wins: 0, losses: 1, draws: 0 };
+      case MatchResultType.WIN_1_1_DRAW:
+        return { wins: 1, losses: 1, draws: 1 };
+      // Best of 5 - Complets
       case MatchResultType.WIN_3_0:
         return isReporterWinner ? { wins: 3, losses: 0, draws: 0 } : { wins: 0, losses: 3, draws: 0 };
       case MatchResultType.WIN_3_1:
         return isReporterWinner ? { wins: 3, losses: 1, draws: 0 } : { wins: 1, losses: 3, draws: 0 };
       case MatchResultType.WIN_3_2:
         return isReporterWinner ? { wins: 3, losses: 2, draws: 0 } : { wins: 2, losses: 3, draws: 0 };
+      // Best of 5 - Incomplets
+      case MatchResultType.WIN_1_0_INCOMPLETE_BO5:
+        return isReporterWinner ? { wins: 1, losses: 0, draws: 0 } : { wins: 0, losses: 1, draws: 0 };
+      case MatchResultType.WIN_2_0_INCOMPLETE:
+        return isReporterWinner ? { wins: 2, losses: 0, draws: 0 } : { wins: 0, losses: 2, draws: 0 };
+      case MatchResultType.WIN_2_1_INCOMPLETE:
+        return isReporterWinner ? { wins: 2, losses: 1, draws: 0 } : { wins: 1, losses: 2, draws: 0 };
+      case MatchResultType.WIN_2_2_DRAW:
+        return { wins: 2, losses: 2, draws: 1 };
+      // Autres
       case MatchResultType.DRAW:
         // Draw intentionnel ou draw par timeout - on considère que c'est un match complet de draws
         return { wins: 0, losses: 0, draws: 3 }; // Considéré comme draw intentionnel
@@ -527,10 +545,20 @@ export class TournamentMatchService {
       throw new Error('Tournament not found');
     }
 
-    // Déterminer si l'utilisateur est un arbitre (créateur, Judge approuvé)
+    // Récupérer le rôle de l'utilisateur pour vérifier s'il est admin
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+    const isAdmin = user?.role === 'ADMIN';
+
+    // Déterminer si l'utilisateur est un arbitre (admin, créateur, TO, headJudge, Judge approuvé)
     const userParticipation = tournament.participants[0];
     const isArbiter =
+      isAdmin ||
       tournament.creatorId === userId ||
+      tournament.tournamentOrganizerId === userId ||
+      tournament.headJudgeId === userId ||
       (userParticipation?.role === ParticipantRole.JUDGE && userParticipation?.status === ParticipantStatus.APPROVED);
 
     // Déterminer si le timer est expiré

@@ -737,12 +737,24 @@ enum TournamentMatchStatus {
 }
 
 enum MatchResultType {
+  // Best of 1
   WIN_1_0 // Victoire 1-0 (Best of 1)
+  // Best of 3 - Résultats complets
   WIN_2_0 // Victoire 2-0 (Best of 3)
   WIN_2_1 // Victoire 2-1 (Best of 3)
+  // Best of 3 - Résultats incomplets (timer expiré)
+  WIN_1_0_INCOMPLETE // Victoire 1-0 incomplet (BO3, timer expiré)
+  WIN_1_1_DRAW // Match nul 1-1 avec draw sur game 3 (BO3)
+  // Best of 5 - Résultats complets
   WIN_3_0 // Victoire 3-0 (Best of 5)
   WIN_3_1 // Victoire 3-1 (Best of 5)
   WIN_3_2 // Victoire 3-2 (Best of 5)
+  // Best of 5 - Résultats incomplets (timer expiré)
+  WIN_1_0_INCOMPLETE_BO5 // Victoire 1-0 incomplet (BO5)
+  WIN_2_0_INCOMPLETE // Victoire 2-0 incomplet (BO5)
+  WIN_2_1_INCOMPLETE // Victoire 2-1 incomplet (BO5)
+  WIN_2_2_DRAW // Match nul 2-2 avec draw sur game 5 (BO5)
+  // Autres
   DRAW    // Égalité (tous formats)
   BYE     // Bye (victoire par forfait)
   WIN_BY_FORFEIT // Victoire par abandon de l'adversaire

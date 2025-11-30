@@ -775,7 +775,12 @@ router.patch('/:id/matches/:matchId', authenticate, async (req: AuthRequest, res
 
 // Reporter un résultat de match
 const reportResultSchema = z.object({
-  resultType: z.enum(['WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2', 'DRAW', 'BYE', 'WIN_BY_FORFEIT']),
+  resultType: z.enum([
+    'WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2',
+    'WIN_1_0_INCOMPLETE', 'WIN_1_1_DRAW', // BO3 incomplets
+    'WIN_1_0_INCOMPLETE_BO5', 'WIN_2_0_INCOMPLETE', 'WIN_2_1_INCOMPLETE', 'WIN_2_2_DRAW', // BO5 incomplets
+    'DRAW', 'BYE', 'WIN_BY_FORFEIT'
+  ]),
   winnerId: z.string().optional().nullable(),
 });
 
@@ -799,7 +804,12 @@ router.post('/:id/matches/:matchId/result', authenticate, async (req: AuthReques
 
 // Override un résultat (arbitres)
 const overrideResultSchema = z.object({
-  resultType: z.enum(['WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2', 'DRAW', 'BYE', 'WIN_BY_FORFEIT']),
+  resultType: z.enum([
+    'WIN_1_0', 'WIN_2_0', 'WIN_2_1', 'WIN_3_0', 'WIN_3_1', 'WIN_3_2',
+    'WIN_1_0_INCOMPLETE', 'WIN_1_1_DRAW', // BO3 incomplets
+    'WIN_1_0_INCOMPLETE_BO5', 'WIN_2_0_INCOMPLETE', 'WIN_2_1_INCOMPLETE', 'WIN_2_2_DRAW', // BO5 incomplets
+    'DRAW', 'BYE', 'WIN_BY_FORFEIT'
+  ]),
   winnerId: z.string().nullable(),
   reason: z.string().optional(),
 });
