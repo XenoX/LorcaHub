@@ -1076,6 +1076,19 @@ export const tournaments = {
       errorEdit: 'Errore durante la modifica del risultato',
       errorReasonRequired: 'Si prega di indicare il motivo della modifica',
       errorInvalidResult: 'Risultato non valido. Si prega di verificare le selezioni.',
+
+      // Validation messages
+      validation: {
+        tooManyGames: 'Troppe partite giocate',
+        winsExceedRequired: '{wins} vittorie sono sufficienti',
+        noDrawAfterWin: 'Nessun pareggio possibile dopo una vittoria decisiva',
+        onlyOneDrawAllowed: 'Solo un pareggio consentito per match',
+        matchIncomplete: 'Match incompleto - timer non scaduto',
+        noDrawInElimination: 'Nessun pareggio nei turni eliminatori',
+        availableWhenExpired: 'Questo risultato sarà disponibile quando il timer scade',
+        timerExpired: 'Timer scaduto - tutti i risultati sono disponibili',
+        timerRunning: 'Timer in corso - alcuni risultati richiedono che il timer scada',
+      },
     },
 
     // Registration modal

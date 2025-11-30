@@ -1076,6 +1076,19 @@ export const tournaments = {
     errorEdit: 'Fehler beim Bearbeiten des Ergebnisses',
     errorReasonRequired: 'Bitte geben Sie einen Grund für die Überschreibung an',
     errorInvalidResult: 'Ungültiges Ergebnis. Bitte überprüfen Sie Ihre Auswahl.',
+
+    // Validation messages
+    validation: {
+      tooManyGames: 'Zu viele Spiele gespielt',
+      winsExceedRequired: '{wins} Siege reichen aus',
+      noDrawAfterWin: 'Kein Unentschieden nach entscheidendem Sieg möglich',
+      onlyOneDrawAllowed: 'Nur ein Unentschieden pro Match erlaubt',
+      matchIncomplete: 'Match unvollständig - Timer nicht abgelaufen',
+      noDrawInElimination: 'Kein Unentschieden in K.O.-Runde',
+      availableWhenExpired: 'Dieses Ergebnis ist verfügbar, wenn der Timer abläuft',
+      timerExpired: 'Timer abgelaufen - alle Ergebnisse sind verfügbar',
+      timerRunning: 'Timer läuft - einige Ergebnisse erfordern abgelaufenen Timer',
+    },
   },
 
   // Registration modal

@@ -1076,6 +1076,19 @@ export const tournaments = {
     errorEdit: 'Error editing result',
     errorReasonRequired: 'Please provide a reason for the override',
     errorInvalidResult: 'Invalid result. Please check your selections.',
+
+    // Validation messages
+    validation: {
+      tooManyGames: 'Too many games played',
+      winsExceedRequired: '{wins} wins are enough',
+      noDrawAfterWin: 'No draw possible after a decisive win',
+      onlyOneDrawAllowed: 'Only one draw allowed per match',
+      matchIncomplete: 'Match incomplete - timer not expired',
+      noDrawInElimination: 'No draw in elimination round',
+      availableWhenExpired: 'This result will be available when timer expires',
+      timerExpired: 'Timer expired - all results are available',
+      timerRunning: 'Timer running - some results require timer to expire',
+    },
   },
 
   // Registration modal
