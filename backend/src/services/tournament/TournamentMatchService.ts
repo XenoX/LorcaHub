@@ -209,7 +209,8 @@ export class TournamentMatchService {
     // Générer les pairages
     const pairings = await SwissPairingService.generatePairings(
       tournamentId,
-      nextRoundNumber
+      nextRoundNumber,
+      maxRounds
     );
 
     // Assigner les numéros de tables
@@ -292,6 +293,18 @@ export class TournamentMatchService {
         isPublished: true,
         publishedAt: new Date(),
         // Note: startedAt n'est plus défini ici, le timer est démarré manuellement via startRoundTimer()
+      },
+    });
+
+    // Passer tous les matchs non-BYE en IN_PROGRESS pour que les joueurs puissent voir leurs adversaires
+    await prisma.tournamentMatch.updateMany({
+      where: {
+        roundId,
+        isBye: false,
+        status: TournamentMatchStatus.PENDING,
+      },
+      data: {
+        status: TournamentMatchStatus.IN_PROGRESS,
       },
     });
 
@@ -1682,8 +1695,8 @@ export class TournamentMatchService {
     await TournamentHistoryService.logAction(
       tournamentId,
       userId,
-      TournamentActionType.ROUND_PUBLISHED, // Réutiliser ROUND_PUBLISHED car pas de type spécifique pour timer
-      { roundNumber: round.roundNumber, action: 'timer_started' }
+      TournamentActionType.TIMER_STARTED,
+      { roundNumber: round.roundNumber }
     );
 
     // Émettre l'événement WebSocket pour notifier tous les participants

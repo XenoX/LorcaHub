@@ -254,29 +254,31 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
           </div>
 
           {/* Deck Selection for PLAYER role */}
-          {selectedRole === ParticipantRole.PLAYER && shouldRequireDeckNow && (
-            <DeckSelector
-              tournamentFormat={tournament.format}
-              selectedDeckId={selectedDeckId}
-              onDeckSelect={setSelectedDeckId}
-            />
-          )}
-
-          {/* Check-in info message when deck will be required later */}
-          {selectedRole === ParticipantRole.PLAYER && tournament.requireDeckRegistration && tournament.checkInEnabled && !inCheckInPeriod && (
-            <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4">
-              <div className="flex items-start gap-3">
-                <Info size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-blue-300 text-sm font-medium">
-                    {(t.tournaments.registrationModal as any).deckAtCheckInTitle || 'Deck requis au check-in'}
-                  </p>
-                  <p className="text-blue-300/80 text-sm mt-1">
-                    {(t.tournaments.registrationModal as any).deckAtCheckInMessage || 'Vous devrez enregistrer votre deck lors du check-in avant le tournoi. Vous pouvez commencer à le créer dès maintenant pour gagner du temps.'}
-                  </p>
+          {selectedRole === ParticipantRole.PLAYER && tournament.requireDeckRegistration && (
+            <>
+              <DeckSelector
+                tournamentFormat={tournament.format}
+                selectedDeckId={selectedDeckId}
+                onDeckSelect={setSelectedDeckId}
+                optional={!shouldRequireDeckNow}
+              />
+              {/* Check-in info message when deck will be required later */}
+              {tournament.checkInEnabled && !inCheckInPeriod && (
+                <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <Info size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-blue-300 text-sm font-medium">
+                        {(t.tournaments.registrationModal as any).deckAtCheckInTitle || 'Deck requis au check-in'}
+                      </p>
+                      <p className="text-blue-300/80 text-sm mt-1">
+                        {(t.tournaments.registrationModal as any).deckAtCheckInMessage || 'Vous devrez enregistrer votre deck lors du check-in avant le tournoi. Vous pouvez le sélectionner maintenant ou lors du check-in.'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              )}
+            </>
           )}
 
           {/* Stream URL for STREAMER role */}

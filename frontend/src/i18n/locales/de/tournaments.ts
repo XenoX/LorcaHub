@@ -82,6 +82,10 @@ export const tournaments = {
     soundPermissionInstructions: 'Um Töne zu aktivieren: Klicken Sie auf das 🔒-Symbol in der Adressleiste → Website-Berechtigungen → Ton → Zulassen',
     soundEnabled: 'Ton aktiviert! Sie werden beim Start des Turniers benachrichtigt.',
     soundBlocked: 'Töne werden von Ihrem Browser blockiert. Klicken Sie erneut oder erlauben Sie Töne in den Website-Einstellungen.',
+    soundNotificationsTitle: 'Tonbenachrichtigungen',
+    soundNewMatch: 'Neues Match verfügbar',
+    soundTimerStarted: 'Runden-Timer gestartet',
+    soundTimerEnded: 'Zeit abgelaufen',
 
     // Match chat
     chat: {
@@ -1187,6 +1191,7 @@ export const tournaments = {
     // Label
     deckLabel: 'Deck',
     deckRequired: 'Deck *',
+    deckOptional: 'Deck (optional)',
 
     // Loading & Error states
     loadingDecks: 'Laden Ihrer Decks...',
@@ -1229,6 +1234,7 @@ export const tournaments = {
     roundGenerated: 'Runde {number} generiert',
     roundPublished: 'Runde {number} veröffentlicht',
     roundDeleted: 'Runde {number} gelöscht ({count} Match{plural})',
+    timerStarted: 'Timer gestartet - Runde {number}',
     matchEdited: 'Match bearbeitet (Runde {number})',
     resultReported: 'Ergebnis gemeldet (Runde {number}){players}',
     resultOverridden: 'Ergebnis vom Schiedsrichter überschrieben (Runde {number}){players}',
@@ -1260,6 +1266,7 @@ export const tournaments = {
       roundGenerated: 'Runde generiert',
       roundPublished: 'Runde veröffentlicht',
       roundDeleted: 'Runde gelöscht',
+      timerStarted: 'Timer gestartet',
       matchEdited: 'Match bearbeitet',
       resultReported: 'Ergebnis gemeldet',
       resultOverridden: 'Ergebnis überschrieben',
