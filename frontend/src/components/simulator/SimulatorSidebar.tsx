@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { CardInGame, GameAction, CardProbability } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useDeckProbabilities } from '@/hooks/useDeckProbabilities';
+import { calculateDrawProbability } from '@/utils/gameSimulatorUtils';
 
 interface SimulatorSidebarProps {
   deck: CardInGame[];
@@ -15,7 +16,65 @@ type TabType = 'deck' | 'discard' | 'history';
 export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }: SimulatorSidebarProps) {
   const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('deck');
+  const [selectedCardIds, setSelectedCardIds] = useState<Set<number>>(new Set());
   const probabilities = useDeckProbabilities(deck);
+
+  // Calculate probabilities by ink cost
+  const inkCostProbabilities = useMemo(() => {
+    if (deck.length === 0) return [];
+
+    // Group cards by ink cost
+    const cardsByCost = new Map<number, number>();
+    for (const cardInstance of deck) {
+      const cost = cardInstance.card.cost;
+      cardsByCost.set(cost, (cardsByCost.get(cost) || 0) + 1);
+    }
+
+    // Calculate probability for each cost
+    const results: { cost: number; count: number; probability: number }[] = [];
+    for (const [cost, count] of cardsByCost.entries()) {
+      const probability = calculateDrawProbability(deck.length, count, 1);
+      results.push({ cost, count, probability });
+    }
+
+    // Sort by cost
+    return results.sort((a, b) => a.cost - b.cost);
+  }, [deck]);
+
+  // Calculate combined probability for selected cards
+  const selectedCardsProbability = useMemo(() => {
+    if (selectedCardIds.size === 0 || deck.length === 0) return null;
+
+    // Count total copies of selected cards in deck
+    let totalSelectedCopies = 0;
+    for (const cardInstance of deck) {
+      if (selectedCardIds.has(cardInstance.card.globalId)) {
+        totalSelectedCopies++;
+      }
+    }
+
+    if (totalSelectedCopies === 0) return null;
+
+    return calculateDrawProbability(deck.length, totalSelectedCopies, 1);
+  }, [deck, selectedCardIds]);
+
+  // Toggle card selection
+  const toggleCardSelection = (globalId: number) => {
+    setSelectedCardIds(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(globalId)) {
+        newSet.delete(globalId);
+      } else {
+        newSet.add(globalId);
+      }
+      return newSet;
+    });
+  };
+
+  // Clear all selections
+  const clearSelection = () => {
+    setSelectedCardIds(new Set());
+  };
 
   const tabs = [
     {
@@ -158,55 +217,128 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
                 {t.simulator?.emptyDeck || 'Deck is empty'}
               </p>
             ) : (
-              <div className="space-y-2">
-                <p className="text-sm text-gray-400 mb-3">
-                  {t.simulator?.drawProbabilities || 'Draw probabilities:'}
-                </p>
-                {probabilities.map((prob: CardProbability) => {
-                  const translation = prob.card.translations.find((t) => t.language === language);
-                  const cardName = translation?.fullName || prob.card.translations[0]?.fullName;
-                  const imageUrl = translation?.imageUrl || prob.card.imageUrl;
+              <div className="space-y-4">
+                {/* Ink Cost Probabilities */}
+                <div className="bg-gray-700/30 rounded-lg p-3">
+                  <p className="text-xs text-gray-400 mb-2 font-medium">
+                    {t.simulator?.probabilityByCost || 'Probability by ink cost:'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {inkCostProbabilities.map(({ cost, count, probability }) => (
+                      <div
+                        key={cost}
+                        className="flex items-center gap-1.5 px-2 py-1 bg-gray-700 rounded-lg"
+                        title={`${count} ${count > 1 ? (t.simulator?.cards || 'cards') : (t.simulator?.card || 'card')}`}
+                      >
+                        <span className="w-5 h-5 flex items-center justify-center bg-blue-600 rounded-full text-xs font-bold text-white">
+                          {cost}
+                        </span>
+                        <span className="text-sm font-semibold text-purple-400">
+                          {probability.toFixed(0)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-                  return (
-                    <div
-                      key={prob.card.globalId}
-                      className="flex items-center justify-between p-2 bg-gray-700/50 rounded hover:bg-gray-700 transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={imageUrl}
-                          alt={cardName}
-                          className="w-12 h-auto rounded"
-                        />
-                        <span className="text-sm text-white">{cardName}</span>
+                {/* Selected Cards Combined Probability */}
+                {selectedCardIds.size > 0 && (
+                  <div className="bg-purple-900/30 border border-purple-600/50 rounded-lg p-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-purple-300 font-medium">
+                          {t.simulator?.selectedCards || 'Selected cards'} ({selectedCardIds.size})
+                        </p>
+                        <p className="text-lg font-bold text-purple-400">
+                          {selectedCardsProbability?.toFixed(1)}% {t.simulator?.toDraw || 'to draw'}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <div className="flex flex-col items-end">
-                          <span className="text-sm text-gray-400">
-                            {prob.count} {prob.count > 1 ? (t.simulator?.copies || 'copies') : (t.simulator?.copy || 'copy')}
-                          </span>
-                          {prob.bottomCount !== undefined && prob.bottomCount > 0 && (
-                            <span className="text-xs text-orange-400">
-                              {prob.bottomCount} {t.simulator?.atBottom || 'en bas'}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex flex-col items-end min-w-[4rem]">
-                          <span className="text-sm font-semibold text-purple-400">
-                            {prob.probability.toFixed(1)}%
-                          </span>
-                          {prob.nextDrawPosition !== undefined && (
-                            <span className="text-xs text-green-400 font-medium">
-                              {prob.nextDrawPosition === 1
-                                ? (t.simulator?.nextDraw || 'Next')
-                                : `${t.simulator?.draw || 'Draw'} ${prob.nextDrawPosition}`}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                      <button
+                        onClick={clearSelection}
+                        className="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors"
+                      >
+                        {t.simulator?.clearSelection || 'Clear'}
+                      </button>
                     </div>
-                  );
-                })}
+                  </div>
+                )}
+
+                {/* Card List */}
+                <div className="space-y-2">
+                  <p className="text-sm text-gray-400">
+                    {t.simulator?.drawProbabilities || 'Draw probabilities:'}
+                  </p>
+                  {probabilities.map((prob: CardProbability) => {
+                    const translation = prob.card.translations.find((t) => t.language === language);
+                    const cardName = translation?.fullName || prob.card.translations[0]?.fullName;
+                    const imageUrl = translation?.imageUrl || prob.card.imageUrl;
+                    const isSelected = selectedCardIds.has(prob.card.globalId);
+
+                    return (
+                      <div
+                        key={prob.card.globalId}
+                        onClick={() => toggleCardSelection(prob.card.globalId)}
+                        className={`flex items-center justify-between p-2 rounded cursor-pointer transition-colors ${
+                          isSelected
+                            ? 'bg-purple-900/40 border border-purple-500/50'
+                            : 'bg-gray-700/50 hover:bg-gray-700 border border-transparent'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="relative">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => {}}
+                              className="absolute left-0 top-0 w-4 h-4 opacity-0"
+                            />
+                            <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                              isSelected
+                                ? 'bg-purple-600 border-purple-600'
+                                : 'border-gray-500'
+                            }`}>
+                              {isSelected && (
+                                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </div>
+                          </div>
+                          <img
+                            src={imageUrl}
+                            alt={cardName}
+                            className="w-12 h-auto rounded"
+                          />
+                          <span className="text-sm text-white">{cardName}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="flex flex-col items-end">
+                            <span className="text-sm text-gray-400">
+                              {prob.count} {prob.count > 1 ? (t.simulator?.copies || 'copies') : (t.simulator?.copy || 'copy')}
+                            </span>
+                            {prob.bottomCount !== undefined && prob.bottomCount > 0 && (
+                              <span className="text-xs text-orange-400">
+                                {prob.bottomCount} {t.simulator?.atBottom || 'en bas'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-col items-end min-w-[4rem]">
+                            <span className="text-sm font-semibold text-purple-400">
+                              {prob.probability.toFixed(1)}%
+                            </span>
+                            {prob.nextDrawPosition !== undefined && (
+                              <span className="text-xs text-green-400 font-medium">
+                                {prob.nextDrawPosition === 1
+                                  ? (t.simulator?.nextDraw || 'Next')
+                                  : `${t.simulator?.draw || 'Draw'} ${prob.nextDrawPosition}`}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </>
