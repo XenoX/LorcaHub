@@ -257,8 +257,8 @@ function DecksPageContent() {
         <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">{t.decks.title}</h1>
           <div className="flex flex-wrap gap-3">
-            {/* Import decks button - only visible in "My Decks" tab */}
-            {activeTab === 'myDecks' && user && (
+            {/* Import decks button */}
+            {user && (
               <button
                 onClick={() => setIsImportModalOpen(true)}
                 className="px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white text-sm rounded-lg font-medium transition-all transform hover:scale-105 shadow-lg flex items-center gap-2"
