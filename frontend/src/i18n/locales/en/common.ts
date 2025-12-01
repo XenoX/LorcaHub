@@ -17,4 +17,5 @@ export const common = {
   optional: 'Optional',
   delete: 'Delete',
   undo: 'Undo',
+  clearAll: 'Clear all',
 };
