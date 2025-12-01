@@ -1,5 +1,6 @@
 export const teams = {
     title: 'Squadre',
+    backToTeams: 'Torna alle squadre',
     myTeams: 'Le Mie Squadre',
     myTeam: 'La Mia Squadra',
     createTeam: 'Crea Squadra',
