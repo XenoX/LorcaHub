@@ -156,7 +156,7 @@ function combination(n: number, k: number): number {
  * where P(0) = C(D-K, N) / C(D, N)
  * D = total deck size, K = copies in deck, N = cards to draw
  */
-function calculateDrawProbability(
+export function calculateDrawProbability(
   totalDeckSize: number,
   copiesInDeck: number,
   cardsToDraw: number

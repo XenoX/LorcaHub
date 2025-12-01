@@ -597,6 +597,13 @@ export class TournamentService {
       throw new Error('UNAUTHORIZED');
     }
 
+    // Check if user is admin (admins can bypass all restrictions)
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+    const isAdmin = user?.role === UserRole.ADMIN;
+
     // Define fields that can be updated even when tournament is ongoing
     const allowedOngoingFields = [
       'headJudgeId',
@@ -613,8 +620,9 @@ export class TournamentService {
     const isStarted = tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED;
 
     // Filter data to only include allowed fields for ongoing tournaments
+    // Admins can bypass this restriction and update all fields
     let filteredData = data;
-    if (isStarted) {
+    if (isStarted && !isAdmin) {
       // For started tournaments, only keep allowed fields
       filteredData = Object.keys(data).reduce((acc, key) => {
         if (allowedOngoingFields.includes(key)) {
@@ -629,13 +637,13 @@ export class TournamentService {
       }
     }
 
-    // Cannot update requireDeckRegistration if tournament is already published
-    if (filteredData.requireDeckRegistration !== undefined && tournament.status !== TournamentStatus.DRAFT) {
+    // Cannot update requireDeckRegistration if tournament is already published (unless admin)
+    if (filteredData.requireDeckRegistration !== undefined && tournament.status !== TournamentStatus.DRAFT && !isAdmin) {
       throw new Error('CANNOT_UPDATE_DECK_REGISTRATION_REQUIREMENT');
     }
 
-    // Import SingleEliminationService for validation (only if not started)
-    if (!isStarted) {
+    // Import SingleEliminationService for validation (only if not started, or if admin)
+    if (!isStarted || isAdmin) {
       const { SingleEliminationService } = await import('./SingleEliminationService');
 
       // Validate topCutSize if provided
