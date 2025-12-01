@@ -1,12 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { collectionService } from '@/services/collectionService';
+import { cardService } from '@/services/cardService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import {
   parseCollectionFromJSON,
   parseCSVToImportData,
   parseCSVLine,
 } from '@/utils/collectionImport';
+
+const CSV_EXPECTED_HEADERS = ['Normal', 'Foil', 'Name', 'Set', 'Card Number', 'Color', 'Rarity'];
+const CSV_LINE_MARGIN = 200;
 
 interface ImportCollectionModalProps {
   isOpen: boolean;
@@ -35,6 +39,14 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
   const [parsedData, setParsedData] = useState<any[] | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [originalContent, setOriginalContent] = useState<string>('');
+  const [totalCardCount, setTotalCardCount] = useState<number | null>(null);
+
+  // Fetch total card count when modal opens
+  useEffect(() => {
+    if (isOpen && totalCardCount === null) {
+      cardService.getTotalCardCount().then(setTotalCardCount).catch(console.error);
+    }
+  }, [isOpen, totalCardCount]);
 
   const resetForm = () => {
     setDetectedFormat(null);
@@ -52,7 +64,44 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
     onClose();
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const validateCSVFile = async (content: string): Promise<string | null> => {
+    const lines = content.split('\n').filter((line) => line.trim());
+
+    if (lines.length === 0) {
+      return t.collection?.csvValidation?.emptyFile || 'Le fichier CSV est vide.';
+    }
+
+    // Validate headers
+    const headerLine = lines[0];
+    const headers = parseCSVLine(headerLine);
+
+    const hasValidHeaders = CSV_EXPECTED_HEADERS.every((expected, index) => {
+      const actual = headers[index]?.trim().toLowerCase();
+      return actual === expected.toLowerCase();
+    });
+
+    if (!hasValidHeaders) {
+      return (
+        t.collection?.csvValidation?.invalidHeaders ||
+        `En-têtes CSV invalides. Attendu : ${CSV_EXPECTED_HEADERS.join(', ')}`
+      );
+    }
+
+    // Validate line count against total cards in database
+    const dataLineCount = lines.length - 1; // Subtract header line
+    const maxAllowedLines = (totalCardCount || 0) + CSV_LINE_MARGIN;
+
+    if (totalCardCount !== null && dataLineCount > maxAllowedLines) {
+      return (
+        t.collection?.csvValidation?.tooManyLines ||
+        `Le fichier contient trop de lignes (${dataLineCount}). Maximum autorisé : ${maxAllowedLines} (${totalCardCount} cartes + ${CSV_LINE_MARGIN} marge).`
+      );
+    }
+
+    return null;
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setImportFile(file);
@@ -65,6 +114,21 @@ export function ImportCollectionModal({ isOpen, onClose, onSuccess }: ImportColl
         setDetectedFormat('json');
       } else if (fileName.endsWith('.csv')) {
         setDetectedFormat('csv');
+
+        // Validate CSV file
+        try {
+          const content = await file.text();
+          const validationError = await validateCSVFile(content);
+          if (validationError) {
+            setImportError(validationError);
+            setDetectedFormat(null);
+            return;
+          }
+        } catch {
+          setImportError(t.collection?.csvValidation?.readError || 'Erreur lors de la lecture du fichier.');
+          setDetectedFormat(null);
+          return;
+        }
       } else {
         setDetectedFormat(null);
         setImportError('Format de fichier non reconnu. Veuillez utiliser un fichier .json ou .csv');

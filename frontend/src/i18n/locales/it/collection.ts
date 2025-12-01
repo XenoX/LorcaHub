@@ -108,4 +108,11 @@ export const collection = {
     clickToView: 'Clicca per visualizzare',
     section: 'Sezione',
     otherCards: 'Altre',
+    // CSV validation
+    csvValidation: {
+      emptyFile: 'Il file CSV è vuoto.',
+      invalidHeaders: 'Intestazioni CSV non valide. Previsto: Normal, Foil, Name, Set, Card Number, Color, Rarity',
+      tooManyLines: 'Il file contiene troppe righe. Verifica di importare una collezione Lorcana.',
+      readError: 'Errore durante la lettura del file.',
+    },
   };

@@ -187,4 +187,12 @@ export const cardService = {
     const response = await api.get<{ deckCount: number; totalDecks: number; percentage: number }>(`/cards/${cardId}/popularity`);
     return response.data;
   },
+
+  /**
+   * Get total card count in the database
+   */
+  async getTotalCardCount(): Promise<number> {
+    const response = await api.get<{ count: number }>('/cards/count');
+    return response.data.count;
+  },
 };
