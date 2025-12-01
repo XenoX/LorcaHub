@@ -587,7 +587,6 @@ export function TournamentDetailPage() {
                 className="w-full h-full object-cover opacity-70"
                 loading="lazy"
                 referrerPolicy="no-referrer"
-                crossOrigin="anonymous"
                 onError={(e) => {
                   const target = e.target as HTMLImageElement;
                   const encodedName = encodeURIComponent(tournament.name);
