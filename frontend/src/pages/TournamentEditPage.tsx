@@ -85,6 +85,9 @@ export function TournamentEditPage() {
     user.role === 'ADMIN'
   );
 
+  // Admin can bypass all restrictions
+  const isAdmin = user?.role === 'ADMIN';
+
   // Redirect if no permission
   useEffect(() => {
     if (tournament && !canManage) {
@@ -193,8 +196,8 @@ export function TournamentEditPage() {
         numberOfRounds: formData.numberOfRounds || null,
         matchFormat: formData.matchFormat,
         roundDurationMinutes: formData.roundDurationMinutes || null,
-        // Only send requireDeckRegistration and requireApproval if tournament is still in DRAFT status
-        ...(tournament?.status === 'DRAFT' && { requireDeckRegistration, requireApproval }),
+        // Only send requireDeckRegistration and requireApproval if tournament is still in DRAFT status or user is admin
+        ...((tournament?.status === 'DRAFT' || isAdmin) && { requireDeckRegistration, requireApproval }),
         checkInEnabled: formData.checkInEnabled,
         checkInStartMinutes: formData.checkInStartMinutes,
         checkInEndMinutes: formData.checkInEndMinutes,
@@ -446,7 +449,7 @@ export function TournamentEditPage() {
                         <button
                           type="button"
                           onClick={() => setFormData({ ...formData, format: TournamentFormat.CORE })}
-                          disabled={tournament.status !== TournamentStatus.DRAFT}
+                          disabled={tournament.status !== TournamentStatus.DRAFT && !isAdmin}
                           className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                             formData.format === TournamentFormat.CORE
                               ? 'bg-purple-600 text-white shadow-lg'
@@ -458,7 +461,7 @@ export function TournamentEditPage() {
                         <button
                           type="button"
                           onClick={() => setFormData({ ...formData, format: TournamentFormat.INFINITY })}
-                          disabled={tournament.status !== TournamentStatus.DRAFT}
+                          disabled={tournament.status !== TournamentStatus.DRAFT && !isAdmin}
                           className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                             formData.format === TournamentFormat.INFINITY
                               ? 'bg-purple-600 text-white shadow-lg'
@@ -468,7 +471,7 @@ export function TournamentEditPage() {
                           INFINITY
                         </button>
                       </div>
-                      {tournament.status !== TournamentStatus.DRAFT && (
+                      {tournament.status !== TournamentStatus.DRAFT && !isAdmin && (
                         <p className="text-xs text-amber-400 mt-1">
                           {t.tournaments.form.formatCannotChange}
                         </p>
@@ -490,7 +493,7 @@ export function TournamentEditPage() {
                               topCutMatchFormat: null,
                             });
                           }}
-                          disabled={tournament?.status !== 'DRAFT'}
+                          disabled={tournament?.status !== 'DRAFT' && !isAdmin}
                           className={`px-4 py-3 rounded-lg font-semibold transition-all border-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${
                             formData.structure === TournamentStructure.SWISS
                               ? 'bg-purple-600 border-purple-400 text-white shadow-lg'
@@ -520,7 +523,7 @@ export function TournamentEditPage() {
                               topCutMatchFormat: null,
                             });
                           }}
-                          disabled={tournament?.status !== 'DRAFT'}
+                          disabled={tournament?.status !== 'DRAFT' && !isAdmin}
                           className={`px-4 py-3 rounded-lg font-semibold transition-all border-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${
                             formData.structure === TournamentStructure.SINGLE_ELIMINATION
                               ? 'bg-purple-600 border-purple-400 text-white shadow-lg'
@@ -550,7 +553,7 @@ export function TournamentEditPage() {
                               topCutMatchFormat: formData.topCutMatchFormat,
                             });
                           }}
-                          disabled={tournament?.status !== 'DRAFT'}
+                          disabled={tournament?.status !== 'DRAFT' && !isAdmin}
                           className={`px-4 py-3 rounded-lg font-semibold transition-all border-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${
                             formData.structure === TournamentStructure.HYBRID
                               ? 'bg-purple-600 border-purple-400 text-white shadow-lg'
@@ -576,7 +579,7 @@ export function TournamentEditPage() {
                         {formData.structure === TournamentStructure.SINGLE_ELIMINATION && (t.tournaments.form.structureSingleEliminationHelp || 'Direct elimination bracket tournament')}
                         {formData.structure === TournamentStructure.HYBRID && (t.tournaments.form.structureHybridHelp || 'Swiss rounds followed by elimination bracket for top players')}
                       </p>
-                      {tournament?.status !== 'DRAFT' && (
+                      {tournament?.status !== 'DRAFT' && !isAdmin && (
                         <p className="text-xs text-yellow-400 mt-1">{t.tournaments.form.structureCannotChange}</p>
                       )}
                     </div>
@@ -595,7 +598,7 @@ export function TournamentEditPage() {
                             onChange={(e) => setFormData({ ...formData, topCutSize: e.target.value ? parseInt(e.target.value) : null })}
                             className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             required
-                            disabled={tournament?.status !== 'DRAFT'}
+                            disabled={tournament?.status !== 'DRAFT' && !isAdmin}
                           >
                             <option value="">{t.tournaments.form.topCutSizePlaceholder || 'Select Top Cut size'}</option>
                             <option value="4">Top 4</option>
@@ -617,7 +620,7 @@ export function TournamentEditPage() {
                             value={formData.topCutMatchFormat || ''}
                             onChange={(e) => setFormData({ ...formData, topCutMatchFormat: e.target.value as MatchFormat | null })}
                             className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                            disabled={tournament?.status !== 'DRAFT'}
+                            disabled={tournament?.status !== 'DRAFT' && !isAdmin}
                           >
                             <option value="">{t.tournaments.form.topCutMatchFormatPlaceholder || 'Same as Swiss rounds'}</option>
                             <option value={MatchFormat.BO1}>{t.tournaments.form.bestOf1}</option>
@@ -641,7 +644,7 @@ export function TournamentEditPage() {
                         checked={formData.thirdPlaceMatch}
                         onChange={(e) => setFormData({ ...formData, thirdPlaceMatch: e.target.checked })}
                         className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
-                        disabled={tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED}
+                        disabled={(tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED) && !isAdmin}
                       />
                       <div>
                         <label htmlFor="thirdPlaceMatch" className="block text-sm font-medium text-gray-300 cursor-pointer">
@@ -669,7 +672,7 @@ export function TournamentEditPage() {
                           min={getMinDate()}
                           className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
                           required
-                          disabled={tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED}
+                          disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
                         />
                         <input
                           type="time"
@@ -677,10 +680,10 @@ export function TournamentEditPage() {
                           onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
                           className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
                           required
-                          disabled={tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED}
+                          disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
                         />
                       </div>
-                      {(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
+                      {(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin && (
                         <p className="text-xs text-amber-400 mt-1">
                           {t.tournaments.form.startDateCannotChange}
                         </p>
@@ -764,7 +767,7 @@ export function TournamentEditPage() {
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, matchFormat: MatchFormat.BO1 })}
-                            disabled={tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED}
+                            disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
                             className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                               formData.matchFormat === MatchFormat.BO1
                                 ? 'bg-purple-600 text-white shadow-lg'
@@ -776,7 +779,7 @@ export function TournamentEditPage() {
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, matchFormat: MatchFormat.BO3 })}
-                            disabled={tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED}
+                            disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
                             className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                               formData.matchFormat === MatchFormat.BO3
                                 ? 'bg-purple-600 text-white shadow-lg'
@@ -788,7 +791,7 @@ export function TournamentEditPage() {
                           <button
                             type="button"
                             onClick={() => setFormData({ ...formData, matchFormat: MatchFormat.BO5 })}
-                            disabled={tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED}
+                            disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
                             className={`flex-1 px-3 py-2 rounded-md font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                               formData.matchFormat === MatchFormat.BO5
                                 ? 'bg-purple-600 text-white shadow-lg'
@@ -798,7 +801,7 @@ export function TournamentEditPage() {
                             {t.tournaments.form.bestOf5}
                           </button>
                         </div>
-                        {(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && (
+                        {(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin && (
                           <p className="text-xs text-amber-400 mt-1">
                             {t.tournaments.form.matchFormatCannotChange}
                           </p>
@@ -911,7 +914,7 @@ export function TournamentEditPage() {
                           id="requireDeckRegistration"
                           checked={formData.requireDeckRegistration}
                           onChange={(e) => setFormData({ ...formData, requireDeckRegistration: e.target.checked })}
-                          disabled={tournament?.status !== 'DRAFT'}
+                          disabled={tournament?.status !== 'DRAFT' && !isAdmin}
                           className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
                         />
                         <div>
@@ -920,7 +923,7 @@ export function TournamentEditPage() {
                           </label>
                           <p className="text-xs text-gray-400 mt-1">
                             {t.tournaments.form.requireDeckHelp}
-                            {tournament?.status !== 'DRAFT' && (
+                            {tournament?.status !== 'DRAFT' && !isAdmin && (
                               <span className="text-amber-400"> {t.tournaments.form.requireDeckCannotChange}</span>
                             )}
                           </p>
@@ -1173,14 +1176,14 @@ export function TournamentEditPage() {
                         id="requireApproval"
                         checked={formData.requireApproval}
                         onChange={(e) => setFormData({ ...formData, requireApproval: e.target.checked })}
-                        disabled={tournament?.status !== 'DRAFT'}
+                        disabled={tournament?.status !== 'DRAFT' && !isAdmin}
                         className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                       <label htmlFor="requireApproval" className="text-sm text-gray-300">
                         <span className="font-medium">{(t.tournaments.form as any).requireApproval || 'Approbation requise'}</span>
                         <p className="text-xs text-gray-400 mt-1">
                           {(t.tournaments.form as any).requireApprovalHelp || 'Si activé, les inscriptions des joueurs devront être approuvées manuellement'}
-                          {tournament?.status !== 'DRAFT' && (
+                          {tournament?.status !== 'DRAFT' && !isAdmin && (
                             <span className="text-amber-400"> {(t.tournaments.form as any).requireApprovalCannotChange || 'Ce paramètre ne peut plus être modifié une fois le tournoi publié.'}</span>
                           )}
                         </p>
