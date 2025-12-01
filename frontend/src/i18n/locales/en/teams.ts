@@ -1,5 +1,6 @@
 export const teams = {
   title: 'Teams',
+  backToTeams: 'Back to teams',
   myTeams: 'My Teams',
   myTeam: 'My Team',
   createTeam: 'Create Team',
