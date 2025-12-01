@@ -80,21 +80,50 @@ export class SingleEliminationService {
   }
 
   /**
+   * Generate standard bracket seed order
+   * This ensures that top seeds meet as late as possible in the bracket
+   * For 4: [1, 4, 2, 3] → matches: 1v4, 2v3
+   * For 8: [1, 8, 4, 5, 2, 7, 3, 6] → matches: 1v8, 4v5, 2v7, 3v6
+   */
+  private static generateBracketSeedOrder(bracketSize: number): number[] {
+    let order = [1, 2];
+
+    while (order.length < bracketSize) {
+      const newSize = order.length * 2;
+      const newOrder: number[] = [];
+
+      for (const seed of order) {
+        newOrder.push(seed);
+        newOrder.push(newSize + 1 - seed);
+      }
+
+      order = newOrder;
+    }
+
+    return order;
+  }
+
+  /**
    * Standard bracket pairing algorithm
-   * Seeds are paired as: 1-n, 2-(n-1), 3-(n-2), etc.
+   * Seeds are paired to ensure top seeds meet late in the bracket
+   * 1 vs last, but positioned so 1 and 2 can only meet in finals
    */
   private static generateBracketPairings(players: BracketPlayer[], bracketSize: number): BracketMatch[] {
     const matches: BracketMatch[] = [];
     const playersMap = new Map(players.map(p => [p.seed, p]));
 
+    // Generate the proper bracket seed order
+    const seedOrder = this.generateBracketSeedOrder(bracketSize);
+
     // Calculate number of first round matches
     const firstRoundMatches = bracketSize / 2;
     let bracketPosition = 1;
 
-    // Generate first round pairings with standard bracket seeding
-    for (let i = 1; i <= firstRoundMatches; i++) {
-      const seed1 = i;
-      const seed2 = bracketSize - i + 1;
+    // Generate first round pairings using bracket seed order
+    // Seeds are paired: seedOrder[0] vs seedOrder[1], seedOrder[2] vs seedOrder[3], etc.
+    for (let i = 0; i < firstRoundMatches; i++) {
+      const seed1 = seedOrder[i * 2];
+      const seed2 = seedOrder[i * 2 + 1];
 
       const player1 = playersMap.get(seed1);
       const player2 = playersMap.get(seed2);
