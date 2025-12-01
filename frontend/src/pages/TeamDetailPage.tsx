@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { teamService } from '../services/teamService';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
@@ -323,6 +324,15 @@ export function TeamDetailPage() {
         <Header />
 
         <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
+          {/* Back to teams link */}
+          <Link
+            to="/teams"
+            className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition mb-6"
+          >
+            <ArrowLeft size={20} />
+            <span>{t.teams.backToTeams}</span>
+          </Link>
+
           {/* Team Header */}
           <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
