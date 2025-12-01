@@ -42,6 +42,11 @@ export const simulator = {
     mulliganIndicatorMulligan: 'Da mulligare',
     mulliganDrawProbabilities: 'Probabilità di Pesca',
     mulliganDrawProbabilitiesDesc: 'Probabilità di pescare almeno una copia durante il mulligan',
+    mulliganInkCostProbabilities: 'Per costo inchiostro',
+    mulliganByCard: 'Per carta',
+    mulliganSelectedCards: 'Carte selezionate',
+    mulliganClickToSelect: 'Clicca sulle carte per calcolare la probabilità combinata',
+    clearSelection: 'Cancella selezione',
     inDeck: 'nel mazzo',
     // Starting Hand
     startingHandTitle: 'Mano Iniziale',

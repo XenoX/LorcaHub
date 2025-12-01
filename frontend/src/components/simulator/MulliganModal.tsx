@@ -21,6 +21,7 @@ interface MulliganModalProps {
 export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: MulliganModalProps) {
   const { t, language } = useLanguage();
   const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set());
+  const [selectedProbCards, setSelectedProbCards] = useState<Set<number>>(new Set()); // globalIds for probability calculation
 
   // Local state for iterative mulligans
   const [currentHand, setCurrentHand] = useState<CardInGame[]>(hand);
@@ -34,6 +35,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
       setCurrentHand(hand);
       setCurrentDeck(deck);
       setSelectedCards(new Set());
+      setSelectedProbCards(new Set());
       setIsPreviewMode(false);
       setMulliganCount(0);
     }
@@ -114,6 +116,97 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
     const cardsToMulligan = currentHand.filter((card) => selectedCards.has(card.instanceId));
     return calculateMulliganProbabilities(currentDeck, cardsToMulligan);
   }, [currentDeck, currentHand, selectedCards, isPreviewMode]);
+
+  // Calculate probabilities by ink cost
+  const inkCostProbabilities = useMemo(() => {
+    if (isPreviewMode) {
+      return [];
+    }
+
+    const numToDraw = selectedCards.size;
+    const deckSize = currentDeck.length;
+
+    // Count cards by ink cost in deck
+    const costCounts = new Map<number, number>();
+    for (const cardInstance of currentDeck) {
+      const cost = cardInstance.card.cost;
+      costCounts.set(cost, (costCounts.get(cost) || 0) + 1);
+    }
+
+    // Calculate probability for each cost (hypergeometric distribution)
+    // P(at least 1) = 1 - P(0) = 1 - C(deckSize - count, numToDraw) / C(deckSize, numToDraw)
+    const results: { cost: number; count: number; probability: number }[] = [];
+
+    for (const [cost, count] of costCounts.entries()) {
+      if (count === 0) continue;
+
+      // If no cards selected, show 0% probability
+      if (numToDraw === 0) {
+        results.push({ cost, count, probability: 0 });
+        continue;
+      }
+
+      // Calculate probability of drawing at least one card of this cost
+      // Using hypergeometric: 1 - (ways to draw none / total ways)
+      let probNone = 1;
+      const nonCostCards = deckSize - count;
+
+      for (let i = 0; i < numToDraw; i++) {
+        probNone *= (nonCostCards - i) / (deckSize - i);
+      }
+
+      const probability = (1 - probNone) * 100;
+      results.push({ cost, count, probability });
+    }
+
+    // Sort by cost ascending
+    return results.sort((a, b) => a.cost - b.cost);
+  }, [currentDeck, selectedCards, isPreviewMode]);
+
+  // Calculate probability for selected cards in "By card" section
+  const selectedCardsProbability = useMemo(() => {
+    if (isPreviewMode || selectedProbCards.size === 0 || selectedCards.size === 0) {
+      return null;
+    }
+
+    const numToDraw = selectedCards.size;
+    const deckSize = currentDeck.length;
+
+    // Count total copies of selected cards in deck
+    let totalSelectedCopies = 0;
+    for (const cardInstance of currentDeck) {
+      if (selectedProbCards.has(cardInstance.card.globalId)) {
+        totalSelectedCopies++;
+      }
+    }
+
+    if (totalSelectedCopies === 0) {
+      return 0;
+    }
+
+    // Calculate probability of drawing at least one of the selected cards
+    let probNone = 1;
+    const nonSelectedCards = deckSize - totalSelectedCopies;
+
+    for (let i = 0; i < numToDraw; i++) {
+      probNone *= (nonSelectedCards - i) / (deckSize - i);
+    }
+
+    return (1 - probNone) * 100;
+  }, [currentDeck, selectedCards, selectedProbCards, isPreviewMode]);
+
+  // Toggle card selection for probability calculation
+  const toggleProbCardSelection = (globalId: number) => {
+    setSelectedProbCards((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(globalId)) {
+        newSet.delete(globalId);
+      } else {
+        newSet.add(globalId);
+      }
+      return newSet;
+    });
+  };
 
   // Shuffle array helper
   const shuffleArray = useCallback(<T,>(array: T[]): T[] => {
@@ -269,16 +362,82 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
             <p className="text-sm text-gray-400 mb-4">
               {t.simulator?.mulliganDrawProbabilitiesDesc || 'Probability of drawing at least one copy when mulliganing'}
             </p>
+            {/* Probabilities row: by ink cost + selected cards */}
+            <div className="flex flex-wrap gap-6 mb-4">
+              {/* Probabilities by ink cost */}
+              {inkCostProbabilities.length > 0 && (
+                <div>
+                  <p className="text-sm text-gray-400 mb-2">
+                    {t.simulator?.mulliganInkCostProbabilities || 'By ink cost'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {inkCostProbabilities.map(({ cost, count, probability }) => (
+                      <div
+                        key={cost}
+                        className="flex items-center gap-2 bg-gray-800/50 rounded-lg px-3 py-2 border border-gray-700/50"
+                        title={`${count} ${t.simulator?.cards || 'cards'} ${t.simulator?.inDeck || 'in deck'}`}
+                      >
+                        <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold text-white">
+                          {cost}
+                        </div>
+                        <div className="text-sm font-bold text-blue-400">
+                          {probability.toFixed(0)}%
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Selected cards probability */}
+              {selectedProbCards.size > 0 && selectedCardsProbability !== null && (
+                <div>
+                  <p className="text-sm text-gray-400 mb-2">
+                    {t.simulator?.mulliganSelectedCards || 'Selected cards'} ({selectedProbCards.size})
+                  </p>
+                  <div className="flex items-center gap-2 bg-gradient-to-r from-purple-900/50 to-pink-900/50 rounded-lg px-4 py-2 border border-purple-500/50">
+                    <div className="text-lg font-bold text-purple-300">
+                      {selectedCardsProbability.toFixed(0)}%
+                    </div>
+                    <button
+                      onClick={() => setSelectedProbCards(new Set())}
+                      className="ml-2 text-gray-400 hover:text-white transition-colors"
+                      title={t.simulator?.clearSelection || 'Clear selection'}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Probabilities by card */}
+            <div className="flex items-center gap-2 mb-2">
+              <p className="text-sm text-gray-400">
+                {t.simulator?.mulliganByCard || 'By card'}
+              </p>
+              {selectedProbCards.size === 0 && (
+                <p className="text-xs text-purple-400 italic">
+                  ({t.simulator?.mulliganClickToSelect || 'Click cards to calculate combined probability'})
+                </p>
+              )}
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-52 overflow-y-auto">
               {probabilities.map((prob) => {
                 const translation = prob.card.translations.find((t) => t.language === language);
                 const cardName = translation?.fullName || prob.card.translations[0]?.fullName;
                 const imageUrl = translation?.imageUrl || prob.card.imageUrl;
+                const isSelectedForProb = selectedProbCards.has(prob.card.globalId);
 
                 return (
-                  <div
+                  <button
                     key={prob.card.globalId}
-                    className="flex items-center gap-2 bg-gray-800/50 rounded p-1.5 border border-gray-700/50"
+                    onClick={() => toggleProbCardSelection(prob.card.globalId)}
+                    className={`flex items-center gap-2 rounded p-1.5 border transition-all text-left ${
+                      isSelectedForProb
+                        ? 'bg-purple-900/50 border-purple-500 ring-1 ring-purple-500'
+                        : 'bg-gray-800/50 border-gray-700/50 hover:border-purple-500/50 hover:bg-gray-800'
+                    }`}
                     title={cardName}
                   >
                     <div className="w-12 h-8 shrink-0 rounded overflow-hidden">
@@ -299,7 +458,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
                     <div className="text-sm font-bold text-purple-400 shrink-0">
                       {prob.probability.toFixed(0)}%
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
