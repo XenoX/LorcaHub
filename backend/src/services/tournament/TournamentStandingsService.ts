@@ -206,6 +206,68 @@ export class TournamentStandingsService {
           player1GameLosses: 0,
           player2GameLosses: gamesForForfeit,
         };
+      // BO3 - Résultats incomplets (timer expiré)
+      case MatchResultType.WIN_1_0_INCOMPLETE:
+        // Victoire 1-0 incomplète (BO3): le joueur avec plus de victoires gagne
+        return {
+          player1Points: 3,
+          player2Points: 0,
+          player1GameWins: 1,
+          player2GameWins: 0,
+          player1GameLosses: 0,
+          player2GameLosses: 1,
+        };
+      case MatchResultType.WIN_1_1_DRAW:
+        // Match nul 1-1 avec draw sur game 3 (BO3): égalité intentionnelle
+        return {
+          player1Points: 1,
+          player2Points: 1,
+          player1GameWins: 1,
+          player2GameWins: 1,
+          player1GameLosses: 1,
+          player2GameLosses: 1,
+        };
+      // BO5 - Résultats incomplets (timer expiré)
+      case MatchResultType.WIN_1_0_INCOMPLETE_BO5:
+        // Victoire 1-0 incomplète (BO5)
+        return {
+          player1Points: 3,
+          player2Points: 0,
+          player1GameWins: 1,
+          player2GameWins: 0,
+          player1GameLosses: 0,
+          player2GameLosses: 1,
+        };
+      case MatchResultType.WIN_2_0_INCOMPLETE:
+        // Victoire 2-0 incomplète (BO5)
+        return {
+          player1Points: 3,
+          player2Points: 0,
+          player1GameWins: 2,
+          player2GameWins: 0,
+          player1GameLosses: 0,
+          player2GameLosses: 2,
+        };
+      case MatchResultType.WIN_2_1_INCOMPLETE:
+        // Victoire 2-1 incomplète (BO5)
+        return {
+          player1Points: 3,
+          player2Points: 0,
+          player1GameWins: 2,
+          player2GameWins: 1,
+          player1GameLosses: 1,
+          player2GameLosses: 2,
+        };
+      case MatchResultType.WIN_2_2_DRAW:
+        // Match nul 2-2 avec draw sur game 5 (BO5): égalité intentionnelle
+        return {
+          player1Points: 1,
+          player2Points: 1,
+          player1GameWins: 2,
+          player2GameWins: 2,
+          player1GameLosses: 2,
+          player2GameLosses: 2,
+        };
       default:
         return {
           player1Points: 0,

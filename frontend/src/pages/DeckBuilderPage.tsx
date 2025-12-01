@@ -49,7 +49,6 @@ import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
 import { LORCANA_COLORS, SortOrder } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
-import { CardRarity } from '../types/card.types';
 import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
 import { SlidePanel } from '../components/common/SlidePanel';
 import { AddCardsPanel } from '../components/decks/AddCardsPanel';
@@ -106,7 +105,7 @@ export function DeckBuilderPage() {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Tab state - default to 'view', or use tab from URL
   const [activeTab, setActiveTab] = useState<TabType>(() => {
@@ -137,6 +136,19 @@ export function DeckBuilderPage() {
       setActiveTab('view');
     }
   }, [searchParams]);
+
+  // Handle tab change with URL update
+  const handleTabChange = (tab: TabType) => {
+    setActiveTab(tab);
+    const newParams = new URLSearchParams(searchParams);
+    if (tab === 'sessions') {
+      newParams.set('tab', 'sessions');
+    } else {
+      newParams.delete('tab');
+      newParams.delete('session'); // Clear session param when leaving sessions tab
+    }
+    setSearchParams(newParams, { replace: true });
+  };
 
   // Collapsed sections in view tab
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
@@ -639,25 +651,6 @@ export function DeckBuilderPage() {
     holdActionExecutedRef.current = false;
   };
 
-  const handleResetFilters = () => {
-    setAllCards([]);
-    setHasMore(true);
-    setFilters({
-      language,
-      limit: 40,
-      offset: 0,
-      colors: deck?.colors && deck.colors.length > 0 ? deck.colors : undefined,
-      format: deck?.format,
-      rarities: [
-        CardRarity.COMMON,
-        CardRarity.UNCOMMON,
-        CardRarity.RARE,
-        CardRarity.SUPER_RARE,
-        CardRarity.LEGENDARY,
-      ],
-    });
-  };
-
   const handleOpenEditModal = () => {
     if (!deck) return;
     setEditDeckName(deck.name);
@@ -859,6 +852,13 @@ export function DeckBuilderPage() {
 
   // Can view sessions tab (from backend: owner or team member)
   const canViewSessions = deck?.canViewSessions || false;
+
+  // Redirect to view tab if user doesn't have access to sessions tab
+  useEffect(() => {
+    if (deck && !canViewSessions && activeTab === 'sessions') {
+      handleTabChange('view');
+    }
+  }, [deck, canViewSessions, activeTab]);
 
   // Track previous sort mode to detect changes
   const prevSortModeRef = useRef(sortMode);
@@ -1624,7 +1624,7 @@ export function DeckBuilderPage() {
           <div className="mb-6 w-full">
             <div className="flex bg-gray-700 rounded-lg p-1">
               <button
-                onClick={() => setActiveTab('view')}
+                onClick={() => handleTabChange('view')}
                 className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'view'
                     ? 'bg-purple-600 text-white shadow-lg'
@@ -1645,7 +1645,7 @@ export function DeckBuilderPage() {
                 {t.decks.viewTab}
               </button>
               <button
-                onClick={() => setActiveTab('sessions')}
+                onClick={() => handleTabChange('sessions')}
                 className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'sessions'
                     ? 'bg-purple-600 text-white shadow-lg'
@@ -3139,7 +3139,7 @@ export function DeckBuilderPage() {
                 </button>
               </div>
             )}
-            <SessionsTab deckId={id} readOnly={!isOwner} />
+            <SessionsTab deckId={id} readOnly={!canViewSessions} />
           </div>
         )}
       </div>
@@ -3542,7 +3542,6 @@ export function DeckBuilderPage() {
           <AddCardsPanel
             filters={filters}
             onFiltersChange={handleFiltersChange}
-            onResetFilters={handleResetFilters}
             onDisplayLimitChange={handleDisplayLimitChange}
             onSortByChange={handleSortByChange}
             onSortOrderChange={handleSortOrderChange}

@@ -9,7 +9,6 @@ import { CardFiltersComponent } from './CardFilters';
 import { CardDetailsModal } from './CardDetailsModal';
 import { FloatingProxyButton } from './FloatingProxyButton';
 import { ProxyModal } from './ProxyModal';
-import { CardDisplayOptionsDropdown } from './CardDisplayOptionsDropdown';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { Loader2 } from 'lucide-react';
 
@@ -207,19 +206,6 @@ export function CardList() {
     setAllCards([]);
   };
 
-  const handleResetFilters = () => {
-    lastLoadedOffsetRef.current = -1;
-    setAllCards([]);
-    setFilters({
-      language,
-      limit: 40,
-      offset: 0,
-      sortOrder: SortOrder.ASC,
-      sortBy: 'set',
-      minimal: true,
-    });
-  };
-
   const handleLoadMore = () => {
     if (data && data.offset + data.limit < data.total) {
       setFilters({
@@ -268,15 +254,24 @@ export function CardList() {
           </p>
         </div>
 
-        {/* Filtres */}
-        <CardFiltersComponent
-          filters={filters}
-          onChange={handleFiltersChange}
-          onReset={handleResetFilters}
-        />
-
         {/* Résultats */}
         <div className="md:bg-gradient-to-br md:from-gray-800 md:via-gray-800 md:to-gray-700 md:rounded-xl md:p-6 md:shadow-2xl md:border md:border-gray-700">
+          {/* Filtres */}
+          <div className="mb-4">
+            <CardFiltersComponent
+              filters={filters}
+              onChange={handleFiltersChange}
+              displayOptions={{
+                limit: filters.limit || 40,
+                sortBy: filters.sortBy || 'set',
+                sortOrder: filters.sortOrder || SortOrder.ASC,
+                onLimitChange: handleDisplayLimitChange,
+                onSortByChange: handleSortByChange,
+                onSortOrderChange: handleSortOrderChange,
+              }}
+            />
+          </div>
+
           {/* Info */}
           <div className="mb-4 flex flex-col md:flex-row items-start justify-between gap-4">
             <div className="space-y-2 flex-1">
@@ -302,15 +297,6 @@ export function CardList() {
                 </p>
               )}
             </div>
-
-            <CardDisplayOptionsDropdown
-              limit={filters.limit || 40}
-              sortBy={filters.sortBy || 'set'}
-              sortOrder={filters.sortOrder || SortOrder.ASC}
-              onLimitChange={handleDisplayLimitChange}
-              onSortByChange={handleSortByChange}
-              onSortOrderChange={handleSortOrderChange}
-            />
           </div>
 
           {/* Erreur */}

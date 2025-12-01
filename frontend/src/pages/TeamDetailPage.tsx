@@ -470,54 +470,68 @@ export function TeamDetailPage() {
             <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
               {t.teams.membersList} ({team.members?.length || 0})
             </h2>
-            <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
               {team.members?.map((member) => (
                 <div
                   key={member.id}
-                  className="flex items-center justify-between p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
+                  className="group relative bg-gray-700 rounded-xl p-4 hover:bg-gray-600 transition-all hover:scale-105 border border-gray-600 hover:border-purple-500"
                 >
-                  <div className="flex items-center gap-3">
+                  {/* Creator badge */}
+                  {member.role === 'CREATOR' && (
+                    <div className="absolute -top-2 -right-2 z-10">
+                      <span className="px-2 py-0.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-white text-xs font-bold rounded-full shadow-lg">
+                        👑
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Remove button for creator */}
+                  {isCreator && member.role !== 'CREATOR' && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveMember(member);
+                      }}
+                      className="absolute -top-2 -right-2 z-10 w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                      title={t.teams.removeMember}
+                    >
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  )}
+
+                  <Link
+                    to={`/profile/${member.user.id}`}
+                    className="flex flex-col items-center text-center"
+                  >
+                    {/* Avatar */}
                     {member.user.avatar ? (
                       <img
                         src={member.user.avatar}
                         alt={getDisplayUsername(member.user)}
-                        className="w-10 h-10 rounded-full"
+                        className="w-16 h-16 rounded-full mb-3 ring-2 ring-gray-600 group-hover:ring-purple-500 transition-all"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center">
-                        <span className="text-white font-bold text-lg">
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center mb-3 ring-2 ring-gray-600 group-hover:ring-purple-500 transition-all">
+                        <span className="text-white font-bold text-2xl">
                           {getDisplayUsername(member.user).charAt(0).toUpperCase()}
                         </span>
                       </div>
                     )}
-                    <div>
-                      <Link
-                        to={`/profile/${member.user.id}`}
-                        className="text-white font-semibold hover:text-purple-400 transition-colors"
-                      >
-                        {getDisplayUsername(member.user)}
-                      </Link>
-                      <div className="flex items-center gap-2">
-                        {member.role === 'CREATOR' && (
-                          <span className="text-xs text-purple-400 font-semibold">{t.teams.creator}</span>
-                        )}
-                        {member.role === 'CREATOR' && <span className="text-gray-500">•</span>}
-                        <span className="text-xs text-gray-400">
-                          {t.teams.joinedOn || 'Joined'} {new Date(member.joinedAt).toLocaleDateString(
-                            ['fr', 'de', 'it'].includes(language) ? `${language}-${language.toUpperCase()}` : 'en-US'
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  {isCreator && member.role !== 'CREATOR' && (
-                    <button
-                      onClick={() => handleRemoveMember(member)}
-                      className="px-3 py-1 bg-red-600/20 hover:bg-red-600/40 text-red-400 text-sm rounded border border-red-600/30 transition-colors"
-                    >
-                      {t.teams.removeMember}
-                    </button>
-                  )}
+
+                    {/* Username */}
+                    <span className="text-white font-semibold text-sm truncate w-full group-hover:text-purple-400 transition-colors">
+                      {getDisplayUsername(member.user)}
+                    </span>
+
+                    {/* Join date */}
+                    <span className="text-xs text-gray-400 mt-1">
+                      {new Date(member.joinedAt).toLocaleDateString(
+                        ['fr', 'de', 'it'].includes(language) ? `${language}-${language.toUpperCase()}` : 'en-US'
+                      )}
+                    </span>
+                  </Link>
                 </div>
               ))}
             </div>
