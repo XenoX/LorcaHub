@@ -38,6 +38,45 @@ interface DeckDiff {
 
 export class DeckPlaySessionService {
   /**
+   * Check if user has write access to a deck (owner or team member if shared)
+   */
+  static async hasWriteAccess(deckId: string, userId: string): Promise<boolean> {
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { userId: true, sharedWithTeam: true },
+    });
+
+    if (!deck) {
+      return false;
+    }
+
+    // Owner always has access
+    if (deck.userId === userId) {
+      return true;
+    }
+
+    // If deck is shared with team, check team membership
+    if (deck.sharedWithTeam) {
+      const sharedTeam = await prisma.teamMember.findFirst({
+        where: {
+          userId,
+          team: {
+            members: {
+              some: {
+                userId: deck.userId,
+              },
+            },
+          },
+        },
+      });
+
+      return !!sharedTeam;
+    }
+
+    return false;
+  }
+
+  /**
    * Create a deck snapshot for a session
    */
   private static async createDeckSnapshot(deckId: string): Promise<DeckSnapshot> {
@@ -77,18 +116,20 @@ export class DeckPlaySessionService {
       description?: string;
     }
   ): Promise<SessionWithMatches> {
-    // Verify deck ownership
-    const deck = await prisma.deck.findUnique({
-      where: { id: deckId },
-      select: { userId: true },
-    });
+    // Verify deck access (owner or team member if shared)
+    const hasAccess = await this.hasWriteAccess(deckId, userId);
 
-    if (!deck) {
-      throw new Error('Deck not found');
-    }
+    if (!hasAccess) {
+      const deck = await prisma.deck.findUnique({
+        where: { id: deckId },
+        select: { id: true },
+      });
 
-    if (deck.userId !== userId) {
-      throw new Error('You do not own this deck');
+      if (!deck) {
+        throw new Error('Deck not found');
+      }
+
+      throw new Error('You do not have access to this deck');
     }
 
     // Create snapshot

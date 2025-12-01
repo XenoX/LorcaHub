@@ -3139,7 +3139,7 @@ export function DeckBuilderPage() {
                 </button>
               </div>
             )}
-            <SessionsTab deckId={id} readOnly={!isOwner} />
+            <SessionsTab deckId={id} readOnly={!canViewSessions} />
           </div>
         )}
       </div>

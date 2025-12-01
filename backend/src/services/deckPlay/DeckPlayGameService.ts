@@ -1,11 +1,12 @@
 import { prisma } from '../../config/database';
 import type { DeckPlayGame, DeckPlayGameResult } from '@prisma/client';
+import { DeckPlaySessionService } from './DeckPlaySessionService';
 
 export class DeckPlayGameService {
   /**
-   * Verify match ownership
+   * Verify match access (owner or team member if shared)
    */
-  private static async verifyMatchOwnership(
+  private static async verifyMatchAccess(
     matchId: string,
     userId: string
   ): Promise<void> {
@@ -13,11 +14,7 @@ export class DeckPlayGameService {
       where: { id: matchId },
       include: {
         session: {
-          include: {
-            deck: {
-              select: { userId: true },
-            },
-          },
+          select: { deckId: true },
         },
       },
     });
@@ -26,8 +23,10 @@ export class DeckPlayGameService {
       throw new Error('Match not found');
     }
 
-    if (match.session.deck.userId !== userId) {
-      throw new Error('You do not own this match');
+    const hasAccess = await DeckPlaySessionService.hasWriteAccess(match.session.deckId, userId);
+
+    if (!hasAccess) {
+      throw new Error('You do not have access to this match');
     }
   }
 
@@ -59,8 +58,8 @@ export class DeckPlayGameService {
       notes?: string;
     }
   ): Promise<DeckPlayGame> {
-    // Verify ownership
-    await this.verifyMatchOwnership(matchId, userId);
+    // Verify access
+    await this.verifyMatchAccess(matchId, userId);
 
     // Get existing games count and match format
     const match = await prisma.deckPlayMatch.findUnique({
@@ -116,8 +115,8 @@ export class DeckPlayGameService {
       notes?: string;
     }>
   ): Promise<DeckPlayGame[]> {
-    // Verify ownership
-    await this.verifyMatchOwnership(matchId, userId);
+    // Verify access
+    await this.verifyMatchAccess(matchId, userId);
 
     // Get match format
     const match = await prisma.deckPlayMatch.findUnique({
@@ -162,11 +161,7 @@ export class DeckPlayGameService {
         match: {
           include: {
             session: {
-              include: {
-                deck: {
-                  select: { userId: true },
-                },
-              },
+              select: { deckId: true },
             },
           },
         },
@@ -177,8 +172,10 @@ export class DeckPlayGameService {
       throw new Error('Game not found');
     }
 
-    if (game.match.session.deck.userId !== userId) {
-      throw new Error('You do not own this game');
+    const hasAccess = await DeckPlaySessionService.hasWriteAccess(game.match.session.deckId, userId);
+
+    if (!hasAccess) {
+      throw new Error('You do not have access to this game');
     }
 
     return game;
