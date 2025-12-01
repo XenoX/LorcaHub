@@ -844,7 +844,7 @@ export const tournaments = {
     actions: 'Actions',
     view: 'View',
     edit: 'Edit',
-    publish: 'Publish',
+    publish: 'Open Registrations',
     start: 'Start',
     cancelStart: 'Cancel Start',
     startTopCut: 'Start Top Cut',
@@ -896,7 +896,7 @@ export const tournaments = {
     playerDropped: 'Player dropped from tournament',
     tournamentStarted: 'Tournament started',
     tournamentCancelled: 'Tournament cancelled',
-    tournamentPublished: 'Tournament published',
+    tournamentPublished: 'Registrations opened',
     topCutStarted: 'Top Cut started successfully',
 
     // Toast messages - Errors
@@ -910,7 +910,7 @@ export const tournaments = {
     cancelStartError: 'Error cancelling tournament start',
     cannotCancelStartWithRounds: 'Cannot cancel start: rounds have already been generated',
     cancelError: 'Error cancelling tournament',
-    publishError: 'Error publishing tournament',
+    publishError: 'Error opening registrations',
     topCutStartError: 'Error starting Top Cut',
     updateError: 'Error updating',
     noApprovedPlayers: 'No approved players to start tournament',
@@ -919,9 +919,9 @@ export const tournaments = {
 
     // Dialogs
     publishDialog: {
-      title: 'Publish Tournament',
-      message: 'Are you sure you want to publish the tournament? Registration will be opened and the tournament will be publicly visible.',
-      confirm: 'Publish',
+      title: 'Open Registrations',
+      message: 'Are you sure you want to open registrations? Players will be able to register for the tournament.',
+      confirm: 'Open Registrations',
       cancel: 'Cancel',
     },
     startDialog: {
@@ -994,7 +994,7 @@ export const tournaments = {
       createTournament: 'Create tournament',
       editTournament: 'Edit tournament',
       deleteTournament: 'Delete tournament',
-      publishTournament: 'Publish tournament',
+      publishTournament: 'Open registrations',
       startTournament: 'Start tournament',
       cancelTournamentDraft: 'Cancel tournament (Draft/Published)',
       cancelTournamentOngoing: 'Cancel tournament (Ongoing)',
@@ -1226,7 +1226,7 @@ export const tournaments = {
     // Action types
     tournamentCreated: 'Tournament created',
     tournamentUpdated: 'Tournament updated',
-    tournamentPublished: 'Tournament published',
+    tournamentPublished: 'Registrations opened',
     tournamentStarted: 'Tournament started',
     tournamentStartCancelled: 'Tournament start cancelled',
     tournamentCompleted: 'Tournament completed',

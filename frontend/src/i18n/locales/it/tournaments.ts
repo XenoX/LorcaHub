@@ -844,7 +844,7 @@ export const tournaments = {
       actions: 'Azioni',
       view: 'Visualizza',
       edit: 'Modifica',
-      publish: 'Pubblica',
+      publish: 'Apri iscrizioni',
       start: 'Inizia',
       cancelStart: 'Annulla avvio',
       startTopCut: 'Avvia Top Cut',
@@ -896,7 +896,7 @@ export const tournaments = {
       playerDropped: 'Giocatore ritirato dal torneo',
       tournamentStarted: 'Torneo iniziato',
       tournamentCancelled: 'Torneo annullato',
-      tournamentPublished: 'Torneo pubblicato',
+      tournamentPublished: 'Iscrizioni aperte',
       topCutStarted: 'Top Cut avviato con successo',
 
       // Toast messages - Errors
@@ -910,7 +910,7 @@ export const tournaments = {
       cancelStartError: 'Errore nell\'annullamento dell\'avvio',
       cannotCancelStartWithRounds: 'Impossibile annullare l\'avvio: i round sono già stati generati',
       cancelError: 'Errore nell\'annullamento',
-      publishError: 'Errore nella pubblicazione',
+      publishError: 'Errore nell\'apertura delle iscrizioni',
       topCutStartError: 'Errore nell\'avvio del Top Cut',
       updateError: 'Errore nell\'aggiornamento',
       noApprovedPlayers: 'Nessun giocatore approvato per iniziare il torneo',
@@ -919,9 +919,9 @@ export const tournaments = {
 
       // Dialogs
       publishDialog: {
-        title: 'Pubblica Torneo',
-        message: 'Sei sicuro di voler pubblicare il torneo? Le registrazioni saranno aperte e il torneo sarà visibile pubblicamente.',
-        confirm: 'Pubblica',
+        title: 'Apri iscrizioni',
+        message: 'Sei sicuro di voler aprire le iscrizioni? I giocatori potranno iscriversi al torneo.',
+        confirm: 'Apri iscrizioni',
         cancel: 'Annulla',
       },
       startDialog: {
@@ -994,7 +994,7 @@ export const tournaments = {
         createTournament: 'Creare un torneo',
         editTournament: 'Modificare il torneo',
         deleteTournament: 'Eliminare il torneo',
-        publishTournament: 'Pubblicare il torneo',
+        publishTournament: 'Aprire le iscrizioni',
         startTournament: 'Avviare il torneo',
         cancelTournamentDraft: 'Annullare il torneo (Bozza/Pubblicato)',
         cancelTournamentOngoing: 'Annullare il torneo (In corso)',
@@ -1226,7 +1226,7 @@ export const tournaments = {
       // Action types
       tournamentCreated: 'Torneo creato',
       tournamentUpdated: 'Torneo modificato',
-      tournamentPublished: 'Torneo pubblicato',
+      tournamentPublished: 'Iscrizioni aperte',
       tournamentStarted: 'Torneo iniziato',
       tournamentStartCancelled: 'Avvio del torneo annullato',
       tournamentCompleted: 'Torneo completato',

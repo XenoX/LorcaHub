@@ -844,7 +844,7 @@ export const tournaments = {
     actions: 'Aktionen',
     view: 'Ansehen',
     edit: 'Bearbeiten',
-    publish: 'Veröffentlichen',
+    publish: 'Anmeldungen öffnen',
     start: 'Starten',
     cancelStart: 'Start abbrechen',
     startTopCut: 'Top Cut starten',
@@ -896,7 +896,7 @@ export const tournaments = {
     playerDropped: 'Spieler vom Turnier zurückgezogen',
     tournamentStarted: 'Turnier gestartet',
     tournamentCancelled: 'Turnier abgesagt',
-    tournamentPublished: 'Turnier veröffentlicht',
+    tournamentPublished: 'Anmeldungen geöffnet',
     topCutStarted: 'Top Cut erfolgreich gestartet',
 
     // Toast messages - Errors
@@ -910,7 +910,7 @@ export const tournaments = {
     cancelStartError: 'Fehler beim Abbrechen des Starts',
     cannotCancelStartWithRounds: 'Start kann nicht abgebrochen werden: Runden wurden bereits generiert',
     cancelError: 'Fehler beim Absagen',
-    publishError: 'Fehler beim Veröffentlichen',
+    publishError: 'Fehler beim Öffnen der Anmeldungen',
     topCutStartError: 'Fehler beim Starten des Top Cut',
     updateError: 'Fehler beim Aktualisieren',
     noApprovedPlayers: 'Keine genehmigten Spieler zum Starten des Turniers',
@@ -919,9 +919,9 @@ export const tournaments = {
 
     // Dialogs
     publishDialog: {
-      title: 'Turnier veröffentlichen',
-      message: 'Sind Sie sicher, dass Sie das Turnier veröffentlichen möchten? Die Registrierung wird geöffnet und das Turnier wird öffentlich sichtbar sein.',
-      confirm: 'Veröffentlichen',
+      title: 'Anmeldungen öffnen',
+      message: 'Sind Sie sicher, dass Sie die Anmeldungen öffnen möchten? Spieler können sich dann für das Turnier anmelden.',
+      confirm: 'Anmeldungen öffnen',
       cancel: 'Abbrechen',
     },
     startDialog: {
@@ -994,7 +994,7 @@ export const tournaments = {
       createTournament: 'Turnier erstellen',
       editTournament: 'Turnier bearbeiten',
       deleteTournament: 'Turnier löschen',
-      publishTournament: 'Turnier veröffentlichen',
+      publishTournament: 'Anmeldungen öffnen',
       startTournament: 'Turnier starten',
       cancelTournamentDraft: 'Turnier abbrechen (Entwurf/Veröffentlicht)',
       cancelTournamentOngoing: 'Turnier abbrechen (Laufend)',
@@ -1226,7 +1226,7 @@ export const tournaments = {
     // Action types
     tournamentCreated: 'Turnier erstellt',
     tournamentUpdated: 'Turnier aktualisiert',
-    tournamentPublished: 'Turnier veröffentlicht',
+    tournamentPublished: 'Anmeldungen geöffnet',
     tournamentStarted: 'Turnier gestartet',
     tournamentStartCancelled: 'Turnierstart abgebrochen',
     tournamentCompleted: 'Turnier abgeschlossen',
