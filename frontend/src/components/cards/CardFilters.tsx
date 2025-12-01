@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { CardFilters, CardRarity, CardType, ComparisonOperator } from '@/types/card.types';
+import type { CardFilters, CardRarity, CardType, ComparisonOperator, SortOrder } from '@/types/card.types';
 import { LORCANA_COLORS, DeckFormat } from '@/types/card.types';
 import { ColorIcon } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
@@ -7,6 +7,7 @@ import { InkCost } from './InkCost';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { setService, type Set } from '@/services/setService';
 import { CardSearchAutocomplete, type SelectedFilter } from './CardSearchAutocomplete';
+import { CardDisplayOptionsDropdown } from './CardDisplayOptionsDropdown';
 import inkwellIcon from '@/assets/icons/inkwell.svg';
 import inkCostIcon from '@/assets/icons/inkcost.svg';
 import strengthIcon from '@/assets/icons/strength.png';
@@ -16,41 +17,25 @@ import loreIcon from '@/assets/icons/lore.png';
 interface CardFiltersProps {
   filters: CardFilters;
   onChange: (filters: CardFilters) => void;
-  onReset: () => void;
   autoFocus?: boolean;
   useContainerQueries?: boolean;
+  // Display options
+  displayOptions?: {
+    limit: number;
+    sortBy: 'set' | 'name' | 'cost' | 'color';
+    sortOrder: SortOrder;
+    onLimitChange: (limit: number) => void;
+    onSortByChange: (sortBy: 'set' | 'name' | 'cost' | 'color') => void;
+    onSortOrderChange: (sortOrder: SortOrder) => void;
+    showLimitOption?: boolean;
+    openUpward?: boolean;
+  };
 }
 
-export function CardFiltersComponent({ filters, onChange, onReset, autoFocus, useContainerQueries }: CardFiltersProps) {
-  const handleReset = () => {
-    setSelectedFilters([]);
-    onReset();
-  };
+export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, displayOptions }: CardFiltersProps) {
   const { t, language } = useLanguage();
-
-  // Check if any filter is active
-  const hasActiveFilters = () => {
-    return !!(
-      (filters.colors && filters.colors.length > 0) ||
-      filters.bicolorOnly ||
-      (filters.rarities && filters.rarities.length > 0) ||
-      (filters.costs && filters.costs.length > 0) ||
-      filters.inkwell !== undefined ||
-      (filters.setCodes && filters.setCodes.length > 0) ||
-      (filters.setType && filters.setType.length > 0) ||
-      (filters.types && filters.types.length > 0) ||
-      filters.format ||
-      (filters.subtypes && filters.subtypes.length > 0) ||
-      filters.includeSongs !== undefined ||
-      filters.strength ||
-      filters.willpower ||
-      filters.lore ||
-      (filters.query && filters.query.trim().length > 0) ||
-      (filters.keyword && filters.keyword.trim().length > 0)
-    );
-  };
-  // Réduit par défaut sur mobile et tablette (< 1024px)
-  const [isExpanded, setIsExpanded] = useState(() => window.innerWidth >= 1024);
+  // Filtres avancés cachés par défaut
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [sets, setSets] = useState<Set[]>([]);
   const [showSetsModal, setShowSetsModal] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState<SelectedFilter[]>([]);
@@ -154,11 +139,10 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus, us
     });
   };
 
-  // Compter le nombre de filtres actifs
-  const countActiveFilters = () => {
+  // Compter le nombre de filtres avancés actifs (exclut la recherche textuelle)
+  const countAdvancedFilters = () => {
     let count = 0;
 
-    if (selectedFilters.length > 0) count += selectedFilters.length;
     if (filters.colors && filters.colors.length > 0) count++;
     if (filters.bicolorOnly) count++;
     if (filters.rarities && filters.rarities.length > 0) count++;
@@ -175,57 +159,13 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus, us
     return count;
   };
 
-  const activeFiltersCount = countActiveFilters();
+  const advancedFiltersCount = countAdvancedFilters();
 
   return (
-    <div className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-4 space-y-4 shadow-xl border border-gray-700">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">{t.filters.title}</h2>
-          {activeFiltersCount > 0 && (
-            <span className="inline-flex items-center justify-center w-7 h-7 text-sm font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-full shadow-lg animate-pulse">
-              {activeFiltersCount}
-            </span>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={handleReset}
-            className={`px-3 py-2 text-sm rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
-              hasActiveFilters()
-                ? 'bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700'
-                : 'bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700'
-            }`}
-            title={t.filters.reset}
-          >
-            {/* Icon on small screens */}
-            <svg className={`w-5 h-5 ${useContainerQueries ? '@[350px]/filters:hidden' : 'sm:hidden'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            {/* Label on larger screens */}
-            <span className={useContainerQueries ? 'hidden @[350px]/filters:inline' : 'hidden sm:inline'}>{t.filters.reset}</span>
-          </button>
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="px-4 py-2 text-sm bg-gradient-to-r from-blue-400 to-blue-500 hover:from-blue-500 hover:to-blue-600 text-white rounded-lg transition-all transform hover:scale-105 shadow-lg"
-            aria-label={isExpanded ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
-          >
-            <svg
-              className={`w-5 h-5 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path d="M19 9l-7 7-7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {isExpanded && (
-        <div className="space-y-3">
-          {/* Search autocomplete with chips */}
+    <div className="space-y-3">
+      {/* Ligne principale : Recherche + boutons */}
+      <div className="flex gap-2 items-center">
+        <div className="flex-1">
           <CardSearchAutocomplete
             selectedFilters={selectedFilters}
             onFiltersChange={handleFiltersChange}
@@ -233,6 +173,46 @@ export function CardFiltersComponent({ filters, onChange, onReset, autoFocus, us
             placeholder={t.filters.search.placeholder}
             autoFocus={autoFocus}
           />
+        </div>
+
+        {/* Bouton Filtres avancés - Icône + badge */}
+        <button
+          onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+          className={`relative flex items-center justify-center px-3 h-[42px] rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
+            showAdvancedFilters
+              ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700'
+              : 'bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600'
+          }`}
+          aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          {advancedFiltersCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-full">
+              {advancedFiltersCount}
+            </span>
+          )}
+        </button>
+
+        {/* Bouton Options d'affichage */}
+        {displayOptions && (
+          <CardDisplayOptionsDropdown
+            limit={displayOptions.limit}
+            sortBy={displayOptions.sortBy}
+            sortOrder={displayOptions.sortOrder}
+            onLimitChange={displayOptions.onLimitChange}
+            onSortByChange={displayOptions.onSortByChange}
+            onSortOrderChange={displayOptions.onSortOrderChange}
+            showLimitOption={displayOptions.showLimitOption}
+            openUpward={displayOptions.openUpward}
+          />
+        )}
+      </div>
+
+      {/* Filtres avancés (cachés par défaut) */}
+      {showAdvancedFilters && (
+        <div className="space-y-3">
 
           {/* Couleurs et Raretés */}
           <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[450px]/filters:grid-cols-2' : 'md:grid-cols-[2fr_3fr] lg:grid-cols-2'}`}>

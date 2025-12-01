@@ -26,6 +26,7 @@ export const filters = {
   upcoming: 'Upcoming',
   collapse: 'Collapse',
   expand: 'Expand',
+  advancedFilters: 'Advanced filters',
   categories: {
     cards: 'Cards',
     abilities: 'Abilities',

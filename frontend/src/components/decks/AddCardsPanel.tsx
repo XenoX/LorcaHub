@@ -1,7 +1,7 @@
 import { useLanguage } from '@/i18n/LanguageContext';
 import { CardFiltersComponent } from '../cards/CardFilters';
-import { CardDisplayOptionsDropdown } from '../cards/CardDisplayOptionsDropdown';
 import { CardWithLoader } from './CardWithLoader';
+import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
 import type { Card, CardFilters } from '@/types/card.types';
 import { SortOrder } from '@/types/card.types';
 
@@ -9,7 +9,6 @@ interface AddCardsPanelProps {
   // Filter state
   filters: CardFilters;
   onFiltersChange: (filters: CardFilters) => void;
-  onResetFilters: () => void;
 
   // Display options
   onDisplayLimitChange: (limit: number) => void;
@@ -41,7 +40,6 @@ interface AddCardsPanelProps {
 export function AddCardsPanel({
   filters,
   onFiltersChange,
-  onResetFilters,
   onDisplayLimitChange,
   onSortByChange,
   onSortOrderChange,
@@ -58,32 +56,33 @@ export function AddCardsPanel({
   autoFocus,
 }: AddCardsPanelProps) {
   const { t } = useLanguage();
+  const isMobileDevice = useIsMobileDevice();
+
+  const filtersSection = (
+    <div className={`p-4 @container/filters ${isMobileDevice ? 'border-t' : 'border-b'} border-gray-700`}>
+      <CardFiltersComponent
+        filters={filters}
+        onChange={onFiltersChange}
+        autoFocus={!isMobileDevice && autoFocus}
+        useContainerQueries
+        displayOptions={{
+          limit: filters.limit || 40,
+          sortBy: filters.sortBy || 'set',
+          sortOrder: filters.sortOrder || SortOrder.ASC,
+          onLimitChange: onDisplayLimitChange,
+          onSortByChange: onSortByChange,
+          onSortOrderChange: onSortOrderChange,
+          showLimitOption: false,
+          openUpward: isMobileDevice,
+        }}
+      />
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-full">
-      {/* Filters */}
-      <div className="p-4 border-b border-gray-700 @container/filters">
-        <CardFiltersComponent
-          filters={filters}
-          onChange={onFiltersChange}
-          onReset={onResetFilters}
-          autoFocus={autoFocus}
-          useContainerQueries
-        />
-      </div>
-
-      {/* Display options */}
-      <div className="px-4 py-2 border-b border-gray-700 flex justify-end">
-        <CardDisplayOptionsDropdown
-          limit={filters.limit || 40}
-          sortBy={filters.sortBy || 'set'}
-          sortOrder={filters.sortOrder || SortOrder.ASC}
-          onLimitChange={onDisplayLimitChange}
-          onSortByChange={onSortByChange}
-          onSortOrderChange={onSortOrderChange}
-          showLimitOption={false}
-        />
-      </div>
+      {/* Filters - top on desktop */}
+      {!isMobileDevice && filtersSection}
 
       {/* Warning for non-CORE sets */}
       {nonCoreSetsWarning && nonCoreSetsWarning.length > 0 && (
@@ -156,6 +155,9 @@ export function AddCardsPanel({
           </>
         )}
       </div>
+
+      {/* Filters - bottom on mobile */}
+      {isMobileDevice && filtersSection}
     </div>
   );
 }

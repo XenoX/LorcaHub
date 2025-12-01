@@ -49,7 +49,6 @@ import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
 import { LORCANA_COLORS, SortOrder } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
-import { CardRarity } from '../types/card.types';
 import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
 import { SlidePanel } from '../components/common/SlidePanel';
 import { AddCardsPanel } from '../components/decks/AddCardsPanel';
@@ -650,25 +649,6 @@ export function DeckBuilderPage() {
       holdTimeoutRef.current = null;
     }
     holdActionExecutedRef.current = false;
-  };
-
-  const handleResetFilters = () => {
-    setAllCards([]);
-    setHasMore(true);
-    setFilters({
-      language,
-      limit: 40,
-      offset: 0,
-      colors: deck?.colors && deck.colors.length > 0 ? deck.colors : undefined,
-      format: deck?.format,
-      rarities: [
-        CardRarity.COMMON,
-        CardRarity.UNCOMMON,
-        CardRarity.RARE,
-        CardRarity.SUPER_RARE,
-        CardRarity.LEGENDARY,
-      ],
-    });
   };
 
   const handleOpenEditModal = () => {
@@ -3562,7 +3542,6 @@ export function DeckBuilderPage() {
           <AddCardsPanel
             filters={filters}
             onFiltersChange={handleFiltersChange}
-            onResetFilters={handleResetFilters}
             onDisplayLimitChange={handleDisplayLimitChange}
             onSortByChange={handleSortByChange}
             onSortOrderChange={handleSortOrderChange}
