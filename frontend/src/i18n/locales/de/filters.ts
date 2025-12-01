@@ -26,6 +26,7 @@ export const filters = {
   upcoming: 'Demnächst',
   collapse: 'Einklappen',
   expand: 'Erweitern',
+  advancedFilters: 'Erweiterte Filter',
   categories: {
     cards: 'Karten',
     abilities: 'Fähigkeiten',

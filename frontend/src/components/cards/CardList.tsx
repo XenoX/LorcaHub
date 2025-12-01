@@ -207,19 +207,6 @@ export function CardList() {
     setAllCards([]);
   };
 
-  const handleResetFilters = () => {
-    lastLoadedOffsetRef.current = -1;
-    setAllCards([]);
-    setFilters({
-      language,
-      limit: 40,
-      offset: 0,
-      sortOrder: SortOrder.ASC,
-      sortBy: 'set',
-      minimal: true,
-    });
-  };
-
   const handleLoadMore = () => {
     if (data && data.offset + data.limit < data.total) {
       setFilters({
@@ -272,7 +259,6 @@ export function CardList() {
         <CardFiltersComponent
           filters={filters}
           onChange={handleFiltersChange}
-          onReset={handleResetFilters}
         />
 
         {/* Résultats */}

@@ -10,6 +10,7 @@ interface CardDisplayOptionsDropdownProps {
   onSortByChange: (sortBy: 'set' | 'name' | 'cost' | 'color') => void;
   onSortOrderChange: (sortOrder: SortOrder) => void;
   showLimitOption?: boolean;
+  openUpward?: boolean;
 }
 
 // Hook to detect clicks outside an element
@@ -38,6 +39,7 @@ export function CardDisplayOptionsDropdown({
   onSortByChange,
   onSortOrderChange,
   showLimitOption = true,
+  openUpward = false,
 }: CardDisplayOptionsDropdownProps) {
   const { t } = useLanguage();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -62,19 +64,20 @@ export function CardDisplayOptionsDropdown({
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-        className="flex items-center gap-2 px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 hover:bg-gray-600 hover:border-amber-500 focus:border-amber-500 focus:outline-none cursor-pointer transition-colors"
+        className="flex items-center justify-center px-3 h-[42px] bg-gray-700 text-white rounded-lg border border-gray-600 hover:bg-gray-600 hover:border-amber-500 focus:border-amber-500 focus:outline-none cursor-pointer transition-colors"
+        title={t.cardList.displayOptions || 'Options d\'affichage'}
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
         </svg>
-        <span className="text-sm font-medium">{t.cardList.displayOptions || 'Options d\'affichage'}</span>
-        <svg className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
       </button>
 
       {isDropdownOpen && (
-        <div className="absolute left-0 md:left-auto md:right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-gray-800 border border-gray-600 rounded-lg shadow-xl z-50">
+        <div className={`absolute w-80 max-w-[calc(100vw-2rem)] bg-gray-800 border border-gray-600 rounded-lg shadow-xl z-50 ${
+          openUpward
+            ? 'bottom-full mb-2 right-0'
+            : 'top-full mt-2 left-0 md:left-auto md:right-0'
+        }`}>
           <div className="p-4 space-y-4">
             {/* Cards per page */}
             {showLimitOption && (
