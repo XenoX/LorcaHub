@@ -824,7 +824,7 @@ export function TournamentDetailPage() {
                           <li className="flex items-center gap-2">
                             <button
                               onClick={() => {
-                                const audio = new Audio('/sounds/disney-ding.mp3');
+                                const audio = new Audio('/sounds/tictactictac.mp3');
                                 audio.volume = 0.5;
                                 audio.play().catch(() => {});
                               }}
