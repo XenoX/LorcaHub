@@ -90,6 +90,16 @@ router.get('/autocomplete', async (req: Request, res: Response) => {
   }
 });
 
+// Get total card count
+router.get('/count', async (_req: Request, res: Response) => {
+  try {
+    const count = await CardService.getTotalCardCount();
+    res.json({ count });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Get all cards
 router.get('/', async (req: Request, res: Response) => {
   try {

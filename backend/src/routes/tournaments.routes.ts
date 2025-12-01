@@ -677,7 +677,7 @@ router.post('/:id/rounds/:roundId/publish', authenticate, async (req: AuthReques
   }
 });
 
-// Démarrer le timer d'une ronde (créateur, TO, Head Judge, judges approuvés, ADMIN)
+// Démarrer le timer d'une ronde (créateur, TO, Head Judge, ADMIN)
 router.post('/:id/rounds/:roundId/start-timer', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id, roundId } = req.params;
@@ -707,17 +707,7 @@ router.post('/:id/rounds/:roundId/start-timer', authenticate, async (req: AuthRe
     const isHeadJudge = tournament.headJudgeId === userId;
     const isAdmin = user?.role === 'ADMIN';
 
-    // Vérifier si c'est un judge approuvé
-    const isApprovedJudge = await prisma.tournamentParticipant.findFirst({
-      where: {
-        tournamentId: id,
-        userId,
-        role: 'JUDGE',
-        status: 'APPROVED',
-      },
-    });
-
-    if (!isCreator && !isTO && !isHeadJudge && !isAdmin && !isApprovedJudge) {
+    if (!isCreator && !isTO && !isHeadJudge && !isAdmin) {
       return res.status(403).json({ error: 'NO_PERMISSION' });
     }
 

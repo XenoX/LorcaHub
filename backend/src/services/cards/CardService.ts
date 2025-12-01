@@ -693,4 +693,11 @@ export class CardService {
       percentage,
     };
   }
+
+  /**
+   * Get total card count in the database
+   */
+  static async getTotalCardCount() {
+    return prisma.card.count();
+  }
 }
