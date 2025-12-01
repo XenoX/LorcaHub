@@ -108,4 +108,11 @@ export const collection = {
   clickToView: 'Click to view',
   section: 'Section',
   otherCards: 'Other',
+  // CSV validation
+  csvValidation: {
+    emptyFile: 'The CSV file is empty.',
+    invalidHeaders: 'Invalid CSV headers. Expected: Normal, Foil, Name, Set, Card Number, Color, Rarity',
+    tooManyLines: 'The file contains too many lines. Please verify you are importing a Lorcana collection.',
+    readError: 'Error reading the file.',
+  },
 };
