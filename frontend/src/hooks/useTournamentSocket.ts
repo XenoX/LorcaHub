@@ -126,8 +126,8 @@ export function useTournamentSocket(
 
     // Timer started -> play sound and invalidate rounds
     const onTimerStarted = () => {
-      // Play the disney-ding.mp3 sound to notify all participants
-      const audio = new Audio('/sounds/disney-ding.mp3');
+      // Play the tictactictac.mp3 sound to notify all participants
+      const audio = new Audio('/sounds/tictactictac.mp3');
       audio.volume = 0.5;
       audio.play().catch((err) => {
         // Ignore autoplay errors (browser may block if no user interaction)
