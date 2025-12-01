@@ -106,7 +106,7 @@ export function DeckBuilderPage() {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Tab state - default to 'view', or use tab from URL
   const [activeTab, setActiveTab] = useState<TabType>(() => {
@@ -137,6 +137,19 @@ export function DeckBuilderPage() {
       setActiveTab('view');
     }
   }, [searchParams]);
+
+  // Handle tab change with URL update
+  const handleTabChange = (tab: TabType) => {
+    setActiveTab(tab);
+    const newParams = new URLSearchParams(searchParams);
+    if (tab === 'sessions') {
+      newParams.set('tab', 'sessions');
+    } else {
+      newParams.delete('tab');
+      newParams.delete('session'); // Clear session param when leaving sessions tab
+    }
+    setSearchParams(newParams, { replace: true });
+  };
 
   // Collapsed sections in view tab
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
@@ -859,6 +872,13 @@ export function DeckBuilderPage() {
 
   // Can view sessions tab (from backend: owner or team member)
   const canViewSessions = deck?.canViewSessions || false;
+
+  // Redirect to view tab if user doesn't have access to sessions tab
+  useEffect(() => {
+    if (deck && !canViewSessions && activeTab === 'sessions') {
+      handleTabChange('view');
+    }
+  }, [deck, canViewSessions, activeTab]);
 
   // Track previous sort mode to detect changes
   const prevSortModeRef = useRef(sortMode);
@@ -1624,7 +1644,7 @@ export function DeckBuilderPage() {
           <div className="mb-6 w-full">
             <div className="flex bg-gray-700 rounded-lg p-1">
               <button
-                onClick={() => setActiveTab('view')}
+                onClick={() => handleTabChange('view')}
                 className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'view'
                     ? 'bg-purple-600 text-white shadow-lg'
@@ -1645,7 +1665,7 @@ export function DeckBuilderPage() {
                 {t.decks.viewTab}
               </button>
               <button
-                onClick={() => setActiveTab('sessions')}
+                onClick={() => handleTabChange('sessions')}
                 className={`flex-1 px-6 py-3 rounded-md text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
                   activeTab === 'sessions'
                     ? 'bg-purple-600 text-white shadow-lg'
