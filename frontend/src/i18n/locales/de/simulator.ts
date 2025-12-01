@@ -42,6 +42,11 @@ export const simulator = {
   mulliganIndicatorMulligan: 'Zum Mulligen',
   mulliganDrawProbabilities: 'Ziehwahrscheinlichkeiten',
   mulliganDrawProbabilitiesDesc: 'Wahrscheinlichkeit, mindestens eine Kopie beim Mulligen zu ziehen',
+  mulliganInkCostProbabilities: 'Nach Tintenkosten',
+  mulliganByCard: 'Nach Karte',
+  mulliganSelectedCards: 'Ausgewählte Karten',
+  mulliganClickToSelect: 'Klicken Sie auf Karten, um die kombinierte Wahrscheinlichkeit zu berechnen',
+  clearSelection: 'Auswahl löschen',
   inDeck: 'im Deck',
   // Starting Hand
   startingHandTitle: 'Starthand',
