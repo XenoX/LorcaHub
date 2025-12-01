@@ -70,8 +70,8 @@ export function Header() {
       <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent"></div>
       <div className="absolute bottom-0 left-0 right-0 h-[2px] overflow-hidden">
         <div
-          className="absolute h-full w-32 bg-gradient-to-r from-transparent via-amber-300 to-transparent opacity-80"
-          style={{ animation: 'spotlight 8s ease-in-out infinite' }}
+          className="absolute h-full w-24 bg-gradient-to-r from-transparent via-amber-400/60 to-transparent opacity-50"
+          style={{ animation: 'spotlight 12s ease-in-out infinite' }}
         ></div>
       </div>
 
