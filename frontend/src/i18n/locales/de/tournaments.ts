@@ -1012,6 +1012,8 @@ export const tournaments = {
       publishRounds: 'Runden veröffentlichen',
       deleteRounds: 'Runden löschen',
       editMatches: 'Spiele bearbeiten',
+      startTimer: 'Timer starten',
+      addTimeExtension: 'Zeitverlängerung hinzufügen',
       resultReporting: 'Ergebniseingabe',
       reportResults: 'Ergebnisse eingeben',
       overrideResults: 'Abgeschlossene Ergebnisse überschreiben',
