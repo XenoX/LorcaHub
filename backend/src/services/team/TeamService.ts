@@ -810,30 +810,25 @@ export class TeamService {
       throw new Error('ALREADY_MEMBER');
     }
 
-    // Add member and delete the invite in a transaction
-    const [member] = await prisma.$transaction([
-      prisma.teamMember.create({
-        data: {
-          teamId: invite.teamId,
-          userId,
-          role: TeamMemberRole.MEMBER,
-        },
-        include: {
-          user: {
-            select: {
-              id: true,
-              username: true,
-              discordUsername: true,
-              avatar: true,
-            },
+    // Add member (keep the invite valid for other users)
+    const member = await prisma.teamMember.create({
+      data: {
+        teamId: invite.teamId,
+        userId,
+        role: TeamMemberRole.MEMBER,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
           },
-          team: true,
         },
-      }),
-      prisma.teamInvite.delete({
-        where: { code: inviteCode },
-      }),
-    ]);
+        team: true,
+      },
+    });
 
     return member;
   }
