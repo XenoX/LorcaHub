@@ -212,6 +212,7 @@ export const tournaments = {
     roundsFlexible: 'Kann je nach Teilnehmerzahl weniger sein',
     roundDuration: 'Rundendauer',
     minutes: 'Minuten',
+    topCutDuration: 'Playoff',
     participants: 'Teilnehmer',
     spots: 'Plätze',
     spot: 'Platz',
@@ -1134,9 +1135,10 @@ export const tournaments = {
     streamUrlHelp: 'URL Ihres Twitch-, YouTube- oder anderen Streaming-Plattform-Kanals',
 
     // Notes section
-    notesLabel: 'Anmerkungen (optional)',
+    notesLabel: 'Anmerkungen',
     notesPlaceholder: 'Zusätzliche Informationen...',
-    notesHelp: 'Zusätzliche Informationen für den Organisator (Verfügbarkeit, Präferenzen, usw.)',
+    notesHelp: 'Zusätzliche Informationen für den Organisator (Verfügbarkeit, Präferenzen, usw.).',
+    notesDeckWarning: 'Geben Sie hier nicht Ihre Deckliste ein.',
 
     // Actions
     cancel: 'Abbrechen',

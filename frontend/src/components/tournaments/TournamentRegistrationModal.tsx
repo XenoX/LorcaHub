@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Info } from 'lucide-react';
+import { X, Info, Gavel, Video } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -139,13 +139,13 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="bg-gray-900 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-0 md:p-4 z-50">
+      <div className="bg-gray-900 rounded-none md:rounded-xl w-full h-full md:h-auto md:max-w-2xl md:max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-800">
+        <div className="flex items-center justify-between p-4 md:p-6 border-b border-gray-800">
           <div>
-            <h2 className="text-2xl font-bold text-white">{t.tournaments.registrationModal.title}</h2>
-            <p className="text-gray-400 mt-1">{tournament.name}</p>
+            <h2 className="text-xl md:text-2xl font-bold text-white">{t.tournaments.registrationModal.title}</h2>
+            <p className="text-gray-400 mt-1 text-sm md:text-base">{tournament.name}</p>
           </div>
           <button
             onClick={onClose}
@@ -156,7 +156,7 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="p-4 md:p-6 space-y-4 md:space-y-6">
           {/* Waitlist Warning */}
           {(() => {
             const approvedPlayers = tournament.participants?.filter(
@@ -237,7 +237,9 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
                         )}
                       </div>
                       <div>
-                        <div className={`font-medium ${isDisabled ? 'text-gray-600' : 'text-white'}`}>
+                        <div className={`font-medium flex items-center gap-2 ${isDisabled ? 'text-gray-600' : 'text-white'}`}>
+                          {role.value === ParticipantRole.JUDGE && <Gavel size={16} className={isDisabled ? 'text-gray-600' : 'text-red-400'} />}
+                          {role.value === ParticipantRole.STREAMER && <Video size={16} className={isDisabled ? 'text-gray-600' : 'text-purple-400'} />}
                           {role.label}
                           {isDisabled && role.value === ParticipantRole.PLAYER && <span className="ml-2 text-xs">{t.tournaments.registrationModal.fullBadge}</span>}
                           {isDisabled && role.value === ParticipantRole.JUDGE && <span className="ml-2 text-xs">{t.tournaments.registrationModal.headJudgeBadge}</span>}
@@ -305,7 +307,7 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
           {/* Notes (optional for all roles) */}
           <div className="space-y-2">
             <label htmlFor="notes" className="block text-sm font-medium text-gray-300">
-              {t.tournaments.registrationModal.notesLabel}
+              {t.tournaments.registrationModal.notesLabel} <span className="text-gray-500">({t.common.optional})</span>
             </label>
             <textarea
               id="notes"
@@ -317,6 +319,9 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
             />
             <p className="text-xs text-gray-400">
               {t.tournaments.registrationModal.notesHelp}
+            </p>
+            <p className="text-xs text-red-400 font-medium">
+              ⚠️ {t.tournaments.registrationModal.notesDeckWarning}
             </p>
           </div>
 
@@ -333,15 +338,15 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
             <button
               type="submit"
               disabled={registerMutation.isPending}
-              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {registerMutation.isPending ? t.tournaments.registrationModal.registering : t.tournaments.registrationModal.register}
             </button>
           </div>
 
           {/* Important Reminder */}
-          <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4 mt-4">
-            <p className="text-blue-300 text-sm text-center">
+          <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-4 mt-4">
+            <p className="text-amber-300 text-sm text-center">
               <strong>⚠️ {t.tournaments.registrationModal.importantLabel}</strong> {t.tournaments.registrationModal.rulesReminder}
             </p>
           </div>

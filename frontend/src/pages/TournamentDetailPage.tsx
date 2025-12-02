@@ -57,7 +57,8 @@ import {
   Layers,
   GitBranch,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Settings
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -153,10 +154,21 @@ export function TournamentDetailPage() {
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
   const [expandedParticipantSections, setExpandedParticipantSections] = useState<Set<string>>(new Set(['approved']));
   const [now, setNow] = useState(new Date());
+  const [isMobileDevice, setIsMobileDevice] = useState(false);
 
   // Check if Web Share API is available
   useEffect(() => {
     setCanShare(!!navigator.share);
+  }, []);
+
+  // Detect mobile device via user agent
+  useEffect(() => {
+    const checkMobile = () => {
+      const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera;
+      const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent.toLowerCase());
+      setIsMobileDevice(isMobile);
+    };
+    checkMobile();
   }, []);
 
   // Update current time every second for countdowns
@@ -599,7 +611,8 @@ export function TournamentDetailPage() {
                     >
                       <Share2 size={18} />
                     </button>
-                    {canAccessAdminPage && (
+                    {/* Hide on mobile - shown in floating buttons */}
+                    {!isMobileDevice && canAccessAdminPage && (
                       <button
                         onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}/admin`)}
                         className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
@@ -607,7 +620,7 @@ export function TournamentDetailPage() {
                         {t.tournaments.detail.manageTournament}
                       </button>
                     )}
-                    {user && tournament.status === TournamentStatus.PUBLISHED && !isRegistered && (
+                    {!isMobileDevice && user && tournament.status === TournamentStatus.PUBLISHED && !isRegistered && (
                       <button
                         onClick={handleRegister}
                         className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition"
@@ -1916,7 +1929,14 @@ export function TournamentDetailPage() {
                           <Clock size={20} className="text-amber-400" />
                           <div>
                             <p className="text-sm text-gray-400">{t.tournaments.detail.roundDuration}</p>
-                            <p className="font-semibold text-white">{tournament.roundDurationMinutes} {t.tournaments.detail.minutes}</p>
+                            <p className="font-semibold text-white">
+                              {tournament.roundDurationMinutes} {t.tournaments.detail.minutes}
+                              {tournament.topCutRoundDurationMinutes && tournament.topCutRoundDurationMinutes !== tournament.roundDurationMinutes && (
+                                <span className="text-gray-400 font-normal">
+                                  {' '}({t.tournaments.detail.topCutDuration}: {tournament.topCutRoundDurationMinutes})
+                                </span>
+                              )}
+                            </p>
                           </div>
                         </div>
                       )}
@@ -2561,6 +2581,30 @@ export function TournamentDetailPage() {
         cancelLabel={t.tournaments.detail.withdrawCancel}
         variant="warning"
       />
+
+      {/* Mobile Floating Action Buttons */}
+      {isMobileDevice && tournament && (canAccessAdminPage || (user && tournament.status === TournamentStatus.PUBLISHED && !isRegistered)) && (
+        <div className="fixed bottom-4 right-4 z-40 flex flex-col gap-2">
+          {canAccessAdminPage && (
+            <button
+              onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}/admin`)}
+              className="px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-full font-semibold shadow-lg transition flex items-center gap-2"
+            >
+              <Settings size={18} />
+              {t.tournaments.detail.manageTournament}
+            </button>
+          )}
+          {user && tournament.status === TournamentStatus.PUBLISHED && !isRegistered && (
+            <button
+              onClick={handleRegister}
+              className="px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-full font-semibold shadow-lg transition flex items-center gap-2"
+            >
+              <Users size={18} />
+              {t.tournaments.detail.register}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Share Modal */}
       {showShareModal && (

@@ -212,6 +212,7 @@ export const tournaments = {
     roundsFlexible: 'Peut être moins selon le nombre de participants',
     roundDuration: 'Durée d\'une ronde',
     minutes: 'minutes',
+    topCutDuration: 'Playoff',
     participants: 'Participants',
     spots: 'places',
     spot: 'place',
@@ -1134,9 +1135,10 @@ export const tournaments = {
     streamUrlHelp: 'URL de votre chaîne Twitch, YouTube ou autre plateforme de streaming',
 
     // Notes section
-    notesLabel: 'Notes (optionnel)',
+    notesLabel: 'Notes',
     notesPlaceholder: 'Informations complémentaires...',
-    notesHelp: 'Informations complémentaires pour l\'organisateur (disponibilité, préférences, etc.)',
+    notesHelp: 'Informations complémentaires pour l\'organisateur (disponibilité, préférences, etc.).',
+    notesDeckWarning: 'Ne mettez pas votre deck list ici.',
 
     // Actions
     cancel: 'Annuler',
@@ -1222,7 +1224,7 @@ export const tournaments = {
 
     // Info notice
     deckCopyNotice: 'À savoir :',
-    deckCopyNoticeText: 'Lors de votre inscription, une copie de votre deck sera créée pour le tournoi. Les modifications futures de votre deck ne seront pas prises en compte.',
+    deckCopyNoticeText: 'Lors de l\'enregistrement de votre deck, une copie sera créée pour le tournoi. Les modifications futures de votre deck ne seront pas prises en compte.',
   },
 
   // Tournament history

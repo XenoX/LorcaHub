@@ -281,7 +281,6 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
                     {deck.colors.length > 0 && (
                       <ColorIcons colors={deck.colors} size="sm" />
                     )}
-                    <CheckCircle size={16} className="text-green-500 flex-shrink-0" />
                   </button>
                 ))}
               </>
