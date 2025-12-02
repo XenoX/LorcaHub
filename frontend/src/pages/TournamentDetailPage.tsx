@@ -2161,7 +2161,7 @@ export function TournamentDetailPage() {
           {tournament.description && tournament.description.replace(/<[^>]*>/g, '').trim() && (
             <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700 overflow-hidden">
               <div
-                className="text-gray-300 prose prose-invert max-w-none break-words [&_a]:break-all"
+                className="text-gray-300 prose prose-invert max-w-none break-words [&_a]:break-all [&_p]:min-h-[1.5em] [&_p]:mb-2 [&_p:last-child]:mb-0"
                 dangerouslySetInnerHTML={{ __html: tournament.description }}
               />
             </div>
