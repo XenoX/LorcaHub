@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { teamService } from '../../services/teamService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
-import { LocationAutocomplete } from '../common/LocationAutocomplete';
+import { LocationAutocomplete, LocationData } from '../common/LocationAutocomplete';
 import { RichTextEditor } from '../common/RichTextEditor';
 import { TeamLogoUpload } from './TeamLogoUpload';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
@@ -27,6 +27,8 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
     shortDescription: team.shortDescription || '',
     description: team.description || '',
     location: team.location || '',
+    locationLat: team.locationLat,
+    locationLng: team.locationLng,
     isRecruiting: team.isRecruiting,
   });
 
@@ -40,6 +42,8 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
       shortDescription: team.shortDescription || '',
       description: team.description || '',
       location: team.location || '',
+      locationLat: team.locationLat,
+      locationLng: team.locationLng,
       isRecruiting: team.isRecruiting,
     });
   }, [team]);
@@ -132,6 +136,15 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
 
   const handleLogoDelete = () => {
     deleteLogoMutation.mutate();
+  };
+
+  const handleLocationChange = (locationData: LocationData) => {
+    setFormData({
+      ...formData,
+      location: locationData.text,
+      locationLat: locationData.lat,
+      locationLng: locationData.lng,
+    });
   };
 
   if (!isOpen) return null;
@@ -248,6 +261,7 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
             <LocationAutocomplete
               value={formData.location}
               onChange={(value) => handleChange('location', value)}
+              onLocationChange={handleLocationChange}
               placeholder={t.teams.teamLocationPlaceholder}
               className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
               maxLength={200}

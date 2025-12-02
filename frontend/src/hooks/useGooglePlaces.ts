@@ -117,3 +117,73 @@ export function generateSessionToken(): string {
     return v.toString(16);
   });
 }
+
+export interface PlaceDetails {
+  lat: number;
+  lng: number;
+  formattedAddress: string;
+  viewport?: {
+    northeast: { lat: number; lng: number };
+    southwest: { lat: number; lng: number };
+  };
+  placeType?: string;
+}
+
+// Helper function to get place details (coordinates + viewport) from a placeId
+export async function fetchPlaceDetails(
+  placeId: string
+): Promise<PlaceDetails | null> {
+  if (!GOOGLE_MAPS_API_KEY || !placeId) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(
+      `https://places.googleapis.com/v1/places/${placeId}?fields=location,formattedAddress,viewport,types&languageCode=fr`,
+      {
+        method: 'GET',
+        headers: {
+          'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    if (data.location) {
+      const result: PlaceDetails = {
+        lat: data.location.latitude,
+        lng: data.location.longitude,
+        formattedAddress: data.formattedAddress || '',
+      };
+
+      // Add viewport if available (bounds of the area)
+      if (data.viewport) {
+        result.viewport = {
+          northeast: {
+            lat: data.viewport.high.latitude,
+            lng: data.viewport.high.longitude,
+          },
+          southwest: {
+            lat: data.viewport.low.latitude,
+            lng: data.viewport.low.longitude,
+          },
+        };
+      }
+
+      // Get the primary place type
+      if (data.types && data.types.length > 0) {
+        result.placeType = data.types[0];
+      }
+
+      return result;
+    }
+    return null;
+  } catch (error) {
+    console.error('Error fetching place details:', error);
+    return null;
+  }
+}

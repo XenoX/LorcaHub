@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useGooglePlaces, fetchPlaceAutocomplete, generateSessionToken } from '../../hooks/useGooglePlaces';
+import { useGooglePlaces, fetchPlaceAutocomplete, fetchPlaceDetails, generateSessionToken } from '../../hooks/useGooglePlaces';
+
+export interface LocationData {
+  text: string;
+  lat?: number;
+  lng?: number;
+  viewport?: {
+    northeast: { lat: number; lng: number };
+    southwest: { lat: number; lng: number };
+  };
+}
 
 interface LocationAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
+  onLocationChange?: (location: LocationData) => void;
   placeholder?: string;
   className?: string;
   maxLength?: number;
@@ -17,6 +28,7 @@ interface Suggestion {
 export function LocationAutocomplete({
   value,
   onChange,
+  onLocationChange,
   placeholder,
   className,
   maxLength = 200,
@@ -87,12 +99,27 @@ export function LocationAutocomplete({
     }, 300);
   };
 
-  const handleSelectSuggestion = (suggestion: Suggestion) => {
+  const handleSelectSuggestion = async (suggestion: Suggestion) => {
     setLocalValue(suggestion.description);
     onChange(suggestion.description);
     setSuggestions([]);
     setShowSuggestions(false);
     setSelectedIndex(-1);
+
+    // Fetch coordinates and viewport if onLocationChange callback is provided
+    if (onLocationChange) {
+      const details = await fetchPlaceDetails(suggestion.placeId);
+      if (details) {
+        onLocationChange({
+          text: suggestion.description,
+          lat: details.lat,
+          lng: details.lng,
+          viewport: details.viewport,
+        });
+      } else {
+        onLocationChange({ text: suggestion.description });
+      }
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

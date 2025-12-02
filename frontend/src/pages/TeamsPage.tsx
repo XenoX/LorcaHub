@@ -9,6 +9,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { CreateTeamModal } from '../components/teams/CreateTeamModal';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { LocationAutocomplete, LocationData } from '../components/common/LocationAutocomplete';
 import { getTeamUrl } from '../utils/slugUtils';
 import type { Team } from '../types/team.types';
 
@@ -22,21 +23,48 @@ export function TeamsPage() {
   const [locationQuery, setLocationQuery] = useState('');
   const [recruitingOnly, setRecruitingOnly] = useState(false);
 
+  // Geo filter state (viewport bounds from Google Places)
+  const [viewport, setViewport] = useState<{
+    northeast: { lat: number; lng: number };
+    southwest: { lat: number; lng: number };
+  } | null>(null);
+
   // Fetch teams
   const {
     data: teamsData,
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['teams', searchQuery, locationQuery, recruitingOnly],
+    queryKey: ['teams', searchQuery, locationQuery, recruitingOnly, viewport],
     queryFn: () =>
       teamService.getTeams({
         query: searchQuery,
-        location: locationQuery,
+        location: viewport ? undefined : locationQuery, // Don't use text search if using geo
+        neLat: viewport?.northeast.lat,
+        neLng: viewport?.northeast.lng,
+        swLat: viewport?.southwest.lat,
+        swLng: viewport?.southwest.lng,
         isRecruiting: recruitingOnly ? true : undefined,
         limit: 50,
       }),
   });
+
+  // Handle location autocomplete change
+  const handleLocationChange = (locationData: LocationData) => {
+    if (locationData.viewport) {
+      setViewport(locationData.viewport);
+      setLocationQuery(locationData.text);
+    } else {
+      setViewport(null);
+      setLocationQuery(locationData.text);
+    }
+  };
+
+  // Clear geo filters
+  const clearGeoFilter = () => {
+    setViewport(null);
+    setLocationQuery('');
+  };
 
   // Check if user has created a team
   const { data: userTeams } = useQuery({
@@ -113,14 +141,27 @@ export function TeamsPage() {
                       className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
                     />
                   </div>
-                  <div className="flex-1">
-                    <input
-                      type="text"
-                      placeholder={t.teams.searchByLocation}
+                  <div className="flex-1 relative">
+                    <LocationAutocomplete
                       value={locationQuery}
-                      onChange={(e) => setLocationQuery(e.target.value)}
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                      onChange={setLocationQuery}
+                      onLocationChange={handleLocationChange}
+                      placeholder={t.teams.searchByLocation}
+                      className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition ${locationQuery ? 'pr-10' : ''}`}
                     />
+                    {/* Clear button inside input */}
+                    {locationQuery && (
+                      <button
+                        onClick={clearGeoFilter}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                        type="button"
+                        aria-label="Effacer la localisation"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -146,6 +187,7 @@ export function TeamsPage() {
                     </button>
                   )}
                 </div>
+
               </div>
             </div>
           </div>
