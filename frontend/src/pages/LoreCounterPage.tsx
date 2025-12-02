@@ -674,7 +674,7 @@ export function LoreCounterPage() {
             <div className={`absolute -inset-4 rounded-[2rem] bg-gradient-to-br ${colors.gradient} opacity-30 blur-xl`} />
 
             {/* Score box with name inside for horizontal mode */}
-            <div className={`relative w-44 h-44 md:w-60 md:h-60 bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl flex flex-col items-center justify-center ${isLastChanged ? 'animate-score-pop' : ''}`}>
+            <div className={`relative bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl flex flex-col items-center justify-center ${isHorizontal ? 'w-44 h-44 md:w-60 md:h-60' : 'w-52 h-52 md:w-60 md:h-60'} ${isLastChanged ? 'animate-score-pop' : ''}`}>
               {/* Score input */}
               <input
                 type="number"
@@ -687,7 +687,7 @@ export function LoreCounterPage() {
                   }
                 }}
                 disabled={tossAnimating}
-                className={`w-full bg-transparent text-8xl md:text-9xl font-black text-white text-center focus:outline-none transition-all duration-300 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed ${isHorizontal ? 'h-auto' : 'h-full'}`}
+                className={`w-full bg-transparent font-black text-white text-center focus:outline-none transition-all duration-300 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed ${isHorizontal ? 'text-8xl md:text-9xl h-auto' : 'text-9xl md:text-9xl h-full'}`}
                 style={{ textShadow: '0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(255,255,255,0.3)' }}
               />
 
@@ -1018,8 +1018,8 @@ export function LoreCounterPage() {
 
         {/* Reset Confirmation Modal */}
         {showResetConfirm && (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`}>
+          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowResetConfirm(false)}>
+            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`} onClick={(e) => e.stopPropagation()}>
               <h3 className="text-xl font-bold mb-2">{t.loreCounter.resetConfirmTitle}</h3>
               <p className={prefs.theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>
                 {t.loreCounter.resetConfirmMessage}
@@ -1093,8 +1093,8 @@ function HistoryModal({
   const { t } = useLanguage();
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className={`${cardClasses} rounded-xl p-6 max-w-md w-full border max-h-[80vh] flex flex-col`}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className={`${cardClasses} rounded-xl p-6 max-w-md w-full border max-h-[80vh] flex flex-col`} onClick={(e) => e.stopPropagation()}>
         <h3 className="text-xl font-bold mb-4">{t.loreCounter.history}</h3>
 
         <div className="flex-1 overflow-y-auto mb-4">
@@ -1172,8 +1172,8 @@ function SettingsModal({
   const colors: LorcanaColor[] = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className={`${cardClasses} rounded-xl p-6 max-w-md w-full border max-h-[80vh] overflow-y-auto`}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className={`${cardClasses} rounded-xl p-6 max-w-md w-full border max-h-[80vh] overflow-y-auto`} onClick={(e) => e.stopPropagation()}>
         <h3 className="text-xl font-bold mb-6">{t.loreCounter.settings}</h3>
 
         {/* Player 2 settings (opponent) */}
