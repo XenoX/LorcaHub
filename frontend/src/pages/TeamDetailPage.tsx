@@ -18,6 +18,7 @@ import { ReportButton } from '../components/reports/ReportButton';
 import { ColorIcons, ColorIcon } from '../components/cards/ColorIcon';
 import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
+import { useSwipeBack } from '../hooks/useSwipeBack';
 import type { Team, TeamMember } from '../types/team.types';
 
 export function TeamDetailPage() {
@@ -27,6 +28,9 @@ export function TeamDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+
+  // Swipe back gesture for mobile
+  useSwipeBack({ onSwipeBack: () => navigate('/teams') });
 
   const [applicationMessage, setApplicationMessage] = useState('');
   const [showApplicationModal, setShowApplicationModal] = useState(false);
