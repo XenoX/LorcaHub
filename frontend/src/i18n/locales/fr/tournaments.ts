@@ -115,7 +115,7 @@ export const tournaments = {
     infoTab: 'Informations',
     roundsTab: 'Rondes',
     standingsTab: 'Classement',
-    bracketTab: 'Tableau',
+    bracketTab: 'Bracket',
 
     // My participation section
     myParticipation: 'Ma participation',

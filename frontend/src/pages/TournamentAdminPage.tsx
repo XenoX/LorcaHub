@@ -49,13 +49,13 @@ import {
   Search,
   Gavel,
   History,
-  Target,
   LogOut,
   Undo2,
   MessageSquare,
   ListX,
   Shield,
   GitBranch,
+  Layers,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -751,26 +751,26 @@ export function TournamentAdminPage() {
           <div className="flex gap-2 mb-6 border-b border-gray-700">
             <button
               onClick={() => setActiveTab('participants')}
-              className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+              className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
                 activeTab === 'participants'
                   ? 'text-purple-400 border-b-2 border-purple-400'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
               <Users size={20} />
-              {t.tournaments.admin.participantsTab}
+              <span className="hidden md:inline">{t.tournaments.admin.participantsTab}</span>
             </button>
             {tournament.status === TournamentStatus.ONGOING && (
               <button
                 onClick={() => setActiveTab('rounds')}
-                className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
                   activeTab === 'rounds'
                     ? 'text-purple-400 border-b-2 border-purple-400'
                     : 'text-gray-400 hover:text-white'
                 }`}
               >
-                <Target size={20} />
-                {t.tournaments.admin.roundsTab}
+                <Layers size={20} />
+                <span className="hidden md:inline">{t.tournaments.admin.roundsTab}</span>
               </button>
             )}
             {/* Bracket tab for SE/Hybrid tournaments */}
@@ -779,50 +779,50 @@ export function TournamentAdminPage() {
               (tournament.structure === 'HYBRID' && rounds.some(r => r.roundType === 'ELIMINATION'))) && (
               <button
                 onClick={() => setActiveTab('bracket')}
-                className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
                   activeTab === 'bracket'
                     ? 'text-purple-400 border-b-2 border-purple-400'
                     : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <GitBranch size={20} />
-                {t.tournaments.admin.bracketTab || 'Bracket'}
+                <span className="hidden md:inline">{t.tournaments.admin.bracketTab || 'Bracket'}</span>
               </button>
             )}
             {(tournament.tournamentOrganizer || tournament.headJudge) && (
               <button
                 onClick={() => setActiveTab('staff')}
-                className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
                   activeTab === 'staff'
                     ? 'text-purple-400 border-b-2 border-purple-400'
                     : 'text-gray-400 hover:text-white'
                 }`}
               >
                 <Trophy size={20} />
-                {t.tournaments.admin.staffTab}
+                <span className="hidden md:inline">{t.tournaments.admin.staffTab}</span>
               </button>
             )}
             <button
               onClick={() => setActiveTab('history')}
-              className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+              className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
                 activeTab === 'history'
                   ? 'text-purple-400 border-b-2 border-purple-400'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
               <History size={20} />
-              {t.tournaments.admin.historyTab}
+              <span className="hidden md:inline">{t.tournaments.admin.historyTab}</span>
             </button>
             <button
               onClick={() => setActiveTab('permissions')}
-              className={`px-4 py-3 font-semibold transition flex items-center gap-2 ${
+              className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
                 activeTab === 'permissions'
                   ? 'text-purple-400 border-b-2 border-purple-400'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
               <Shield size={20} />
-              {t.tournaments.admin.permissionsTab || 'Permissions'}
+              <span className="hidden md:inline">{t.tournaments.admin.permissionsTab || 'Permissions'}</span>
             </button>
           </div>
 

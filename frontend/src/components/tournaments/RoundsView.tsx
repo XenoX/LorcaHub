@@ -642,7 +642,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                   className="p-4 cursor-pointer hover:bg-gray-700/50 transition-colors"
                   onClick={() => toggleRound(round.id)}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <button
                         className="text-gray-400 hover:text-white transition-colors"
@@ -696,7 +696,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 md:gap-3 flex-wrap md:flex-nowrap ml-8 md:ml-0">
                       {/* Publication Status */}
                       {round.isPublished ? (
                         stats.isInProgress ? (

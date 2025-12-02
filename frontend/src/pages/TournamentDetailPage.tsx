@@ -55,7 +55,9 @@ import {
   MessageSquare,
   AlertTriangle,
   Search,
-  Volume2
+  Volume2,
+  Layers,
+  GitBranch
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -1525,49 +1527,53 @@ export function TournamentDetailPage() {
               <div className="flex border-b border-gray-700">
                 <button
                   onClick={() => setActiveTab('info')}
-                  className={`px-6 py-4 font-semibold transition-colors ${
+                  className={`flex-1 md:flex-none px-4 md:px-6 py-4 font-semibold transition-colors flex items-center justify-center gap-2 ${
                     activeTab === 'info'
                       ? 'text-white border-b-2 border-indigo-500'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  {t.tournaments.detail.infoTab}
+                  <Info size={18} />
+                  <span className="hidden md:inline">{t.tournaments.detail.infoTab}</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('rounds')}
-                  className={`px-6 py-4 font-semibold transition-colors ${
+                  className={`flex-1 md:flex-none px-4 md:px-6 py-4 font-semibold transition-colors flex items-center justify-center gap-2 ${
                     activeTab === 'rounds'
                       ? 'text-white border-b-2 border-indigo-500'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  {t.tournaments.detail.roundsTab}
+                  <Layers size={18} />
+                  <span className="hidden md:inline">{t.tournaments.detail.roundsTab}</span>
                 </button>
                 {/* Bracket tab for SE/Hybrid tournaments */}
                 {(tournament.structure === TournamentStructure.SINGLE_ELIMINATION ||
                   (tournament.structure === TournamentStructure.HYBRID && rounds.some(r => r.roundType === 'ELIMINATION'))) && (
                   <button
                     onClick={() => setActiveTab('bracket')}
-                    className={`px-6 py-4 font-semibold transition-colors ${
+                    className={`flex-1 md:flex-none px-4 md:px-6 py-4 font-semibold transition-colors flex items-center justify-center gap-2 ${
                       activeTab === 'bracket'
                         ? 'text-white border-b-2 border-indigo-500'
                         : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    {t.tournaments.detail.bracketTab || 'Bracket'}
+                    <GitBranch size={18} />
+                    <span className="hidden md:inline">{t.tournaments.detail.bracketTab || 'Bracket'}</span>
                   </button>
                 )}
                 {/* Hide standings tab for SE-only tournaments until completed */}
                 {!(tournament.structure === TournamentStructure.SINGLE_ELIMINATION && tournament.status !== TournamentStatus.COMPLETED) && (
                   <button
                     onClick={() => setActiveTab('standings')}
-                    className={`px-6 py-4 font-semibold transition-colors ${
+                    className={`flex-1 md:flex-none px-4 md:px-6 py-4 font-semibold transition-colors flex items-center justify-center gap-2 ${
                       activeTab === 'standings'
                         ? 'text-white border-b-2 border-indigo-500'
                         : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    {t.tournaments.detail.standingsTab}
+                    <BarChart3 size={18} />
+                    <span className="hidden md:inline">{t.tournaments.detail.standingsTab}</span>
                   </button>
                 )}
               </div>
