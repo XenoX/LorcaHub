@@ -32,9 +32,10 @@ export function BrandKitPage() {
   const logos = [
     { name: 'Logo Principal (SVG)', path: '/lorcahub_logo.svg', format: 'SVG', recommended: true },
     { name: 'Logo Gold (PNG)', path: '/lorcahub_gold_logo.png', format: 'PNG' },
-    { name: 'Texte avec Gradient (SVG)', path: '/lorcahub_gradiant_text.svg', format: 'SVG', recommended: true },
-    { name: 'Texte avec Gradient (PNG)', path: '/lorcahub_gradiant_text.png', format: 'PNG' },
-    { name: 'Logo + Texte Gradient (PNG)', path: '/lorcahub_logo_gold_with_gradiant_text.png', format: 'PNG', recommended: true },
+    { name: 'Texte Gradient Ambre (SVG)', path: '/lorcahub_amber_text.svg', format: 'SVG', recommended: true },
+    { name: 'Texte Gradient Ambre (PNG)', path: '/lorcahub_amber_text.png', format: 'PNG' },
+    { name: 'Texte Gradient Ambre→Violet (SVG)', path: '/lorcahub_gradiant_text.svg', format: 'SVG' },
+    { name: 'Texte Gradient Ambre→Violet (PNG)', path: '/lorcahub_gradiant_text.png', format: 'PNG' },
   ];
 
   return (
@@ -289,13 +290,44 @@ export function BrandKitPage() {
                   </div>
                 </div>
 
-                {/* Gradient CSS */}
+                {/* Amber Gradient CSS */}
+                <div className="bg-gray-900 rounded-lg p-6 border-2 border-amber-500/30">
+                  <h4 className="text-amber-300 font-semibold mb-3 flex items-center gap-2">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                    </svg>
+                    Gradient Ambre (Header)
+                  </h4>
+                  <div className="mb-4">
+                    <div className="text-5xl md:text-6xl font-bold">
+                      <span className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent">
+                        LorcaHub
+                      </span>
+                    </div>
+                  </div>
+                  <div className="bg-gray-950 rounded p-4 overflow-x-auto">
+                    <code className="text-sm text-green-400 whitespace-pre">
+{`.amber-gradient-text {
+  background: linear-gradient(to right, #FCD34D, #FACC15, #F59E0B);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Tailwind classes */
+className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent"`}
+                    </code>
+                  </div>
+                </div>
+
+                {/* Multi-color Gradient CSS */}
                 <div className="bg-gray-900 rounded-lg p-6 border-2 border-purple-500/30">
                   <h4 className="text-purple-300 font-semibold mb-3 flex items-center gap-2">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
                     </svg>
-                    {t.brandKit?.gradient || 'Gradient (Page d\'accueil)'}
+                    {t.brandKit?.gradient || 'Gradient Ambre→Violet (Page d\'accueil)'}
                   </h4>
                   <div className="mb-4">
                     <div className="text-5xl md:text-6xl font-bold">
