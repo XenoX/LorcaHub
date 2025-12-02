@@ -15,6 +15,7 @@ import { TournamentFormat, TournamentPlayType, MatchFormat, TournamentStructure 
 import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, BookOpen, ExternalLink, Info } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
+import { useSwipeBack } from '../hooks/useSwipeBack';
 
 export function TournamentCreatePage() {
   const { user } = useAuth();
@@ -23,6 +24,9 @@ export function TournamentCreatePage() {
   const { showToast } = useToast();
   const t = useTranslation();
   const isAdmin = user?.role === 'ADMIN';
+
+  // Swipe back gesture for mobile
+  useSwipeBack({ onSwipeBack: () => navigate('/tournaments') });
 
   // Get current date in YYYY-MM-DD format
   const getMinDate = () => {

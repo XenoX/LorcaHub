@@ -79,6 +79,7 @@ import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
 import { TournamentCheckInModal } from '../components/tournaments/TournamentCheckInModal';
 import { DeckSelector } from '../components/tournaments/DeckSelector';
 import { useTournamentSocket } from '../hooks/useTournamentSocket';
+import { useSwipeBack } from '../hooks/useSwipeBack';
 
 // Helper to check if we're in check-in period
 // If checkInEndMinutes is 0, check-in remains open as long as tournament status is PUBLISHED
@@ -135,6 +136,10 @@ export function TournamentDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+
+  // Swipe back gesture for mobile
+  useSwipeBack({ onSwipeBack: () => navigate('/tournaments') });
+
   const [showRegistrationModal, setShowRegistrationModal] = useState(false);
   const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [showWithdrawDialog, setShowWithdrawDialog] = useState(false);

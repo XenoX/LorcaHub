@@ -18,11 +18,15 @@ import {
   Target,
   Shield
 } from 'lucide-react';
+import { useSwipeBack } from '../hooks/useSwipeBack';
 
 export function TournamentGuidePage() {
   const t = useTranslation();
   const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState<string>('');
+
+  // Swipe back gesture for mobile
+  useSwipeBack({ onSwipeBack: () => navigate('/tournaments') });
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
