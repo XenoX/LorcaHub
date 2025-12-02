@@ -57,7 +57,6 @@ export interface GlobalStats {
     totalDecks: number;
     totalTeams: number;
     totalTournaments: number;
-    totalCards: number;
     totalLikes: number;
   };
   recentActivity: {

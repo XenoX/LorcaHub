@@ -196,6 +196,8 @@ export const tournaments = {
       startDate: 'Data di Inizio',
       endDate: 'Data di Fine',
       checkInPeriod: 'Periodo di Check-in',
+      startsIn: 'Inizia tra',
+      checkInOpensIn: 'Check-in tra',
       format: 'Formato',
       type: 'Tipo',
       typePhysical: 'In Presenza',
@@ -364,6 +366,8 @@ export const tournaments = {
       topCutMatchFormat: 'Formato Match Top Cut',
       topCutMatchFormatPlaceholder: 'Stesso formato principale se non specificato',
       topCutMatchFormatHelp: 'Formato match per il tabellone di eliminazione. Se non specificato, usa lo stesso formato dei turni svizzeri.',
+      topCutRoundDuration: 'Durata Turno Playoff',
+      topCutRoundDurationHelp: 'Durata del turno in minuti per il Top Cut (predefinito: uguale ai turni svizzeri)',
       thirdPlaceMatch: 'Finale 3° posto',
       thirdPlaceMatchHelp: 'Includi una partita tra i perdenti delle semifinali per determinare il 3° posto',
 
@@ -427,6 +431,7 @@ export const tournaments = {
         'Cloudinary (res.cloudinary.com)'
       ],
       imageHelp: 'Se non specificato, verrà visualizzata un\'immagine predefinita',
+      imageSizeInfo: 'Dimensione ottimale: 1534×320 pixel. Se l\'immagine ha una dimensione diversa, si adatterà automaticamente ma alcune parti potrebbero essere ritagliate.',
 
       streamUrl: 'Link dello Stream',
       streamUrlPlaceholder: 'https://twitch.tv/...',

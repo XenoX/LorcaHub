@@ -10,6 +10,7 @@ import { CardDetailsModal } from './CardDetailsModal';
 import { FloatingProxyButton } from './FloatingProxyButton';
 import { ProxyModal } from './ProxyModal';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
 import { Loader2 } from 'lucide-react';
 
 // Helper functions to sync filters with URL
@@ -117,6 +118,7 @@ export function CardList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isInitialized, setIsInitialized] = useState(false);
   const queryClient = useQueryClient();
+  const isMobileDevice = useIsMobileDevice();
 
   const [filters, setFilters] = useState<CardFilters>({
     language,
@@ -242,7 +244,7 @@ export function CardList() {
   };
 
   return (
-    <div className="p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen">
+    <div className={`p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen ${isMobileDevice ? 'pb-24' : ''}`}>
       <div className="container mx-auto space-y-6">
         {/* Header */}
         <div className="hidden md:block text-center animate-fade-in">
@@ -256,21 +258,23 @@ export function CardList() {
 
         {/* Résultats */}
         <div className="md:bg-gradient-to-br md:from-gray-800 md:via-gray-800 md:to-gray-700 md:rounded-xl md:p-6 md:shadow-2xl md:border md:border-gray-700">
-          {/* Filtres */}
-          <div className="mb-4">
-            <CardFiltersComponent
-              filters={filters}
-              onChange={handleFiltersChange}
-              displayOptions={{
-                limit: filters.limit || 40,
-                sortBy: filters.sortBy || 'set',
-                sortOrder: filters.sortOrder || SortOrder.ASC,
-                onLimitChange: handleDisplayLimitChange,
-                onSortByChange: handleSortByChange,
-                onSortOrderChange: handleSortOrderChange,
-              }}
-            />
-          </div>
+          {/* Filtres - Desktop ou non-mobile */}
+          {!isMobileDevice && (
+            <div className="mb-4">
+              <CardFiltersComponent
+                filters={filters}
+                onChange={handleFiltersChange}
+                displayOptions={{
+                  limit: filters.limit || 40,
+                  sortBy: filters.sortBy || 'set',
+                  sortOrder: filters.sortOrder || SortOrder.ASC,
+                  onLimitChange: handleDisplayLimitChange,
+                  onSortByChange: handleSortByChange,
+                  onSortOrderChange: handleSortOrderChange,
+                }}
+              />
+            </div>
+          )}
 
           {/* Info */}
           <div className="mb-4 flex flex-col md:flex-row items-start justify-between gap-4">
@@ -357,6 +361,26 @@ export function CardList() {
 
       {/* Proxy modal */}
       <ProxyModal isOpen={isProxyModalOpen} onClose={() => setIsProxyModalOpen(false)} />
+
+      {/* Filtres fixes en bas - Mobile uniquement */}
+      {isMobileDevice && (
+        <div className="fixed bottom-0 left-0 right-0 bg-gray-900/95 backdrop-blur-sm border-t border-gray-700 p-3 z-40">
+          <CardFiltersComponent
+            filters={filters}
+            onChange={handleFiltersChange}
+            openFiltersUpward={true}
+            displayOptions={{
+              limit: filters.limit || 40,
+              sortBy: filters.sortBy || 'set',
+              sortOrder: filters.sortOrder || SortOrder.ASC,
+              onLimitChange: handleDisplayLimitChange,
+              onSortByChange: handleSortByChange,
+              onSortOrderChange: handleSortOrderChange,
+              openUpward: true,
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

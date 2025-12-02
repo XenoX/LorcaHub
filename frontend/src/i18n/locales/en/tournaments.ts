@@ -196,6 +196,8 @@ export const tournaments = {
     startDate: 'Start Date',
     endDate: 'End Date',
     checkInPeriod: 'Check-in Period',
+    startsIn: 'Starts in',
+    checkInOpensIn: 'Check-in in',
     format: 'Format',
     type: 'Type',
     typePhysical: 'In-Person',
@@ -364,6 +366,8 @@ export const tournaments = {
     topCutMatchFormat: 'Top Cut Match Format',
     topCutMatchFormatPlaceholder: 'Same as main format if not specified',
     topCutMatchFormatHelp: 'Match format for elimination bracket. If not specified, uses the same format as Swiss rounds.',
+    topCutRoundDuration: 'Playoff Round Duration',
+    topCutRoundDurationHelp: 'Round duration in minutes for Top Cut (defaults to Swiss rounds duration)',
     thirdPlaceMatch: '3rd Place Match',
     thirdPlaceMatchHelp: 'Include a match between semifinal losers to determine 3rd place',
 
@@ -427,6 +431,7 @@ export const tournaments = {
       'Cloudinary (res.cloudinary.com)'
     ],
     imageHelp: 'If not specified, a default image will be displayed',
+    imageSizeInfo: 'Optimal size: 1534×320 pixels. If the image has a different size, it will automatically adapt but some parts may be cropped.',
 
     streamUrl: 'Stream Link',
     streamUrlPlaceholder: 'https://twitch.tv/...',

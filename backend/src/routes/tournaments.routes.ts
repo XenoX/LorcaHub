@@ -154,6 +154,7 @@ const createTournamentSchema = z.object({
     { message: 'Top Cut size must be a power of 2 (4, 8, 16, 32, 64)' }
   ),
   topCutMatchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional(),
+  topCutRoundDurationMinutes: z.number().int().min(1).max(600).optional(),
   thirdPlaceMatch: z.boolean().optional().default(true),
   checkInEnabled: z.boolean().optional().default(true),
   checkInStartMinutes: z.number().int().min(0).max(1440).optional().default(60),
@@ -190,6 +191,7 @@ const updateTournamentSchema = z.object({
     { message: 'Top Cut size must be a power of 2 (4, 8, 16, 32, 64)' }
   ),
   topCutMatchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional().nullable(),
+  topCutRoundDurationMinutes: z.number().int().min(1).max(600).optional().nullable(),
   thirdPlaceMatch: z.boolean().optional(),
   checkInEnabled: z.boolean().optional(),
   checkInStartMinutes: z.number().int().min(0).max(1440).optional(),

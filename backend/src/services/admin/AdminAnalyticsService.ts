@@ -12,7 +12,6 @@ export class AdminAnalyticsService {
       totalDecks,
       totalTeams,
       totalTournaments,
-      totalCards,
       totalLikes,
       recentUsers,
       recentDecks,
@@ -27,8 +26,6 @@ export class AdminAnalyticsService {
       prisma.team.count(),
       // Tournament stats
       prisma.tournament.count(),
-      // Card stats
-      prisma.card.count(),
       // Total likes
       prisma.deckLike.count(),
       // Recent activity (last 7 days)
@@ -68,7 +65,6 @@ export class AdminAnalyticsService {
         totalDecks,
         totalTeams,
         totalTournaments,
-        totalCards,
         totalLikes,
       },
       recentActivity: {

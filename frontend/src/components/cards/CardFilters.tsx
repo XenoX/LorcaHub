@@ -19,6 +19,7 @@ interface CardFiltersProps {
   onChange: (filters: CardFilters) => void;
   autoFocus?: boolean;
   useContainerQueries?: boolean;
+  openFiltersUpward?: boolean;
   // Display options
   displayOptions?: {
     limit: number;
@@ -32,7 +33,7 @@ interface CardFiltersProps {
   };
 }
 
-export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, displayOptions }: CardFiltersProps) {
+export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, openFiltersUpward, displayOptions }: CardFiltersProps) {
   const { t, language } = useLanguage();
   // Filtres avancés cachés par défaut
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -161,370 +162,378 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
 
   const advancedFiltersCount = countAdvancedFilters();
 
-  return (
+  // Contenu des filtres avancés
+  const advancedFiltersContent = showAdvancedFilters && (
     <div className="space-y-3">
-      {/* Ligne principale : Recherche + boutons */}
-      <div className="flex gap-2 items-center">
-        <div className="flex-1">
-          <CardSearchAutocomplete
-            selectedFilters={selectedFilters}
-            onFiltersChange={handleFiltersChange}
-            language={language}
-            placeholder={t.filters.search.placeholder}
-            autoFocus={autoFocus}
-          />
+
+      {/* Couleurs et Raretés */}
+      <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[450px]/filters:grid-cols-2' : 'md:grid-cols-[2fr_3fr] lg:grid-cols-2'}`}>
+        {/* Couleurs */}
+        <div className="flex flex-wrap gap-2 items-start content-start">
+          {LORCANA_COLORS.map((color) => (
+            <button
+              key={color}
+              onClick={() => handleColorToggle(color)}
+              className={`p-1 rounded transition ${
+                (filters.colors || []).includes(color)
+                  ? 'ring-2 ring-amber-400'
+                  : 'hover:bg-gray-700'
+              }`}
+            >
+              <ColorIcon color={color} size="md" />
+            </button>
+          ))}
+          <button
+            onClick={() => onChange({ ...filters, bicolorOnly: !filters.bicolorOnly })}
+            className={`px-3 py-2 rounded text-xs font-medium transition ${
+              filters.bicolorOnly
+                ? 'bg-gradient-to-r from-amber-500 to-purple-500 text-white ring-2 ring-amber-400'
+                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+            }`}
+            title={t.filters.bicolorOnly}
+          >
+            {t.filters.bicolorOnly}
+          </button>
         </div>
 
-        {/* Bouton Filtres avancés - Icône + badge */}
-        <button
-          onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-          className={`relative flex items-center justify-center px-3 h-[42px] rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
-            showAdvancedFilters
-              ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700'
-              : 'bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600'
-          }`}
-          aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-          </svg>
-          {advancedFiltersCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-full">
-              {advancedFiltersCount}
-            </span>
-          )}
-        </button>
-
-        {/* Bouton Options d'affichage */}
-        {displayOptions && (
-          <CardDisplayOptionsDropdown
-            limit={displayOptions.limit}
-            sortBy={displayOptions.sortBy}
-            sortOrder={displayOptions.sortOrder}
-            onLimitChange={displayOptions.onLimitChange}
-            onSortByChange={displayOptions.onSortByChange}
-            onSortOrderChange={displayOptions.onSortOrderChange}
-            showLimitOption={displayOptions.showLimitOption}
-            openUpward={displayOptions.openUpward}
-          />
-        )}
+        {/* Raretés */}
+        <div className={`flex flex-wrap gap-2 justify-start items-start content-start ${useContainerQueries ? '@[450px]/filters:justify-end' : 'md:justify-end'}`}>
+          {['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY', 'EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].map((rarity) => (
+            <button
+              key={rarity}
+              onClick={() => handleRarityToggle(rarity as CardRarity)}
+              className={`p-2 rounded transition ${
+                (filters.rarities || []).includes(rarity as CardRarity)
+                  ? 'ring-2 ring-purple-400'
+                  : 'hover:bg-gray-700'
+              }`}
+            >
+              <RarityIcon rarity={rarity} size="md" />
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Filtres avancés (cachés par défaut) */}
-      {showAdvancedFilters && (
-        <div className="space-y-3">
-
-          {/* Couleurs et Raretés */}
-          <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[450px]/filters:grid-cols-2' : 'md:grid-cols-[2fr_3fr] lg:grid-cols-2'}`}>
-            {/* Couleurs */}
-            <div className="flex flex-wrap gap-2 items-start content-start">
-              {LORCANA_COLORS.map((color) => (
-                <button
-                  key={color}
-                  onClick={() => handleColorToggle(color)}
-                  className={`p-1 rounded transition ${
-                    (filters.colors || []).includes(color)
-                      ? 'ring-2 ring-amber-400'
-                      : 'hover:bg-gray-700'
-                  }`}
-                >
-                  <ColorIcon color={color} size="md" />
-                </button>
-              ))}
+      {/* Coûts et Encrable */}
+      <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[400px]/filters:grid-cols-[1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
+        {/* Coûts */}
+        <div className="flex flex-wrap gap-2">
+          {[...Array(10)].map((_, i) => {
+            const cost = i + 1;
+            return (
               <button
-                onClick={() => onChange({ ...filters, bicolorOnly: !filters.bicolorOnly })}
-                className={`px-3 py-2 rounded text-xs font-medium transition ${
-                  filters.bicolorOnly
-                    ? 'bg-gradient-to-r from-amber-500 to-purple-500 text-white ring-2 ring-amber-400'
-                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                }`}
-                title={t.filters.bicolorOnly}
-              >
-                {t.filters.bicolorOnly}
-              </button>
-            </div>
-
-            {/* Raretés */}
-            <div className={`flex flex-wrap gap-2 justify-start items-start content-start ${useContainerQueries ? '@[450px]/filters:justify-end' : 'md:justify-end'}`}>
-              {['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY', 'EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].map((rarity) => (
-                <button
-                  key={rarity}
-                  onClick={() => handleRarityToggle(rarity as CardRarity)}
-                  className={`p-2 rounded transition ${
-                    (filters.rarities || []).includes(rarity as CardRarity)
-                      ? 'ring-2 ring-purple-400'
-                      : 'hover:bg-gray-700'
-                  }`}
-                >
-                  <RarityIcon rarity={rarity} size="md" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Coûts et Encrable */}
-          <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[400px]/filters:grid-cols-[1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
-            {/* Coûts */}
-            <div className="flex flex-wrap gap-2">
-              {[...Array(10)].map((_, i) => {
-                const cost = i + 1;
-                return (
-                  <button
-                    key={cost}
-                    onClick={() => handleCostToggle(cost)}
-                    className={`p-1 rounded transition relative ${
-                      (filters.costs || []).includes(cost)
-                        ? 'ring-2 ring-blue-400'
-                        : 'hover:bg-gray-700'
-                    }`}
-                  >
-                    <InkCost cost={cost === 10 ? 10 : cost} size="sm" />
-                    {cost === 10 && (
-                      <span className="absolute -top-1 -right-1 text-xs text-white bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center">
-                        +
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Encrable */}
-            <div className="flex gap-2">
-              <button
-                onClick={() => onChange({ ...filters, inkwell: filters.inkwell === true ? undefined : true })}
-                className={`p-1 rounded transition ${
-                  filters.inkwell === true
+                key={cost}
+                onClick={() => handleCostToggle(cost)}
+                className={`p-1 rounded transition relative ${
+                  (filters.costs || []).includes(cost)
                     ? 'ring-2 ring-blue-400'
                     : 'hover:bg-gray-700'
                 }`}
-                title={t.filters.inkableYes}
               >
-                <img src={inkwellIcon} alt={t.filters.inkableYes} className="w-8 h-8" />
+                <InkCost cost={cost === 10 ? 10 : cost} size="sm" />
+                {cost === 10 && (
+                  <span className="absolute -top-1 -right-1 text-xs text-white bg-blue-600 rounded-full w-4 h-4 flex items-center justify-center">
+                    +
+                  </span>
+                )}
               </button>
-              <button
-                onClick={() => onChange({ ...filters, inkwell: filters.inkwell === false ? undefined : false })}
-                className={`p-1 rounded transition ${
-                  filters.inkwell === false
-                    ? 'ring-2 ring-red-400'
-                    : 'hover:bg-gray-700'
-                }`}
-                title={t.filters.inkableNo}
-              >
-                <img src={inkCostIcon} alt={t.filters.inkableNo} className="w-8 h-8" />
-              </button>
-            </div>
-          </div>
+            );
+          })}
+        </div>
 
-          {/* Types et Format */}
-          <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[500px]/filters:grid-cols-[1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
-            {/* Types */}
-            <div className="flex flex-wrap gap-2">
-              {['CHARACTER', 'ACTION', 'ITEM', 'LOCATION', 'SONG'].map((type) => (
-                <button
-                  key={type}
-                  onClick={() => handleTypeToggle(type as CardType | 'SONG')}
-                  className={`px-3 py-1 rounded text-sm transition ${
-                    type === 'SONG'
-                      ? isSongSelected()
-                        ? 'bg-green-600 text-white'
-                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      : (filters.types || []).includes(type as CardType)
-                      ? 'bg-green-600 text-white'
-                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                  }`}
-                >
-                  {t.cardType[type as keyof typeof t.cardType]}
-                </button>
-              ))}
-            </div>
+        {/* Encrable */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => onChange({ ...filters, inkwell: filters.inkwell === true ? undefined : true })}
+            className={`p-1 rounded transition ${
+              filters.inkwell === true
+                ? 'ring-2 ring-blue-400'
+                : 'hover:bg-gray-700'
+            }`}
+            title={t.filters.inkableYes}
+          >
+            <img src={inkwellIcon} alt={t.filters.inkableYes} className="w-8 h-8" />
+          </button>
+          <button
+            onClick={() => onChange({ ...filters, inkwell: filters.inkwell === false ? undefined : false })}
+            className={`p-1 rounded transition ${
+              filters.inkwell === false
+                ? 'ring-2 ring-red-400'
+                : 'hover:bg-gray-700'
+            }`}
+            title={t.filters.inkableNo}
+          >
+            <img src={inkCostIcon} alt={t.filters.inkableNo} className="w-8 h-8" />
+          </button>
+        </div>
+      </div>
 
-            {/* Format et Chapitres */}
-            <div className="flex gap-2">
-              <button
-                onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.INFINITY ? undefined : DeckFormat.INFINITY })}
-                className={`px-4 py-2 rounded text-sm transition ${
-                  filters.format === DeckFormat.INFINITY
-                    ? 'bg-amber-600 text-white'
+      {/* Types et Format */}
+      <div className={`grid grid-cols-1 gap-3 items-start ${useContainerQueries ? '@[500px]/filters:grid-cols-[1fr_auto]' : 'md:grid-cols-[1fr_auto]'}`}>
+        {/* Types */}
+        <div className="flex flex-wrap gap-2">
+          {['CHARACTER', 'ACTION', 'ITEM', 'LOCATION', 'SONG'].map((type) => (
+            <button
+              key={type}
+              onClick={() => handleTypeToggle(type as CardType | 'SONG')}
+              className={`px-3 py-1 rounded text-sm transition ${
+                type === 'SONG'
+                  ? isSongSelected()
+                    ? 'bg-green-600 text-white'
                     : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                }`}
-              >
-                Infinity
-              </button>
-              <button
-                onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.CORE ? undefined : DeckFormat.CORE })}
-                className={`px-4 py-2 rounded text-sm transition ${
-                  filters.format === DeckFormat.CORE
-                    ? 'bg-amber-600 text-white'
-                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                }`}
-              >
-                Core
-              </button>
-              <button
-                onClick={() => setShowSetsModal(true)}
-                className={`px-4 py-2 rounded text-sm transition ${
-                  (filters.setCodes || []).length > 0
-                    ? 'bg-purple-600 text-white'
-                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                }`}
-              >
-                {t.filters.chapters} {(filters.setCodes || []).length > 0 && `(${(filters.setCodes || []).length})`}
-              </button>
-            </div>
-          </div>
+                  : (filters.types || []).includes(type as CardType)
+                  ? 'bg-green-600 text-white'
+                  : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+              }`}
+            >
+              {t.cardType[type as keyof typeof t.cardType]}
+            </button>
+          ))}
+        </div>
 
-          {/* Stats numériques (Strength, Willpower, Lore) */}
-          <div className={`grid grid-cols-1 gap-3 ${useContainerQueries ? '@[450px]/filters:grid-cols-3' : 'md:grid-cols-3'}`}>
-            {/* Strength */}
-            <div className="flex justify-start">
-              <div className="flex gap-1 items-center">
-                <img src={strengthIcon} alt="Strength" className="h-6 w-auto" />
-                <select
-                  value={filters.strength?.operator || 'equal'}
-                  onChange={(e) => {
-                    onChange({
-                      ...filters,
-                      strength: { operator: e.target.value as ComparisonOperator, value: filters.strength?.value || 0 },
-                    });
-                  }}
-                  className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
-                >
-                  <option value="min">≥</option>
-                  <option value="equal">=</option>
-                  <option value="max">≤</option>
-                </select>
-                <input
-                  type="text"
-                  value={filters.strength?.value || ''}
-                  onChange={(e) => {
-                    const value = e.target.value === '' ? '' : parseInt(e.target.value);
-                    if (e.target.value === '') {
-                      onChange({
-                        ...filters,
-                        strength: undefined,
-                      });
-                    } else if (!isNaN(value as number)) {
-                      onChange({
-                        ...filters,
-                        strength: {
-                          operator: filters.strength?.operator || 'equal',
-                          value: value as number,
-                        },
-                      });
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                      e.preventDefault();
-                    }
-                  }}
-                  className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
-                  placeholder="0"
-                />
-              </div>
-            </div>
+        {/* Format et Chapitres */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.INFINITY ? undefined : DeckFormat.INFINITY })}
+            className={`px-4 py-2 rounded text-sm transition ${
+              filters.format === DeckFormat.INFINITY
+                ? 'bg-amber-600 text-white'
+                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+            }`}
+          >
+            Infinity
+          </button>
+          <button
+            onClick={() => onChange({ ...filters, format: filters.format === DeckFormat.CORE ? undefined : DeckFormat.CORE })}
+            className={`px-4 py-2 rounded text-sm transition ${
+              filters.format === DeckFormat.CORE
+                ? 'bg-amber-600 text-white'
+                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+            }`}
+          >
+            Core
+          </button>
+          <button
+            onClick={() => setShowSetsModal(true)}
+            className={`px-4 py-2 rounded text-sm transition ${
+              (filters.setCodes || []).length > 0
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+            }`}
+          >
+            {t.filters.chapters} {(filters.setCodes || []).length > 0 && `(${(filters.setCodes || []).length})`}
+          </button>
+        </div>
+      </div>
 
-            {/* Willpower */}
-            <div className={`flex justify-start ${useContainerQueries ? '@[450px]/filters:justify-center' : 'md:justify-center'}`}>
-              <div className="flex gap-1 items-center">
-                <img src={willpowerIcon} alt="Willpower" className="h-6 w-auto" />
-                <select
-                  value={filters.willpower?.operator || 'equal'}
-                  onChange={(e) => {
-                    onChange({
-                      ...filters,
-                      willpower: { operator: e.target.value as ComparisonOperator, value: filters.willpower?.value || 0 },
-                    });
-                  }}
-                  className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
-                >
-                  <option value="min">≥</option>
-                  <option value="equal">=</option>
-                  <option value="max">≤</option>
-                </select>
-                <input
-                  type="text"
-                  value={filters.willpower?.value || ''}
-                  onChange={(e) => {
-                    const value = e.target.value === '' ? '' : parseInt(e.target.value);
-                    if (e.target.value === '') {
-                      onChange({
-                        ...filters,
-                        willpower: undefined,
-                      });
-                    } else if (!isNaN(value as number)) {
-                      onChange({
-                        ...filters,
-                        willpower: {
-                          operator: filters.willpower?.operator || 'equal',
-                          value: value as number,
-                        },
-                      });
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                      e.preventDefault();
-                    }
-                  }}
-                  className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
-                  placeholder="0"
-                />
-              </div>
-            </div>
-
-            {/* Lore */}
-            <div className={`flex justify-start ${useContainerQueries ? '@[450px]/filters:justify-end' : 'md:justify-end'}`}>
-              <div className="flex gap-1 items-center">
-                <img src={loreIcon} alt="Lore" className="h-6 w-auto" />
-                <select
-                  value={filters.lore?.operator || 'equal'}
-                  onChange={(e) => {
-                    onChange({
-                      ...filters,
-                      lore: { operator: e.target.value as ComparisonOperator, value: filters.lore?.value || 0 },
-                    });
-                  }}
-                  className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
-                >
-                  <option value="min">≥</option>
-                  <option value="equal">=</option>
-                  <option value="max">≤</option>
-                </select>
-                <input
-                  type="text"
-                  value={filters.lore?.value || ''}
-                  onChange={(e) => {
-                    const value = e.target.value === '' ? '' : parseInt(e.target.value);
-                    if (e.target.value === '') {
-                      onChange({
-                        ...filters,
-                        lore: undefined,
-                      });
-                    } else if (!isNaN(value as number)) {
-                      onChange({
-                        ...filters,
-                        lore: {
-                          operator: filters.lore?.operator || 'equal',
-                          value: value as number,
-                        },
-                      });
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
-                      e.preventDefault();
-                    }
-                  }}
-                  className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
-                  placeholder="0"
-                />
-              </div>
-            </div>
+      {/* Stats numériques (Strength, Willpower, Lore) */}
+      <div className={`grid grid-cols-1 gap-3 ${useContainerQueries ? '@[450px]/filters:grid-cols-3' : 'md:grid-cols-3'}`}>
+        {/* Strength */}
+        <div className="flex justify-start">
+          <div className="flex gap-1 items-center">
+            <img src={strengthIcon} alt="Strength" className="h-6 w-auto" />
+            <select
+              value={filters.strength?.operator || 'equal'}
+              onChange={(e) => {
+                onChange({
+                  ...filters,
+                  strength: { operator: e.target.value as ComparisonOperator, value: filters.strength?.value || 0 },
+                });
+              }}
+              className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
+            >
+              <option value="min">≥</option>
+              <option value="equal">=</option>
+              <option value="max">≤</option>
+            </select>
+            <input
+              type="text"
+              value={filters.strength?.value || ''}
+              onChange={(e) => {
+                const value = e.target.value === '' ? '' : parseInt(e.target.value);
+                if (e.target.value === '') {
+                  onChange({
+                    ...filters,
+                    strength: undefined,
+                  });
+                } else if (!isNaN(value as number)) {
+                  onChange({
+                    ...filters,
+                    strength: {
+                      operator: filters.strength?.operator || 'equal',
+                      value: value as number,
+                    },
+                  });
+                }
+              }}
+              onKeyDown={(e) => {
+                if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
+                  e.preventDefault();
+                }
+              }}
+              className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
+              placeholder="0"
+            />
           </div>
         </div>
+
+        {/* Willpower */}
+        <div className={`flex justify-start ${useContainerQueries ? '@[450px]/filters:justify-center' : 'md:justify-center'}`}>
+          <div className="flex gap-1 items-center">
+            <img src={willpowerIcon} alt="Willpower" className="h-6 w-auto" />
+            <select
+              value={filters.willpower?.operator || 'equal'}
+              onChange={(e) => {
+                onChange({
+                  ...filters,
+                  willpower: { operator: e.target.value as ComparisonOperator, value: filters.willpower?.value || 0 },
+                });
+              }}
+              className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
+            >
+              <option value="min">≥</option>
+              <option value="equal">=</option>
+              <option value="max">≤</option>
+            </select>
+            <input
+              type="text"
+              value={filters.willpower?.value || ''}
+              onChange={(e) => {
+                const value = e.target.value === '' ? '' : parseInt(e.target.value);
+                if (e.target.value === '') {
+                  onChange({
+                    ...filters,
+                    willpower: undefined,
+                  });
+                } else if (!isNaN(value as number)) {
+                  onChange({
+                    ...filters,
+                    willpower: {
+                      operator: filters.willpower?.operator || 'equal',
+                      value: value as number,
+                    },
+                  });
+                }
+              }}
+              onKeyDown={(e) => {
+                if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
+                  e.preventDefault();
+                }
+              }}
+              className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
+              placeholder="0"
+            />
+          </div>
+        </div>
+
+        {/* Lore */}
+        <div className={`flex justify-start ${useContainerQueries ? '@[450px]/filters:justify-end' : 'md:justify-end'}`}>
+          <div className="flex gap-1 items-center">
+            <img src={loreIcon} alt="Lore" className="h-6 w-auto" />
+            <select
+              value={filters.lore?.operator || 'equal'}
+              onChange={(e) => {
+                onChange({
+                  ...filters,
+                  lore: { operator: e.target.value as ComparisonOperator, value: filters.lore?.value || 0 },
+                });
+              }}
+              className="px-2 py-1 bg-gray-700 text-white rounded text-sm cursor-pointer"
+            >
+              <option value="min">≥</option>
+              <option value="equal">=</option>
+              <option value="max">≤</option>
+            </select>
+            <input
+              type="text"
+              value={filters.lore?.value || ''}
+              onChange={(e) => {
+                const value = e.target.value === '' ? '' : parseInt(e.target.value);
+                if (e.target.value === '') {
+                  onChange({
+                    ...filters,
+                    lore: undefined,
+                  });
+                } else if (!isNaN(value as number)) {
+                  onChange({
+                    ...filters,
+                    lore: {
+                      operator: filters.lore?.operator || 'equal',
+                      value: value as number,
+                    },
+                  });
+                }
+              }}
+              onKeyDown={(e) => {
+                if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
+                  e.preventDefault();
+                }
+              }}
+              className="w-14 px-2 py-1 bg-gray-700 text-white rounded text-sm"
+              placeholder="0"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Contenu de la barre de recherche principale
+  const searchBarContent = (
+    <div className="flex gap-2 items-center">
+      <div className="flex-1">
+        <CardSearchAutocomplete
+          selectedFilters={selectedFilters}
+          onFiltersChange={handleFiltersChange}
+          language={language}
+          placeholder={t.filters.search.placeholder}
+          autoFocus={autoFocus}
+        />
+      </div>
+
+      {/* Bouton Filtres avancés - Icône + badge */}
+      <button
+        onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+        className={`relative flex items-center justify-center px-3 h-[42px] rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
+          showAdvancedFilters
+            ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700'
+            : 'bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600'
+        }`}
+        aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
+      >
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+        </svg>
+        {advancedFiltersCount > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-full">
+            {advancedFiltersCount}
+          </span>
+        )}
+      </button>
+
+      {/* Bouton Options d'affichage */}
+      {displayOptions && (
+        <CardDisplayOptionsDropdown
+          limit={displayOptions.limit}
+          sortBy={displayOptions.sortBy}
+          sortOrder={displayOptions.sortOrder}
+          onLimitChange={displayOptions.onLimitChange}
+          onSortByChange={displayOptions.onSortByChange}
+          onSortOrderChange={displayOptions.onSortOrderChange}
+          showLimitOption={displayOptions.showLimitOption}
+          openUpward={displayOptions.openUpward}
+        />
       )}
+    </div>
+  );
+
+  return (
+    <div className={`flex flex-col ${openFiltersUpward ? 'flex-col-reverse' : ''} gap-3`}>
+      {/* Ligne principale : Recherche + boutons */}
+      {searchBarContent}
+
+      {/* Filtres avancés (cachés par défaut) */}
+      {advancedFiltersContent}
 
       {/* Modale de sélection des chapitres */}
       {showSetsModal && (

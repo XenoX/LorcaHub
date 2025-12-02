@@ -810,6 +810,7 @@ model Tournament {
   // Champs spécifiques pour Single Elimination et Hybrid
   topCutSize      Int?               // Nombre de joueurs pour le top cut (mode HYBRID) - Doit être puissance de 2 (4, 8, 16, 32...)
   topCutMatchFormat MatchFormat?     // Format de match pour le top cut (optionnel, par défaut = matchFormat)
+  topCutRoundDurationMinutes Int?    // Durée des rondes en minutes pour le top cut (optionnel, par défaut = roundDurationMinutes)
   eliminationStartRound Int?         // Numéro de ronde où l'élimination commence (mode HYBRID)
   thirdPlaceMatch Boolean            @default(true) // Si true, créer un match pour la 3e place
 
