@@ -30,6 +30,7 @@ interface CreateTournamentData {
   requireDeckRegistration?: boolean;
   topCutSize?: number;
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5';
+  topCutRoundDurationMinutes?: number;
   thirdPlaceMatch?: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
@@ -62,6 +63,7 @@ interface UpdateTournamentData {
   requireDeckRegistration?: boolean;
   topCutSize?: number | null;
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5' | null;
+  topCutRoundDurationMinutes?: number | null;
   thirdPlaceMatch?: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
@@ -552,6 +554,7 @@ export class TournamentService {
         requireDeckRegistration: data.requireDeckRegistration ?? true,
         topCutSize: data.topCutSize,
         topCutMatchFormat: data.topCutMatchFormat as any,
+        topCutRoundDurationMinutes: data.topCutRoundDurationMinutes,
         thirdPlaceMatch: data.thirdPlaceMatch ?? true,
       },
       include: {
@@ -614,6 +617,8 @@ export class TournamentService {
       'organizedBy',
       'endDate',
       'numberOfRounds',
+      'roundDurationMinutes',
+      'topCutRoundDurationMinutes',
     ];
 
     // Check if tournament is already started
@@ -704,6 +709,7 @@ export class TournamentService {
     if (filteredData.requireDeckRegistration !== undefined) updateData.requireDeckRegistration = filteredData.requireDeckRegistration;
     if (filteredData.topCutSize !== undefined) updateData.topCutSize = filteredData.topCutSize;
     if (filteredData.topCutMatchFormat !== undefined) updateData.topCutMatchFormat = filteredData.topCutMatchFormat as any;
+    if (filteredData.topCutRoundDurationMinutes !== undefined) updateData.topCutRoundDurationMinutes = filteredData.topCutRoundDurationMinutes;
     if (filteredData.thirdPlaceMatch !== undefined) updateData.thirdPlaceMatch = filteredData.thirdPlaceMatch;
     if (filteredData.checkInEnabled !== undefined) updateData.checkInEnabled = filteredData.checkInEnabled;
     if (filteredData.checkInStartMinutes !== undefined) updateData.checkInStartMinutes = filteredData.checkInStartMinutes;

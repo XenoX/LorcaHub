@@ -58,6 +58,7 @@ export function TournamentEditPage() {
     structure: TournamentStructure.SWISS,
     topCutSize: null as number | null,
     topCutMatchFormat: null as MatchFormat | null,
+    topCutRoundDurationMinutes: null as number | null,
     thirdPlaceMatch: true,
     numberOfRounds: null as number | null,
     matchFormat: MatchFormat.BO3,
@@ -156,6 +157,7 @@ export function TournamentEditPage() {
         structure: tournament.structure || TournamentStructure.SWISS,
         topCutSize: tournament.topCutSize || null,
         topCutMatchFormat: tournament.topCutMatchFormat || null,
+        topCutRoundDurationMinutes: tournament.topCutRoundDurationMinutes || null,
         thirdPlaceMatch: tournament.thirdPlaceMatch ?? true,
         numberOfRounds: tournament.numberOfRounds || null,
         matchFormat: tournament.matchFormat || MatchFormat.BO3,
@@ -192,6 +194,7 @@ export function TournamentEditPage() {
         structure: formData.structure,
         topCutSize: formData.topCutSize || null,
         topCutMatchFormat: formData.topCutMatchFormat || null,
+        topCutRoundDurationMinutes: formData.topCutRoundDurationMinutes || null,
         thirdPlaceMatch: formData.thirdPlaceMatch,
         numberOfRounds: formData.numberOfRounds || null,
         matchFormat: formData.matchFormat,
@@ -253,11 +256,11 @@ export function TournamentEditPage() {
       return;
     }
 
-    // Check if start date is in the past (only for tournaments that haven't started yet)
+    // Check if start date is in the past (only for tournaments that haven't started yet, and non-admin users)
     const now = new Date();
     const startDateTime = new Date(`${formData.startDate}T${formData.startTime}`);
     const isNotStarted = tournament?.status === TournamentStatus.DRAFT || tournament?.status === TournamentStatus.PUBLISHED;
-    if (isNotStarted && startDateTime < now) {
+    if (isNotStarted && startDateTime < now && !isAdmin) {
       showToast(t.tournaments.form.startDatePastValidation, 'error');
       return;
     }
@@ -632,6 +635,25 @@ export function TournamentEditPage() {
                           </p>
                         </div>
                       </div>
+
+                      {/* Top Cut Round Duration */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
+                          {t.tournaments.form.topCutRoundDuration || 'Durée des rondes Playoff'} <span className="text-gray-500">({t.common.optional})</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="600"
+                          value={formData.topCutRoundDurationMinutes || ''}
+                          onChange={(e) => setFormData({ ...formData, topCutRoundDurationMinutes: e.target.value ? parseInt(e.target.value) : null })}
+                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          placeholder={formData.roundDurationMinutes?.toString() || '50'}
+                        />
+                        <p className="text-xs text-gray-400 mt-1">
+                          {t.tournaments.form.topCutRoundDurationHelp || 'Durée des rondes en minutes pour le Top Cut (par défaut : même que les rondes suisses)'}
+                        </p>
+                      </div>
                     </div>
                   )}
 
@@ -669,7 +691,7 @@ export function TournamentEditPage() {
                           type="date"
                           value={formData.startDate}
                           onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                          min={getMinDate()}
+                          min={isAdmin ? undefined : getMinDate()}
                           className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
                           required
                           disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
@@ -700,7 +722,7 @@ export function TournamentEditPage() {
                           type="date"
                           value={formData.endDate}
                           onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                          min={formData.startDate || getMinDate()}
+                          min={isAdmin ? undefined : (formData.startDate || getMinDate())}
                           className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
                         />
                         <input

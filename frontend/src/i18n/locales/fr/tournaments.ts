@@ -364,6 +364,8 @@ export const tournaments = {
     topCutMatchFormat: 'Format de match du Top Cut',
     topCutMatchFormatPlaceholder: 'Même format que le format principal si non spécifié',
     topCutMatchFormatHelp: 'Format de match pour le tableau d\'élimination. Si non spécifié, utilise le même format que les rondes suisses.',
+    topCutRoundDuration: 'Durée des rondes Playoff',
+    topCutRoundDurationHelp: 'Durée des rondes en minutes pour le Top Cut (par défaut : même que les rondes suisses)',
     thirdPlaceMatch: 'Match pour la 3ème place',
     thirdPlaceMatchHelp: 'Inclure un match entre les perdants des demi-finales pour déterminer la 3ème place',
 

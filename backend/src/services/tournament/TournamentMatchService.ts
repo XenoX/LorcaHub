@@ -574,17 +574,21 @@ export class TournamentMatchService {
       tournament.headJudgeId === userId ||
       (userParticipation?.role === ParticipantRole.JUDGE && userParticipation?.status === ParticipantStatus.APPROVED);
 
-    // Déterminer si le timer est expiré
-    let isTimerExpired = false;
-    if (match.round.startedAt && tournament.roundDurationMinutes) {
-      const startTime = new Date(match.round.startedAt).getTime();
-      const extensionMinutes = match.timeExtensionMinutes || 0;
-      const totalDuration = (tournament.roundDurationMinutes + extensionMinutes) * 60 * 1000;
-      isTimerExpired = Date.now() > startTime + totalDuration;
-    }
-
     // Déterminer le format du match (BO1, BO3, BO5)
     const isEliminationRound = match.round.roundType === RoundType.ELIMINATION;
+
+    // Déterminer si le timer est expiré
+    // Utiliser topCutRoundDurationMinutes pour les rondes ELIMINATION si défini
+    let isTimerExpired = false;
+    const roundDuration = isEliminationRound && tournament.topCutRoundDurationMinutes
+      ? tournament.topCutRoundDurationMinutes
+      : tournament.roundDurationMinutes;
+    if (match.round.startedAt && roundDuration) {
+      const startTime = new Date(match.round.startedAt).getTime();
+      const extensionMinutes = match.timeExtensionMinutes || 0;
+      const totalDuration = (roundDuration + extensionMinutes) * 60 * 1000;
+      isTimerExpired = Date.now() > startTime + totalDuration;
+    }
     const matchFormat = isEliminationRound && tournament.topCutMatchFormat
       ? tournament.topCutMatchFormat
       : tournament.matchFormat;
