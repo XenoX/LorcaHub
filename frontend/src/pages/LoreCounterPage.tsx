@@ -50,14 +50,56 @@ interface LoreCounterPrefs {
   timerDuration: number;
 }
 
-// Color mappings
-const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: string; gradient: string }> = {
-  Amber: { bg: 'bg-amber-500', text: 'text-amber-500', border: 'border-amber-500', gradient: 'from-amber-500 to-amber-600' },
-  Amethyst: { bg: 'bg-purple-500', text: 'text-purple-500', border: 'border-purple-500', gradient: 'from-purple-500 to-purple-600' },
-  Emerald: { bg: 'bg-emerald-500', text: 'text-emerald-500', border: 'border-emerald-500', gradient: 'from-emerald-500 to-emerald-600' },
-  Ruby: { bg: 'bg-red-500', text: 'text-red-500', border: 'border-red-500', gradient: 'from-red-500 to-red-600' },
-  Sapphire: { bg: 'bg-blue-500', text: 'text-blue-500', border: 'border-blue-500', gradient: 'from-blue-500 to-blue-600' },
-  Steel: { bg: 'bg-slate-400', text: 'text-slate-400', border: 'border-slate-400', gradient: 'from-slate-400 to-slate-500' },
+// Color mappings with rich gradients
+const LORCANA_COLORS: Record<LorcanaColor, { bg: string; text: string; border: string; gradient: string; glow: string; accent: string }> = {
+  Amber: {
+    bg: 'bg-amber-500',
+    text: 'text-amber-500',
+    border: 'border-amber-500',
+    gradient: 'from-amber-400 via-amber-500 to-orange-600',
+    glow: 'shadow-amber-500/50',
+    accent: '#f59e0b'
+  },
+  Amethyst: {
+    bg: 'bg-purple-500',
+    text: 'text-purple-500',
+    border: 'border-purple-500',
+    gradient: 'from-purple-400 via-purple-500 to-violet-700',
+    glow: 'shadow-purple-500/50',
+    accent: '#8b5cf6'
+  },
+  Emerald: {
+    bg: 'bg-emerald-500',
+    text: 'text-emerald-500',
+    border: 'border-emerald-500',
+    gradient: 'from-emerald-400 via-emerald-500 to-teal-700',
+    glow: 'shadow-emerald-500/50',
+    accent: '#10b981'
+  },
+  Ruby: {
+    bg: 'bg-red-500',
+    text: 'text-red-500',
+    border: 'border-red-500',
+    gradient: 'from-red-400 via-red-500 to-rose-700',
+    glow: 'shadow-red-500/50',
+    accent: '#ef4444'
+  },
+  Sapphire: {
+    bg: 'bg-blue-500',
+    text: 'text-blue-500',
+    border: 'border-blue-500',
+    gradient: 'from-blue-400 via-blue-500 to-indigo-700',
+    glow: 'shadow-blue-500/50',
+    accent: '#3b82f6'
+  },
+  Steel: {
+    bg: 'bg-slate-400',
+    text: 'text-slate-400',
+    border: 'border-slate-400',
+    gradient: 'from-slate-300 via-slate-400 to-slate-600',
+    glow: 'shadow-slate-400/50',
+    accent: '#94a3b8'
+  },
 };
 
 const DEFAULT_STATE: LoreCounterState = {
@@ -112,10 +154,19 @@ export function LoreCounterPage() {
   // UI state
   const [showSettings, setShowSettings] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
-  const [showToss, setShowToss] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lastChange, setLastChange] = useState<{ player: 1 | 2; change: number } | null>(null);
+
+  // Horizontal mode container dimensions
+  const horizontalContainerRef = useRef<HTMLDivElement>(null);
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+
+  // Toss animation state
+  const [tossAnimating, setTossAnimating] = useState(false);
+  const [tossHighlight, setTossHighlight] = useState<1 | 2 | null>(null);
+  const [tossWinner, setTossWinner] = useState<1 | 2 | null>(null);
+  const [showConfetti, setShowConfetti] = useState(false);
 
   // Debounce refs
   const pendingChange = useRef<{ player: 1 | 2; total: number } | null>(null);
@@ -163,6 +214,20 @@ export function LoreCounterPage() {
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
+
+  // Measure horizontal container size
+  useEffect(() => {
+    const measureContainer = () => {
+      if (horizontalContainerRef.current) {
+        const rect = horizontalContainerRef.current.getBoundingClientRect();
+        setContainerSize({ width: rect.width, height: rect.height });
+      }
+    };
+
+    measureContainer();
+    window.addEventListener('resize', measureContainer);
+    return () => window.removeEventListener('resize', measureContainer);
+  }, [prefs.orientation]);
 
   // Play sound helper
   const playSound = (type: 'up' | 'down' | 'timer-end') => {
@@ -327,6 +392,55 @@ export function LoreCounterPage() {
     }
   };
 
+  // Do toss animation
+  const doToss = useCallback(() => {
+    if (tossAnimating) return;
+
+    setTossAnimating(true);
+    setTossWinner(null);
+    setShowConfetti(false);
+
+    // Decide winner before animation
+    const winner: 1 | 2 = Math.random() < 0.5 ? 1 : 2;
+
+    // Animation: switch between players with increasing speed
+    const steps = 20;
+    let currentStep = 0;
+    let currentPlayer: 1 | 2 = 1;
+
+    const animate = () => {
+      currentPlayer = currentPlayer === 1 ? 2 : 1;
+      setTossHighlight(currentPlayer);
+
+      currentStep++;
+
+      if (currentStep < steps) {
+        // Speed increases: start at 300ms, end at 50ms
+        const delay = 300 - (currentStep / steps) * 250;
+        setTimeout(animate, delay);
+      } else {
+        // Final step: land on winner
+        setTimeout(() => {
+          setTossHighlight(winner);
+          setTossWinner(winner);
+          setState((prev) => ({ ...prev, lastTossWinner: winner }));
+
+          // Show confetti
+          setShowConfetti(true);
+
+          // End animation after confetti
+          setTimeout(() => {
+            setTossAnimating(false);
+            setShowConfetti(false);
+            setTossHighlight(null);
+          }, 3000);
+        }, 100);
+      }
+    };
+
+    animate();
+  }, [tossAnimating]);
+
   // Open popup window
   const openPopupWindow = () => {
     const width = 400;
@@ -389,7 +503,7 @@ export function LoreCounterPage() {
           break;
         case 't':
         case 'T':
-          setShowToss(true);
+          doToss();
           break;
         case 'r':
         case 'R':
@@ -400,7 +514,7 @@ export function LoreCounterPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [updateScore, undo, redo]);
+  }, [updateScore, undo, redo, doToss]);
 
   // Theme classes
   const themeClasses = prefs.theme === 'dark'
@@ -411,41 +525,124 @@ export function LoreCounterPage() {
     ? 'bg-gray-800 border-gray-700'
     : 'bg-white border-gray-300';
 
+  // Confetti component
+  const Confetti = () => {
+    const colors = ['#F59E0B', '#8B5CF6', '#10B981', '#EF4444', '#3B82F6', '#6B7280'];
+    const confettiPieces = Array.from({ length: 50 }, (_, i) => ({
+      id: i,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      left: Math.random() * 100,
+      delay: Math.random() * 0.5,
+      duration: 1 + Math.random() * 2,
+      size: 8 + Math.random() * 8,
+    }));
+
+    return (
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
+        {confettiPieces.map((piece) => (
+          <div
+            key={piece.id}
+            className="absolute animate-confetti"
+            style={{
+              left: `${piece.left}%`,
+              top: '-20px',
+              width: piece.size,
+              height: piece.size,
+              backgroundColor: piece.color,
+              animationDelay: `${piece.delay}s`,
+              animationDuration: `${piece.duration}s`,
+              borderRadius: Math.random() > 0.5 ? '50%' : '0%',
+              transform: `rotate(${Math.random() * 360}deg)`,
+            }}
+          />
+        ))}
+        <style>{`
+          @keyframes confetti {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+          }
+          .animate-confetti {
+            animation: confetti linear forwards;
+          }
+        `}</style>
+      </div>
+    );
+  };
+
   // Player counter component
-  const PlayerCounter = ({ player, playerState, rotation = 0, isHorizontal = false }: { player: 1 | 2; playerState: PlayerState; rotation?: number; isHorizontal?: boolean }) => {
+  const PlayerCounter = ({ player, playerState, rotation = 0, isHorizontal = false, isHighlighted = false, isWinner = false }: { player: 1 | 2; playerState: PlayerState; rotation?: number; isHorizontal?: boolean; isHighlighted?: boolean; isWinner?: boolean }) => {
     const colors = LORCANA_COLORS[playerState.color];
     const displayName = playerState.name || (player === 1 ? t.loreCounter.player1Default : t.loreCounter.player2Default);
     const isLastChanged = lastChange?.player === player;
 
-    // For horizontal mode, we need to swap width/height because of rotation
-    const containerStyle = isHorizontal
-      ? { transform: `rotate(${rotation}deg)`, width: '100vh', height: '50vw' }
-      : rotation !== 0 ? { transform: `rotate(${rotation}deg)` } : undefined;
+    // Container style - always include rotation, scale changes for highlight
+    const getTransform = () => {
+      const parts: string[] = [];
+      if (!isHorizontal && rotation !== 0) {
+        parts.push(`rotate(${rotation}deg)`);
+      }
+      // Always include scale to avoid transform interpolation issues
+      parts.push(isHighlighted ? 'scale(1.02)' : 'scale(1)');
+      return parts.join(' ');
+    };
 
     return (
       <div
-        className={`flex-1 flex flex-row ${isHorizontal ? 'absolute' : ''} bg-gradient-to-br ${colors.gradient}`}
-        style={containerStyle}
+        className={`${isHorizontal ? 'w-full h-full' : 'flex-1'} flex flex-row relative overflow-hidden transition-[filter] duration-300 ${isHighlighted ? 'brightness-125' : ''} ${!isHighlighted && tossAnimating ? 'brightness-50' : ''}`}
+        style={{ transform: getTransform() }}
       >
+        {/* Gradient background */}
+        <div className={`absolute inset-0 bg-gradient-to-br ${colors.gradient}`} />
+
+        {/* Overlay pattern */}
+        <div className="absolute inset-0 opacity-10" style={{
+          backgroundImage: `radial-gradient(circle at 25% 25%, white 1px, transparent 1px), radial-gradient(circle at 75% 75%, white 1px, transparent 1px)`,
+          backgroundSize: '50px 50px'
+        }} />
+
+        {/* Confetti for winner */}
+        {isWinner && showConfetti && <Confetti />}
+
+        {/* Winner text */}
+        {isWinner && showConfetti && (
+          <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
+            <div className="text-4xl md:text-6xl font-black text-white animate-winner-bounce px-8 py-4 rounded-2xl backdrop-blur-sm bg-black/40 border-2 border-white/30 shadow-2xl">
+              {t.loreCounter.tossResult.replace('{player}', displayName)}
+            </div>
+          </div>
+        )}
+
         {/* Left zone - Minus */}
         <button
-          onClick={() => updateScore(player, -1)}
-          className={`flex-1 flex items-center justify-center transition-all active:bg-black/20 hover:bg-black/10 group`}
+          onClick={() => !tossAnimating && updateScore(player, -1)}
+          disabled={tossAnimating}
+          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/15 active:bg-black/25 group relative z-10 ${tossAnimating ? 'cursor-not-allowed' : ''}`}
         >
-          <div className={`w-16 h-16 md:w-20 md:h-20 rounded-full border-3 border-white/30 flex items-center justify-center text-4xl md:text-5xl font-bold text-white/80 group-hover:border-white/60 group-hover:text-white group-active:scale-90 transition-all`}>
-            −
+          <div className="relative">
+            <div className={`w-20 h-20 md:w-24 md:h-24 rounded-full bg-black/20 backdrop-blur-sm border-2 border-white/40 flex items-center justify-center text-5xl md:text-6xl font-bold text-white shadow-lg group-hover:border-white/70 group-hover:bg-black/30 group-hover:shadow-xl group-active:scale-90 group-hover:scale-110 transition-all duration-200`}>
+              −
+            </div>
+            {/* Ripple effect on hover */}
+            <div className="absolute inset-0 rounded-full border-2 border-white/20 group-hover:scale-150 group-hover:opacity-0 transition-all duration-500" />
           </div>
         </button>
 
         {/* Center - Score */}
-        <div className="flex flex-col items-center justify-center px-4 py-6">
-          {/* Player name */}
-          <div className="text-xl md:text-2xl font-bold mb-4 text-white drop-shadow-lg">
-            {displayName}
+        <div className="flex flex-col items-center justify-center px-4 py-6 relative z-10">
+          {/* Player name with glow */}
+          <div className="text-xl md:text-2xl font-bold mb-4 text-white drop-shadow-lg tracking-wide uppercase">
+            <span className="relative">
+              {displayName}
+              <span className="absolute inset-0 blur-sm text-white/50">{displayName}</span>
+            </span>
           </div>
 
-          {/* Score */}
+          {/* Score container */}
           <div className="relative">
+            {/* Outer glow ring */}
+            <div className={`absolute -inset-4 rounded-[2rem] bg-gradient-to-br ${colors.gradient} opacity-30 blur-xl`} />
+
+            {/* Score input */}
             <input
               type="number"
               min="0"
@@ -456,15 +653,17 @@ export function LoreCounterPage() {
                   setScore(player, val);
                 }
               }}
-              className="w-40 h-40 md:w-56 md:h-56 text-8xl md:text-9xl font-black text-white drop-shadow-2xl bg-white/10 rounded-3xl text-center focus:outline-none focus:bg-white/20 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              disabled={tossAnimating}
+              className={`relative w-44 h-44 md:w-60 md:h-60 text-8xl md:text-9xl font-black text-white bg-black/20 backdrop-blur-sm rounded-3xl text-center border-2 border-white/30 shadow-2xl focus:outline-none focus:border-white/60 focus:bg-black/30 transition-all duration-300 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed ${isLastChanged ? 'animate-score-pop' : ''}`}
+              style={{ textShadow: '0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(255,255,255,0.3)' }}
             />
 
             {/* Last change indicator */}
             {isLastChanged && lastChange && (
               <div
-                className={`absolute -top-3 -right-3 px-3 py-1.5 rounded-full text-base font-bold text-white ${
-                  lastChange.change > 0 ? 'bg-green-500' : 'bg-red-500'
-                } animate-pulse shadow-lg`}
+                className={`absolute -top-4 -right-4 px-4 py-2 rounded-full text-lg font-bold text-white shadow-xl animate-change-pop ${
+                  lastChange.change > 0 ? 'bg-gradient-to-r from-green-400 to-emerald-600' : 'bg-gradient-to-r from-red-400 to-rose-600'
+                }`}
               >
                 {lastChange.change > 0 ? '+' : ''}{lastChange.change}
               </div>
@@ -474,29 +673,67 @@ export function LoreCounterPage() {
           {/* Quick +3/-3 buttons */}
           <div className="flex gap-4 mt-6">
             <button
-              onClick={() => updateScore(player, -3)}
-              className="px-6 py-3 rounded-2xl bg-black/20 border-2 border-white/30 text-xl md:text-2xl font-bold transition-all active:scale-95 hover:bg-black/30 text-white"
+              onClick={() => !tossAnimating && updateScore(player, -3)}
+              disabled={tossAnimating}
+              className="group relative px-6 py-3 rounded-2xl bg-black/25 backdrop-blur-sm border-2 border-white/30 text-xl md:text-2xl font-bold transition-all duration-200 active:scale-95 hover:scale-105 hover:bg-black/35 hover:border-white/50 hover:shadow-lg text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
-              −3
+              <span className="relative z-10">−3</span>
+              <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-white/0 to-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
             </button>
             <button
-              onClick={() => updateScore(player, 3)}
-              className="px-6 py-3 rounded-2xl bg-black/20 border-2 border-white/30 text-xl md:text-2xl font-bold transition-all active:scale-95 hover:bg-black/30 text-white"
+              onClick={() => !tossAnimating && updateScore(player, 3)}
+              disabled={tossAnimating}
+              className="group relative px-6 py-3 rounded-2xl bg-black/25 backdrop-blur-sm border-2 border-white/30 text-xl md:text-2xl font-bold transition-all duration-200 active:scale-95 hover:scale-105 hover:bg-black/35 hover:border-white/50 hover:shadow-lg text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
-              +3
+              <span className="relative z-10">+3</span>
+              <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-white/0 to-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
             </button>
           </div>
         </div>
 
         {/* Right zone - Plus */}
         <button
-          onClick={() => updateScore(player, 1)}
-          className={`flex-1 flex items-center justify-center transition-all active:bg-black/20 hover:bg-black/10 group`}
+          onClick={() => !tossAnimating && updateScore(player, 1)}
+          disabled={tossAnimating}
+          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/15 active:bg-black/25 group relative z-10 ${tossAnimating ? 'cursor-not-allowed' : ''}`}
         >
-          <div className={`w-16 h-16 md:w-20 md:h-20 rounded-full border-3 border-white/30 flex items-center justify-center text-4xl md:text-5xl font-bold text-white/80 group-hover:border-white/60 group-hover:text-white group-active:scale-90 transition-all`}>
-            +
+          <div className="relative">
+            <div className={`w-20 h-20 md:w-24 md:h-24 rounded-full bg-black/20 backdrop-blur-sm border-2 border-white/40 flex items-center justify-center text-5xl md:text-6xl font-bold text-white shadow-lg group-hover:border-white/70 group-hover:bg-black/30 group-hover:shadow-xl group-active:scale-90 group-hover:scale-110 transition-all duration-200`}>
+              +
+            </div>
+            {/* Ripple effect on hover */}
+            <div className="absolute inset-0 rounded-full border-2 border-white/20 group-hover:scale-150 group-hover:opacity-0 transition-all duration-500" />
           </div>
         </button>
+
+        {/* CSS Animations - only triggered by user actions */}
+        <style>{`
+          @keyframes score-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+          }
+          @keyframes change-pop {
+            0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+          }
+          @keyframes winner-bounce {
+            0%, 100% { transform: scale(1) rotate(-2deg); }
+            25% { transform: scale(1.1) rotate(2deg); }
+            50% { transform: scale(1) rotate(-2deg); }
+            75% { transform: scale(1.05) rotate(1deg); }
+          }
+          .animate-score-pop {
+            animation: score-pop 0.3s ease-out;
+          }
+          .animate-change-pop {
+            animation: change-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+          }
+          .animate-winner-bounce {
+            animation: winner-bounce 0.6s ease-in-out infinite;
+          }
+        `}</style>
       </div>
     );
   };
@@ -512,167 +749,262 @@ export function LoreCounterPage() {
         />
       )}
 
-      <div className={`min-h-screen ${themeClasses} flex flex-col`}>
+      <div className={`h-screen overflow-hidden ${themeClasses} flex flex-col`}>
         {/* Header bar */}
-        <div className={`${cardClasses} border-b px-4 py-2 flex items-center justify-between`}>
+        <div className={`${cardClasses} border-b px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
           {/* Left actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 md:gap-3">
             <button
               onClick={() => setShowSettings(true)}
-              className="p-2 rounded-lg hover:bg-gray-700/50 transition"
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
               title={t.loreCounter.settings}
             >
-              <Settings className="w-5 h-5" />
+              <Settings className="w-5 h-5 md:w-7 md:h-7" />
             </button>
             <button
-              onClick={() => setShowToss(true)}
-              className="p-2 rounded-lg hover:bg-gray-700/50 transition"
-              title={t.loreCounter.toss}
+              onClick={() => setPrefs({ ...prefs, theme: prefs.theme === 'dark' ? 'light' : 'dark' })}
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              title={t.loreCounter.theme}
             >
-              <Dices className="w-5 h-5" />
+              {prefs.theme === 'dark' ? <Sun className="w-5 h-5 md:w-7 md:h-7" /> : <Moon className="w-5 h-5 md:w-7 md:h-7" />}
             </button>
             <button
-              onClick={() => setShowHistory(true)}
-              className="p-2 rounded-lg hover:bg-gray-700/50 transition"
-              title={t.loreCounter.history}
+              onClick={() => setPrefs({ ...prefs, soundEnabled: !prefs.soundEnabled })}
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              title={prefs.soundEnabled ? t.loreCounter.soundsEnabled : t.loreCounter.soundsDisabled}
             >
-              <History className="w-5 h-5" />
+              {prefs.soundEnabled ? <Volume2 className="w-5 h-5 md:w-7 md:h-7" /> : <VolumeX className="w-5 h-5 md:w-7 md:h-7" />}
             </button>
           </div>
 
-          {/* Center - Timer */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setTimerRunning(!timerRunning)}
-              className="p-1 rounded hover:bg-gray-700/50 transition"
-            >
-              {timerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            </button>
-            <span
-              className={`font-mono text-xl font-bold ${
-                timerSeconds <= 300 ? 'text-red-500 animate-pulse' : ''
-              }`}
-            >
-              {formatTimer(timerSeconds)}
-            </span>
-            <button
-              onClick={() => {
-                setTimerRunning(false);
-                setTimerSeconds(prefs.timerDuration);
-              }}
-              className="p-1 rounded hover:bg-gray-700/50 transition"
-              title={t.loreCounter.timerReset}
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          </div>
 
           {/* Right actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 md:gap-3">
             <button
               onClick={undo}
               disabled={undoStack.length === 0}
-              className="p-2 rounded-lg hover:bg-gray-700/50 transition disabled:opacity-30"
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30"
               title={t.loreCounter.undo}
             >
-              <Undo2 className="w-5 h-5" />
+              <Undo2 className="w-5 h-5 md:w-7 md:h-7" />
             </button>
             <button
               onClick={redo}
               disabled={redoStack.length === 0}
-              className="p-2 rounded-lg hover:bg-gray-700/50 transition disabled:opacity-30"
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30"
               title={t.loreCounter.redo}
             >
-              <Redo2 className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setPrefs({ ...prefs, theme: prefs.theme === 'dark' ? 'light' : 'dark' })}
-              className="p-2 rounded-lg hover:bg-gray-700/50 transition"
-              title={t.loreCounter.theme}
-            >
-              {prefs.theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              <Redo2 className="w-5 h-5 md:w-7 md:h-7" />
             </button>
             <button
               onClick={toggleFullscreen}
-              className="p-2 rounded-lg hover:bg-gray-700/50 transition"
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
               title={isFullscreen ? t.loreCounter.exitFullscreen : t.loreCounter.fullscreen}
             >
-              {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+              {isFullscreen ? <Minimize className="w-5 h-5 md:w-7 md:h-7" /> : <Maximize className="w-5 h-5 md:w-7 md:h-7" />}
             </button>
           </div>
         </div>
 
         {/* Main content */}
         {prefs.orientation === 'vertical' ? (
-          <div className="flex-1 flex flex-col">
+          <div className="flex-1 flex flex-col relative">
             {/* Player 2 (opponent - top) */}
             <PlayerCounter
               player={2}
               playerState={state.player2}
               rotation={180}
+              isHighlighted={tossHighlight === 2}
+              isWinner={tossWinner === 2}
             />
 
-            {/* Divider */}
-            <div className="h-1 w-full bg-gradient-to-r from-transparent via-gray-500 to-transparent" />
+            {/* Divider line */}
+            <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-white/30 to-transparent" />
 
             {/* Player 1 (me - bottom) */}
             <PlayerCounter
               player={1}
               playerState={state.player1}
+              isHighlighted={tossHighlight === 1}
+              isWinner={tossWinner === 1}
             />
+
+            {/* Timer overlay */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+              <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                {/* Play/Pause button */}
+                <button
+                  onClick={() => setTimerRunning(!timerRunning)}
+                  className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                >
+                  {timerRunning ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Play className="w-4 h-4 md:w-5 md:h-5" />}
+                </button>
+
+                {/* Timers stacked */}
+                <div className="flex flex-col items-center">
+                  <span
+                    className={`font-mono text-lg md:text-2xl font-bold leading-tight ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                    style={{ transform: 'rotate(180deg)' }}
+                  >
+                    {formatTimer(timerSeconds)}
+                  </span>
+                  <span
+                    className={`font-mono text-lg md:text-2xl font-bold leading-tight ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                  >
+                    {formatTimer(timerSeconds)}
+                  </span>
+                </div>
+
+                {/* Reset button */}
+                <button
+                  onClick={() => {
+                    setTimerRunning(false);
+                    setTimerSeconds(prefs.timerDuration);
+                  }}
+                  className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                  title={t.loreCounter.timerReset}
+                >
+                  <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
+                </button>
+              </div>
+            </div>
           </div>
         ) : (
-          <div className="flex-1 flex flex-row relative overflow-hidden">
-            {/* Player 2 (opponent - left) */}
-            <div className="flex-1 relative flex items-center justify-center">
-              <PlayerCounter
-                player={2}
-                playerState={state.player2}
-                rotation={90}
-                isHorizontal
-              />
+          <div className="flex-1 relative">
+            {/* Player zones container */}
+            <div ref={horizontalContainerRef} className="absolute inset-0 flex flex-row overflow-hidden">
+              {/* Player 2 (opponent - left) */}
+              <div className="flex-1 h-full relative overflow-hidden">
+                {containerSize.height > 0 && (
+                  <div
+                    className="absolute"
+                    style={{
+                      top: '50%',
+                      left: '50%',
+                      width: containerSize.height,
+                      height: containerSize.width / 2,
+                      transform: 'translate(-50%, -50%) rotate(90deg)',
+                    }}
+                  >
+                    <PlayerCounter
+                      player={2}
+                      playerState={state.player2}
+                      isHorizontal
+                      isHighlighted={tossHighlight === 2}
+                      isWinner={tossWinner === 2}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Divider line */}
+              <div className="w-0.5 flex-shrink-0 bg-gradient-to-b from-transparent via-white/30 to-transparent" />
+
+              {/* Player 1 (me - right) */}
+              <div className="flex-1 h-full relative overflow-hidden">
+                {containerSize.height > 0 && (
+                  <div
+                    className="absolute"
+                    style={{
+                      top: '50%',
+                      left: '50%',
+                      width: containerSize.height,
+                      height: containerSize.width / 2,
+                      transform: 'translate(-50%, -50%) rotate(-90deg)',
+                    }}
+                  >
+                    <PlayerCounter
+                      player={1}
+                      playerState={state.player1}
+                      isHorizontal
+                      isHighlighted={tossHighlight === 1}
+                      isWinner={tossWinner === 1}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Divider */}
-            <div className="w-0.5 self-stretch bg-gray-500 z-10" />
+            {/* Timer overlay - outside player zones container */}
+            <div className="absolute left-1/2 top-1/2 z-20 pointer-events-auto" style={{ transform: 'translate(-50%, -50%)' }}>
+              <div className={`flex flex-col items-center gap-6 px-4 py-5 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800' : 'bg-white'} shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                {/* Play/Pause button */}
+                <button
+                  onClick={() => setTimerRunning(!timerRunning)}
+                  className="p-2 rounded-lg hover:bg-gray-700/30 transition"
+                  style={{ transform: 'rotate(-90deg)' }}
+                >
+                  {timerRunning ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
+                </button>
 
-            {/* Player 1 (me - right) */}
-            <div className="flex-1 relative flex items-center justify-center">
-              <PlayerCounter
-                player={1}
-                playerState={state.player1}
-                rotation={-90}
-                isHorizontal
-              />
+                {/* Timers side by side */}
+                <div className="flex items-center">
+                  <span
+                    className={`font-mono text-base md:text-xl font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                    style={{ transform: 'rotate(90deg)', marginRight: '-20px', width: '70px', textAlign: 'center' }}
+                  >
+                    {formatTimer(timerSeconds)}
+                  </span>
+                  <span
+                    className={`font-mono text-base md:text-xl font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                    style={{ transform: 'rotate(-90deg)', marginLeft: '-20px', width: '70px', textAlign: 'center' }}
+                  >
+                    {formatTimer(timerSeconds)}
+                  </span>
+                </div>
+
+                {/* Reset button */}
+                <button
+                  onClick={() => {
+                    setTimerRunning(false);
+                    setTimerSeconds(prefs.timerDuration);
+                  }}
+                  className="p-2 rounded-lg hover:bg-gray-700/30 transition"
+                  style={{ transform: 'rotate(-90deg)' }}
+                  title={t.loreCounter.timerReset}
+                >
+                  <RotateCcw className="w-6 h-6" />
+                </button>
+              </div>
             </div>
           </div>
         )}
 
         {/* Footer bar */}
-        <div className={`${cardClasses} border-t px-4 py-3 flex items-center justify-between`}>
+        <div className={`${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
           <button
             onClick={() => setShowResetConfirm(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition"
+            className="flex items-center gap-1 md:gap-2 px-3 py-2 md:px-5 md:py-3 rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition text-sm md:text-lg font-medium"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4 md:w-6 md:h-6" />
             {t.loreCounter.reset}
           </button>
 
-          <button
-            onClick={() => setPrefs({ ...prefs, soundEnabled: !prefs.soundEnabled })}
-            className="p-2 rounded-lg hover:bg-gray-700/50 transition"
-            title={prefs.soundEnabled ? t.loreCounter.soundsEnabled : t.loreCounter.soundsDisabled}
-          >
-            {prefs.soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
-          </button>
+          <div className="flex items-center gap-1 md:gap-3">
+            <button
+              onClick={doToss}
+              disabled={tossAnimating}
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              title={t.loreCounter.toss}
+            >
+              <Dices className={`w-5 h-5 md:w-7 md:h-7 ${tossAnimating ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              onClick={() => setShowHistory(true)}
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              title={t.loreCounter.history}
+            >
+              <History className="w-5 h-5 md:w-7 md:h-7" />
+            </button>
+          </div>
 
           {!isPopup && (
             <button
               onClick={openPopupWindow}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition"
+              className="flex items-center gap-1 md:gap-2 px-3 py-2 md:px-5 md:py-3 rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition text-sm md:text-lg font-medium"
             >
-              <ExternalLink className="w-4 h-4" />
-              {t.loreCounter.openWindow}
+              <ExternalLink className="w-4 h-4 md:w-6 md:h-6" />
+              <span className="hidden sm:inline">{t.loreCounter.openWindow}</span>
             </button>
           )}
         </div>
@@ -703,17 +1035,6 @@ export function LoreCounterPage() {
           </div>
         )}
 
-        {/* TOSS Modal */}
-        {showToss && (
-          <TossModal
-            onClose={() => setShowToss(false)}
-            player1Name={state.player1.name || t.loreCounter.player1Default}
-            player2Name={state.player2.name || t.loreCounter.player2Default}
-            onResult={(winner) => setState({ ...state, lastTossWinner: winner })}
-            cardClasses={cardClasses}
-          />
-        )}
-
         {/* History Modal */}
         {showHistory && (
           <HistoryModal
@@ -741,81 +1062,6 @@ export function LoreCounterPage() {
         )}
       </div>
     </>
-  );
-}
-
-// TOSS Modal Component
-function TossModal({
-  onClose,
-  player1Name,
-  player2Name,
-  onResult,
-  cardClasses,
-}: {
-  onClose: () => void;
-  player1Name: string;
-  player2Name: string;
-  onResult: (winner: 1 | 2) => void;
-  cardClasses: string;
-}) {
-  const { t } = useLanguage();
-  const [isFlipping, setIsFlipping] = useState(false);
-  const [result, setResult] = useState<1 | 2 | null>(null);
-
-  const doToss = () => {
-    setIsFlipping(true);
-    setResult(null);
-
-    setTimeout(() => {
-      const winner = Math.random() < 0.5 ? 1 : 2;
-      setResult(winner);
-      onResult(winner);
-      setIsFlipping(false);
-    }, 1500);
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border text-center`}>
-        <h3 className="text-xl font-bold mb-6">{t.loreCounter.tossTitle}</h3>
-
-        {/* Coin */}
-        <div className="flex justify-center mb-6">
-          <div
-            className={`w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-4xl shadow-lg ${
-              isFlipping ? 'animate-spin' : ''
-            }`}
-            style={{ animationDuration: '0.3s' }}
-          >
-            {result ? (result === 1 ? '1' : '2') : '?'}
-          </div>
-        </div>
-
-        {/* Result */}
-        {result && !isFlipping && (
-          <p className="text-lg font-semibold mb-4 text-green-400">
-            {result === 1 ? player1Name : player2Name} {t.loreCounter.tossResult.replace('{player}', '')}
-          </p>
-        )}
-
-        {/* Buttons */}
-        <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            className={`flex-1 px-4 py-2 rounded-lg border ${cardClasses} hover:bg-gray-700/50 transition`}
-          >
-            {t.loreCounter.close}
-          </button>
-          <button
-            onClick={doToss}
-            disabled={isFlipping}
-            className="flex-1 px-4 py-2 rounded-lg bg-amber-500 text-white hover:bg-amber-600 transition disabled:opacity-50"
-          >
-            {t.loreCounter.toss}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 
