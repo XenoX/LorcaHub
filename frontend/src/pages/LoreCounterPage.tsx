@@ -8,16 +8,12 @@ import {
   History,
   Undo2,
   Redo2,
-  Sun,
-  Moon,
   Maximize,
   Minimize,
   RotateCcw,
   ExternalLink,
   Play,
   Pause,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 
 // Types
@@ -173,6 +169,10 @@ export function LoreCounterPage() {
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
   const lastChangeTimer = useRef<NodeJS.Timeout | null>(null);
 
+  // Hold button refs
+  const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const holdIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
   // Persist state
   useEffect(() => {
     localStorage.setItem('loreCounter_state', JSON.stringify(state));
@@ -323,6 +323,35 @@ export function LoreCounterPage() {
     setRedoStack((prev) => prev.slice(0, -1));
     setState(nextState);
   }, [redoStack, state]);
+
+  // Hold button handlers for continuous increment/decrement
+  const startHold = useCallback(
+    (player: 1 | 2, delta: number) => {
+      if (tossAnimating) return;
+
+      // First click happens immediately
+      updateScore(player, delta);
+
+      // Start repeating after 400ms delay
+      holdTimerRef.current = setTimeout(() => {
+        holdIntervalRef.current = setInterval(() => {
+          updateScore(player, delta);
+        }, 100); // Repeat every 100ms
+      }, 400);
+    },
+    [tossAnimating, updateScore]
+  );
+
+  const stopHold = useCallback(() => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (holdIntervalRef.current) {
+      clearInterval(holdIntervalRef.current);
+      holdIntervalRef.current = null;
+    }
+  }, []);
 
   // Set score directly (for input)
   const setScore = useCallback(
@@ -614,49 +643,61 @@ export function LoreCounterPage() {
 
         {/* Left zone - Minus */}
         <button
-          onClick={() => !tossAnimating && updateScore(player, -1)}
+          onMouseDown={() => startHold(player, -1)}
+          onMouseUp={stopHold}
+          onMouseLeave={stopHold}
+          onTouchStart={() => startHold(player, -1)}
+          onTouchEnd={stopHold}
           disabled={tossAnimating}
-          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/15 active:bg-black/25 group relative z-10 ${tossAnimating ? 'cursor-not-allowed' : ''}`}
+          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group relative z-10 select-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
         >
-          <div className="relative">
-            <div className={`w-20 h-20 md:w-24 md:h-24 rounded-full bg-black/20 backdrop-blur-sm border-2 border-white/40 flex items-center justify-center text-5xl md:text-6xl font-bold text-white shadow-lg group-hover:border-white/70 group-hover:bg-black/30 group-hover:shadow-xl group-active:scale-90 group-hover:scale-110 transition-all duration-200`}>
-              −
-            </div>
-            {/* Ripple effect on hover */}
-            <div className="absolute inset-0 rounded-full border-2 border-white/20 group-hover:scale-150 group-hover:opacity-0 transition-all duration-500" />
+          <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200">
+            −
           </div>
         </button>
 
         {/* Center - Score */}
         <div className="flex flex-col items-center justify-center px-4 py-6 relative z-10">
-          {/* Player name with glow */}
-          <div className="text-xl md:text-2xl font-bold mb-4 text-white drop-shadow-lg tracking-wide uppercase">
-            <span className="relative">
-              {displayName}
-              <span className="absolute inset-0 blur-sm text-white/50">{displayName}</span>
-            </span>
-          </div>
+          {/* Player name with glow - hidden on mobile horizontal */}
+          {!isHorizontal && (
+            <div className="text-xl md:text-2xl font-bold mb-4 text-white drop-shadow-lg tracking-wide uppercase">
+              <span className="relative">
+                {displayName}
+                <span className="absolute inset-0 blur-sm text-white/50">{displayName}</span>
+              </span>
+            </div>
+          )}
 
           {/* Score container */}
           <div className="relative">
             {/* Outer glow ring */}
             <div className={`absolute -inset-4 rounded-[2rem] bg-gradient-to-br ${colors.gradient} opacity-30 blur-xl`} />
 
-            {/* Score input */}
-            <input
-              type="number"
-              min="0"
-              value={playerState.score}
-              onChange={(e) => {
-                const val = parseInt(e.target.value, 10);
-                if (!isNaN(val)) {
-                  setScore(player, val);
-                }
-              }}
-              disabled={tossAnimating}
-              className={`relative w-44 h-44 md:w-60 md:h-60 text-8xl md:text-9xl font-black text-white bg-black/20 backdrop-blur-sm rounded-3xl text-center border-2 border-white/30 shadow-2xl focus:outline-none focus:border-white/60 focus:bg-black/30 transition-all duration-300 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed ${isLastChanged ? 'animate-score-pop' : ''}`}
-              style={{ textShadow: '0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(255,255,255,0.3)' }}
-            />
+            {/* Score box with name inside for horizontal mode */}
+            <div className={`relative bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl flex flex-col items-center justify-center ${isHorizontal ? 'w-44 h-44 md:w-60 md:h-60' : 'w-52 h-52 md:w-60 md:h-60'} ${isLastChanged ? 'animate-score-pop' : ''}`}>
+              {/* Score input */}
+              <input
+                type="number"
+                min="0"
+                value={playerState.score}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  if (!isNaN(val)) {
+                    setScore(player, val);
+                  }
+                }}
+                disabled={tossAnimating}
+                className={`w-full bg-transparent font-black text-white text-center focus:outline-none transition-all duration-300 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed ${isHorizontal ? 'text-8xl md:text-9xl h-auto' : 'text-9xl md:text-9xl h-full'}`}
+                style={{ textShadow: '0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(255,255,255,0.3)' }}
+              />
+
+              {/* Player name inside the box for horizontal mode - at bottom */}
+              {isHorizontal && (
+                <div className="text-xs md:text-base font-bold text-white/80 tracking-wide uppercase whitespace-nowrap">
+                  {displayName}
+                </div>
+              )}
+            </div>
 
             {/* Last change indicator */}
             {isLastChanged && lastChange && (
@@ -669,40 +710,20 @@ export function LoreCounterPage() {
               </div>
             )}
           </div>
-
-          {/* Quick +3/-3 buttons */}
-          <div className="flex gap-4 mt-6">
-            <button
-              onClick={() => !tossAnimating && updateScore(player, -3)}
-              disabled={tossAnimating}
-              className="group relative px-6 py-3 rounded-2xl bg-black/25 backdrop-blur-sm border-2 border-white/30 text-xl md:text-2xl font-bold transition-all duration-200 active:scale-95 hover:scale-105 hover:bg-black/35 hover:border-white/50 hover:shadow-lg text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span className="relative z-10">−3</span>
-              <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-white/0 to-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-            </button>
-            <button
-              onClick={() => !tossAnimating && updateScore(player, 3)}
-              disabled={tossAnimating}
-              className="group relative px-6 py-3 rounded-2xl bg-black/25 backdrop-blur-sm border-2 border-white/30 text-xl md:text-2xl font-bold transition-all duration-200 active:scale-95 hover:scale-105 hover:bg-black/35 hover:border-white/50 hover:shadow-lg text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span className="relative z-10">+3</span>
-              <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-white/0 to-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-            </button>
-          </div>
         </div>
 
         {/* Right zone - Plus */}
         <button
-          onClick={() => !tossAnimating && updateScore(player, 1)}
+          onMouseDown={() => startHold(player, 1)}
+          onMouseUp={stopHold}
+          onMouseLeave={stopHold}
+          onTouchStart={() => startHold(player, 1)}
+          onTouchEnd={stopHold}
           disabled={tossAnimating}
-          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/15 active:bg-black/25 group relative z-10 ${tossAnimating ? 'cursor-not-allowed' : ''}`}
+          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group relative z-10 select-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
         >
-          <div className="relative">
-            <div className={`w-20 h-20 md:w-24 md:h-24 rounded-full bg-black/20 backdrop-blur-sm border-2 border-white/40 flex items-center justify-center text-5xl md:text-6xl font-bold text-white shadow-lg group-hover:border-white/70 group-hover:bg-black/30 group-hover:shadow-xl group-active:scale-90 group-hover:scale-110 transition-all duration-200`}>
-              +
-            </div>
-            {/* Ripple effect on hover */}
-            <div className="absolute inset-0 rounded-full border-2 border-white/20 group-hover:scale-150 group-hover:opacity-0 transition-all duration-500" />
+          <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200">
+            +
           </div>
         </button>
 
@@ -760,20 +781,6 @@ export function LoreCounterPage() {
               title={t.loreCounter.settings}
             >
               <Settings className="w-5 h-5 md:w-7 md:h-7" />
-            </button>
-            <button
-              onClick={() => setPrefs({ ...prefs, theme: prefs.theme === 'dark' ? 'light' : 'dark' })}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
-              title={t.loreCounter.theme}
-            >
-              {prefs.theme === 'dark' ? <Sun className="w-5 h-5 md:w-7 md:h-7" /> : <Moon className="w-5 h-5 md:w-7 md:h-7" />}
-            </button>
-            <button
-              onClick={() => setPrefs({ ...prefs, soundEnabled: !prefs.soundEnabled })}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
-              title={prefs.soundEnabled ? t.loreCounter.soundsEnabled : t.loreCounter.soundsDisabled}
-            >
-              {prefs.soundEnabled ? <Volume2 className="w-5 h-5 md:w-7 md:h-7" /> : <VolumeX className="w-5 h-5 md:w-7 md:h-7" />}
             </button>
           </div>
 
@@ -927,27 +934,27 @@ export function LoreCounterPage() {
 
             {/* Timer overlay - outside player zones container */}
             <div className="absolute left-1/2 top-1/2 z-20 pointer-events-auto" style={{ transform: 'translate(-50%, -50%)' }}>
-              <div className={`flex flex-col items-center gap-6 px-4 py-5 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800' : 'bg-white'} shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+              <div className={`flex flex-col items-center gap-2 md:gap-4 px-2 py-2 md:px-4 md:py-4 rounded-lg md:rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800' : 'bg-white'} shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
                 {/* Play/Pause button */}
                 <button
                   onClick={() => setTimerRunning(!timerRunning)}
-                  className="p-2 rounded-lg hover:bg-gray-700/30 transition"
+                  className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
                   style={{ transform: 'rotate(-90deg)' }}
                 >
-                  {timerRunning ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
+                  {timerRunning ? <Pause className="w-4 h-4 md:w-6 md:h-6" /> : <Play className="w-4 h-4 md:w-6 md:h-6" />}
                 </button>
 
                 {/* Timers side by side */}
                 <div className="flex items-center">
                   <span
-                    className={`font-mono text-base md:text-xl font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                    style={{ transform: 'rotate(90deg)', marginRight: '-20px', width: '70px', textAlign: 'center' }}
+                    className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                    style={{ transform: 'rotate(90deg)', marginRight: '-15px', width: '50px', textAlign: 'center' }}
                   >
                     {formatTimer(timerSeconds)}
                   </span>
                   <span
-                    className={`font-mono text-base md:text-xl font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                    style={{ transform: 'rotate(-90deg)', marginLeft: '-20px', width: '70px', textAlign: 'center' }}
+                    className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                    style={{ transform: 'rotate(-90deg)', marginLeft: '-15px', width: '50px', textAlign: 'center' }}
                   >
                     {formatTimer(timerSeconds)}
                   </span>
@@ -959,11 +966,11 @@ export function LoreCounterPage() {
                     setTimerRunning(false);
                     setTimerSeconds(prefs.timerDuration);
                   }}
-                  className="p-2 rounded-lg hover:bg-gray-700/30 transition"
+                  className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
                   style={{ transform: 'rotate(-90deg)' }}
                   title={t.loreCounter.timerReset}
                 >
-                  <RotateCcw className="w-6 h-6" />
+                  <RotateCcw className="w-4 h-4 md:w-6 md:h-6" />
                 </button>
               </div>
             </div>
@@ -974,10 +981,10 @@ export function LoreCounterPage() {
         <div className={`${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
           <button
             onClick={() => setShowResetConfirm(true)}
-            className="flex items-center gap-1 md:gap-2 px-3 py-2 md:px-5 md:py-3 rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition text-sm md:text-lg font-medium"
+            className="p-2 md:p-3 rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition"
+            title={t.loreCounter.reset}
           >
-            <RotateCcw className="w-4 h-4 md:w-6 md:h-6" />
-            {t.loreCounter.reset}
+            <RotateCcw className="w-5 h-5 md:w-7 md:h-7" />
           </button>
 
           <div className="flex items-center gap-1 md:gap-3">
@@ -1001,18 +1008,18 @@ export function LoreCounterPage() {
           {!isPopup && (
             <button
               onClick={openPopupWindow}
-              className="flex items-center gap-1 md:gap-2 px-3 py-2 md:px-5 md:py-3 rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition text-sm md:text-lg font-medium"
+              className="p-2 md:p-3 rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition"
+              title={t.loreCounter.openWindow}
             >
-              <ExternalLink className="w-4 h-4 md:w-6 md:h-6" />
-              <span className="hidden sm:inline">{t.loreCounter.openWindow}</span>
+              <ExternalLink className="w-5 h-5 md:w-7 md:h-7" />
             </button>
           )}
         </div>
 
         {/* Reset Confirmation Modal */}
         {showResetConfirm && (
-          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`}>
+          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowResetConfirm(false)}>
+            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`} onClick={(e) => e.stopPropagation()}>
               <h3 className="text-xl font-bold mb-2">{t.loreCounter.resetConfirmTitle}</h3>
               <p className={prefs.theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>
                 {t.loreCounter.resetConfirmMessage}
@@ -1086,8 +1093,8 @@ function HistoryModal({
   const { t } = useLanguage();
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className={`${cardClasses} rounded-xl p-6 max-w-md w-full border max-h-[80vh] flex flex-col`}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className={`${cardClasses} rounded-xl p-6 max-w-md w-full border max-h-[80vh] flex flex-col`} onClick={(e) => e.stopPropagation()}>
         <h3 className="text-xl font-bold mb-4">{t.loreCounter.history}</h3>
 
         <div className="flex-1 overflow-y-auto mb-4">
@@ -1165,8 +1172,8 @@ function SettingsModal({
   const colors: LorcanaColor[] = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className={`${cardClasses} rounded-xl p-6 max-w-md w-full border max-h-[80vh] overflow-y-auto`}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className={`${cardClasses} rounded-xl p-6 max-w-md w-full border max-h-[80vh] overflow-y-auto`} onClick={(e) => e.stopPropagation()}>
         <h3 className="text-xl font-bold mb-6">{t.loreCounter.settings}</h3>
 
         {/* Player 2 settings (opponent) */}
@@ -1277,6 +1284,57 @@ function SettingsModal({
               className={`w-20 px-3 py-2 rounded-lg border ${cardClasses} text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
             />
             <span>min</span>
+          </div>
+        </div>
+
+        {/* Theme */}
+        <div className="mb-6">
+          <h4 className="font-semibold mb-2">{t.loreCounter.theme}</h4>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setPrefs({ ...prefs, theme: 'dark' })}
+              className={`flex-1 px-4 py-2 rounded-lg border flex items-center justify-center gap-2 ${
+                prefs.theme === 'dark'
+                  ? 'bg-purple-500 text-white border-purple-500'
+                  : cardClasses
+              }`}
+            >
+              {t.loreCounter.themeDark}
+            </button>
+            <button
+              onClick={() => setPrefs({ ...prefs, theme: 'light' })}
+              className={`flex-1 px-4 py-2 rounded-lg border flex items-center justify-center gap-2 ${
+                prefs.theme === 'light'
+                  ? 'bg-purple-500 text-white border-purple-500'
+                  : cardClasses
+              }`}
+            >
+              {t.loreCounter.themeLight}
+            </button>
+          </div>
+        </div>
+
+        {/* Sound */}
+        <div className="mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-semibold">{t.loreCounter.sounds}</h4>
+              <p className="text-sm text-gray-400">
+                {prefs.soundEnabled ? t.loreCounter.soundsEnabled : t.loreCounter.soundsDisabled}
+              </p>
+            </div>
+            <button
+              onClick={() => setPrefs({ ...prefs, soundEnabled: !prefs.soundEnabled })}
+              className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-gray-900 ${
+                prefs.soundEnabled ? 'bg-purple-600' : 'bg-gray-600'
+              }`}
+            >
+              <span
+                className={`inline-block h-6 w-6 transform rounded-full bg-white transition-transform ${
+                  prefs.soundEnabled ? 'translate-x-7' : 'translate-x-1'
+                }`}
+              />
+            </button>
           </div>
         </div>
 
