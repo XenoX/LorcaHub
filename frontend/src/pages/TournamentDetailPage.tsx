@@ -28,7 +28,6 @@ import {
   Wifi,
   Store,
   CheckCircle,
-  XCircle,
   Clock,
   AlertCircle,
   Info,
@@ -47,7 +46,6 @@ import {
   Copy,
   Check,
   X,
-  Eye,
   BarChart3,
   Zap,
   Award,
@@ -57,7 +55,9 @@ import {
   Search,
   Volume2,
   Layers,
-  GitBranch
+  GitBranch,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -151,6 +151,7 @@ export function TournamentDetailPage() {
   const [showModifyDeckModal, setShowModifyDeckModal] = useState(false);
   const [modifyDeckSelectedId, setModifyDeckSelectedId] = useState<string | undefined>(undefined);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
+  const [expandedParticipantSections, setExpandedParticipantSections] = useState<Set<string>>(new Set(['approved']));
 
   // Check if Web Share API is available
   useEffect(() => {
@@ -295,59 +296,6 @@ export function TournamentDetailPage() {
       [TournamentStatus.CANCELLED]: { color: 'bg-red-600', label: t.tournaments.statuses.cancelled },
     };
     return badges[status] || { color: 'bg-gray-600', label: status };
-  };
-
-  const getParticipantStatusIcon = (status: ParticipantStatus) => {
-    switch (status) {
-      case ParticipantStatus.APPROVED:
-        return <CheckCircle size={16} className="text-green-400" />;
-      case ParticipantStatus.PENDING:
-        return <Clock size={16} className="text-yellow-400" />;
-      case ParticipantStatus.WAITLISTED:
-        return <Clock size={16} className="text-orange-400" />;
-      case ParticipantStatus.REJECTED:
-        return <XCircle size={16} className="text-red-400" />;
-      case ParticipantStatus.WITHDRAWN:
-        return <XCircle size={16} className="text-gray-400" />;
-      default:
-        return null;
-    }
-  };
-
-  const getParticipantRoleBadge = (role: ParticipantRole, isHeadJudge: boolean = false) => {
-    switch (role) {
-      case ParticipantRole.PLAYER:
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-900/30 border border-green-600/50 text-green-300 rounded text-xs font-medium">
-            <User size={12} />
-            {t.tournaments.roles.player}
-          </span>
-        );
-      case ParticipantRole.JUDGE:
-        if (isHeadJudge) {
-          return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-900/30 border border-amber-600/50 text-amber-300 rounded text-xs font-medium">
-              <Gavel size={12} />
-              {t.tournaments.roles.headJudge}
-            </span>
-          );
-        }
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-900/30 border border-red-600/50 text-red-300 rounded text-xs font-medium">
-            <Gavel size={12} />
-            {t.tournaments.roles.judge}
-          </span>
-        );
-      case ParticipantRole.STREAMER:
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-900/30 border border-purple-600/50 text-purple-300 rounded text-xs font-medium">
-            <Video size={12} />
-            {t.tournaments.roles.streamer}
-          </span>
-        );
-      default:
-        return <span className="text-sm text-gray-400">{role}</span>;
-    }
   };
 
   const userParticipation = tournament?.userParticipation;
@@ -656,15 +604,20 @@ export function TournamentDetailPage() {
             );
           })()}
 
-          {/* Ma Participation - For registered players during PUBLISHED tournament */}
+          {/* Ma Participation - For registered participants during PUBLISHED tournament */}
           {tournament.status === TournamentStatus.PUBLISHED &&
            user &&
            isRegistered &&
-           userParticipation?.role === ParticipantRole.PLAYER &&
            (userParticipation?.status === ParticipantStatus.APPROVED || userParticipation?.status === ParticipantStatus.WAITLISTED || userParticipation?.status === ParticipantStatus.PENDING) && (
             <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-lg md:border md:border-gray-700">
               <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                <User size={24} className="text-purple-400" />
+                {userParticipation?.role === ParticipantRole.JUDGE ? (
+                  <Gavel size={24} className="text-red-400" />
+                ) : userParticipation?.role === ParticipantRole.STREAMER ? (
+                  <Video size={24} className="text-purple-400" />
+                ) : (
+                  <User size={24} className="text-purple-400" />
+                )}
                 {t.tournaments.detail.myParticipation}
               </h3>
 
@@ -673,7 +626,13 @@ export function TournamentDetailPage() {
                 <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-3 mb-4">
                   <div className="flex items-center gap-2 text-green-300">
                     <CheckCircle size={18} />
-                    <span className="font-medium">{t.tournaments.detail.registeredForTournament}</span>
+                    <span className="font-medium">
+                      {userParticipation.role === ParticipantRole.JUDGE
+                        ? (t.tournaments.detail as any).registeredAsJudge || 'Vous êtes inscrit en tant qu\'arbitre'
+                        : userParticipation.role === ParticipantRole.STREAMER
+                        ? (t.tournaments.detail as any).registeredAsStreamer || 'Vous êtes inscrit en tant que streamer'
+                        : t.tournaments.detail.registeredForTournament}
+                    </span>
                   </div>
                 </div>
               ) : userParticipation.status === ParticipantStatus.PENDING ? (
@@ -693,7 +652,7 @@ export function TournamentDetailPage() {
               )}
 
               {/* Check-in status - only for approved players */}
-              {userParticipation.status === ParticipantStatus.APPROVED && tournament.checkInEnabled && (
+              {userParticipation.role === ParticipantRole.PLAYER && userParticipation.status === ParticipantStatus.APPROVED && tournament.checkInEnabled && (
                 <div className="mb-4">
                   {userParticipation.checkedIn ? (
                     <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-3">
@@ -748,7 +707,7 @@ export function TournamentDetailPage() {
               )}
 
               {/* Deck status - only for approved players */}
-              {userParticipation.status === ParticipantStatus.APPROVED && tournament.requireDeckRegistration && (
+              {userParticipation.role === ParticipantRole.PLAYER && userParticipation.status === ParticipantStatus.APPROVED && tournament.requireDeckRegistration && (
                 <div className="mb-4">
                   <div className="flex items-center gap-2 text-gray-300 mb-1">
                     <span className="font-medium">{t.tournaments.detail.deckRequired}:</span>
@@ -782,7 +741,8 @@ export function TournamentDetailPage() {
               )}
 
               {/* Info about tournament start notification - only for approved players who have checked in (if required) */}
-              {userParticipation.status === ParticipantStatus.APPROVED &&
+              {userParticipation.role === ParticipantRole.PLAYER &&
+               userParticipation.status === ParticipantStatus.APPROVED &&
                (!tournament.checkInEnabled || userParticipation.checkedIn) && (
                 <div className="mb-4 p-4 bg-indigo-900/20 border border-indigo-600/30 rounded-lg">
                   <div className="flex items-start gap-3">
@@ -2227,148 +2187,195 @@ export function TournamentDetailPage() {
           </div>
 
           {/* Participants List */}
-          {tournament.participants && tournament.participants.length > 0 && (
-            <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
-              <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.detail.participantsList}</h2>
+          {tournament.participants && tournament.participants.length > 0 && (() => {
+            // Group participants by status, sorted by registration date (newest first)
+            const sortByNewest = (a: typeof tournament.participants[0], b: typeof tournament.participants[0]) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
 
-              {/* Search Input */}
-              <div className="relative mb-4">
-                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  value={participantSearchQuery}
-                  onChange={(e) => setParticipantSearchQuery(e.target.value)}
-                  placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
-                  className={`w-full pl-10 ${participantSearchQuery ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500`}
-                />
-                {participantSearchQuery && (
+            const allParticipants = tournament.participants.filter(p => {
+              if (!participantSearchQuery.trim()) return true;
+              const query = participantSearchQuery.toLowerCase();
+              const username = (p.user.username || '').toLowerCase();
+              const discordUsername = (p.user.discordUsername || '').toLowerCase();
+              return username.includes(query) || discordUsername.includes(query);
+            });
+
+            const approvedParticipants = allParticipants.filter(p => {
+              if (p.status !== ParticipantStatus.APPROVED) return false;
+              const playerStanding = p.role === ParticipantRole.PLAYER
+                ? standings.find(s => s.participantId === p.id)
+                : null;
+              return !playerStanding?.isDropped;
+            }).sort(sortByNewest);
+
+            const pendingParticipants = allParticipants.filter(p => p.status === ParticipantStatus.PENDING).sort(sortByNewest);
+            const waitlistedParticipants = allParticipants.filter(p => p.status === ParticipantStatus.WAITLISTED).sort(sortByNewest);
+            const droppedParticipants = allParticipants.filter(p => {
+              if (p.status !== ParticipantStatus.APPROVED || p.role !== ParticipantRole.PLAYER) return false;
+              const playerStanding = standings.find(s => s.participantId === p.id);
+              return playerStanding?.isDropped;
+            }).sort(sortByNewest);
+
+            const toggleSection = (section: string) => {
+              setExpandedParticipantSections(prev => {
+                const newSet = new Set(prev);
+                if (newSet.has(section)) {
+                  newSet.delete(section);
+                } else {
+                  newSet.add(section);
+                }
+                return newSet;
+              });
+            };
+
+            const renderParticipantBadge = (participant: typeof tournament.participants[0]) => {
+              const isCurrentUser = user?.id === participant.userId;
+              const playerStanding = participant.role === ParticipantRole.PLAYER
+                ? standings.find(s => s.participantId === participant.id)
+                : null;
+              const isDropped = playerStanding?.isDropped || false;
+
+              // Determine border color based on role
+              const getBorderClass = () => {
+                if (isDropped) return 'border-red-800/50';
+                if (participant.role === ParticipantRole.JUDGE) return 'border-red-500';
+                if (participant.role === ParticipantRole.STREAMER) return 'border-purple-500';
+                return 'border-gray-600 hover:border-gray-500';
+              };
+
+              return (
+                <button
+                  key={participant.id}
+                  onClick={() => navigate(`/profile/${participant.userId}`)}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all group ${
+                    isDropped
+                      ? 'bg-red-900/20 opacity-70 hover:opacity-100'
+                      : 'bg-gray-700/50 hover:bg-gray-600/50'
+                  } ${getBorderClass()}`}
+                >
+                  <Avatar
+                    src={participant.user.avatar}
+                    username={participant.user.username || participant.user.discordUsername}
+                    size="sm"
+                  />
+                  <span className={`text-sm text-white group-hover:text-indigo-300 transition-colors ${
+                    isCurrentUser ? 'font-bold' : 'font-medium'
+                  }`}>
+                    {participant.user.username || participant.user.discordUsername || 'Unknown'}
+                  </span>
+                  {/* Role icons */}
+                  {participant.role === ParticipantRole.JUDGE && (
+                    <Gavel size={16} className="text-red-400" />
+                  )}
+                  {participant.role === ParticipantRole.STREAMER && (
+                    <Video size={16} className="text-purple-400" />
+                  )}
+                  {/* Deck colors for completed tournaments */}
+                  {tournament?.status === TournamentStatus.COMPLETED &&
+                    tournament?.requireDeckRegistration &&
+                    participant.role === ParticipantRole.PLAYER &&
+                    participant.status === ParticipantStatus.APPROVED &&
+                    participant.tournamentDeck?.colors && (
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (participant.tournamentDeckId) {
+                          handleViewDecklist(
+                            participant.tournamentDeckId,
+                            participant.user.username || participant.user.discordUsername || 'Unknown'
+                          );
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <ColorIcons colors={participant.tournamentDeck.colors} size="sm" />
+                    </span>
+                  )}
+                  {/* Dropped indicator */}
+                  {isDropped && (
+                    <span className="text-xs text-red-400">
+                      (R{playerStanding?.droppedAfterRound})
+                    </span>
+                  )}
+                </button>
+              );
+            };
+
+            const renderSection = (
+              sectionKey: string,
+              title: string,
+              participants: typeof tournament.participants,
+              colorClass: string = 'text-gray-400'
+            ) => {
+              if (participants.length === 0) return null;
+              const isExpanded = expandedParticipantSections.has(sectionKey);
+
+              return (
+                <div className="border-t border-gray-700 first:border-t-0">
                   <button
-                    onClick={() => setParticipantSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                    onClick={() => toggleSection(sectionKey)}
+                    className="w-full flex items-center justify-between py-3 text-left hover:bg-gray-700/30 transition-colors rounded"
                   >
-                    <X size={18} />
+                    <div className="flex items-center gap-2">
+                      {isExpanded ? (
+                        <ChevronDown size={18} className="text-gray-400" />
+                      ) : (
+                        <ChevronRight size={18} className="text-gray-400" />
+                      )}
+                      <span className={`font-medium ${colorClass}`}>{title}</span>
+                      <span className="text-xs bg-gray-600 text-gray-300 px-2 py-0.5 rounded-full">
+                        {participants.length}
+                      </span>
+                    </div>
                   </button>
-                )}
+                  {isExpanded && (
+                    <div className="flex flex-wrap gap-2 pb-4 pl-6">
+                      {participants.map(p => renderParticipantBadge(p))}
+                    </div>
+                  )}
+                </div>
+              );
+            };
+
+            return (
+              <div className="p-3 md:p-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+                <h2 className="text-xl font-bold text-white mb-4">
+                  {t.tournaments.detail.participantsList}
+                  <span className="ml-2 text-sm font-normal text-gray-400">
+                    ({tournament.participants.filter(p => p.status === ParticipantStatus.APPROVED).length})
+                  </span>
+                </h2>
+
+                {/* Search Input */}
+                <div className="relative mb-4">
+                  <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="text"
+                    value={participantSearchQuery}
+                    onChange={(e) => setParticipantSearchQuery(e.target.value)}
+                    placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+                    className={`w-full pl-10 ${participantSearchQuery ? 'pr-10' : 'pr-4'} py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500`}
+                  />
+                  {participantSearchQuery && (
+                    <button
+                      onClick={() => setParticipantSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
+
+                {/* Participant sections */}
+                <div className="space-y-1">
+                  {renderSection('approved', t.tournaments.participantStatuses.approved, approvedParticipants, 'text-green-400')}
+                  {renderSection('pending', t.tournaments.participantStatuses.pending, pendingParticipants, 'text-yellow-400')}
+                  {renderSection('waitlisted', t.tournaments.participantStatuses.waitlisted, waitlistedParticipants, 'text-orange-400')}
+                  {renderSection('dropped', t.tournaments.detail.dropped, droppedParticipants, 'text-red-400')}
+                </div>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {tournament.participants
-                  .filter(p =>
-                    p.status === ParticipantStatus.APPROVED ||
-                    p.status === ParticipantStatus.PENDING ||
-                    p.status === ParticipantStatus.WAITLISTED
-                  )
-                  .filter(p => {
-                    if (!participantSearchQuery.trim()) return true;
-                    const query = participantSearchQuery.toLowerCase();
-                    const username = (p.user.username || '').toLowerCase();
-                    const discordUsername = (p.user.discordUsername || '').toLowerCase();
-                    return username.includes(query) || discordUsername.includes(query);
-                  })
-                  .map((participant) => {
-                    const isCurrentUser = user?.id === participant.userId;
-                    const isPending = participant.status === ParticipantStatus.PENDING;
-                    const isWaitlisted = participant.status === ParticipantStatus.WAITLISTED;
-                    const isHeadJudge = tournament.headJudgeId === participant.userId && participant.role === ParticipantRole.JUDGE;
-
-                    // Check if player is dropped (only for ongoing/completed tournaments)
-                    const playerStanding = participant.role === ParticipantRole.PLAYER
-                      ? standings.find(s => s.participantId === participant.id)
-                      : null;
-                    const isDropped = playerStanding?.isDropped || false;
-
-                    return (
-                      <div
-                        key={participant.id}
-                        className={`flex items-center justify-between rounded-lg p-4 ${
-                          isPending
-                            ? 'bg-yellow-900/20 border border-yellow-800'
-                            : isWaitlisted
-                            ? 'bg-orange-900/20 border border-orange-800'
-                            : isDropped
-                            ? 'bg-red-900/20 border border-red-800 opacity-70'
-                            : 'bg-gray-700'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={participant.user.avatar}
-                            username={participant.user.username || participant.user.discordUsername}
-                            size="md"
-                          />
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => navigate(`/profile/${participant.userId}`)}
-                                className="text-white font-semibold hover:text-indigo-400 transition-colors text-left"
-                              >
-                                {participant.user.username || participant.user.discordUsername || 'Unknown'}
-                                {isCurrentUser && <span className="text-xs text-purple-400 ml-2">{t.tournaments.detail.you}</span>}
-                              </button>
-                            </div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {getParticipantRoleBadge(participant.role, isHeadJudge)}
-                              {isPending && (
-                                <span className="text-xs px-2 py-0.5 bg-yellow-600 text-white rounded">
-                                  {t.tournaments.detail.pendingApproval}
-                                </span>
-                              )}
-                              {isWaitlisted && (
-                                <span className="text-xs px-2 py-0.5 bg-orange-600 text-white rounded">
-                                  {t.tournaments.detail.waitlistedStatus}
-                                </span>
-                              )}
-                              {isDropped && (
-                                <span className="text-xs px-2 py-0.5 bg-red-600 text-white rounded flex items-center gap-1">
-                                  <LogOut size={12} />
-                                  {t.tournaments.detail.droppedStatus || 'Abandon'}
-                                  {playerStanding?.droppedAfterRound !== null && playerStanding?.droppedAfterRound !== undefined && ` (R${playerStanding.droppedAfterRound})`}
-                                </span>
-                              )}
-                              {participant.role === ParticipantRole.STREAMER &&
-                                participant.status === ParticipantStatus.APPROVED &&
-                                participant.streamUrl && (
-                                <a
-                                  href={participant.streamUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-600 hover:bg-purple-500 text-white rounded text-xs font-medium transition-colors"
-                                >
-                                  <ExternalLink size={12} />
-                                  {t.tournaments.detail.watchStream || 'Watch stream'}
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {/* Show decklist button for completed tournaments with deck requirement */}
-                          {tournament?.status === TournamentStatus.COMPLETED &&
-                            tournament?.requireDeckRegistration &&
-                            participant.role === ParticipantRole.PLAYER &&
-                            participant.status === ParticipantStatus.APPROVED &&
-                            participant.tournamentDeckId &&
-                            participant.tournamentDeck?.colors && (
-                            <button
-                              onClick={() => handleViewDecklist(
-                                participant.tournamentDeckId!,
-                                participant.user.username || participant.user.discordUsername || 'Unknown'
-                              )}
-                              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 transition-colors group"
-                              title={t.tournaments.admin.viewDecklist}
-                            >
-                              <ColorIcons colors={participant.tournamentDeck.colors} size="sm" />
-                              <Eye size={12} className="text-gray-400 group-hover:text-blue-400 transition-colors" />
-                            </button>
-                          )}
-                          {getParticipantStatusIcon(participant.status)}
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+            );
+          })()}
             </>
           )}
         </main>
