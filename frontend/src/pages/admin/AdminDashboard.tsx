@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 import { getGlobalStats, getRecentActivity, getReportStats, type GlobalStats, type RecentActivity, type ReportStats } from '../../services/adminService';
+import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { Trophy } from 'lucide-react';
 
@@ -11,6 +12,7 @@ export function AdminDashboard() {
   const [stats, setStats] = useState<GlobalStats | null>(null);
   const [reportStats, setReportStats] = useState<ReportStats | null>(null);
   const [activity, setActivity] = useState<RecentActivity[]>([]);
+  const [totalCards, setTotalCards] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,15 +25,17 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, activityData, reportsData] = await Promise.all([
+      const [statsData, activityData, reportsData, cardsCount] = await Promise.all([
         getGlobalStats(),
         getRecentActivity(10),
         getReportStats(),
+        cardService.getTotalCardCount(),
       ]);
 
       setStats(statsData);
       setActivity(activityData);
       setReportStats(reportsData);
+      setTotalCards(cardsCount);
     } catch (err: any) {
       console.error('Error loading dashboard data:', err);
       setError(err.response?.data?.error || t.admin.dashboard.error);
@@ -233,7 +237,7 @@ export function AdminDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-gray-400 text-sm">{t.admin.dashboard.cards}</p>
-                <p className="text-2xl font-bold text-white">{stats.overview.totalCards}</p>
+                <p className="text-2xl font-bold text-white">{totalCards}</p>
               </div>
               <svg className="w-8 h-8 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
