@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { teamService } from '../../services/teamService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
-import { LocationAutocomplete } from '../common/LocationAutocomplete';
+import { LocationAutocomplete, LocationData } from '../common/LocationAutocomplete';
 import { RichTextEditor } from '../common/RichTextEditor';
 import { TeamLogoUpload } from './TeamLogoUpload';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
@@ -28,6 +28,8 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
     shortDescription: '',
     description: '',
     location: '',
+    locationLat: undefined as number | undefined,
+    locationLng: undefined as number | undefined,
     isRecruiting: true,
   });
 
@@ -101,6 +103,15 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
 
   const handleLogoChange = (blob: Blob | null) => {
     setLogoBlob(blob);
+  };
+
+  const handleLocationChange = (locationData: LocationData) => {
+    setFormData({
+      ...formData,
+      location: locationData.text,
+      locationLat: locationData.lat,
+      locationLng: locationData.lng,
+    });
   };
 
   if (!isOpen) return null;
@@ -199,6 +210,7 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
             <LocationAutocomplete
               value={formData.location}
               onChange={(value) => handleChange('location', value)}
+              onLocationChange={handleLocationChange}
               placeholder={t.teams.teamLocationPlaceholder}
               className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
               maxLength={200}

@@ -301,6 +301,42 @@ export async function getRecentActivity(limit?: number) {
 }
 
 // ============================================
+// TEAMS
+// ============================================
+
+export interface AdminTeam {
+  id: string;
+  name: string;
+  tag: string;
+  tagNumber: number;
+  description: string | null;
+  avatarUrl: string | null;
+  isPublic: boolean;
+  createdAt: string;
+  _count: {
+    members: number;
+  };
+  creator: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+  };
+}
+
+export async function getTeams(params?: {
+  search?: string;
+  isPublic?: boolean;
+  page?: number;
+  limit?: number;
+}) {
+  const response = await axios.get<{ teams: AdminTeam[]; pagination: Pagination }>(
+    `${API_URL}/api/teams`,
+    { params }
+  );
+  return response.data;
+}
+
+// ============================================
 // TOURNAMENTS
 // ============================================
 

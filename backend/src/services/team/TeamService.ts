@@ -29,7 +29,11 @@ interface TeamsFilters {
   query?: string; // Search in name
   isRecruiting?: boolean;
   location?: string;
-  radius?: number; // In kilometers
+  // Bounding box filter (viewport from Google Places)
+  neLat?: number; // Northeast latitude
+  neLng?: number; // Northeast longitude
+  swLat?: number; // Southwest latitude
+  swLng?: number; // Southwest longitude
   limit?: number;
   offset?: number;
 }
@@ -214,17 +218,36 @@ export class TeamService {
       where.isRecruiting = filters.isRecruiting;
     }
 
-    // Filter by location (simple text search)
-    if (filters.location) {
+    // Filter by location (simple text search) - only if not using geo filter
+    const useGeoFilter =
+      filters.neLat !== undefined &&
+      filters.neLng !== undefined &&
+      filters.swLat !== undefined &&
+      filters.swLng !== undefined;
+
+    if (filters.location && !useGeoFilter) {
       where.location = {
         contains: filters.location,
         mode: 'insensitive',
       };
     }
 
-    // TODO: Implement location radius filter when needed
-    // This would require a raw SQL query using PostGIS or calculating distances
+    // Geographic bounding box filter
+    if (useGeoFilter) {
+      // Filter teams within the bounding box using Prisma
+      where.locationLat = {
+        not: null,
+        gte: filters.swLat,
+        lte: filters.neLat,
+      };
+      where.locationLng = {
+        not: null,
+        gte: filters.swLng,
+        lte: filters.neLng,
+      };
+    }
 
+    // Standard query without geo filter
     const [teams, total] = await Promise.all([
       prisma.team.findMany({
         where,
@@ -243,7 +266,11 @@ export class TeamService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [
+          { isRecruiting: 'desc' },  // Recruiting teams first
+          { members: { _count: 'desc' } },  // Then by member count
+          { updatedAt: 'desc' },  // Then by recent activity
+        ],
         take: filters.limit || 20,
         skip: filters.offset || 0,
       }),
