@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, Copy, Check, Loader2, Globe } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
@@ -14,6 +14,7 @@ import { RarityIcon } from '../components/cards/RarityIcon';
 import { InkCost } from '../components/cards/InkCost';
 import { getProxiedImageUrl } from '../utils/imageProxy';
 import { formatSetReference } from '../utils/sets';
+import { useSwipeBack } from '../hooks/useSwipeBack';
 
 const CARD_LANGUAGES = ['en', 'fr', 'de', 'it'] as const;
 type CardLanguage = typeof CARD_LANGUAGES[number];
@@ -150,6 +151,11 @@ export function CardDetailPage() {
   const { t, language } = useLanguage();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  // Swipe back gesture for mobile
+  useSwipeBack({ onSwipeBack: () => navigate('/cards') });
+
   const [copyingImage, setCopyingImage] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
   const [selectedCardLanguage, setSelectedCardLanguage] = useState<CardLanguage>(language as CardLanguage);
