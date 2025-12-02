@@ -1135,9 +1135,10 @@ export const tournaments = {
     streamUrlHelp: 'URL of your Twitch, YouTube or other streaming platform channel',
 
     // Notes section
-    notesLabel: 'Notes (optional)',
+    notesLabel: 'Notes',
     notesPlaceholder: 'Additional information...',
-    notesHelp: 'Additional information for the organizer (availability, preferences, etc.)',
+    notesHelp: 'Additional information for the organizer (availability, preferences, etc.).',
+    notesDeckWarning: 'Do not put your deck list here.',
 
     // Actions
     cancel: 'Cancel',
