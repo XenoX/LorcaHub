@@ -196,6 +196,8 @@ export const tournaments = {
       startDate: 'Data di Inizio',
       endDate: 'Data di Fine',
       checkInPeriod: 'Periodo di Check-in',
+      startsIn: 'Inizia tra',
+      checkInOpensIn: 'Check-in tra',
       format: 'Formato',
       type: 'Tipo',
       typePhysical: 'In Presenza',
@@ -429,6 +431,7 @@ export const tournaments = {
         'Cloudinary (res.cloudinary.com)'
       ],
       imageHelp: 'Se non specificato, verrà visualizzata un\'immagine predefinita',
+      imageSizeInfo: 'Dimensione ottimale: 1534×320 pixel. Se l\'immagine ha una dimensione diversa, si adatterà automaticamente ma alcune parti potrebbero essere ritagliate.',
 
       streamUrl: 'Link dello Stream',
       streamUrlPlaceholder: 'https://twitch.tv/...',
