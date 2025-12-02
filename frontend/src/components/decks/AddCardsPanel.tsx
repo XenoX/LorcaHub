@@ -65,6 +65,7 @@ export function AddCardsPanel({
         onChange={onFiltersChange}
         autoFocus={!isMobileDevice && autoFocus}
         useContainerQueries
+        openFiltersUpward={isMobileDevice}
         displayOptions={{
           limit: filters.limit || 40,
           sortBy: filters.sortBy || 'set',
