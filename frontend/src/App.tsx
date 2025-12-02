@@ -58,6 +58,7 @@ import { PublicSessionsPage } from './pages/PublicSessionsPage'
 import { ProxyGuidePage } from './pages/ProxyGuidePage'
 import { SimulatorGuidePage } from './pages/SimulatorGuidePage'
 import { DeckTrackerGuidePage } from './pages/DeckTrackerGuidePage'
+import { LoreCounterPage } from './pages/LoreCounterPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -246,6 +247,7 @@ function App() {
                 <Route path="/tools/proxy" element={<ProxyGuidePage />} />
                 <Route path="/tools/simulator" element={<SimulatorGuidePage />} />
                 <Route path="/tools/tracker" element={<DeckTrackerGuidePage />} />
+                <Route path="/tools/lore-counter" element={<LoreCounterPage />} />
                 {/* Legal pages */}
                 <Route path="/legal-notice" element={<LegalNoticePage />} />
                 <Route path="/terms-of-service" element={<TermsOfServicePage />} />

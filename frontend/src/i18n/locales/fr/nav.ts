@@ -22,4 +22,5 @@ export const nav = {
   proxy: 'Proxy',
   simulator: 'Simulateur',
   deckTracker: 'Deck Tracker',
+  loreCounter: 'Compteur de Lore',
 };
