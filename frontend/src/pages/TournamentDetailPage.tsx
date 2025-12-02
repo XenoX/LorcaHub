@@ -24,7 +24,7 @@ import {
   MapPin,
   Users,
   Trophy,
-  DollarSign,
+  Euro,
   Wifi,
   Store,
   CheckCircle,
@@ -2024,15 +2024,15 @@ export function TournamentDetailPage() {
                     </div>
 
                     {/* Entry Fee */}
-                    {tournament.entryFee && tournament.entryFee > 0 && (
-                      <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
-                        <DollarSign size={20} className="text-yellow-400" />
-                        <div>
-                          <p className="text-sm text-gray-400">{t.tournaments.detail.entryFee}</p>
-                          <p className="font-semibold text-yellow-400">{tournament.entryFee}€</p>
-                        </div>
+                    <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
+                      <Euro size={20} className={tournament.entryFee && tournament.entryFee > 0 ? "text-yellow-400" : "text-green-400"} />
+                      <div>
+                        <p className="text-sm text-gray-400">{t.tournaments.detail.entryFee}</p>
+                        <p className={`font-semibold ${tournament.entryFee && tournament.entryFee > 0 ? "text-yellow-400" : "text-green-400"}`}>
+                          {tournament.entryFee && tournament.entryFee > 0 ? `${tournament.entryFee}€` : (t.tournaments.detail.free || 'Gratuit')}
+                        </p>
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
 
