@@ -1916,7 +1916,14 @@ export function TournamentDetailPage() {
                           <Clock size={20} className="text-amber-400" />
                           <div>
                             <p className="text-sm text-gray-400">{t.tournaments.detail.roundDuration}</p>
-                            <p className="font-semibold text-white">{tournament.roundDurationMinutes} {t.tournaments.detail.minutes}</p>
+                            <p className="font-semibold text-white">
+                              {tournament.roundDurationMinutes} {t.tournaments.detail.minutes}
+                              {tournament.topCutRoundDurationMinutes && tournament.topCutRoundDurationMinutes !== tournament.roundDurationMinutes && (
+                                <span className="text-gray-400 font-normal">
+                                  {' '}({t.tournaments.detail.topCutDuration}: {tournament.topCutRoundDurationMinutes})
+                                </span>
+                              )}
+                            </p>
                           </div>
                         </div>
                       )}

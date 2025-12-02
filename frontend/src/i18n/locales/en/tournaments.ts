@@ -212,6 +212,7 @@ export const tournaments = {
     roundsFlexible: 'May be less depending on number of participants',
     roundDuration: 'Round Duration',
     minutes: 'minutes',
+    topCutDuration: 'Playoff',
     participants: 'Participants',
     spots: 'spots',
     spot: 'spot',
