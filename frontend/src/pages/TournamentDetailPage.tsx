@@ -152,11 +152,48 @@ export function TournamentDetailPage() {
   const [modifyDeckSelectedId, setModifyDeckSelectedId] = useState<string | undefined>(undefined);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
   const [expandedParticipantSections, setExpandedParticipantSections] = useState<Set<string>>(new Set(['approved']));
+  const [now, setNow] = useState(new Date());
 
   // Check if Web Share API is available
   useEffect(() => {
     setCanShare(!!navigator.share);
   }, []);
+
+  // Update current time every second for countdowns
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Format countdown helper with translations
+  const formatCountdown = (targetDate: Date): string | null => {
+    const diff = targetDate.getTime() - now.getTime();
+    if (diff <= 0) return null;
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+    // Time unit abbreviations by language
+    const units = {
+      fr: { d: 'j', h: 'h', m: 'm', s: 's' },
+      en: { d: 'd', h: 'h', m: 'm', s: 's' },
+      de: { d: 'T', h: 'h', m: 'm', s: 's' },
+      it: { d: 'g', h: 'h', m: 'm', s: 's' },
+    };
+    const u = units[language as keyof typeof units] || units.en;
+
+    if (days > 0) {
+      return `${days}${u.d} ${hours}${u.h} ${minutes}${u.m}`;
+    } else if (hours > 0) {
+      return `${hours}${u.h} ${minutes}${u.m} ${seconds}${u.s}`;
+    } else {
+      return `${minutes}${u.m} ${seconds}${u.s}`;
+    }
+  };
 
   // Fetch broadcast message (WebSocket handles real-time updates via useTournamentSocket)
   const { data: broadcastMessage } = useQuery({
@@ -1716,6 +1753,17 @@ export function TournamentDetailPage() {
                           );
                         })()}
                       </div>
+                      {/* Countdown to tournament start */}
+                      {tournament.status === TournamentStatus.PUBLISHED && (() => {
+                        const countdown = formatCountdown(new Date(tournament.startDate));
+                        if (!countdown) return null;
+                        return (
+                          <div className="text-right">
+                            <p className="text-xs text-gray-400">{t.tournaments.detail.startsIn}</p>
+                            <p className="font-mono font-semibold text-green-400">{countdown}</p>
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* End Date */}
@@ -1745,50 +1793,56 @@ export function TournamentDetailPage() {
                     )}
 
                     {/* Check-in Period */}
-                    {tournament.checkInEnabled && (
-                      <div className="flex items-center gap-3 bg-green-500/5 border border-green-500/20 rounded p-2 -m-2">
-                        <Clock size={20} className="text-green-400" />
-                        <div className="flex-1">
-                          <p className="text-sm text-gray-400">{t.tournaments.detail.checkInPeriod}</p>
-                          {(() => {
-                            const startDate = new Date(tournament.startDate);
-                            const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
-                            const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
-                            const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
-                            const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
-                            const formatTime = (date: Date) => {
-                              return date.toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
-                              });
-                            };
-                            const formatDate = (date: Date) => {
-                              return date.toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
-                                day: 'numeric',
-                                month: 'short',
-                                timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
-                              });
-                            };
-                            const startDay = formatDate(checkInStart);
-                            const endDay = formatDate(checkInEnd);
-                            if (startDay === endDay) {
-                              return (
-                                <p className="font-semibold text-white">
-                                  {formatTime(checkInStart)} - {formatTime(checkInEnd)}
-                                </p>
-                              );
-                            } else {
-                              return (
-                                <p className="font-semibold text-white">
-                                  {startDay} {formatTime(checkInStart)} - {endDay} {formatTime(checkInEnd)}
-                                </p>
-                              );
-                            }
-                          })()}
+                    {tournament.checkInEnabled && (() => {
+                      const startDate = new Date(tournament.startDate);
+                      const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
+                      const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
+                      const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
+                      const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
+                      const checkInCountdown = tournament.status === TournamentStatus.PUBLISHED ? formatCountdown(checkInStart) : null;
+
+                      const formatTime = (date: Date) => {
+                        return date.toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
+                        });
+                      };
+                      const formatDate = (date: Date) => {
+                        return date.toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+                          day: 'numeric',
+                          month: 'short',
+                          timeZone: tournament.playType === TournamentPlayType.REMOTE ? undefined : tournament.timezone,
+                        });
+                      };
+                      const startDay = formatDate(checkInStart);
+                      const endDay = formatDate(checkInEnd);
+
+                      return (
+                        <div className="flex items-center gap-3 bg-green-500/5 border border-green-500/20 rounded p-2 -m-2">
+                          <Clock size={20} className="text-green-400" />
+                          <div className="flex-1">
+                            <p className="text-sm text-gray-400">{t.tournaments.detail.checkInPeriod}</p>
+                            {startDay === endDay ? (
+                              <p className="font-semibold text-white">
+                                {formatTime(checkInStart)} - {formatTime(checkInEnd)}
+                              </p>
+                            ) : (
+                              <p className="font-semibold text-white">
+                                {startDay} {formatTime(checkInStart)} - {endDay} {formatTime(checkInEnd)}
+                              </p>
+                            )}
+                          </div>
+                          {/* Countdown to check-in start */}
+                          {checkInCountdown && (
+                            <div className="text-right">
+                              <p className="text-xs text-gray-400">{t.tournaments.detail.checkInOpensIn}</p>
+                              <p className="font-mono font-semibold text-yellow-400">{checkInCountdown}</p>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
                   </div>
                 </div>
 

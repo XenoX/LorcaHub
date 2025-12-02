@@ -1280,6 +1280,9 @@ export function TournamentEditPage() {
                     <p className="text-xs text-gray-500 mt-1">
                       {t.tournaments.form.imageHelp}
                     </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {t.tournaments.form.imageSizeInfo}
+                    </p>
                   </div>
 
                   {/* Stream URL */}
