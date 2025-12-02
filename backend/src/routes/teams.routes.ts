@@ -42,13 +42,16 @@ const createInviteSchema = z.object({
 // Public route: Get teams list with filters
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { query, isRecruiting, location, radius, limit, offset } = req.query;
+    const { query, isRecruiting, location, neLat, neLng, swLat, swLng, limit, offset } = req.query;
 
     const result = await TeamService.getTeams({
       query: query as string,
       isRecruiting: isRecruiting === 'true' ? true : isRecruiting === 'false' ? false : undefined,
       location: location as string,
-      radius: radius ? parseInt(radius as string) : undefined,
+      neLat: neLat ? parseFloat(neLat as string) : undefined,
+      neLng: neLng ? parseFloat(neLng as string) : undefined,
+      swLat: swLat ? parseFloat(swLat as string) : undefined,
+      swLng: swLng ? parseFloat(swLng as string) : undefined,
       limit: limit ? parseInt(limit as string) : 20,
       offset: offset ? parseInt(offset as string) : 0,
     });

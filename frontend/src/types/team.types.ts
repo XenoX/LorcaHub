@@ -104,7 +104,11 @@ export interface TeamsFilters {
   query?: string;
   isRecruiting?: boolean;
   location?: string;
-  radius?: number;
+  // Bounding box filter (viewport from Google Places)
+  neLat?: number; // Northeast latitude
+  neLng?: number; // Northeast longitude
+  swLat?: number; // Southwest latitude
+  swLng?: number; // Southwest longitude
   limit?: number;
   offset?: number;
 }
