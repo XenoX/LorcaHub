@@ -243,7 +243,11 @@ export class TeamService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [
+          { isRecruiting: 'desc' },  // Recruiting teams first
+          { members: { _count: 'desc' } },  // Then by member count
+          { updatedAt: 'desc' },  // Then by recent activity
+        ],
         take: filters.limit || 20,
         skip: filters.offset || 0,
       }),
