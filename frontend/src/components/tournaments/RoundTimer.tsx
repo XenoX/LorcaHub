@@ -5,11 +5,14 @@ import { Clock } from 'lucide-react';
 interface RoundTimerPropsNew {
   tournament: {
     roundDurationMinutes: number | null | undefined;
+    topCutRoundDurationMinutes?: number | null | undefined;
   };
   round: {
     startedAt: string | Date | null;
     roundNumber: number;
+    roundType?: 'SWISS' | 'ELIMINATION';
   };
+  compact?: boolean;
   startedAt?: never;
   durationMinutes?: never;
 }
@@ -17,6 +20,7 @@ interface RoundTimerPropsNew {
 interface RoundTimerPropsOld {
   startedAt: Date | string;
   durationMinutes: number;
+  compact?: boolean;
   tournament?: never;
   round?: never;
 }
@@ -45,7 +49,11 @@ export function RoundTimer(props: RoundTimerProps) {
   if ('tournament' in props && props.tournament) {
     // New interface
     startedAt = props.round?.startedAt || null;
-    durationMinutes = props.tournament.roundDurationMinutes ?? null;
+    // Use topCutRoundDurationMinutes for ELIMINATION rounds if defined, otherwise fallback to roundDurationMinutes
+    const isEliminationRound = props.round?.roundType === 'ELIMINATION';
+    durationMinutes = (isEliminationRound && props.tournament.topCutRoundDurationMinutes)
+      ? props.tournament.topCutRoundDurationMinutes
+      : props.tournament.roundDurationMinutes ?? null;
     roundNumber = props.round?.roundNumber;
   } else {
     // Old interface
@@ -131,10 +139,10 @@ export function RoundTimer(props: RoundTimerProps) {
 
   const colors = getColorClasses();
 
-  // Use different layouts based on whether this is the old or new interface
-  const isNewInterface = roundNumber !== undefined;
+  // Use compact layout for old interface or when compact prop is true
+  const useCompactLayout = !('tournament' in props) || props.compact === true;
 
-  if (isNewInterface) {
+  if (!useCompactLayout && roundNumber !== undefined) {
     // New interface: larger, more detailed display for "Ma participation"
     return (
       <div className={`flex items-center gap-3 p-4 rounded-lg border ${colors.bg} ${colors.border}`}>

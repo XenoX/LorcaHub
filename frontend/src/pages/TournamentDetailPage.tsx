@@ -1045,7 +1045,11 @@ export function TournamentDetailPage() {
                           matchStatus={myCurrentMatch.status}
                           isBye={myCurrentMatch.isBye}
                           roundStartedAt={myCurrentMatch.round?.startedAt}
-                          roundDurationMinutes={tournament.roundDurationMinutes}
+                          roundDurationMinutes={
+                            myCurrentMatch.round?.roundType === 'ELIMINATION' && tournament.topCutRoundDurationMinutes
+                              ? tournament.topCutRoundDurationMinutes
+                              : tournament.roundDurationMinutes
+                          }
                           roundType={myCurrentMatch.round?.roundType}
                           eliminationRound={myCurrentMatch.round?.eliminationRound}
                           timeExtensionMinutes={myCurrentMatch.timeExtensionMinutes}

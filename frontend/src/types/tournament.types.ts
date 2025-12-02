@@ -102,6 +102,7 @@ export interface Tournament {
   structure: TournamentStructure;
   topCutSize?: number | null;
   topCutMatchFormat?: MatchFormat | null;
+  topCutRoundDurationMinutes?: number | null;
   eliminationStartRound?: number | null;
   thirdPlaceMatch: boolean;
   broadcastMessage?: string | null;
@@ -166,6 +167,7 @@ export interface CreateTournamentData {
   structure?: TournamentStructure;
   topCutSize?: number;
   topCutMatchFormat?: MatchFormat;
+  topCutRoundDurationMinutes?: number;
   thirdPlaceMatch?: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
@@ -197,6 +199,7 @@ export interface UpdateTournamentData {
   structure?: TournamentStructure;
   topCutSize?: number | null;
   topCutMatchFormat?: MatchFormat | null;
+  topCutRoundDurationMinutes?: number | null;
   thirdPlaceMatch?: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;

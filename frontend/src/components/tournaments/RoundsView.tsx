@@ -718,10 +718,18 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                       )}
 
                       {/* Round Timer */}
-                      {round.isPublished && round.startedAt && tournament.roundDurationMinutes && getRoundStats(round.id).isInProgress && (
+                      {round.isPublished && round.startedAt && (tournament.roundDurationMinutes || tournament.topCutRoundDurationMinutes) && getRoundStats(round.id).isInProgress && (
                         <RoundTimer
-                          startedAt={round.startedAt}
-                          durationMinutes={tournament.roundDurationMinutes}
+                          tournament={{
+                            roundDurationMinutes: tournament.roundDurationMinutes,
+                            topCutRoundDurationMinutes: tournament.topCutRoundDurationMinutes,
+                          }}
+                          round={{
+                            startedAt: round.startedAt,
+                            roundNumber: round.roundNumber,
+                            roundType: round.roundType,
+                          }}
+                          compact
                         />
                       )}
 

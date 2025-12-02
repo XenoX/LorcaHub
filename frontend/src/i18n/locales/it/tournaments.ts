@@ -364,6 +364,8 @@ export const tournaments = {
       topCutMatchFormat: 'Formato Match Top Cut',
       topCutMatchFormatPlaceholder: 'Stesso formato principale se non specificato',
       topCutMatchFormatHelp: 'Formato match per il tabellone di eliminazione. Se non specificato, usa lo stesso formato dei turni svizzeri.',
+      topCutRoundDuration: 'Durata Turno Playoff',
+      topCutRoundDurationHelp: 'Durata del turno in minuti per il Top Cut (predefinito: uguale ai turni svizzeri)',
       thirdPlaceMatch: 'Finale 3° posto',
       thirdPlaceMatchHelp: 'Includi una partita tra i perdenti delle semifinali per determinare il 3° posto',
 
