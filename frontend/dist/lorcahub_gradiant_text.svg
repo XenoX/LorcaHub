@@ -1,0 +1,44 @@
+<svg width="800" height="200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Gradient from amber-400 to purple-600 (same as website header) -->
+    <linearGradient id="amberToPurpleGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#9333ea;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Subtle glow effect -->
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Main text with gradient -->
+  <text x="50%" y="50%"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="120"
+        font-weight="bold"
+        fill="url(#amberToPurpleGradient)"
+        text-anchor="middle"
+        dominant-baseline="middle"
+        filter="url(#glow)">
+    LorcaHub
+  </text>
+
+  <!-- Subtle outline for better visibility -->
+  <text x="50%" y="50%"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="120"
+        font-weight="bold"
+        fill="none"
+        stroke="#78350f"
+        stroke-width="1.5"
+        text-anchor="middle"
+        dominant-baseline="middle"
+        opacity="0.5">
+    LorcaHub
+  </text>
+</svg>
