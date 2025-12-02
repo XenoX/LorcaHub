@@ -23,6 +23,7 @@ import { common } from './common';
 import { brandKit } from './brandKit';
 import { reports } from './reports';
 import { deckPlay } from './deckPlay';
+import { loreCounter } from './loreCounter';
 
 export const it = {
   ...enums,
@@ -50,4 +51,5 @@ export const it = {
   brandKit,
   reports,
   deckPlay,
+  loreCounter,
 };
