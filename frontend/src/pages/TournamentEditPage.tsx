@@ -17,7 +17,6 @@ import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIc
 import { convertLocalDateToTimezoneUTC, convertUTCToTimezoneLocal } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
 import { useApiError } from '../utils/apiErrors';
-import { useSwipeBack } from '../hooks/useSwipeBack';
 
 export function TournamentEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -78,16 +77,6 @@ export function TournamentEditPage() {
     queryKey: ['tournament', id],
     queryFn: () => tournamentService.getTournamentById(id!),
     enabled: !!id,
-  });
-
-  // Swipe back gesture for mobile
-  useSwipeBack({
-    onSwipeBack: () => {
-      if (tournament) {
-        navigate(`/tournaments/${id}/${slugify(tournament.name)}/admin`);
-      }
-    },
-    enabled: !!tournament,
   });
 
   // Check permissions

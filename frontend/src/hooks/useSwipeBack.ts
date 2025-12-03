@@ -1,24 +1,25 @@
 import { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useIsMobileDevice } from './useIsMobileDevice';
 
 interface SwipeBackOptions {
-  onSwipeBack: () => void;
   threshold?: number; // Minimum distance in pixels to trigger swipe (default: 100)
-  edgeWidth?: number; // Width from left edge where swipe must start (default: 50)
+  edgeWidth?: number; // Width from left edge where swipe must start (default: 70)
   enabled?: boolean; // Allow disabling the swipe (default: true)
 }
 
 /**
  * Hook to detect left-to-right swipe gesture from the left edge of the screen
+ * Uses browser history to navigate back
  * Useful for "back" navigation on mobile PWA
  */
 export function useSwipeBack({
-  onSwipeBack,
   threshold = 100,
-  edgeWidth = 50,
+  edgeWidth = 70,
   enabled = true,
-}: SwipeBackOptions) {
+}: SwipeBackOptions = {}) {
   const isMobile = useIsMobileDevice();
+  const navigate = useNavigate();
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const isSwipeFromEdge = useRef(false);
@@ -39,8 +40,7 @@ export function useSwipeBack({
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      // Prevent default only if we're tracking a swipe from edge
-      // and the swipe is more horizontal than vertical
+      // Check if we're tracking a swipe from edge
       if (!isSwipeFromEdge.current || touchStartX.current === null || touchStartY.current === null) {
         return;
       }
@@ -51,7 +51,7 @@ export function useSwipeBack({
 
       // If horizontal movement is greater than vertical, it's a horizontal swipe
       if (deltaX > 30 && deltaX > deltaY) {
-        // We could prevent default here to stop scrolling, but it may interfere with other gestures
+        // Could add visual feedback here
       }
     };
 
@@ -69,7 +69,8 @@ export function useSwipeBack({
 
       // Check if swipe is primarily horizontal and exceeds threshold
       if (deltaX >= threshold && deltaX > deltaY * 2) {
-        onSwipeBack();
+        // Use browser history to go back
+        navigate(-1);
       }
 
       touchStartX.current = null;
@@ -86,5 +87,5 @@ export function useSwipeBack({
       document.removeEventListener('touchmove', handleTouchMove);
       document.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [isMobile, enabled, threshold, edgeWidth, onSwipeBack]);
+  }, [isMobile, enabled, threshold, edgeWidth, navigate]);
 }
