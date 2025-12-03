@@ -25,6 +25,7 @@ import {
   ArrowUpDown,
   Monitor,
   UserPlus,
+  Home,
 } from 'lucide-react';
 
 // Types
@@ -187,6 +188,7 @@ export function LoreCounterPage() {
   const [showSettings, setShowSettings] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lastChange, setLastChange] = useState<{ player: 1 | 2; change: number } | null>(null);
 
@@ -1361,13 +1363,22 @@ export function LoreCounterPage() {
 
         {/* Footer bar */}
         <div className={`${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
-          <button
-            onClick={() => setShowResetConfirm(true)}
-            className="p-2 md:p-3 rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition"
-            title={t.loreCounter.reset}
-          >
-            <RotateCcw className="w-5 h-5 md:w-7 md:h-7" />
-          </button>
+          <div className="flex items-center gap-1 md:gap-2">
+            <button
+              onClick={() => setShowLeaveConfirm(true)}
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              title="Home"
+            >
+              <Home className="w-5 h-5 md:w-7 md:h-7" />
+            </button>
+            <button
+              onClick={() => setShowResetConfirm(true)}
+              className="p-2 md:p-3 rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition"
+              title={t.loreCounter.reset}
+            >
+              <RotateCcw className="w-5 h-5 md:w-7 md:h-7" />
+            </button>
+          </div>
 
           <div className="flex items-center gap-1 md:gap-3">
             <button
@@ -1434,6 +1445,32 @@ export function LoreCounterPage() {
                 <button
                   onClick={resetScores}
                   className="flex-1 px-4 py-2 rounded-lg bg-red-500 text-white hover:bg-red-600 transition"
+                >
+                  {t.loreCounter.confirm}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Leave Confirmation Modal */}
+        {showLeaveConfirm && (
+          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowLeaveConfirm(false)}>
+            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`} onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-xl font-bold mb-2">{t.loreCounter?.leaveConfirmTitle || 'Leave?'}</h3>
+              <p className={prefs.theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>
+                {t.loreCounter?.leaveConfirmMessage || 'Are you sure you want to leave the counter?'}
+              </p>
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={() => setShowLeaveConfirm(false)}
+                  className={`flex-1 px-4 py-2 rounded-lg border ${cardClasses} hover:bg-gray-700/50 transition`}
+                >
+                  {t.loreCounter.cancel}
+                </button>
+                <button
+                  onClick={() => navigate('/')}
+                  className="flex-1 px-4 py-2 rounded-lg bg-purple-500 text-white hover:bg-purple-600 transition"
                 >
                   {t.loreCounter.confirm}
                 </button>

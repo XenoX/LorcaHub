@@ -10,6 +10,8 @@ export const loreCounter = {
   reset: 'Reset',
   resetConfirmTitle: 'Reset scores?',
   resetConfirmMessage: 'Both players\' scores will be reset to 0.',
+  leaveConfirmTitle: 'Leave?',
+  leaveConfirmMessage: 'Are you sure you want to leave the counter?',
   cancel: 'Cancel',
   confirm: 'Confirm',
 
