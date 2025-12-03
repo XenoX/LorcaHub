@@ -6,6 +6,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { ColorIcon } from '../cards/ColorIcon';
 import { CardStackIcon } from '../cards/CardStackIcon';
+import inkcostIcon from '../../assets/icons/inkcost.svg';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
@@ -61,7 +62,13 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
 
   // Calculate total cards from deckCards (excluding sideboard)
-  const totalCards = deck.deckCards?.filter(dc => !dc.isSideboard).reduce((sum, dc) => sum + dc.quantity, 0) ?? 0;
+  const mainDeckCards = deck.deckCards?.filter(dc => !dc.isSideboard) ?? [];
+  const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+
+  // Calculate non-inkable cards count
+  const nonInkableCount = mainDeckCards
+    .filter(dc => !dc.card.inkwell)
+    .reduce((sum, dc) => sum + dc.quantity, 0);
 
   // Get border style based on deck colors
   const borderStyle = getCardBorderStyle(deck.colors);
@@ -318,6 +325,12 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
             <div className="flex items-center gap-1 text-gray-400 text-xs">
               <CardStackIcon className="w-4 h-4" />
               <span>{totalCards}</span>
+            </div>
+
+            {/* Non-inkable count */}
+            <div className="flex items-center gap-1 text-gray-400 text-xs">
+              <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
+              <span>{nonInkableCount}</span>
             </div>
 
             {/* Likes count - only show for public decks */}
