@@ -85,4 +85,38 @@ export const loreCounter = {
   // Player name edit
   editName: 'Name bearbeiten',
   playerName: 'Spielername',
+
+  // Shared session
+  createSession: 'Sitzung erstellen',
+  shareSession: 'Sitzung teilen',
+  shareSessionDesc: 'Andere zum Beitritt einladen',
+  shareLink: 'Link teilen',
+  copyLink: 'Kopieren',
+  linkCopied: 'Kopiert!',
+  participants: 'Teilnehmer',
+  closeSession: 'Sitzung schließen',
+  connected: 'Verbunden',
+  disconnected: 'Getrennt',
+
+  // Role selection
+  selectRole: 'Rolle auswählen',
+  selectRoleDesc: 'Wie möchten Sie teilnehmen?',
+  selectRoleFirst: 'Bitte wählen Sie eine Rolle',
+  roleCreator: 'Host',
+  rolePlayer1: 'Spieler 1',
+  rolePlayer1Desc: 'Eigene Punktzahl kontrollieren',
+  rolePlayer2: 'Spieler 2',
+  rolePlayer2Desc: 'Eigene Punktzahl kontrollieren',
+  roleSpectator: 'Zuschauer',
+  roleSpectatorDesc: 'Kann beide Punktzahlen ändern (Schiedsrichter)',
+  roleTaken: 'Belegt',
+  enterPseudo: 'Ihr Name',
+  pseudoPlaceholder: 'Namen eingeben',
+  pseudoRequired: 'Name ist erforderlich',
+  joinSession: 'Sitzung beitreten',
+
+  // Visual controls
+  swapPlayers: 'Spieler tauschen',
+  streamMode: 'Stream-Modus',
+  shareCounter: 'Zähler teilen',
 };
