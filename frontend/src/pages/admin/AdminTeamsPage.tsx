@@ -45,12 +45,12 @@ export function AdminTeamsPage() {
 
   // Filters
   const [search, setSearch] = useState('');
-  const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'public' | 'private'>('all');
+  const [recruitingFilter, setRecruitingFilter] = useState<'all' | 'yes' | 'no'>('all');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     loadTeams();
-  }, [search, visibilityFilter, currentPage]);
+  }, [search, recruitingFilter, currentPage]);
 
   const loadTeams = async () => {
     try {
@@ -63,7 +63,7 @@ export function AdminTeamsPage() {
       };
 
       if (search) params.search = search;
-      if (visibilityFilter !== 'all') params.isPublic = visibilityFilter === 'public';
+      if (recruitingFilter !== 'all') params.isRecruiting = recruitingFilter === 'yes';
 
       const response = await axios.get<{ teams: AdminTeam[]; pagination: Pagination }>(
         `${API_URL}/api/teams`,
@@ -122,18 +122,18 @@ export function AdminTeamsPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">{t.admin.teams.visibility}</label>
+              <label className="block text-sm font-medium text-gray-400 mb-2">{t.admin.teams.recruit}</label>
               <select
-                value={visibilityFilter}
+                value={recruitingFilter}
                 onChange={(e) => {
-                  setVisibilityFilter(e.target.value as any);
+                  setRecruitingFilter(e.target.value as 'all' | 'yes' | 'no');
                   setCurrentPage(1);
                 }}
                 className="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-purple-500"
               >
-                <option value="all">{t.admin.teams.allVisibility}</option>
-                <option value="public">{t.admin.teams.public}</option>
-                <option value="private">{t.admin.teams.private}</option>
+                <option value="all">{t.admin.teams.allRecruitment}</option>
+                <option value="yes">{t.admin.teams.yes}</option>
+                <option value="no">{t.admin.teams.no}</option>
               </select>
             </div>
           </div>
