@@ -115,4 +115,12 @@ export const collection = {
     tooManyLines: 'The file contains too many lines. Please verify you are importing a Lorcana collection.',
     readError: 'Error reading the file.',
   },
+  // Dreamborn import
+  dreamborn: {
+    title: 'Import from Dreamborn:',
+    step1: 'Go to your collection page',
+    step2: 'Click on "Menu"',
+    step3: 'Click on "Export current view"',
+    step4: 'Add the downloaded file above',
+  },
 };

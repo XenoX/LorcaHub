@@ -39,11 +39,19 @@ interface LoreCounterState {
   lastTossWinner: 1 | 2 | null;
 }
 
+interface KeyboardShortcuts {
+  player1Up: string;
+  player1Down: string;
+  player2Up: string;
+  player2Down: string;
+}
+
 interface LoreCounterPrefs {
   orientation: 'vertical' | 'horizontal';
   soundEnabled: boolean;
   theme: 'dark' | 'light';
   timerDuration: number;
+  shortcuts: KeyboardShortcuts;
 }
 
 // Color mappings with rich gradients
@@ -105,11 +113,19 @@ const DEFAULT_STATE: LoreCounterState = {
   lastTossWinner: null,
 };
 
+const DEFAULT_SHORTCUTS: KeyboardShortcuts = {
+  player1Up: 'ArrowRight',
+  player1Down: 'ArrowLeft',
+  player2Up: 'ArrowUp',
+  player2Down: 'ArrowDown',
+};
+
 const DEFAULT_PREFS: LoreCounterPrefs = {
   orientation: 'vertical',
   soundEnabled: true,
   theme: 'dark',
   timerDuration: 3000, // 50 minutes in seconds
+  shortcuts: DEFAULT_SHORTCUTS,
 };
 
 export function LoreCounterPage() {
@@ -133,7 +149,12 @@ export function LoreCounterPage() {
 
   const [prefs, setPrefs] = useState<LoreCounterPrefs>(() => {
     const saved = localStorage.getItem('loreCounter_prefs');
-    return saved ? JSON.parse(saved) : DEFAULT_PREFS;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Merge with defaults to handle missing shortcuts from old saved prefs
+      return { ...DEFAULT_PREFS, ...parsed, shortcuts: { ...DEFAULT_SHORTCUTS, ...parsed.shortcuts } };
+    }
+    return DEFAULT_PREFS;
   });
 
   // Undo/Redo stacks
@@ -352,6 +373,35 @@ export function LoreCounterPage() {
       holdIntervalRef.current = null;
     }
   }, []);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't trigger if typing in an input
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      const { shortcuts } = prefs;
+
+      if (e.key === shortcuts.player1Up) {
+        e.preventDefault();
+        updateScore(1, 1);
+      } else if (e.key === shortcuts.player1Down) {
+        e.preventDefault();
+        updateScore(1, -1);
+      } else if (e.key === shortcuts.player2Up) {
+        e.preventDefault();
+        updateScore(2, 1);
+      } else if (e.key === shortcuts.player2Down) {
+        e.preventDefault();
+        updateScore(2, -1);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [prefs.shortcuts, updateScore]);
 
   // Set score directly (for input)
   const setScore = useCallback(
@@ -1148,6 +1198,59 @@ function HistoryModal({
   );
 }
 
+// Shortcut Input Component
+function ShortcutInput({
+  label,
+  shortcutKey,
+  onChangeKey,
+  cardClasses,
+  pressKeyLabel,
+}: {
+  label: string;
+  shortcutKey: string;
+  onChangeKey: (key: string) => void;
+  cardClasses: string;
+  pressKeyLabel: string;
+}) {
+  const [isListening, setIsListening] = useState(false);
+
+  useEffect(() => {
+    if (!isListening) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      e.preventDefault();
+      onChangeKey(e.key);
+      setIsListening(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isListening, onChangeKey]);
+
+  const formatKey = (key: string) => {
+    const keyNames: Record<string, string> = {
+      ArrowUp: '↑',
+      ArrowDown: '↓',
+      ArrowLeft: '←',
+      ArrowRight: '→',
+      ' ': 'Space',
+    };
+    return keyNames[key] || key.toUpperCase();
+  };
+
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm">{label}</span>
+      <button
+        onClick={() => setIsListening(true)}
+        className={`px-3 py-1 rounded-lg border text-sm min-w-[80px] ${cardClasses} ${isListening ? 'ring-2 ring-purple-500' : ''}`}
+      >
+        {isListening ? pressKeyLabel : formatKey(shortcutKey)}
+      </button>
+    </div>
+  );
+}
+
 // Settings Modal Component
 function SettingsModal({
   prefs,
@@ -1333,6 +1436,41 @@ function SettingsModal({
                 }`}
               />
             </button>
+          </div>
+        </div>
+
+        {/* Keyboard Shortcuts */}
+        <div className="mb-6">
+          <h4 className="font-semibold mb-3">{t.loreCounter.shortcuts}</h4>
+          <div className="space-y-2">
+            <ShortcutInput
+              label={`${t.loreCounter.player1Default} +1`}
+              shortcutKey={prefs.shortcuts.player1Up}
+              onChangeKey={(key) => setPrefs({ ...prefs, shortcuts: { ...prefs.shortcuts, player1Up: key } })}
+              cardClasses={cardClasses}
+              pressKeyLabel={t.loreCounter.pressKey}
+            />
+            <ShortcutInput
+              label={`${t.loreCounter.player1Default} -1`}
+              shortcutKey={prefs.shortcuts.player1Down}
+              onChangeKey={(key) => setPrefs({ ...prefs, shortcuts: { ...prefs.shortcuts, player1Down: key } })}
+              cardClasses={cardClasses}
+              pressKeyLabel={t.loreCounter.pressKey}
+            />
+            <ShortcutInput
+              label={`${t.loreCounter.player2Default} +1`}
+              shortcutKey={prefs.shortcuts.player2Up}
+              onChangeKey={(key) => setPrefs({ ...prefs, shortcuts: { ...prefs.shortcuts, player2Up: key } })}
+              cardClasses={cardClasses}
+              pressKeyLabel={t.loreCounter.pressKey}
+            />
+            <ShortcutInput
+              label={`${t.loreCounter.player2Default} -1`}
+              shortcutKey={prefs.shortcuts.player2Down}
+              onChangeKey={(key) => setPrefs({ ...prefs, shortcuts: { ...prefs.shortcuts, player2Down: key } })}
+              cardClasses={cardClasses}
+              pressKeyLabel={t.loreCounter.pressKey}
+            />
           </div>
         </div>
 

@@ -115,4 +115,12 @@ export const collection = {
       tooManyLines: 'Il file contiene troppe righe. Verifica di importare una collezione Lorcana.',
       readError: 'Errore durante la lettura del file.',
     },
+    // Dreamborn import
+    dreamborn: {
+      title: 'Importa da Dreamborn:',
+      step1: 'Vai alla pagina della tua collezione',
+      step2: 'Clicca su "Menu"',
+      step3: 'Clicca su "Export current view"',
+      step4: 'Aggiungi il file scaricato qui sopra',
+    },
   };
