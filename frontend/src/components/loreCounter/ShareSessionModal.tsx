@@ -102,7 +102,7 @@ export function ShareSessionModal({
             />
             <button
               onClick={copyLink}
-              className={`px-4 py-3 rounded-lg transition font-medium flex items-center gap-2 ${
+              className={`px-3 sm:px-4 py-3 rounded-lg transition font-medium flex items-center gap-2 ${
                 copied
                   ? 'bg-green-500 text-white'
                   : 'bg-purple-500 text-white hover:bg-purple-600'
@@ -111,12 +111,12 @@ export function ShareSessionModal({
               {copied ? (
                 <>
                   <Check className="w-4 h-4" />
-                  {t.loreCounter?.linkCopied || 'Copied!'}
+                  <span className="hidden sm:inline">{t.loreCounter?.linkCopied || 'Copied!'}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-4 h-4" />
-                  {t.loreCounter?.copyLink || 'Copy'}
+                  <span className="hidden sm:inline">{t.loreCounter?.copyLink || 'Copy'}</span>
                 </>
               )}
             </button>
