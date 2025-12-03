@@ -27,6 +27,8 @@ export const filters = {
     collapse: 'Comprimi',
     expand: 'Espandi',
     advancedFilters: 'Filtri avanzati',
+    archetypes: 'Archetipi',
+    collectionPercent: '% collezione',
     categories: {
       cards: 'Carte',
       abilities: 'Abilità',
