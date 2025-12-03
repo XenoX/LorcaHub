@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeckWithCards } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
+import { GitCompare } from 'lucide-react';
 
 interface DeckCardProps {
   deck: DeckWithCards;
@@ -51,9 +52,31 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
+// Format validity icon component
+function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: any }) {
+  const label = format === 'CORE' ? 'CORE' : '∞';
+  const tooltip = valid
+    ? (t.decks?.formatValid || 'Valid for {format}').replace('{format}', format)
+    : (t.decks?.formatInvalid || 'Invalid for {format}').replace('{format}', format);
+
+  return (
+    <div
+      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+        valid
+          ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+          : 'bg-red-500/20 text-red-400 border border-red-500/30'
+      }`}
+      title={tooltip}
+    >
+      {label}
+    </div>
+  );
+}
+
 export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true }: DeckCardProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -84,6 +107,7 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
 
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setShowDeleteConfirm(true);
   };
 
@@ -98,37 +122,25 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
   const likeMutation = useMutation({
     mutationFn: () => deckService.toggleLike(deck.id),
     onMutate: async () => {
-      // Cancel any outgoing refetches to avoid overwriting our optimistic update
       await queryClient.cancelQueries({ queryKey: ['decks'] });
-
-      // Snapshot the previous value
       const previousDecks = queryClient.getQueryData(['decks']);
-
-      // Optimistic update
       const currentLiked = deck.likes && deck.likes.length > 0;
       const currentCount = deck._count?.likes ?? 0;
-
       setOptimisticLiked(!currentLiked);
       setOptimisticCount(currentLiked ? currentCount - 1 : currentCount + 1);
-
-      // Return context with the snapshot value
       return { previousDecks };
     },
     onSuccess: async () => {
-      // Wait for the queries to be invalidated and refetched
       await queryClient.invalidateQueries({ queryKey: ['decks'] });
     },
     onError: (_err, _variables, context) => {
-      // Rollback to the previous value on error
       if (context?.previousDecks) {
         queryClient.setQueryData(['decks'], context.previousDecks);
       }
-      // Reset optimistic state
       setOptimisticLiked(null);
       setOptimisticCount(null);
     },
     onSettled: () => {
-      // Reset optimistic state after everything is settled
       setOptimisticLiked(null);
       setOptimisticCount(null);
     },
@@ -137,212 +149,53 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
   const handleLikeClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-
     if (!user) {
-      // Redirect to login if not authenticated
       window.location.href = '/login';
       return;
     }
-
     likeMutation.mutate();
   };
 
-  const handleSelectClick = (e: React.MouseEvent | React.ChangeEvent<HTMLInputElement>) => {
+  const handleCreatorClick = (e: React.MouseEvent) => {
+    e.preventDefault();
     e.stopPropagation();
-
-    if (onToggleSelect) {
-      onToggleSelect(deck.id);
-    }
+    navigate(`/profile/${deck.user?.id}`);
   };
 
   return (
     <>
       <Link
         to={`/decks/${deck.id}`}
-        className={`block bg-gray-800 rounded-lg p-6 hover:bg-gray-750 transition-all flex flex-col min-h-[200px] ${
+        className={`block bg-gray-800 rounded-xl p-5 hover:bg-gray-750/80 transition-all group ${
           isSelected ? 'ring-4 ring-purple-500 ring-opacity-50 shadow-2xl shadow-purple-500/50' : ''
         }`}
         style={borderStyle}
       >
-        <div className="flex justify-between items-start mb-3">
-          <div className="flex-1">
-            {/* Title and Colors on same line */}
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xl font-bold text-white">{deck.name}</h3>
-                {/* YouTube icon if URL exists */}
-                {deck.youtubeUrl && (
-                  <svg
-                    className="w-5 h-5 text-red-600"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                  </svg>
-                )}
-              </div>
-
-              {/* Colors on the right */}
-              {deck.colors.length > 0 && (
-                <div className="flex gap-1.5">
-                  {deck.colors.map((color) => (
-                    <ColorIcon key={color} color={color} size="sm" />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Format validity badges - smaller */}
-            <div className="flex items-center gap-2 mb-2">
-              {/* CORE format */}
-              <span
-                className={`px-2 py-0.5 rounded text-xs font-semibold flex items-center gap-1 ${
-                  coreValid
-                    ? 'bg-green-900/50 text-green-400'
-                    : 'bg-red-900/50 text-red-400'
-                }`}
-              >
-                {coreValid ? '✓' : '✕'} CORE
-              </span>
-
-              {/* INFINITY format */}
-              <span
-                className={`px-2 py-0.5 rounded text-xs font-semibold flex items-center gap-1 ${
-                  infinityValid
-                    ? 'bg-green-900/50 text-green-400'
-                    : 'bg-red-900/50 text-red-400'
-                }`}
-              >
-                {infinityValid ? '✓' : '✕'} INFINITY
-              </span>
-            </div>
-
-            {/* Archetypes */}
-            {deck.archetypes.length > 0 && (
-              <div className="flex flex-wrap gap-1">
-                {deck.archetypes.map((archetype) => (
-                  <span
-                    key={archetype}
-                    className="px-2 py-0.5 bg-amber-900/30 text-amber-400 rounded text-xs font-medium border border-amber-700/50"
-                  >
-                    {archetype}
-                  </span>
-                ))}
-              </div>
+        {/* Header: Colors + Like + Delete */}
+        <div className="flex justify-between items-center mb-4">
+          {/* Colors */}
+          <div className="flex gap-1.5">
+            {deck.colors.length > 0 ? (
+              deck.colors.map((color) => (
+                <ColorIcon key={color} color={color} size="sm" />
+              ))
+            ) : (
+              <div className="w-6 h-6" /> // Placeholder for alignment
             )}
           </div>
 
-          {/* Action buttons container */}
-          <div className="flex gap-2 ml-4">
-            {/* Delete button */}
-            {onDelete && (
-              <button
-                onClick={handleDeleteClick}
-                className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs transition"
-                aria-label={t.decks.deleteDeck}
-              >
-                ✕
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Creator (if showCreator is true) */}
-        {showCreator && deck.user && (
-          <div className="text-gray-400 text-xs mb-2">
-            {t.decks.createdBy}:{' '}
-            <span
-              className="text-purple-400 hover:text-purple-300 transition-colors underline cursor-pointer"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                window.location.href = `/profile/${deck.user?.id}`;
-              }}
-            >
-              {deck.user.username || deck.user.discordUsername || 'Unknown'}
-            </span>
-          </div>
-        )}
-
-        {/* Spacer to push bottom content down */}
-        <div className="flex-1"></div>
-
-        {/* Bottom row: Last updated/Collection % + Card count + Likes */}
-        <div className="flex items-center justify-between mt-3">
-          {/* Left side: Last updated or Collection percentage */}
+          {/* Actions: Like + Delete */}
           <div className="flex items-center gap-2">
-            {/* Collection percentage badge (if available) */}
-            {deck.collectionPercentage !== undefined && user && (
-              <div
-                className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                  deck.collectionPercentage === 100
-                    ? 'bg-green-900/50 text-green-400'
-                    : deck.collectionPercentage >= 50
-                    ? 'bg-orange-900/50 text-orange-400'
-                    : 'bg-red-900/50 text-red-400'
-                }`}
-                title={t.decks.collectionPercentage}
-              >
-                {deck.collectionPercentage}%
-              </div>
-            )}
-
-            {/* Last updated */}
-            <div className="text-gray-500 text-xs">
-              {formatRelativeTime(deck.updatedAt, t)}
-            </div>
-          </div>
-
-          {/* Card count and Likes */}
-          <div className="flex items-center gap-3">
-            {/* Comparison checkbox */}
-            {onToggleSelect && (
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="checkbox"
-                  id={`compare-${deck.id}`}
-                  checked={isSelected}
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    handleSelectClick(e);
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  disabled={!isSelected && !canSelectMore}
-                  className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-                />
-                <label
-                  htmlFor={`compare-${deck.id}`}
-                  className="text-xs text-gray-400 select-none cursor-pointer"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {t.decks.compare.compareButton}
-                </label>
-              </div>
-            )}
-
-            {/* Card count */}
-            <div className="flex items-center gap-1 text-gray-400 text-xs">
-              <CardStackIcon className="w-4 h-4" />
-              <span>{totalCards}</span>
-            </div>
-
-            {/* Non-inkable count */}
-            <div className="flex items-center gap-1 text-gray-400 text-xs">
-              <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
-              <span>{nonInkableCount}</span>
-            </div>
-
-            {/* Likes count - only show for public decks */}
+            {/* Likes */}
             {deck.isPublic && (
               <button
                 onClick={handleLikeClick}
                 disabled={likeMutation.isPending}
-                className={`flex items-center gap-1 text-xs transition-all hover:scale-110 ${
-                  user ? 'cursor-pointer' : 'cursor-default'
-                } ${hasLiked ? 'text-red-500' : 'text-gray-400'} ${
-                  likeMutation.isPending ? 'opacity-50' : ''
-                }`}
+                className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-sm transition-all ${
+                  hasLiked
+                    ? 'text-red-500 bg-red-500/10'
+                    : 'text-gray-400 hover:text-red-400 hover:bg-red-500/10'
+                } ${likeMutation.isPending ? 'opacity-50' : ''}`}
                 title={user ? (hasLiked ? t.decks.unlikeDeck : t.decks.likeDeck) : t.decks.loginButton}
               >
                 <svg
@@ -358,14 +211,121 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
                     d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
                   />
                 </svg>
-                <span>{likesCount}</span>
+                <span className="font-medium">{likesCount}</span>
+              </button>
+            )}
+
+            {/* Delete button - visible on hover */}
+            {onDelete && (
+              <button
+                onClick={handleDeleteClick}
+                className="p-1.5 bg-red-600/80 hover:bg-red-600 text-white rounded-lg text-xs transition-all opacity-0 group-hover:opacity-100"
+                aria-label={t.decks.deleteDeck}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Title + YouTube */}
+        <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
+          <span className="truncate">{deck.name}</span>
+          {deck.youtubeUrl && (
+            <svg
+              className="w-4 h-4 text-red-500 flex-shrink-0"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+          )}
+        </h3>
+
+        {/* Creator + Date */}
+        <div className="text-sm text-gray-400 mb-3 flex items-center gap-1">
+          {showCreator && deck.user && (
+            <>
+              <span
+                onClick={handleCreatorClick}
+                className="text-purple-400 hover:text-purple-300 transition-colors cursor-pointer"
+              >
+                @{deck.user.username || deck.user.discordUsername || 'Unknown'}
+              </span>
+              <span className="text-gray-600">·</span>
+            </>
+          )}
+          <span className="text-gray-500">{formatRelativeTime(deck.updatedAt, t)}</span>
+        </div>
+
+        {/* Separator */}
+        <div className="border-t border-gray-700/50 my-3" />
+
+        {/* Footer: Stats + Formats */}
+        <div className="flex items-center justify-between">
+          {/* Left: Card count + Non-inkable + Collection */}
+          <div className="flex items-center gap-3">
+            {/* Card count */}
+            <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.cards}>
+              <CardStackIcon className="w-4 h-4" />
+              <span className="font-medium">{totalCards}</span>
+            </div>
+
+            {/* Non-inkable count */}
+            <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.nonInkableCards}>
+              <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
+              <span className="font-medium">{nonInkableCount}</span>
+            </div>
+
+            {/* Collection percentage */}
+            {deck.collectionPercentage !== undefined && user && (
+              <div
+                className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                  deck.collectionPercentage === 100
+                    ? 'bg-green-900/50 text-green-400'
+                    : deck.collectionPercentage >= 50
+                    ? 'bg-orange-900/50 text-orange-400'
+                    : 'bg-red-900/50 text-red-400'
+                }`}
+                title={t.decks.collectionPercentage}
+              >
+                {deck.collectionPercentage}%
+              </div>
+            )}
+          </div>
+
+          {/* Right: Invalid format icons + Compare checkbox */}
+          <div className="flex items-center gap-2">
+            {/* Only show invalid formats */}
+            {!coreValid && <FormatIcon format="CORE" valid={false} t={t} />}
+            {!infinityValid && <FormatIcon format="INFINITY" valid={false} t={t} />}
+
+            {/* Compare button - always visible */}
+            {onToggleSelect && (
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (onToggleSelect) onToggleSelect(deck.id);
+                }}
+                disabled={!isSelected && !canSelectMore}
+                className={`p-1.5 rounded-lg transition-all ${
+                  isSelected
+                    ? 'bg-purple-500 text-white'
+                    : 'bg-gray-700 text-gray-400 hover:bg-purple-500/20 hover:text-purple-400'
+                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                title={t.decks.compare?.compareButton || 'Compare'}
+              >
+                <GitCompare className="w-4 h-4" />
               </button>
             )}
           </div>
         </div>
       </Link>
 
-      {/* Delete confirmation dialog - outside Link to avoid navigation issues */}
+      {/* Delete confirmation dialog */}
       <ConfirmDialog
         isOpen={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
