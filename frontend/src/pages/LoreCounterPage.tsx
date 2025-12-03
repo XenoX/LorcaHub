@@ -1,7 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useParams, useNavigate } from 'react-router-dom';
 import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useLoreCounterSocket, Role } from '../hooks/useLoreCounterSocket';
+import { RoleSelectionModal } from '../components/loreCounter/RoleSelectionModal';
+import { ShareSessionModal } from '../components/loreCounter/ShareSessionModal';
 import {
   Settings,
   Dices,
@@ -14,6 +18,14 @@ import {
   ExternalLink,
   Play,
   Pause,
+  Share2,
+  Users,
+  Wifi,
+  WifiOff,
+  ArrowUpDown,
+  Monitor,
+  UserPlus,
+  Home,
 } from 'lucide-react';
 
 // Types
@@ -130,8 +142,12 @@ const DEFAULT_PREFS: LoreCounterPrefs = {
 
 export function LoreCounterPage() {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const { roomId } = useParams<{ roomId?: string }>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isPopup = searchParams.get('popup') === 'true';
+  const isSharedMode = !!roomId;
 
   // State
   const [state, setState] = useState<LoreCounterState>(() => {
@@ -172,18 +188,96 @@ export function LoreCounterPage() {
   const [showSettings, setShowSettings] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lastChange, setLastChange] = useState<{ player: 1 | 2; change: number } | null>(null);
+
+  // Shared mode state
+  const [showRoleSelection, setShowRoleSelection] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [isJoining, setIsJoining] = useState(false);
+  const [hasCheckedRoom, setHasCheckedRoom] = useState(false);
+  const [manualSwapPlayers, setManualSwapPlayers] = useState(false);
+  const [streamMode, setStreamMode] = useState(false);
+
+  // Toss animation state (declared early for socket callback)
+  const [tossAnimating, setTossAnimating] = useState(false);
+  const [tossHighlight, setTossHighlight] = useState<1 | 2 | null>(null);
+  const [tossWinner, setTossWinner] = useState<1 | 2 | null>(null);
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  // Socket callbacks (stable references)
+  const handleRoomNotFound = useCallback(() => {
+    navigate('/tools/lore-counter');
+  }, [navigate]);
+
+  const handleRoomClosed = useCallback(() => {
+    navigate('/tools/lore-counter');
+  }, [navigate]);
+
+  // Toss callback - needs to be defined before socketHook but uses tossAnimating
+  const tossAnimatingRef = useRef(false);
+  useEffect(() => {
+    tossAnimatingRef.current = tossAnimating;
+  }, [tossAnimating]);
+
+  const handleSocketToss = useCallback((winner: 1 | 2) => {
+    if (tossAnimatingRef.current) return;
+
+    setTossAnimating(true);
+    setTossWinner(null);
+    setShowConfetti(false);
+
+    // Animation: switch between players with increasing speed
+    const steps = 20;
+    let currentStep = 0;
+    let currentPlayer: 1 | 2 = 1;
+
+    const animate = () => {
+      currentPlayer = currentPlayer === 1 ? 2 : 1;
+      setTossHighlight(currentPlayer);
+
+      currentStep++;
+
+      if (currentStep < steps) {
+        const delay = 300 - (currentStep / steps) * 250;
+        setTimeout(animate, delay);
+      } else {
+        setTimeout(() => {
+          setTossHighlight(winner);
+          setTossWinner(winner);
+          setState((prev) => ({ ...prev, lastTossWinner: winner }));
+          setShowConfetti(true);
+
+          setTimeout(() => {
+            setTossAnimating(false);
+            setShowConfetti(false);
+            setTossHighlight(null);
+          }, 3000);
+        }, 100);
+      }
+    };
+
+    animate();
+  }, []);
+
+  // Socket hook for shared mode
+  const socketHook = useLoreCounterSocket({
+    roomId: isSharedMode ? roomId : undefined,
+    onRoomNotFound: handleRoomNotFound,
+    onRoomClosed: handleRoomClosed,
+    onToss: handleSocketToss,
+  });
 
   // Horizontal mode container dimensions
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
-  // Toss animation state
-  const [tossAnimating, setTossAnimating] = useState(false);
-  const [tossHighlight, setTossHighlight] = useState<1 | 2 | null>(null);
-  const [tossWinner, setTossWinner] = useState<1 | 2 | null>(null);
-  const [showConfetti, setShowConfetti] = useState(false);
+  // Detect compact mode (small width OR small height)
+  const [isCompact, setIsCompact] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth < 640 || window.innerHeight < 500;
+  });
 
   // Debounce refs
   const pendingChange = useRef<{ player: 1 | 2; total: number } | null>(null);
@@ -193,6 +287,12 @@ export function LoreCounterPage() {
   // Hold button refs
   const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
   const holdIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Track previous scores for sound on remote changes
+  const prevScoresRef = useRef<{ player1: number; player2: number } | null>(null);
+
+  // Animation key to force fresh animation on score change
+  const [animationKey, setAnimationKey] = useState({ player1: 0, player2: 0 });
 
   // Persist state
   useEffect(() => {
@@ -236,6 +336,15 @@ export function LoreCounterPage() {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
+  // Detect compact mode on resize
+  useEffect(() => {
+    const handleResize = () => {
+      setIsCompact(window.innerWidth < 640 || window.innerHeight < 500);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   // Measure horizontal container size
   useEffect(() => {
     const measureContainer = () => {
@@ -250,6 +359,98 @@ export function LoreCounterPage() {
     return () => window.removeEventListener('resize', measureContainer);
   }, [prefs.orientation]);
 
+  // Reset check flag when roomId changes
+  useEffect(() => {
+    setHasCheckedRoom(false);
+  }, [roomId]);
+
+  // Shared mode: Check room and show role selection when connected
+  useEffect(() => {
+    if (!isSharedMode || !socketHook.isConnected || socketHook.myRole || isJoining || hasCheckedRoom) return;
+
+    const checkAndShowRoleSelection = async () => {
+      setHasCheckedRoom(true);
+      const result = await socketHook.checkRoom();
+      if (result.exists) {
+        // Room exists, show role selection
+        setShowRoleSelection(true);
+      } else {
+        // Room doesn't exist, we're creating it
+        setIsJoining(true);
+        const displayName = user?.displayName || t.loreCounter?.player1Default || 'Player 1';
+        const success = await socketHook.createRoom(displayName, {
+          player1: { ...state.player1, name: displayName },
+          player2: state.player2,
+          timerDuration: prefs.timerDuration,
+        });
+        setIsJoining(false);
+        if (success) {
+          // Show share modal after creating a session
+          setShowShareModal(true);
+        } else {
+          navigate('/tools/lore-counter');
+        }
+      }
+    };
+
+    checkAndShowRoleSelection();
+  }, [isSharedMode, socketHook.isConnected, socketHook.myRole, isJoining, hasCheckedRoom]);
+
+  // Shared mode: Sync timer from shared state
+  useEffect(() => {
+    if (!isSharedMode || !socketHook.sharedState) return;
+
+    const { timerSeconds, timerRunning: sharedTimerRunning, timerStartedAt } = socketHook.sharedState;
+
+    if (sharedTimerRunning && timerStartedAt) {
+      // Calculate elapsed time based on server timestamp
+      const elapsed = Math.floor((Date.now() - timerStartedAt) / 1000);
+      const remaining = Math.max(0, timerSeconds - elapsed);
+      setTimerSeconds(remaining);
+      setTimerRunning(true);
+    } else {
+      setTimerSeconds(timerSeconds);
+      setTimerRunning(false);
+    }
+  }, [isSharedMode, socketHook.sharedState?.timerSeconds, socketHook.sharedState?.timerRunning, socketHook.sharedState?.timerStartedAt]);
+
+  // Handle role selection
+  const handleRoleSelect = async (role: Role, displayName: string) => {
+    setIsJoining(true);
+    setShowRoleSelection(false);
+    const success = await socketHook.joinRoom(role, displayName);
+    setIsJoining(false);
+    if (!success) {
+      setShowRoleSelection(true);
+    }
+  };
+
+  // Create shared session
+  const handleCreateSession = () => {
+    const newRoomId = crypto.randomUUID().slice(0, 8);
+    navigate(`/tools/lore-counter/${newRoomId}`);
+  };
+
+  // Get effective state (shared or local)
+  const effectiveState = isSharedMode && socketHook.sharedState
+    ? {
+        player1: socketHook.sharedState.player1,
+        player2: socketHook.sharedState.player2,
+        history: state.history, // History is local
+        lastTossWinner: state.lastTossWinner,
+      }
+    : state;
+
+  // Determine if players should be swapped (for player2 role or manual swap)
+  // Using XOR: player2 auto-swaps, but manual swap can override any role
+  const shouldSwapPlayers = (socketHook.myRole === 'player2') !== manualSwapPlayers;
+
+  // Get display players based on swap
+  const displayPlayer1 = shouldSwapPlayers ? effectiveState.player2 : effectiveState.player1;
+  const displayPlayer2 = shouldSwapPlayers ? effectiveState.player1 : effectiveState.player2;
+  const displayPlayer1Num = shouldSwapPlayers ? 2 : 1;
+  const displayPlayer2Num = shouldSwapPlayers ? 1 : 2;
+
   // Play sound helper
   const playSound = (type: 'up' | 'down' | 'timer-end') => {
     if (!prefs.soundEnabled) return;
@@ -262,6 +463,43 @@ export function LoreCounterPage() {
     audio.volume = 0.5;
     audio.play().catch(() => {});
   };
+
+  // Play sound on remote score changes (shared mode)
+  useEffect(() => {
+    if (!isSharedMode || !socketHook.sharedState) return;
+
+    const currentScores = {
+      player1: socketHook.sharedState.player1.score,
+      player2: socketHook.sharedState.player2.score,
+    };
+
+    // Skip on first render
+    if (prevScoresRef.current === null) {
+      prevScoresRef.current = currentScores;
+      return;
+    }
+
+    const prev = prevScoresRef.current;
+
+    // Detect changes and play sound
+    if (currentScores.player1 !== prev.player1) {
+      const delta = currentScores.player1 - prev.player1;
+      playSound(delta > 0 ? 'up' : 'down');
+      setLastChange({ player: 1, change: delta });
+      setAnimationKey((k) => ({ ...k, player1: k.player1 + 1 }));
+      if (lastChangeTimer.current) clearTimeout(lastChangeTimer.current);
+      lastChangeTimer.current = setTimeout(() => setLastChange(null), 2000);
+    } else if (currentScores.player2 !== prev.player2) {
+      const delta = currentScores.player2 - prev.player2;
+      playSound(delta > 0 ? 'up' : 'down');
+      setLastChange({ player: 2, change: delta });
+      setAnimationKey((k) => ({ ...k, player2: k.player2 + 1 }));
+      if (lastChangeTimer.current) clearTimeout(lastChangeTimer.current);
+      lastChangeTimer.current = setTimeout(() => setLastChange(null), 2000);
+    }
+
+    prevScoresRef.current = currentScores;
+  }, [isSharedMode, socketHook.sharedState?.player1.score, socketHook.sharedState?.player2.score]);
 
   // Flush pending history change
   const flushPendingChange = useCallback(() => {
@@ -289,6 +527,18 @@ export function LoreCounterPage() {
   // Update score with undo support
   const updateScore = useCallback(
     (player: 1 | 2, delta: number) => {
+      // In shared mode, check permission and use socket
+      if (isSharedMode) {
+        if (!socketHook.canInteractWithPlayer(player)) {
+          return; // No permission
+        }
+        // Use socket to update score
+        // Sound and lastChange indicator are handled by the useEffect watching sharedState
+        socketHook.updateScore(player, delta);
+        return;
+      }
+
+      // Local mode: existing logic
       // Save current state for undo
       setUndoStack((prev) => [...prev.slice(-19), state]);
       setRedoStack([]);
@@ -324,7 +574,7 @@ export function LoreCounterPage() {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
       debounceTimer.current = setTimeout(flushPendingChange, 2000);
     },
-    [state, prefs.soundEnabled, flushPendingChange]
+    [state, prefs.soundEnabled, flushPendingChange, isSharedMode, socketHook]
   );
 
   // Undo
@@ -403,54 +653,18 @@ export function LoreCounterPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [prefs.shortcuts, updateScore]);
 
-  // Set score directly (for input)
-  const setScore = useCallback(
-    (player: 1 | 2, newScore: number) => {
-      const playerKey = player === 1 ? 'player1' : 'player2';
-      const currentScore = state[playerKey].score;
-      if (newScore === currentScore) return;
-
-      // Save current state for undo
-      setUndoStack((prev) => [...prev.slice(-19), state]);
-      setRedoStack([]);
-
-      // Calculate delta for history
-      const delta = newScore - currentScore;
-
-      // Update score
-      setState((prev) => ({
-        ...prev,
-        [playerKey]: {
-          ...prev[playerKey],
-          score: Math.max(0, newScore),
-        },
-      }));
-
-      // Show last change indicator
-      setLastChange({ player, change: delta });
-      if (lastChangeTimer.current) clearTimeout(lastChangeTimer.current);
-      lastChangeTimer.current = setTimeout(() => setLastChange(null), 2000);
-
-      // Add to history immediately (no debounce for direct input)
-      flushPendingChange();
-      setState((prev) => ({
-        ...prev,
-        history: [
-          ...prev.history,
-          {
-            timestamp: Date.now(),
-            player,
-            change: delta,
-            newScore: Math.max(0, newScore),
-          },
-        ],
-      }));
-    },
-    [state, flushPendingChange]
-  );
-
   // Reset scores
   const resetScores = () => {
+    if (isSharedMode) {
+      if (!socketHook.canResetScores()) {
+        setShowResetConfirm(false);
+        return;
+      }
+      socketHook.resetScores();
+      setShowResetConfirm(false);
+      return;
+    }
+
     setUndoStack((prev) => [...prev.slice(-19), state]);
     setRedoStack([]);
     setState((prev) => ({
@@ -462,6 +676,31 @@ export function LoreCounterPage() {
     setShowResetConfirm(false);
   };
 
+  // Toggle timer (play/pause)
+  const toggleTimer = useCallback(() => {
+    if (isSharedMode) {
+      // In shared mode, sync via socket
+      const newRunning = !timerRunning;
+      socketHook.updateTimer(timerSeconds, newRunning);
+      // Local state will be updated via socket event
+    } else {
+      setTimerRunning((prev) => !prev);
+    }
+  }, [isSharedMode, timerRunning, timerSeconds, socketHook]);
+
+  // Reset timer
+  const resetTimer = useCallback(() => {
+    if (isSharedMode) {
+      // In shared mode, sync via socket
+      const duration = socketHook.sharedState?.timerDuration || prefs.timerDuration;
+      socketHook.updateTimer(duration, false);
+      // Local state will be updated via socket event
+    } else {
+      setTimerRunning(false);
+      setTimerSeconds(prefs.timerDuration);
+    }
+  }, [isSharedMode, prefs.timerDuration, socketHook]);
+
   // Toggle fullscreen
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -471,54 +710,22 @@ export function LoreCounterPage() {
     }
   };
 
-  // Do toss animation
+  // Do toss - decides winner and starts animation
   const doToss = useCallback(() => {
     if (tossAnimating) return;
 
-    setTossAnimating(true);
-    setTossWinner(null);
-    setShowConfetti(false);
-
-    // Decide winner before animation
+    // Decide winner
     const winner: 1 | 2 = Math.random() < 0.5 ? 1 : 2;
 
-    // Animation: switch between players with increasing speed
-    const steps = 20;
-    let currentStep = 0;
-    let currentPlayer: 1 | 2 = 1;
+    // In shared mode, emit toss to all participants (animation triggered by socket event)
+    if (isSharedMode) {
+      socketHook.emitToss(winner);
+      return;
+    }
 
-    const animate = () => {
-      currentPlayer = currentPlayer === 1 ? 2 : 1;
-      setTossHighlight(currentPlayer);
-
-      currentStep++;
-
-      if (currentStep < steps) {
-        // Speed increases: start at 300ms, end at 50ms
-        const delay = 300 - (currentStep / steps) * 250;
-        setTimeout(animate, delay);
-      } else {
-        // Final step: land on winner
-        setTimeout(() => {
-          setTossHighlight(winner);
-          setTossWinner(winner);
-          setState((prev) => ({ ...prev, lastTossWinner: winner }));
-
-          // Show confetti
-          setShowConfetti(true);
-
-          // End animation after confetti
-          setTimeout(() => {
-            setTossAnimating(false);
-            setShowConfetti(false);
-            setTossHighlight(null);
-          }, 3000);
-        }, 100);
-      }
-    };
-
-    animate();
-  }, [tossAnimating]);
+    // Local mode: run animation directly using the same logic as handleSocketToss
+    handleSocketToss(winner);
+  }, [tossAnimating, isSharedMode, socketHook, handleSocketToss]);
 
   // Open popup window
   const openPopupWindow = () => {
@@ -578,7 +785,7 @@ export function LoreCounterPage() {
           break;
         case ' ':
           e.preventDefault();
-          setTimerRunning((prev) => !prev);
+          toggleTimer();
           break;
         case 't':
         case 'T':
@@ -593,7 +800,7 @@ export function LoreCounterPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [updateScore, undo, redo, doToss]);
+  }, [updateScore, undo, redo, doToss, toggleTimer]);
 
   // Theme classes
   const themeClasses = prefs.theme === 'dark'
@@ -649,15 +856,19 @@ export function LoreCounterPage() {
   };
 
   // Player counter component
-  const PlayerCounter = ({ player, playerState, rotation = 0, isHorizontal = false, isHighlighted = false, isWinner = false }: { player: 1 | 2; playerState: PlayerState; rotation?: number; isHorizontal?: boolean; isHighlighted?: boolean; isWinner?: boolean }) => {
+  const PlayerCounter = ({ player, playerState, rotation = 0, isHorizontal = false, isHighlighted = false, isWinner = false, canInteract = true, animKey = 0 }: { player: 1 | 2; playerState: PlayerState; rotation?: number; isHorizontal?: boolean; isHighlighted?: boolean; isWinner?: boolean; canInteract?: boolean; animKey?: number }) => {
     const colors = LORCANA_COLORS[playerState.color];
     const displayName = playerState.name || (player === 1 ? t.loreCounter.player1Default : t.loreCounter.player2Default);
     const isLastChanged = lastChange?.player === player;
 
+    // Check if content is actually rotated (for 6/9 indicator positioning)
+    const isRotated = !isHorizontal && rotation !== 0 && !streamMode;
+
     // Container style - always include rotation, scale changes for highlight
+    // In stream mode, don't apply rotation so everything is readable for viewers
     const getTransform = () => {
       const parts: string[] = [];
-      if (!isHorizontal && rotation !== 0) {
+      if (isRotated) {
         parts.push(`rotate(${rotation}deg)`);
       }
       // Always include scale to avoid transform interpolation issues
@@ -691,89 +902,99 @@ export function LoreCounterPage() {
           </div>
         )}
 
-        {/* Left zone - Minus */}
-        <button
-          onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, -1); }}
-          onPointerUp={(e) => { (e.target as HTMLElement).releasePointerCapture(e.pointerId); stopHold(); }}
-          onPointerCancel={stopHold}
-          onPointerLeave={stopHold}
-          disabled={tossAnimating}
-          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group relative z-10 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
-        >
-          <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200 pointer-events-none">
-            −
-          </div>
-        </button>
+        {/* Center - Score (below buttons) */}
+        <div className={`absolute inset-0 flex items-center justify-center z-10 pointer-events-none`}>
+          <div className={`flex flex-col items-center justify-center ${isHorizontal ? 'px-4 py-6' : 'px-2 py-2 sm:px-4 sm:py-6'}`}>
+            {/* Score container */}
+            <div className="relative">
+              {/* Outer glow ring - hidden in compact mode */}
+              {!isCompact && (
+                <div className={`absolute -inset-4 rounded-[2rem] bg-gradient-to-br ${colors.gradient} opacity-30 blur-xl`} />
+              )}
 
-        {/* Center - Score */}
-        <div className="flex flex-col items-center justify-center px-4 py-6 relative z-10">
-          {/* Player name with glow - hidden on mobile horizontal */}
-          {!isHorizontal && (
-            <div className="text-xl md:text-2xl font-bold mb-4 text-white drop-shadow-lg tracking-wide uppercase">
-              <span className="relative">
-                {displayName}
-                <span className="absolute inset-0 blur-sm text-white/50">{displayName}</span>
-              </span>
-            </div>
-          )}
+              {/* Score box */}
+              <div
+                key={animKey}
+                className={`relative flex flex-col items-center justify-center ${isLastChanged ? 'animate-score-pop' : ''} ${
+                isCompact
+                  ? 'w-auto h-auto'
+                  : isHorizontal
+                    ? 'w-44 h-44 md:w-60 md:h-60 bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl'
+                    : 'w-52 h-52 md:w-60 md:h-60 bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl'
+              }`}>
+                {/* Score display */}
+                <div className="relative w-full flex items-center justify-center">
+                  <div
+                    className={`w-full bg-transparent font-black text-white text-center ${
+                      isCompact
+                        ? 'text-[11rem]'
+                        : isHorizontal
+                          ? 'text-9xl md:text-[12rem]'
+                          : 'text-9xl sm:text-[10rem] md:text-[12rem]'
+                    }`}
+                    style={{ textShadow: '0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(255,255,255,0.3)' }}
+                  >
+                    {playerState.score}
+                  </div>
+                </div>
 
-          {/* Score container */}
-          <div className="relative">
-            {/* Outer glow ring */}
-            <div className={`absolute -inset-4 rounded-[2rem] bg-gradient-to-br ${colors.gradient} opacity-30 blur-xl`} />
-
-            {/* Score box with name inside for horizontal mode */}
-            <div className={`relative bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl flex flex-col items-center justify-center ${isHorizontal ? 'w-44 h-44 md:w-60 md:h-60' : 'w-52 h-52 md:w-60 md:h-60'} ${isLastChanged ? 'animate-score-pop' : ''}`}>
-              {/* Score input */}
-              <input
-                type="number"
-                min="0"
-                value={playerState.score}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  if (!isNaN(val)) {
-                    setScore(player, val);
-                  }
-                }}
-                disabled={tossAnimating}
-                className={`w-full bg-transparent font-black text-white text-center focus:outline-none transition-all duration-300 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed ${isHorizontal ? 'text-8xl md:text-9xl h-auto' : 'text-9xl md:text-9xl h-full'}`}
-                style={{ textShadow: '0 4px 20px rgba(0,0,0,0.5), 0 0 40px rgba(255,255,255,0.3)' }}
-              />
-
-              {/* Player name inside the box for horizontal mode - at bottom */}
-              {isHorizontal && (
-                <div className="text-xs md:text-base font-bold text-white/80 tracking-wide uppercase whitespace-nowrap">
+                {/* Player name inside the box - at bottom */}
+                <div className={`font-bold text-white/80 tracking-wide uppercase whitespace-nowrap ${
+                  isCompact
+                    ? 'text-2xl'
+                    : isHorizontal
+                      ? 'text-sm md:text-xl'
+                      : 'text-sm sm:text-lg md:text-2xl mt-1'
+                }`}>
                   {displayName}
+                </div>
+              </div>
+
+              {/* Last change indicator */}
+              {isLastChanged && lastChange && (
+                <div
+                  className={`absolute -top-4 -right-4 px-4 py-2 rounded-full text-lg font-bold text-white shadow-xl animate-change-pop pointer-events-auto ${
+                    lastChange.change > 0 ? 'bg-gradient-to-r from-green-400 to-emerald-600' : 'bg-gradient-to-r from-red-400 to-rose-600'
+                  }`}
+                >
+                  {lastChange.change > 0 ? '+' : ''}{lastChange.change}
                 </div>
               )}
             </div>
-
-            {/* Last change indicator */}
-            {isLastChanged && lastChange && (
-              <div
-                className={`absolute -top-4 -right-4 px-4 py-2 rounded-full text-lg font-bold text-white shadow-xl animate-change-pop ${
-                  lastChange.change > 0 ? 'bg-gradient-to-r from-green-400 to-emerald-600' : 'bg-gradient-to-r from-red-400 to-rose-600'
-                }`}
-              >
-                {lastChange.change > 0 ? '+' : ''}{lastChange.change}
-              </div>
-            )}
           </div>
         </div>
 
-        {/* Right zone - Plus */}
-        <button
-          onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, 1); }}
-          onPointerUp={(e) => { (e.target as HTMLElement).releasePointerCapture(e.pointerId); stopHold(); }}
-          onPointerCancel={stopHold}
-          onPointerLeave={stopHold}
-          disabled={tossAnimating}
-          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group relative z-10 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
-        >
-          <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200 pointer-events-none">
-            +
-          </div>
-        </button>
+        {/* Left zone - Minus (covers left half, above score) */}
+        {canInteract ? (
+          <button
+            onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, -1); }}
+            onPointerUp={(e) => { (e.target as HTMLElement).releasePointerCapture(e.pointerId); stopHold(); }}
+            onPointerCancel={stopHold}
+            onPointerLeave={stopHold}
+            disabled={tossAnimating}
+            className={`absolute left-0 top-0 bottom-0 w-1/2 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group z-20 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
+          >
+            <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200 pointer-events-none">
+              −
+            </div>
+          </button>
+        ) : null}
+
+        {/* Right zone - Plus (covers right half, above score) */}
+        {canInteract ? (
+          <button
+            onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, 1); }}
+            onPointerUp={(e) => { (e.target as HTMLElement).releasePointerCapture(e.pointerId); stopHold(); }}
+            onPointerCancel={stopHold}
+            onPointerLeave={stopHold}
+            disabled={tossAnimating}
+            className={`absolute right-0 top-0 bottom-0 w-1/2 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group z-20 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
+          >
+            <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200 pointer-events-none">
+              +
+            </div>
+          </button>
+        ) : null}
 
         {/* CSS Animations - only triggered by user actions */}
         <style>{`
@@ -830,8 +1051,47 @@ export function LoreCounterPage() {
             >
               <Settings className="w-5 h-5 md:w-7 md:h-7" />
             </button>
-          </div>
 
+            {/* Shared mode indicator */}
+            {isSharedMode && (
+              <div className="flex items-center gap-2">
+                <div
+                  className={`flex items-center p-1.5 rounded-lg ${socketHook.isConnected ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}
+                  title={socketHook.isConnected ? (t.loreCounter?.connected || 'Connected') : (t.loreCounter?.disconnected || 'Disconnected')}
+                >
+                  {socketHook.isConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+                </div>
+                <button
+                  onClick={() => setShowShareModal(true)}
+                  className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition text-xs"
+                >
+                  <Users className="w-3 h-3" />
+                  <span>{socketHook.participants.length}</span>
+                </button>
+                {/* Swap players button - visible for creator and spectator */}
+                {(socketHook.myRole === 'creator' || socketHook.myRole === 'spectator') && (
+                  <button
+                    onClick={() => setManualSwapPlayers((prev) => !prev)}
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg transition text-xs ${manualSwapPlayers ? 'bg-blue-500/30 text-blue-400' : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'}`}
+                    title={t.loreCounter?.swapPlayers || 'Swap players'}
+                  >
+                    <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Stream mode button - always visible */}
+            {(!isSharedMode || socketHook.myRole === 'creator' || socketHook.myRole === 'spectator') && (
+              <button
+                onClick={() => setStreamMode((prev) => !prev)}
+                className={`flex items-center gap-1.5 px-2 py-1 rounded-lg transition text-xs ${streamMode ? 'bg-orange-500/30 text-orange-400' : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'}`}
+                title={t.loreCounter?.streamMode || 'Stream mode'}
+              >
+                <Monitor className="w-3 h-3" />
+              </button>
+            )}
+          </div>
 
           {/* Right actions */}
           <div className="flex items-center gap-1 md:gap-3">
@@ -864,36 +1124,42 @@ export function LoreCounterPage() {
         {/* Main content */}
         {prefs.orientation === 'vertical' ? (
           <div className="flex-1 flex flex-col relative">
-            {/* Player 2 (opponent - top) */}
+            {/* Opponent (top) - displayPlayer2 */}
             <PlayerCounter
-              player={2}
-              playerState={state.player2}
+              player={displayPlayer2Num as 1 | 2}
+              playerState={displayPlayer2}
               rotation={180}
-              isHighlighted={tossHighlight === 2}
-              isWinner={tossWinner === 2}
+              isHighlighted={tossHighlight === displayPlayer2Num}
+              isWinner={tossWinner === displayPlayer2Num}
+              canInteract={!isSharedMode || socketHook.canInteractWithPlayer(displayPlayer2Num as 1 | 2)}
+              animKey={displayPlayer2Num === 1 ? animationKey.player1 : animationKey.player2}
             />
 
             {/* Divider line */}
             <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-white/30 to-transparent" />
 
-            {/* Player 1 (me - bottom) */}
+            {/* Me (bottom) - displayPlayer1 */}
             <PlayerCounter
-              player={1}
-              playerState={state.player1}
-              isHighlighted={tossHighlight === 1}
-              isWinner={tossWinner === 1}
+              player={displayPlayer1Num as 1 | 2}
+              playerState={displayPlayer1}
+              isHighlighted={tossHighlight === displayPlayer1Num}
+              isWinner={tossWinner === displayPlayer1Num}
+              canInteract={!isSharedMode || socketHook.canInteractWithPlayer(displayPlayer1Num as 1 | 2)}
+              animKey={displayPlayer1Num === 1 ? animationKey.player1 : animationKey.player2}
             />
 
             {/* Timer overlay */}
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
               <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
-                {/* Play/Pause button */}
-                <button
-                  onClick={() => setTimerRunning(!timerRunning)}
-                  className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
-                >
-                  {timerRunning ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Play className="w-4 h-4 md:w-5 md:h-5" />}
-                </button>
+                {/* Play/Pause button (hidden for players in shared mode) */}
+                {(!isSharedMode || socketHook.canControlTimer()) && (
+                  <button
+                    onClick={toggleTimer}
+                    className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                  >
+                    {timerRunning ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Play className="w-4 h-4 md:w-5 md:h-5" />}
+                  </button>
+                )}
 
                 {/* Timers stacked */}
                 <div className="flex flex-col items-center">
@@ -910,17 +1176,16 @@ export function LoreCounterPage() {
                   </span>
                 </div>
 
-                {/* Reset button */}
-                <button
-                  onClick={() => {
-                    setTimerRunning(false);
-                    setTimerSeconds(prefs.timerDuration);
-                  }}
-                  className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
-                  title={t.loreCounter.timerReset}
-                >
-                  <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
-                </button>
+                {/* Reset button (hidden for players in shared mode) */}
+                {(!isSharedMode || socketHook.canControlTimer()) && (
+                  <button
+                    onClick={resetTimer}
+                    className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                    title={t.loreCounter.timerReset}
+                  >
+                    <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -928,112 +1193,192 @@ export function LoreCounterPage() {
           <div className="flex-1 relative">
             {/* Player zones container */}
             <div ref={horizontalContainerRef} className="absolute inset-0 flex flex-row overflow-hidden">
-              {/* Player 2 (opponent - left) */}
-              <div className="flex-1 h-full relative overflow-hidden">
-                {containerSize.height > 0 && (
-                  <div
-                    className="absolute"
-                    style={{
-                      top: '50%',
-                      left: '50%',
-                      width: containerSize.height,
-                      height: containerSize.width / 2,
-                      transform: 'translate(-50%, -50%) rotate(90deg)',
-                    }}
-                  >
+              {streamMode ? (
+                <>
+                  {/* Stream mode: no rotation, both counters face down */}
+                  {/* Opponent (left) - displayPlayer2 */}
+                  <div className="flex-1 h-full">
                     <PlayerCounter
-                      player={2}
-                      playerState={state.player2}
+                      player={displayPlayer2Num as 1 | 2}
+                      playerState={displayPlayer2}
                       isHorizontal
-                      isHighlighted={tossHighlight === 2}
-                      isWinner={tossWinner === 2}
+                      isHighlighted={tossHighlight === displayPlayer2Num}
+                      isWinner={tossWinner === displayPlayer2Num}
+                      canInteract={!isSharedMode || socketHook.canInteractWithPlayer(displayPlayer2Num as 1 | 2)}
+                      animKey={displayPlayer2Num === 1 ? animationKey.player1 : animationKey.player2}
                     />
                   </div>
-                )}
-              </div>
 
-              {/* Divider line */}
-              <div className="w-0.5 flex-shrink-0 bg-gradient-to-b from-transparent via-white/30 to-transparent" />
+                  {/* Divider line */}
+                  <div className="w-0.5 flex-shrink-0 bg-gradient-to-b from-transparent via-white/30 to-transparent" />
 
-              {/* Player 1 (me - right) */}
-              <div className="flex-1 h-full relative overflow-hidden">
-                {containerSize.height > 0 && (
-                  <div
-                    className="absolute"
-                    style={{
-                      top: '50%',
-                      left: '50%',
-                      width: containerSize.height,
-                      height: containerSize.width / 2,
-                      transform: 'translate(-50%, -50%) rotate(-90deg)',
-                    }}
-                  >
+                  {/* Me (right) - displayPlayer1 */}
+                  <div className="flex-1 h-full">
                     <PlayerCounter
-                      player={1}
-                      playerState={state.player1}
+                      player={displayPlayer1Num as 1 | 2}
+                      playerState={displayPlayer1}
                       isHorizontal
-                      isHighlighted={tossHighlight === 1}
-                      isWinner={tossWinner === 1}
+                      isHighlighted={tossHighlight === displayPlayer1Num}
+                      isWinner={tossWinner === displayPlayer1Num}
+                      canInteract={!isSharedMode || socketHook.canInteractWithPlayer(displayPlayer1Num as 1 | 2)}
+                      animKey={displayPlayer1Num === 1 ? animationKey.player1 : animationKey.player2}
                     />
                   </div>
-                )}
-              </div>
+                </>
+              ) : (
+                <>
+                  {/* Normal mode: rotated containers for face-to-face play */}
+                  {/* Opponent (left) - displayPlayer2 */}
+                  <div className="flex-1 h-full relative overflow-hidden">
+                    {containerSize.height > 0 && (
+                      <div
+                        className="absolute"
+                        style={{
+                          top: '50%',
+                          left: '50%',
+                          width: containerSize.height,
+                          height: containerSize.width / 2,
+                          transform: 'translate(-50%, -50%) rotate(90deg)',
+                        }}
+                      >
+                        <PlayerCounter
+                          player={displayPlayer2Num as 1 | 2}
+                          playerState={displayPlayer2}
+                          isHorizontal
+                          isHighlighted={tossHighlight === displayPlayer2Num}
+                          isWinner={tossWinner === displayPlayer2Num}
+                          canInteract={!isSharedMode || socketHook.canInteractWithPlayer(displayPlayer2Num as 1 | 2)}
+                          animKey={displayPlayer2Num === 1 ? animationKey.player1 : animationKey.player2}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Divider line */}
+                  <div className="w-0.5 flex-shrink-0 bg-gradient-to-b from-transparent via-white/30 to-transparent" />
+
+                  {/* Me (right) - displayPlayer1 */}
+                  <div className="flex-1 h-full relative overflow-hidden">
+                    {containerSize.height > 0 && (
+                      <div
+                        className="absolute"
+                        style={{
+                          top: '50%',
+                          left: '50%',
+                          width: containerSize.height,
+                          height: containerSize.width / 2,
+                          transform: 'translate(-50%, -50%) rotate(-90deg)',
+                        }}
+                      >
+                        <PlayerCounter
+                          player={displayPlayer1Num as 1 | 2}
+                          playerState={displayPlayer1}
+                          isHorizontal
+                          isHighlighted={tossHighlight === displayPlayer1Num}
+                          isWinner={tossWinner === displayPlayer1Num}
+                          canInteract={!isSharedMode || socketHook.canInteractWithPlayer(displayPlayer1Num as 1 | 2)}
+                          animKey={displayPlayer1Num === 1 ? animationKey.player1 : animationKey.player2}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Timer overlay - outside player zones container */}
             <div className="absolute left-1/2 top-1/2 z-20 pointer-events-auto" style={{ transform: 'translate(-50%, -50%)' }}>
-              <div className={`flex flex-col items-center gap-2 md:gap-4 px-2 py-2 md:px-4 md:py-4 rounded-lg md:rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800' : 'bg-white'} shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
-                {/* Play/Pause button */}
-                <button
-                  onClick={() => setTimerRunning(!timerRunning)}
-                  className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
-                  style={{ transform: 'rotate(-90deg)' }}
-                >
-                  {timerRunning ? <Pause className="w-4 h-4 md:w-6 md:h-6" /> : <Play className="w-4 h-4 md:w-6 md:h-6" />}
-                </button>
-
-                {/* Timers side by side */}
-                <div className="flex items-center">
+              {streamMode ? (
+                /* Stream mode: single timer, no rotation */
+                <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                  {(!isSharedMode || socketHook.canControlTimer()) && (
+                    <button
+                      onClick={toggleTimer}
+                      className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                    >
+                      {timerRunning ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Play className="w-4 h-4 md:w-5 md:h-5" />}
+                    </button>
+                  )}
                   <span
-                    className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                    style={{ transform: 'rotate(90deg)', marginRight: '-15px', width: '50px', textAlign: 'center' }}
+                    className={`font-mono text-lg md:text-2xl font-bold ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
                   >
                     {formatTimer(timerSeconds)}
                   </span>
-                  <span
-                    className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                    style={{ transform: 'rotate(-90deg)', marginLeft: '-15px', width: '50px', textAlign: 'center' }}
-                  >
-                    {formatTimer(timerSeconds)}
-                  </span>
+                  {(!isSharedMode || socketHook.canControlTimer()) && (
+                    <button
+                      onClick={resetTimer}
+                      className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                      title={t.loreCounter.timerReset}
+                    >
+                      <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
+                    </button>
+                  )}
                 </div>
+              ) : (
+                /* Normal mode: dual rotated timers */
+                <div className={`flex flex-col items-center gap-2 md:gap-4 px-2 py-2 md:px-4 md:py-4 rounded-lg md:rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800' : 'bg-white'} shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                  {/* Play/Pause button (hidden for players in shared mode) */}
+                  {(!isSharedMode || socketHook.canControlTimer()) && (
+                    <button
+                      onClick={toggleTimer}
+                      className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
+                      style={{ transform: 'rotate(-90deg)' }}
+                    >
+                      {timerRunning ? <Pause className="w-4 h-4 md:w-6 md:h-6" /> : <Play className="w-4 h-4 md:w-6 md:h-6" />}
+                    </button>
+                  )}
 
-                {/* Reset button */}
-                <button
-                  onClick={() => {
-                    setTimerRunning(false);
-                    setTimerSeconds(prefs.timerDuration);
-                  }}
-                  className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
-                  style={{ transform: 'rotate(-90deg)' }}
-                  title={t.loreCounter.timerReset}
-                >
-                  <RotateCcw className="w-4 h-4 md:w-6 md:h-6" />
-                </button>
-              </div>
+                  {/* Timers side by side */}
+                  <div className="flex items-center">
+                    <span
+                      className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                      style={{ transform: 'rotate(90deg)', marginRight: '-15px', width: '50px', textAlign: 'center' }}
+                    >
+                      {formatTimer(timerSeconds)}
+                    </span>
+                    <span
+                      className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                      style={{ transform: 'rotate(-90deg)', marginLeft: '-15px', width: '50px', textAlign: 'center' }}
+                    >
+                      {formatTimer(timerSeconds)}
+                    </span>
+                  </div>
+
+                  {/* Reset button (hidden for players in shared mode) */}
+                  {(!isSharedMode || socketHook.canControlTimer()) && (
+                    <button
+                      onClick={resetTimer}
+                      className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
+                      style={{ transform: 'rotate(-90deg)' }}
+                      title={t.loreCounter.timerReset}
+                    >
+                      <RotateCcw className="w-4 h-4 md:w-6 md:h-6" />
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
 
         {/* Footer bar */}
         <div className={`${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
-          <button
-            onClick={() => setShowResetConfirm(true)}
-            className="p-2 md:p-3 rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition"
-            title={t.loreCounter.reset}
-          >
-            <RotateCcw className="w-5 h-5 md:w-7 md:h-7" />
-          </button>
+          <div className="flex items-center gap-1 md:gap-2">
+            <button
+              onClick={() => setShowLeaveConfirm(true)}
+              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              title="Home"
+            >
+              <Home className="w-5 h-5 md:w-7 md:h-7" />
+            </button>
+            <button
+              onClick={() => setShowResetConfirm(true)}
+              className="p-2 md:p-3 rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition"
+              title={t.loreCounter.reset}
+            >
+              <RotateCcw className="w-5 h-5 md:w-7 md:h-7" />
+            </button>
+          </div>
 
           <div className="flex items-center gap-1 md:gap-3">
             <button
@@ -1053,13 +1398,31 @@ export function LoreCounterPage() {
             </button>
           </div>
 
-          {!isPopup && (
+          {!isPopup && !isSharedMode && (
+            <div className="flex items-center gap-1 md:gap-2">
+              <button
+                onClick={handleCreateSession}
+                className="p-2 md:p-3 rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition"
+                title={t.loreCounter?.shareCounter || 'Share counter'}
+              >
+                <UserPlus className="w-5 h-5 md:w-7 md:h-7" />
+              </button>
+              <button
+                onClick={openPopupWindow}
+                className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+                title={t.loreCounter.openWindow}
+              >
+                <ExternalLink className="w-5 h-5 md:w-7 md:h-7" />
+              </button>
+            </div>
+          )}
+          {!isPopup && isSharedMode && (
             <button
-              onClick={openPopupWindow}
+              onClick={() => setShowShareModal(true)}
               className="p-2 md:p-3 rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition"
-              title={t.loreCounter.openWindow}
+              title={t.loreCounter?.shareSession || 'Share Session'}
             >
-              <ExternalLink className="w-5 h-5 md:w-7 md:h-7" />
+              <Share2 className="w-5 h-5 md:w-7 md:h-7" />
             </button>
           )}
         </div>
@@ -1090,12 +1453,38 @@ export function LoreCounterPage() {
           </div>
         )}
 
+        {/* Leave Confirmation Modal */}
+        {showLeaveConfirm && (
+          <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowLeaveConfirm(false)}>
+            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`} onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-xl font-bold mb-2">{t.loreCounter?.leaveConfirmTitle || 'Leave?'}</h3>
+              <p className={prefs.theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}>
+                {t.loreCounter?.leaveConfirmMessage || 'Are you sure you want to leave the counter?'}
+              </p>
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={() => setShowLeaveConfirm(false)}
+                  className={`flex-1 px-4 py-2 rounded-lg border ${cardClasses} hover:bg-gray-700/50 transition`}
+                >
+                  {t.loreCounter.cancel}
+                </button>
+                <button
+                  onClick={() => navigate('/')}
+                  className="flex-1 px-4 py-2 rounded-lg bg-purple-500 text-white hover:bg-purple-600 transition"
+                >
+                  {t.loreCounter.confirm}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* History Modal */}
         {showHistory && (
           <HistoryModal
             history={state.history}
-            player1Name={state.player1.name || t.loreCounter.player1Default}
-            player2Name={state.player2.name || t.loreCounter.player2Default}
+            player1Name={effectiveState.player1.name || t.loreCounter.player1Default}
+            player2Name={effectiveState.player2.name || t.loreCounter.player2Default}
             onClose={() => setShowHistory(false)}
             onClear={() => setState({ ...state, history: [] })}
             theme={prefs.theme}
@@ -1108,11 +1497,43 @@ export function LoreCounterPage() {
           <SettingsModal
             prefs={prefs}
             setPrefs={setPrefs}
-            state={state}
+            state={effectiveState}
             setState={setState}
             setTimerSeconds={setTimerSeconds}
             onClose={() => setShowSettings(false)}
             cardClasses={cardClasses}
+            isSharedMode={isSharedMode}
+            canModifyColors={socketHook.canModifyColors()}
+            onUpdatePlayerColor={socketHook.updatePlayerColor}
+            onUpdatePlayerName={socketHook.updatePlayerName}
+            canModifyPlayerName={socketHook.canModifyPlayerName}
+          />
+        )}
+
+        {/* Role Selection Modal */}
+        {showRoleSelection && socketHook.availableRoles && (
+          <RoleSelectionModal
+            availableRoles={socketHook.availableRoles}
+            onSelect={handleRoleSelect}
+            onClose={() => navigate('/tools/lore-counter')}
+            cardClasses={cardClasses}
+            theme={prefs.theme}
+          />
+        )}
+
+        {/* Share Session Modal */}
+        {showShareModal && isSharedMode && roomId && (
+          <ShareSessionModal
+            roomId={roomId}
+            participants={socketHook.participants}
+            isCreator={socketHook.isCreator()}
+            onClose={() => setShowShareModal(false)}
+            onCloseSession={() => {
+              socketHook.closeRoom();
+              navigate('/tools/lore-counter');
+            }}
+            cardClasses={cardClasses}
+            theme={prefs.theme}
           />
         )}
       </div>
@@ -1260,6 +1681,11 @@ function SettingsModal({
   setTimerSeconds,
   onClose,
   cardClasses,
+  isSharedMode = false,
+  canModifyColors = true,
+  onUpdatePlayerColor,
+  onUpdatePlayerName,
+  canModifyPlayerName,
 }: {
   prefs: LoreCounterPrefs;
   setPrefs: (prefs: LoreCounterPrefs) => void;
@@ -1268,9 +1694,37 @@ function SettingsModal({
   setTimerSeconds: (seconds: number) => void;
   onClose: () => void;
   cardClasses: string;
+  isSharedMode?: boolean;
+  canModifyColors?: boolean;
+  onUpdatePlayerColor?: (player: 1 | 2, color: LorcanaColor) => void;
+  onUpdatePlayerName?: (player: 1 | 2, name: string) => void;
+  canModifyPlayerName?: (player: 1 | 2) => boolean;
 }) {
   const { t } = useLanguage();
   const colors: LorcanaColor[] = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+
+  const handleNameChange = (player: 1 | 2, name: string) => {
+    if (isSharedMode && onUpdatePlayerName) {
+      onUpdatePlayerName(player, name);
+    } else {
+      const playerKey = player === 1 ? 'player1' : 'player2';
+      setState({ ...state, [playerKey]: { ...state[playerKey], name } });
+    }
+  };
+
+  const handleColorChange = (player: 1 | 2, color: LorcanaColor) => {
+    if (isSharedMode && onUpdatePlayerColor) {
+      onUpdatePlayerColor(player, color);
+    } else {
+      const playerKey = player === 1 ? 'player1' : 'player2';
+      setState({ ...state, [playerKey]: { ...state[playerKey], color } });
+    }
+  };
+
+  const canEditName = (player: 1 | 2) => {
+    if (!isSharedMode) return true;
+    return canModifyPlayerName ? canModifyPlayerName(player) : false;
+  };
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
@@ -1283,22 +1737,20 @@ function SettingsModal({
           <input
             type="text"
             value={state.player2.name}
-            onChange={(e) =>
-              setState({ ...state, player2: { ...state.player2, name: e.target.value } })
-            }
+            onChange={(e) => handleNameChange(2, e.target.value)}
             placeholder={t.loreCounter.player2Default}
-            className={`w-full px-3 py-2 rounded-lg border ${cardClasses} mb-2`}
+            className={`w-full px-3 py-2 rounded-lg border ${cardClasses} mb-2 ${!canEditName(2) ? 'opacity-50 cursor-not-allowed' : ''}`}
+            disabled={!canEditName(2)}
           />
           <div className="flex gap-2">
             {colors.map((color) => (
               <button
                 key={color}
-                onClick={() =>
-                  setState({ ...state, player2: { ...state.player2, color } })
-                }
+                onClick={() => handleColorChange(2, color)}
+                disabled={isSharedMode && !canModifyColors}
                 className={`w-8 h-8 rounded-full ${LORCANA_COLORS[color].bg} ${
                   state.player2.color === color ? 'ring-2 ring-white ring-offset-2 ring-offset-gray-800' : ''
-                }`}
+                } ${isSharedMode && !canModifyColors ? 'opacity-50 cursor-not-allowed' : ''}`}
               />
             ))}
           </div>
@@ -1310,22 +1762,20 @@ function SettingsModal({
           <input
             type="text"
             value={state.player1.name}
-            onChange={(e) =>
-              setState({ ...state, player1: { ...state.player1, name: e.target.value } })
-            }
+            onChange={(e) => handleNameChange(1, e.target.value)}
             placeholder={t.loreCounter.player1Default}
-            className={`w-full px-3 py-2 rounded-lg border ${cardClasses} mb-2`}
+            className={`w-full px-3 py-2 rounded-lg border ${cardClasses} mb-2 ${!canEditName(1) ? 'opacity-50 cursor-not-allowed' : ''}`}
+            disabled={!canEditName(1)}
           />
           <div className="flex gap-2">
             {colors.map((color) => (
               <button
                 key={color}
-                onClick={() =>
-                  setState({ ...state, player1: { ...state.player1, color } })
-                }
+                onClick={() => handleColorChange(1, color)}
+                disabled={isSharedMode && !canModifyColors}
                 className={`w-8 h-8 rounded-full ${LORCANA_COLORS[color].bg} ${
                   state.player1.color === color ? 'ring-2 ring-white ring-offset-2 ring-offset-gray-800' : ''
-                }`}
+                } ${isSharedMode && !canModifyColors ? 'opacity-50 cursor-not-allowed' : ''}`}
               />
             ))}
           </div>

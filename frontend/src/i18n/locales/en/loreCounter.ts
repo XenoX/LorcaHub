@@ -10,6 +10,8 @@ export const loreCounter = {
   reset: 'Reset',
   resetConfirmTitle: 'Reset scores?',
   resetConfirmMessage: 'Both players\' scores will be reset to 0.',
+  leaveConfirmTitle: 'Leave?',
+  leaveConfirmMessage: 'Are you sure you want to leave the counter?',
   cancel: 'Cancel',
   confirm: 'Confirm',
 
@@ -85,4 +87,38 @@ export const loreCounter = {
   // Player name edit
   editName: 'Edit name',
   playerName: 'Player name',
+
+  // Shared session
+  createSession: 'Create session',
+  shareSession: 'Share session',
+  shareSessionDesc: 'Invite others to join',
+  shareLink: 'Share link',
+  copyLink: 'Copy',
+  linkCopied: 'Copied!',
+  participants: 'Participants',
+  closeSession: 'Close session',
+  connected: 'Connected',
+  disconnected: 'Disconnected',
+
+  // Role selection
+  selectRole: 'Select your role',
+  selectRoleDesc: 'How do you want to participate?',
+  selectRoleFirst: 'Please select a role',
+  roleCreator: 'Host',
+  rolePlayer1: 'Player 1',
+  rolePlayer1Desc: 'Control your own score',
+  rolePlayer2: 'Player 2',
+  rolePlayer2Desc: 'Control your own score',
+  roleSpectator: 'Spectator',
+  roleSpectatorDesc: 'Can modify both scores (referee mode)',
+  roleTaken: 'Taken',
+  enterPseudo: 'Your name',
+  pseudoPlaceholder: 'Enter your name',
+  pseudoRequired: 'Name is required',
+  joinSession: 'Join session',
+
+  // Visual controls
+  swapPlayers: 'Swap players',
+  streamMode: 'Stream mode',
+  shareCounter: 'Share counter',
 };

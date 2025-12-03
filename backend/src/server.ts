@@ -9,6 +9,7 @@ import { env } from './config/env';
 import { connectRedis } from './config/redis';
 import { setSocketInstance } from './config/socketInstance';
 import { setupSocketAuth, setupSocketHandlers } from './config/socket';
+import { setupLoreCounterSocketHandlers } from './config/loreCounterSocket';
 import { errorHandler } from './middleware/errorHandler';
 import { UploadService } from './services/upload/UploadService';
 
@@ -122,6 +123,7 @@ app.use(errorHandler);
 // Socket.io setup
 setupSocketAuth(io);
 setupSocketHandlers(io);
+setupLoreCounterSocketHandlers(io);
 
 // Start server
 async function startServer() {

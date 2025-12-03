@@ -10,6 +10,8 @@ export const loreCounter = {
   reset: 'Remettre à zéro',
   resetConfirmTitle: 'Remettre à zéro ?',
   resetConfirmMessage: 'Les scores des deux joueurs seront remis à 0.',
+  leaveConfirmTitle: 'Quitter ?',
+  leaveConfirmMessage: 'Êtes-vous sûr de vouloir quitter le compteur ?',
   cancel: 'Annuler',
   confirm: 'Confirmer',
 
@@ -85,4 +87,38 @@ export const loreCounter = {
   // Player name edit
   editName: 'Modifier le nom',
   playerName: 'Nom du joueur',
+
+  // Shared session
+  createSession: 'Créer une session',
+  shareSession: 'Partager la session',
+  shareSessionDesc: 'Invitez d\'autres joueurs',
+  shareLink: 'Lien de partage',
+  copyLink: 'Copier',
+  linkCopied: 'Copié !',
+  participants: 'Participants',
+  closeSession: 'Fermer la session',
+  connected: 'Connecté',
+  disconnected: 'Déconnecté',
+
+  // Role selection
+  selectRole: 'Choisir votre rôle',
+  selectRoleDesc: 'Comment voulez-vous participer ?',
+  selectRoleFirst: 'Veuillez sélectionner un rôle',
+  roleCreator: 'Hôte',
+  rolePlayer1: 'Joueur 1',
+  rolePlayer1Desc: 'Contrôlez votre propre score',
+  rolePlayer2: 'Joueur 2',
+  rolePlayer2Desc: 'Contrôlez votre propre score',
+  roleSpectator: 'Spectateur',
+  roleSpectatorDesc: 'Peut modifier les deux scores (mode arbitre)',
+  roleTaken: 'Occupé',
+  enterPseudo: 'Votre nom',
+  pseudoPlaceholder: 'Entrez votre nom',
+  pseudoRequired: 'Le nom est requis',
+  joinSession: 'Rejoindre la session',
+
+  // Visual controls
+  swapPlayers: 'Inverser les joueurs',
+  streamMode: 'Mode stream',
+  shareCounter: 'Partager le compteur',
 };
