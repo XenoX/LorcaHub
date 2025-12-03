@@ -26,6 +26,7 @@ import {
   Monitor,
   UserPlus,
   Home,
+  Timer,
 } from 'lucide-react';
 
 // Types
@@ -189,6 +190,7 @@ export function LoreCounterPage() {
   const [showHistory, setShowHistory] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [showTimer, setShowTimer] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lastChange, setLastChange] = useState<{ player: 1 | 2; change: number } | null>(null);
 
@@ -1091,6 +1093,15 @@ export function LoreCounterPage() {
                 <Monitor className="w-3 h-3" />
               </button>
             )}
+
+            {/* Timer toggle button */}
+            <button
+              onClick={() => setShowTimer((prev) => !prev)}
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-lg transition text-xs ${showTimer ? 'bg-blue-500/30 text-blue-400' : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'}`}
+              title={t.loreCounter?.timer || 'Timer'}
+            >
+              <Timer className="w-3 h-3" />
+            </button>
           </div>
 
           {/* Right actions */}
@@ -1149,45 +1160,47 @@ export function LoreCounterPage() {
             />
 
             {/* Timer overlay */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
-              <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
-                {/* Play/Pause button (hidden for players in shared mode) */}
-                {(!isSharedMode || socketHook.canControlTimer()) && (
-                  <button
-                    onClick={toggleTimer}
-                    className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
-                  >
-                    {timerRunning ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Play className="w-4 h-4 md:w-5 md:h-5" />}
-                  </button>
-                )}
+            {showTimer && (
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+                <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                  {/* Play/Pause button (hidden for players in shared mode) */}
+                  {(!isSharedMode || socketHook.canControlTimer()) && (
+                    <button
+                      onClick={toggleTimer}
+                      className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                    >
+                      {timerRunning ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Play className="w-4 h-4 md:w-5 md:h-5" />}
+                    </button>
+                  )}
 
-                {/* Timers stacked */}
-                <div className="flex flex-col items-center">
-                  <span
-                    className={`font-mono text-lg md:text-2xl font-bold leading-tight ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                    style={{ transform: 'rotate(180deg)' }}
-                  >
-                    {formatTimer(timerSeconds)}
-                  </span>
-                  <span
-                    className={`font-mono text-lg md:text-2xl font-bold leading-tight ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                  >
-                    {formatTimer(timerSeconds)}
-                  </span>
+                  {/* Timers stacked */}
+                  <div className="flex flex-col items-center">
+                    <span
+                      className={`font-mono text-lg md:text-2xl font-bold leading-tight ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                      style={{ transform: 'rotate(180deg)' }}
+                    >
+                      {formatTimer(timerSeconds)}
+                    </span>
+                    <span
+                      className={`font-mono text-lg md:text-2xl font-bold leading-tight ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                    >
+                      {formatTimer(timerSeconds)}
+                    </span>
+                  </div>
+
+                  {/* Reset button (hidden for players in shared mode) */}
+                  {(!isSharedMode || socketHook.canControlTimer()) && (
+                    <button
+                      onClick={resetTimer}
+                      className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                      title={t.loreCounter.timerReset}
+                    >
+                      <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
+                    </button>
+                  )}
                 </div>
-
-                {/* Reset button (hidden for players in shared mode) */}
-                {(!isSharedMode || socketHook.canControlTimer()) && (
-                  <button
-                    onClick={resetTimer}
-                    className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
-                    title={t.loreCounter.timerReset}
-                  >
-                    <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
-                  </button>
-                )}
               </div>
-            </div>
+            )}
           </div>
         ) : (
           <div className="flex-1 relative">
@@ -1287,77 +1300,79 @@ export function LoreCounterPage() {
             </div>
 
             {/* Timer overlay - outside player zones container */}
-            <div className="absolute left-1/2 top-1/2 z-20 pointer-events-auto" style={{ transform: 'translate(-50%, -50%)' }}>
-              {streamMode ? (
-                /* Stream mode: single timer, no rotation */
-                <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
-                  {(!isSharedMode || socketHook.canControlTimer()) && (
-                    <button
-                      onClick={toggleTimer}
-                      className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
-                    >
-                      {timerRunning ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Play className="w-4 h-4 md:w-5 md:h-5" />}
-                    </button>
-                  )}
-                  <span
-                    className={`font-mono text-lg md:text-2xl font-bold ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                  >
-                    {formatTimer(timerSeconds)}
-                  </span>
-                  {(!isSharedMode || socketHook.canControlTimer()) && (
-                    <button
-                      onClick={resetTimer}
-                      className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
-                      title={t.loreCounter.timerReset}
-                    >
-                      <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
-                    </button>
-                  )}
-                </div>
-              ) : (
-                /* Normal mode: dual rotated timers */
-                <div className={`flex flex-col items-center gap-2 md:gap-4 px-2 py-2 md:px-4 md:py-4 rounded-lg md:rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800' : 'bg-white'} shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
-                  {/* Play/Pause button (hidden for players in shared mode) */}
-                  {(!isSharedMode || socketHook.canControlTimer()) && (
-                    <button
-                      onClick={toggleTimer}
-                      className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
-                      style={{ transform: 'rotate(-90deg)' }}
-                    >
-                      {timerRunning ? <Pause className="w-4 h-4 md:w-6 md:h-6" /> : <Play className="w-4 h-4 md:w-6 md:h-6" />}
-                    </button>
-                  )}
-
-                  {/* Timers side by side */}
-                  <div className="flex items-center">
+            {showTimer && (
+              <div className="absolute left-1/2 top-1/2 z-20 pointer-events-auto" style={{ transform: 'translate(-50%, -50%)' }}>
+                {streamMode ? (
+                  /* Stream mode: single timer, no rotation */
+                  <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                    {(!isSharedMode || socketHook.canControlTimer()) && (
+                      <button
+                        onClick={toggleTimer}
+                        className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                      >
+                        {timerRunning ? <Pause className="w-4 h-4 md:w-5 md:h-5" /> : <Play className="w-4 h-4 md:w-5 md:h-5" />}
+                      </button>
+                    )}
                     <span
-                      className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                      style={{ transform: 'rotate(90deg)', marginRight: '-15px', width: '50px', textAlign: 'center' }}
+                      className={`font-mono text-lg md:text-2xl font-bold ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
                     >
                       {formatTimer(timerSeconds)}
                     </span>
-                    <span
-                      className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
-                      style={{ transform: 'rotate(-90deg)', marginLeft: '-15px', width: '50px', textAlign: 'center' }}
-                    >
-                      {formatTimer(timerSeconds)}
-                    </span>
+                    {(!isSharedMode || socketHook.canControlTimer()) && (
+                      <button
+                        onClick={resetTimer}
+                        className="p-1.5 rounded-lg hover:bg-gray-700/30 transition"
+                        title={t.loreCounter.timerReset}
+                      >
+                        <RotateCcw className="w-4 h-4 md:w-5 md:h-5" />
+                      </button>
+                    )}
                   </div>
+                ) : (
+                  /* Normal mode: dual rotated timers */
+                  <div className={`flex flex-col items-center gap-2 md:gap-4 px-2 py-2 md:px-4 md:py-4 rounded-lg md:rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800' : 'bg-white'} shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
+                    {/* Play/Pause button (hidden for players in shared mode) */}
+                    {(!isSharedMode || socketHook.canControlTimer()) && (
+                      <button
+                        onClick={toggleTimer}
+                        className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
+                        style={{ transform: 'rotate(-90deg)' }}
+                      >
+                        {timerRunning ? <Pause className="w-4 h-4 md:w-6 md:h-6" /> : <Play className="w-4 h-4 md:w-6 md:h-6" />}
+                      </button>
+                    )}
 
-                  {/* Reset button (hidden for players in shared mode) */}
-                  {(!isSharedMode || socketHook.canControlTimer()) && (
-                    <button
-                      onClick={resetTimer}
-                      className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
-                      style={{ transform: 'rotate(-90deg)' }}
-                      title={t.loreCounter.timerReset}
-                    >
-                      <RotateCcw className="w-4 h-4 md:w-6 md:h-6" />
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
+                    {/* Timers side by side */}
+                    <div className="flex items-center">
+                      <span
+                        className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                        style={{ transform: 'rotate(90deg)', marginRight: '-15px', width: '50px', textAlign: 'center' }}
+                      >
+                        {formatTimer(timerSeconds)}
+                      </span>
+                      <span
+                        className={`font-mono text-xs md:text-lg font-bold whitespace-nowrap tabular-nums ${timerSeconds <= 300 ? 'text-red-500' : ''}`}
+                        style={{ transform: 'rotate(-90deg)', marginLeft: '-15px', width: '50px', textAlign: 'center' }}
+                      >
+                        {formatTimer(timerSeconds)}
+                      </span>
+                    </div>
+
+                    {/* Reset button (hidden for players in shared mode) */}
+                    {(!isSharedMode || socketHook.canControlTimer()) && (
+                      <button
+                        onClick={resetTimer}
+                        className="p-1 md:p-2 rounded-lg hover:bg-gray-700/30 transition"
+                        style={{ transform: 'rotate(-90deg)' }}
+                        title={t.loreCounter.timerReset}
+                      >
+                        <RotateCcw className="w-4 h-4 md:w-6 md:h-6" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
