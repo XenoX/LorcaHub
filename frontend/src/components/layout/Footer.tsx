@@ -17,7 +17,7 @@ export function Footer() {
         </div>
 
         {/* External Links */}
-        <div className="flex justify-center gap-6 mb-3 text-xs">
+        <div className="flex flex-wrap justify-center gap-3 sm:gap-6 mb-3 text-xs">
           <a
             href="https://www.disneylorcana.com"
             target="_blank"
@@ -51,28 +51,28 @@ export function Footer() {
         <KofiButton />
 
         {/* Legal Links */}
-        <div className="flex justify-center gap-4 mb-4 text-xs">
+        <div className="flex flex-wrap justify-center gap-x-2 gap-y-1 sm:gap-x-4 mb-4 text-xs">
           <Link
             to="/brand-kit"
             className="text-gray-500 hover:text-amber-400 transition"
           >
             {t.footer.links.brandKit}
           </Link>
-          <span className="text-gray-700">•</span>
+          <span className="text-gray-700 hidden sm:inline">•</span>
           <Link
             to="/legal-notice"
             className="text-gray-500 hover:text-purple-400 transition"
           >
             {t.footer.links.legalNotice}
           </Link>
-          <span className="text-gray-700">•</span>
+          <span className="text-gray-700 hidden sm:inline">•</span>
           <Link
             to="/terms-of-service"
             className="text-gray-500 hover:text-purple-400 transition"
           >
             {t.footer.links.terms}
           </Link>
-          <span className="text-gray-700">•</span>
+          <span className="text-gray-700 hidden sm:inline">•</span>
           <Link
             to="/privacy-policy"
             className="text-gray-500 hover:text-purple-400 transition"
