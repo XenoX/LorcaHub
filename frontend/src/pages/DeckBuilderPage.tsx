@@ -47,7 +47,6 @@ import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator
 import { useDeckFilters } from '../hooks/useDeckFilters';
 import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
-import { useSwipeBack } from '../hooks/useSwipeBack';
 import { LORCANA_COLORS, SortOrder } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
 import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
@@ -107,9 +106,6 @@ export function DeckBuilderPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // Swipe back gesture for mobile
-  useSwipeBack({ onSwipeBack: () => navigate('/decks') });
 
   // Tab state - default to 'view', or use tab from URL
   const [activeTab, setActiveTab] = useState<TabType>(() => {

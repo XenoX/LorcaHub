@@ -21,7 +21,6 @@ import { useToast } from '../contexts/ToastContext';
 import { useTranslation, useLanguage } from '../i18n/LanguageContext';
 import { useApiError } from '../utils/apiErrors';
 import { useTournamentSocket } from '../hooks/useTournamentSocket';
-import { useSwipeBack } from '../hooks/useSwipeBack';
 import { format, isValid } from 'date-fns';
 import { fr, enUS, de, it } from 'date-fns/locale';
 import { slugify } from '../utils/slugUtils';
@@ -78,16 +77,6 @@ export function TournamentAdminPage() {
 
   // Connect to tournament Socket.io for real-time updates (skip if completed)
   useTournamentSocket(id, tournament?.status);
-
-  // Swipe back gesture for mobile
-  useSwipeBack({
-    onSwipeBack: () => {
-      if (tournament) {
-        navigate(`/tournaments/${id}/${slugify(tournament.name)}`);
-      }
-    },
-    enabled: !!tournament,
-  });
 
   const getDateFnsLocale = () => {
     switch (language) {
