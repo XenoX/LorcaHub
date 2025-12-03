@@ -643,15 +643,14 @@ export function LoreCounterPage() {
 
         {/* Left zone - Minus */}
         <button
-          onMouseDown={() => startHold(player, -1)}
-          onMouseUp={stopHold}
-          onMouseLeave={stopHold}
-          onTouchStart={() => startHold(player, -1)}
-          onTouchEnd={stopHold}
+          onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, -1); }}
+          onPointerUp={(e) => { (e.target as HTMLElement).releasePointerCapture(e.pointerId); stopHold(); }}
+          onPointerCancel={stopHold}
+          onPointerLeave={stopHold}
           disabled={tossAnimating}
-          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group relative z-10 select-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
+          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group relative z-10 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
         >
-          <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200">
+          <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200 pointer-events-none">
             −
           </div>
         </button>
@@ -714,15 +713,14 @@ export function LoreCounterPage() {
 
         {/* Right zone - Plus */}
         <button
-          onMouseDown={() => startHold(player, 1)}
-          onMouseUp={stopHold}
-          onMouseLeave={stopHold}
-          onTouchStart={() => startHold(player, 1)}
-          onTouchEnd={stopHold}
+          onPointerDown={(e) => { e.preventDefault(); (e.target as HTMLElement).setPointerCapture(e.pointerId); startHold(player, 1); }}
+          onPointerUp={(e) => { (e.target as HTMLElement).releasePointerCapture(e.pointerId); stopHold(); }}
+          onPointerCancel={stopHold}
+          onPointerLeave={stopHold}
           disabled={tossAnimating}
-          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group relative z-10 select-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
+          className={`flex-1 flex items-center justify-center transition-all duration-200 hover:bg-black/10 active:bg-black/20 group relative z-10 select-none touch-none ${tossAnimating ? 'cursor-not-allowed' : ''}`}
         >
-          <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200">
+          <div className="text-4xl md:text-5xl font-light text-white/40 group-hover:text-white/70 group-active:text-white group-active:scale-90 transition-all duration-200 pointer-events-none">
             +
           </div>
         </button>
