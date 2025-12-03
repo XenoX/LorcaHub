@@ -10,6 +10,8 @@ export const loreCounter = {
   reset: 'Zurücksetzen',
   resetConfirmTitle: 'Zurücksetzen?',
   resetConfirmMessage: 'Die Punktzahlen beider Spieler werden auf 0 zurückgesetzt.',
+  leaveConfirmTitle: 'Verlassen?',
+  leaveConfirmMessage: 'Möchtest du den Zähler wirklich verlassen?',
   cancel: 'Abbrechen',
   confirm: 'Bestätigen',
 
