@@ -119,6 +119,7 @@ export const admin = {
     creator: 'Ersteller',
     members: 'Mitglieder',
     recruit: 'Rekrutierung',
+    allRecruitment: 'Alle',
     createdAt: 'Erstellt am',
     actions: 'Aktionen',
     view: 'Ansehen',

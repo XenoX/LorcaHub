@@ -47,7 +47,6 @@ import { isValidYoutubeUrl, getYoutubeEmbedUrl } from '../utils/youtubeValidator
 import { useDeckFilters } from '../hooks/useDeckFilters';
 import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
-import { useSwipeBack } from '../hooks/useSwipeBack';
 import { LORCANA_COLORS, SortOrder } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
 import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
@@ -107,9 +106,6 @@ export function DeckBuilderPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // Swipe back gesture for mobile
-  useSwipeBack({ onSwipeBack: () => navigate('/decks') });
 
   // Tab state - default to 'view', or use tab from URL
   const [activeTab, setActiveTab] = useState<TabType>(() => {
@@ -848,6 +844,11 @@ export function DeckBuilderPage() {
   // Calculate total cards in deck with optimistic quantities (exclude sideboard)
   const totalCards = mainDeckCards.reduce((sum, deckCard) => sum + deckCard.quantity, 0);
 
+  // Calculate non-inkable cards count
+  const nonInkableCount = mainDeckCards
+    .filter(dc => !dc.card.inkwell)
+    .reduce((sum, dc) => sum + dc.quantity, 0);
+
   // Calculate validity in both formats
   const { coreValid, infinityValid } = deck ? calculateDeckFormatValidity(deck) : { coreValid: false, infinityValid: false };
 
@@ -1259,7 +1260,7 @@ export function DeckBuilderPage() {
 
           <div>
             <div>
-              <div className="flex items-center gap-3 mb-2">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
                 <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">{deck.name}</h1>
                 {deck.colors.length > 0 && (
                   <ColorIcons colors={deck.colors} size="md" />
@@ -1284,11 +1285,19 @@ export function DeckBuilderPage() {
                     </Link>
                   )}
 
-                  <div className="flex items-center gap-2 text-gray-400">
+                  <div className="flex items-center gap-1 text-gray-400">
                     <CardStackIcon className="w-4 h-4" />
-                    <span>{totalCards}<span className="hidden md:inline"> {t.decks.cards}</span></span>
+                    <span>{totalCards}</span>
                   </div>
 
+                  <div className="flex items-center gap-1 text-gray-400">
+                    <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
+                    <span>{nonInkableCount}</span>
+                  </div>
+                </div>
+
+                {/* Format validity + Archetypes */}
+                <div className="flex flex-wrap items-center gap-1">
                   {/* CORE format validity */}
                   <span
                     className={`px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-semibold flex items-center gap-1 ${
@@ -1310,21 +1319,17 @@ export function DeckBuilderPage() {
                   >
                     {infinityValid ? '✓' : '✕'} INFINITY
                   </span>
-                </div>
 
-                {/* Archetypes */}
-                {deck.archetypes.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {deck.archetypes.map((archetype) => (
-                      <span
-                        key={archetype}
-                        className="px-2 py-1 bg-amber-900/30 text-amber-400 rounded text-xs font-medium border border-amber-700/50"
-                      >
-                        {archetype}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                  {/* Archetypes */}
+                  {deck.archetypes.map((archetype) => (
+                    <span
+                      key={archetype}
+                      className="px-2 py-1 bg-amber-900/30 text-amber-400 rounded text-xs font-medium border border-amber-700/50"
+                    >
+                      {archetype}
+                    </span>
+                  ))}
+                </div>
 
                 {/* Description */}
                 {deck.description && (

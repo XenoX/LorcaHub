@@ -191,13 +191,18 @@ export class DeckService {
       const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
       const sortedColors = colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
 
-      if (colors.length <= 2) {
-        // Exclusive: exact match for 1-2 colors
+      if (colors.length === 1) {
+        // 1 color: inclusive - show all decks containing this color
+        where.colors = {
+          hasSome: sortedColors,
+        };
+      } else if (colors.length === 2) {
+        // 2 colors: exact match for bi-color decks
         where.colors = {
           equals: sortedColors,
         };
       } else {
-        // Inclusive: at least one color matches for 3+ colors
+        // 3+ colors: inclusive - show decks containing any of these colors
         where.colors = {
           hasSome: sortedColors,
         };
@@ -605,13 +610,18 @@ export class DeckService {
       const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
       const sortedColors = colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
 
-      if (colors.length <= 2) {
-        // Exclusive: exact match for 1-2 colors
+      if (colors.length === 1) {
+        // 1 color: inclusive - show all decks containing this color
+        where.colors = {
+          hasSome: sortedColors,
+        };
+      } else if (colors.length === 2) {
+        // 2 colors: exact match for bi-color decks
         where.colors = {
           equals: sortedColors,
         };
       } else {
-        // Inclusive: at least one color matches for 3+ colors
+        // 3+ colors: inclusive - show decks containing any of these colors
         where.colors = {
           hasSome: sortedColors,
         };

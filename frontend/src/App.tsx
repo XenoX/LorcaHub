@@ -9,6 +9,7 @@ import { ToastProvider } from './contexts/ToastContext'
 import { ProxyProvider } from './contexts/ProxyContext'
 import { MobileMenuProvider } from './contexts/MobileMenuContext'
 import { SwipeHandler } from './components/gestures/SwipeHandler'
+import { SwipeBackHandler } from './components/common/SwipeBackHandler'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { AdminRoute } from './components/auth/AdminRoute'
 import { Header } from './components/layout/Header'
@@ -101,6 +102,7 @@ function App() {
             <QueryClientProvider client={queryClient}>
               <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <SwipeHandler />
+              <SwipeBackHandler />
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/cards" element={<CardsPage />} />
