@@ -28,7 +28,7 @@ const filtersToSearchParams = (
   colors: string[],
   tags: string[],
   liked: boolean,
-  collectionRange: [number, number]
+  collectionMin: number
 ): URLSearchParams => {
   const params = new URLSearchParams();
 
@@ -40,10 +40,9 @@ const filtersToSearchParams = (
   if (tags.length > 0) params.set('tags', tags.join(','));
   if (liked) params.set('liked', 'true');
 
-  // Only add collection range if not default [0, 100]
-  if (collectionRange[0] !== 0 || collectionRange[1] !== 100) {
-    params.set('collectionMin', collectionRange[0].toString());
-    params.set('collectionMax', collectionRange[1].toString());
+  // Only add collection min if not default (0)
+  if (collectionMin > 0) {
+    params.set('collectionMin', collectionMin.toString());
   }
 
   return params;
@@ -55,12 +54,9 @@ const searchParamsToFilters = (params: URLSearchParams) => {
   const colors = params.get('colors')?.split(',').filter(Boolean) || [];
   const tags = params.get('tags')?.split(',').filter(Boolean) || [];
   const liked = params.get('liked') === 'true';
-
   const collectionMin = parseInt(params.get('collectionMin') || '0', 10);
-  const collectionMax = parseInt(params.get('collectionMax') || '100', 10);
-  const collectionRange: [number, number] = [collectionMin, collectionMax];
 
-  return { tab, format, colors, tags, liked, collectionRange };
+  return { tab, format, colors, tags, liked, collectionMin };
 };
 
 function DecksPageContent() {
@@ -82,7 +78,7 @@ function DecksPageContent() {
     colors: [],
     tags: [],
     liked: false,
-    collectionRange: [0, 100],
+    collectionMin: 0,
   });
 
   // Sync filters from URL (on mount and when URL changes externally)
@@ -94,7 +90,7 @@ function DecksPageContent() {
       colors: urlFilters.colors,
       tags: urlFilters.tags,
       liked: urlFilters.liked,
-      collectionRange: urlFilters.collectionRange,
+      collectionMin: urlFilters.collectionMin,
     });
     if (!isInitialized) {
       setIsInitialized(true);
@@ -110,7 +106,7 @@ function DecksPageContent() {
         deckFilters.colors,
         deckFilters.tags,
         deckFilters.liked,
-        deckFilters.collectionRange
+        deckFilters.collectionMin
       );
       // Only update if different from current URL (use window.location.search to avoid dependency loop)
       const currentParams = new URLSearchParams(window.location.search);
@@ -170,12 +166,11 @@ function DecksPageContent() {
   // Flatten all pages into a single array
   const allDecks = data?.pages.flatMap(page => page.decks) ?? [];
 
-  // Filter by collection percentage (frontend only)
-  const decks = user && (deckFilters.collectionRange[0] > 0 || deckFilters.collectionRange[1] < 100)
+  // Filter by collection percentage (frontend only) - threshold minimum
+  const decks = user && deckFilters.collectionMin > 0
     ? allDecks.filter(deck => {
         if (deck.collectionPercentage === undefined) return true; // Show decks without collection data
-        return deck.collectionPercentage >= deckFilters.collectionRange[0] &&
-               deck.collectionPercentage <= deckFilters.collectionRange[1];
+        return deck.collectionPercentage >= deckFilters.collectionMin;
       })
     : allDecks;
 
@@ -186,7 +181,7 @@ function DecksPageContent() {
       colors: [],
       tags: [],
       liked: false,
-      collectionRange: [0, 100],
+      collectionMin: 0,
     });
   };
 
