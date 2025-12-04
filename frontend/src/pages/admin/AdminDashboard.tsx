@@ -61,8 +61,8 @@ export function AdminDashboard() {
         getReportStats(),
         cardService.getTotalCardCount(),
         getUsers({ limit: 5 }),
-        getDecks({ limit: 5 }),
-        getTeams({ limit: 5 }),
+        getDecks({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
+        getTeams({ limit: 5, sortBy: 'createdAt' }),
         getTournaments({ limit: 5 }),
       ]);
 

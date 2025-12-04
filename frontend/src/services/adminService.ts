@@ -41,6 +41,8 @@ export interface AdminDeck {
   stats: {
     likesCount: number;
     cardsCount: number;
+    sessionsCount: number;
+    matchesCount: number;
   };
 }
 
@@ -211,6 +213,8 @@ export async function getDecks(params?: {
   colors?: string[];
   isPublic?: boolean;
   isOfficial?: boolean;
+  sortBy?: 'createdAt' | 'sessions' | 'matches';
+  sortOrder?: 'asc' | 'desc';
   page?: number;
   limit?: number;
 }) {
@@ -326,6 +330,7 @@ export interface AdminTeam {
 export async function getTeams(params?: {
   search?: string;
   isPublic?: boolean;
+  sortBy?: 'default' | 'createdAt';
   page?: number;
   limit?: number;
 }) {
@@ -345,6 +350,8 @@ export async function getTournaments(params?: {
   format?: 'CORE' | 'INFINITY';
   playType?: 'REMOTE' | 'PHYSICAL';
   status?: string;
+  sortBy?: 'createdAt' | 'startDate';
+  sortOrder?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
 }) {

@@ -100,7 +100,7 @@ router.get('/users/:id', async (req: AuthRequest, res) => {
  */
 router.get('/decks', async (req: AuthRequest, res) => {
   try {
-    const { search, format, colors, isPublic, isOfficial, page, limit } = req.query;
+    const { search, format, colors, isPublic, isOfficial, sortBy, sortOrder, page, limit } = req.query;
 
     const result = await AdminDeckService.getAllDecks({
       search: search as string,
@@ -108,6 +108,8 @@ router.get('/decks', async (req: AuthRequest, res) => {
       colors: colors ? (colors as string).split(',') : undefined,
       isPublic: isPublic === 'true' ? true : isPublic === 'false' ? false : undefined,
       isOfficial: isOfficial === 'true' ? true : isOfficial === 'false' ? false : undefined,
+      sortBy: sortBy as 'createdAt' | 'sessions' | 'matches' | undefined,
+      sortOrder: sortOrder as 'asc' | 'desc' | undefined,
       page: page ? parseInt(page as string) : undefined,
       limit: limit ? parseInt(limit as string) : undefined,
     });
@@ -306,7 +308,7 @@ router.get('/analytics/recent-activity', async (req: AuthRequest, res) => {
  */
 router.get('/tournaments', async (req: AuthRequest, res) => {
   try {
-    const { query, format, playType, status, limit, offset } = req.query;
+    const { query, format, playType, status, sortBy, sortOrder, limit, offset } = req.query;
 
     const filters: any = {};
 
@@ -329,12 +331,20 @@ router.get('/tournaments', async (req: AuthRequest, res) => {
       filters.status = status;
     }
 
+    // Build orderBy clause
+    let orderBy: any = { createdAt: 'desc' };
+    if (sortBy === 'startDate') {
+      orderBy = { startDate: sortOrder === 'asc' ? 'asc' : 'desc' };
+    } else if (sortBy === 'createdAt') {
+      orderBy = { createdAt: sortOrder === 'asc' ? 'asc' : 'desc' };
+    }
+
     const [tournaments, total] = await Promise.all([
       prisma.tournament.findMany({
         where: filters,
         take: limit ? parseInt(limit as string) : 20,
         skip: offset ? parseInt(offset as string) : 0,
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         include: {
           creator: {
             select: {
