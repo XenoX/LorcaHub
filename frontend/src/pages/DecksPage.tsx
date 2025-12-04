@@ -347,7 +347,7 @@ function DecksPageContent() {
                 <DeckCard
                   key={deck.id}
                   deck={deck}
-                  onDelete={user && deck.userId === user.id ? handleDeleteDeck : undefined}
+                  onDelete={activeTab === 'myDecks' && user && deck.userId === user.id ? handleDeleteDeck : undefined}
                   showCreator={activeTab === 'community' || activeTab === 'official'}
                   isSelected={isSelected(deck.id)}
                   onToggleSelect={toggleDeckSelection}

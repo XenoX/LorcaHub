@@ -193,10 +193,15 @@ export function LoreCounterPage() {
   const [showTimer, setShowTimer] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lastChange, setLastChange] = useState<{ player: 1 | 2; change: number } | null>(null);
+  const [barsHidden, setBarsHidden] = useState(false);
+  const touchStartRef = useRef<{ y: number; time: number } | null>(null);
+  const autoHideTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Shared mode state
   const [showRoleSelection, setShowRoleSelection] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showDisconnectedModal, setShowDisconnectedModal] = useState(false);
+  const [wasConnected, setWasConnected] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [hasCheckedRoom, setHasCheckedRoom] = useState(false);
   const [manualSwapPlayers, setManualSwapPlayers] = useState(false);
@@ -338,6 +343,38 @@ export function LoreCounterPage() {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
+  // Wake Lock to prevent screen from sleeping on mobile
+  useEffect(() => {
+    let wakeLock: WakeLockSentinel | null = null;
+
+    const requestWakeLock = async () => {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (err) {
+        // Wake lock request failed - usually due to low battery or other system restrictions
+        console.log('Wake lock request failed:', err);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+      }
+    };
+
+    requestWakeLock();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      if (wakeLock) {
+        wakeLock.release();
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+
   // Detect compact mode on resize
   useEffect(() => {
     const handleResize = () => {
@@ -361,9 +398,11 @@ export function LoreCounterPage() {
     return () => window.removeEventListener('resize', measureContainer);
   }, [prefs.orientation]);
 
-  // Reset check flag when roomId changes
+  // Reset state when roomId changes (new room)
   useEffect(() => {
     setHasCheckedRoom(false);
+    setWasConnected(false);
+    setShowDisconnectedModal(false);
   }, [roomId]);
 
   // Shared mode: Check room and show role selection when connected
@@ -416,6 +455,18 @@ export function LoreCounterPage() {
     }
   }, [isSharedMode, socketHook.sharedState?.timerSeconds, socketHook.sharedState?.timerRunning, socketHook.sharedState?.timerStartedAt]);
 
+  // Track connection status and show disconnection modal
+  useEffect(() => {
+    if (isSharedMode && socketHook.isConnected && socketHook.myRole) {
+      // We're connected with a role - mark as was connected
+      setWasConnected(true);
+      setShowDisconnectedModal(false);
+    } else if (isSharedMode && wasConnected && !socketHook.isConnected) {
+      // We were connected but lost connection - show modal
+      setShowDisconnectedModal(true);
+    }
+  }, [isSharedMode, socketHook.isConnected, socketHook.myRole, wasConnected]);
+
   // Handle role selection
   const handleRoleSelect = async (role: Role, displayName: string) => {
     setIsJoining(true);
@@ -431,6 +482,34 @@ export function LoreCounterPage() {
   const handleCreateSession = () => {
     const newRoomId = crypto.randomUUID().slice(0, 8);
     navigate(`/tools/lore-counter/${newRoomId}`);
+  };
+
+  // Disconnection modal handlers
+  const handleReconnect = () => {
+    socketHook.reconnect();
+  };
+
+  const handleNewSharedSession = () => {
+    setShowDisconnectedModal(false);
+    setWasConnected(false);
+    // Disconnect and clear before navigating to prevent auto-reconnect to old room
+    socketHook.disconnectAndClear();
+    const newRoomId = crypto.randomUUID().slice(0, 8);
+    navigate(`/tools/lore-counter/${newRoomId}`);
+  };
+
+  const handleNewLocalSession = () => {
+    setShowDisconnectedModal(false);
+    setWasConnected(false);
+    socketHook.disconnectAndClear();
+    navigate('/tools/lore-counter/app');
+  };
+
+  const handleBackToSite = () => {
+    setShowDisconnectedModal(false);
+    setWasConnected(false);
+    socketHook.disconnectAndClear();
+    navigate('/');
   };
 
   // Get effective state (shared or local)
@@ -703,14 +782,114 @@ export function LoreCounterPage() {
     }
   }, [isSharedMode, prefs.timerDuration, socketHook]);
 
-  // Toggle fullscreen
-  const toggleFullscreen = () => {
+  // Toggle fullscreen with mobile optimizations
+  const toggleFullscreen = async () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
+      try {
+        // Request fullscreen with navigation UI hidden (for immersive mode on mobile)
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+
+        // Try to lock screen orientation to current orientation
+        const orientation = screen.orientation as ScreenOrientation & { lock?: (type: string) => Promise<void> };
+        if (orientation?.lock) {
+          try {
+            await orientation.lock(orientation.type);
+          } catch {
+            // Orientation lock not supported or not allowed
+          }
+        }
+      } catch {
+        // Fullscreen not supported
+      }
     } else {
+      // Unlock orientation when exiting fullscreen
+      const orientation = screen.orientation as ScreenOrientation & { unlock?: () => void };
+      if (orientation?.unlock) {
+        try {
+          orientation.unlock();
+        } catch {
+          // Ignore errors
+        }
+      }
       document.exitFullscreen();
     }
   };
+
+  // Auto-hide bars when entering fullscreen
+  useEffect(() => {
+    if (isFullscreen) {
+      setBarsHidden(true);
+    } else {
+      setBarsHidden(false);
+      // Clear auto-hide timer when exiting fullscreen
+      if (autoHideTimerRef.current) {
+        clearTimeout(autoHideTimerRef.current);
+        autoHideTimerRef.current = null;
+      }
+    }
+  }, [isFullscreen]);
+
+  // Start auto-hide timer when bars are shown in fullscreen
+  const startAutoHideTimer = useCallback(() => {
+    if (autoHideTimerRef.current) {
+      clearTimeout(autoHideTimerRef.current);
+    }
+    autoHideTimerRef.current = setTimeout(() => {
+      if (isFullscreen) {
+        setBarsHidden(true);
+      }
+    }, 5000);
+  }, [isFullscreen]);
+
+  // Reset auto-hide timer on bar interaction
+  const handleBarInteraction = useCallback(() => {
+    if (isFullscreen && !barsHidden) {
+      startAutoHideTimer();
+    }
+  }, [isFullscreen, barsHidden, startAutoHideTimer]);
+
+  // Swipe gesture handlers for showing bars in fullscreen
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    touchStartRef.current = { y: touch.clientY, time: Date.now() };
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (!touchStartRef.current || !isFullscreen) return;
+
+    const touch = e.changedTouches[0];
+    const deltaY = touch.clientY - touchStartRef.current.y;
+    const deltaTime = Date.now() - touchStartRef.current.time;
+    const screenHeight = window.innerHeight;
+    const startY = touchStartRef.current.y;
+
+    // Minimum swipe distance and max time for gesture
+    const minSwipeDistance = 50;
+    const maxSwipeTime = 300;
+
+    if (Math.abs(deltaY) > minSwipeDistance && deltaTime < maxSwipeTime && barsHidden) {
+      // Swipe from top going down -> show bars
+      if (startY < screenHeight * 0.15 && deltaY > 0) {
+        setBarsHidden(false);
+        startAutoHideTimer();
+      }
+      // Swipe from bottom going up -> show bars
+      else if (startY > screenHeight * 0.85 && deltaY < 0) {
+        setBarsHidden(false);
+        startAutoHideTimer();
+      }
+    }
+
+    touchStartRef.current = null;
+  }, [barsHidden, isFullscreen, startAutoHideTimer]);
+
+  // Tap on edge zones to show bars when hidden in fullscreen
+  const handleEdgeTap = useCallback(() => {
+    if (barsHidden && isFullscreen) {
+      setBarsHidden(false);
+      startAutoHideTimer();
+    }
+  }, [barsHidden, isFullscreen, startAutoHideTimer]);
 
   // Do toss - decides winner and starts animation
   const doToss = useCallback(() => {
@@ -1041,9 +1220,30 @@ export function LoreCounterPage() {
         />
       )}
 
-      <div className={`h-screen overflow-hidden ${themeClasses} flex flex-col`}>
-        {/* Header bar */}
-        <div className={`${cardClasses} border-b px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
+      <div
+        className={`h-dvh overflow-hidden ${themeClasses} relative`}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {/* Tap zones to show bars when hidden in fullscreen */}
+        {isFullscreen && barsHidden && (
+          <>
+            <div
+              className="absolute top-0 left-0 right-0 h-14 z-50 cursor-pointer"
+              onClick={handleEdgeTap}
+            />
+            <div
+              className="absolute bottom-0 left-0 right-0 h-14 z-50 cursor-pointer"
+              onClick={handleEdgeTap}
+            />
+          </>
+        )}
+
+        {/* Header bar - absolute overlay */}
+        <div
+          className={`absolute top-0 left-0 right-0 z-40 ${cardClasses} border-b px-2 md:px-4 py-2 md:py-3 flex items-center justify-between transition-all duration-300 ${barsHidden ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}
+          onClick={handleBarInteraction}
+        >
           {/* Left actions */}
           <div className="flex items-center gap-1 md:gap-3">
             <button
@@ -1063,6 +1263,16 @@ export function LoreCounterPage() {
                 >
                   {socketHook.isConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
                 </div>
+                {/* TEST BUTTON - Only in development */}
+                {import.meta.env.DEV && socketHook.isConnected && (
+                  <button
+                    onClick={() => socketHook.socket?.disconnect()}
+                    className="px-2 py-1 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition text-xs"
+                    title="Test disconnect"
+                  >
+                    TEST DC
+                  </button>
+                )}
                 <button
                   onClick={() => setShowShareModal(true)}
                   className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition text-xs"
@@ -1132,9 +1342,9 @@ export function LoreCounterPage() {
           </div>
         </div>
 
-        {/* Main content */}
+        {/* Main content - takes full screen, bars overlay on top */}
         {prefs.orientation === 'vertical' ? (
-          <div className="flex-1 flex flex-col relative">
+          <div className="absolute inset-0 flex flex-col">
             {/* Opponent (top) - displayPlayer2 */}
             <PlayerCounter
               player={displayPlayer2Num as 1 | 2}
@@ -1203,7 +1413,7 @@ export function LoreCounterPage() {
             )}
           </div>
         ) : (
-          <div className="flex-1 relative">
+          <div className="absolute inset-0">
             {/* Player zones container */}
             <div ref={horizontalContainerRef} className="absolute inset-0 flex flex-row overflow-hidden">
               {streamMode ? (
@@ -1376,8 +1586,11 @@ export function LoreCounterPage() {
           </div>
         )}
 
-        {/* Footer bar */}
-        <div className={`${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
+        {/* Footer bar - absolute overlay */}
+        <div
+          className={`absolute bottom-0 left-0 right-0 z-40 ${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between transition-all duration-300 ${barsHidden ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}
+          onClick={handleBarInteraction}
+        >
           <div className="flex items-center gap-1 md:gap-2">
             <button
               onClick={() => setShowLeaveConfirm(true)}
@@ -1550,6 +1763,47 @@ export function LoreCounterPage() {
             cardClasses={cardClasses}
             theme={prefs.theme}
           />
+        )}
+
+        {/* Disconnected Modal */}
+        {showDisconnectedModal && (
+          <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`}>
+              <div className="flex items-center justify-center mb-4">
+                <WifiOff className="w-12 h-12 text-red-500" />
+              </div>
+              <h3 className="text-xl font-bold mb-2 text-center">{t.loreCounter?.disconnectedTitle || 'Connection lost'}</h3>
+              <p className={`text-center mb-6 ${prefs.theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+                {t.loreCounter?.disconnectedMessage || 'You have been disconnected from the shared session.'}
+              </p>
+              <div className="flex flex-col gap-3">
+                <button
+                  onClick={handleReconnect}
+                  className="w-full px-4 py-3 rounded-lg bg-purple-500 text-white hover:bg-purple-600 transition font-medium"
+                >
+                  {t.loreCounter?.reconnect || 'Reconnect'}
+                </button>
+                <button
+                  onClick={handleNewSharedSession}
+                  className="w-full px-4 py-3 rounded-lg bg-blue-500 text-white hover:bg-blue-600 transition font-medium"
+                >
+                  {t.loreCounter?.newSharedSession || 'New shared session'}
+                </button>
+                <button
+                  onClick={handleNewLocalSession}
+                  className={`w-full px-4 py-3 rounded-lg border ${cardClasses} hover:bg-gray-700/50 transition font-medium`}
+                >
+                  {t.loreCounter?.newLocalSession || 'Continue locally'}
+                </button>
+                <button
+                  onClick={handleBackToSite}
+                  className={`w-full px-4 py-3 rounded-lg ${prefs.theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-800'} transition`}
+                >
+                  {t.loreCounter?.backToSite || 'Back to site'}
+                </button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </>

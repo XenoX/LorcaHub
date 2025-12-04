@@ -155,4 +155,12 @@ export const loreCounter = {
   guideUseCase2: 'Online-Spiele mit Link-Sharing',
   guideUseCase3: 'Streaming und Turnier-Schiedsrichter',
   guideUseCase4: 'Solo-Training',
+
+  // Disconnection modal
+  disconnectedTitle: 'Verbindung verloren',
+  disconnectedMessage: 'Du wurdest von der geteilten Sitzung getrennt.',
+  reconnect: 'Erneut verbinden',
+  newSharedSession: 'Neue geteilte Sitzung',
+  newLocalSession: 'Lokal fortfahren',
+  backToSite: 'Zurück zur Website',
 };

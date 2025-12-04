@@ -215,11 +215,11 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
               </button>
             )}
 
-            {/* Delete button - visible on hover */}
+            {/* Delete button - always visible but discreet */}
             {onDelete && (
               <button
                 onClick={handleDeleteClick}
-                className="p-1.5 bg-red-600/80 hover:bg-red-600 text-white rounded-lg text-xs transition-all opacity-0 group-hover:opacity-100"
+                className="p-1.5 text-gray-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg text-xs transition-all"
                 aria-label={t.decks.deleteDeck}
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

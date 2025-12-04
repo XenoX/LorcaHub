@@ -34,6 +34,7 @@ interface TeamsFilters {
   neLng?: number; // Northeast longitude
   swLat?: number; // Southwest latitude
   swLng?: number; // Southwest longitude
+  sortBy?: 'default' | 'createdAt';
   limit?: number;
   offset?: number;
 }
@@ -247,6 +248,15 @@ export class TeamService {
       };
     }
 
+    // Build orderBy clause based on sortBy parameter
+    const orderBy = filters.sortBy === 'createdAt'
+      ? [{ createdAt: 'desc' as const }]
+      : [
+          { isRecruiting: 'desc' as const },  // Recruiting teams first
+          { members: { _count: 'desc' as const } },  // Then by member count
+          { updatedAt: 'desc' as const },  // Then by recent activity
+        ];
+
     // Standard query without geo filter
     const [teams, total] = await Promise.all([
       prisma.team.findMany({
@@ -266,11 +276,7 @@ export class TeamService {
             },
           },
         },
-        orderBy: [
-          { isRecruiting: 'desc' },  // Recruiting teams first
-          { members: { _count: 'desc' } },  // Then by member count
-          { updatedAt: 'desc' },  // Then by recent activity
-        ],
+        orderBy,
         take: filters.limit || 20,
         skip: filters.offset || 0,
       }),

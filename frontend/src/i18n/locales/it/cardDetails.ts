@@ -40,4 +40,5 @@ export const cardDetails = {
     presentInDecksSingular: 'Presente in {count} mazzo ({percentage}%)',
     noDecksWithCard: 'Non utilizzata in nessun mazzo',
     zoomHint: 'Tocca per ingrandire',
+    swipeToNavigate: 'Scorri per navigare',
   };
