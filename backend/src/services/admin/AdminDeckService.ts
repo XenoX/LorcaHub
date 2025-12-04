@@ -8,6 +8,8 @@ export interface DeckListFilters {
   colors?: string[];
   isPublic?: boolean;
   isOfficial?: boolean;
+  sortBy?: 'createdAt' | 'sessions' | 'matches';
+  sortOrder?: 'asc' | 'desc';
   page?: number;
   limit?: number;
 }
@@ -17,7 +19,7 @@ export class AdminDeckService {
    * Get paginated list of decks with filters
    */
   static async getAllDecks(filters: DeckListFilters = {}) {
-    const { search, format, colors, isPublic, isOfficial, page = 1, limit = 50 } = filters;
+    const { search, format, colors, isPublic, isOfficial, sortBy = 'createdAt', sortOrder = 'desc', page = 1, limit = 50 } = filters;
     const skip = (page - 1) * limit;
 
     // Build where clause
@@ -53,6 +55,15 @@ export class AdminDeckService {
       where.isOfficial = isOfficial;
     }
 
+    // Build orderBy clause
+    let orderBy: any = { createdAt: 'desc' };
+    if (sortBy === 'createdAt') {
+      orderBy = { createdAt: sortOrder };
+    } else if (sortBy === 'sessions') {
+      orderBy = { playSessions: { _count: sortOrder } };
+    }
+    // For 'matches', we'll sort in memory after fetching
+
     // Get decks with counts
     const [decks, total] = await Promise.all([
       prisma.deck.findMany({
@@ -80,27 +91,55 @@ export class AdminDeckService {
             select: {
               likes: true,
               deckCards: true,
+              playSessions: true,
+            },
+          },
+          playSessions: {
+            select: {
+              _count: {
+                select: {
+                  matches: true,
+                },
+              },
             },
           },
         },
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
+        skip: sortBy === 'matches' ? undefined : skip,
+        take: sortBy === 'matches' ? undefined : limit,
+        orderBy: sortBy === 'matches' ? undefined : orderBy,
       }),
       prisma.deck.count({ where }),
     ]);
 
-    return {
-      decks: decks.map(deck => ({
+    // Calculate total matches for each deck
+    let processedDecks = decks.map(deck => {
+      const totalMatches = deck.playSessions.reduce((sum, session) => sum + session._count.matches, 0);
+      return {
         ...deck,
         authorDisplayName: deck.user.username || deck.user.discordUsername || 'User',
         stats: {
           likesCount: deck._count.likes,
           cardsCount: deck._count.deckCards,
+          sessionsCount: deck._count.playSessions,
+          matchesCount: totalMatches,
         },
         _count: undefined,
         user: undefined,
-      })),
+        playSessions: undefined,
+      };
+    });
+
+    // Sort by matches if needed (in memory)
+    if (sortBy === 'matches') {
+      processedDecks.sort((a, b) => {
+        const diff = a.stats.matchesCount - b.stats.matchesCount;
+        return sortOrder === 'asc' ? diff : -diff;
+      });
+      processedDecks = processedDecks.slice(skip, skip + limit);
+    }
+
+    return {
+      decks: processedDecks,
       pagination: {
         page,
         limit,

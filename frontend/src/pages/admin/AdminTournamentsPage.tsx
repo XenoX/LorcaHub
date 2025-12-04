@@ -18,12 +18,14 @@ export function AdminTournamentsPage() {
   const [statusFilter, setStatusFilter] = useState<TournamentStatus | 'all'>('all');
   const [formatFilter, setFormatFilter] = useState<TournamentFormat | 'all'>('all');
   const [playTypeFilter, setPlayTypeFilter] = useState<TournamentPlayType | 'all'>('all');
+  const [sortBy, setSortBy] = useState<'createdAt' | 'startDate'>('createdAt');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(0);
   const limit = 20;
 
   useEffect(() => {
     loadTournaments();
-  }, [search, statusFilter, formatFilter, playTypeFilter, currentPage]);
+  }, [search, statusFilter, formatFilter, playTypeFilter, sortBy, sortOrder, currentPage]);
 
   const loadTournaments = async () => {
     try {
@@ -33,6 +35,8 @@ export function AdminTournamentsPage() {
       const filters: any = {
         limit,
         offset: currentPage * limit,
+        sortBy,
+        sortOrder,
       };
 
       if (search) filters.query = search;
@@ -49,6 +53,21 @@ export function AdminTournamentsPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSort = (column: 'createdAt' | 'startDate') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('desc');
+    }
+    setCurrentPage(0);
+  };
+
+  const getSortIcon = (column: 'createdAt' | 'startDate') => {
+    if (sortBy !== column) return '↕';
+    return sortOrder === 'asc' ? '↑' : '↓';
   };
 
   const handleSearchChange = (value: string) => {
@@ -250,8 +269,11 @@ export function AdminTournamentsPage() {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Participants
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      Date
+                    <th
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                      onClick={() => handleSort('startDate')}
+                    >
+                      Date début {getSortIcon('startDate')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Actions

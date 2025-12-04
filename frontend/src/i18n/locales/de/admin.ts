@@ -1,6 +1,6 @@
 export const admin = {
   // Navigation
-  adminPanel: 'Admin-Panel',
+  adminPanel: 'Admin',
 
   // Dashboard
   dashboard: {

@@ -17,11 +17,13 @@ export function AdminDecksPage() {
   const [formatFilter, setFormatFilter] = useState<'INFINITY' | 'CORE' | ''>('');
   const [publicFilter, setPublicFilter] = useState<'all' | 'public' | 'private'>('all');
   const [officialFilter, setOfficialFilter] = useState<'all' | 'official' | 'community'>('all');
+  const [sortBy, setSortBy] = useState<'createdAt' | 'sessions' | 'matches'>('createdAt');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     loadDecks();
-  }, [search, formatFilter, publicFilter, officialFilter, currentPage]);
+  }, [search, formatFilter, publicFilter, officialFilter, sortBy, sortOrder, currentPage]);
 
   const loadDecks = async () => {
     try {
@@ -31,6 +33,8 @@ export function AdminDecksPage() {
       const params: any = {
         page: currentPage,
         limit: 20,
+        sortBy,
+        sortOrder,
       };
 
       if (search) params.search = search;
@@ -47,6 +51,21 @@ export function AdminDecksPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSort = (column: 'createdAt' | 'sessions' | 'matches') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('desc');
+    }
+    setCurrentPage(1);
+  };
+
+  const getSortIcon = (column: 'createdAt' | 'sessions' | 'matches') => {
+    if (sortBy !== column) return '↕';
+    return sortOrder === 'asc' ? '↑' : '↓';
   };
 
   const handleSearchChange = (value: string) => {
@@ -220,13 +239,22 @@ export function AdminDecksPage() {
                       {t.admin.decks.deckName}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      {t.admin.decks.creator}
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.decks.format}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.decks.colors}
+                    </th>
+                    <th
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                      onClick={() => handleSort('sessions')}
+                    >
+                      Sessions {getSortIcon('sessions')}
+                    </th>
+                    <th
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                      onClick={() => handleSort('matches')}
+                    >
+                      Matchs {getSortIcon('matches')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       Stats
@@ -245,13 +273,10 @@ export function AdminDecksPage() {
                       <td className="px-6 py-4">
                         <div>
                           <p className="text-sm font-medium text-white">{deck.name}</p>
-                          <p className="text-xs text-gray-400 mt-1 line-clamp-1">
-                            {deck.description || 'No description'}
+                          <p className="text-xs text-gray-400 mt-1">
+                            {deck.authorDisplayName}
                           </p>
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
-                        {deck.authorDisplayName}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="px-2 py-1 text-xs font-medium rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/50">
@@ -260,6 +285,12 @@ export function AdminDecksPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap gap-1">{getColorBadges(deck.colors)}</div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        {deck.stats.sessionsCount}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-300">
+                        {deck.stats.matchesCount}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-400">
                         <div className="flex gap-3">
