@@ -125,6 +125,7 @@ export const decks = {
   editTab: 'Bearbeiten',
   addCards: 'Karten hinzufügen',
   deckCards: 'Deck-Karten',
+  cardsInDeck: 'Karten im Deck',
   noDeckCards: 'Keine Karten in diesem Deck',
   noSideboardCards: 'Keine Karten im Sideboard',
   statistics: 'Statistiken',

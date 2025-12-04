@@ -3157,6 +3157,8 @@ export function DeckBuilderPage() {
       <CardDetailsModal
         card={selectedCard}
         onClose={() => setSelectedCard(null)}
+        deckCards={sortedSections.flatMap(section => section.cards.map(dc => dc.card))}
+        onNavigate={setSelectedCard}
       />
 
       {/* Color confirmation modal - only for owners */}
