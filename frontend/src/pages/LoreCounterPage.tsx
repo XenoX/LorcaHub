@@ -193,6 +193,9 @@ export function LoreCounterPage() {
   const [showTimer, setShowTimer] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lastChange, setLastChange] = useState<{ player: 1 | 2; change: number } | null>(null);
+  const [barsHidden, setBarsHidden] = useState(false);
+  const touchStartRef = useRef<{ y: number; time: number } | null>(null);
+  const autoHideTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Shared mode state
   const [showRoleSelection, setShowRoleSelection] = useState(false);
@@ -779,14 +782,114 @@ export function LoreCounterPage() {
     }
   }, [isSharedMode, prefs.timerDuration, socketHook]);
 
-  // Toggle fullscreen
-  const toggleFullscreen = () => {
+  // Toggle fullscreen with mobile optimizations
+  const toggleFullscreen = async () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
+      try {
+        // Request fullscreen with navigation UI hidden (for immersive mode on mobile)
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+
+        // Try to lock screen orientation to current orientation
+        const orientation = screen.orientation as ScreenOrientation & { lock?: (type: string) => Promise<void> };
+        if (orientation?.lock) {
+          try {
+            await orientation.lock(orientation.type);
+          } catch {
+            // Orientation lock not supported or not allowed
+          }
+        }
+      } catch {
+        // Fullscreen not supported
+      }
     } else {
+      // Unlock orientation when exiting fullscreen
+      const orientation = screen.orientation as ScreenOrientation & { unlock?: () => void };
+      if (orientation?.unlock) {
+        try {
+          orientation.unlock();
+        } catch {
+          // Ignore errors
+        }
+      }
       document.exitFullscreen();
     }
   };
+
+  // Auto-hide bars when entering fullscreen
+  useEffect(() => {
+    if (isFullscreen) {
+      setBarsHidden(true);
+    } else {
+      setBarsHidden(false);
+      // Clear auto-hide timer when exiting fullscreen
+      if (autoHideTimerRef.current) {
+        clearTimeout(autoHideTimerRef.current);
+        autoHideTimerRef.current = null;
+      }
+    }
+  }, [isFullscreen]);
+
+  // Start auto-hide timer when bars are shown in fullscreen
+  const startAutoHideTimer = useCallback(() => {
+    if (autoHideTimerRef.current) {
+      clearTimeout(autoHideTimerRef.current);
+    }
+    autoHideTimerRef.current = setTimeout(() => {
+      if (isFullscreen) {
+        setBarsHidden(true);
+      }
+    }, 5000);
+  }, [isFullscreen]);
+
+  // Reset auto-hide timer on bar interaction
+  const handleBarInteraction = useCallback(() => {
+    if (isFullscreen && !barsHidden) {
+      startAutoHideTimer();
+    }
+  }, [isFullscreen, barsHidden, startAutoHideTimer]);
+
+  // Swipe gesture handlers for showing bars in fullscreen
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    touchStartRef.current = { y: touch.clientY, time: Date.now() };
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (!touchStartRef.current || !isFullscreen) return;
+
+    const touch = e.changedTouches[0];
+    const deltaY = touch.clientY - touchStartRef.current.y;
+    const deltaTime = Date.now() - touchStartRef.current.time;
+    const screenHeight = window.innerHeight;
+    const startY = touchStartRef.current.y;
+
+    // Minimum swipe distance and max time for gesture
+    const minSwipeDistance = 50;
+    const maxSwipeTime = 300;
+
+    if (Math.abs(deltaY) > minSwipeDistance && deltaTime < maxSwipeTime && barsHidden) {
+      // Swipe from top going down -> show bars
+      if (startY < screenHeight * 0.15 && deltaY > 0) {
+        setBarsHidden(false);
+        startAutoHideTimer();
+      }
+      // Swipe from bottom going up -> show bars
+      else if (startY > screenHeight * 0.85 && deltaY < 0) {
+        setBarsHidden(false);
+        startAutoHideTimer();
+      }
+    }
+
+    touchStartRef.current = null;
+  }, [barsHidden, isFullscreen, startAutoHideTimer]);
+
+  // Tap on edge zones to show bars when hidden in fullscreen
+  const handleEdgeTap = useCallback(() => {
+    if (barsHidden && isFullscreen) {
+      setBarsHidden(false);
+      startAutoHideTimer();
+    }
+  }, [barsHidden, isFullscreen, startAutoHideTimer]);
 
   // Do toss - decides winner and starts animation
   const doToss = useCallback(() => {
@@ -1117,9 +1220,30 @@ export function LoreCounterPage() {
         />
       )}
 
-      <div className={`h-screen overflow-hidden ${themeClasses} flex flex-col`}>
-        {/* Header bar */}
-        <div className={`${cardClasses} border-b px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
+      <div
+        className={`h-dvh overflow-hidden ${themeClasses} relative`}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {/* Tap zones to show bars when hidden in fullscreen */}
+        {isFullscreen && barsHidden && (
+          <>
+            <div
+              className="absolute top-0 left-0 right-0 h-14 z-50 cursor-pointer"
+              onClick={handleEdgeTap}
+            />
+            <div
+              className="absolute bottom-0 left-0 right-0 h-14 z-50 cursor-pointer"
+              onClick={handleEdgeTap}
+            />
+          </>
+        )}
+
+        {/* Header bar - absolute overlay */}
+        <div
+          className={`absolute top-0 left-0 right-0 z-40 ${cardClasses} border-b px-2 md:px-4 py-2 md:py-3 flex items-center justify-between transition-all duration-300 ${barsHidden ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}
+          onClick={handleBarInteraction}
+        >
           {/* Left actions */}
           <div className="flex items-center gap-1 md:gap-3">
             <button
@@ -1218,9 +1342,9 @@ export function LoreCounterPage() {
           </div>
         </div>
 
-        {/* Main content */}
+        {/* Main content - takes full screen, bars overlay on top */}
         {prefs.orientation === 'vertical' ? (
-          <div className="flex-1 flex flex-col relative">
+          <div className="absolute inset-0 flex flex-col">
             {/* Opponent (top) - displayPlayer2 */}
             <PlayerCounter
               player={displayPlayer2Num as 1 | 2}
@@ -1289,7 +1413,7 @@ export function LoreCounterPage() {
             )}
           </div>
         ) : (
-          <div className="flex-1 relative">
+          <div className="absolute inset-0">
             {/* Player zones container */}
             <div ref={horizontalContainerRef} className="absolute inset-0 flex flex-row overflow-hidden">
               {streamMode ? (
@@ -1462,8 +1586,11 @@ export function LoreCounterPage() {
           </div>
         )}
 
-        {/* Footer bar */}
-        <div className={`${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between`}>
+        {/* Footer bar - absolute overlay */}
+        <div
+          className={`absolute bottom-0 left-0 right-0 z-40 ${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between transition-all duration-300 ${barsHidden ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}
+          onClick={handleBarInteraction}
+        >
           <div className="flex items-center gap-1 md:gap-2">
             <button
               onClick={() => setShowLeaveConfirm(true)}
