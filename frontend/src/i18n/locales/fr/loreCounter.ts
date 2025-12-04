@@ -155,4 +155,12 @@ export const loreCounter = {
   guideUseCase2: 'Parties en ligne avec partage de lien',
   guideUseCase3: 'Streaming et arbitrage de tournoi',
   guideUseCase4: 'Entraînement solo',
+
+  // Disconnection modal
+  disconnectedTitle: 'Connexion perdue',
+  disconnectedMessage: 'Vous avez été déconnecté de la session partagée.',
+  reconnect: 'Se reconnecter',
+  newSharedSession: 'Nouvelle session partagée',
+  newLocalSession: 'Continuer en local',
+  backToSite: 'Retour au site',
 };
