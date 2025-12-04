@@ -71,6 +71,11 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
   const onTossRef = useRef(onToss);
   const tokenRef = useRef(token);
 
+  // Store last role and display name for reconnection
+  const lastRoleRef = useRef<Role | null>(null);
+  const lastDisplayNameRef = useRef<string | null>(null);
+  const [pendingRejoin, setPendingRejoin] = useState(false);
+
   // Keep refs up to date
   useEffect(() => {
     onRoomNotFoundRef.current = onRoomNotFound;
@@ -82,6 +87,10 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
   // Connect to socket when roomId is present
   useEffect(() => {
     if (!roomId) return;
+
+    // Clear reconnection data when roomId changes (new room)
+    lastRoleRef.current = null;
+    lastDisplayNameRef.current = null;
 
     // Use namespace for lore counter
     const newSocket = io(`${API_URL}/lore-counter`, {
@@ -97,6 +106,12 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
     newSocket.on('connect', () => {
       console.log('[LoreCounter] Connected to socket');
       setIsConnected(true);
+
+      // Flag for rejoin if we had a previous role (reconnection scenario)
+      if (lastRoleRef.current && lastDisplayNameRef.current) {
+        console.log('[LoreCounter] Will attempt to rejoin room with role:', lastRoleRef.current);
+        setPendingRejoin(true);
+      }
     });
 
     newSocket.on('disconnect', () => {
@@ -200,6 +215,9 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
       setError('ROOM_CLOSED');
       setMyRole(null);
       setSharedState(null);
+      // Clear reconnection data - room no longer exists
+      lastRoleRef.current = null;
+      lastDisplayNameRef.current = null;
       onRoomClosedRef.current?.();
     });
 
@@ -214,6 +232,45 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
       socketRef.current = null;
     };
   }, [roomId]); // Only depend on roomId - refs handle the rest
+
+  // Handle pending rejoin after reconnection
+  useEffect(() => {
+    if (!pendingRejoin || !isConnected || !socketRef.current || !roomId) return;
+    if (!lastRoleRef.current || !lastDisplayNameRef.current) {
+      setPendingRejoin(false);
+      return;
+    }
+
+    // Creator should rejoin as spectator (same permissions, but 'creator' role can't be joined)
+    const role = lastRoleRef.current === 'creator' ? 'spectator' : lastRoleRef.current;
+    const displayName = lastDisplayNameRef.current;
+    console.log('[LoreCounter] Attempting to rejoin room with role:', role, '(was:', lastRoleRef.current, ')');
+
+    socketRef.current.emit(
+      'loreCounter:join',
+      { roomId, role, displayName },
+      (response: JoinRoomResponse) => {
+        setPendingRejoin(false);
+        if (response.success && response.state && response.participants) {
+          setSharedState(response.state);
+          setParticipants(response.participants);
+          setMyRole(response.myRole || role);
+          setCreatorSocketId(response.creatorSocketId || null);
+          if (response.availableRoles) {
+            setAvailableRoles(response.availableRoles);
+          }
+          console.log('[LoreCounter] Successfully rejoined room with role:', response.myRole || role);
+        } else {
+          console.error('[LoreCounter] Failed to rejoin room:', response.error);
+          lastRoleRef.current = null;
+          lastDisplayNameRef.current = null;
+          if (response.error === 'ROOM_NOT_FOUND') {
+            onRoomNotFoundRef.current?.();
+          }
+        }
+      }
+    );
+  }, [pendingRejoin, isConnected, roomId]);
 
   // Check if room exists
   const checkRoom = useCallback((): Promise<CheckRoomResponse> => {
@@ -250,6 +307,9 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
             setMyRole('creator');
             setCreatorSocketId(socketRef.current?.id || null);
             setAvailableRoles({ player1: true, player2: true, spectator: true });
+            // Store for reconnection
+            lastRoleRef.current = 'creator';
+            lastDisplayNameRef.current = displayName;
           } else {
             setError(response.error || 'CREATE_FAILED');
           }
@@ -279,6 +339,9 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
             if (response.availableRoles) {
               setAvailableRoles(response.availableRoles);
             }
+            // Store for reconnection
+            lastRoleRef.current = response.myRole || role;
+            lastDisplayNameRef.current = displayName;
           } else {
             setError(response.error || 'JOIN_FAILED');
             if (response.error === 'ROOM_NOT_FOUND') {
@@ -296,6 +359,9 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
     if (!socketRef.current || !roomId) return;
     socketRef.current.emit('loreCounter:leave', { roomId });
     setMyRole(null);
+    // Clear reconnection data
+    lastRoleRef.current = null;
+    lastDisplayNameRef.current = null;
     setSharedState(null);
     setParticipants([]);
   }, [roomId]);
@@ -349,6 +415,25 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
     if (!socketRef.current || !roomId) return;
     socketRef.current.emit('loreCounter:toss', { roomId, winner });
   }, [roomId]);
+
+  // Force reconnect
+  const reconnect = useCallback(() => {
+    if (socketRef.current) {
+      socketRef.current.connect();
+    }
+  }, []);
+
+  // Disconnect and clear reconnection data (for switching to a new room)
+  const disconnectAndClear = useCallback(() => {
+    lastRoleRef.current = null;
+    lastDisplayNameRef.current = null;
+    setMyRole(null);
+    setSharedState(null);
+    setParticipants([]);
+    if (socketRef.current) {
+      socketRef.current.disconnect();
+    }
+  }, []);
 
   // Permission helpers
   const canInteractWithPlayer = useCallback((player: 1 | 2): boolean => {
@@ -404,6 +489,8 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
     resetScores,
     closeRoom,
     emitToss,
+    reconnect,
+    disconnectAndClear,
     canInteractWithPlayer,
     canModifyPlayerName,
     canControlTimer,

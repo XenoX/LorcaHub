@@ -126,6 +126,12 @@ export function RoleSelectionModal({
               setDisplayName(e.target.value);
               setError(null);
             }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleJoin();
+              }
+            }}
             className={`w-full px-4 py-3 rounded-lg border ${cardClasses} focus:ring-2 focus:ring-purple-500 focus:border-transparent`}
             placeholder={isAuthenticated && user?.displayName ? user.displayName : (t.loreCounter?.pseudoPlaceholder || 'Enter your name')}
           />
