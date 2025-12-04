@@ -1,7 +1,7 @@
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cardService } from '@/services/cardService';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -17,6 +17,9 @@ import type { Card } from '@/types/card.types';
 interface CardDetailsModalProps {
   card: Card | null;
   onClose: () => void;
+  // Navigation props for deck context
+  deckCards?: Card[];
+  onNavigate?: (card: Card) => void;
 }
 
 // Format card number with variant
@@ -137,7 +140,7 @@ function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, has
   );
 }
 
-export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
+export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardDetailsModalProps) {
   const { language, t } = useLanguage();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
@@ -146,6 +149,76 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
   const [cardTransform, setCardTransform] = useState({ rotateX: 0, rotateY: 0 });
   const [isHovering, setIsHovering] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const modalContentRef = useRef<HTMLDivElement>(null);
+
+  // Swipe handling for mobile
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+  const minSwipeDistance = 50;
+
+  // Navigation logic
+  const currentIndex = card && deckCards ? deckCards.findIndex(c => c.id === card.id) : -1;
+  const isCardInDeck = currentIndex >= 0;
+  const canNavigate = deckCards && deckCards.length > 1 && onNavigate && isCardInDeck;
+  const hasPrevious = canNavigate && currentIndex > 0;
+  const hasNext = canNavigate && currentIndex < deckCards.length - 1;
+
+  const navigateToPrevious = useCallback(() => {
+    if (hasPrevious && deckCards && onNavigate) {
+      onNavigate(deckCards[currentIndex - 1]);
+    }
+  }, [hasPrevious, deckCards, currentIndex, onNavigate]);
+
+  const navigateToNext = useCallback(() => {
+    if (hasNext && deckCards && onNavigate) {
+      onNavigate(deckCards[currentIndex + 1]);
+    }
+  }, [hasNext, deckCards, currentIndex, onNavigate]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    if (!canNavigate) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateToPrevious();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateToNext();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [canNavigate, navigateToPrevious, navigateToNext]);
+
+  // Touch handlers for swipe
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchEndX.current = null;
+    touchStartX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    touchEndX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStartX.current || !touchEndX.current || !canNavigate) return;
+
+    const distance = touchStartX.current - touchEndX.current;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+
+    if (isLeftSwipe && hasNext) {
+      navigateToNext();
+    } else if (isRightSwipe && hasPrevious) {
+      navigateToPrevious();
+    }
+
+    touchStartX.current = null;
+    touchEndX.current = null;
+  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
@@ -326,14 +399,60 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
       className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-0 md:p-4 z-[60] animate-fade-in"
       onClick={onClose}
     >
+      {/* Navigation arrows - Desktop only */}
+      {canNavigate && (
+        <>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              navigateToPrevious();
+            }}
+            disabled={!hasPrevious}
+            className={`hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-[70] w-12 h-12 items-center justify-center rounded-full bg-gray-800/80 border border-gray-600 transition-all ${
+              hasPrevious
+                ? 'hover:bg-purple-600/50 hover:border-purple-500 text-white cursor-pointer'
+                : 'opacity-30 cursor-not-allowed text-gray-500'
+            }`}
+          >
+            <ChevronLeft size={28} />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              navigateToNext();
+            }}
+            disabled={!hasNext}
+            className={`hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-[70] w-12 h-12 items-center justify-center rounded-full bg-gray-800/80 border border-gray-600 transition-all ${
+              hasNext
+                ? 'hover:bg-purple-600/50 hover:border-purple-500 text-white cursor-pointer'
+                : 'opacity-30 cursor-not-allowed text-gray-500'
+            }`}
+          >
+            <ChevronRight size={28} />
+          </button>
+        </>
+      )}
+
       <div
+        ref={modalContentRef}
         className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-none md:rounded-2xl p-4 md:p-6 w-full h-full md:h-auto md:max-w-4xl md:max-h-[90vh] overflow-y-auto shadow-2xl border-0 md:border border-amber-500/30 animate-scale-in"
         onClick={(e) => e.stopPropagation()}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
       >
         <div className="flex justify-between items-start mb-4">
-          <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
-            {activeTranslation?.fullName}
-          </h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
+              {activeTranslation?.fullName}
+            </h2>
+            {/* Card position indicator */}
+            {canNavigate && currentIndex >= 0 && (
+              <span className="px-2 py-1 bg-gray-700/50 rounded-lg text-sm text-gray-400 font-mono">
+                {currentIndex + 1}/{deckCards.length}
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-3">
             <Link
               to={`/cards/${card.id}`}
@@ -352,6 +471,15 @@ export function CardDetailsModal({ card, onClose }: CardDetailsModalProps) {
             </button>
           </div>
         </div>
+
+        {/* Mobile swipe hint */}
+        {canNavigate && (
+          <div className="md:hidden flex items-center justify-center gap-2 mb-3 text-xs text-gray-500">
+            <ChevronLeft size={14} />
+            <span>{t.cardDetails.swipeToNavigate || 'Swipe to navigate'}</span>
+            <ChevronRight size={14} />
+          </div>
+        )}
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Image */}

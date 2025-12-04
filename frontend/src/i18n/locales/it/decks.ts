@@ -125,6 +125,7 @@ export const decks = {
     editTab: 'Modifica',
     addCards: 'Aggiungi carte',
     deckCards: 'Carte del mazzo',
+    cardsInDeck: 'Carte nel mazzo',
     noDeckCards: 'Nessuna carta in questo mazzo',
     noSideboardCards: 'Nessuna carta nella riserva',
     statistics: 'Statistiche',
