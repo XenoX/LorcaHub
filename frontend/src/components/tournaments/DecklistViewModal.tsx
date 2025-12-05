@@ -7,6 +7,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner';
 import { ColorIcon } from '../cards/ColorIcon';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { CardReferencedText } from '../decks/CardReferencedText';
 import type { DeckCard } from '../../types/deck.types';
 
 interface DecklistViewModalProps {
@@ -117,6 +118,20 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
   const mainDeckCards = deck.deckCards.filter((c: DeckCard) => !c.isSideboard);
   const sideboardCards = deck.deckCards.filter((c: DeckCard) => c.isSideboard);
 
+  // Format deck cards as text with card references
+  const formatDeckCardsText = (cards: DeckCard[]): string => {
+    return cards
+      .sort((a: DeckCard, b: DeckCard) => {
+        // Sort by cost, then by name
+        if (a.card.cost !== b.card.cost) {
+          return (a.card.cost || 0) - (b.card.cost || 0);
+        }
+        return (a.card as any).name.localeCompare((b.card as any).name);
+      })
+      .map((deckCard: DeckCard) => `${deckCard.quantity}x {#${deckCard.card.id}}`)
+      .join('\n');
+  };
+
   return (
     <div
       className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50"
@@ -156,44 +171,10 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
             <h3 className="text-lg font-bold text-white mb-3">
               Deck principal ({mainDeckCards.reduce((acc: number, c: DeckCard) => acc + c.quantity, 0)} cartes)
             </h3>
-            <div className="space-y-1">
-              {mainDeckCards
-                .sort((a: DeckCard, b: DeckCard) => {
-                  // Sort by cost, then by name
-                  if (a.card.cost !== b.card.cost) {
-                    return (a.card.cost || 0) - (b.card.cost || 0);
-                  }
-                  return (a.card as any).name.localeCompare((b.card as any).name);
-                })
-                .map((deckCard: DeckCard) => (
-                  <div
-                    key={deckCard.id}
-                    className="flex items-center gap-3 p-2 bg-gray-800 rounded hover:bg-gray-750 transition-colors"
-                  >
-                    <span className="text-gray-400 font-mono text-sm w-8 text-right">
-                      {deckCard.quantity}x
-                    </span>
-                    <div className="flex items-center gap-2 flex-1">
-                      <span className="text-white">{(deckCard.card as any).name}</span>
-                      {(deckCard.card as any).version && (
-                        <span className="text-gray-500 text-sm">- {(deckCard.card as any).version}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {deckCard.card.cost !== null && (
-                        <span className="text-amber-400 font-semibold text-sm">
-                          {deckCard.card.cost}
-                        </span>
-                      )}
-                      <div className="flex gap-0.5">
-                        {deckCard.card.colors.map((color: string) => (
-                          <ColorIcon key={color} color={color} size="sm" />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-            </div>
+            <CardReferencedText
+              text={formatDeckCardsText(mainDeckCards)}
+              className="text-gray-300 leading-relaxed"
+            />
           </div>
 
           {/* Sideboard (if any) */}
@@ -202,43 +183,10 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
               <h3 className="text-lg font-bold text-white mb-3">
                 Sideboard ({sideboardCards.reduce((acc: number, c: DeckCard) => acc + c.quantity, 0)} cartes)
               </h3>
-              <div className="space-y-1">
-                {sideboardCards
-                  .sort((a: DeckCard, b: DeckCard) => {
-                    if (a.card.cost !== b.card.cost) {
-                      return (a.card.cost || 0) - (b.card.cost || 0);
-                    }
-                    return (a.card as any).name.localeCompare((b.card as any).name);
-                  })
-                  .map((deckCard: DeckCard) => (
-                    <div
-                      key={deckCard.id}
-                      className="flex items-center gap-3 p-2 bg-gray-800 rounded hover:bg-gray-750 transition-colors"
-                    >
-                      <span className="text-gray-400 font-mono text-sm w-8 text-right">
-                        {deckCard.quantity}x
-                      </span>
-                      <div className="flex items-center gap-2 flex-1">
-                        <span className="text-white">{(deckCard.card as any).name}</span>
-                        {(deckCard.card as any).version && (
-                          <span className="text-gray-500 text-sm">- {(deckCard.card as any).version}</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {deckCard.card.cost !== null && (
-                          <span className="text-amber-400 font-semibold text-sm">
-                            {deckCard.card.cost}
-                          </span>
-                        )}
-                        <div className="flex gap-0.5">
-                          {deckCard.card.colors.map((color: string) => (
-                            <ColorIcon key={color} color={color} size="sm" />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-              </div>
+              <CardReferencedText
+                text={formatDeckCardsText(sideboardCards)}
+                className="text-gray-300 leading-relaxed"
+              />
             </div>
           )}
         </div>
