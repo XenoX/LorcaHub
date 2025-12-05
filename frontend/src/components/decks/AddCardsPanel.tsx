@@ -30,6 +30,10 @@ interface AddCardsPanelProps {
   onAddCard: (cardId: string) => void;
   onViewCard: (card: Card) => void;
 
+  // Undo functionality
+  actionHistoryCount: number;
+  onUndo: () => void;
+
   // Warnings
   nonCoreSetsWarning?: Array<{ name: string }>;
 
@@ -52,6 +56,8 @@ export function AddCardsPanel({
   optimisticQuantities,
   onAddCard,
   onViewCard,
+  actionHistoryCount,
+  onUndo,
   nonCoreSetsWarning,
   autoFocus,
 }: AddCardsPanelProps) {
@@ -91,11 +97,29 @@ export function AddCardsPanel({
       {/* Filters - top on desktop */}
       {!isMobileDevice && filtersSection}
 
-      {/* Deck card count indicator */}
+      {/* Deck card count indicator and undo button */}
       <div className="px-4 pt-3 pb-1 flex items-center justify-between">
         <span className={`text-sm font-medium ${totalCardsInDeck >= 60 ? 'text-green-400' : 'text-gray-400'}`}>
           {t.decks.cardsInDeck || 'Cards in deck'}: <span className="font-bold">{totalCardsInDeck}/60</span>
         </span>
+        <button
+          onClick={onUndo}
+          disabled={actionHistoryCount === 0}
+          className={`flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium rounded-lg transition-all ${
+            actionHistoryCount > 0
+              ? 'text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600'
+              : 'opacity-0 pointer-events-none'
+          }`}
+          title={t.common?.undo || 'Undo'}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+          </svg>
+          <span>{t.common?.undo || 'Undo'}</span>
+          <span className="bg-gray-600 text-gray-300 text-xs px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
+            {actionHistoryCount || 0}
+          </span>
+        </button>
       </div>
 
       {/* Warning for non-CORE sets */}

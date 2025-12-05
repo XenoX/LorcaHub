@@ -3565,6 +3565,8 @@ export function DeckBuilderPage() {
             optimisticQuantities={optimisticQuantities}
             onAddCard={handleAddCard}
             onViewCard={setSelectedCard}
+            actionHistoryCount={actionHistory.length}
+            onUndo={handleUndo}
             nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
             autoFocus={isAddPanelOpen}
           />
