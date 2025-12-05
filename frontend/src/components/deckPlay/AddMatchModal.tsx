@@ -42,6 +42,16 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
     }
   };
 
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = '';
+      };
+    }
+  }, [isOpen]);
+
   // Initialize form with match data when editing
   useEffect(() => {
     if (match) {
@@ -154,8 +164,8 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
     setGames(games.map((g, i) => i === index ? { ...g, [field]: value } : g));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (e?: React.FormEvent | React.MouseEvent) => {
+    e?.preventDefault();
     if (opponentColors.length === 0) {
       showToast(t.deckPlay.opponentColors + ' - ' + t.common.required, 'error');
       return;
@@ -179,10 +189,10 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
   const maxGames = getMaxGames(format);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4 overflow-y-auto">
-      <div className="bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 sm:p-4">
+      <div className="bg-gray-800 sm:rounded-lg shadow-xl max-w-2xl w-full h-full sm:h-auto sm:max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-700">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-700 flex-shrink-0">
           <h2 className="text-xl font-bold text-white">
             {match ? t.deckPlay.editMatch : t.deckPlay.addMatch}
           </h2>
@@ -194,7 +204,7 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
           {/* Opponent Name */}
           <div>
             <label htmlFor="opponentName" className="block text-sm font-medium text-gray-300 mb-2">
@@ -403,25 +413,27 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
             </div>
           )}
 
-          {/* Actions */}
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
-              disabled={isLoading}
-            >
-              {t.common.cancel}
-            </button>
-            <button
-              type="submit"
-              disabled={opponentColors.length === 0 || games.length === 0 || isLoading}
-              className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isLoading ? '...' : t.common.confirm}
-            </button>
-          </div>
         </form>
+
+        {/* Actions - Fixed at bottom */}
+        <div className="flex gap-3 p-4 sm:p-6 border-t border-gray-700 flex-shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
+            disabled={isLoading}
+          >
+            {t.common.cancel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={opponentColors.length === 0 || games.length === 0 || isLoading}
+            className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoading ? '...' : t.common.confirm}
+          </button>
+        </div>
       </div>
     </div>
   );

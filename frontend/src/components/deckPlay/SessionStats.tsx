@@ -345,7 +345,7 @@ export function SessionStats({ stats, allStats, filters, onFilterChange }: Sessi
                 </svg>
                 {t.deckPlay.matchupsByColors}
               </h4>
-              <div className={Object.keys(displayStats.matchupsByColors).length >= 4 ? "grid grid-cols-2 gap-2" : "space-y-2"}>
+              <div className={Object.keys(displayStats.matchupsByColors).length >= 4 ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "space-y-2"}>
                 {Object.entries(displayStats.matchupsByColors)
                   .sort((a, b) => b[1].total - a[1].total)
                   .map(([colors, allMatchup]) => {
@@ -500,7 +500,7 @@ export function SessionStats({ stats, allStats, filters, onFilterChange }: Sessi
                 </svg>
                 {t.deckPlay.matchupsByArchetype}
               </h4>
-              <div className={Object.keys(displayStats.matchupsByArchetype).length >= 4 ? "grid grid-cols-2 gap-2" : "space-y-2"}>
+              <div className={Object.keys(displayStats.matchupsByArchetype).length >= 4 ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "space-y-2"}>
                 {Object.entries(displayStats.matchupsByArchetype)
                   .sort((a, b) => b[1].total - a[1].total)
                   .map(([archetype, allMatchup]) => {
