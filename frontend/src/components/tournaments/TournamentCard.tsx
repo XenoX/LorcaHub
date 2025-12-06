@@ -6,9 +6,10 @@ import { getTournamentUrl } from '../../utils/slugUtils';
 
 interface TournamentCardProps {
   tournament: MyTournamentWithRoles;
+  defaultImageUrl?: string;
 }
 
-export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament }) => {
+export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defaultImageUrl }) => {
   const t = useTranslation();
 
   const getRoleBadgeColor = (role: UserTournamentRole): string => {
@@ -135,11 +136,12 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament }) =>
   };
 
   const canManage = tournament.userRoles.includes('creator') || tournament.userRoles.includes('organizer');
+  const imageUrl = tournament.imageUrl || defaultImageUrl;
 
   return (
     <div className="relative bg-gray-800 rounded-lg border border-gray-700 hover:border-purple-500 transition-all overflow-hidden">
       {/* Background Image */}
-      {tournament.imageUrl && (
+      {imageUrl && (
         <>
           <div
             className={`absolute inset-0 bg-cover bg-center opacity-30 ${
@@ -147,7 +149,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament }) =>
                 ? 'grayscale'
                 : ''
             }`}
-            style={{ backgroundImage: `url(${tournament.imageUrl})` }}
+            style={{ backgroundImage: `url(${imageUrl})` }}
           />
           {/* Dark overlay for better text readability */}
           <div className="absolute inset-0 bg-gray-900/60" />

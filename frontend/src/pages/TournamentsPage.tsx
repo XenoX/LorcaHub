@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
+import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -13,6 +14,7 @@ import { TournamentFormat, TournamentPlayType, TournamentStatus } from '../types
 import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Sparkles, Circle, BookOpen } from 'lucide-react';
 import { formatTournamentDate } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
+import { getDefaultTournamentBanner } from '../utils/tournamentImages';
 
 export function TournamentsPage() {
   const { user } = useAuth();
@@ -42,6 +44,13 @@ export function TournamentsPage() {
         proxiesAllowed: proxiesFilter === '' ? undefined : proxiesFilter === 'true',
         limit: 50,
       }),
+  });
+
+  // Fetch sets for default tournament banners
+  const { data: sets = [] } = useQuery({
+    queryKey: ['sets'],
+    queryFn: () => setService.getAllSets(),
+    staleTime: 1000 * 60 * 60, // 1 hour
   });
 
   // Sort tournaments: COMPLETED tournaments go last, sorted by most recent first
@@ -77,9 +86,8 @@ export function TournamentsPage() {
     if (tournament.imageUrl) {
       return tournament.imageUrl;
     }
-    // Generate placeholder URL based on tournament name
-    const encodedName = encodeURIComponent(tournament.name);
-    return `https://placehold.co/600x400/1f2937/818cf8?text=${encodedName}`;
+    // Use default banner based on tournament start date and current set
+    return getDefaultTournamentBanner(tournament.startDate, sets);
   };
 
   const getStatusBadge = (status: TournamentStatus) => {
