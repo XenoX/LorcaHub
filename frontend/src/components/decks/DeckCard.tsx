@@ -54,13 +54,17 @@ function getCardBorderStyle(colors: string[]) {
 
 // Generate gradient style for deck title based on deck colors
 function getTitleGradientStyle(colors: string[]): React.CSSProperties {
+  const textStroke = {
+    WebkitTextStroke: '0.5px rgba(255, 255, 255, 0.3)',
+  } as React.CSSProperties;
+
   if (colors.length === 0) {
-    return { color: '#FFFFFF' }; // White for no colors
+    return { color: '#FFFFFF' }; // White for no colors (no stroke needed)
   }
 
   if (colors.length === 1) {
     const color = COLOR_MAP[colors[0]] || '#FFFFFF';
-    return { color };
+    return { color, ...textStroke };
   }
 
   // Multiple colors: gradient text
@@ -70,6 +74,7 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
     WebkitBackgroundClip: 'text',
     WebkitTextFillColor: 'transparent',
     backgroundClip: 'text',
+    ...textStroke,
   };
 }
 
