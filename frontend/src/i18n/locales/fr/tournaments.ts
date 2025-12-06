@@ -625,6 +625,13 @@ export const tournaments = {
     startTimerMessage: 'Lancer le timer pour cette ronde ? Tous les participants seront notifiés par un son.',
     startTimerConfirm: 'Lancer le Timer',
     startTimerCancel: 'Annuler',
+
+    // Tournament completed modal
+    completedModalTitle: 'Tournoi terminé !',
+    completedModalMessage: 'Merci d\'avoir organisé votre tournoi sur LorcaHub ! Nous espérons que tout s\'est bien passé.',
+    completedModalFeedback: 'Des questions ou des remarques ? Rejoignez-nous sur Discord !',
+    joinDiscord: 'Rejoindre le Discord',
+    viewTournament: 'Voir le tournoi',
   },
 
   // Matches table component
