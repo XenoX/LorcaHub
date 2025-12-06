@@ -52,6 +52,27 @@ function getCardBorderStyle(colors: string[]) {
   };
 }
 
+// Generate gradient style for deck title based on deck colors
+function getTitleGradientStyle(colors: string[]): React.CSSProperties {
+  if (colors.length === 0) {
+    return { color: '#FFFFFF' }; // White for no colors
+  }
+
+  if (colors.length === 1) {
+    const color = COLOR_MAP[colors[0]] || '#FFFFFF';
+    return { color };
+  }
+
+  // Multiple colors: gradient text
+  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
+  return {
+    backgroundImage: `linear-gradient(to right, ${gradientColors})`,
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    backgroundClip: 'text',
+  };
+}
+
 // Format validity icon component
 function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: any }) {
   const label = format === 'CORE' ? 'CORE' : '∞';
@@ -231,8 +252,8 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
         </div>
 
         {/* Title + YouTube */}
-        <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
-          <span className="truncate">{deck.name}</span>
+        <h3 className="text-lg font-bold mb-1 flex items-center gap-2">
+          <span className="truncate" style={getTitleGradientStyle(deck.colors)}>{deck.name}</span>
           {deck.youtubeUrl && (
             <svg
               className="w-4 h-4 text-red-500 flex-shrink-0"
