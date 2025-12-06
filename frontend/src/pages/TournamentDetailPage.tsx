@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
+import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -63,6 +64,7 @@ import {
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
+import { getDefaultTournamentBanner } from '../utils/tournamentImages';
 import { GoogleMap } from '../components/common/GoogleMap';
 import { Avatar } from '../components/common/Avatar';
 import { ColorIcons } from '../components/cards/ColorIcon';
@@ -125,6 +127,13 @@ export function TournamentDetailPage() {
     queryKey: ['tournament', id],
     queryFn: () => tournamentService.getTournamentById(id!),
     enabled: !!id,
+  });
+
+  // Fetch sets for default tournament banners
+  const { data: sets = [] } = useQuery({
+    queryKey: ['sets'],
+    queryFn: () => setService.getAllSets(),
+    staleTime: 1000 * 60 * 60, // 1 hour
   });
 
   // Connect to tournament Socket.io for real-time updates (skip if completed)
@@ -478,9 +487,8 @@ export function TournamentDetailPage() {
     if (tournament.imageUrl) {
       return tournament.imageUrl;
     }
-    // Generate placeholder URL based on tournament name
-    const encodedName = encodeURIComponent(tournament.name);
-    return `https://placehold.co/800x400/1f2937/818cf8?text=${encodedName}`;
+    // Use default banner based on tournament start date and current set
+    return getDefaultTournamentBanner(tournament.startDate, sets);
   };
 
   if (isLoading) {
