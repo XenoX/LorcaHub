@@ -280,10 +280,32 @@ export function LoreCounterPage() {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
-  // Detect compact mode (small width OR small height)
+  // Detect compact mode based on orientation
+  // Vertical: compact if height is small
+  // Horizontal: compact if width is small
   const [isCompact, setIsCompact] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return window.innerWidth < 640 || window.innerHeight < 500;
+    const savedPrefs = localStorage.getItem('loreCounter_prefs');
+    const orientation = savedPrefs ? JSON.parse(savedPrefs).orientation : 'vertical';
+    if (orientation === 'vertical') {
+      return window.innerHeight < 600;
+    } else {
+      return window.innerWidth < 700;
+    }
+  });
+
+  // Detect when to hide score box frame
+  // Vertical: hide if width is small
+  // Horizontal: hide if height is small
+  const [hideScoreFrame, setHideScoreFrame] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const savedPrefs = localStorage.getItem('loreCounter_prefs');
+    const orientation = savedPrefs ? JSON.parse(savedPrefs).orientation : 'vertical';
+    if (orientation === 'vertical') {
+      return window.innerWidth < 500;
+    } else {
+      return window.innerHeight < 620;
+    }
   });
 
   // Debounce refs
@@ -375,14 +397,24 @@ export function LoreCounterPage() {
     };
   }, []);
 
-  // Detect compact mode on resize
+  // Detect compact mode on resize based on orientation
+  // Vertical: compact if height is small (with higher threshold if timer is shown)
+  // Horizontal: compact if width is small
   useEffect(() => {
     const handleResize = () => {
-      setIsCompact(window.innerWidth < 640 || window.innerHeight < 500);
+      if (prefs.orientation === 'vertical') {
+        const heightThreshold = showTimer ? 700 : 600;
+        setIsCompact(window.innerHeight < heightThreshold);
+        setHideScoreFrame(window.innerWidth < 500);
+      } else {
+        setIsCompact(window.innerWidth < 700);
+        setHideScoreFrame(window.innerHeight < 620);
+      }
     };
+    handleResize(); // Run immediately to update based on current state
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [prefs.orientation, showTimer]);
 
   // Measure horizontal container size
   useEffect(() => {
@@ -1059,7 +1091,7 @@ export function LoreCounterPage() {
 
     return (
       <div
-        className={`${isHorizontal ? 'w-full h-full' : 'flex-1'} flex flex-row relative overflow-hidden transition-[filter] duration-300 ${isHighlighted ? 'brightness-125' : ''} ${!isHighlighted && tossAnimating ? 'brightness-50' : ''}`}
+        className={`${isHorizontal ? 'w-full h-full' : 'flex-1'} flex flex-row relative transition-[filter] duration-300 ${isHighlighted ? 'brightness-125' : ''} ${!isHighlighted && tossAnimating ? 'brightness-50' : ''}`}
         style={{ transform: getTransform() }}
       >
         {/* Gradient background */}
@@ -1084,12 +1116,12 @@ export function LoreCounterPage() {
         )}
 
         {/* Center - Score (below buttons) */}
-        <div className={`absolute inset-0 flex items-center justify-center z-10 pointer-events-none`}>
+        <div className={`absolute inset-0 flex items-center justify-center z-30 pointer-events-none`}>
           <div className={`flex flex-col items-center justify-center ${isHorizontal ? 'px-4 py-6' : 'px-2 py-2 sm:px-4 sm:py-6'}`}>
             {/* Score container */}
             <div className="relative">
-              {/* Outer glow ring - hidden in compact mode */}
-              {!isCompact && (
+              {/* Outer glow ring - hidden in compact mode or when frame is hidden */}
+              {!isCompact && !hideScoreFrame && (
                 <div className={`absolute -inset-4 rounded-[2rem] bg-gradient-to-br ${colors.gradient} opacity-30 blur-xl`} />
               )}
 
@@ -1097,7 +1129,7 @@ export function LoreCounterPage() {
               <div
                 key={animKey}
                 className={`relative flex flex-col items-center justify-center ${isLastChanged ? 'animate-score-pop' : ''} ${
-                isCompact
+                isCompact || hideScoreFrame
                   ? 'w-auto h-auto'
                   : isHorizontal
                     ? 'w-44 h-44 md:w-60 md:h-60 bg-black/20 backdrop-blur-sm rounded-3xl border-2 border-white/30 shadow-2xl'
@@ -1108,7 +1140,7 @@ export function LoreCounterPage() {
                   <div
                     className={`w-full bg-transparent font-black text-white text-center ${
                       isCompact
-                        ? 'text-[11rem]'
+                        ? 'text-7xl sm:text-8xl'
                         : isHorizontal
                           ? 'text-9xl md:text-[12rem]'
                           : 'text-9xl sm:text-[10rem] md:text-[12rem]'
@@ -1122,7 +1154,7 @@ export function LoreCounterPage() {
                 {/* Player name inside the box - at bottom */}
                 <div className={`font-bold text-white/80 tracking-wide uppercase whitespace-nowrap ${
                   isCompact
-                    ? 'text-2xl'
+                    ? 'text-lg sm:text-xl'
                     : isHorizontal
                       ? 'text-sm md:text-xl'
                       : 'text-sm sm:text-lg md:text-2xl mt-1'
@@ -1134,7 +1166,9 @@ export function LoreCounterPage() {
               {/* Last change indicator */}
               {isLastChanged && lastChange && (
                 <div
-                  className={`absolute -top-4 -right-4 px-4 py-2 rounded-full text-lg font-bold text-white shadow-xl animate-change-pop pointer-events-auto ${
+                  className={`absolute px-3 py-1 rounded-full font-bold text-white shadow-xl animate-change-pop pointer-events-none ${
+                    isCompact ? 'top-4 -right-1 text-sm' : '-top-4 -right-4 text-lg'
+                  } ${
                     lastChange.change > 0 ? 'bg-gradient-to-r from-green-400 to-emerald-600' : 'bg-gradient-to-r from-red-400 to-rose-600'
                   }`}
                 >
@@ -1241,17 +1275,17 @@ export function LoreCounterPage() {
 
         {/* Header bar - absolute overlay */}
         <div
-          className={`absolute top-0 left-0 right-0 z-40 ${cardClasses} border-b px-2 md:px-4 py-2 md:py-3 flex items-center justify-between transition-all duration-300 ${barsHidden ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}
+          className={`absolute top-0 left-0 right-0 z-40 ${cardClasses} border-b flex items-center justify-between transition-all duration-300 ${barsHidden ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'} ${isCompact || hideScoreFrame ? 'px-1 py-1' : 'px-2 md:px-4 py-2 md:py-3'}`}
           onClick={handleBarInteraction}
         >
           {/* Left actions */}
-          <div className="flex items-center gap-1 md:gap-3">
+          <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-3'}`}>
             <button
               onClick={() => setShowSettings(true)}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={t.loreCounter.settings}
             >
-              <Settings className="w-5 h-5 md:w-7 md:h-7" />
+              <Settings className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
             </button>
 
             {/* Shared mode indicator */}
@@ -1315,29 +1349,29 @@ export function LoreCounterPage() {
           </div>
 
           {/* Right actions */}
-          <div className="flex items-center gap-1 md:gap-3">
+          <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-3'}`}>
             <button
               onClick={undo}
               disabled={undoStack.length === 0}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30"
+              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30 ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={t.loreCounter.undo}
             >
-              <Undo2 className="w-5 h-5 md:w-7 md:h-7" />
+              <Undo2 className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
             </button>
             <button
               onClick={redo}
               disabled={redoStack.length === 0}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30"
+              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30 ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={t.loreCounter.redo}
             >
-              <Redo2 className="w-5 h-5 md:w-7 md:h-7" />
+              <Redo2 className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
             </button>
             <button
               onClick={toggleFullscreen}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={isFullscreen ? t.loreCounter.exitFullscreen : t.loreCounter.fullscreen}
             >
-              {isFullscreen ? <Minimize className="w-5 h-5 md:w-7 md:h-7" /> : <Maximize className="w-5 h-5 md:w-7 md:h-7" />}
+              {isFullscreen ? <Minimize className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} /> : <Maximize className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />}
             </button>
           </div>
         </div>
@@ -1371,7 +1405,7 @@ export function LoreCounterPage() {
 
             {/* Timer overlay */}
             {showTimer && (
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
                 <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
                   {/* Play/Pause button (hidden for players in shared mode) */}
                   {(!isSharedMode || socketHook.canControlTimer()) && (
@@ -1511,7 +1545,7 @@ export function LoreCounterPage() {
 
             {/* Timer overlay - outside player zones container */}
             {showTimer && (
-              <div className="absolute left-1/2 top-1/2 z-20 pointer-events-auto" style={{ transform: 'translate(-50%, -50%)' }}>
+              <div className="absolute left-1/2 top-1/2 z-10 pointer-events-auto" style={{ transform: 'translate(-50%, -50%)' }}>
                 {streamMode ? (
                   /* Stream mode: single timer, no rotation */
                   <div className={`flex items-center gap-2 px-3 py-2 rounded-xl ${prefs.theme === 'dark' ? 'bg-gray-800/95' : 'bg-white/95'} backdrop-blur-sm shadow-xl border ${prefs.theme === 'dark' ? 'border-gray-700' : 'border-gray-300'}`}>
@@ -1588,69 +1622,69 @@ export function LoreCounterPage() {
 
         {/* Footer bar - absolute overlay */}
         <div
-          className={`absolute bottom-0 left-0 right-0 z-40 ${cardClasses} border-t px-2 md:px-4 py-2 md:py-3 flex items-center justify-between transition-all duration-300 ${barsHidden ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}
+          className={`absolute bottom-0 left-0 right-0 z-40 ${cardClasses} border-t flex items-center justify-between transition-all duration-300 ${barsHidden ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100'} ${isCompact || hideScoreFrame ? 'px-1 py-1' : 'px-2 md:px-4 py-2 md:py-3'}`}
           onClick={handleBarInteraction}
         >
-          <div className="flex items-center gap-1 md:gap-2">
+          <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-2'}`}>
             <button
               onClick={() => setShowLeaveConfirm(true)}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title="Home"
             >
-              <Home className="w-5 h-5 md:w-7 md:h-7" />
+              <Home className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
             </button>
             <button
               onClick={() => setShowResetConfirm(true)}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition"
+              className={`rounded-lg md:rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={t.loreCounter.reset}
             >
-              <RotateCcw className="w-5 h-5 md:w-7 md:h-7" />
+              <RotateCcw className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
             </button>
           </div>
 
-          <div className="flex items-center gap-1 md:gap-3">
+          <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-3'}`}>
             <button
               onClick={doToss}
               disabled={tossAnimating}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-50 disabled:cursor-not-allowed ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={t.loreCounter.toss}
             >
-              <Dices className={`w-5 h-5 md:w-7 md:h-7 ${tossAnimating ? 'animate-spin' : ''}`} />
+              <Dices className={`${isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} ${tossAnimating ? 'animate-spin' : ''}`} />
             </button>
             <button
               onClick={() => setShowHistory(true)}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+              className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={t.loreCounter.history}
             >
-              <History className="w-5 h-5 md:w-7 md:h-7" />
+              <History className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
             </button>
           </div>
 
           {!isPopup && !isSharedMode && (
-            <div className="flex items-center gap-1 md:gap-2">
+            <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-2'}`}>
               <button
                 onClick={handleCreateSession}
-                className="p-2 md:p-3 rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition"
+                className={`rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
                 title={t.loreCounter?.shareCounter || 'Share counter'}
               >
-                <UserPlus className="w-5 h-5 md:w-7 md:h-7" />
+                <UserPlus className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
               </button>
               <button
                 onClick={openPopupWindow}
-                className="p-2 md:p-3 rounded-lg md:rounded-xl hover:bg-gray-700/50 transition"
+                className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
                 title={t.loreCounter.openWindow}
               >
-                <ExternalLink className="w-5 h-5 md:w-7 md:h-7" />
+                <ExternalLink className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
               </button>
             </div>
           )}
           {!isPopup && isSharedMode && (
             <button
               onClick={() => setShowShareModal(true)}
-              className="p-2 md:p-3 rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition"
+              className={`rounded-lg md:rounded-xl bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 transition ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={t.loreCounter?.shareSession || 'Share Session'}
             >
-              <Share2 className="w-5 h-5 md:w-7 md:h-7" />
+              <Share2 className={isCompact || hideScoreFrame ? 'w-4 h-4' : 'w-5 h-5 md:w-7 md:h-7'} />
             </button>
           )}
         </div>
