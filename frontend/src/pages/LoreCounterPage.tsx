@@ -598,14 +598,24 @@ export function LoreCounterPage() {
     if (currentScores.player1 !== prev.player1) {
       const delta = currentScores.player1 - prev.player1;
       playSound(delta > 0 ? 'up' : 'down');
-      setLastChange({ player: 1, change: delta });
+      setLastChange((prevChange) => {
+        if (prevChange && prevChange.player === 1) {
+          return { player: 1, change: prevChange.change + delta };
+        }
+        return { player: 1, change: delta };
+      });
       setAnimationKey((k) => ({ ...k, player1: k.player1 + 1 }));
       if (lastChangeTimer.current) clearTimeout(lastChangeTimer.current);
       lastChangeTimer.current = setTimeout(() => setLastChange(null), 2000);
     } else if (currentScores.player2 !== prev.player2) {
       const delta = currentScores.player2 - prev.player2;
       playSound(delta > 0 ? 'up' : 'down');
-      setLastChange({ player: 2, change: delta });
+      setLastChange((prevChange) => {
+        if (prevChange && prevChange.player === 2) {
+          return { player: 2, change: prevChange.change + delta };
+        }
+        return { player: 2, change: delta };
+      });
       setAnimationKey((k) => ({ ...k, player2: k.player2 + 1 }));
       if (lastChangeTimer.current) clearTimeout(lastChangeTimer.current);
       lastChangeTimer.current = setTimeout(() => setLastChange(null), 2000);
@@ -671,8 +681,13 @@ export function LoreCounterPage() {
         },
       }));
 
-      // Show last change indicator
-      setLastChange({ player, change: delta });
+      // Show last change indicator - accumulate if same player
+      setLastChange((prev) => {
+        if (prev && prev.player === player) {
+          return { player, change: prev.change + delta };
+        }
+        return { player, change: delta };
+      });
       if (lastChangeTimer.current) clearTimeout(lastChangeTimer.current);
       lastChangeTimer.current = setTimeout(() => setLastChange(null), 2000);
 
