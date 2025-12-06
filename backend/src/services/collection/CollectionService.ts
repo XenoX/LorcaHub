@@ -1036,8 +1036,10 @@ export class CollectionService {
       throw new Error('Invalid format. Must be "json" or "csv"');
     }
 
-    // Use transaction for better performance - batch in chunks of 500 to avoid timeout
-    const BATCH_SIZE = 500;
+    // Use transaction for better performance - batch in chunks of 100 to reduce CPU spikes
+    const BATCH_SIZE = 100;
+    const BATCH_DELAY_MS = 50; // Small delay between batches to free event loop
+
     for (let i = 0; i < updates.length; i += BATCH_SIZE) {
       const batch = updates.slice(i, i + BATCH_SIZE);
       await prisma.$transaction(
@@ -1057,6 +1059,11 @@ export class CollectionService {
           })
         )
       );
+
+      // Add delay between batches to prevent CPU spikes and allow other requests to be processed
+      if (i + BATCH_SIZE < updates.length) {
+        await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
+      }
     }
 
     return {
