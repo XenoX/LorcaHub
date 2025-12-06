@@ -146,10 +146,18 @@ async function searchCardByFullName(fullName: string): Promise<Card | null> {
   // Try to search in all languages
   const languages = ['en', 'fr', 'de', 'it'];
 
+  // Normalize the fullName: replace non-breaking spaces with regular spaces
+  // This is common in French text where NBSP is used before punctuation like ! and ?
+  const normalizedFullName = fullName.replace(/\u00A0/g, ' ');
+
+  // Remove trailing punctuation (like !) from search query to avoid URL encoding issues
+  // but keep the normalized fullName for exact matching
+  const searchQuery = normalizedFullName.replace(/[!?]+$/, '').trim();
+
   for (const language of languages) {
     try {
       const result = await cardService.searchCards({
-        query: fullName,
+        query: searchQuery,
         language,
         limit: 50, // Get more results to find exact match
       });
@@ -158,7 +166,7 @@ async function searchCardByFullName(fullName: string): Promise<Card | null> {
         // Find all exact matches (case insensitive)
         let exactMatches = result.cards.filter((card) => {
           const translation = card.translations.find((t) => t.language === language);
-          return translation?.fullName.toLowerCase() === fullName.toLowerCase();
+          return translation?.fullName.toLowerCase() === normalizedFullName.toLowerCase();
         });
 
         if (exactMatches.length > 0) {
@@ -176,7 +184,7 @@ async function searchCardByFullName(fullName: string): Promise<Card | null> {
         // If no exact match, try partial match as fallback
         let partialMatches = result.cards.filter((card) => {
           const translation = card.translations.find((t) => t.language === language);
-          return translation?.fullName.toLowerCase().includes(fullName.toLowerCase());
+          return translation?.fullName.toLowerCase().includes(normalizedFullName.toLowerCase());
         });
 
         if (partialMatches.length > 0) {
