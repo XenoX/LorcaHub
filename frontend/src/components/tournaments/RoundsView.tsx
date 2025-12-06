@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle, Search, X, Filter, Play } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, CheckCircle, Eye, EyeOff, Plus, Trash2, AlertTriangle, Search, X, Filter, Play, ExternalLink } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -10,6 +11,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { RoundTimer } from './RoundTimer';
 import type { Tournament } from '../../types/tournament.types';
 import { TournamentStructure, RoundType } from '../../types/tournament.types';
+import { slugify } from '../../utils/slugUtils';
 
 interface RoundsViewProps {
   tournament: Tournament;
@@ -23,6 +25,7 @@ interface RoundsViewProps {
 
 export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage }: RoundsViewProps) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const t = useTranslation();
   const { translateError } = useApiError();
@@ -33,6 +36,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [showTopCutDialog, setShowTopCutDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showStartTimerDialog, setShowStartTimerDialog] = useState(false);
+  const [showCompletedModal, setShowCompletedModal] = useState(false);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'swiss' | 'playoffs'>('swiss');
   const [playerSearchQuery, setPlayerSearchQuery] = useState('');
@@ -170,15 +174,19 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
   // Complete tournament mutation
   const completeTournamentMutation = useMutation({
-    mutationFn: () => tournamentService.completeTournament(tournament.id),
+    mutationFn: () => {
+      // Set flag to prevent WebSocket from invalidating cache before modal is shown
+      sessionStorage.setItem('tournament-completing', tournament.id);
+      return tournamentService.completeTournament(tournament.id);
+    },
     onSuccess: () => {
-      showToast(t.tournaments.rounds.finishSuccess, 'success');
-      queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
-      queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
-      queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
+      // Don't invalidate cache yet - show celebration modal first
+      // Cache will be invalidated when user closes the modal
       setShowCompleteDialog(false);
+      setShowCompletedModal(true);
     },
     onError: (error: any) => {
+      sessionStorage.removeItem('tournament-completing');
       showToast(error.response?.data?.error || t.tournaments.rounds.finishError, 'error');
     },
   });
@@ -487,6 +495,35 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
       roundMatchIds.includes(incident.matchId)
     ).length;
   };
+
+  // Memoized confetti pieces to prevent regeneration on re-renders
+  const confettiPieces = useMemo(() => {
+    const colors = ['#F59E0B', '#8B5CF6', '#10B981', '#EF4444', '#3B82F6', '#EC4899'];
+    return Array.from({ length: 100 }, (_, i) => ({
+      id: i,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      left: Math.random() * 100,
+      delay: Math.random() * 0.8,
+      duration: 2 + Math.random() * 3,
+      size: 6 + Math.random() * 10,
+      rotation: Math.random() * 360,
+      isCircle: Math.random() > 0.5,
+    }));
+  }, [showCompletedModal]); // Regenerate only when modal opens
+
+  // Handler for closing completed modal and navigating to public page
+  const handleViewTournament = () => {
+    // Clear the completing flag
+    sessionStorage.removeItem('tournament-completing');
+    // Invalidate cache now that user is done with celebration
+    queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
+    queryClient.invalidateQueries({ queryKey: ['rounds', tournament.id] });
+    queryClient.invalidateQueries({ queryKey: ['standings', tournament.id] });
+    queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+    setShowCompletedModal(false);
+    navigate(`/tournaments/${tournament.id}/${slugify(tournament.name)}`);
+  };
+
 
   if (isLoading) {
     return (
@@ -954,6 +991,93 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
           setSelectedRoundId(null);
         }}
       />
+
+      {/* Tournament Completed Celebration Modal */}
+      {showCompletedModal && (
+        <>
+          {/* Confetti */}
+          <div className="fixed inset-0 pointer-events-none overflow-hidden z-[60]">
+            {confettiPieces.map((piece) => (
+              <div
+                key={piece.id}
+                className="absolute"
+                style={{
+                  left: `${piece.left}%`,
+                  top: '-20px',
+                  width: piece.size,
+                  height: piece.size,
+                  backgroundColor: piece.color,
+                  animationName: 'confetti-fall',
+                  animationTimingFunction: 'ease-out',
+                  animationFillMode: 'forwards',
+                  animationDelay: `${piece.delay}s`,
+                  animationDuration: `${piece.duration}s`,
+                  borderRadius: piece.isCircle ? '50%' : '2px',
+                  transform: `rotate(${piece.rotation}deg)`,
+                }}
+              />
+            ))}
+          </div>
+          {/* Modal */}
+          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+            <div
+              className="bg-gray-800 rounded-xl p-8 max-w-md mx-4 text-center border-2 border-green-500 shadow-2xl shadow-green-500/20"
+              style={{
+                animation: 'bounce-in 0.5s ease-out forwards',
+              }}
+            >
+              <div className="text-6xl mb-4">🎉</div>
+              <h2 className="text-2xl font-bold text-white mb-4">
+                {t.tournaments.rounds.completedModalTitle}
+              </h2>
+              <p className="text-gray-300 mb-6">
+                {t.tournaments.rounds.completedModalMessage}
+              </p>
+              <div className="bg-gray-700/50 rounded-lg p-4 mb-6">
+                <p className="text-gray-400 text-sm mb-2">
+                  {t.tournaments.rounds.completedModalFeedback}
+                </p>
+                <a
+                  href="https://discord.gg/kK9qZEMrzd"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition-colors"
+                >
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                  </svg>
+                  {t.tournaments.rounds.joinDiscord}
+                </a>
+              </div>
+              <button
+                onClick={handleViewTournament}
+                className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium flex items-center gap-2 mx-auto"
+              >
+                <ExternalLink size={18} />
+                {t.tournaments.rounds.viewTournament}
+              </button>
+            </div>
+          </div>
+          <style>{`
+            @keyframes confetti-fall {
+              0% {
+                transform: translateY(0) rotate(0deg) scale(1);
+                opacity: 1;
+              }
+              100% {
+                transform: translateY(100vh) rotate(720deg) scale(0.5);
+                opacity: 0;
+              }
+            }
+            @keyframes bounce-in {
+              0% { transform: scale(0.3); opacity: 0; }
+              50% { transform: scale(1.05); }
+              70% { transform: scale(0.9); }
+              100% { transform: scale(1); opacity: 1; }
+            }
+          `}</style>
+        </>
+      )}
     </div>
   );
 }
