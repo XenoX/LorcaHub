@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
+import { InstallAppPrompt } from '../components/common/InstallAppPrompt';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Trophy } from 'lucide-react';
 
@@ -310,6 +311,9 @@ export function HomePage() {
       </div>
 
       <Footer />
+
+      {/* Install App Prompt for mobile devices */}
+      <InstallAppPrompt />
     </div>
   );
 }
