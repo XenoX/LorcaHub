@@ -2315,7 +2315,7 @@ export function DeckBuilderPage() {
                                               return (
                                                 <div
                                                   key={index}
-                                                  className={`absolute top-0 left-0 w-full transition-transform group-hover/stack:scale-[1.02] ${isEditingOrder ? 'cursor-move' : !isOwner ? 'cursor-pointer' : ''}`}
+                                                  className={`absolute top-0 left-0 w-full transition-transform group-hover/stack:scale-[1.02] ${isEditingOrder ? 'cursor-move' : 'cursor-pointer'}`}
                                                   style={{
                                                     top: `${index * stackOffset}px`,
                                                     zIndex: index + 1,
@@ -2327,11 +2327,10 @@ export function DeckBuilderPage() {
                                                       const clickX = e.clientX - rect.left;
                                                       const isLeftHalf = clickX < rect.width / 2;
                                                       moveCardInOrder(deckCard.id, isLeftHalf ? 'left' : 'right');
-                                                    } else if (!isOwner) {
-                                                      // For non-owners, open card details modal on click
+                                                    } else {
+                                                      // Open card details modal on click (for owners, action wheel has stopPropagation)
                                                       setSelectedCard(deckCard.card);
                                                     }
-                                                    // For owners, card details modal is triggered via the action wheel magnifying glass button
                                                   }}
                                                 >
                                                   {showCroppedCards ? (
@@ -2395,6 +2394,7 @@ export function DeckBuilderPage() {
                                               <div
                                                 className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${activeActionWheel === deckCard.id ? `opacity-100 ${wheelJustOpened === deckCard.id ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/stack:opacity-100 group-hover/stack:pointer-events-auto'}`}
                                                 style={{ zIndex: quantity + 10 }}
+                                                onClick={() => setSelectedCard(deckCard.card)}
                                               >
                                                 <div className="relative bg-black/60 rounded-3xl w-40 h-40 flex items-center justify-center" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
                                                   {/* Center: Quantity */}
@@ -2462,7 +2462,7 @@ export function DeckBuilderPage() {
                                         >
                                           <div className="relative group/badge">
                                             <div
-                                              className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${isEditingOrder ? 'cursor-move' : !isOwner ? 'cursor-pointer' : ''}`}
+                                              className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${isEditingOrder ? 'cursor-move' : 'cursor-pointer'}`}
                                               style={showCroppedCards ? { paddingTop: '88%' } : { paddingTop: !loadedImages.has(imageUrl) ? '140%' : undefined }}
                                               onClick={(e) => {
                                                 if (isEditingOrder) {
@@ -2471,11 +2471,10 @@ export function DeckBuilderPage() {
                                                   const clickX = e.clientX - rect.left;
                                                   const isLeftHalf = clickX < rect.width / 2;
                                                   moveCardInOrder(deckCard.id, isLeftHalf ? 'left' : 'right');
-                                                } else if (!isOwner) {
-                                                  // For non-owners, open card details modal on click
+                                                } else {
+                                                  // Open card details modal on click (for owners, action wheel has stopPropagation)
                                                   setSelectedCard(deckCard.card);
                                                 }
-                                                // For owners, card details modal is triggered via the action wheel magnifying glass button
                                               }}
                                             >
                                               {!loadedImages.has(imageUrl) && (
@@ -2502,7 +2501,7 @@ export function DeckBuilderPage() {
 
                                             {/* Action wheel - only for owner */}
                                             {isOwner && !isEditingOrder && (
-                                              <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 z-30 ${activeActionWheel === deckCard.id ? `opacity-100 ${wheelJustOpened === deckCard.id ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/badge:opacity-100 group-hover/badge:pointer-events-auto'}`}>
+                                              <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 z-30 ${activeActionWheel === deckCard.id ? `opacity-100 ${wheelJustOpened === deckCard.id ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/badge:opacity-100 group-hover/badge:pointer-events-auto'}`} onClick={() => setSelectedCard(deckCard.card)}>
                                                 <div className="relative bg-black/60 rounded-3xl w-40 h-40 flex items-center justify-center" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
                                                   {/* Center: Quantity */}
                                                   <div className="w-14 h-14 bg-gray-900/90 backdrop-blur-sm rounded-full flex items-center justify-center font-bold text-white text-xl shadow-xl">
@@ -2809,17 +2808,14 @@ export function DeckBuilderPage() {
                                         {Array.from({ length: quantity }).map((_, index) => (
                                           <div
                                             key={index}
-                                            className={`absolute top-0 left-0 w-full transition-transform group-hover/stack-sb:scale-[1.02] ${!isOwner ? 'cursor-pointer' : ''}`}
+                                            className={`absolute top-0 left-0 w-full transition-transform group-hover/stack-sb:scale-[1.02] cursor-pointer`}
                                             style={{
                                               top: `${index * stackOffset}px`,
                                               zIndex: index + 1,
                                             }}
                                             onClick={() => {
-                                              if (!isOwner) {
-                                                // For non-owners, open card details modal on click
-                                                setSelectedCard(deckCard.card);
-                                              }
-                                              // For owners, card details modal is triggered via the action wheel magnifying glass button
+                                              // Open card details modal on click (for owners, action wheel has stopPropagation)
+                                              setSelectedCard(deckCard.card);
                                             }}
                                           >
                                             {showCroppedCards ? (
@@ -2860,6 +2856,7 @@ export function DeckBuilderPage() {
                                           <div
                                             className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${activeActionWheel === `sb-${deckCard.id}` ? `opacity-100 ${wheelJustOpened === `sb-${deckCard.id}` ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/stack-sb:opacity-100 group-hover/stack-sb:pointer-events-auto'}`}
                                             style={{ zIndex: quantity + 10 }}
+                                            onClick={() => setSelectedCard(deckCard.card)}
                                           >
                                             <div className="relative bg-black/60 rounded-3xl w-40 h-40 flex items-center justify-center" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
                                               {/* Center: Quantity */}
@@ -2925,14 +2922,11 @@ export function DeckBuilderPage() {
                                       }}
                                     >
                                       <div
-                                        className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} ${!isOwner ? 'cursor-pointer' : ''}`}
+                                        className={`relative w-full ${showCroppedCards ? 'overflow-hidden rounded-lg' : ''} cursor-pointer`}
                                         style={showCroppedCards ? { paddingTop: '88%' } : { paddingTop: !loadedImages.has(imageUrl) ? '140%' : undefined }}
                                         onClick={() => {
-                                          if (!isOwner) {
-                                            // For non-owners, open card details modal on click
-                                            setSelectedCard(deckCard.card);
-                                          }
-                                          // For owners, card details modal is triggered via the action wheel magnifying glass button
+                                          // Open card details modal on click (for owners, action wheel has stopPropagation)
+                                          setSelectedCard(deckCard.card);
                                         }}
                                       >
                                         {!loadedImages.has(imageUrl) && (
@@ -2959,7 +2953,7 @@ export function DeckBuilderPage() {
 
                                       {/* Action wheel - only for owner */}
                                       {isOwner && (
-                                        <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 z-30 ${activeActionWheel === `sb-${deckCard.id}` ? `opacity-100 ${wheelJustOpened === `sb-${deckCard.id}` ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/badge-sb:opacity-100 group-hover/badge-sb:pointer-events-auto'}`}>
+                                        <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 z-30 ${activeActionWheel === `sb-${deckCard.id}` ? `opacity-100 ${wheelJustOpened === `sb-${deckCard.id}` ? 'pointer-events-none' : 'pointer-events-auto'}` : 'opacity-0 pointer-events-none group-hover/badge-sb:opacity-100 group-hover/badge-sb:pointer-events-auto'}`} onClick={() => setSelectedCard(deckCard.card)}>
                                           <div className="relative bg-black/60 rounded-3xl w-40 h-40 flex items-center justify-center" onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
                                             {/* Center: Quantity */}
                                             <div className="w-14 h-14 bg-gray-900/90 backdrop-blur-sm rounded-full flex items-center justify-center font-bold text-white text-xl shadow-xl">
