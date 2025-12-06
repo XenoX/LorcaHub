@@ -120,21 +120,28 @@ function CardReference({ cardId }: CardReferenceProps) {
       </span>
 
       {/* Card image preview following cursor */}
-      {hoveredCard && (
-        <div
-          className="fixed z-[100] pointer-events-none"
-          style={{
-            left: `${hoveredCard.x + 20}px`,
-            top: `${hoveredCard.y - 150}px`,
-          }}
-        >
-          <img
-            src={hoveredCard.imageUrl}
-            alt={cardName}
-            className="w-64 rounded-lg shadow-2xl border-2 border-purple-500"
-          />
-        </div>
-      )}
+      {hoveredCard && (() => {
+        // Check if cursor is on the right side of the screen
+        const isOnRightSide = hoveredCard.x > window.innerWidth / 2;
+        // Image width (w-64 = 256px) + offset
+        const imageOffset = isOnRightSide ? -280 : 20;
+
+        return (
+          <div
+            className="fixed z-[100] pointer-events-none"
+            style={{
+              left: `${hoveredCard.x + imageOffset}px`,
+              top: `${hoveredCard.y - 150}px`,
+            }}
+          >
+            <img
+              src={hoveredCard.imageUrl}
+              alt={cardName}
+              className="w-64 rounded-lg shadow-2xl border-2 border-purple-500"
+            />
+          </div>
+        );
+      })()}
     </>
   );
 }
