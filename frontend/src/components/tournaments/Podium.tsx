@@ -1,3 +1,4 @@
+import { useState, useEffect, useMemo } from 'react';
 import { Trophy, Medal, Star } from 'lucide-react';
 import { Avatar } from '../common/Avatar';
 import type { TournamentStanding, TournamentStructure } from '../../types/tournament.types';
@@ -8,6 +9,31 @@ interface PodiumProps {
 }
 
 export function Podium({ standings, tournamentStructure }: PodiumProps) {
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  // Generate confetti pieces once
+  const confettiPieces = useMemo(() => {
+    const colors = ['#F59E0B', '#8B5CF6', '#10B981', '#EF4444', '#3B82F6', '#EC4899', '#FFD700'];
+    return Array.from({ length: 150 }, (_, i) => ({
+      id: i,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      left: Math.random() * 100,
+      delay: Math.random() * 3,
+      duration: 1 + Math.random() * 1.5,
+      size: 4 + Math.random() * 8,
+      rotation: Math.random() * 360,
+      isCircle: Math.random() > 0.5,
+    }));
+  }, []);
+
+  // Trigger confetti on first mount
+  useEffect(() => {
+    if (standings.length > 0) {
+      setShowConfetti(true);
+      const timer = setTimeout(() => setShowConfetti(false), 8000);
+      return () => clearTimeout(timer);
+    }
+  }, []);
   // For SE tournaments, check if there are multiple players at 3rd place (no third place match)
   const isSingleElimination = tournamentStructure === 'SINGLE_ELIMINATION';
   let podiumPlayers = standings.slice(0, 3);
@@ -79,13 +105,53 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
   };
 
   return (
-    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
-      <div className="flex items-center gap-3 mb-6">
+    <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6 relative overflow-hidden">
+      {/* Confetti Effect */}
+      {showConfetti && (
+        <>
+          <div className="absolute inset-0 pointer-events-none overflow-hidden z-10">
+            {confettiPieces.map((piece) => (
+              <div
+                key={piece.id}
+                className="absolute"
+                style={{
+                  left: `${piece.left}%`,
+                  top: '-20px',
+                  width: piece.size,
+                  height: piece.size,
+                  backgroundColor: piece.color,
+                  animationName: 'podium-confetti',
+                  animationTimingFunction: 'ease-out',
+                  animationFillMode: 'forwards',
+                  animationDelay: `${piece.delay}s`,
+                  animationDuration: `${piece.duration}s`,
+                  borderRadius: piece.isCircle ? '50%' : '2px',
+                  transform: `rotate(${piece.rotation}deg)`,
+                }}
+              />
+            ))}
+          </div>
+          <style>{`
+            @keyframes podium-confetti {
+              0% {
+                transform: translateY(0) rotate(0deg) scale(1);
+                opacity: 1;
+              }
+              100% {
+                transform: translateY(400px) rotate(720deg) scale(0.5);
+                opacity: 0;
+              }
+            }
+          `}</style>
+        </>
+      )}
+
+      <div className="flex items-center gap-3 mb-6 relative z-20">
         <Trophy size={24} className="text-yellow-500" />
         <h3 className="text-xl font-bold text-white">Podium</h3>
       </div>
 
-      <div className="flex items-end justify-center gap-4 md:gap-8 mb-8">
+      <div className="flex items-end justify-center gap-4 md:gap-8 mb-8 relative z-20">
         {podiumPlayers.map((standing, index) => {
           const position = index + 1;
           const hasTwoThirdPlace = podiumPlayers.length === 4;

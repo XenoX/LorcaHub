@@ -117,8 +117,15 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
     };
 
-    // Tournament completed -> refetch tournament
+    // Tournament completed -> refetch tournament (unless we're the one completing it)
     const onTournamentCompleted = () => {
+      // Check if we're the one completing the tournament (celebration modal should be shown first)
+      const completingTournamentId = sessionStorage.getItem('tournament-completing');
+      if (completingTournamentId === tournamentId) {
+        // We're completing this tournament - don't invalidate cache yet
+        // The cache will be invalidated when user closes the celebration modal
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
       queryClient.invalidateQueries({ queryKey: ['tournaments'] });
       queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });

@@ -625,6 +625,13 @@ export const tournaments = {
     startTimerMessage: 'Start the timer for this round? All participants will be notified with a sound.',
     startTimerConfirm: 'Start Timer',
     startTimerCancel: 'Cancel',
+
+    // Tournament completed modal
+    completedModalTitle: 'Tournament Completed!',
+    completedModalMessage: 'Thank you for hosting your tournament on LorcaHub! We hope everything went smoothly.',
+    completedModalFeedback: 'Questions or feedback? Join us on Discord!',
+    joinDiscord: 'Join Discord',
+    viewTournament: 'View Tournament',
   },
 
   // Matches table component
