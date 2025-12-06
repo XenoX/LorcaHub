@@ -28,7 +28,7 @@ const filtersToSearchParams = (filters: CardFilters): URLSearchParams => {
   if (filters.subtypes?.length) params.set('subtypes', filters.subtypes.join(','));
   if (filters.includeSongs !== undefined) params.set('songs', filters.includeSongs.toString());
   if (filters.searchMode) params.set('mode', filters.searchMode);
-  if (filters.sortOrder && filters.sortOrder !== SortOrder.ASC) params.set('sort', filters.sortOrder);
+  if (filters.sortOrder && filters.sortOrder !== SortOrder.DESC) params.set('sort', filters.sortOrder);
   if (filters.sortBy && filters.sortBy !== 'set') params.set('sortBy', filters.sortBy);
 
   // Advanced numeric filters
@@ -53,7 +53,7 @@ const searchParamsToFilters = (params: URLSearchParams, language: string): CardF
     language,
     limit: 40,
     offset: 0,
-    sortOrder: (params.get('sort') as SortOrder) || SortOrder.ASC,
+    sortOrder: (params.get('sort') as SortOrder) || SortOrder.DESC,
     sortBy: (params.get('sortBy') as 'set' | 'name' | 'cost' | 'color') || 'set',
     minimal: true,
   };
@@ -124,7 +124,7 @@ export function CardList() {
     language,
     limit: 40,
     offset: 0,
-    sortOrder: SortOrder.ASC,
+    sortOrder: SortOrder.DESC,
     sortBy: 'set',
     minimal: true,
   });
@@ -267,7 +267,7 @@ export function CardList() {
                 displayOptions={{
                   limit: filters.limit || 40,
                   sortBy: filters.sortBy || 'set',
-                  sortOrder: filters.sortOrder || SortOrder.ASC,
+                  sortOrder: filters.sortOrder || SortOrder.DESC,
                   onLimitChange: handleDisplayLimitChange,
                   onSortByChange: handleSortByChange,
                   onSortOrderChange: handleSortOrderChange,
@@ -372,7 +372,7 @@ export function CardList() {
             displayOptions={{
               limit: filters.limit || 40,
               sortBy: filters.sortBy || 'set',
-              sortOrder: filters.sortOrder || SortOrder.ASC,
+              sortOrder: filters.sortOrder || SortOrder.DESC,
               onLimitChange: handleDisplayLimitChange,
               onSortByChange: handleSortByChange,
               onSortOrderChange: handleSortOrderChange,
