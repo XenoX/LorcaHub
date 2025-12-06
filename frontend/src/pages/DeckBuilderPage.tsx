@@ -56,6 +56,46 @@ import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
 
+// Color map for ink colors (hex values)
+const INK_COLOR_MAP: Record<string, string> = {
+  Amber: '#FBBF24',
+  Amethyst: '#A855F7',
+  Emerald: '#10B981',
+  Ruby: '#EF4444',
+  Sapphire: '#3B82F6',
+  Steel: '#6B7280',
+};
+
+// Generate gradient style for deck title based on deck colors
+function getTitleGradientStyle(colors: string[]): React.CSSProperties {
+  const textStroke = {
+    WebkitTextStroke: '0.5px rgba(255, 255, 255, 0.3)',
+  } as React.CSSProperties;
+
+  if (colors.length === 0) {
+    // Default gradient when no colors
+    return {
+      backgroundImage: 'linear-gradient(to right, #FBBF24, #A855F7)',
+      ...textStroke,
+    };
+  }
+
+  if (colors.length === 1) {
+    const color = INK_COLOR_MAP[colors[0]] || '#FBBF24';
+    return {
+      backgroundImage: `linear-gradient(to right, ${color}, ${color})`,
+      ...textStroke,
+    };
+  }
+
+  // Multiple colors: gradient
+  const gradientColors = colors.map(c => INK_COLOR_MAP[c] || '#6B7280').join(', ');
+  return {
+    backgroundImage: `linear-gradient(to right, ${gradientColors})`,
+    ...textStroke,
+  };
+}
+
 type TabType = 'view' | 'sessions';
 
 // SortableCard component for drag and drop
@@ -1261,7 +1301,10 @@ export function DeckBuilderPage() {
           <div>
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
-                <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">{deck.name}</h1>
+                <h1
+                  className="text-3xl font-bold text-transparent bg-clip-text"
+                  style={getTitleGradientStyle(deck.colors)}
+                >{deck.name}</h1>
                 {deck.colors.length > 0 && (
                   <ColorIcons colors={deck.colors} size="md" />
                 )}
