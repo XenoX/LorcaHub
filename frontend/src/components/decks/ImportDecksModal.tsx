@@ -244,7 +244,12 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
 
   const handleConfirmSingleImport = () => {
     if (singleImportedDeckData) {
-      singleImportMutation.mutate(singleImportedDeckData);
+      // Use the current deck name value (in case user modified it after analyzing)
+      const deckDataWithUpdatedName = {
+        ...singleImportedDeckData,
+        name: singleDeckName.trim() || singleImportedDeckData.name,
+      };
+      singleImportMutation.mutate(deckDataWithUpdatedName);
     }
   };
 
