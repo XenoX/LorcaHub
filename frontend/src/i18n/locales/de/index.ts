@@ -24,6 +24,7 @@ import { brandKit } from './brandKit';
 import { reports } from './reports';
 import { deckPlay } from './deckPlay';
 import { loreCounter } from './loreCounter';
+import { installPrompt } from './installPrompt';
 
 export const de = {
   ...enums,
@@ -52,4 +53,5 @@ export const de = {
   reports,
   deckPlay,
   loreCounter,
+  installPrompt,
 };

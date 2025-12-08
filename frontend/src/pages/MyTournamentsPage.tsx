@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
+import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -9,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { TournamentCard } from '../components/tournaments/TournamentCard';
+import { getDefaultTournamentBanner } from '../utils/tournamentImages';
 import {
   TournamentFormat,
   TournamentStatus,
@@ -37,6 +39,13 @@ export function MyTournamentsPage() {
     queryKey: ['myTournaments'],
     queryFn: () => tournamentService.getMyTournaments(),
     enabled: !!user,
+  });
+
+  // Fetch sets for default tournament banners
+  const { data: sets = [] } = useQuery({
+    queryKey: ['sets'],
+    queryFn: () => setService.getAllSets(),
+    staleTime: 1000 * 60 * 60, // 1 hour
   });
 
   // Filter tournaments based on selected filters
@@ -219,7 +228,11 @@ export function MyTournamentsPage() {
         ) : (
           <div className="space-y-4">
             {filteredTournaments.map((tournament) => (
-              <TournamentCard key={tournament.id} tournament={tournament} />
+              <TournamentCard
+                key={tournament.id}
+                tournament={tournament}
+                defaultImageUrl={getDefaultTournamentBanner(tournament.startDate, sets)}
+              />
             ))}
           </div>
         )}

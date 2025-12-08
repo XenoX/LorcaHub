@@ -736,7 +736,13 @@ export function CardDetailPage() {
               <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
                 <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.text}</h3>
                 <div className="space-y-2">
-                  {activeTranslation.abilities && activeTranslation.abilities.length > 0 ? activeTranslation.abilities.map((ability, index) => {
+                  {activeTranslation.abilities && activeTranslation.abilities.length > 0 ? (() => {
+                    // Check if text contains more than just the abilities (e.g., for songs)
+                    let remainingText = activeTranslation.text || '';
+                    activeTranslation.abilities.forEach(ability => {
+                      remainingText = remainingText.replace(ability, '').trim();
+                    });
+
                     const keywordAbilities = activeTranslation.keywordAbilities || [];
 
                     // Function to highlight keyword abilities in text
@@ -754,7 +760,7 @@ export function CardDetailPage() {
 
                             segments.forEach((segment, i) => {
                               if (i % 2 === 1) {
-                                newParts.push(<strong key={`${index}-${keyword}-${i}`} className="font-bold text-amber-300">{segment}</strong>);
+                                newParts.push(<strong key={`${keyword}-${i}-${Math.random()}`} className="font-bold text-amber-300">{segment}</strong>);
                               } else if (segment) {
                                 newParts.push(segment);
                               }
@@ -769,55 +775,65 @@ export function CardDetailPage() {
                       return parts;
                     };
 
-                    const matchWithParens = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*(?:\s+\d+)?(?:\s+[⟳◊¤⬡]+)?)\s+(\(.+?\))(.*)$/s);
-                    const matchWithCostAndDash = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s+((?:[⟳◊¤⬡]+\s*[,;]?\s*)?(?:\d+\s*[⟳◊¤⬡]+)?(?:\s*[,;]\s*.+?)?)?\s*[-–—]\s*(.+)$/s);
-                    const matchWithSymbol = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s*([⟳◊¤⬡]+)?\s*[-–—]\s*(.+)$/s);
-                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ][a-zàâäéèêëïîôöùûüÿç].+)$/s);
+                    return (
+                      <>
+                        {activeTranslation.abilities.map((ability, index) => {
+                          const matchWithParens = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*(?:\s+\d+)?(?:\s+[⟳◊¤⬡]+)?)\s+(\(.+?\))(.*)$/s);
+                          const matchWithCostAndDash = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s+((?:[⟳◊¤⬡]+\s*[,;]?\s*)?(?:\d+\s*[⟳◊¤⬡]+)?(?:\s*[,;]\s*.+?)?)?\s*[-–—]\s*(.+)$/s);
+                          const matchWithSymbol = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s*([⟳◊¤⬡]+)?\s*[-–—]\s*(.+)$/s);
+                          const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ][a-zàâäéèêëïîôöùûüÿç].+)$/s);
 
-                    if (matchWithParens) {
-                      return (
-                        <div key={index} className="text-sm text-white">
-                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
-                            {matchWithParens[1].trim()}
-                          </span>
-                          <span className="ml-2 text-gray-400 italic">{highlightKeywords(matchWithParens[2])}</span>
-                          {matchWithParens[3] && matchWithParens[3].trim() && <div className="mt-1">{highlightKeywords(matchWithParens[3].trim())}</div>}
-                        </div>
-                      );
-                    } else if (matchWithCostAndDash) {
-                      return (
-                        <div key={index} className="text-sm text-white">
-                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
-                            {matchWithCostAndDash[1].trim()}
-                          </span>
-                          {matchWithCostAndDash[2] && (
-                            <span className="ml-2 text-gray-400">{matchWithCostAndDash[2]}</span>
-                          )}
-                          <span className="ml-2">{highlightKeywords(matchWithCostAndDash[3])}</span>
-                        </div>
-                      );
-                    } else if (matchWithSymbol) {
-                      return (
-                        <div key={index} className="text-sm text-white">
-                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
-                            {matchWithSymbol[1].trim()} {matchWithSymbol[2] || ''}
-                          </span>
-                          <span className="ml-2">{highlightKeywords(matchWithSymbol[3])}</span>
-                        </div>
-                      );
-                    } else if (matchSimple) {
-                      return (
-                        <div key={index} className="text-sm text-white">
-                          <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
-                            {matchSimple[1].trim()}{matchSimple[2]}
-                          </span>
-                          <span className="ml-2">{highlightKeywords(matchSimple[3])}</span>
-                        </div>
-                      );
-                    }
+                          if (matchWithParens) {
+                            return (
+                              <div key={index} className="text-sm text-white">
+                                <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                                  {matchWithParens[1].trim()}
+                                </span>
+                                <span className="ml-2 text-gray-400 italic">{highlightKeywords(matchWithParens[2])}</span>
+                                {matchWithParens[3] && matchWithParens[3].trim() && <div className="mt-1">{highlightKeywords(matchWithParens[3].trim())}</div>}
+                              </div>
+                            );
+                          } else if (matchWithCostAndDash) {
+                            return (
+                              <div key={index} className="text-sm text-white">
+                                <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                                  {matchWithCostAndDash[1].trim()}
+                                </span>
+                                {matchWithCostAndDash[2] && (
+                                  <span className="ml-2 text-gray-400">{matchWithCostAndDash[2]}</span>
+                                )}
+                                <span className="ml-2">{highlightKeywords(matchWithCostAndDash[3])}</span>
+                              </div>
+                            );
+                          } else if (matchWithSymbol) {
+                            return (
+                              <div key={index} className="text-sm text-white">
+                                <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                                  {matchWithSymbol[1].trim()} {matchWithSymbol[2] || ''}
+                                </span>
+                                <span className="ml-2">{highlightKeywords(matchWithSymbol[3])}</span>
+                              </div>
+                            );
+                          } else if (matchSimple) {
+                            return (
+                              <div key={index} className="text-sm text-white">
+                                <span className="px-2 py-0.5 rounded text-white font-semibold" style={{ backgroundColor: '#594429' }}>
+                                  {matchSimple[1].trim()}{matchSimple[2]}
+                                </span>
+                                <span className="ml-2">{highlightKeywords(matchSimple[3])}</span>
+                              </div>
+                            );
+                          }
 
-                    return <p key={index} className="text-sm text-white">{highlightKeywords(ability)}</p>;
-                  }) : (
+                          return <p key={index} className="text-sm text-white">{highlightKeywords(ability)}</p>;
+                        })}
+                        {/* Display remaining text that's not in abilities (e.g., song effects) */}
+                        {remainingText && (
+                          <p className="text-sm text-white">{remainingText}</p>
+                        )}
+                      </>
+                    );
+                  })() : (
                     // Fallback: display simple text if no abilities array
                     activeTranslation.text && (
                       <p className="text-sm text-white">{activeTranslation.text}</p>
