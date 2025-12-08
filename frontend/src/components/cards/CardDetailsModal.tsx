@@ -765,7 +765,16 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.text}</h3>
                 <div className="space-y-2">
-                  {activeTranslation.abilities && activeTranslation.abilities.length > 0 ? activeTranslation.abilities.map((ability, index) => {
+                  {activeTranslation.abilities && activeTranslation.abilities.length > 0 ? (() => {
+                    // Check if text contains more than just the abilities (e.g., for songs)
+                    let remainingText = activeTranslation.text || '';
+                    activeTranslation.abilities.forEach(ability => {
+                      remainingText = remainingText.replace(ability, '').trim();
+                    });
+
+                    return (
+                      <>
+                        {activeTranslation.abilities.map((ability, index) => {
                     // Patterns pour détecter les noms de capacités :
                     // 1. Mots en majuscules + chiffre optionnel + symboles optionnels + parenthèses : "Mélomane 5 (...)" ou "Boost 1 ⬡ (...)"
                     // 2. Mots en majuscules + symboles optionnels + tiret : "A WONDERFUL DREAM ⟳ — ..."
@@ -864,7 +873,14 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                     }
 
                     return <p key={index} className="text-sm">{highlightKeywords(ability)}</p>;
-                  }) : (
+                  })}
+                        {/* Display remaining text that's not in abilities (e.g., song effects) */}
+                        {remainingText && (
+                          <p className="text-sm">{remainingText}</p>
+                        )}
+                      </>
+                    );
+                  })() : (
                     // Fallback: display simple text if no abilities array
                     activeTranslation?.text && (
                       <p className="text-sm">{activeTranslation.text}</p>
