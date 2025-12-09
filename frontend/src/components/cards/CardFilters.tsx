@@ -33,13 +33,61 @@ interface CardFiltersProps {
   };
 }
 
+// Helper to convert CardFilters to SelectedFilter[]
+function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknown>): SelectedFilter[] {
+  const selected: SelectedFilter[] = [];
+  const filterTypes = (t.filters as Record<string, unknown>)?.filterTypes as Record<string, string> | undefined;
+
+  // Convert query to text filter
+  if (filters.query) {
+    selected.push({
+      type: 'text',
+      value: filters.query,
+      displayLabel: `${filterTypes?.text || 'Text'}: ${filters.query}`,
+    });
+  }
+
+  // Convert keyword to ability filter
+  if (filters.keyword) {
+    selected.push({
+      type: 'ability',
+      value: filters.keyword,
+      displayLabel: `${filterTypes?.ability || 'Ability'}: ${filters.keyword}`,
+    });
+  }
+
+  // Convert subtypes to subtype filters
+  if (filters.subtypes && filters.subtypes.length > 0) {
+    filters.subtypes.forEach(subtype => {
+      selected.push({
+        type: 'subtype',
+        value: subtype,
+        displayLabel: `${filterTypes?.subtype || 'Subtype'}: ${subtype}`,
+      });
+    });
+  }
+
+  return selected;
+}
+
 export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, openFiltersUpward, displayOptions }: CardFiltersProps) {
   const { t, language } = useLanguage();
   // Filtres avancés cachés par défaut
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [sets, setSets] = useState<Set[]>([]);
   const [showSetsModal, setShowSetsModal] = useState(false);
-  const [selectedFilters, setSelectedFilters] = useState<SelectedFilter[]>([]);
+  const [selectedFilters, setSelectedFilters] = useState<SelectedFilter[]>(() => filtersToSelectedFilters(filters, t));
+
+  // Sync selectedFilters when filters prop changes (e.g., when panel reopens)
+  useEffect(() => {
+    const newSelectedFilters = filtersToSelectedFilters(filters, t);
+    // Only update if the values actually differ to avoid infinite loops
+    const currentValues = selectedFilters.map(f => `${f.type}:${f.value}`).sort().join(',');
+    const newValues = newSelectedFilters.map(f => `${f.type}:${f.value}`).sort().join(',');
+    if (currentValues !== newValues) {
+      setSelectedFilters(newSelectedFilters);
+    }
+  }, [filters.query, filters.keyword, filters.subtypes?.join(','), t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Charger les sets au montage du composant
   useEffect(() => {
