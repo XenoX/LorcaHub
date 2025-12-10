@@ -3042,7 +3042,7 @@ export class DuelGameService {
     return prisma.duelHistory.findMany({
       where: { roomId },
       include: {
-        player: { select: { id: true, username: true } },
+        player: { select: { id: true, username: true, discordUsername: true } },
       },
       orderBy: { timestamp: 'desc' },
       take: limit,

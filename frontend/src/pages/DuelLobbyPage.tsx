@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import * as duelService from '../services/duelService';
 import type { DuelRoom, CreateRoomDto } from '../types/duel.types';
+import { getPlayerDisplayName } from '../types/duel.types';
 import { DeckFormat } from '../types/deck.types';
 import {
   Swords,
@@ -254,9 +255,9 @@ export function DuelLobbyPage() {
                       <span className="text-gray-400 text-sm">
                         {room.host.id === user?.id
                           ? room.guest
-                            ? `${t.duel.lobby.vs} ${room.guest.username || t.duel.lobby.unknown}`
+                            ? `${t.duel.lobby.vs} ${getPlayerDisplayName(room.guest, t.duel.lobby.unknown)}`
                             : t.duel.lobby.waitingForOpponent
-                          : `${t.duel.lobby.vs} ${room.host.username || t.duel.lobby.unknown}`}
+                          : `${t.duel.lobby.vs} ${getPlayerDisplayName(room.host, t.duel.lobby.unknown)}`}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-gray-400">
@@ -311,7 +312,7 @@ export function DuelLobbyPage() {
                       <div className="mt-3 flex items-center gap-2 text-sm">
                         <div className="flex items-center gap-2">
                           <span className={room.winner?.id === myPlayer?.id ? 'text-green-400 font-medium' : 'text-gray-400'}>
-                            {myPlayer?.username || t.duel.lobby.unknown}
+                            {getPlayerDisplayName(myPlayer, t.duel.lobby.unknown)}
                           </span>
                           {myDeck && (
                             <span className="flex items-center gap-1 text-gray-500">
@@ -323,7 +324,7 @@ export function DuelLobbyPage() {
                         <span className="text-gray-600">{t.duel.lobby.vs}</span>
                         <div className="flex items-center gap-2">
                           <span className={room.winner?.id === opponent?.id ? 'text-green-400 font-medium' : 'text-gray-400'}>
-                            {opponent?.username || t.duel.lobby.unknown}
+                            {getPlayerDisplayName(opponent, t.duel.lobby.unknown)}
                           </span>
                           {opponentDeck && (
                             <span className="flex items-center gap-1 text-gray-500">
@@ -338,7 +339,7 @@ export function DuelLobbyPage() {
                     <div className="mt-2 text-sm">
                       <span className="text-gray-400">{t.duel.lobby.winner}: </span>
                       <span className={room.winner.id === user?.id ? 'text-green-400' : 'text-red-400'}>
-                        {room.winner.username || t.duel.lobby.unknown}
+                        {getPlayerDisplayName(room.winner, t.duel.lobby.unknown)}
                       </span>
                     </div>
                   )}

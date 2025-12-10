@@ -11,6 +11,7 @@ import { useDuelSocket } from '../hooks/useDuelSocket';
 import { deckService } from '../services/deckService';
 import * as duelService from '../services/duelService';
 import type { DuelRoom, TossResult } from '../types/duel.types';
+import { getPlayerDisplayName } from '../types/duel.types';
 import type { DeckCard, DeckWithCards } from '../types/deck.types';
 import { DeckFormat } from '../types/deck.types';
 import {
@@ -78,7 +79,7 @@ export function DuelRoomPage() {
           return prev;
         });
         const roleText = role === 'host' ? t.duel.notifications.host : t.duel.notifications.guest;
-        showToast(t.duel.notifications.playerJoinedAs.replace('{{player}}', player.username || 'A player').replace('{{role}}', roleText), 'info');
+        showToast(t.duel.notifications.playerJoinedAs.replace('{{player}}', getPlayerDisplayName(player, 'A player')).replace('{{role}}', roleText), 'info');
       },
       onPlayerLeft: (_playerId, role) => {
         setRoom((prev) => {
@@ -126,7 +127,7 @@ export function DuelRoomPage() {
       },
       onSpectatorJoined: (data) => {
         setSpectatorCount((prev) => prev + 1);
-        showToast(t.duel.notifications.spectatorJoined.replace('{{spectator}}', data.spectator.username || 'A spectator'), 'info');
+        showToast(t.duel.notifications.spectatorJoined.replace('{{spectator}}', getPlayerDisplayName(data.spectator, 'A spectator')), 'info');
       },
       onSpectatorLeft: () => {
         setSpectatorCount((prev) => Math.max(0, prev - 1));
