@@ -676,11 +676,11 @@ export function DuelGamePage() {
   const handleRevealFullHand = useCallback(async () => {
     try {
       await revealFullHand();
-      showToast('Your hand has been revealed to opponent', 'success');
+      showToast(t.duel.notifications.handRevealed, 'success');
     } catch {
       // Error handled by hook
     }
-  }, [revealFullHand, showToast]);
+  }, [revealFullHand, showToast, t.duel.notifications.handRevealed]);
 
   // Handle scry complete with ink tracking
   const handleCompleteScry = useCallback(async () => {
