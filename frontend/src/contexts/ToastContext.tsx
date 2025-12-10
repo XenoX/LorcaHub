@@ -2,15 +2,20 @@ import React, { createContext, useContext, useState, useCallback } from 'react';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
+export interface ToastOptions {
+  imageUrl?: string;
+}
+
 export interface Toast {
   id: string;
   message: string;
   type: ToastType;
   duration: number;
+  imageUrl?: string;
 }
 
 interface ToastContextType {
-  showToast: (message: string, type?: ToastType, duration?: number) => void;
+  showToast: (message: string, type?: ToastType, duration?: number, options?: ToastOptions) => void;
   hideToast: (id: string) => void;
 }
 
@@ -31,9 +36,9 @@ interface ToastProviderProps {
 export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const showToast = useCallback((message: string, type: ToastType = 'info', duration: number = 5000) => {
+  const showToast = useCallback((message: string, type: ToastType = 'info', duration: number = 8000, options?: ToastOptions) => {
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
-    const toast: Toast = { id, message, type, duration };
+    const toast: Toast = { id, message, type, duration, imageUrl: options?.imageUrl };
 
     setToasts((prev) => [...prev, toast]);
 
@@ -129,7 +134,17 @@ function ToastItem({ toast, onClose }: ToastItemProps) {
       className={`${getToastStyles()} text-white px-4 py-3 rounded-lg shadow-2xl border-2 min-w-[300px] max-w-md animate-slide-in-right pointer-events-auto`}
     >
       <div className="flex items-center gap-3">
-        <div className="flex-shrink-0">{getIcon()}</div>
+        {toast.imageUrl ? (
+          <div className="w-12 h-12 rounded overflow-hidden flex-shrink-0">
+            <img
+              src={toast.imageUrl}
+              alt=""
+              className="w-full h-full object-cover object-top scale-150 origin-top"
+            />
+          </div>
+        ) : (
+          <div className="flex-shrink-0">{getIcon()}</div>
+        )}
         <p className="flex-1 text-sm font-medium">{toast.message}</p>
         <button
           onClick={() => onClose(toast.id)}

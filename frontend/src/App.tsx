@@ -61,6 +61,9 @@ import { SimulatorGuidePage } from './pages/SimulatorGuidePage'
 import { DeckTrackerGuidePage } from './pages/DeckTrackerGuidePage'
 import { LoreCounterPage } from './pages/LoreCounterPage'
 import { LoreCounterGuidePage } from './pages/LoreCounterGuidePage'
+import { DuelLobbyPage } from './pages/DuelLobbyPage'
+import { DuelRoomPage } from './pages/DuelRoomPage'
+import { DuelGamePage } from './pages/DuelGamePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -253,6 +256,31 @@ function App() {
                 <Route path="/tools/lore-counter" element={<LoreCounterGuidePage />} />
                 <Route path="/tools/lore-counter/app" element={<LoreCounterPage />} />
                 <Route path="/tools/lore-counter/:roomId" element={<LoreCounterPage />} />
+                {/* Duel routes */}
+                <Route
+                  path="/duel"
+                  element={
+                    <ProtectedRoute>
+                      <DuelLobbyPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/duel/:code"
+                  element={
+                    <ProtectedRoute>
+                      <DuelRoomPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/duel/:code/game"
+                  element={
+                    <ProtectedRoute>
+                      <DuelGamePage />
+                    </ProtectedRoute>
+                  }
+                />
                 {/* Legal pages */}
                 <Route path="/legal-notice" element={<LegalNoticePage />} />
                 <Route path="/terms-of-service" element={<TermsOfServicePage />} />

@@ -1,0 +1,120 @@
+import { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { cardService } from '../../services/cardService';
+import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
+import type { Card } from '../../types/card.types';
+
+interface DuelCardReferenceProps {
+  cardId: string;
+  fallbackName?: string;
+  imageUrl?: string;
+  imageUrls?: Record<string, string>;
+}
+
+export function DuelCardReference({ cardId, fallbackName, imageUrl, imageUrls }: DuelCardReferenceProps) {
+  const { language } = useLanguage();
+  const [hoveredCard, setHoveredCard] = useState<{ x: number; y: number } | null>(null);
+
+  // Fetch card details by card ID to get translated name
+  const { data: card } = useQuery<Card>({
+    queryKey: ['card', cardId, language],
+    queryFn: async () => {
+      try {
+        return await cardService.getCardById(cardId, language);
+      } catch (error) {
+        console.error('Error fetching card:', error);
+        throw error;
+      }
+    },
+    staleTime: 1000 * 60 * 60, // 1 hour - card data rarely changes
+    enabled: !!cardId, // Don't fetch if cardId is undefined
+  });
+
+  // Get translated name from fetched card data
+  const cardName = useMemo(() => {
+    if (card) {
+      const translation = card.translations.find((t) => t.language === language) || card.translations[0];
+      return translation?.fullName || translation?.name || fallbackName || 'Card';
+    }
+    return fallbackName || 'Card';
+  }, [card, language, fallbackName]);
+
+  // Get the localized image URL - prefer fetched card data, fallback to props
+  const localizedImageUrl = useMemo(() => {
+    if (card) {
+      const translation = card.translations.find((t) => t.language === language) || card.translations[0];
+      return translation?.imageUrl || card.imageUrl;
+    }
+    if (!imageUrl) return undefined;
+    return getLocalizedImageUrl({ imageUrl, imageUrls }, language);
+  }, [card, imageUrl, imageUrls, language]);
+
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    if (localizedImageUrl) {
+      setHoveredCard({
+        x: e.clientX,
+        y: e.clientY,
+      });
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (hoveredCard) {
+      setHoveredCard({
+        x: e.clientX,
+        y: e.clientY,
+      });
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setHoveredCard(null);
+  };
+
+  if (!localizedImageUrl) {
+    return <em className="text-gray-300">{cardName}</em>;
+  }
+
+  return (
+    <>
+      <em
+        className="text-purple-400 cursor-help border-b border-purple-400 border-dotted hover:text-purple-300 transition not-italic"
+        onMouseEnter={handleMouseEnter}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+      >
+        {cardName}
+      </em>
+
+      {hoveredCard && createPortal(
+        (() => {
+          // Check if cursor is on the right side of the screen
+          const isOnRightSide = hoveredCard.x > window.innerWidth / 2;
+          // Image width (w-64 = 256px) + offset
+          const imageOffset = isOnRightSide ? -280 : 20;
+          // Ensure the image doesn't go above the viewport
+          const topPosition = Math.max(10, hoveredCard.y - 160);
+
+          return (
+            <div
+              className="fixed z-[100] pointer-events-none"
+              style={{
+                left: `${hoveredCard.x + imageOffset}px`,
+                top: `${topPosition}px`,
+              }}
+            >
+              <img
+                src={localizedImageUrl}
+                alt={cardName}
+                className="w-64 rounded-lg shadow-2xl border-2 border-purple-500"
+              />
+            </div>
+          );
+        })(),
+        document.body
+      )}
+    </>
+  );
+}

@@ -73,6 +73,82 @@ export default {
           '90%': { transform: 'scale(1.05)', boxShadow: '0 0 30px rgba(147, 51, 234, 0.5)' },
           '95%': { transform: 'scale(1.02)', boxShadow: '0 0 20px rgba(147, 51, 234, 0.3)' },
         },
+        'draw-card': {
+          '0%': { transform: 'translateY(-100px) scale(0.8)', opacity: '0' },
+          '50%': { transform: 'translateY(-20px) scale(1.1)', opacity: '1' },
+          '70%': { transform: 'translateY(-10px) scale(1.05)' },
+          '100%': { transform: 'translateY(-16px) scale(1.05)' },
+        },
+        // Gaming/esport animations for duel room
+        'pulse-glow-purple': {
+          '0%, 100%': { boxShadow: '0 0 20px rgba(139, 92, 246, 0.3)' },
+          '50%': { boxShadow: '0 0 40px rgba(139, 92, 246, 0.6)' },
+        },
+        'pulse-glow-amber': {
+          '0%, 100%': { boxShadow: '0 0 20px rgba(245, 158, 11, 0.3)' },
+          '50%': { boxShadow: '0 0 40px rgba(245, 158, 11, 0.6)' },
+        },
+        'pulse-glow-blue': {
+          '0%, 100%': { boxShadow: '0 0 20px rgba(59, 130, 246, 0.3)' },
+          '50%': { boxShadow: '0 0 40px rgba(59, 130, 246, 0.6)' },
+        },
+        'pulse-glow-green': {
+          '0%, 100%': { boxShadow: '0 0 20px rgba(16, 185, 129, 0.3)' },
+          '50%': { boxShadow: '0 0 40px rgba(16, 185, 129, 0.6)' },
+        },
+        'slide-up': {
+          '0%': { opacity: '0', transform: 'translateY(20px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'slide-down': {
+          '0%': { opacity: '0', transform: 'translateY(-20px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'border-flow': {
+          '0%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+          '100%': { backgroundPosition: '0% 50%' },
+        },
+        'coin-flip': {
+          '0%': { transform: 'rotateY(0deg)' },
+          '100%': { transform: 'rotateY(1800deg)' },
+        },
+        'pop-in': {
+          '0%': { opacity: '0', transform: 'scale(0.8)' },
+          '50%': { transform: 'scale(1.05)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        'vs-pulse': {
+          '0%, 100%': { transform: 'scale(1)', textShadow: '0 0 20px rgba(255, 255, 255, 0.3)' },
+          '50%': { transform: 'scale(1.1)', textShadow: '0 0 40px rgba(255, 255, 255, 0.6)' },
+        },
+        // Turn overlay animations
+        'your-turn': {
+          '0%': { transform: 'scale(0.5)', opacity: '0' },
+          '15%': { transform: 'scale(1.2)', opacity: '1' },
+          '30%': { transform: 'scale(1)', opacity: '1' },
+          '80%': { transform: 'scale(1)', opacity: '1' },
+          '100%': { transform: 'scale(1.1)', opacity: '0' },
+        },
+        'opponent-turn': {
+          '0%': { opacity: '0', transform: 'translateY(-20px)' },
+          '20%': { opacity: '1', transform: 'translateY(0)' },
+          '80%': { opacity: '1', transform: 'translateY(0)' },
+          '100%': { opacity: '0', transform: 'translateY(20px)' },
+        },
+        'pulse-glow-red': {
+          '0%, 100%': { boxShadow: '0 0 20px rgba(239, 68, 68, 0.4)' },
+          '50%': { boxShadow: '0 0 50px rgba(239, 68, 68, 0.9)' },
+        },
+        'card-played': {
+          '0%': { transform: 'scale(0.8)', opacity: '0' },
+          '40%': { transform: 'scale(1.1)', opacity: '1' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
+        },
+        'separator-pulse': {
+          '0%, 100%': { opacity: '0.6', boxShadow: '0 0 10px currentColor' },
+          '50%': { opacity: '1', boxShadow: '0 0 25px currentColor' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 1s ease-out both',
@@ -83,6 +159,24 @@ export default {
         'shimmer': 'shimmer 2s ease-in-out infinite',
         'bounce-slow': 'bounce-slow 2s ease-in-out infinite',
         'attention-pulse': 'attention-pulse 8s ease-in-out infinite',
+        'draw-card': 'draw-card 0.5s ease-out forwards',
+        // Gaming/esport animations
+        'pulse-glow-purple': 'pulse-glow-purple 2s ease-in-out infinite',
+        'pulse-glow-amber': 'pulse-glow-amber 2s ease-in-out infinite',
+        'pulse-glow-blue': 'pulse-glow-blue 2s ease-in-out infinite',
+        'pulse-glow-green': 'pulse-glow-green 2s ease-in-out infinite',
+        'slide-up': 'slide-up 0.4s ease-out',
+        'slide-down': 'slide-down 0.4s ease-out',
+        'border-flow': 'border-flow 3s ease infinite',
+        'coin-flip': 'coin-flip 1s ease-out',
+        'pop-in': 'pop-in 0.3s ease-out',
+        'vs-pulse': 'vs-pulse 2s ease-in-out infinite',
+        // Turn overlay animations
+        'your-turn': 'your-turn 2s ease-out forwards',
+        'opponent-turn': 'opponent-turn 1.5s ease-out forwards',
+        'pulse-glow-red': 'pulse-glow-red 1s ease-in-out infinite',
+        'card-played': 'card-played 0.4s ease-out forwards',
+        'separator-pulse': 'separator-pulse 2s ease-in-out infinite',
       },
     },
   },
