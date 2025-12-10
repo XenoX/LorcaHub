@@ -1,0 +1,399 @@
+import { DeckFormat } from './deck.types';
+import { CardType } from './card.types';
+
+// ============================================
+// ROOM TYPES
+// ============================================
+
+export type DuelRoomStatus =
+  | 'WAITING'
+  | 'DECK_SELECTION'
+  | 'TOSS'
+  | 'STARTING_HANDS'
+  | 'MULLIGAN'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'ABANDONED';
+
+export interface TossResult {
+  method: 'random' | 'manual';
+  firstPlayer: 1 | 2;
+}
+
+export type PlayerRole = 'host' | 'guest' | 'spectator';
+
+export interface DuelRoomPlayer {
+  id: string;
+  username: string | null;
+  avatar: string | null;
+}
+
+export interface DeckInfo {
+  id: string;
+  name: string;
+  colors: string[];
+}
+
+export interface DuelRoom {
+  id: string;
+  code: string;
+  status: DuelRoomStatus;
+  format: DeckFormat;
+  allowSpectators: boolean;
+  spectatorCanSeeHands: boolean;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  host: DuelRoomPlayer;
+  guest: DuelRoomPlayer | null;
+  winner: { id: string; username: string | null } | null;
+  hostDeckId: string | null;
+  guestDeckId: string | null;
+  hostDeck?: DeckInfo | null;
+  guestDeck?: DeckInfo | null;
+  spectatorCount: number;
+}
+
+export interface CreateRoomDto {
+  format: DeckFormat;
+  allowSpectators: boolean;
+  spectatorCanSeeHands: boolean;
+}
+
+// ============================================
+// GAME STATE TYPES
+// ============================================
+
+export type GamePhase = 'starting' | 'mulligan' | 'playing';
+
+export interface CardMarker {
+  id: string;
+  type: 'damage' | 'color' | 'location';
+  value: number | string;
+  locationInstanceId?: string; // ID of the location the card is at (for location markers)
+}
+
+export interface CardInGame {
+  instanceId: string;
+  cardId: string;
+  deckCardId: string;
+  card: {
+    id: string;
+    globalId: number;
+    type: CardType;
+    cost: number;
+    inkwell: boolean;
+    colors: string[];
+    imageUrl: string;
+    imageUrls?: Record<string, string>; // Localized image URLs by language code (en, fr, de, it)
+    name: string;
+    fullName: string;
+    cardNames?: Record<string, string>; // Localized card names by language code (en, fr, de, it)
+    lore?: number | null;
+    strength?: number | null;
+    willpower?: number | null;
+  };
+  isSeen?: boolean;
+  isSeenBottom?: boolean;
+  isTapped?: boolean;
+  isRevealed?: boolean;
+  markers?: CardMarker[];
+  stackedCards?: CardInGame[]; // Cards stacked under this card (boost)
+  locationColor?: string; // Hex color assigned to Location cards (e.g., "#FF5733")
+}
+
+// Hidden stacked card (for opponent view)
+export interface HiddenStackedCard {
+  instanceId: string;
+  hidden: true;
+  isRevealed: false;
+}
+
+export interface HiddenCard {
+  hidden: true;
+  instanceId?: string;
+}
+
+export interface ScryState {
+  isActive: boolean;
+  count: number;
+  revealed?: boolean; // If true, opponent and spectators can see the scry
+  viewedCards: CardInGame[];
+  toHand: CardInGame[];
+  toTop: CardInGame[];
+  toBottom: CardInGame[];
+  toInk: CardInGame[];
+  toDiscard: CardInGame[];
+}
+
+export interface PlayerState {
+  deck: CardInGame[];
+  hand: CardInGame[];
+  board: CardInGame[];
+  inkZone: CardInGame[];
+  discard: CardInGame[];
+  lore: number;
+  scryState: ScryState | null;
+}
+
+export interface OpponentState {
+  deck: HiddenCard[];
+  hand: HiddenCard[];
+  board: CardInGame[];
+  inkZone: (CardInGame | { instanceId: string; card?: undefined })[];
+  discard: CardInGame[];
+  lore: number;
+  deckCount: number;
+  handCount: number;
+}
+
+export interface DuelGameState {
+  myState: PlayerState;
+  opponentState: OpponentState;
+  currentTurn: number;
+  activePlayer: 1 | 2;
+  phase: GamePhase;
+  victoryClaimBy: 1 | 2 | null;
+  myPlayerNumber: 1 | 2;
+}
+
+export interface SpectatorGameState {
+  player1State: PlayerState | OpponentState;
+  player2State: PlayerState | OpponentState;
+  currentTurn: number;
+  activePlayer: 1 | 2;
+  phase: GamePhase;
+  isSpectator: true;
+}
+
+// ============================================
+// ACTION TYPES
+// ============================================
+
+export type DuelActionType =
+  // Game flow
+  | 'JOIN_ROOM'
+  | 'SELECT_DECK'
+  | 'READY'
+  | 'DRAW_STARTING_HAND'
+  | 'MULLIGAN'
+  | 'NEXT_TURN'
+  // Card movements
+  | 'DRAW_CARD'
+  | 'PLAY_CARD'
+  | 'DISCARD_CARD'
+  | 'MOVE_FROM_HAND_TO_DECK'
+  | 'INK_CARD_FROM_HAND'
+  | 'INK_CARD_FROM_DECK'
+  | 'INK_CARD_FROM_BOARD'
+  | 'MOVE_TO_BOARD'
+  | 'MOVE_TO_HAND'
+  | 'MOVE_TO_DECK'
+  | 'MOVE_TO_DISCARD'
+  // Move from discard
+  | 'MOVE_FROM_DISCARD_TO_HAND'
+  | 'MOVE_FROM_DISCARD_TO_INK'
+  | 'MOVE_FROM_DISCARD_TO_DECK'
+  | 'MOVE_FROM_DISCARD_TO_BOARD'
+  // Move from ink
+  | 'MOVE_FROM_INK_TO_HAND'
+  | 'MOVE_FROM_INK_TO_DISCARD'
+  | 'MOVE_FROM_INK_TO_BOARD'
+  | 'MOVE_FROM_INK_TO_DECK'
+  // Card states
+  | 'TAP_CARD'
+  | 'UNTAP_CARD'
+  | 'ADD_MARKER'
+  | 'REMOVE_MARKER'
+  // Advanced
+  | 'SCRY_START'
+  | 'SCRY_COMPLETE'
+  | 'REVEAL_TOP_CARD'
+  | 'REVEAL_INK_CARDS'
+  | 'SHUFFLE_DECK'
+  // Lore
+  | 'UPDATE_LORE'
+  // End game
+  | 'SURRENDER'
+  | 'DECLARE_VICTORY'
+  | 'CONFIRM_VICTORY'
+  | 'REJECT_VICTORY'
+  // Boost (stacked cards under a card)
+  | 'BOOST_FROM_DECK'
+  | 'BOOST_FROM_HAND'
+  | 'BOOST_FROM_DISCARD'
+  | 'REVEAL_STACKED_CARD'
+  | 'MOVE_STACKED_TO_HAND'
+  | 'MOVE_STACKED_TO_DISCARD'
+  | 'MOVE_STACKED_TO_DECK'
+  | 'MOVE_STACKED_TO_BOARD'
+  | 'MOVE_STACKED_TO_INK'
+  // Alter (play a card on top of another)
+  | 'ALTER_FROM_HAND'
+  // Location (move characters to/from locations)
+  | 'MOVE_TO_LOCATION'
+  | 'LEAVE_LOCATION';
+
+export interface DuelAction {
+  type: DuelActionType;
+  playerId: string;
+  playerNumber: 1 | 2;
+  turn: number;
+  data: Record<string, unknown>;
+  timestamp: string;
+}
+
+export interface DuelHistoryEntry {
+  id: string;
+  roomId: string;
+  playerId: string;
+  turn: number;
+  actionType: DuelActionType;
+  actionData: Record<string, unknown>;
+  timestamp: string;
+  player: {
+    id: string;
+    username: string | null;
+  };
+}
+
+// ============================================
+// CHAT TYPES
+// ============================================
+
+export interface DuelChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar?: string | null;
+  content: string;
+  createdAt: string;
+}
+
+export interface ChatMessagesResponse {
+  messages: DuelChatMessage[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+// ============================================
+// MULLIGAN TYPES
+// ============================================
+
+export type MulliganType = 'keep_all' | 'mulligan_all' | 'mulligan_partial';
+
+export interface MulliganDecision {
+  type: MulliganType;
+  cardInstanceIds?: string[];
+}
+
+// ============================================
+// SCRY TYPES
+// ============================================
+
+export interface ScryDestinations {
+  toHand: string[];
+  toTop: string[];
+  toBottom: string[];
+  toInk: string[];
+  toDiscard: string[];
+}
+
+// ============================================
+// SOCKET EVENT TYPES
+// ============================================
+
+export interface DuelSocketEvents {
+  // Room events
+  'duel:joined': { roomId: string; roomCode: string; role: PlayerRole };
+  'duel:player-joined': { player: DuelRoomPlayer; role: 'host' | 'guest' };
+  'duel:player-left': { playerId: string; role: 'host' | 'guest' };
+  'duel:deck-selected': {
+    playerId: string;
+    playerNumber: 1 | 2;
+    deck: { id: string; name: string; colors: string[] };
+  };
+  'duel:player-ready': { playerId: string; playerNumber: 1 | 2 };
+  'duel:toss-result': TossResult;
+  'duel:room-status-changed': { status: DuelRoomStatus };
+
+  // Game events
+  'duel:game-started': { phase: GamePhase; currentTurn: number; activePlayer: 1 | 2 };
+  'duel:state-sync': DuelGameState | SpectatorGameState;
+  'duel:action-performed': DuelAction;
+  'duel:private-action': DuelAction;
+  'duel:opponent-action': { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; scryCount?: number };
+  'duel:turn-changed': { turn: number; activePlayer: 1 | 2 };
+  'duel:lore-updated': { playerNumber: 1 | 2; lore: number; delta: number };
+  'duel:card-revealed': {
+    playerNumber: 1 | 2;
+    card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardType?: string };
+    context: string;
+  };
+
+  // Victory events
+  'duel:victory-claimed': { claimedBy: 1 | 2 };
+  'duel:victory-response': { confirmed: boolean };
+  'duel:game-completed': {
+    winnerId: string | null;
+    reason: 'surrender' | 'victory_confirmed' | 'timeout';
+  };
+
+  // Chat events
+  'duel:chat-message': DuelChatMessage;
+
+  // Spectator events
+  'duel:spectator-joined': { spectator: { id: string; username: string | null } };
+  'duel:spectator-left': { spectatorId: string };
+
+  // Error
+  'duel:error': { code: string; message: string };
+  error: { message: string };
+}
+
+// ============================================
+// API RESPONSE TYPES
+// ============================================
+
+export interface SelectDeckResponse {
+  playerNumber: 1 | 2;
+  deckInfo: {
+    id: string;
+    name: string;
+    colors: string[];
+  };
+}
+
+export interface StartingHandResponse {
+  hand: CardInGame[];
+}
+
+export interface DrawCardResponse {
+  card: CardInGame | null;
+}
+
+export interface PlayCardResponse {
+  card: CardInGame;
+  goesToDiscard: boolean;
+}
+
+export interface InkCardResponse {
+  card: CardInGame | null;
+}
+
+export interface ScryResponse {
+  cards: CardInGame[];
+}
+
+export interface NextTurnResponse {
+  turn: number;
+  activePlayer: 1 | 2;
+}
+
+export interface LoreResponse {
+  lore: number;
+}
+
+export interface MarkerResponse {
+  marker: CardMarker;
+}

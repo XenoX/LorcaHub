@@ -1,0 +1,455 @@
+import { useState, useEffect, useCallback } from 'react';
+import type { CardInGame, ScryState } from '../../types/duel.types';
+import { DuelCard } from './DuelCard';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { getCardName } from '../../utils/cardImageUtils';
+import {
+  ShortcutConfig,
+  DuelShortcutAction,
+  matchesShortcut,
+  formatShortcut,
+} from '../../config/duelKeyboardShortcuts';
+import {
+  ArrowUp,
+  ArrowDown,
+  Hand,
+  Droplet,
+  Trash2,
+  Eye,
+  EyeOff,
+  Check,
+  X,
+  GripVertical,
+} from 'lucide-react';
+
+interface LocalScryState extends ScryState {
+  viewedCards: CardInGame[];
+  toHand: CardInGame[];
+  toTop: CardInGame[];
+  toBottom: CardInGame[];
+  toInk: CardInGame[];
+  toDiscard: CardInGame[];
+}
+
+interface DuelScryPanelProps {
+  scryState: LocalScryState;
+  onMoveCard: (card: CardInGame, destination: 'viewed' | 'hand' | 'top' | 'bottom' | 'ink' | 'discard') => void;
+  onReorderZone: (zone: 'top' | 'bottom', cards: CardInGame[]) => void;
+  onComplete: () => void;
+  onCancel: () => void;
+  onRevealCard?: (instanceId: string) => void;
+  onToggleRevealScry?: () => void;
+  isScryRevealed?: boolean;
+  readOnly?: boolean;
+  playerName?: string;
+  shortcuts?: ShortcutConfig[];
+}
+
+interface ZoneProps {
+  title: string;
+  icon: React.ElementType;
+  cards: CardInGame[];
+  color: string;
+  onCardClick: (card: CardInGame) => void;
+  allowReorder?: boolean;
+  onReorder?: (cards: CardInGame[]) => void;
+  dropHereText: string;
+  hint?: string;
+  shortcut?: string;
+  selectedCardId?: string;
+}
+
+function Zone({ title, icon: Icon, cards, color, onCardClick, allowReorder, onReorder, dropHereText, hint, shortcut, selectedCardId }: ZoneProps) {
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggedIndex === null || draggedIndex === index) return;
+
+    const newCards = [...cards];
+    const [draggedCard] = newCards.splice(draggedIndex, 1);
+    newCards.splice(index, 0, draggedCard);
+    setDraggedIndex(index);
+    onReorder?.(newCards);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+  };
+
+  return (
+    <div className={`bg-gray-800 rounded-lg p-3 border ${color}`}>
+      <div className="flex items-center gap-2 mb-1">
+        <Icon className="w-4 h-4" />
+        <span className="text-sm font-medium">{title}</span>
+        {shortcut && (
+          <kbd className="px-1.5 py-0.5 bg-gray-700 rounded text-xs text-gray-400">{shortcut}</kbd>
+        )}
+        <span className="text-xs text-gray-500">({cards.length})</span>
+      </div>
+      {hint && (
+        <div className="text-xs text-gray-500 mb-2">{hint}</div>
+      )}
+      <div className="flex flex-wrap gap-2 min-h-[80px]">
+        {cards.map((card, index) => (
+          <div
+            key={card.instanceId}
+            draggable={allowReorder}
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragOver={(e) => handleDragOver(e, index)}
+            onDragEnd={handleDragEnd}
+            className={`relative cursor-pointer ${
+              allowReorder ? 'cursor-grab active:cursor-grabbing' : ''
+            } ${selectedCardId === card.instanceId ? 'ring-2 ring-yellow-400 ring-offset-2 ring-offset-gray-800 rounded-lg' : ''}`}
+            onClick={() => onCardClick(card)}
+          >
+            {allowReorder && (
+              <div className="absolute -left-1 top-1/2 -translate-y-1/2 z-10 text-gray-500">
+                <GripVertical className="w-3 h-3" />
+              </div>
+            )}
+            <DuelCard card={card} size="small" cropped hideLore />
+          </div>
+        ))}
+        {cards.length === 0 && (
+          <div className="flex-1 flex items-center justify-center text-gray-600 text-xs">
+            {dropHereText}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function DuelScryPanel({
+  scryState,
+  onMoveCard,
+  onReorderZone,
+  onComplete,
+  onCancel,
+  onRevealCard,
+  onToggleRevealScry,
+  isScryRevealed = false,
+  readOnly = false,
+  playerName,
+  shortcuts = [],
+}: DuelScryPanelProps) {
+  const { t, language } = useLanguage();
+  const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
+
+  // Helper to get shortcut for an action
+  const getShortcut = useCallback((action: DuelShortcutAction): ShortcutConfig | undefined => {
+    return shortcuts.find(s => s.action === action);
+  }, [shortcuts]);
+
+  // Helper to get formatted shortcut key display
+  const getShortcutDisplay = useCallback((action: DuelShortcutAction): string => {
+    const shortcut = getShortcut(action);
+    return shortcut ? formatShortcut(shortcut.shortcut) : '';
+  }, [getShortcut]);
+
+  const handleCardClick = (card: CardInGame, _currentZone: 'viewed' | 'hand' | 'top' | 'bottom' | 'ink' | 'discard') => {
+    if (readOnly) return; // No interaction in read-only mode
+    if (selectedCard?.instanceId === card.instanceId) {
+      setSelectedCard(null);
+    } else {
+      setSelectedCard(card);
+    }
+  };
+
+  const handleRevealCard = useCallback(() => {
+    if (selectedCard && onRevealCard) {
+      onRevealCard(selectedCard.instanceId);
+    }
+  }, [selectedCard, onRevealCard]);
+
+  const handleMoveToZone = useCallback((destination: 'viewed' | 'hand' | 'top' | 'bottom' | 'ink' | 'discard') => {
+    if (selectedCard) {
+      onMoveCard(selectedCard, destination);
+      setSelectedCard(null);
+    }
+  }, [selectedCard, onMoveCard]);
+
+  // Keyboard shortcuts when a card is selected
+  useEffect(() => {
+    if (readOnly || !selectedCard) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if typing in an input
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      // Check each scry modal shortcut
+      const toHandShortcut = getShortcut('scryModalToHand');
+      const toTopShortcut = getShortcut('scryModalToTop');
+      const toBottomShortcut = getShortcut('scryModalToBottom');
+      const toInkShortcut = getShortcut('scryModalToInk');
+      const toDiscardShortcut = getShortcut('scryModalToDiscard');
+      const revealShortcut = getShortcut('scryModalReveal');
+      const cancelShortcut = getShortcut('scryModalCancel');
+
+      if (toHandShortcut && matchesShortcut(e, toHandShortcut.shortcut)) {
+        e.preventDefault();
+        handleMoveToZone('hand');
+      } else if (toTopShortcut && matchesShortcut(e, toTopShortcut.shortcut)) {
+        e.preventDefault();
+        handleMoveToZone('top');
+      } else if (toBottomShortcut && matchesShortcut(e, toBottomShortcut.shortcut)) {
+        e.preventDefault();
+        handleMoveToZone('bottom');
+      } else if (toInkShortcut && matchesShortcut(e, toInkShortcut.shortcut)) {
+        e.preventDefault();
+        handleMoveToZone('ink');
+      } else if (toDiscardShortcut && matchesShortcut(e, toDiscardShortcut.shortcut)) {
+        e.preventDefault();
+        handleMoveToZone('discard');
+      } else if (revealShortcut && matchesShortcut(e, revealShortcut.shortcut) && onRevealCard && !isScryRevealed) {
+        e.preventDefault();
+        handleRevealCard();
+      } else if (cancelShortcut && matchesShortcut(e, cancelShortcut.shortcut)) {
+        e.preventDefault();
+        setSelectedCard(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedCard, readOnly, handleMoveToZone, handleRevealCard, onRevealCard, isScryRevealed, getShortcut]);
+
+  const allCardsPlaced = scryState.viewedCards.length === 0;
+
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+      <div className="bg-gray-900 rounded-xl p-6 max-w-6xl w-full max-h-[90vh] overflow-y-auto border border-gray-700">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <Eye className="w-6 h-6 text-purple-400" />
+            <h2 className="text-xl font-bold text-white">
+              {readOnly && playerName
+                ? (t.duel.scry.viewingScry || "{{player}}'s Scry").replace('{{player}}', playerName)
+                : t.duel.scry.lookingAt.replace('{{count}}', String(scryState.count))}
+            </h2>
+            {readOnly && (
+              <span className="px-2 py-1 bg-purple-600/30 border border-purple-500 rounded text-xs text-purple-300">
+                {t.duel.scry.spectating || 'Spectating'}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {/* Toggle to reveal/hide scry to opponents */}
+            {!readOnly && onToggleRevealScry && (
+              <button
+                onClick={onToggleRevealScry}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                  isScryRevealed
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                }`}
+                title={isScryRevealed ? (t.duel.scry.hideScry || 'Hide scry') : (t.duel.scry.revealAll || 'Reveal scry')}
+              >
+                {isScryRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {isScryRevealed ? (t.duel.scry.hideScry || 'Hide') : (t.duel.scry.revealAll || 'Reveal')}
+              </button>
+            )}
+            <button
+              onClick={onCancel}
+              className="p-2 text-gray-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Action bar - always visible for stable layout */}
+        {!readOnly && (
+          <div className="mb-4 p-3 bg-purple-900/30 border border-purple-700 rounded-lg flex items-center gap-3 flex-wrap min-h-[42px]">
+            {selectedCard ? (
+              <>
+                <span className="text-white font-medium">
+                  {getCardName(selectedCard, language)}
+                </span>
+                <span className="text-gray-400">→</span>
+                <button
+                  onClick={() => handleMoveToZone('hand')}
+                  className="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700 flex items-center gap-1"
+                  title={getShortcutDisplay('scryModalToHand')}
+                >
+                  <Hand className="w-3 h-3" /> {t.duel.scry.hand}
+                </button>
+                <button
+                  onClick={() => handleMoveToZone('top')}
+                  className="px-3 py-1 bg-purple-600 text-white rounded text-sm hover:bg-purple-700 flex items-center gap-1"
+                  title={getShortcutDisplay('scryModalToTop')}
+                >
+                  <ArrowUp className="w-3 h-3" /> {t.duel.scry.top}
+                </button>
+                <button
+                  onClick={() => handleMoveToZone('bottom')}
+                  className="px-3 py-1 bg-purple-600 text-white rounded text-sm hover:bg-purple-700 flex items-center gap-1"
+                  title={getShortcutDisplay('scryModalToBottom')}
+                >
+                  <ArrowDown className="w-3 h-3" /> {t.duel.scry.bottom}
+                </button>
+                <button
+                  onClick={() => handleMoveToZone('ink')}
+                  className="px-3 py-1 bg-cyan-600 text-white rounded text-sm hover:bg-cyan-700 flex items-center gap-1"
+                  title={getShortcutDisplay('scryModalToInk')}
+                >
+                  <Droplet className="w-3 h-3" /> {t.duel.scry.ink}
+                </button>
+                <button
+                  onClick={() => handleMoveToZone('discard')}
+                  className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 flex items-center gap-1"
+                  title={getShortcutDisplay('scryModalToDiscard')}
+                >
+                  <Trash2 className="w-3 h-3" /> {t.duel.scry.discard}
+                </button>
+                {/* Reveal this card button */}
+                {onRevealCard && !isScryRevealed && (
+                  <button
+                    onClick={handleRevealCard}
+                    className="px-3 py-1 bg-amber-600 text-white rounded text-sm hover:bg-amber-700 flex items-center gap-1"
+                    title={`${t.duel.scry.revealCard || 'Reveal this card'} (${getShortcutDisplay('scryModalReveal')})`}
+                  >
+                    <Eye className="w-3 h-3" /> {t.duel.scry.revealCard || 'Reveal'}
+                    <kbd className="ml-1 px-1 bg-amber-800 rounded text-xs">{getShortcutDisplay('scryModalReveal')}</kbd>
+                  </button>
+                )}
+                <button
+                  onClick={() => setSelectedCard(null)}
+                  className="px-3 py-1 border border-gray-600 text-gray-300 rounded text-sm hover:bg-gray-700 flex items-center gap-1"
+                  title={getShortcutDisplay('scryModalCancel')}
+                >
+                  {t.duel.scry.cancel}
+                  <kbd className="ml-1 px-1 bg-gray-700 rounded text-xs">{getShortcutDisplay('scryModalCancel')}</kbd>
+                </button>
+              </>
+            ) : (
+              <span className="text-gray-400 text-sm py-1">{t.duel.scry.selectCardHint || 'Click a card to select it'}</span>
+            )}
+          </div>
+        )}
+
+        {/* Zones grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+          {/* Viewed cards (unassigned) */}
+          <Zone
+            title={t.duel.scry.viewing}
+            icon={Eye}
+            cards={scryState.viewedCards}
+            color="border-purple-700"
+            onCardClick={(card) => handleCardClick(card, 'viewed')}
+            dropHereText={t.duel.scry.dropHere}
+            selectedCardId={selectedCard?.instanceId}
+          />
+
+          {/* To Hand */}
+          <Zone
+            title={t.duel.scry.toHand}
+            icon={Hand}
+            cards={scryState.toHand}
+            color="border-green-700"
+            onCardClick={(card) => handleCardClick(card, 'hand')}
+            dropHereText={t.duel.scry.dropHere}
+            shortcut={!readOnly ? getShortcutDisplay('scryModalToHand') : undefined}
+            selectedCardId={selectedCard?.instanceId}
+          />
+
+          {/* To Top (reorderable) */}
+          <Zone
+            title={t.duel.scry.toTopDeck}
+            icon={ArrowUp}
+            cards={scryState.toTop}
+            color="border-purple-700"
+            onCardClick={(card) => handleCardClick(card, 'top')}
+            allowReorder={!readOnly}
+            onReorder={(cards) => onReorderZone('top', cards)}
+            dropHereText={t.duel.scry.dropHere}
+            hint={t.duel.scry.topHint}
+            shortcut={!readOnly ? getShortcutDisplay('scryModalToTop') : undefined}
+            selectedCardId={selectedCard?.instanceId}
+          />
+
+          {/* To Bottom (reorderable) */}
+          <Zone
+            title={t.duel.scry.toBottomDeck}
+            icon={ArrowDown}
+            cards={scryState.toBottom}
+            color="border-purple-700"
+            onCardClick={(card) => handleCardClick(card, 'bottom')}
+            allowReorder={!readOnly}
+            onReorder={(cards) => onReorderZone('bottom', cards)}
+            dropHereText={t.duel.scry.dropHere}
+            hint={t.duel.scry.bottomHint}
+            shortcut={!readOnly ? getShortcutDisplay('scryModalToBottom') : undefined}
+            selectedCardId={selectedCard?.instanceId}
+          />
+
+          {/* To Ink */}
+          <Zone
+            title={t.duel.scry.toInk}
+            icon={Droplet}
+            cards={scryState.toInk}
+            color="border-cyan-700"
+            onCardClick={(card) => handleCardClick(card, 'ink')}
+            dropHereText={t.duel.scry.dropHere}
+            shortcut={!readOnly ? getShortcutDisplay('scryModalToInk') : undefined}
+            selectedCardId={selectedCard?.instanceId}
+          />
+
+          {/* To Discard */}
+          <Zone
+            title={t.duel.scry.toDiscard}
+            icon={Trash2}
+            cards={scryState.toDiscard}
+            color="border-red-700"
+            onCardClick={(card) => handleCardClick(card, 'discard')}
+            dropHereText={t.duel.scry.dropHere}
+            shortcut={!readOnly ? getShortcutDisplay('scryModalToDiscard') : undefined}
+            selectedCardId={selectedCard?.instanceId}
+          />
+        </div>
+
+        {/* Instructions */}
+        {!readOnly && (
+          <div className="text-center text-gray-500 text-sm mb-4">
+            {t.duel.scry.instructions}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex justify-end gap-3">
+          {readOnly ? (
+            <button
+              onClick={onCancel}
+              className="px-6 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
+            >
+              {t.duel.scry.close || 'Close'}
+            </button>
+          ) : (
+            <>
+              <button
+                onClick={onCancel}
+                className="px-6 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
+              >
+                {t.duel.scry.cancelReturn}
+              </button>
+              <button
+                onClick={onComplete}
+                disabled={!allCardsPlaced}
+                className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <Check className="w-4 h-4" />
+                {t.duel.scry.confirm}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

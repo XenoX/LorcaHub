@@ -1,0 +1,472 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
+import { SEO } from '../components/common/SEO';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import * as duelService from '../services/duelService';
+import type { DuelRoom, CreateRoomDto } from '../types/duel.types';
+import { DeckFormat } from '../types/deck.types';
+import {
+  Swords,
+  Plus,
+  Users,
+  Clock,
+  Eye,
+  EyeOff,
+  Loader2,
+  ArrowRight,
+  History,
+  RefreshCw,
+} from 'lucide-react';
+import { ColorIcons } from '../components/cards/ColorIcon';
+
+export function DuelLobbyPage() {
+  const { t } = useLanguage();
+  const { user, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+
+  // Join room state
+  const [joinCode, setJoinCode] = useState('');
+  const [isJoining, setIsJoining] = useState(false);
+
+  // Create room state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createForm, setCreateForm] = useState<CreateRoomDto>({
+    format: DeckFormat.CORE,
+    allowSpectators: true,
+    spectatorCanSeeHands: false,
+  });
+
+  // Fetch active rooms
+  const {
+    data: activeRooms,
+    isLoading: loadingActiveRooms,
+    refetch: refetchActiveRooms,
+  } = useQuery({
+    queryKey: ['duel-active-rooms'],
+    queryFn: duelService.getMyActiveRooms,
+    enabled: isAuthenticated,
+  });
+
+  // Fetch room history
+  const { data: roomHistory, isLoading: loadingHistory } = useQuery({
+    queryKey: ['duel-room-history'],
+    queryFn: () => duelService.getMyRoomHistory(10),
+    enabled: isAuthenticated,
+  });
+
+  // Create room mutation
+  const createRoomMutation = useMutation({
+    mutationFn: duelService.createRoom,
+    onSuccess: (room) => {
+      showToast(t.duel.lobby.roomCreated, 'success');
+      navigate(`/duel/${room.code}`);
+    },
+    onError: (error: Error) => {
+      showToast(error.message || t.duel.lobby.failedToCreate, 'error');
+    },
+  });
+
+  // Join room by code
+  const handleJoinRoom = async () => {
+    if (!joinCode.trim()) return;
+
+    setIsJoining(true);
+    try {
+      // First try to get room by code
+      const room = await duelService.getRoomByCode(joinCode.trim().toUpperCase());
+      navigate(`/duel/${room.code}`);
+    } catch {
+      showToast(t.duel.lobby.roomNotFound, 'error');
+    } finally {
+      setIsJoining(false);
+    }
+  };
+
+  // Handle create room
+  const handleCreateRoom = () => {
+    createRoomMutation.mutate(createForm);
+    setShowCreateModal(false);
+  };
+
+  // Navigate to existing room
+  const handleGoToRoom = (room: DuelRoom) => {
+    navigate(`/duel/${room.code}`);
+  };
+
+  // Format status display
+  const getStatusBadge = (status: DuelRoom['status']) => {
+    const statusConfig: Record<DuelRoom['status'], { color: string; label: string }> = {
+      WAITING: { color: 'bg-yellow-500', label: t.duel.lobby.statusWaiting },
+      DECK_SELECTION: { color: 'bg-blue-500', label: t.duel.lobby.statusDeckSelection },
+      TOSS: { color: 'bg-purple-500', label: t.duel.lobby.statusToss },
+      STARTING_HANDS: { color: 'bg-purple-500', label: t.duel.lobby.statusStartingHands },
+      MULLIGAN: { color: 'bg-purple-500', label: t.duel.lobby.statusMulligan },
+      IN_PROGRESS: { color: 'bg-green-500', label: t.duel.lobby.statusInProgress },
+      COMPLETED: { color: 'bg-gray-500', label: t.duel.lobby.statusCompleted },
+      ABANDONED: { color: 'bg-red-500', label: t.duel.lobby.statusAbandoned },
+    };
+
+    const config = statusConfig[status];
+    return (
+      <span className={`px-2 py-0.5 rounded-full text-xs font-medium text-white ${config.color}`}>
+        {config.label}
+      </span>
+    );
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex flex-col">
+        <SEO title="Duel" description="Play online 1v1 duels" path="/duel" />
+        <Header />
+        <main className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <Swords className="w-16 h-16 text-gray-500 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-white mb-2">{t.duel.lobby.loginRequired}</h2>
+            <p className="text-gray-400 mb-4">{t.duel.lobby.loginRequiredDesc}</p>
+            <button
+              onClick={() => navigate('/login')}
+              className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+            >
+              {t.duel.lobby.login}
+            </button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-900 flex flex-col">
+      <SEO title="Duel" description="Play online 1v1 duels" path="/duel" />
+      <Header />
+
+      <main className="flex-1 container mx-auto px-4 py-8">
+        {/* Hero section */}
+        <div className="text-center mb-12">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <Swords className="w-10 h-10 text-purple-500" />
+            <h1 className="text-4xl font-bold text-white">{t.duel.lobby.title}</h1>
+          </div>
+          <p className="text-gray-400 max-w-2xl mx-auto">
+            {t.duel.lobby.description}
+          </p>
+        </div>
+
+        {/* Action cards */}
+        <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-12">
+          {/* Create room card */}
+          <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-3 bg-purple-500/20 rounded-lg">
+                <Plus className="w-6 h-6 text-purple-500" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-white">{t.duel.lobby.createRoom}</h2>
+                <p className="text-gray-400 text-sm">{t.duel.lobby.createRoomDesc}</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowCreateModal(true)}
+              disabled={createRoomMutation.isPending}
+              className="w-full py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {createRoomMutation.isPending ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <>
+                  <Plus className="w-5 h-5" />
+                  {t.duel.lobby.createNewRoom}
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Join room card */}
+          <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-3 bg-blue-500/20 rounded-lg">
+                <Users className="w-6 h-6 text-blue-500" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-white">{t.duel.lobby.joinRoom}</h2>
+                <p className="text-gray-400 text-sm">{t.duel.lobby.joinRoomDesc}</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                placeholder={t.duel.lobby.enterCode}
+                maxLength={6}
+                className="flex-1 px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase tracking-wider text-center font-mono"
+                onKeyDown={(e) => e.key === 'Enter' && handleJoinRoom()}
+              />
+              <button
+                onClick={handleJoinRoom}
+                disabled={!joinCode.trim() || isJoining}
+                className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {isJoining ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <ArrowRight className="w-5 h-5" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Active rooms section */}
+        {activeRooms && activeRooms.length > 0 && (
+          <div className="max-w-4xl mx-auto mb-8">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                <Clock className="w-5 h-5 text-green-500" />
+                {t.duel.lobby.activeRooms}
+              </h2>
+              <button
+                onClick={() => refetchActiveRooms()}
+                className="p-2 text-gray-400 hover:text-white transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              {activeRooms.map((room) => (
+                <div
+                  key={room.id}
+                  className="bg-gray-800 rounded-lg p-4 border border-gray-700 hover:border-purple-500 transition-colors cursor-pointer"
+                  onClick={() => handleGoToRoom(room)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <span className="font-mono text-lg text-purple-400">{room.code}</span>
+                      {getStatusBadge(room.status)}
+                      <span className="text-gray-400 text-sm">
+                        {room.host.id === user?.id
+                          ? room.guest
+                            ? `${t.duel.lobby.vs} ${room.guest.username || t.duel.lobby.unknown}`
+                            : t.duel.lobby.waitingForOpponent
+                          : `${t.duel.lobby.vs} ${room.host.username || t.duel.lobby.unknown}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-gray-400">
+                      {room.allowSpectators && (
+                        <span className="flex items-center gap-1 text-sm">
+                          <Eye className="w-4 h-4" />
+                          {room.spectatorCount}
+                        </span>
+                      )}
+                      <ArrowRight className="w-5 h-5" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Room history section */}
+        {roomHistory && roomHistory.length > 0 && (
+          <div className="max-w-4xl mx-auto">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2 mb-4">
+              <History className="w-5 h-5 text-gray-400" />
+              {t.duel.lobby.recentGames}
+            </h2>
+            <div className="space-y-3">
+              {roomHistory.map((room) => (
+                <div
+                  key={room.id}
+                  className="bg-gray-800/50 rounded-lg p-4 border border-gray-700"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <span className="font-mono text-sm text-gray-500">{room.code}</span>
+                      {getStatusBadge(room.status)}
+                    </div>
+                    <div className="text-gray-500 text-sm">
+                      {room.completedAt
+                        ? new Date(room.completedAt).toLocaleDateString()
+                        : new Date(room.createdAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                  {/* Players with decks - current user always first */}
+                  {(() => {
+                    const isUserHost = room.host.id === user?.id;
+                    const myPlayer = isUserHost ? room.host : room.guest;
+                    const myDeck = isUserHost ? room.hostDeck : room.guestDeck;
+                    const opponent = isUserHost ? room.guest : room.host;
+                    const opponentDeck = isUserHost ? room.guestDeck : room.hostDeck;
+
+                    return (
+                      <div className="mt-3 flex items-center gap-2 text-sm">
+                        <div className="flex items-center gap-2">
+                          <span className={room.winner?.id === myPlayer?.id ? 'text-green-400 font-medium' : 'text-gray-400'}>
+                            {myPlayer?.username || t.duel.lobby.unknown}
+                          </span>
+                          {myDeck && (
+                            <span className="flex items-center gap-1 text-gray-500">
+                              <ColorIcons colors={myDeck.colors} size="sm" />
+                              <span className="text-xs">{myDeck.name}</span>
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-gray-600">{t.duel.lobby.vs}</span>
+                        <div className="flex items-center gap-2">
+                          <span className={room.winner?.id === opponent?.id ? 'text-green-400 font-medium' : 'text-gray-400'}>
+                            {opponent?.username || t.duel.lobby.unknown}
+                          </span>
+                          {opponentDeck && (
+                            <span className="flex items-center gap-1 text-gray-500">
+                              <ColorIcons colors={opponentDeck.colors} size="sm" />
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  {room.winner && (
+                    <div className="mt-2 text-sm">
+                      <span className="text-gray-400">{t.duel.lobby.winner}: </span>
+                      <span className={room.winner.id === user?.id ? 'text-green-400' : 'text-red-400'}>
+                        {room.winner.username || t.duel.lobby.unknown}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Loading states */}
+        {(loadingActiveRooms || loadingHistory) && (
+          <div className="flex justify-center py-8">
+            <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
+          </div>
+        )}
+      </main>
+
+      <Footer />
+
+      {/* Create room modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700">
+            <h2 className="text-xl font-bold text-white mb-6">{t.duel.lobby.createRoom}</h2>
+
+            <div className="space-y-4">
+              {/* Format selection */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.duel.lobby.format}
+                </label>
+                <select
+                  value={createForm.format}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, format: e.target.value as DeckFormat })
+                  }
+                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value={DeckFormat.CORE}>Core</option>
+                  <option value={DeckFormat.INFINITY}>Infinity</option>
+                </select>
+              </div>
+
+              {/* Spectators toggle */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-white font-medium">{t.duel.lobby.allowSpectators}</p>
+                  <p className="text-gray-400 text-sm">{t.duel.lobby.allowSpectatorsDesc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCreateForm({
+                      ...createForm,
+                      allowSpectators: !createForm.allowSpectators,
+                    })
+                  }
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                    createForm.allowSpectators ? 'bg-purple-600' : 'bg-gray-600'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      createForm.allowSpectators ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Spectator hands visibility */}
+              {createForm.allowSpectators && (
+                <div className="flex items-center justify-between pl-4 border-l-2 border-purple-500">
+                  <div>
+                    <p className="text-white font-medium flex items-center gap-2">
+                      {createForm.spectatorCanSeeHands ? (
+                        <Eye className="w-4 h-4 text-green-400" />
+                      ) : (
+                        <EyeOff className="w-4 h-4 text-gray-400" />
+                      )}
+                      {t.duel.lobby.showHandsToSpectators}
+                    </p>
+                    <p className="text-gray-400 text-sm">{t.duel.lobby.showHandsToSpectatorsDesc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCreateForm({
+                        ...createForm,
+                        spectatorCanSeeHands: !createForm.spectatorCanSeeHands,
+                      })
+                    }
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      createForm.spectatorCanSeeHands ? 'bg-purple-600' : 'bg-gray-600'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        createForm.spectatorCanSeeHands ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowCreateModal(false)}
+                className="flex-1 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700 transition-colors"
+              >
+                {t.duel.lobby.cancel}
+              </button>
+              <button
+                onClick={handleCreateRoom}
+                disabled={createRoomMutation.isPending}
+                className="flex-1 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {createRoomMutation.isPending ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  t.duel.lobby.create
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
