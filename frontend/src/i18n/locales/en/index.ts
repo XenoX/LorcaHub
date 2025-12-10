@@ -25,6 +25,7 @@ import { reports } from './reports';
 import { deckPlay } from './deckPlay';
 import { loreCounter } from './loreCounter';
 import { installPrompt } from './installPrompt';
+import { duel } from './duel';
 
 export const en = {
   ...enums,
@@ -54,4 +55,5 @@ export const en = {
   deckPlay,
   loreCounter,
   installPrompt,
+  duel,
 };

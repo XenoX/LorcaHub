@@ -1,0 +1,435 @@
+import type { DuelHistoryEntry } from '../../types/duel.types';
+import { DuelCardReference } from './DuelCardReference';
+import { useLanguage } from '../../i18n/LanguageContext';
+import {
+  Play,
+  Droplet,
+  Hand,
+  Trash2,
+  RotateCw,
+  Eye,
+  Shuffle,
+  ChevronRight,
+  Target,
+  CircleDot,
+  Flag,
+  Trophy,
+  Layers2,
+  ArrowUpCircle,
+  MapPin,
+} from 'lucide-react';
+
+interface DuelHistoryProps {
+  entries: DuelHistoryEntry[];
+}
+
+const ACTION_ICONS: Record<string, React.ElementType> = {
+  DRAW_CARD: Hand,
+  PLAY_CARD: Play,
+  INK_CARD_FROM_HAND: Droplet,
+  INK_CARD_FROM_DECK: Droplet,
+  INK_CARD_FROM_BOARD: Droplet,
+  DISCARD_CARD: Trash2,
+  MOVE_TO_DISCARD: Trash2,
+  MOVE_TO_HAND: Hand,
+  MOVE_TO_DECK: Shuffle,
+  MOVE_FROM_HAND_TO_DECK: Shuffle,
+  MOVE_FROM_DISCARD_TO_HAND: Hand,
+  MOVE_FROM_DISCARD_TO_INK: Droplet,
+  MOVE_FROM_DISCARD_TO_DECK: Shuffle,
+  MOVE_FROM_DISCARD_TO_BOARD: Play,
+  MOVE_FROM_INK_TO_HAND: Hand,
+  MOVE_FROM_INK_TO_DISCARD: Trash2,
+  MOVE_FROM_INK_TO_BOARD: Play,
+  MOVE_FROM_INK_TO_DECK: Shuffle,
+  TAP_CARD: RotateCw,
+  UNTAP_CARD: RotateCw,
+  SCRY_START: Eye,
+  SCRY_COMPLETE: Eye,
+  REVEAL_TOP_CARD: Eye,
+  REVEAL_INK_CARDS: Eye,
+  SHUFFLE_DECK: Shuffle,
+  NEXT_TURN: ChevronRight,
+  UPDATE_LORE: Target,
+  ADD_MARKER: CircleDot,
+  REMOVE_MARKER: CircleDot,
+  SURRENDER: Flag,
+  DECLARE_VICTORY: Trophy,
+  CONFIRM_VICTORY: Trophy,
+  REJECT_VICTORY: Trophy,
+  BOOST_FROM_DECK: Layers2,
+  BOOST_FROM_HAND: Layers2,
+  BOOST_FROM_DISCARD: Layers2,
+  REVEAL_STACKED_CARD: Eye,
+  MOVE_STACKED_TO_HAND: Hand,
+  MOVE_STACKED_TO_DISCARD: Trash2,
+  MOVE_STACKED_TO_DECK: Shuffle,
+  MOVE_STACKED_TO_BOARD: Play,
+  MOVE_STACKED_TO_INK: Droplet,
+  ALTER_FROM_HAND: ArrowUpCircle,
+  MOVE_TO_LOCATION: MapPin,
+  LEAVE_LOCATION: MapPin,
+};
+
+const ACTION_COLORS: Record<string, string> = {
+  DRAW_CARD: 'text-blue-400',
+  PLAY_CARD: 'text-green-400',
+  INK_CARD_FROM_HAND: 'text-cyan-400',
+  INK_CARD_FROM_DECK: 'text-cyan-400',
+  INK_CARD_FROM_BOARD: 'text-cyan-400',
+  DISCARD_CARD: 'text-red-400',
+  MOVE_TO_DISCARD: 'text-red-400',
+  MOVE_TO_HAND: 'text-blue-400',
+  MOVE_TO_DECK: 'text-purple-400',
+  MOVE_FROM_HAND_TO_DECK: 'text-purple-400',
+  MOVE_FROM_DISCARD_TO_HAND: 'text-blue-400',
+  MOVE_FROM_DISCARD_TO_INK: 'text-cyan-400',
+  MOVE_FROM_DISCARD_TO_DECK: 'text-purple-400',
+  MOVE_FROM_DISCARD_TO_BOARD: 'text-green-400',
+  MOVE_FROM_INK_TO_HAND: 'text-blue-400',
+  MOVE_FROM_INK_TO_DISCARD: 'text-red-400',
+  MOVE_FROM_INK_TO_BOARD: 'text-green-400',
+  MOVE_FROM_INK_TO_DECK: 'text-purple-400',
+  TAP_CARD: 'text-yellow-400',
+  UNTAP_CARD: 'text-yellow-400',
+  SCRY_START: 'text-purple-400',
+  SCRY_COMPLETE: 'text-purple-400',
+  REVEAL_TOP_CARD: 'text-purple-400',
+  REVEAL_INK_CARDS: 'text-cyan-400',
+  SHUFFLE_DECK: 'text-gray-400',
+  NEXT_TURN: 'text-white',
+  UPDATE_LORE: 'text-amber-400',
+  ADD_MARKER: 'text-orange-400',
+  REMOVE_MARKER: 'text-orange-400',
+  SURRENDER: 'text-red-500',
+  DECLARE_VICTORY: 'text-green-500',
+  CONFIRM_VICTORY: 'text-green-500',
+  REJECT_VICTORY: 'text-yellow-500',
+  BOOST_FROM_DECK: 'text-cyan-400',
+  BOOST_FROM_HAND: 'text-cyan-400',
+  BOOST_FROM_DISCARD: 'text-cyan-400',
+  REVEAL_STACKED_CARD: 'text-purple-400',
+  MOVE_STACKED_TO_HAND: 'text-blue-400',
+  MOVE_STACKED_TO_DISCARD: 'text-red-400',
+  MOVE_STACKED_TO_DECK: 'text-purple-400',
+  MOVE_STACKED_TO_BOARD: 'text-green-400',
+  MOVE_STACKED_TO_INK: 'text-cyan-400',
+  ALTER_FROM_HAND: 'text-amber-400',
+  MOVE_TO_LOCATION: 'text-purple-400',
+  LEAVE_LOCATION: 'text-purple-400',
+};
+
+interface CardInfo {
+  cardId?: string;
+  name: string;
+  imageUrl?: string;
+  imageUrls?: Record<string, string>;
+}
+
+function getCardInfo(data: Record<string, unknown>): CardInfo {
+  // Try different paths to get card info
+  if (data.cardName) {
+    return {
+      cardId: data.cardId as string | undefined,
+      name: data.cardName as string,
+      imageUrl: data.cardImageUrl as string | undefined,
+      imageUrls: data.cardImageUrls as Record<string, string> | undefined,
+    };
+  }
+
+  const card = data.card as Record<string, unknown> | undefined;
+  if (card?.card) {
+    const cardData = card.card as Record<string, unknown>;
+    return {
+      cardId: (card.cardId || cardData.id) as string | undefined,
+      name: (cardData.fullName || cardData.name || 'a card') as string,
+      imageUrl: cardData.imageUrl as string | undefined,
+      imageUrls: cardData.imageUrls as Record<string, string> | undefined,
+    };
+  }
+  if (card?.fullName || card?.name) {
+    return {
+      cardId: card.cardId as string | undefined,
+      name: (card.fullName || card.name || 'a card') as string,
+      imageUrl: card.imageUrl as string | undefined,
+      imageUrls: card.imageUrls as Record<string, string> | undefined,
+    };
+  }
+  return { name: 'a card' };
+}
+
+function formatAction(
+  entry: DuelHistoryEntry,
+  t: ReturnType<typeof useLanguage>['t']['duel']['history']
+): React.ReactNode {
+  const data = entry.actionData || {};
+  const cardInfo = getCardInfo(data);
+  const cardElement = cardInfo.cardId
+    ? <DuelCardReference cardId={cardInfo.cardId} fallbackName={cardInfo.name} imageUrl={cardInfo.imageUrl} imageUrls={cardInfo.imageUrls} />
+    : cardInfo.name !== t.aCard ? <em className="text-gray-300">{cardInfo.name}</em> : t.aCard;
+
+  switch (entry.actionType) {
+    case 'DRAW_CARD':
+      return t.drewCard;
+    case 'PLAY_CARD':
+      return <>{t.played.replace('{{card}}', '')} {cardElement}</>;
+    case 'INK_CARD_FROM_HAND':
+      return <>{t.inkedFromHand.replace('{{card}}', '')} {cardElement} </>;
+    case 'INK_CARD_FROM_DECK':
+      return t.inkedFromDeck;
+    case 'INK_CARD_FROM_BOARD':
+      return <>{t.inkedFromBoard.replace('{{card}}', '')} {cardElement} </>;
+    case 'DISCARD_CARD':
+      return <>{t.discarded.replace('{{card}}', '')} {cardElement}</>;
+    case 'MOVE_TO_DISCARD':
+      return <>{t.movedToDiscard.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_TO_HAND':
+      return <>{t.returnedToHand.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_TO_DECK': {
+      const position = data.position as string;
+      const dest = position === 'top' ? t.topOfDeck : position === 'bottom' ? t.bottomOfDeck : t.deck;
+      return <>{t.movedToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {cardElement} {dest}</>;
+    }
+    case 'MOVE_FROM_HAND_TO_DECK': {
+      const handPosition = data.position as string;
+      const handDest = handPosition === 'top' ? t.topOfDeck : handPosition === 'bottom' ? t.bottomOfDeck : t.deck;
+      return <>{t.putToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {cardElement} {handDest}</>;
+    }
+    case 'MOVE_FROM_DISCARD_TO_HAND':
+      return <>{t.recoveredFromDiscard.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_DISCARD_TO_INK':
+      return <>{t.inkedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_DISCARD_TO_DECK':
+      return <>{t.returnedToDeck.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_DISCARD_TO_BOARD':
+      return <>{t.playedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_INK_TO_HAND':
+      return <>{t.returnedFromInkToHand.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_INK_TO_DISCARD':
+      return <>{t.movedFromInkToDiscard.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_INK_TO_BOARD':
+      return <>{t.playedFromInk.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_FROM_INK_TO_DECK': {
+      const inkPosition = data.position as string;
+      const inkDest = inkPosition === 'top' ? t.topOfDeck : inkPosition === 'bottom' ? t.bottomOfDeck : t.deck;
+      return <>{t.movedFromInkToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {cardElement} {inkDest}</>;
+    }
+    case 'TAP_CARD':
+      return <>{t.tapped.replace('{{card}}', '')} {cardElement}</>;
+    case 'UNTAP_CARD':
+      return <>{t.untapped.replace('{{card}}', '')} {cardElement}</>;
+    case 'SCRY_START':
+      return t.lookedAtCards.replace('{{count}}', String(data.count || 'top'));
+    case 'SCRY_COMPLETE': {
+      const toHand = data.toHand as number | undefined;
+      const toTop = data.toTop as number | undefined;
+      const toBottom = data.toBottom as number | undefined;
+      const toInk = data.toInk as number | undefined;
+      const toDiscard = data.toDiscard as number | undefined;
+
+      // Build summary parts
+      const parts: string[] = [];
+      if (toHand && toHand > 0) parts.push(t.scryToHand.replace('{{count}}', String(toHand)));
+      if (toTop && toTop > 0) parts.push(t.scryToTop.replace('{{count}}', String(toTop)));
+      if (toBottom && toBottom > 0) parts.push(t.scryToBottom.replace('{{count}}', String(toBottom)));
+      if (toInk && toInk > 0) parts.push(t.scryToInk.replace('{{count}}', String(toInk)));
+      if (toDiscard && toDiscard > 0) parts.push(t.scryToDiscard.replace('{{count}}', String(toDiscard)));
+
+      if (parts.length > 0) {
+        return `${t.finishedLooking} (${parts.join(', ')})`;
+      }
+      return t.finishedLooking;
+    }
+    case 'REVEAL_TOP_CARD':
+      return <>{t.revealedCard.replace('{{card}}', '')} {cardInfo.name !== t.aCard ? cardElement : t.topCard}</>;
+    case 'SHUFFLE_DECK':
+      return t.shuffledDeck;
+    case 'REVEAL_INK_CARDS':
+      return t.revealedInk.replace('{{count}}', String(data.cardCount || 'all'));
+    case 'NEXT_TURN':
+      return t.startedTurn.replace('{{turn}}', String(data.turn || ''));
+    case 'UPDATE_LORE': {
+      const delta = data.delta as number;
+      const newLore = data.newLore as number | undefined;
+      const totalStr = newLore !== undefined ? String(newLore) : '?';
+      return delta > 0
+        ? t.gainedLore.replace('{{delta}}', String(delta)).replace('{{total}}', totalStr)
+        : t.lostLore.replace('{{delta}}', String(Math.abs(delta))).replace('{{total}}', totalStr);
+    }
+    case 'ADD_MARKER': {
+      const marker = data.marker as { type?: string; value?: number | string } | undefined;
+      const markerType = marker?.type || data.markerType as string || 'a';
+      const markerValue = marker?.value;
+      if (markerType === 'color' && typeof markerValue === 'string' && markerValue.startsWith('#')) {
+        // Split the translation at {{card}} placeholder
+        const parts = t.addedColorMarker.split('{{card}}');
+        return (
+          <>
+            {parts[0].replace('{{color}}', '')}
+            <span style={{ color: markerValue }}>●</span>
+            {' '}{cardElement}
+            {parts[1] || ''}
+          </>
+        );
+      }
+      if (markerType === 'damage') {
+        // Split the translation at {{card}} placeholder
+        const parts = t.addedDamageMarker.split('{{card}}');
+        return (
+          <>
+            {parts[0].replace('{{value}}', String(markerValue || 1))}
+            {cardElement}
+            {parts[1] || ''}
+          </>
+        );
+      }
+      const baseText = t.addedMarker.replace('{{type}}', markerType);
+      const parts = baseText.split('{{card}}');
+      return <>{parts[0]}{markerValue !== undefined ? `(${markerValue}) ` : ''}{cardElement}{parts[1] || ''}</>;
+    }
+    case 'REMOVE_MARKER': {
+      const parts = t.removedMarker.split('{{card}}');
+      return <>{parts[0]}{cardElement}{parts[1] || ''}</>;
+    }
+    case 'SURRENDER':
+      return t.surrendered;
+    case 'DECLARE_VICTORY':
+      return t.declaredVictory;
+    case 'CONFIRM_VICTORY':
+      return t.confirmedVictory;
+    case 'REJECT_VICTORY':
+      return t.rejectedVictory;
+    case 'BOOST_FROM_DECK':
+      return <>{t.boostedFromDeck.replace('{{card}}', '')} {cardElement} </>;
+    case 'BOOST_FROM_HAND':
+      return <>{t.boostedFromHand.replace('{{card}}', '')} {cardElement} </>;
+    case 'BOOST_FROM_DISCARD':
+      return <>{t.boostedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
+    case 'REVEAL_STACKED_CARD':
+      return <>{t.revealedStacked.replace('{{card}}', '')} {cardElement}</>;
+    case 'MOVE_STACKED_TO_HAND':
+      return <>{t.movedStackedToHand.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_STACKED_TO_DISCARD':
+      return <>{t.movedStackedToDiscard.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_STACKED_TO_DECK': {
+      const stackedPosition = data.position as string;
+      const stackedDest = stackedPosition === 'top' ? t.topOfDeck : stackedPosition === 'bottom' ? t.bottomOfDeck : t.deck;
+      return <>{t.movedStackedToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {cardElement} {stackedDest}</>;
+    }
+    case 'MOVE_STACKED_TO_BOARD':
+      return <>{t.playedStackedToBoard.replace('{{card}}', '')} {cardElement} </>;
+    case 'MOVE_STACKED_TO_INK':
+      return <>{t.inkedStacked.replace('{{card}}', '')} {cardElement}</>;
+    case 'ALTER_FROM_HAND': {
+      // Get both new card and altered card info
+      const newCardId = (data.newCardId as string) || cardInfo.cardId;
+      const newCardName = (data.newCardName as string) || cardInfo.name;
+      const newCardImageUrl = (data.newCardImageUrl as string) || cardInfo.imageUrl;
+      const newCardImageUrls = (data.newCardImageUrls as Record<string, string> | undefined) || cardInfo.imageUrls;
+      const alteredCardId = data.alteredCardId as string | undefined;
+      const alteredCardName = data.alteredCardName as string;
+      const alteredCardImageUrl = data.alteredCardImageUrl as string | undefined;
+      const alteredCardImageUrls = data.alteredCardImageUrls as Record<string, string> | undefined;
+      const newCardElement = newCardId
+        ? <DuelCardReference cardId={newCardId} fallbackName={newCardName} imageUrl={newCardImageUrl} imageUrls={newCardImageUrls} />
+        : newCardName ? <em className="text-gray-300">{newCardName}</em> : t.aCard;
+      const alteredCardElement = alteredCardId
+        ? <DuelCardReference cardId={alteredCardId} fallbackName={alteredCardName} imageUrl={alteredCardImageUrl} imageUrls={alteredCardImageUrls} />
+        : alteredCardName ? <em className="text-gray-300">{alteredCardName}</em> : t.aCard;
+      // Split the translation: "altered {{oldCard}} with {{newCard}}"
+      const parts = t.altered.split('{{oldCard}}');
+      const afterOld = parts[1]?.split('{{newCard}}') || ['', ''];
+      return <>{parts[0]}{alteredCardElement}{afterOld[0]}{newCardElement}{afterOld[1] || ''}</>;
+    }
+    case 'MOVE_TO_LOCATION': {
+      const locationCardId = data.locationCardId as string | undefined;
+      const locationName = data.locationName as string || 'location';
+      const locationImageUrl = data.locationImageUrl as string | undefined;
+      const locationImageUrls = data.locationImageUrls as Record<string, string> | undefined;
+      const locationElement = locationCardId
+        ? <DuelCardReference cardId={locationCardId} fallbackName={locationName} imageUrl={locationImageUrl} imageUrls={locationImageUrls} />
+        : <em className="text-gray-300">{locationName}</em>;
+      // Split the translation: "moved {{card}} to {{location}}"
+      const moveParts = t.movedToLocation.split('{{card}}');
+      const afterCard = moveParts[1]?.split('{{location}}') || ['', ''];
+      return <>{moveParts[0]}{cardElement}{afterCard[0]}{locationElement}{afterCard[1] || ''}</>;
+    }
+    case 'LEAVE_LOCATION': {
+      const leftLocationCardId = data.locationCardId as string | undefined;
+      const leftLocationName = data.locationName as string || 'location';
+      const leftLocationImageUrl = data.locationImageUrl as string | undefined;
+      const leftLocationImageUrls = data.locationImageUrls as Record<string, string> | undefined;
+      const leftLocationElement = leftLocationCardId
+        ? <DuelCardReference cardId={leftLocationCardId} fallbackName={leftLocationName} imageUrl={leftLocationImageUrl} imageUrls={leftLocationImageUrls} />
+        : <em className="text-gray-300">{leftLocationName}</em>;
+      // Split the translation: "{{card}} left {{location}}"
+      const leftParts = t.leftLocation.split('{{card}}');
+      const afterLeftCard = leftParts[1]?.split('{{location}}') || ['', ''];
+      return <>{leftParts[0]}{cardElement}{afterLeftCard[0]}{leftLocationElement}{afterLeftCard[1] || ''}</>;
+    }
+    default:
+      return entry.actionType.toLowerCase().replace(/_/g, ' ');
+  }
+}
+
+export function DuelHistory({ entries }: DuelHistoryProps) {
+  const { t } = useLanguage();
+
+  // Group entries by turn, keeping newest first within each turn
+  // entries are already newest-first (from [entry, ...prev] in addHistoryEntry)
+  const groupedByTurn: Record<number, DuelHistoryEntry[]> = {};
+  entries.forEach((entry) => {
+    const turn = entry.turn;
+    if (!groupedByTurn[turn]) {
+      groupedByTurn[turn] = [];
+    }
+    // push maintains the order: newest first
+    groupedByTurn[turn].push(entry);
+  });
+
+  const turns = Object.keys(groupedByTurn)
+    .map(Number)
+    .sort((a, b) => b - a);
+
+  return (
+    <div className="h-full overflow-y-auto p-4">
+      {entries.length === 0 ? (
+        <div className="text-center text-gray-500 text-sm py-8">
+          {t.duel.history.noActions}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {turns.map((turn) => (
+            <div key={turn}>
+              <div className="bg-gray-800 py-1 mb-2">
+                <span className="text-xs font-medium text-gray-400">
+                  {t.duel.history.turn.replace('{{turn}}', String(turn))}
+                </span>
+              </div>
+              <div className="space-y-2">
+                {groupedByTurn[turn].map((entry) => {
+                  const Icon = ACTION_ICONS[entry.actionType] || Play;
+                  const colorClass = ACTION_COLORS[entry.actionType] || 'text-gray-400';
+
+                  return (
+                    <div key={entry.id} className="flex items-start gap-2 text-sm">
+                      <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${colorClass}`} />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-purple-400 font-medium">
+                          {entry.player.username || t.duel.history.player}
+                        </span>
+                        <span className="text-gray-400 ml-1">
+                          {formatAction(entry, t.duel.history)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

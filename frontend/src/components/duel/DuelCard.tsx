@@ -1,0 +1,546 @@
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import type { CardInGame } from '../../types/duel.types';
+import { CardType } from '../../types/card.types';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
+import {
+  RotateCw,
+  Trash2,
+  Minus,
+  CircleDot,
+  ZoomIn,
+  Droplet,
+  Hand,
+  Layers,
+  Layers2,
+  Eye,
+  ArrowUpCircle,
+  MapPin,
+  XCircle,
+} from 'lucide-react';
+
+interface DuelCardProps {
+  card: CardInGame;
+  size?: 'small' | 'medium' | 'large' | 'xlarge' | 'fill';
+  cropped?: boolean;
+  hideLore?: boolean;
+  isLocation?: boolean;
+  rotateOnZoom?: boolean; // Rotate card 90° when zoomed (auto-detected from card type if not provided)
+  onClick?: () => void;
+  onContextMenu?: (e: React.MouseEvent) => void;
+  showActions?: boolean;
+  isOpponent?: boolean;
+  disableZoom?: boolean;
+  onTap?: () => void;
+  onDiscard?: () => void;
+  onMoveToInk?: () => void;
+  onReturnToHand?: () => void;
+  onMoveToDeck?: (position: 'top' | 'bottom' | 'shuffle') => void;
+  onAddMarker?: () => void;
+  onRemoveMarker?: (markerId: string) => void;
+  onBoostFromDeck?: () => void;
+  onBoostFromHand?: () => void;
+  onBoostFromDiscard?: () => void;
+  onViewStackedCards?: () => void;
+  onAlter?: () => void;
+  // Location-related props
+  locationCards?: CardInGame[];
+  onMoveToLocation?: (locationCard: CardInGame) => void;
+  onLeaveLocation?: () => void;
+}
+
+export function DuelCard({
+  card,
+  size = 'medium',
+  cropped = false,
+  hideLore = false,
+  isLocation: isLocationProp,
+  rotateOnZoom: rotateOnZoomProp,
+  onClick,
+  onContextMenu,
+  showActions = false,
+  isOpponent = false,
+  disableZoom = false,
+  onTap,
+  onDiscard,
+  onMoveToInk,
+  onReturnToHand,
+  onMoveToDeck,
+  onAddMarker,
+  onRemoveMarker,
+  onBoostFromDeck,
+  onBoostFromHand,
+  onBoostFromDiscard,
+  onViewStackedCards,
+  onAlter,
+  locationCards,
+  onMoveToLocation,
+  onLeaveLocation,
+}: DuelCardProps) {
+  // Auto-detect location from card type if not explicitly provided
+  const isLocation = isLocationProp ?? card.card.type === CardType.LOCATION;
+  // Auto-detect rotation on zoom from card type if not explicitly provided
+  const rotateOnZoom = rotateOnZoomProp ?? card.card.type === CardType.LOCATION;
+  const { t, language } = useLanguage();
+  const [showMenu, setShowMenu] = useState(false);
+  const [menuPosition, setMenuPosition] = useState({ x: 0, y: 0 });
+  const [showDeckSubmenu, setShowDeckSubmenu] = useState(false);
+  const [showBoostSubmenu, setShowBoostSubmenu] = useState(false);
+  const [showLocationSubmenu, setShowLocationSubmenu] = useState(false);
+  const [showZoom, setShowZoom] = useState(false);
+  const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
+
+  // Get localized image URL based on user's language
+  const imageUrl = useMemo(
+    () => getLocalizedImageUrl(card.card, language),
+    [card.card, language]
+  );
+
+  useEffect(() => {
+    if (showZoom) {
+      setZoomPosition({ x: 0, y: 0 });
+    }
+  }, [showZoom]);
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      initialX: zoomPosition.x,
+      initialY: zoomPosition.y,
+    };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !dragRef.current) return;
+    const deltaX = e.clientX - dragRef.current.startX;
+    const deltaY = e.clientY - dragRef.current.startY;
+    setZoomPosition({
+      x: dragRef.current.initialX + deltaX,
+      y: dragRef.current.initialY + deltaY,
+    });
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+    dragRef.current = null;
+  };
+
+  const sizeClasses = {
+    small: 'w-20',
+    medium: 'w-28',
+    large: 'w-36',
+    xlarge: 'w-48',
+    fill: 'w-full',
+  };
+
+  // Aspect ratio: cropped shows ~63% of card (88/140), full card is 140%
+  const aspectRatio = cropped ? '88%' : '140%';
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isOpponent && showActions) {
+      // Calculate menu position based on click position
+      // Menu will open upward if near bottom of screen
+      const menuHeight = 400; // Approximate max menu height
+      const menuWidth = 176; // w-44 = 11rem = 176px
+      let x = e.clientX;
+      let y = e.clientY;
+
+      // Adjust if menu would go off right edge
+      if (x + menuWidth > window.innerWidth) {
+        x = window.innerWidth - menuWidth - 10;
+      }
+
+      // Adjust if menu would go off bottom edge - open upward
+      if (y + menuHeight > window.innerHeight) {
+        y = Math.max(10, y - menuHeight);
+      }
+
+      // Reset submenus
+      setShowDeckSubmenu(false);
+      setShowBoostSubmenu(false);
+      setShowLocationSubmenu(false);
+
+      // Always open menu at new position
+      setMenuPosition({ x, y });
+      setShowMenu(true);
+    }
+    onContextMenu?.(e);
+  };
+
+  // Calculate total damage
+  const totalDamage = card.markers?.filter(m => m.type === 'damage').reduce((sum, m) => sum + (typeof m.value === 'number' ? m.value : 0), 0) || 0;
+
+  // Stacked cards count
+  const stackedCount = card.stackedCards?.length || 0;
+
+  // Check if this card is a character (can move to locations)
+  const isCharacter = card.card.type === CardType.CHARACTER;
+
+  // Get current location marker (if the character is at a location)
+  const locationMarker = card.markers?.find(m => m.type === 'location');
+
+  // Location card: display horizontally with max height of 92px
+  // Card aspect ratio is 2.5:3.5, rotated 90° becomes 3.5:2.5 = 1.4:1
+  // For 92px height, width = 92 * 1.4 = ~129px
+
+  // Common overlays for both card types
+  const cardOverlays = (
+    <>
+      {/* Damage overlay */}
+      {totalDamage > 0 && (
+        <div className="absolute top-6 right-1 bg-red-600 rounded-full w-6 h-6 flex items-center justify-center text-white font-bold text-sm shadow-lg">
+          {totalDamage}
+        </div>
+      )}
+
+      {/* Color markers */}
+      {card.markers?.filter(m => m.type === 'color').map((marker, i) => (
+        <div
+          key={marker.id}
+          className="absolute bottom-1 w-4 h-4 rounded-full border-2 border-white shadow"
+          style={{
+            backgroundColor: marker.value as string,
+            left: `${4 + i * 18}px`,
+          }}
+        />
+      ))}
+
+      {/* Stacked cards indicator */}
+      {stackedCount > 0 && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onViewStackedCards?.(); }}
+          className="absolute top-1 left-1/2 -translate-x-1/2 bg-cyan-600 hover:bg-cyan-500 rounded-full w-6 h-6 flex items-center justify-center text-white font-bold text-xs shadow-lg z-10 cursor-pointer transition-colors"
+          title={t.duel.card.stackedCardsCount.replace('{{count}}', stackedCount.toString())}
+        >
+          <Layers2 className="w-3 h-3 mr-0.5" />
+          {stackedCount}
+        </button>
+      )}
+
+      {/* Lore indicator for cropped cards */}
+      {cropped && !isLocation && !hideLore && card.card.lore != null && card.card.lore > 0 && (
+        <div className="absolute right-1 top-1/2 -translate-y-1/2 bg-yellow-500 rounded-full w-6 h-6 flex items-center justify-center text-black font-bold text-sm shadow-lg border-2 border-yellow-300 z-10">
+          {card.card.lore}
+        </div>
+      )}
+
+      {/* Tapped indicator - not for locations */}
+      {card.isTapped && !isLocation && (
+        <div className="absolute inset-0 bg-black/20" />
+      )}
+
+      {/* Zoom button */}
+      <button
+        onClick={(e) => { e.stopPropagation(); setShowZoom(true); }}
+        className="absolute bottom-1 right-1 bg-black/60 hover:bg-black/80 rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+        title={t.duel.card.viewCard}
+      >
+        <ZoomIn className="w-4 h-4 text-white" />
+      </button>
+    </>
+  );
+
+  return (
+    <div className="relative group">
+      {isLocation ? (
+        // Location card: fixed height, image displayed in full
+        <div
+          className={`relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+            card.isRevealed ? 'border-yellow-500' : card.locationColor ? '' : 'border-gray-600 hover:border-purple-500'
+          }`}
+          style={{
+            height: '92px',
+            width: '129px',
+            ...(card.locationColor ? {
+              borderColor: card.locationColor,
+              boxShadow: `0 0 10px ${card.locationColor}40`,
+            } : {}),
+          }}
+          onClick={isOpponent && !disableZoom ? () => setShowZoom(true) : onClick}
+          onContextMenu={handleContextMenu}
+        >
+          <img
+            src={imageUrl}
+            alt={card.card.fullName || card.card.name}
+            className="absolute"
+            style={{
+              height: '129px',
+              width: '92px',
+              objectFit: 'contain',
+              transformOrigin: 'top left',
+              transform: 'rotate(90deg) translateY(-100%)',
+            }}
+          />
+          {cardOverlays}
+        </div>
+      ) : (
+        // Regular card
+        <div
+          className={`${sizeClasses[size]} relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+            card.isTapped ? 'rotate-90 origin-center' : ''
+          } ${card.isRevealed ? 'border-yellow-500' : 'border-gray-600 hover:border-purple-500'}`}
+          style={{ paddingTop: aspectRatio }}
+          onClick={isOpponent && !disableZoom ? () => setShowZoom(true) : onClick}
+          onContextMenu={handleContextMenu}
+        >
+          <img
+            src={imageUrl}
+            alt={card.card.fullName || card.card.name}
+            className="absolute top-0 left-0 w-full"
+            style={cropped ? {
+              height: '159%',
+              objectFit: 'cover',
+              objectPosition: 'top'
+            } : {
+              height: '100%',
+              objectFit: 'cover'
+            }}
+          />
+          {cardOverlays}
+        </div>
+      )}
+
+      {/* Context menu - rendered via portal to escape overflow constraints */}
+      {showMenu && !isOpponent && createPortal(
+        <>
+          {/* Click outside to close menu */}
+          <div
+            className="fixed inset-0 z-[9998]"
+            onClick={() => { setShowMenu(false); setShowDeckSubmenu(false); setShowBoostSubmenu(false); setShowLocationSubmenu(false); }}
+            onContextMenu={(e) => { e.preventDefault(); setShowMenu(false); setShowDeckSubmenu(false); setShowBoostSubmenu(false); setShowLocationSubmenu(false); }}
+          />
+          <div
+            className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[9999] w-44"
+            style={{ left: menuPosition.x, top: menuPosition.y }}
+          >
+            {/* Tap/Untap - not available for locations */}
+            {!isLocation && (
+              <button
+                onClick={() => { onTap?.(); setShowMenu(false); }}
+                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
+              >
+                <RotateCw className="w-4 h-4 text-yellow-400" />
+                {card.isTapped ? t.duel.card.untap : t.duel.card.tap}
+              </button>
+            )}
+            <button
+              onClick={() => { onReturnToHand?.(); setShowMenu(false); }}
+              className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${isLocation ? 'rounded-t-lg' : ''}`}
+            >
+              <Hand className="w-4 h-4 text-blue-400" />
+              {t.duel.card.returnToHand}
+            </button>
+            <button
+              onClick={() => { onMoveToInk?.(); setShowMenu(false); }}
+              className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
+            >
+              <Droplet className="w-4 h-4 text-cyan-400" />
+              {t.duel.card.moveToInk}
+            </button>
+            <div className="relative">
+              <button
+                onClick={() => setShowDeckSubmenu(!showDeckSubmenu)}
+                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
+              >
+                <Layers className="w-4 h-4 text-purple-400" />
+                {t.duel.card.moveToDeck}
+                <span className="ml-auto text-gray-500">▶</span>
+              </button>
+              {showDeckSubmenu && (
+                <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10000] w-32">
+                  <button
+                    onClick={() => { onMoveToDeck?.('top'); setShowMenu(false); setShowDeckSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-t-lg"
+                  >
+                    {t.duel.card.top}
+                  </button>
+                  <button
+                    onClick={() => { onMoveToDeck?.('bottom'); setShowMenu(false); setShowDeckSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700"
+                  >
+                    {t.duel.card.bottom}
+                  </button>
+                  <button
+                    onClick={() => { onMoveToDeck?.('shuffle'); setShowMenu(false); setShowDeckSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-b-lg"
+                  >
+                    {t.duel.card.shuffleIn}
+                  </button>
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => { onAddMarker?.(); setShowMenu(false); }}
+              className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
+            >
+              <CircleDot className="w-4 h-4 text-orange-400" />
+              {t.duel.card.addMarker}
+            </button>
+            <button
+              onClick={() => { onAlter?.(); setShowMenu(false); }}
+              className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
+            >
+              <ArrowUpCircle className="w-4 h-4 text-amber-400" />
+              {t.duel.card.alter}
+            </button>
+            <div className="relative">
+              <button
+                onClick={() => setShowBoostSubmenu(!showBoostSubmenu)}
+                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
+              >
+                <Layers2 className="w-4 h-4 text-cyan-400" />
+                {t.duel.card.boost}
+                <span className="ml-auto text-gray-500">▶</span>
+              </button>
+              {showBoostSubmenu && (
+                <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10000] w-44">
+                  <button
+                    onClick={() => { onBoostFromDeck?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
+                  >
+                    <Layers className="w-4 h-4 text-purple-400" />
+                    {t.duel.card.boostFromDeck}
+                  </button>
+                  <button
+                    onClick={() => { onBoostFromHand?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
+                  >
+                    <Hand className="w-4 h-4 text-blue-400" />
+                    {t.duel.card.boostFromHand}
+                  </button>
+                  <button
+                    onClick={() => { onBoostFromDiscard?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-b-lg"
+                  >
+                    <Trash2 className="w-4 h-4 text-red-400" />
+                    {t.duel.card.boostFromDiscard}
+                  </button>
+                </div>
+              )}
+            </div>
+            {stackedCount > 0 && (
+              <button
+                onClick={() => { onViewStackedCards?.(); setShowMenu(false); }}
+                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
+              >
+                <Eye className="w-4 h-4 text-cyan-400" />
+                {t.duel.card.viewStackedCards} ({stackedCount})
+              </button>
+            )}
+            {/* Move to Location menu - only for character cards */}
+            {isCharacter && (
+              <div className="relative">
+                <button
+                  onClick={() => setShowLocationSubmenu(!showLocationSubmenu)}
+                  disabled={!locationCards || locationCards.length === 0}
+                  className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 ${
+                    !locationCards || locationCards.length === 0
+                      ? 'text-gray-500 cursor-not-allowed'
+                      : 'text-white hover:bg-gray-700'
+                  }`}
+                >
+                  <MapPin className="w-4 h-4 text-green-400" />
+                  {t.duel.card.moveToLocation}
+                  <span className="ml-auto text-gray-500">▶</span>
+                </button>
+                {showLocationSubmenu && locationCards && locationCards.length > 0 && (
+                  <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10000] w-48">
+                    {/* Leave current location option */}
+                    {locationMarker && (
+                      <button
+                        onClick={() => { onLeaveLocation?.(); setShowMenu(false); setShowLocationSubmenu(false); }}
+                        className="w-full px-3 py-2 text-left text-sm text-orange-400 hover:bg-gray-700 flex items-center gap-2 rounded-t-lg border-b border-gray-700"
+                      >
+                        <XCircle className="w-4 h-4" />
+                        {t.duel.card.leaveLocation}
+                      </button>
+                    )}
+                    {/* List of available locations */}
+                    {locationCards.map((loc, index) => (
+                      <button
+                        key={loc.instanceId}
+                        onClick={() => { onMoveToLocation?.(loc); setShowMenu(false); setShowLocationSubmenu(false); }}
+                        className={`w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 ${
+                          index === 0 && !locationMarker ? 'rounded-t-lg' : ''
+                        } ${index === locationCards.length - 1 ? 'rounded-b-lg' : ''}`}
+                      >
+                        <div
+                          className="w-3 h-3 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: loc.locationColor || '#888' }}
+                        />
+                        <span className="truncate">{loc.card.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {card.markers && card.markers.length > 0 && (
+              <div className="border-t border-gray-700">
+                <span className="px-3 py-1 text-xs text-gray-500 block">{t.duel.card.removeMarker}</span>
+                {card.markers.map((marker) => (
+                  <button
+                    key={marker.id}
+                    onClick={() => { onRemoveMarker?.(marker.id); setShowMenu(false); }}
+                    className="w-full px-3 py-1 text-left text-xs text-red-400 hover:bg-gray-700 flex items-center gap-2"
+                  >
+                    <Minus className="w-3 h-3" />
+                    {marker.type === 'damage' ? (
+                      t.duel.card.damageMarker.replace('{{value}}', String(marker.value))
+                    ) : marker.type === 'color' && typeof marker.value === 'string' && marker.value.startsWith('#') ? (
+                      <span style={{ color: marker.value }}>color</span>
+                    ) : (
+                      String(marker.value)
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              onClick={() => { onDiscard?.(); setShowMenu(false); }}
+              className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-gray-700 flex items-center gap-2 border-t border-gray-700 rounded-b-lg"
+            >
+              <Trash2 className="w-4 h-4" />
+              {t.duel.card.discard}
+            </button>
+          </div>
+        </>,
+        document.body
+      )}
+
+      {/* Zoom modal - using portal to escape any transform context */}
+      {showZoom && createPortal(
+        <div
+          className="fixed inset-0 bg-black/40 z-[9999]"
+          onClick={() => setShowZoom(false)}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+        >
+          <img
+            src={imageUrl}
+            alt={card.card.fullName || card.card.name}
+            className="absolute max-h-[45vh] max-w-[45vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
+            style={{
+              left: `calc(50% + ${zoomPosition.x}px)`,
+              top: `calc(50% + ${zoomPosition.y}px)`,
+              transform: `translate(-50%, -50%)${rotateOnZoom ? ' rotate(90deg)' : ''}`,
+            }}
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={handleMouseDown}
+            draggable={false}
+          />
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
