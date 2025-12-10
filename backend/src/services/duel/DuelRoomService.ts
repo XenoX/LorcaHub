@@ -28,16 +28,19 @@ export interface DuelRoomWithDetails {
   host: {
     id: string;
     username: string | null;
+    discordUsername: string | null;
     avatar: string | null;
   };
   guest: {
     id: string;
     username: string | null;
+    discordUsername: string | null;
     avatar: string | null;
   } | null;
   winner: {
     id: string;
     username: string | null;
+    discordUsername: string | null;
   } | null;
   hostDeckId: string | null;
   guestDeckId: string | null;
@@ -91,13 +94,13 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         guest: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         winner: {
-          select: { id: true, username: true },
+          select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
           select: { player1DeckId: true, player2DeckId: true },
@@ -119,13 +122,13 @@ export class DuelRoomService {
       where: { code: code.toUpperCase() },
       include: {
         host: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         guest: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         winner: {
-          select: { id: true, username: true },
+          select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
           select: { player1DeckId: true, player2DeckId: true },
@@ -148,13 +151,13 @@ export class DuelRoomService {
       where: { id: roomId },
       include: {
         host: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         guest: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         winner: {
-          select: { id: true, username: true },
+          select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
           select: { player1DeckId: true, player2DeckId: true },
@@ -206,13 +209,13 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         guest: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         winner: {
-          select: { id: true, username: true },
+          select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
           select: { player1DeckId: true, player2DeckId: true },
@@ -240,6 +243,7 @@ export class DuelRoomService {
       {
         id: updated.guest!.id,
         username: updated.guest!.username,
+        discordUsername: updated.guest!.discordUsername,
         avatar: updated.guest!.avatar,
       },
       'guest'
@@ -363,12 +367,12 @@ export class DuelRoomService {
   /**
    * Get spectators list
    */
-  static async getSpectators(roomId: string): Promise<{ id: string; username: string | null; avatar: string | null }[]> {
+  static async getSpectators(roomId: string): Promise<{ id: string; username: string | null; discordUsername: string | null; avatar: string | null }[]> {
     const spectators = await prisma.duelSpectator.findMany({
       where: { roomId },
       include: {
         user: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
       },
       orderBy: { joinedAt: 'asc' },
@@ -421,13 +425,13 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         guest: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         winner: {
-          select: { id: true, username: true },
+          select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
           select: { player1DeckId: true, player2DeckId: true },
@@ -456,13 +460,13 @@ export class DuelRoomService {
       },
       include: {
         host: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         guest: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
         winner: {
-          select: { id: true, username: true },
+          select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
           select: {

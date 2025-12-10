@@ -43,7 +43,12 @@ export function setupDuelSocketHandlers(io: Server) {
           // Emit player joined
           DuelSocketService.emitPlayerJoined(
             room.id,
-            { id: userId, username: isHost ? room.host.username : room.guest!.username, avatar: isHost ? room.host.avatar : room.guest!.avatar },
+            {
+              id: userId,
+              username: isHost ? room.host.username : room.guest!.username,
+              discordUsername: isHost ? room.host.discordUsername : room.guest!.discordUsername,
+              avatar: isHost ? room.host.avatar : room.guest!.avatar
+            },
             isHost ? 'host' : 'guest'
           );
         } else if (room.allowSpectators) {

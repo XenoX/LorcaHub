@@ -26,6 +26,7 @@ import { DuelKeyboardShortcutsModal } from '../components/duel/DuelKeyboardShort
 import { DuelCardReference } from '../components/duel/DuelCardReference';
 import { Confetti } from '../components/ui/Confetti';
 import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
+import { getPlayerDisplayName } from '../types/duel.types';
 import type { DuelShortcutAction } from '../config/duelKeyboardShortcuts';
 import {
   Loader2,
@@ -228,7 +229,7 @@ export function DuelGamePage() {
 
         // Check if opponent played/discarded/inked a card that was in our chosen selection
         const isOpponentAction = action.playerNumber !== myPlayerNumber;
-        const actionPlayerName = action.playerNumber === 1 ? room?.host?.username : room?.guest?.username;
+        const actionPlayerName = action.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
         const wasChosenByMe = cardInstanceId && chosenHandCardInstanceIds.includes(cardInstanceId);
         const chosenIndicator = wasChosenByMe ? ' ✓ (was chosen)' : '';
         const notChosenWarning = isOpponentAction && chosenHandCardInstanceIds.length > 0 && cardInstanceId && !wasChosenByMe;
@@ -322,13 +323,13 @@ export function DuelGamePage() {
             timestamp: action.timestamp,
             player: {
               id: player.id,
-              username: player.username,
+              username: getPlayerDisplayName(player),
             },
           });
         }
       },
       onTurnChanged: (data) => {
-        const activePlayerName = data.activePlayer === 1 ? room?.host?.username : room?.guest?.username;
+        const activePlayerName = data.activePlayer === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
         // Show toast only for spectators (players have the overlay animation instead)
         if (isSpectator) {
           showToast(t.duel.notifications.turnInfo.replace('{{turn}}', String(data.turn)).replace('{{player}}', activePlayerName || String(data.activePlayer)), 'info');
@@ -355,7 +356,7 @@ export function DuelGamePage() {
       onCardRevealed: async (data) => {
         // Check if this revealed card was in our chosen selection
         const isOpponentAction = data.playerNumber !== myPlayerNumber;
-        const revealPlayerName = data.playerNumber === 1 ? room?.host?.username : room?.guest?.username;
+        const revealPlayerName = data.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
         const wasChosenByMe = chosenHandCardInstanceIds.includes(data.card.instanceId);
         const localizedCardImage = getLocalizedImageUrl({ imageUrl: data.card.imageUrl, imageUrls: data.card.imageUrls }, language);
 
@@ -408,7 +409,7 @@ export function DuelGamePage() {
       onOpponentAction: (data) => {
         // Get opponent's info
         const opponentPlayer = data.playerNumber === 1 ? room?.host : room?.guest;
-        const opponentName = opponentPlayer?.username || '';
+        const opponentName = getPlayerDisplayName(opponentPlayer, '');
         // Show toast and animation for opponent draw actions
         if (data.type === 'DRAW_CARD') {
           showToast(t.duel.notifications.opponentDrewCard.replace('{{player}}', opponentName), 'info', 2000);
@@ -442,7 +443,7 @@ export function DuelGamePage() {
               timestamp: new Date().toISOString(),
               player: {
                 id: opponentPlayer.id,
-                username: opponentPlayer.username,
+                username: getPlayerDisplayName(opponentPlayer),
               },
             });
           }
@@ -479,7 +480,7 @@ export function DuelGamePage() {
       onHandCardsChosen: (data) => {
         // If I'm the target player, show which cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
-          const chooserName = data.chooserPlayerNumber === 1 ? room?.host?.username : room?.guest?.username;
+          const chooserName = data.chooserPlayerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
           setChosenHandCardIndices(data.cardIndices);
           showToast(t.duel.notifications.opponentChoseHand.replace('{{player}}', chooserName || '').replace('{{count}}', String(data.cardIndices.length)), 'info');
         }
@@ -491,7 +492,7 @@ export function DuelGamePage() {
       onBoardCardsChosen: (data) => {
         // If I'm the target player, show which of my board cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
-          const chooserName = data.chooserPlayerNumber === 1 ? room?.host?.username : room?.guest?.username;
+          const chooserName = data.chooserPlayerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
           setTargetedBoardCardIds(data.cardInstanceIds);
           showToast(t.duel.notifications.opponentTargetedBoard.replace('{{player}}', chooserName || '').replace('{{count}}', String(data.cardInstanceIds.length)), 'info');
           // Clear after 5 seconds
@@ -507,7 +508,7 @@ export function DuelGamePage() {
       onFullHandRevealed: (data) => {
         // If opponent revealed their hand, show it
         if (data.playerNumber !== myPlayerNumber) {
-          const playerName = data.playerNumber === 1 ? room?.host?.username : room?.guest?.username;
+          const playerName = data.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
           setOpponentRevealedHandCards(data.cards);
           showToast(t.duel.notifications.opponentRevealedHand.replace('{{player}}', playerName || '').replace('{{count}}', String(data.cards.length)), 'info');
         }
@@ -517,7 +518,7 @@ export function DuelGamePage() {
         setRevealedInkCards(data.cards);
         setRevealedInkCardsPlayerNumber(data.playerNumber);
         if (data.playerNumber !== myPlayerNumber) {
-          const playerName = data.playerNumber === 1 ? room?.host?.username : room?.guest?.username;
+          const playerName = data.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
           showToast(t.duel.notifications.opponentRevealedInk.replace('{{player}}', playerName || '').replace('{{count}}', String(data.cards.length)), 'info');
         } else {
           showToast(t.duel.notifications.youRevealedInk.replace('{{count}}', String(data.cards.length)), 'success');
@@ -713,7 +714,7 @@ export function DuelGamePage() {
           timestamp: new Date().toISOString(),
           player: {
             id: myPlayer.id,
-            username: myPlayer.username,
+            username: getPlayerDisplayName(myPlayer),
           },
         });
       }
@@ -1350,7 +1351,7 @@ export function DuelGamePage() {
           onComplete={() => {}}
           onCancel={() => setOpponentScryState(null)}
           readOnly={true}
-          playerName={opponentScryState.playerNumber === 1 ? room?.host?.username || '' : room?.guest?.username || ''}
+          playerName={opponentScryState.playerNumber === 1 ? getPlayerDisplayName(room?.host) || '' : getPlayerDisplayName(room?.guest) || ''}
         />
       )}
 
