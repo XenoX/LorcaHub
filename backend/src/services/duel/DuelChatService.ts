@@ -64,7 +64,7 @@ export class DuelChatService {
     // Get sender info
     const sender = await prisma.user.findUnique({
       where: { id: senderId },
-      select: { id: true, username: true, avatar: true },
+      select: { id: true, username: true, discordUsername: true, avatar: true },
     });
 
     if (!sender) {
@@ -83,7 +83,7 @@ export class DuelChatService {
     const formattedMessage: DuelChatMessageDto = {
       id: message.id,
       senderId: sender.id,
-      senderName: sender.username || 'Unknown',
+      senderName: sender.username || sender.discordUsername || 'Unknown',
       senderAvatar: sender.avatar,
       content: message.content,
       createdAt: message.createdAt,
@@ -145,7 +145,7 @@ export class DuelChatService {
       },
       include: {
         sender: {
-          select: { id: true, username: true, avatar: true },
+          select: { id: true, username: true, discordUsername: true, avatar: true },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -158,7 +158,7 @@ export class DuelChatService {
     const formattedMessages: DuelChatMessageDto[] = resultMessages.map((msg) => ({
       id: msg.id,
       senderId: msg.sender.id,
-      senderName: msg.sender.username || 'Unknown',
+      senderName: msg.sender.username || msg.sender.discordUsername || 'Unknown',
       senderAvatar: msg.sender.avatar,
       content: msg.content,
       createdAt: msg.createdAt,
