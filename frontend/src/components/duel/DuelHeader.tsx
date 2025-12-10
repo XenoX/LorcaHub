@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { DuelRoom, DuelGameState, SpectatorGameState } from '../../types/duel.types';
+import { getPlayerDisplayName } from '../../types/duel.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
   ArrowLeft,
@@ -89,7 +90,7 @@ export function DuelHeader({
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <span className={`text-sm ${activePlayer === 1 ? 'text-green-400 font-bold' : 'text-gray-400'}`}>
-              {room.host.username || 'Player 1'}
+              {getPlayerDisplayName(room.host, 'Player 1')}
             </span>
             {!isSpectator && (
               <span className="text-xl font-bold text-white">
@@ -115,7 +116,7 @@ export function DuelHeader({
               </span>
             )}
             <span className={`text-sm ${activePlayer === 2 ? 'text-green-400 font-bold' : 'text-gray-400'}`}>
-              {room.guest?.username || 'Player 2'}
+              {getPlayerDisplayName(room.guest, 'Player 2')}
             </span>
           </div>
         </div>

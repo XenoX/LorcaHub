@@ -25,7 +25,14 @@ export type PlayerRole = 'host' | 'guest' | 'spectator';
 export interface DuelRoomPlayer {
   id: string;
   username: string | null;
+  discordUsername: string | null;
   avatar: string | null;
+}
+
+/** Get display name for a player (username or discordUsername fallback) */
+export function getPlayerDisplayName(player: DuelRoomPlayer | { username?: string | null; discordUsername?: string | null } | null | undefined, fallback = 'Unknown'): string {
+  if (!player) return fallback;
+  return player.username || player.discordUsername || fallback;
 }
 
 export interface DeckInfo {
@@ -254,6 +261,7 @@ export interface DuelHistoryEntry {
   player: {
     id: string;
     username: string | null;
+    discordUsername?: string | null;
   };
 }
 

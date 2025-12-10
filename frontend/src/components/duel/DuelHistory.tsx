@@ -1,4 +1,5 @@
 import type { DuelHistoryEntry } from '../../types/duel.types';
+import { getPlayerDisplayName } from '../../types/duel.types';
 import { DuelCardReference } from './DuelCardReference';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
@@ -416,7 +417,7 @@ export function DuelHistory({ entries }: DuelHistoryProps) {
                       <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${colorClass}`} />
                       <div className="flex-1 min-w-0">
                         <span className="text-purple-400 font-medium">
-                          {entry.player.username || t.duel.history.player}
+                          {getPlayerDisplayName(entry.player, t.duel.history.player)}
                         </span>
                         <span className="text-gray-400 ml-1">
                           {formatAction(entry, t.duel.history)}

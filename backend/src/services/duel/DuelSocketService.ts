@@ -50,7 +50,7 @@ export class DuelSocketService {
    */
   static emitPlayerJoined(
     roomId: string,
-    player: { id: string; username: string | null; avatar: string | null },
+    player: { id: string; username: string | null; discordUsername: string | null; avatar: string | null },
     role: 'host' | 'guest'
   ): void {
     const io = this.getIo();
