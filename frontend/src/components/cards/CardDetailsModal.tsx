@@ -9,7 +9,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ColorIcons } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
-import { PinchZoomImage } from '@/components/gestures/PinchZoomImage';
 import { formatSetReference } from '@/utils/sets';
 import { getProxiedImageUrl } from '@/utils/imageProxy';
 import type { Card } from '@/types/card.types';
