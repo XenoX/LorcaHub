@@ -10,6 +10,7 @@ import { connectRedis } from './config/redis';
 import { setSocketInstance } from './config/socketInstance';
 import { setupSocketAuth, setupSocketHandlers } from './config/socket';
 import { setupLoreCounterSocketHandlers } from './config/loreCounterSocket';
+import { setupDuelSocketHandlers } from './config/duelSocket';
 import { errorHandler } from './middleware/errorHandler';
 import { UploadService } from './services/upload/UploadService';
 
@@ -29,6 +30,7 @@ import teamsRoutes from './routes/teams.routes';
 import tournamentsRoutes from './routes/tournaments.routes';
 import adminRoutes from './routes/admin.routes';
 import reportRoutes from './routes/reports.routes';
+import duelRoutes from './routes/duel.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -116,6 +118,7 @@ app.use('/api/teams', teamsRoutes);
 app.use('/api/tournaments', tournamentsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/duels', duelRoutes);
 
 // Error handling
 app.use(errorHandler);
@@ -124,6 +127,7 @@ app.use(errorHandler);
 setupSocketAuth(io);
 setupSocketHandlers(io);
 setupLoreCounterSocketHandlers(io);
+setupDuelSocketHandlers(io);
 
 // Start server
 async function startServer() {

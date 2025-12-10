@@ -1,0 +1,386 @@
+import { Server, Socket } from 'socket.io';
+import { DuelRoomService } from '../services/duel/DuelRoomService';
+import { DuelGameService } from '../services/duel/DuelGameService';
+import { DuelSocketService } from '../services/duel/DuelSocketService';
+import { prisma } from './database';
+
+export interface AuthenticatedSocket extends Socket {
+  userId?: string;
+  userRole?: string;
+}
+
+/**
+ * Setup Socket.io handlers for duel system
+ */
+export function setupDuelSocketHandlers(io: Server) {
+  io.on('connection', (socket: AuthenticatedSocket) => {
+    // Handle duel room join
+    socket.on('duel:join-room', async (roomCode: string) => {
+      try {
+        if (!socket.userId) {
+          socket.emit('error', { message: 'AUTHENTICATION_REQUIRED' });
+          return;
+        }
+
+        const room = await DuelRoomService.getRoomByCode(roomCode);
+
+        if (!room) {
+          socket.emit('error', { message: 'ROOM_NOT_FOUND' });
+          return;
+        }
+
+        const userId = socket.userId;
+        const isHost = room.host.id === userId;
+        const isGuest = room.guest?.id === userId;
+
+        // Join main room (everyone)
+        socket.join(`duel:${room.id}`);
+
+        if (isHost || isGuest) {
+          // Join players room
+          socket.join(`duel:${room.id}:players`);
+
+          // Emit player joined
+          DuelSocketService.emitPlayerJoined(
+            room.id,
+            { id: userId, username: isHost ? room.host.username : room.guest!.username, avatar: isHost ? room.host.avatar : room.guest!.avatar },
+            isHost ? 'host' : 'guest'
+          );
+        } else if (room.allowSpectators) {
+          // Join as spectator
+          socket.join(`duel:${room.id}:spectators`);
+          await DuelRoomService.joinAsSpectator(room.id, userId);
+
+          const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { id: true, username: true },
+          });
+
+          if (user) {
+            DuelSocketService.emitSpectatorJoined(room.id, user);
+          }
+        } else if (!room.guest && room.status === 'WAITING') {
+          // Allow potential guest to view room (they can join via API)
+          // Don't add to any special room, just allow socket connection
+        } else {
+          socket.emit('error', { message: 'NOT_AUTHORIZED' });
+          return;
+        }
+
+        // Determine role for potential guests who haven't joined yet
+        const role = isHost ? 'host' : isGuest ? 'guest' : (room.allowSpectators ? 'spectator' : 'pending');
+
+        socket.emit('duel:joined', {
+          roomId: room.id,
+          roomCode: room.code,
+          role,
+        });
+      } catch (error) {
+        console.error('Error joining duel room:', error);
+        socket.emit('error', { message: 'JOIN_FAILED' });
+      }
+    });
+
+    // Handle duel room join by ID
+    socket.on('duel:join-room-by-id', async (roomId: string) => {
+      try {
+        if (!socket.userId) {
+          socket.emit('error', { message: 'AUTHENTICATION_REQUIRED' });
+          return;
+        }
+
+        const room = await DuelRoomService.getRoomById(roomId);
+
+        if (!room) {
+          socket.emit('error', { message: 'ROOM_NOT_FOUND' });
+          return;
+        }
+
+        const userId = socket.userId;
+        const isHost = room.host.id === userId;
+        const isGuest = room.guest?.id === userId;
+
+        // Join main room (everyone)
+        socket.join(`duel:${room.id}`);
+
+        if (isHost || isGuest) {
+          // Join players room
+          socket.join(`duel:${room.id}:players`);
+        } else if (room.allowSpectators) {
+          // Join as spectator
+          socket.join(`duel:${room.id}:spectators`);
+        } else if (!room.guest && room.status === 'WAITING') {
+          // Allow potential guest to view room (they can join via API)
+          // Don't add to any special room, just allow socket connection
+        } else {
+          socket.emit('error', { message: 'NOT_AUTHORIZED' });
+          return;
+        }
+
+        // Determine role for potential guests who haven't joined yet
+        const role = isHost ? 'host' : isGuest ? 'guest' : (room.allowSpectators ? 'spectator' : 'pending');
+
+        socket.emit('duel:joined', {
+          roomId: room.id,
+          roomCode: room.code,
+          role,
+        });
+      } catch (error) {
+        console.error('Error joining duel room:', error);
+        socket.emit('error', { message: 'JOIN_FAILED' });
+      }
+    });
+
+    // Handle duel room leave
+    socket.on('duel:leave-room', async (roomId: string) => {
+      try {
+        if (!socket.userId) return;
+
+        const role = await DuelRoomService.getUserRole(roomId, socket.userId);
+
+        socket.leave(`duel:${roomId}`);
+        socket.leave(`duel:${roomId}:players`);
+        socket.leave(`duel:${roomId}:spectators`);
+
+        if (role === 'spectator') {
+          await DuelRoomService.leaveAsSpectator(roomId, socket.userId);
+          DuelSocketService.emitSpectatorLeft(roomId, socket.userId);
+        } else if (role === 'host' || role === 'guest') {
+          DuelSocketService.emitPlayerLeft(roomId, socket.userId, role);
+        }
+      } catch (error) {
+        console.error('Error leaving duel room:', error);
+      }
+    });
+
+    // Handle game actions via socket (alternative to REST)
+    socket.on('duel:action', async (data: { roomId: string; action: string; payload?: any }) => {
+      try {
+        if (!socket.userId) {
+          socket.emit('error', { message: 'AUTHENTICATION_REQUIRED' });
+          return;
+        }
+
+        const { roomId, action, payload } = data;
+
+        switch (action) {
+          case 'draw':
+            await DuelGameService.drawCard(roomId, socket.userId);
+            break;
+
+          case 'play':
+            await DuelGameService.playCard(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'ink':
+            if (payload.source === 'hand') {
+              await DuelGameService.inkCardFromHand(
+                roomId,
+                socket.userId,
+                payload.instanceId,
+                payload.reveal ?? true
+              );
+            } else if (payload.source === 'deck') {
+              await DuelGameService.inkCardFromDeck(roomId, socket.userId);
+            } else if (payload.source === 'board') {
+              await DuelGameService.inkCardFromBoard(roomId, socket.userId, payload.instanceId);
+            }
+            break;
+
+          case 'tap':
+            await DuelGameService.tapCard(roomId, socket.userId, payload.instanceId, payload.tap);
+            break;
+
+          case 'discard':
+            await DuelGameService.discardCard(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'hand-to-deck':
+            await DuelGameService.moveFromHandToDeck(roomId, socket.userId, payload.instanceId, payload.position);
+            break;
+
+          case 'move-to-discard':
+            await DuelGameService.moveToDiscard(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'return-to-hand':
+            await DuelGameService.returnToHand(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'move-to-deck':
+            await DuelGameService.moveToDeck(roomId, socket.userId, payload.instanceId, payload.position);
+            break;
+
+          case 'discard-to-hand':
+            await DuelGameService.moveFromDiscardToHand(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'discard-to-ink':
+            await DuelGameService.moveFromDiscardToInk(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'discard-to-deck':
+            await DuelGameService.moveFromDiscardToDeck(roomId, socket.userId, payload.instanceId, payload.position);
+            break;
+
+          case 'discard-to-board':
+            await DuelGameService.moveFromDiscardToBoard(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'ink-to-hand':
+            await DuelGameService.moveFromInkToHand(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'ink-to-discard':
+            await DuelGameService.moveFromInkToDiscard(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'ink-to-board':
+            await DuelGameService.moveFromInkToBoard(roomId, socket.userId, payload.instanceId);
+            break;
+
+          case 'ink-to-deck':
+            await DuelGameService.moveFromInkToDeck(roomId, socket.userId, payload.instanceId, payload.position);
+            break;
+
+          case 'add-marker':
+            await DuelGameService.addMarker(roomId, socket.userId, payload.instanceId, {
+              type: payload.type,
+              value: payload.value,
+            });
+            break;
+
+          case 'remove-marker':
+            await DuelGameService.removeMarker(
+              roomId,
+              socket.userId,
+              payload.instanceId,
+              payload.markerId
+            );
+            break;
+
+          case 'move-to-location':
+            await DuelGameService.moveToLocation(
+              roomId,
+              socket.userId,
+              payload.cardInstanceId,
+              payload.locationInstanceId
+            );
+            break;
+
+          case 'leave-location':
+            await DuelGameService.leaveLocation(
+              roomId,
+              socket.userId,
+              payload.cardInstanceId
+            );
+            break;
+
+          case 'scry':
+            await DuelGameService.startScry(roomId, socket.userId, payload.count);
+            break;
+
+          case 'scry-complete':
+            await DuelGameService.completeScry(roomId, socket.userId, payload);
+            break;
+
+          case 'reveal-top':
+            await DuelGameService.revealTopCard(roomId, socket.userId);
+            break;
+
+          case 'shuffle':
+            await DuelGameService.shuffleDeck(roomId, socket.userId);
+            break;
+
+          case 'reveal-ink':
+            await DuelGameService.revealInkCards(roomId, socket.userId);
+            break;
+
+          case 'next-turn':
+            await DuelGameService.nextTurn(roomId, socket.userId);
+            break;
+
+          case 'update-lore':
+            await DuelGameService.updateLore(roomId, socket.userId, payload.delta);
+            break;
+
+          case 'surrender':
+            await DuelGameService.surrender(roomId, socket.userId);
+            break;
+
+          case 'declare-victory':
+            await DuelGameService.declareVictory(roomId, socket.userId);
+            break;
+
+          case 'victory-response':
+            await DuelGameService.respondToVictoryClaim(roomId, socket.userId, payload.confirm);
+            break;
+
+          case 'boost-from-deck':
+            await DuelGameService.boostFromDeck(roomId, socket.userId, payload.targetInstanceId);
+            break;
+
+          case 'boost-from-hand':
+            await DuelGameService.boostFromHand(
+              roomId,
+              socket.userId,
+              payload.cardInstanceId,
+              payload.targetInstanceId
+            );
+            break;
+
+          case 'boost-from-discard':
+            await DuelGameService.boostFromDiscard(
+              roomId,
+              socket.userId,
+              payload.cardInstanceId,
+              payload.targetInstanceId
+            );
+            break;
+
+          case 'reveal-stacked':
+            await DuelGameService.revealStackedCard(
+              roomId,
+              socket.userId,
+              payload.parentInstanceId,
+              payload.stackedInstanceId
+            );
+            break;
+
+          case 'move-stacked':
+            await DuelGameService.moveStackedCard(
+              roomId,
+              socket.userId,
+              payload.parentInstanceId,
+              payload.stackedInstanceId,
+              payload.destination,
+              payload.deckPosition
+            );
+            break;
+
+          case 'alter-from-hand':
+            await DuelGameService.alterFromHand(
+              roomId,
+              socket.userId,
+              payload.handCardInstanceId,
+              payload.targetBoardInstanceId
+            );
+            break;
+
+          default:
+            socket.emit('error', { message: 'UNKNOWN_ACTION' });
+        }
+      } catch (error: any) {
+        console.error('Error processing duel action:', error);
+        socket.emit('error', { message: error.message || 'ACTION_FAILED' });
+      }
+    });
+
+    // Handle disconnect - cleanup duel rooms
+    socket.on('disconnect', async () => {
+      // Note: We don't automatically leave the game on disconnect
+      // The player can reconnect within a time window
+      // Room cleanup is handled by a separate cron job
+    });
+  });
+}

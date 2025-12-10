@@ -242,6 +242,14 @@ model User {
   reportsCreated           Report[]                  @relation("ReportedBy")
   reportsResolved          Report[]                  @relation("ResolvedReports")
 
+  // Duel system
+  hostedDuels              DuelRoom[]                @relation("HostedDuels")
+  guestedDuels             DuelRoom[]                @relation("GuestedDuels")
+  wonDuels                 DuelRoom[]                @relation("WonDuels")
+  duelActions              DuelHistory[]             @relation("DuelActions")
+  duelChatMessages         DuelChatMessage[]         @relation("DuelChatMessages")
+  spectatedDuels           DuelSpectator[]           @relation("SpectatedDuels")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -382,6 +390,10 @@ model Deck {
   playSessions DeckPlaySession[]
   tournamentParticipants TournamentParticipant[]
   tournamentDeckSnapshots TournamentDeck[] @relation("DeckSnapshots")
+
+  // Duel system
+  player1DuelStates DuelGameState[] @relation("Player1DuelDecks")
+  player2DuelStates DuelGameState[] @relation("Player2DuelDecks")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1163,4 +1175,220 @@ model SubtypeTranslation {
   @@unique([subtypeId, language])
   @@index([language])
   @@index([name]) // For autocomplete
+}
+
+// ============================================
+// DUEL SYSTEM (Online 1v1)
+// ============================================
+
+enum DuelRoomStatus {
+  WAITING          // En attente d'adversaire
+  DECK_SELECTION   // Sélection des decks
+  TOSS             // Tirage au sort du premier joueur
+  STARTING_HANDS   // Choix main de départ
+  MULLIGAN         // Phase mulligan
+  IN_PROGRESS      // Partie en cours
+  COMPLETED        // Terminée
+  ABANDONED        // Abandonnée
+}
+
+enum DuelActionType {
+  // Flux de jeu
+  JOIN_ROOM
+  SELECT_DECK
+  READY
+  DRAW_STARTING_HAND
+  MULLIGAN
+  NEXT_TURN
+
+  // Mouvements de cartes
+  DRAW_CARD
+  PLAY_CARD
+  DISCARD_CARD
+  MOVE_FROM_HAND_TO_DECK
+  INK_CARD_FROM_HAND
+  INK_CARD_FROM_DECK
+  INK_CARD_FROM_BOARD
+  MOVE_TO_BOARD
+  MOVE_TO_HAND
+  MOVE_TO_DECK
+  MOVE_TO_DISCARD
+
+  // Mouvements depuis la défausse
+  MOVE_FROM_DISCARD_TO_HAND
+  MOVE_FROM_DISCARD_TO_INK
+  MOVE_FROM_DISCARD_TO_DECK
+  MOVE_FROM_DISCARD_TO_BOARD
+
+  // Mouvements depuis l'encre
+  MOVE_FROM_INK_TO_HAND
+  MOVE_FROM_INK_TO_DISCARD
+  MOVE_FROM_INK_TO_BOARD
+  MOVE_FROM_INK_TO_DECK
+
+  // États des cartes
+  TAP_CARD
+  UNTAP_CARD
+  ADD_MARKER
+  REMOVE_MARKER
+
+  // Actions avancées
+  SCRY_START
+  SCRY_COMPLETE
+  REVEAL_TOP_CARD
+  REVEAL_HAND_CARD
+  REVEAL_FULL_HAND
+  REVEAL_INK_CARDS
+  CHOOSE_OPPONENT_HAND_CARDS
+  CHOOSE_OPPONENT_BOARD_CARDS
+  SHUFFLE_DECK
+
+  // Boost (cartes empilées sous une carte)
+  BOOST_FROM_DECK
+  BOOST_FROM_HAND
+  BOOST_FROM_DISCARD
+  REVEAL_STACKED_CARD
+  MOVE_STACKED_TO_HAND
+  MOVE_STACKED_TO_DISCARD
+  MOVE_STACKED_TO_DECK
+  MOVE_STACKED_TO_BOARD
+  MOVE_STACKED_TO_INK
+
+  // Alter (jouer une carte par dessus une autre)
+  ALTER_FROM_HAND
+
+  // Location (déplacer un personnage vers un lieu)
+  MOVE_TO_LOCATION
+  LEAVE_LOCATION
+
+  // Lore
+  UPDATE_LORE
+
+  // Fin de partie
+  SURRENDER
+  DECLARE_VICTORY
+  CONFIRM_VICTORY
+  REJECT_VICTORY
+}
+
+model DuelRoom {
+  id                   String          @id @default(cuid())
+  code                 String          @unique  // Code 6 caractères (ex: "ABC123")
+  hostId               String
+  guestId              String?
+
+  // Paramètres
+  format               DeckFormat
+  allowSpectators      Boolean         @default(false)
+  spectatorCanSeeHands Boolean         @default(false)
+
+  // État
+  status               DuelRoomStatus  @default(WAITING)
+  winnerId             String?
+
+  // Timestamps
+  createdAt            DateTime        @default(now())
+  startedAt            DateTime?
+  completedAt          DateTime?
+
+  // Relations
+  host                 User            @relation("HostedDuels", fields: [hostId], references: [id], onDelete: Cascade)
+  guest                User?           @relation("GuestedDuels", fields: [guestId], references: [id], onDelete: SetNull)
+  winner               User?           @relation("WonDuels", fields: [winnerId], references: [id], onDelete: SetNull)
+  gameState            DuelGameState?
+  history              DuelHistory[]
+  chatMessages         DuelChatMessage[]
+  spectators           DuelSpectator[]
+
+  @@index([code])
+  @@index([hostId])
+  @@index([guestId])
+  @@index([status])
+}
+
+model DuelGameState {
+  id              String   @id @default(cuid())
+  roomId          String   @unique
+
+  // État joueur 1 (Host) - JSON sérialisé
+  player1State    Json     // { deck: [], hand: [], board: [], inkZone: [], discard: [], lore: 0, scryState: null }
+  player1DeckId   String
+
+  // État joueur 2 (Guest) - JSON sérialisé
+  player2State    Json
+  player2DeckId   String
+
+  // Statut "prêt" des joueurs
+  player1Ready    Boolean  @default(false)
+  player2Ready    Boolean  @default(false)
+
+  // Métadonnées de jeu
+  currentTurn     Int      @default(1)
+  activePlayer    Int      @default(1) // 1 ou 2
+  phase           String   @default("starting") // starting, mulligan, playing
+
+  // Demande de victoire en attente
+  victoryClaimBy  Int?     // 1 ou 2, null si pas de demande en cours
+
+  // TOSS - Tirage au sort du premier joueur
+  tossMethod      String?   // 'random' | 'manual'
+  firstPlayer     Int?      // 1 ou 2 - Qui commence la partie
+  tossCompletedAt DateTime?
+
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  room            DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  player1Deck     Deck     @relation("Player1DuelDecks", fields: [player1DeckId], references: [id])
+  player2Deck     Deck     @relation("Player2DuelDecks", fields: [player2DeckId], references: [id])
+
+  @@index([roomId])
+}
+
+model DuelHistory {
+  id          String         @id @default(cuid())
+  roomId      String
+  playerId    String
+  turn        Int
+  actionType  DuelActionType
+  actionData  Json           // Données flexibles selon le type d'action
+  timestamp   DateTime       @default(now())
+
+  // Relations
+  room        DuelRoom       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  player      User           @relation("DuelActions", fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, turn])
+  @@index([roomId, timestamp])
+  @@index([playerId])
+}
+
+model DuelChatMessage {
+  id        String   @id @default(cuid())
+  roomId    String
+  senderId  String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  // Relations
+  room      DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender    User     @relation("DuelChatMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+  @@index([senderId])
+}
+
+model DuelSpectator {
+  id       String   @id @default(cuid())
+  roomId   String
+  userId   String
+  joinedAt DateTime @default(now())
+
+  // Relations
+  room     DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user     User     @relation("SpectatedDuels", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([roomId])
+  @@index([userId])
 }
