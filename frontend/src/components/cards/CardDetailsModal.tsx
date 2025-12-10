@@ -443,9 +443,16 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
       >
         <div className="flex justify-between items-start mb-4">
           <div className="flex items-center gap-3">
-            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
-              {activeTranslation?.fullName}
-            </h2>
+            <Link
+              to={`/cards/${card.id}`}
+              className="group flex items-center gap-2 hover:opacity-80 transition-opacity"
+              title={t.cardDetails.viewFullPage}
+            >
+              <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-300">
+                {activeTranslation?.fullName}
+              </h2>
+              <ExternalLink size={18} className="text-amber-400/60 group-hover:text-amber-400 transition-colors flex-shrink-0" />
+            </Link>
             {/* Card position indicator */}
             {canNavigate && currentIndex >= 0 && (
               <span className="px-2 py-1 bg-gray-700/50 rounded-lg text-sm text-gray-400 font-mono">
@@ -453,23 +460,12 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               </span>
             )}
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              to={`/cards/${card.id}`}
-              className="flex items-center gap-2 px-3 py-1.5 bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/30 hover:border-purple-500/50 rounded-lg text-purple-300 hover:text-purple-200 transition-all text-sm font-medium"
-              title={t.cardDetails.viewFullPage}
-            >
-              <ExternalLink size={16} />
-              <span className="md:hidden">{t.cardDetails.viewMore}</span>
-              <span className="hidden md:inline">{t.cardDetails.viewFullPage}</span>
-            </Link>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200"
-            >
-              ×
-            </button>
-          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200"
+          >
+            ×
+          </button>
         </div>
 
         {/* Mobile swipe hint */}
@@ -568,16 +564,13 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               </div>
             </div>
 
-            {/* Mobile: Pinch-to-zoom or long press */}
-            <div className="md:hidden relative rounded-lg overflow-hidden">
-              <PinchZoomImage
-                src={activeTranslation?.imageUrl || ''}
-                alt={activeTranslation?.fullName || ''}
+            {/* Mobile: Simple image display */}
+            <div className="md:hidden">
+              <img
+                src={activeTranslation?.imageUrl}
+                alt={activeTranslation?.fullName}
                 className="w-full rounded-lg"
               />
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-2 py-1 rounded pointer-events-none">
-                {t.cardDetails.zoomHint}
-              </div>
             </div>
 
             {/* Copy Image Button */}
