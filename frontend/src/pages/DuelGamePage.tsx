@@ -389,8 +389,9 @@ export function DuelGamePage() {
         } else {
           setRevealedByPlayer2(revealedCard);
         }
-        // If opponent revealed a card from their hand, add it to the revealed hand cards list
-        if (data.context.includes('hand') && data.playerNumber !== myPlayerNumber) {
+        // If opponent revealed a card from their hand (but not inked), add it to the revealed hand cards list
+        // Cards that are inked go directly to ink zone, not displayed in hand
+        if (data.context.includes('hand') && !data.context.includes('ink') && data.playerNumber !== myPlayerNumber) {
           setOpponentRevealedHandCards(prev => {
             // Check if card is already in the list (avoid duplicates)
             if (prev.some(c => c.instanceId === data.card.instanceId)) {
@@ -675,11 +676,11 @@ export function DuelGamePage() {
   const handleRevealFullHand = useCallback(async () => {
     try {
       await revealFullHand();
-      showToast('Your hand has been revealed to opponent', 'success');
+      showToast(t.duel.notifications.handRevealed, 'success');
     } catch {
       // Error handled by hook
     }
-  }, [revealFullHand, showToast]);
+  }, [revealFullHand, showToast, t.duel.notifications.handRevealed]);
 
   // Handle scry complete with ink tracking
   const handleCompleteScry = useCallback(async () => {
