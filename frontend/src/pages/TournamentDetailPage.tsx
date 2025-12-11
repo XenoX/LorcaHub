@@ -1233,8 +1233,8 @@ export function TournamentDetailPage() {
                         />
                         )}
 
-                        {/* Chat with opponent - Show here for non-SE tournaments */}
-                        {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
+                        {/* Chat with opponent - Show here for non-SE tournaments (keep visible after match completion) */}
+                        {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS' || myCurrentMatch.status === 'COMPLETED') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
                           <MatchChat
                             tournamentId={tournament.id}
                             matchId={myCurrentMatch.id}
@@ -1382,19 +1382,36 @@ export function TournamentDetailPage() {
                             </button>
                           </div>
                         </div>
+
+                        {/* Chat with opponent - Keep visible after match completion */}
+                        {tournament.structure !== TournamentStructure.SINGLE_ELIMINATION && myCompletedMatch.player1 && myCompletedMatch.player2 && (
+                          <MatchChat
+                            tournamentId={tournament.id}
+                            matchId={myCompletedMatch.id}
+                            currentUserId={user.id}
+                          />
+                        )}
                       </div>
                     )}
 
                     {/* Player Stats - Hide if eliminated */}
                     {!isEliminated && (
                       <div className="space-y-4">
-                      {/* Chat with opponent - Show here for SE tournaments (above stats) */}
-                      {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && myCurrentMatch && !isDropped && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2 && (
-                        <MatchChat
-                          tournamentId={tournament.id}
-                          matchId={myCurrentMatch.id}
-                          currentUserId={user.id}
-                        />
+                      {/* Chat with opponent - Show here for SE tournaments (above stats, keep visible after match completion) */}
+                      {tournament.structure === TournamentStructure.SINGLE_ELIMINATION && !isDropped && (
+                        (myCurrentMatch && (myCurrentMatch.status === 'PENDING' || myCurrentMatch.status === 'IN_PROGRESS') && myCurrentMatch.player1 && myCurrentMatch.player2) ? (
+                          <MatchChat
+                            tournamentId={tournament.id}
+                            matchId={myCurrentMatch.id}
+                            currentUserId={user.id}
+                          />
+                        ) : (myCompletedMatch && myCompletedMatch.player1 && myCompletedMatch.player2) ? (
+                          <MatchChat
+                            tournamentId={tournament.id}
+                            matchId={myCompletedMatch.id}
+                            currentUserId={user.id}
+                          />
+                        ) : null
                       )}
                       {/* Player Info Card */}
                       <div className="relative overflow-hidden mb-6 animate-fade-in">

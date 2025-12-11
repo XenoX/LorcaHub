@@ -268,6 +268,7 @@ export enum MatchResultType {
   WIN_2_1 = 'WIN_2_1',
   // Best of 3 - Résultats incomplets (timer expiré)
   WIN_1_0_INCOMPLETE = 'WIN_1_0_INCOMPLETE',
+  WIN_1_1_INCOMPLETE = 'WIN_1_1_INCOMPLETE', // 1-1-0 incomplet
   WIN_1_1_DRAW = 'WIN_1_1_DRAW',
   // Best of 5 - Résultats complets
   WIN_3_0 = 'WIN_3_0',

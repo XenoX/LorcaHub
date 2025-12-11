@@ -46,6 +46,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const hasAutoSelectedTabRef = useRef(false);
   const previousUserMatchIdsRef = useRef<Set<string>>(new Set());
   const hasPlayedInitialSoundRef = useRef(false);
+  const previousPublishedRoundIdsRef = useRef<Set<string>>(new Set());
 
   // Fetch rounds - WebSocket handles real-time updates via useTournamentSocket
   // Also poll every 30s as fallback for users without active socket connection
@@ -356,8 +357,33 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
         setExpandedRounds(newExpandedSet);
         hasAutoExpandedRef.current = true;
       }
+
+      // Initialize the previous published rounds tracking
+      const publishedRoundIds = new Set(allRounds.filter(r => r.isPublished).map(r => r.id));
+      previousPublishedRoundIdsRef.current = publishedRoundIds;
     }
-  }, [rounds, matches]);
+  }, [rounds, matches, allRounds]);
+
+  // Auto-expand newly published rounds and collapse others
+  useEffect(() => {
+    // Skip if initial auto-expand hasn't happened yet
+    if (!hasAutoExpandedRef.current) return;
+
+    const currentPublishedRoundIds = new Set(allRounds.filter(r => r.isPublished).map(r => r.id));
+
+    // Find newly published rounds (present now but not before)
+    const newlyPublishedRoundIds = [...currentPublishedRoundIds].filter(
+      id => !previousPublishedRoundIdsRef.current.has(id)
+    );
+
+    // If there are newly published rounds, expand only them and collapse others
+    if (newlyPublishedRoundIds.length > 0) {
+      setExpandedRounds(new Set(newlyPublishedRoundIds));
+    }
+
+    // Update the previous published rounds tracking
+    previousPublishedRoundIdsRef.current = currentPublishedRoundIds;
+  }, [allRounds]);
 
   // Calculate maximum rounds for the tournament
   const getMaxRounds = () => {

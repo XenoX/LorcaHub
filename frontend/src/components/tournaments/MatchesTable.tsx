@@ -271,6 +271,7 @@ export function MatchesTable({
       [MatchResultType.WIN_2_1]: '2-1',
       // Best of 3 - Incomplets
       [MatchResultType.WIN_1_0_INCOMPLETE]: '1-0',
+      [MatchResultType.WIN_1_1_INCOMPLETE]: '1-1',
       [MatchResultType.WIN_1_1_DRAW]: '1-1',
       // Best of 5 - Complets
       [MatchResultType.WIN_3_0]: '3-0',
