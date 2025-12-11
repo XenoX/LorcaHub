@@ -36,7 +36,6 @@ import {
   X,
   Trash2,
   PlayCircle,
-  Ban,
   Eye,
   Clock,
   Users,
@@ -499,10 +498,6 @@ export function TournamentAdminPage() {
     startMutation.mutate();
   };
 
-  const handleCancel = () => {
-    setShowCancelDialog(true);
-  };
-
   const handleConfirmCancel = () => {
     setShowCancelDialog(false);
     cancelMutation.mutate();
@@ -644,7 +639,7 @@ export function TournamentAdminPage() {
           </div>
 
           {/* Action Buttons */}
-          <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+          <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700 mb-6">
             <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.admin.actions}</h2>
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex flex-wrap gap-3 flex-1">
@@ -731,19 +726,6 @@ export function TournamentAdminPage() {
                 )}
               </div>
 
-              {canEditTournament && tournament.status !== TournamentStatus.COMPLETED && tournament.status !== TournamentStatus.CANCELLED && (
-                // Only ADMIN can cancel ongoing tournaments
-                (tournament.status !== TournamentStatus.ONGOING || user?.role === 'ADMIN') && (
-                  <button
-                    onClick={handleCancel}
-                    disabled={cancelMutation.isPending}
-                    className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5 disabled:opacity-50 ml-auto"
-                  >
-                    <Ban size={14} />
-                    {t.tournaments.admin.cancel}
-                  </button>
-                )
-              )}
             </div>
           </div>
 
@@ -836,7 +818,7 @@ export function TournamentAdminPage() {
               }`}>
                 {/* Tournament Organizer */}
                 {tournament.tournamentOrganizer && (
-                  <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                     <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                       <Trophy size={24} className="text-blue-400" />
                       {t.tournaments.admin.tournamentOrganizerTitle}
@@ -864,7 +846,7 @@ export function TournamentAdminPage() {
 
                 {/* Head Judge */}
                 {tournament.headJudge && (
-                  <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                     <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                       <Gavel size={24} className="text-amber-400" />
                       {t.tournaments.admin.headJudgeTitle}
@@ -900,7 +882,7 @@ export function TournamentAdminPage() {
                 if (approvedJudges.length === 0) return null;
 
                 return (
-                  <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+                  <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700 mb-6">
                     <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                       <Gavel size={24} className="text-gray-400" />
                       {t.tournaments.admin.judgesTitle || 'Arbitres'} ({approvedJudges.length})
@@ -935,7 +917,7 @@ export function TournamentAdminPage() {
 
           {/* Rounds Tab Content */}
           {activeTab === 'rounds' && tournament.status === TournamentStatus.ONGOING && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700 mb-6">
               <RoundsView
                 tournament={tournament}
                 currentUserId={user?.id}
@@ -950,7 +932,7 @@ export function TournamentAdminPage() {
 
           {/* Bracket Tab Content */}
           {activeTab === 'bracket' && tournament.status === TournamentStatus.ONGOING && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+            <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700 mb-6">
               <BracketView
                 rounds={rounds}
                 matches={matches}
@@ -1015,14 +997,14 @@ export function TournamentAdminPage() {
           {activeTab === 'participants' && groupedParticipants && Object.keys(groupedParticipants).length > 0 ? (
             <div className="space-y-6">
               {Object.entries(groupedParticipants).map(([role, roleParticipants]) => (
-                <div key={role} className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <div key={role} className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                   <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                     {getRoleIcon(role as ParticipantRole)}
                     {getRoleLabel(role as ParticipantRole)}s ({roleParticipants.length}
                     {role === ParticipantRole.PLAYER && tournament?.maxPlayers && ` / ${tournament.maxPlayers}`})
                   </h2>
 
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
                     {roleParticipants.map((participant) => {
                       // Check if player is dropped (only for players in ONGOING/COMPLETED tournaments)
                       const playerStanding = participant.role === ParticipantRole.PLAYER
@@ -1033,18 +1015,19 @@ export function TournamentAdminPage() {
                       return (
                         <div
                           key={participant.id}
-                          className={`bg-gray-700 rounded-lg p-4 flex items-center justify-between transition-opacity ${
+                          className={`bg-gray-700 rounded-lg p-4 transition-opacity ${
                             isDropped ? 'opacity-50' : ''
                           }`}
                         >
-                          <div className="flex items-center gap-3 flex-1">
+                          {/* Row 1: Avatar, name, date */}
+                          <div className="flex items-center gap-3">
                             <Avatar
                               src={participant.user.avatar}
                               username={participant.user.username || participant.user.discordUsername}
                               size="md"
                             />
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <p className="text-white font-semibold">
                                   {participant.user.username || participant.user.discordUsername || 'Unknown'}
                                 </p>
@@ -1063,54 +1046,63 @@ export function TournamentAdminPage() {
                                   })()
                                 }
                               </p>
-                            {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
-                              <div className="flex items-center gap-2 mt-1">
-                                <span className="text-sm text-gray-400">{participant.tournamentDeck.name}</span>
-                                <div className="flex gap-0.5">
-                                  {participant.tournamentDeck.colors.map(color => (
-                                    <ColorIcon key={color} color={color} size="sm" />
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                            {participant.streamUrl && (
-                              <a
-                                href={participant.streamUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-sm text-blue-400 hover:text-blue-300 flex items-center gap-1 truncate transition-colors"
-                              >
-                                <span className="truncate">Stream: {participant.streamUrl}</span>
-                                <ExternalLink size={14} className="flex-shrink-0" />
-                              </a>
-                            )}
-                            {participant.notes && (
-                              <p className="text-sm text-gray-400 italic">
-                                {t.tournaments.admin.note}{participant.notes}
-                              </p>
-                            )}
+                            </div>
                           </div>
-                          <div className="flex flex-col gap-1 items-end">
-                            {getStatusBadge(participant.status)}
-                            {/* Check-in status badge for players */}
-                            {participant.role === ParticipantRole.PLAYER &&
-                             participant.status === ParticipantStatus.APPROVED &&
-                             tournament?.checkInEnabled && (
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
-                                participant.checkedIn
-                                  ? 'bg-green-900/30 text-green-300 border border-green-600/50'
-                                  : 'bg-gray-700 text-gray-400 border border-gray-600/50'
-                              }`}>
-                                <CheckCircle size={12} />
-                                {participant.checkedIn
-                                  ? ((t.tournaments.checkIn as any)?.checkedIn || 'Checked-in')
-                                  : ((t.tournaments.checkIn as any)?.notCheckedIn || 'Not checked-in')}
-                              </span>
-                            )}
-                          </div>
-                        </div>
 
-                        <div className="flex gap-2 ml-4">
+                          {/* Row 2: Deck, stream, notes (if any) */}
+                          {(participant.notes || participant.streamUrl || (canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck)) && (
+                            <div className="mt-2 pl-12 space-y-1">
+                              {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm text-gray-400">{participant.tournamentDeck.name}</span>
+                                  <div className="flex gap-0.5">
+                                    {participant.tournamentDeck.colors.map(color => (
+                                      <ColorIcon key={color} color={color} size="sm" />
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              {participant.streamUrl && (
+                                <a
+                                  href={participant.streamUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-sm text-blue-400 hover:text-blue-300 flex items-center gap-1 truncate transition-colors"
+                                >
+                                  <span className="truncate">Stream: {participant.streamUrl}</span>
+                                  <ExternalLink size={14} className="flex-shrink-0" />
+                                </a>
+                              )}
+                              {participant.notes && (
+                                <p className="text-sm text-gray-400 italic">
+                                  {t.tournaments.admin.note}{participant.notes}
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Row 3: Status badges and action buttons */}
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {getStatusBadge(participant.status)}
+                              {/* Check-in status badge for players */}
+                              {participant.role === ParticipantRole.PLAYER &&
+                               participant.status === ParticipantStatus.APPROVED &&
+                               tournament?.checkInEnabled && (
+                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
+                                  participant.checkedIn
+                                    ? 'bg-green-900/30 text-green-300 border border-green-600/50'
+                                    : 'bg-gray-700 text-gray-400 border border-gray-600/50'
+                                }`}>
+                                  <CheckCircle size={12} />
+                                  {participant.checkedIn
+                                    ? ((t.tournaments.checkIn as any)?.checkedIn || 'Checked-in')
+                                    : ((t.tournaments.checkIn as any)?.notCheckedIn || 'Not checked-in')}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap gap-2">
                           {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeckId && (
                             <button
                               onClick={() => handleViewDecklist(
@@ -1226,8 +1218,9 @@ export function TournamentAdminPage() {
                               <Trash2 size={18} />
                             </button>
                           )}
+                            </div>
+                          </div>
                         </div>
-                      </div>
                     );
                   })}
                   </div>
@@ -1243,14 +1236,14 @@ export function TournamentAdminPage() {
 
           {/* History Tab Content */}
           {activeTab === 'history' && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
               <TournamentHistory tournamentId={id!} />
             </div>
           )}
 
           {/* Permissions Tab Content */}
           {activeTab === 'permissions' && (
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
               <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
                 <Shield size={24} className="text-purple-400" />
                 {t.tournaments.admin.permissionsTitle || 'Tableau des permissions'}

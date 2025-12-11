@@ -461,6 +461,8 @@ export const tournaments = {
     updateError: 'Fehler beim Aktualisieren des Turniers',
     noPermission: 'Sie haben keine Berechtigung, dieses Turnier zu bearbeiten',
     notFound: 'Turnier nicht gefunden',
+    dangerZone: 'Gefahrenzone',
+    cancelTournamentWarning: 'Diese Aktion ist unwiderruflich. Alle Teilnehmer werden benachrichtigt.',
   },
 
   // Admin tournaments list page
@@ -544,7 +546,7 @@ export const tournaments = {
   // Rounds view component
   rounds: {
     loading: 'Runden laden...',
-    title: 'Turnierrunden',
+    title: 'Runden',
     swissRoundsTab: 'Schweizer Runden',
     playoffsTab: 'Playoffs',
     listView: 'Liste',
@@ -555,6 +557,7 @@ export const tournaments = {
     finishTournament: 'Turnier beenden',
     startTopCut: 'Top Cut starten',
     generateNext: 'Nächste Runde generieren',
+    generateNextShort: 'Runde',
     noRoundsYet: 'Es wurden noch keine Runden generiert',
     clickToGenerate: 'Klicken Sie auf "Nächste Runde generieren", um zu beginnen',
     noMatchingPlayers: 'Keine Matches für diese Suche gefunden',
