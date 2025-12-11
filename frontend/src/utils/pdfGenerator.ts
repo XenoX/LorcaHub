@@ -14,8 +14,8 @@ const A4_HEIGHT = 841.89; // 297mm
 const CARD_WIDTH = 178.58; // 63mm
 const CARD_HEIGHT = 249.45; // 88mm
 
-// Spacing between cards in points (0.5mm)
-const SPACING = 1.42; // 0.5mm
+// Spacing between cards in points (minimal gap for easier cutting)
+const SPACING = 0.5;
 
 // Calculate how many cards fit in a 3x3 grid
 const CARDS_PER_ROW = 3;
