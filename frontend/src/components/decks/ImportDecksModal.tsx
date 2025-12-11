@@ -3,14 +3,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { deckService } from '@/services/deckService';
-import { cardService } from '@/services/cardService';
 import { DeckFormat } from '@/types/deck.types';
 import type { DeckImportData, CardSearchResult } from '@/utils/deckImport';
 import {
   parseDeckFromJSON,
   parseDeckFromText,
-  detectDeckColors,
-  detectDeckFormat,
+  detectDeckColorsFromResults,
+  detectDeckFormatFromResults,
 } from '@/utils/deckImport';
 
 interface ImportDecksModalProps {
@@ -76,32 +75,29 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
     onClose();
   };
 
-  // Single deck import mutation
+  // Single deck import mutation - uses batch endpoint for adding cards
   const singleImportMutation = useMutation({
     mutationFn: async (data: DeckImportData) => {
-      let format = data.format as DeckFormat | undefined;
-
-      if (!format) {
-        const cardPromises = data.cards.map((c) => cardService.getCardById(c.cardId));
-        const cardsData = await Promise.all(cardPromises);
-        format = detectDeckFormat(cardsData) as DeckFormat;
-      }
-
+      // Create deck with format from data, or INFINITY as default
+      // The backend will recalculate the correct format after adding cards
       const deck = await deckService.createDeck({
         name: data.name,
         description: data.description,
-        format,
+        format: (data.format as DeckFormat) || 'INFINITY',
         colors: data.colors,
         archetypes: data.archetypes || [],
         isPublic: false,
       });
 
-      for (const card of data.cards) {
-        await deckService.addCardToDeck(deck.id!, {
+      // Use batch endpoint to add all cards in a single request
+      // The backend recalculates format after adding cards
+      await deckService.addCardsToDeckBatch(
+        deck.id!,
+        data.cards.map((card) => ({
           cardId: card.cardId,
           quantity: card.quantity,
-        });
-      }
+        }))
+      );
 
       return deck;
     },
@@ -114,32 +110,29 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
     },
   });
 
-  // Bulk create deck mutation
+  // Bulk create deck mutation - uses batch endpoint for adding cards
   const bulkCreateDeckMutation = useMutation({
     mutationFn: async (deckData: DeckImportData) => {
-      let format = deckData.format as DeckFormat | undefined;
-
-      if (!format) {
-        const cardPromises = deckData.cards.map((c) => cardService.getCardById(c.cardId));
-        const cardsData = await Promise.all(cardPromises);
-        format = detectDeckFormat(cardsData) as DeckFormat;
-      }
-
+      // Create deck with format from data, or INFINITY as default
+      // The backend will recalculate the correct format after adding cards
       const deck = await deckService.createDeck({
         name: deckData.name,
         description: deckData.description,
-        format,
+        format: (deckData.format as DeckFormat) || 'INFINITY',
         colors: deckData.colors,
         archetypes: deckData.archetypes || [],
         isPublic: false,
       });
 
-      for (const card of deckData.cards) {
-        await deckService.addCardToDeck(deck.id!, {
+      // Use batch endpoint to add all cards in a single request
+      // The backend recalculates format after adding cards
+      await deckService.addCardsToDeckBatch(
+        deck.id!,
+        deckData.cards.map((card) => ({
           cardId: card.cardId,
           quantity: card.quantity,
-        });
-      }
+        }))
+      );
 
       return deck;
     },
@@ -210,10 +203,9 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
       const foundCards = cards.filter((c) => c.found);
 
       if (foundCards.length > 0) {
-        const cardPromises = foundCards.map((c) => cardService.getCardById(c.cardId));
-        const cardsData = await Promise.all(cardPromises);
-        const colors = detectDeckColors(cardsData);
-        const format = detectDeckFormat(cardsData);
+        // Use colors and coreAllowed from batch search results - no additional requests needed
+        const colors = detectDeckColorsFromResults(foundCards);
+        const format = detectDeckFormatFromResults(foundCards);
 
         setSingleImportedDeckData({
           name: singleDeckName.trim() || t.decks.importedDeck || 'Imported Deck',
