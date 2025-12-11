@@ -1006,21 +1006,29 @@ export class CollectionService {
 
       const existingCardIds = new Set(existingCards.map(c => c.id));
 
-      for (const item of data) {
-        const { id, quantity, foilQuantity } = item;
+      // Process in chunks to avoid blocking event loop
+      for (let i = 0; i < data.length; i += 500) {
+        const chunk = data.slice(i, i + 500);
+        for (const item of chunk) {
+          const { id, quantity, foilQuantity } = item;
 
-        // Skip if both quantities are 0
-        if (quantity === 0 && foilQuantity === 0) {
-          continue;
+          // Skip if both quantities are 0
+          if (quantity === 0 && foilQuantity === 0) {
+            continue;
+          }
+
+          if (existingCardIds.has(id)) {
+            updates.push({
+              userId,
+              cardId: id,
+              quantity: quantity || 0,
+              foilQuantity: foilQuantity || 0,
+            });
+          }
         }
-
-        if (existingCardIds.has(id)) {
-          updates.push({
-            userId,
-            cardId: id,
-            quantity: quantity || 0,
-            foilQuantity: foilQuantity || 0,
-          });
+        // Yield to event loop between chunks
+        if (i + 500 < data.length) {
+          await new Promise(resolve => setImmediate(resolve));
         }
       }
     } else if (format === 'csv') {
@@ -1032,63 +1040,71 @@ export class CollectionService {
         this.loadTranslationCache(),
       ]);
 
-      for (const item of data) {
-        const { name, setCode, number, variant, quantity, foilQuantity } = item;
+      // Process in chunks to avoid blocking event loop
+      for (let i = 0; i < data.length; i += 500) {
+        const chunk = data.slice(i, i + 500);
+        for (const item of chunk) {
+          const { name, setCode, number, variant, quantity, foilQuantity } = item;
 
-        // Validate quantities are numbers
-        if (typeof quantity !== 'number' || typeof foilQuantity !== 'number') {
-          continue;
+          // Validate quantities are numbers
+          if (typeof quantity !== 'number' || typeof foilQuantity !== 'number') {
+            continue;
+          }
+
+          // Validate quantities are non-negative
+          if (quantity < 0 || foilQuantity < 0) {
+            continue;
+          }
+
+          // Skip if both quantities are 0
+          if (quantity === 0 && foilQuantity === 0) {
+            continue;
+          }
+
+          // Validate that we have setCode and number
+          if (!setCode || number === undefined || number === null) {
+            continue;
+          }
+
+          // Map set identifier to actual setCode using cache
+          const normalizedSetCode = this.mapSetIdentifierWithCache(setCode, setCache);
+          const cardNumber = parseInt(number.toString(), 10);
+          const normalizedVariant = (variant !== undefined && variant !== null && variant !== '') ? variant : '';
+
+          // Try to find card in cache
+          let cardId: string | undefined;
+
+          // First, try with exact variant match
+          const key = `${normalizedSetCode}:${cardNumber}:${normalizedVariant}`;
+          cardId = cardCache.get(key);
+
+          // If not found and we had a variant, try without variant (fallback)
+          if (!cardId && normalizedVariant) {
+            const keyNoVariant = `${normalizedSetCode}:${cardNumber}:`;
+            cardId = cardCache.get(keyNoVariant);
+          }
+
+          // If still not found and we have a name, try searching by name
+          if (!cardId && name) {
+            const normalizedName = name
+              .toLowerCase()
+              .replace(/['']/g, "'")
+              .replace(/[""]/g, '"');
+            cardId = translationCache.get(normalizedName);
+          }
+
+          if (cardId) {
+            updates.push({
+              userId,
+              cardId,
+              quantity: quantity || 0,
+              foilQuantity: foilQuantity || 0,
+            });
+          }
         }
-
-        // Validate quantities are non-negative
-        if (quantity < 0 || foilQuantity < 0) {
-          continue;
-        }
-
-        // Skip if both quantities are 0
-        if (quantity === 0 && foilQuantity === 0) {
-          continue;
-        }
-
-        // Validate that we have setCode and number
-        if (!setCode || number === undefined || number === null) {
-          continue;
-        }
-
-        // Map set identifier to actual setCode using cache
-        const normalizedSetCode = this.mapSetIdentifierWithCache(setCode, setCache);
-        const cardNumber = parseInt(number.toString(), 10);
-        const normalizedVariant = (variant !== undefined && variant !== null && variant !== '') ? variant : '';
-
-        // Try to find card in cache
-        let cardId: string | undefined;
-
-        // First, try with exact variant match
-        const key = `${normalizedSetCode}:${cardNumber}:${normalizedVariant}`;
-        cardId = cardCache.get(key);
-
-        // If not found and we had a variant, try without variant (fallback)
-        if (!cardId && normalizedVariant) {
-          const keyNoVariant = `${normalizedSetCode}:${cardNumber}:`;
-          cardId = cardCache.get(keyNoVariant);
-        }
-
-        // If still not found and we have a name, try searching by name
-        if (!cardId && name) {
-          const normalizedName = name
-            .toLowerCase()
-            .replace(/['']/g, "'")
-            .replace(/[""]/g, '"');
-          cardId = translationCache.get(normalizedName);
-        }
-
-        if (cardId) {
-          updates.push({
-            userId,
-            cardId,
-            quantity: quantity || 0,
-            foilQuantity: foilQuantity || 0,
-          });
+        // Yield to event loop between chunks
+        if (i + 500 < data.length) {
+          await new Promise(resolve => setImmediate(resolve));
         }
       }
     } else {
@@ -1096,8 +1112,8 @@ export class CollectionService {
     }
 
     // Use transaction for better performance - batch in smaller chunks to reduce CPU spikes
-    const BATCH_SIZE = 50; // Smaller batches for less CPU pressure
-    const BATCH_DELAY_MS = 200; // Longer delay between batches to free event loop
+    const BATCH_SIZE = 30; // Smaller batches for less CPU pressure
+    const BATCH_DELAY_MS = 300; // Longer delay between batches to free event loop
 
     for (let i = 0; i < updates.length; i += BATCH_SIZE) {
       const batch = updates.slice(i, i + BATCH_SIZE);
