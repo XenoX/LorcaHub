@@ -83,10 +83,11 @@ export class MatchChatService {
       throw new Error('NOT_A_PLAYER_IN_MATCH');
     }
 
-    // Only allow chat for active matches (PENDING or IN_PROGRESS)
+    // Allow chat for active matches and completed matches (PENDING, IN_PROGRESS, or COMPLETED)
     if (
       match.status !== TournamentMatchStatus.PENDING &&
-      match.status !== TournamentMatchStatus.IN_PROGRESS
+      match.status !== TournamentMatchStatus.IN_PROGRESS &&
+      match.status !== TournamentMatchStatus.COMPLETED
     ) {
       throw new Error('MATCH_NOT_ACTIVE');
     }
