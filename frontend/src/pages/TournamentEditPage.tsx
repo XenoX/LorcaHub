@@ -91,6 +91,9 @@ export function TournamentEditPage() {
   // Admin can bypass all restrictions
   const isAdmin = user?.role === 'ADMIN';
 
+  // Tournament is started (ongoing or completed) - most fields cannot be changed
+  const isStarted = tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED;
+
   // Redirect if no permission
   useEffect(() => {
     if (tournament && !canManage) {
@@ -517,7 +520,7 @@ export function TournamentEditPage() {
                               topCutMatchFormat: null,
                             });
                           }}
-                          disabled={tournament?.status !== 'DRAFT' && !isAdmin}
+                          disabled={isStarted && !isAdmin}
                           className={`px-4 py-3 rounded-lg font-semibold transition-all border-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${
                             formData.structure === TournamentStructure.SWISS
                               ? 'bg-purple-600 border-purple-400 text-white shadow-lg'
@@ -547,7 +550,7 @@ export function TournamentEditPage() {
                               topCutMatchFormat: null,
                             });
                           }}
-                          disabled={tournament?.status !== 'DRAFT' && !isAdmin}
+                          disabled={isStarted && !isAdmin}
                           className={`px-4 py-3 rounded-lg font-semibold transition-all border-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${
                             formData.structure === TournamentStructure.SINGLE_ELIMINATION
                               ? 'bg-purple-600 border-purple-400 text-white shadow-lg'
@@ -577,7 +580,7 @@ export function TournamentEditPage() {
                               topCutMatchFormat: formData.topCutMatchFormat,
                             });
                           }}
-                          disabled={tournament?.status !== 'DRAFT' && !isAdmin}
+                          disabled={isStarted && !isAdmin}
                           className={`px-4 py-3 rounded-lg font-semibold transition-all border-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${
                             formData.structure === TournamentStructure.HYBRID
                               ? 'bg-purple-600 border-purple-400 text-white shadow-lg'
@@ -603,7 +606,7 @@ export function TournamentEditPage() {
                         {formData.structure === TournamentStructure.SINGLE_ELIMINATION && (t.tournaments.form.structureSingleEliminationHelp || 'Direct elimination bracket tournament')}
                         {formData.structure === TournamentStructure.HYBRID && (t.tournaments.form.structureHybridHelp || 'Swiss rounds followed by elimination bracket for top players')}
                       </p>
-                      {tournament?.status !== 'DRAFT' && !isAdmin && (
+                      {isStarted && !isAdmin && (
                         <p className="text-xs text-yellow-400 mt-1">{t.tournaments.form.structureCannotChange}</p>
                       )}
                     </div>
@@ -622,7 +625,7 @@ export function TournamentEditPage() {
                             onChange={(e) => setFormData({ ...formData, topCutSize: e.target.value ? parseInt(e.target.value) : null })}
                             className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             required
-                            disabled={tournament?.status !== 'DRAFT' && !isAdmin}
+                            disabled={isStarted && !isAdmin}
                           >
                             <option value="">{t.tournaments.form.topCutSizePlaceholder || 'Select Top Cut size'}</option>
                             <option value="4">Top 4</option>
@@ -644,7 +647,7 @@ export function TournamentEditPage() {
                             value={formData.topCutMatchFormat || ''}
                             onChange={(e) => setFormData({ ...formData, topCutMatchFormat: e.target.value as MatchFormat | null })}
                             className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                            disabled={tournament?.status !== 'DRAFT' && !isAdmin}
+                            disabled={isStarted && !isAdmin}
                           >
                             <option value="">{t.tournaments.form.topCutMatchFormatPlaceholder || 'Same as Swiss rounds'}</option>
                             <option value={MatchFormat.BO1}>{t.tournaments.form.bestOf1}</option>
