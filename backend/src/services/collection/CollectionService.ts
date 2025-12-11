@@ -1,6 +1,12 @@
 import { PrismaClient, CardRarity } from '@prisma/client';
+import { redisClient } from '../../config/redis';
 
 const prisma = new PrismaClient();
+
+// Redis cache keys for card lookups during imports
+const CARD_CACHE_KEY = 'collection:card-cache';
+const TRANSLATION_CACHE_KEY = 'collection:translation-cache';
+const CACHE_TTL = 300; // 5 minutes
 
 export interface CollectionFilters {
   foilMode?: 'all' | 'foil' | 'non-foil';
@@ -69,11 +75,13 @@ export class CollectionService {
           cardId,
         },
       });
+      // Invalidate stats cache after modification
+      await this.invalidateStatsCache(userId);
       return null;
     }
 
     // Otherwise, upsert
-    return prisma.userCardCollection.upsert({
+    const result = await prisma.userCardCollection.upsert({
       where: {
         userId_cardId: {
           userId,
@@ -98,12 +106,28 @@ export class CollectionService {
         },
       },
     });
+
+    // Invalidate stats cache after modification
+    await this.invalidateStatsCache(userId);
+
+    return result;
   }
 
   /**
    * Get collection statistics by set with filters
+   * Optimized to avoid N+1 queries by loading all cards in a single query
+   * Results are cached in Redis for 2 minutes to avoid repeated expensive queries
    */
   async getCollectionStats(userId: string, filters: CollectionFilters, language: string = 'fr') {
+    // Check Redis cache first
+    const cacheKey = `collection:stats:${userId}:${language}:${JSON.stringify(filters)}`;
+    const STATS_CACHE_TTL = 120; // 2 minutes
+
+    const cached = await redisClient.get(cacheKey);
+    if (cached) {
+      return JSON.parse(cached);
+    }
+
     const {
       foilMode = 'all',
       collectionMode = 'master',
@@ -211,6 +235,27 @@ export class CollectionService {
       userCollection.map(item => [item.cardId, item])
     );
 
+    // OPTIMIZATION: Load ALL cards in a single query instead of per-set queries (N+1 fix)
+    const allCards = await prisma.card.findMany({
+      where: cardFilters,
+      select: {
+        id: true,
+        setCode: true,
+        rarity: true,
+        hasNonFoil: true,
+        hasFoil: true,
+      },
+    });
+
+    // Group cards by setCode for O(1) lookup
+    const cardsBySet = new Map<string, typeof allCards>();
+    for (const card of allCards) {
+      if (!cardsBySet.has(card.setCode)) {
+        cardsBySet.set(card.setCode, []);
+      }
+      cardsBySet.get(card.setCode)!.push(card);
+    }
+
     // Calculate stats for each set
     const stats: SetCollectionStats[] = [];
 
@@ -218,71 +263,43 @@ export class CollectionService {
       const setTranslation = set.translations[0];
       if (!setTranslation) continue;
 
-      // Get all cards in this set
-      const allStandardCards = await prisma.card.findMany({
-        where: {
-          setCode: set.setCode,
-          rarity: { in: standardRarities },
-          ...cardFilters,
-        },
-      });
+      const setCards = cardsBySet.get(set.setCode) || [];
 
-      // For SPECIAL rarity cards, filter based on foilMode:
-      // - 'all': all cards (hasNonFoil OR hasFoil)
-      // - 'foil': only cards with hasFoil = true
-      // - 'non-foil': only cards with hasNonFoil = true
-      // For other special rarities (EPIC, ENCHANTED, ICONIC), count all
-      let specialCardFilters: any = {
-        setCode: set.setCode,
-        OR: [
-          // Other special rarities: all cards
-          {
-            rarity: { in: [CardRarity.EPIC, CardRarity.ENCHANTED, CardRarity.ICONIC] },
-            ...cardFilters,
-          },
-        ],
-      };
+      // Filter standard and special cards from the pre-loaded data
+      const allStandardCards = setCards.filter(card =>
+        standardRarities.includes(card.rarity)
+      );
 
-      // Add SPECIAL card filter based on foilMode
-      if (foilMode === 'all') {
-        // Include all SPECIAL cards (with hasNonFoil OR hasFoil)
-        specialCardFilters.OR.push({
-          rarity: CardRarity.SPECIAL,
-          OR: [
-            { hasNonFoil: true },
-            { hasFoil: true },
-          ],
-          ...cardFilters,
-        });
-      } else if (foilMode === 'foil') {
-        // Only SPECIAL cards with foil version
-        specialCardFilters.OR.push({
-          rarity: CardRarity.SPECIAL,
-          hasFoil: true,
-          ...cardFilters,
-        });
-      } else { // 'non-foil'
-        // Only SPECIAL cards with non-foil version
-        specialCardFilters.OR.push({
-          rarity: CardRarity.SPECIAL,
-          hasNonFoil: true,
-          ...cardFilters,
-        });
-      }
-
-      const allSpecialCards = await prisma.card.findMany({
-        where: specialCardFilters,
+      // Filter special cards with foilMode logic for SPECIAL rarity
+      const allSpecialCards = setCards.filter(card => {
+        // EPIC, ENCHANTED, ICONIC: always include
+        if (card.rarity === CardRarity.EPIC ||
+            card.rarity === CardRarity.ENCHANTED ||
+            card.rarity === CardRarity.ICONIC) {
+          return true;
+        }
+        // SPECIAL: filter based on foilMode
+        if (card.rarity === CardRarity.SPECIAL) {
+          if (foilMode === 'all') {
+            return card.hasNonFoil || card.hasFoil;
+          } else if (foilMode === 'foil') {
+            return card.hasFoil;
+          } else { // 'non-foil'
+            return card.hasNonFoil;
+          }
+        }
+        return false;
       });
 
       // Calculate owned counts based on filters
       let standardOwned = 0;
       let specialOwned = 0;
 
+      const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
+
       for (const card of allStandardCards) {
         const collectionItem = collectionMap.get(card.id);
         if (!collectionItem) continue;
-
-        const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
 
         if (foilMode === 'all') {
           if (collectionItem.quantity + collectionItem.foilQuantity >= requiredQuantity) {
@@ -302,8 +319,6 @@ export class CollectionService {
       for (const card of allSpecialCards) {
         const collectionItem = collectionMap.get(card.id);
         if (!collectionItem) continue;
-
-        const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
 
         if (foilMode === 'all') {
           if (collectionItem.quantity + collectionItem.foilQuantity >= requiredQuantity) {
@@ -343,19 +358,25 @@ export class CollectionService {
     }
 
     // Filter sets based on showMode
+    let result: SetCollectionStats[];
     if (showMode === 'owned') {
       // Show only sets where we own at least one card
-      return stats.filter(stat => stat.standardOwned > 0 || stat.specialOwned > 0);
+      result = stats.filter(stat => stat.standardOwned > 0 || stat.specialOwned > 0);
     } else if (showMode === 'missing') {
       // Show only sets where we're missing at least one card
-      return stats.filter(stat =>
+      result = stats.filter(stat =>
         (stat.standardOwned < stat.standardTotal) ||
         (stat.specialOwned < stat.specialTotal)
       );
     } else {
       // 'all' or undefined: show all sets
-      return stats;
+      result = stats;
     }
+
+    // Cache result in Redis for 2 minutes
+    await redisClient.setEx(cacheKey, STATS_CACHE_TTL, JSON.stringify(result));
+
+    return result;
   }
 
   /**
@@ -699,18 +720,37 @@ export class CollectionService {
   /**
    * Load all cards into a cache for fast lookup
    * Returns a map with key "setCode:number:variant" → cardId
+   * Uses Redis cache to avoid reloading during concurrent imports
    */
   private async loadCardCache(): Promise<Map<string, string>> {
+    // Check Redis cache first
+    const cached = await redisClient.get(CARD_CACHE_KEY);
+    if (cached) {
+      return new Map(JSON.parse(cached));
+    }
+
     const cards = await prisma.card.findMany({
       select: { id: true, setCode: true, number: true, variant: true },
     });
 
     const cache = new Map<string, string>();
-    for (const card of cards) {
-      const variant = card.variant || '';
-      const key = `${card.setCode}:${card.number}:${variant}`;
-      cache.set(key, card.id);
+
+    // Process in chunks to avoid blocking event loop
+    for (let i = 0; i < cards.length; i += 1000) {
+      const chunk = cards.slice(i, i + 1000);
+      for (const card of chunk) {
+        const variant = card.variant || '';
+        const key = `${card.setCode}:${card.number}:${variant}`;
+        cache.set(key, card.id);
+      }
+      // Yield to event loop between chunks
+      if (i + 1000 < cards.length) {
+        await new Promise(resolve => setImmediate(resolve));
+      }
     }
+
+    // Cache in Redis for 5 minutes
+    await redisClient.setEx(CARD_CACHE_KEY, CACHE_TTL, JSON.stringify([...cache]));
 
     return cache;
   }
@@ -718,26 +758,45 @@ export class CollectionService {
   /**
    * Load all card translations for name lookup
    * Returns a map with normalized fullName (lowercase) → cardId
+   * Uses Redis cache to avoid reloading during concurrent imports
    */
   private async loadTranslationCache(): Promise<Map<string, string>> {
+    // Check Redis cache first
+    const cached = await redisClient.get(TRANSLATION_CACHE_KEY);
+    if (cached) {
+      return new Map(JSON.parse(cached));
+    }
+
     const translations = await prisma.cardTranslation.findMany({
       select: { cardId: true, fullName: true },
     });
 
     const cache = new Map<string, string>();
-    for (const t of translations) {
-      if (t.fullName) {
-        // Normalize: lowercase and replace curly quotes
-        const normalized = t.fullName
-          .toLowerCase()
-          .replace(/['']/g, "'")
-          .replace(/[""]/g, '"');
-        // Only store first match (in case of duplicates)
-        if (!cache.has(normalized)) {
-          cache.set(normalized, t.cardId);
+
+    // Process in chunks to avoid blocking event loop
+    for (let i = 0; i < translations.length; i += 1000) {
+      const chunk = translations.slice(i, i + 1000);
+      for (const t of chunk) {
+        if (t.fullName) {
+          // Normalize: lowercase and replace curly quotes
+          const normalized = t.fullName
+            .toLowerCase()
+            .replace(/['']/g, "'")
+            .replace(/[""]/g, '"');
+          // Only store first match (in case of duplicates)
+          if (!cache.has(normalized)) {
+            cache.set(normalized, t.cardId);
+          }
         }
       }
+      // Yield to event loop between chunks
+      if (i + 1000 < translations.length) {
+        await new Promise(resolve => setImmediate(resolve));
+      }
     }
+
+    // Cache in Redis for 5 minutes
+    await redisClient.setEx(TRANSLATION_CACHE_KEY, CACHE_TTL, JSON.stringify([...cache]));
 
     return cache;
   }
@@ -1036,9 +1095,9 @@ export class CollectionService {
       throw new Error('Invalid format. Must be "json" or "csv"');
     }
 
-    // Use transaction for better performance - batch in chunks of 100 to reduce CPU spikes
-    const BATCH_SIZE = 100;
-    const BATCH_DELAY_MS = 50; // Small delay between batches to free event loop
+    // Use transaction for better performance - batch in smaller chunks to reduce CPU spikes
+    const BATCH_SIZE = 50; // Smaller batches for less CPU pressure
+    const BATCH_DELAY_MS = 200; // Longer delay between batches to free event loop
 
     for (let i = 0; i < updates.length; i += BATCH_SIZE) {
       const batch = updates.slice(i, i + BATCH_SIZE);
@@ -1066,10 +1125,24 @@ export class CollectionService {
       }
     }
 
+    // Invalidate stats cache for this user after import
+    await this.invalidateStatsCache(userId);
+
     return {
       success: true,
       imported: updates.length,
     };
+  }
+
+  /**
+   * Invalidate all stats cache entries for a user
+   */
+  private async invalidateStatsCache(userId: string): Promise<void> {
+    const pattern = `collection:stats:${userId}:*`;
+    const keys = await redisClient.keys(pattern);
+    if (keys.length > 0) {
+      await redisClient.del(keys);
+    }
   }
 }
 
