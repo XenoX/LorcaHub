@@ -19,6 +19,7 @@ export const tournaments = {
     // Participant statuses
     participantStatuses: {
       approved: 'Approvato',
+      registered: 'Iscritti',
       pending: 'In Attesa di Approvazione',
       waitlisted: 'In Lista d\'Attesa',
       rejected: 'Rifiutato',
@@ -905,6 +906,11 @@ export const tournaments = {
       decklistVisibilityHelp: 'L\'arbitro principale e gli arbitri approvati possono visualizzare le decklist dei giocatori registrati.',
       refreshDecklists: 'Aggiorna Liste',
       searchParticipants: 'Cerca partecipanti...',
+      filterAll: 'Tutti',
+      filterPending: 'In attesa',
+      filterWaitlisted: 'Lista d\'attesa',
+      filterNotCheckedIn: 'Non registrato',
+      filterNoDeck: 'Senza deck',
       refreshHistory: 'Aggiorna Cronologia',
       droppedAfterRound: 'Ritirato',
       registeredOn: 'Registrato il',

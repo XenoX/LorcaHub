@@ -55,6 +55,8 @@ import {
   Shield,
   GitBranch,
   Layers,
+  Filter,
+  FileX,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -108,6 +110,7 @@ export function TournamentAdminPage() {
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'staff' | 'history' | 'permissions'>('participants');
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
+  const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck'>('all');
 
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
   const { data: standings = [] } = useQuery({
@@ -576,13 +579,43 @@ export function TournamentAdminPage() {
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
-  // Filter participants by search query
+  // Filter participants by search query and status filter
   const filteredParticipants = sortedParticipants?.filter((p) => {
-    if (!participantSearchQuery.trim()) return true;
-    const query = participantSearchQuery.toLowerCase();
-    const username = (p.user.username || '').toLowerCase();
-    const discordUsername = (p.user.discordUsername || '').toLowerCase();
-    return username.includes(query) || discordUsername.includes(query);
+    // Search filter
+    if (participantSearchQuery.trim()) {
+      const query = participantSearchQuery.toLowerCase();
+      const username = (p.user.username || '').toLowerCase();
+      const discordUsername = (p.user.discordUsername || '').toLowerCase();
+      if (!username.includes(query) && !discordUsername.includes(query)) {
+        return false;
+      }
+    }
+
+    // Status filter
+    if (participantFilter !== 'all') {
+      switch (participantFilter) {
+        case 'pending':
+          if (p.status !== ParticipantStatus.PENDING) return false;
+          break;
+        case 'waitlisted':
+          if (p.status !== ParticipantStatus.WAITLISTED) return false;
+          break;
+        case 'not-checked-in':
+          // Only applies to approved players when check-in is enabled
+          if (p.role !== ParticipantRole.PLAYER ||
+              p.status !== ParticipantStatus.APPROVED ||
+              p.checkedIn) return false;
+          break;
+        case 'no-deck':
+          // Only applies to approved players when deck registration is required
+          if (p.role !== ParticipantRole.PLAYER ||
+              p.status !== ParticipantStatus.APPROVED ||
+              p.tournamentDeckId) return false;
+          break;
+      }
+    }
+
+    return true;
   });
 
   const groupedParticipants = filteredParticipants?.reduce((acc, p) => {
@@ -963,7 +996,7 @@ export function TournamentAdminPage() {
               )}
 
               {/* Search and Refresh */}
-              <div className="flex flex-col sm:flex-row gap-4 mb-6">
+              <div className="flex flex-col sm:flex-row gap-4 mb-4">
                 <div className="relative flex-1">
                   <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
@@ -990,6 +1023,69 @@ export function TournamentAdminPage() {
                   <RefreshCw size={18} className={isRefreshing ? 'animate-spin' : ''} />
                   {t.tournaments.admin.refreshDecklists}
                 </button>
+              </div>
+
+              {/* Filter buttons */}
+              <div className="flex flex-wrap items-center gap-2 mb-6">
+                <Filter size={16} className="text-gray-400" />
+                <button
+                  onClick={() => setParticipantFilter('all')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                    participantFilter === 'all'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  {(t.tournaments.admin as any).filterAll || 'Tous'}
+                </button>
+                <button
+                  onClick={() => setParticipantFilter('pending')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                    participantFilter === 'pending'
+                      ? 'bg-yellow-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  <Clock size={14} />
+                  {(t.tournaments.admin as any).filterPending || 'En attente'}
+                </button>
+                <button
+                  onClick={() => setParticipantFilter('waitlisted')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                    participantFilter === 'waitlisted'
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                  }`}
+                >
+                  <ListX size={14} />
+                  {(t.tournaments.admin as any).filterWaitlisted || 'Liste d\'attente'}
+                </button>
+                {tournament?.checkInEnabled && tournament?.status === TournamentStatus.PUBLISHED && (
+                  <button
+                    onClick={() => setParticipantFilter('not-checked-in')}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                      participantFilter === 'not-checked-in'
+                        ? 'bg-red-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
+                  >
+                    <XCircle size={14} />
+                    {(t.tournaments.admin as any).filterNotCheckedIn || 'Non check-in'}
+                  </button>
+                )}
+                {tournament?.requireDeckRegistration && tournament?.status === TournamentStatus.PUBLISHED && (
+                  <button
+                    onClick={() => setParticipantFilter('no-deck')}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                      participantFilter === 'no-deck'
+                        ? 'bg-red-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
+                  >
+                    <FileX size={14} />
+                    {(t.tournaments.admin as any).filterNoDeck || 'Sans deck'}
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -1102,17 +1198,17 @@ export function TournamentAdminPage() {
                               )}
                             </div>
 
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-1.5">
                           {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeckId && (
                             <button
                               onClick={() => handleViewDecklist(
                                 participant.tournamentDeckId!,
                                 participant.user.username || participant.user.discordUsername || 'Unknown'
                               )}
-                              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition flex items-center gap-2 text-sm font-medium"
+                              className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded transition flex items-center gap-1.5 text-xs font-medium"
                               title={t.tournaments.admin.viewDecklist}
                             >
-                              <Eye size={16} />
+                              <Eye size={14} />
                               {t.tournaments.admin.viewDecklist}
                             </button>
                           )}
@@ -1127,10 +1223,10 @@ export function TournamentAdminPage() {
                             <button
                               onClick={() => handleDrop(participant.id)}
                               disabled={dropMutation.isPending}
-                              className="p-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg transition disabled:opacity-50"
+                              className="p-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded transition disabled:opacity-50"
                               title={t.tournaments.admin.dropFromTournament}
                             >
-                              <LogOut size={18} />
+                              <LogOut size={14} />
                             </button>
                           )}
                           {canEditTournament && participant.role === ParticipantRole.PLAYER &&
@@ -1139,10 +1235,10 @@ export function TournamentAdminPage() {
                             <button
                               onClick={() => waitlistMutation.mutate(participant.id)}
                               disabled={waitlistMutation.isPending}
-                              className="p-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition disabled:opacity-50"
+                              className="p-1.5 bg-yellow-600 hover:bg-yellow-700 text-white rounded transition disabled:opacity-50"
                               title={t.tournaments.admin.waitlist}
                             >
-                              <ListX size={18} />
+                              <ListX size={14} />
                             </button>
                           )}
                           {/* Manual check-in button */}
@@ -1159,7 +1255,7 @@ export function TournamentAdminPage() {
                                 <button
                                   onClick={() => canCheckIn && adminCheckInMutation.mutate(participant.id)}
                                   disabled={adminCheckInMutation.isPending || !canCheckIn}
-                                  className={`p-2 text-white rounded-lg transition disabled:opacity-50 ${
+                                  className={`p-1.5 text-white rounded transition disabled:opacity-50 ${
                                     canCheckIn
                                       ? 'bg-green-600 hover:bg-green-700'
                                       : 'bg-gray-600 cursor-not-allowed'
@@ -1169,7 +1265,7 @@ export function TournamentAdminPage() {
                                     : ((t.tournaments.checkIn as any)?.deckRequiredTitle || 'Deck requis')
                                   }
                                 >
-                                  <CheckCircle size={18} />
+                                  <CheckCircle size={14} />
                                 </button>
                               );
                             })()}
@@ -1183,10 +1279,10 @@ export function TournamentAdminPage() {
                             <button
                               onClick={() => cancelCheckInMutation.mutate(participant.id)}
                               disabled={cancelCheckInMutation.isPending}
-                              className="p-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg transition disabled:opacity-50"
+                              className="p-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded transition disabled:opacity-50"
                               title={(t.tournaments.checkIn as any)?.cancelCheckIn || 'Cancel check-in'}
                             >
-                              <XCircle size={18} />
+                              <XCircle size={14} />
                             </button>
                           )}
                           {canEditTournament && (participant.status === ParticipantStatus.PENDING ||
@@ -1195,18 +1291,18 @@ export function TournamentAdminPage() {
                               <button
                                 onClick={() => handleApprove(participant.id)}
                                 disabled={approveMutation.isPending}
-                                className="p-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50"
+                                className="p-1.5 bg-green-600 hover:bg-green-700 text-white rounded transition disabled:opacity-50"
                                 title={t.tournaments.admin.approve}
                               >
-                                <CheckCircle size={18} />
+                                <CheckCircle size={14} />
                               </button>
                               <button
                                 onClick={() => handleReject(participant.id)}
                                 disabled={rejectMutation.isPending}
-                                className="p-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition disabled:opacity-50"
+                                className="p-1.5 bg-red-600 hover:bg-red-700 text-white rounded transition disabled:opacity-50"
                                 title={t.tournaments.admin.reject}
                               >
-                                <XCircle size={18} />
+                                <XCircle size={14} />
                               </button>
                             </>
                           )}
@@ -1223,10 +1319,10 @@ export function TournamentAdminPage() {
                             <button
                               onClick={() => handleRemove(participant.id)}
                               disabled={removeMutation.isPending}
-                              className="p-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition disabled:opacity-50"
+                              className="p-1.5 bg-gray-600 hover:bg-gray-500 text-white rounded transition disabled:opacity-50"
                               title={t.tournaments.admin.remove}
                             >
-                              <Trash2 size={18} />
+                              <Trash2 size={14} />
                             </button>
                           )}
                             </div>

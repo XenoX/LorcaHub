@@ -19,6 +19,7 @@ export const tournaments = {
   // Participant statuses
   participantStatuses: {
     approved: 'Approuvé',
+    registered: 'Inscrits',
     pending: 'En attente d\'approbation',
     waitlisted: 'Liste d\'attente',
     rejected: 'Rejeté',
@@ -905,6 +906,11 @@ export const tournaments = {
     decklistVisibilityHelp: 'L\'arbitre principal et les arbitres approuvés peuvent consulter les decklists des joueurs inscrits au tournoi.',
     refreshDecklists: 'Rafraîchir les listes',
     searchParticipants: 'Rechercher un participant...',
+    filterAll: 'Tous',
+    filterPending: 'En attente',
+    filterWaitlisted: 'Liste d\'attente',
+    filterNotCheckedIn: 'Non check-in',
+    filterNoDeck: 'Sans deck',
     refreshHistory: 'Rafraîchir l\'historique',
     droppedAfterRound: 'Abandonné',
     registeredOn: 'Inscrit le',
@@ -1413,7 +1419,7 @@ export const tournaments = {
           description: 'Configurez quand et comment les joueurs doivent enregistrer leur deck, avec ou sans phase de check-in.',
           tips: [
             'Si le check-in est DÉSACTIVÉ et qu\'un deck est requis : les joueurs sélectionnent leur deck lors de l\'inscription',
-            'Si le check-in est ACTIVÉ et qu\'un deck est requis : les joueurs sélectionnent leur deck pendant la période de check-in',
+            'Si le check-in est ACTIVÉ et qu\'un deck est requis : les joueurs peuvent sélectionner/modifier leur deck à tout moment après l\'inscription, mais doivent l\'avoir enregistré pour pouvoir faire le check-in',
             'Le check-in permet de confirmer la présence des joueurs avant le début du tournoi',
             'Définissez la fenêtre de check-in (ex: 60 min avant le début jusqu\'au lancement du tournoi)',
             'Si check-in ET deck requis : les joueurs non check-in seront automatiquement exclus au démarrage',
@@ -1587,7 +1593,7 @@ export const tournaments = {
         },
         {
           term: 'Check-in',
-          definition: 'Phase de confirmation de présence avant le début du tournoi. Les joueurs doivent confirmer leur participation et sélectionner leur deck (si requis) pendant une période définie. Si le check-in ET le deck sont requis, les joueurs non check-in sont automatiquement exclus au démarrage.',
+          definition: 'Phase de confirmation de présence avant le début du tournoi. Les joueurs doivent confirmer leur participation pendant une période définie. Si un deck est requis, il doit être enregistré avant de pouvoir faire le check-in (la sélection du deck peut se faire à tout moment après l\'inscription). Les joueurs non check-in sont automatiquement exclus au démarrage.',
         },
         {
           term: 'Approbation des inscriptions',
@@ -1648,15 +1654,15 @@ export const tournaments = {
         },
         {
           question: 'Quand les joueurs doivent-ils enregistrer leur deck ?',
-          answer: 'Cela dépend de votre configuration : Si le check-in est DÉSACTIVÉ et qu\'un deck est requis, les joueurs sélectionnent leur deck lors de l\'inscription. Si le check-in est ACTIVÉ et qu\'un deck est requis, les joueurs sélectionnent leur deck pendant la période de check-in (et peuvent le modifier jusqu\'à la fin du check-in).',
+          answer: 'Cela dépend de votre configuration : Si le check-in est DÉSACTIVÉ et qu\'un deck est requis, les joueurs sélectionnent leur deck lors de l\'inscription. Si le check-in est ACTIVÉ et qu\'un deck est requis, les joueurs peuvent sélectionner et modifier leur deck à tout moment après l\'inscription, mais doivent l\'avoir enregistré avant de pouvoir faire le check-in.',
         },
         {
           question: 'À quoi sert la phase de check-in ?',
-          answer: 'Le check-in permet de confirmer la présence des joueurs avant le début du tournoi. Vous définissez une fenêtre de temps (ex: 60 minutes avant le début) pendant laquelle les joueurs doivent confirmer leur participation. Si un deck est requis, ils le sélectionnent également à ce moment. Important : les joueurs non check-in sont automatiquement exclus au démarrage UNIQUEMENT si le check-in ET le deck sont tous deux requis.',
+          answer: 'Le check-in permet de confirmer la présence des joueurs avant le début du tournoi. Vous définissez une fenêtre de temps (ex: 60 minutes avant le début) pendant laquelle les joueurs doivent confirmer leur participation. Si un deck est requis, il doit être enregistré avant le check-in. Important : les joueurs non check-in sont automatiquement exclus au démarrage.',
         },
         {
           question: 'Les joueurs peuvent-ils modifier leur deck pendant le tournoi ?',
-          answer: 'Non, une fois le tournoi démarré, les decks sont verrouillés. Si le check-in est activé, les joueurs peuvent modifier leur deck pendant la période de check-in. Sinon, le deck est définitif dès l\'inscription.',
+          answer: 'Non, une fois le tournoi démarré, les decks sont verrouillés. Les joueurs peuvent modifier leur deck à tout moment avant le démarrage du tournoi (si le check-in est activé, jusqu\'au démarrage du tournoi, pas seulement jusqu\'à la fin du check-in).',
         },
         {
           question: 'Puis-je annuler un tournoi après l\'avoir démarré ?',
