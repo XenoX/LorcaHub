@@ -263,6 +263,12 @@ export const tournaments = {
     linkCopied: 'Link in die Zwischenablage kopiert!',
     linkCopyError: 'Fehler beim Kopieren des Links',
     discordCopyMessage: 'Link kopiert! Fügen Sie ihn in Discord ein',
+    qrCodeLabel: 'QR-Code',
+    qrCodeDescription: 'Scannen Sie diesen QR-Code, um direkt zum Turnier zu gelangen',
+    qrCodeEnlarge: 'Klicken zum Vergrößern',
+    copyQrCode: 'QR-Code kopieren',
+    qrCodeCopied: 'QR-Code in die Zwischenablage kopiert!',
+    qrCodeDownloaded: 'QR-Code heruntergeladen!',
     close: 'Schließen',
 
     // Dialogs

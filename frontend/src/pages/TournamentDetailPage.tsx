@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { tournamentService } from '../services/tournamentService';
 import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
@@ -152,6 +153,9 @@ export function TournamentDetailPage() {
   const [showIncidentModal, setShowIncidentModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [qrCodeCopied, setQrCodeCopied] = useState(false);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [showQrCodeFullscreen, setShowQrCodeFullscreen] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'rounds' | 'standings' | 'bracket'>('info');
@@ -169,6 +173,25 @@ export function TournamentDetailPage() {
   useEffect(() => {
     setCanShare(!!navigator.share);
   }, []);
+
+  // Generate QR code when share modal opens
+  useEffect(() => {
+    if (showShareModal && tournament) {
+      const tournamentUrl = `${window.location.origin}/tournaments/${id}/${slugify(tournament.name)}`;
+      QRCode.toDataURL(tournamentUrl, {
+        width: 200,
+        margin: 2,
+        color: {
+          dark: '#FFFFFF',
+          light: '#1F2937',
+        },
+      }).then(setQrCodeDataUrl).catch(console.error);
+
+      // Reset copied state when modal opens
+      setQrCodeCopied(false);
+      setLinkCopied(false);
+    }
+  }, [showShareModal, tournament, id]);
 
   // Detect mobile device via user agent
   useEffect(() => {
@@ -427,10 +450,39 @@ export function TournamentDetailPage() {
       showToast(t.tournaments.detail.linkCopied, 'success');
       setTimeout(() => {
         setLinkCopied(false);
-        setShowShareModal(false);
-      }, 1000);
+      }, 2000);
     } catch (err) {
       showToast(t.tournaments.detail.linkCopyError, 'error');
+    }
+  };
+
+  const handleCopyQrCode = async () => {
+    if (!qrCodeDataUrl) return;
+
+    try {
+      // Convert data URL to blob
+      const response = await fetch(qrCodeDataUrl);
+      const blob = await response.blob();
+
+      // Use clipboard API to copy image
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'image/png': blob,
+        }),
+      ]);
+
+      setQrCodeCopied(true);
+      showToast(t.tournaments.detail.qrCodeCopied, 'success');
+      setTimeout(() => {
+        setQrCodeCopied(false);
+      }, 2000);
+    } catch (err) {
+      // Fallback: download the image instead
+      const link = document.createElement('a');
+      link.download = `tournament-${id}-qrcode.png`;
+      link.href = qrCodeDataUrl;
+      link.click();
+      showToast(t.tournaments.detail.qrCodeDownloaded, 'success');
     }
   };
 
@@ -2648,6 +2700,37 @@ export function TournamentDetailPage() {
               </div>
             </div>
 
+            {/* QR Code Section */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-400 mb-2">{t.tournaments.detail.qrCodeLabel}</label>
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => setShowQrCodeFullscreen(true)}
+                  className="bg-gray-700 p-2 rounded-lg hover:bg-gray-600 transition cursor-pointer"
+                  title={t.tournaments.detail.qrCodeEnlarge}
+                >
+                  {qrCodeDataUrl ? (
+                    <img src={qrCodeDataUrl} alt="QR Code" className="w-32 h-32" />
+                  ) : (
+                    <div className="w-32 h-32 flex items-center justify-center">
+                      <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full" />
+                    </div>
+                  )}
+                </button>
+                <div className="flex-1 space-y-2">
+                  <p className="text-sm text-gray-400">{t.tournaments.detail.qrCodeDescription}</p>
+                  <button
+                    onClick={handleCopyQrCode}
+                    disabled={!qrCodeDataUrl}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg font-medium transition flex items-center gap-2"
+                  >
+                    {qrCodeCopied ? <Check size={18} /> : <Copy size={18} />}
+                    {qrCodeCopied ? t.tournaments.detail.copied : t.tournaments.detail.copyQrCode}
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Native share button (mobile only) */}
             {canShare && (
               <div className="mb-6">
@@ -2716,6 +2799,43 @@ export function TournamentDetailPage() {
               className="mt-6 w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition"
             >
               {t.tournaments.detail.close}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* QR Code Fullscreen Modal */}
+      {showQrCodeFullscreen && qrCodeDataUrl && (
+        <div
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4"
+          onClick={() => setShowQrCodeFullscreen(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-xl p-6 max-w-sm w-full border border-gray-700"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-white">{t.tournaments.detail.qrCodeLabel}</h3>
+              <button
+                onClick={() => setShowQrCodeFullscreen(false)}
+                className="text-gray-400 hover:text-white transition"
+              >
+                <X size={24} />
+              </button>
+            </div>
+            <div className="flex justify-center bg-gray-700 p-4 rounded-lg">
+              <img src={qrCodeDataUrl} alt="QR Code" className="w-64 h-64" />
+            </div>
+            <p className="text-center text-sm text-gray-400 mt-4">{t.tournaments.detail.qrCodeDescription}</p>
+            <button
+              onClick={() => {
+                handleCopyQrCode();
+                setShowQrCodeFullscreen(false);
+              }}
+              className="mt-4 w-full px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition flex items-center justify-center gap-2"
+            >
+              <Copy size={18} />
+              {t.tournaments.detail.copyQrCode}
             </button>
           </div>
         </div>

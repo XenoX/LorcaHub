@@ -263,6 +263,12 @@ export const tournaments = {
     linkCopied: 'Link copied to clipboard!',
     linkCopyError: 'Error copying link',
     discordCopyMessage: 'Link copied! Paste it in Discord',
+    qrCodeLabel: 'QR Code',
+    qrCodeDescription: 'Scan this QR code to access the tournament directly',
+    qrCodeEnlarge: 'Click to enlarge',
+    copyQrCode: 'Copy QR code',
+    qrCodeCopied: 'QR code copied to clipboard!',
+    qrCodeDownloaded: 'QR code downloaded!',
     close: 'Close',
 
     // Dialogs
