@@ -449,6 +449,42 @@ router.post('/:id/cards', async (req: AuthRequest, res: Response) => {
   }
 });
 
+/**
+ * Batch add cards to deck
+ * Used for deck import to add multiple cards in a single request
+ * Body: { cards: [{ cardId: string, quantity: number, isSideboard?: boolean }] }
+ */
+router.post('/:id/cards/batch', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { cards } = req.body;
+
+    if (!Array.isArray(cards) || cards.length === 0) {
+      return res.status(400).json({ error: 'cards array is required' });
+    }
+
+    if (cards.length > 100) {
+      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
+    }
+
+    // Verify ownership
+    const deck = await DeckService.getDeckById(id, req.userId);
+    if (!deck) {
+      return res.status(404).json({ error: 'Deck not found' });
+    }
+
+    // Add all cards in batch
+    await DeckService.addCardsToDeckBatch(id, cards);
+
+    // Return updated deck
+    const updatedDeck = await DeckService.getDeckById(id, req.userId);
+
+    res.json(updatedDeck);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Remove card from deck
 router.delete('/:id/cards/:cardId', async (req: AuthRequest, res: Response) => {
   try {

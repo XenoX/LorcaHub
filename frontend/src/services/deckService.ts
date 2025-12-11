@@ -99,6 +99,18 @@ export const deckService = {
   },
 
   /**
+   * Batch add cards to a deck
+   * Used for deck import to add multiple cards in a single request
+   */
+  async addCardsToDeckBatch(
+    deckId: string,
+    cards: Array<{ cardId: string; quantity: number; isSideboard?: boolean }>
+  ): Promise<DeckWithCards> {
+    const response = await api.post<DeckWithCards>(`/decks/${deckId}/cards/batch`, { cards });
+    return response.data;
+  },
+
+  /**
    * Remove a card from a deck
    */
   async removeCardFromDeck(

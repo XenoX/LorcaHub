@@ -526,6 +526,108 @@ export class DeckService {
     return deckCard;
   }
 
+  /**
+   * Batch add cards to deck
+   * Optimized for deck import - uses a single transaction instead of multiple calls
+   */
+  static async addCardsToDeckBatch(
+    deckId: string,
+    cards: Array<{ cardId: string; quantity: number; isSideboard?: boolean }>
+  ) {
+    // Get deck
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+    });
+
+    if (!deck) {
+      throw new Error('Deck not found');
+    }
+
+    // Verify all cards exist
+    const cardIds = cards.map(c => c.cardId);
+    const existingCards = await prisma.card.findMany({
+      where: { id: { in: cardIds } },
+      select: { id: true },
+    });
+    const existingCardIds = new Set(existingCards.map(c => c.id));
+
+    const invalidCardIds = cardIds.filter(id => !existingCardIds.has(id));
+    if (invalidCardIds.length > 0) {
+      throw new Error(`Cards not found: ${invalidCardIds.join(', ')}`);
+    }
+
+    // Get existing deck cards to handle upserts
+    const existingDeckCards = await prisma.deckCard.findMany({
+      where: { deckId },
+      select: { cardId: true, isSideboard: true, quantity: true, id: true },
+    });
+
+    // Create lookup map: "cardId:isSideboard" -> deckCard
+    const existingMap = new Map<string, typeof existingDeckCards[0]>();
+    for (const dc of existingDeckCards) {
+      existingMap.set(`${dc.cardId}:${dc.isSideboard}`, dc);
+    }
+
+    // Prepare batch operations
+    const toCreate: Array<{ deckId: string; cardId: string; quantity: number; isSideboard: boolean }> = [];
+    const toUpdate: Array<{ id: string; quantity: number }> = [];
+
+    for (const card of cards) {
+      const isSideboard = card.isSideboard ?? false;
+      const key = `${card.cardId}:${isSideboard}`;
+      const existing = existingMap.get(key);
+
+      if (existing) {
+        toUpdate.push({
+          id: existing.id,
+          quantity: existing.quantity + card.quantity,
+        });
+      } else {
+        toCreate.push({
+          deckId,
+          cardId: card.cardId,
+          quantity: card.quantity,
+          isSideboard,
+        });
+      }
+    }
+
+    // Execute in transaction
+    await prisma.$transaction([
+      // Create new cards
+      ...(toCreate.length > 0
+        ? [prisma.deckCard.createMany({ data: toCreate })]
+        : []),
+      // Update existing cards
+      ...toUpdate.map(update =>
+        prisma.deckCard.update({
+          where: { id: update.id },
+          data: { quantity: update.quantity },
+        })
+      ),
+    ]);
+
+    // Get updated deck with all cards
+    const updatedDeck = await this.getDeckById(deckId);
+    if (updatedDeck) {
+      // Calculate new format based on main deck cards only
+      const mainDeckCards = updatedDeck.deckCards.filter(dc => !dc.isSideboard);
+      const newFormat = this.calculateDeckFormat(mainDeckCards);
+
+      // Validate deck (only main deck cards)
+      const isValid = DeckValidator.validateDeck(updatedDeck);
+
+      // Update deck format and validity
+      await prisma.deck.update({
+        where: { id: deckId },
+        data: {
+          format: newFormat,
+          isValid,
+        },
+      });
+    }
+  }
+
   static async removeCardFromDeck(deckId: string, cardId: string, quantity?: number, isSideboard: boolean = false) {
     const deckCard = await prisma.deckCard.findUnique({
       where: {

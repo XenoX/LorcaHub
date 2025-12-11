@@ -15,6 +15,8 @@ export interface CardSearchResult {
   quantity: number;
   name: string;
   found: boolean;
+  colors?: string[];
+  coreAllowed?: boolean;
 }
 
 /**
@@ -93,203 +95,111 @@ function parseCardLine(line: string): { quantity: number; fullName: string } | n
 }
 
 /**
- * Rarity priority order for card selection
- * Higher index = higher priority
- */
-const RARITY_PRIORITY: Record<string, number> = {
-  common: 5,
-  uncommon: 4,
-  rare: 3,
-  super_rare: 2,
-  legendary: 1,
-  enchanted: 0,
-  special: 0,
-  promo: 0,
-};
-
-/**
- * Sort cards by rarity priority (common > uncommon > rare > super_rare > legendary)
- * and by setCode (highest first), then by number (lowest first)
- */
-function sortCardsByPriority(cards: Card[]): Card[] {
-  return cards.sort((a, b) => {
-    // First, sort by rarity priority
-    const rarityA = RARITY_PRIORITY[a.rarity] ?? -1;
-    const rarityB = RARITY_PRIORITY[b.rarity] ?? -1;
-
-    if (rarityA !== rarityB) {
-      return rarityB - rarityA; // Higher priority first
-    }
-
-    // If same rarity, sort by setCode (highest first)
-    const setCodeA = parseInt(a.setCode, 10);
-    const setCodeB = parseInt(b.setCode, 10);
-
-    if (setCodeA !== setCodeB) {
-      return setCodeB - setCodeA; // Descending order
-    }
-
-    // If same setCode, sort by number (lowest first)
-    return a.number - b.number; // Ascending order
-  });
-}
-
-/**
- * Search for a card by full name in all languages
- * If multiple cards match, return the one with:
- * 1. Non-promo variant (exclude p1, p2, p3, etc.)
- * 2. Priority rarities (common > uncommon > rare > super_rare > legendary)
- * 3. Highest setCode (most recent)
- * 4. Lowest number (when setCode is the same)
- */
-async function searchCardByFullName(fullName: string): Promise<Card | null> {
-  // Try to search in all languages
-  const languages = ['en', 'fr', 'de', 'it'];
-
-  // Normalize the fullName: replace non-breaking spaces with regular spaces
-  // This is common in French text where NBSP is used before punctuation like ! and ?
-  const normalizedFullName = fullName.replace(/\u00A0/g, ' ');
-
-  // Remove trailing punctuation (like !) from search query to avoid URL encoding issues
-  // but keep the normalized fullName for exact matching
-  const searchQuery = normalizedFullName.replace(/[!?]+$/, '').trim();
-
-  for (const language of languages) {
-    try {
-      const result = await cardService.searchCards({
-        query: searchQuery,
-        language,
-        limit: 50, // Get more results to find exact match
-      });
-
-      if (result.cards.length > 0) {
-        // Find all exact matches (case insensitive)
-        let exactMatches = result.cards.filter((card) => {
-          const translation = card.translations.find((t) => t.language === language);
-          return translation?.fullName.toLowerCase() === normalizedFullName.toLowerCase();
-        });
-
-        if (exactMatches.length > 0) {
-          // Exclude promo variants (p1, p2, p3, etc.) if non-promo versions exist
-          const nonPromoMatches = exactMatches.filter((card) => !card.variant);
-          if (nonPromoMatches.length > 0) {
-            exactMatches = nonPromoMatches;
-          }
-
-          // Sort by rarity priority, setCode, and number, then return the first one
-          const sortedMatches = sortCardsByPriority(exactMatches);
-          return sortedMatches[0];
-        }
-
-        // If no exact match, try partial match as fallback
-        let partialMatches = result.cards.filter((card) => {
-          const translation = card.translations.find((t) => t.language === language);
-          return translation?.fullName.toLowerCase().includes(normalizedFullName.toLowerCase());
-        });
-
-        if (partialMatches.length > 0) {
-          // Exclude promo variants (p1, p2, p3, etc.) if non-promo versions exist
-          const nonPromoMatches = partialMatches.filter((card) => !card.variant);
-          if (nonPromoMatches.length > 0) {
-            partialMatches = nonPromoMatches;
-          }
-
-          // Sort by rarity priority, setCode, and number, then return the first one
-          const sortedMatches = sortCardsByPriority(partialMatches);
-          return sortedMatches[0];
-        }
-      }
-    } catch (error) {
-      // Continue to next language
-      console.warn(`Failed to search card "${fullName}" in ${language}:`, error);
-    }
-  }
-
-  return null;
-}
-
-/**
  * Parse deck from text format (card list)
  * Format: "2 Mickey Mouse - Brave Little Tailor\n4 Smash"
+ * Uses batch search endpoint for optimized performance
  */
 export async function parseDeckFromText(
-  textContent: string
+  textContent: string,
+  language = 'en'
 ): Promise<{ cards: CardSearchResult[]; errors: string[] }> {
   const lines = textContent.split('\n');
   const errors: string[] = [];
 
   // Parse all lines first
-  const parsedLines = lines
-    .map((line, index) => ({ line, index }))
-    .map(({ line, index }) => {
-      const parsed = parseCardLine(line);
-      if (!parsed && line.trim()) {
-        errors.push(`Line ${index + 1}: Invalid format "${line}"`);
-      }
-      return { parsed, index };
-    })
-    .filter(({ parsed }) => parsed !== null);
+  const parsedLines: Array<{ fullName: string; quantity: number; index: number }> = [];
 
-  // Search all cards in parallel
-  const searchPromises = parsedLines.map(async ({ parsed, index }) => {
-    if (!parsed) return null;
-
-    try {
-      const card = await searchCardByFullName(parsed.fullName);
-
-      if (card) {
-        return {
-          result: {
-            cardId: card.id,
-            quantity: parsed.quantity,
-            name: parsed.fullName,
-            found: true,
-          },
-          error: null,
-        };
-      } else {
-        return {
-          result: {
-            cardId: '',
-            quantity: parsed.quantity,
-            name: parsed.fullName,
-            found: false,
-          },
-          error: `Line ${index + 1}: Card "${parsed.fullName}" not found`,
-        };
-      }
-    } catch (error) {
-      return {
-        result: {
-          cardId: '',
-          quantity: parsed.quantity,
-          name: parsed.fullName,
-          found: false,
-        },
-        error: `Line ${index + 1}: Error searching card "${parsed.fullName}"`,
-      };
+  lines.forEach((line, index) => {
+    const parsed = parseCardLine(line);
+    if (parsed) {
+      parsedLines.push({
+        fullName: parsed.fullName,
+        quantity: parsed.quantity,
+        index,
+      });
+    } else if (line.trim()) {
+      errors.push(`Line ${index + 1}: Invalid format "${line}"`);
     }
   });
 
-  // Wait for all searches to complete
-  const results = await Promise.all(searchPromises);
+  if (parsedLines.length === 0) {
+    return { cards: [], errors };
+  }
 
-  // Collect cards and errors
-  const cards: CardSearchResult[] = [];
-  for (const result of results) {
-    if (result) {
-      cards.push(result.result);
-      if (result.error) {
-        errors.push(result.error);
+  // Use batch search endpoint - single request instead of N requests
+  try {
+    const { results } = await cardService.searchCardsByFullName(
+      parsedLines.map(p => ({ fullName: p.fullName, quantity: p.quantity })),
+      language
+    );
+
+    // Map results back with original line indices for error reporting
+    const cards: CardSearchResult[] = [];
+
+    results.forEach((result, i) => {
+      const originalLine = parsedLines[i];
+
+      if (result.found && result.card) {
+        cards.push({
+          cardId: result.card.id,
+          quantity: result.quantity,
+          name: result.fullName,
+          found: true,
+          colors: result.card.colors,
+          coreAllowed: result.card.coreAllowed,
+        });
+      } else {
+        cards.push({
+          cardId: '',
+          quantity: result.quantity,
+          name: result.fullName,
+          found: false,
+        });
+        errors.push(`Line ${originalLine.index + 1}: Card "${result.fullName}" not found`);
+      }
+    });
+
+    return { cards, errors };
+  } catch (error) {
+    // Fallback error
+    errors.push('Error searching cards. Please try again.');
+    return { cards: [], errors };
+  }
+}
+
+/**
+ * Detect deck colors from card search results
+ */
+export function detectDeckColorsFromResults(cards: CardSearchResult[]): string[] {
+  const colorsSet = new Set<string>();
+
+  for (const card of cards) {
+    if (card.found && card.colors) {
+      for (const color of card.colors) {
+        colorsSet.add(color);
       }
     }
   }
 
-  return { cards, errors };
+  // Sort colors in Lorcana order
+  const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+  return Array.from(colorsSet).sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+}
+
+/**
+ * Detect deck format from card search results
+ */
+export function detectDeckFormatFromResults(cards: CardSearchResult[]): 'CORE' | 'INFINITY' {
+  // If all found cards are core allowed, format is CORE, otherwise INFINITY
+  const foundCards = cards.filter((c) => c.found);
+  if (foundCards.length === 0) return 'INFINITY';
+  const allCoreAllowed = foundCards.every((card) => card.coreAllowed === true);
+  return allCoreAllowed ? 'CORE' : 'INFINITY';
 }
 
 /**
  * Detect deck colors from cards
+ * @deprecated Use detectDeckColorsFromResults instead
  */
 export function detectDeckColors(cards: Card[]): string[] {
   const colorsSet = new Set<string>();
@@ -307,6 +217,7 @@ export function detectDeckColors(cards: Card[]): string[] {
 
 /**
  * Detect deck format from cards
+ * @deprecated Use detectDeckFormatFromResults instead
  */
 export function detectDeckFormat(cards: Card[]): 'CORE' | 'INFINITY' {
   // If all cards are core allowed, format is CORE, otherwise INFINITY

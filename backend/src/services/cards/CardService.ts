@@ -709,4 +709,151 @@ export class CardService {
   static async getTotalCardCount() {
     return prisma.card.count();
   }
+
+  /**
+   * Batch search cards by full name
+   * Searches for multiple cards in a single query for deck import optimization
+   * Returns best match for each card name (prioritizing non-promo, common rarity, recent sets)
+   */
+  static async searchCardsByFullName(
+    cards: Array<{ fullName: string; quantity: number }>,
+    language = 'en'
+  ): Promise<Array<{
+    fullName: string;
+    quantity: number;
+    card: any | null;
+    found: boolean;
+  }>> {
+    // Normalize all full names
+    const normalizedNames = cards.map(c => ({
+      original: c.fullName,
+      normalized: c.fullName
+        .replace(/\u00A0/g, ' ')  // Replace NBSP
+        .toLowerCase()
+        .trim(),
+      quantity: c.quantity,
+    }));
+
+    // Get unique normalized names for query
+    const uniqueNames = [...new Set(normalizedNames.map(n => n.normalized))];
+
+    // Search for all cards with matching fullName in any language
+    const languages = ['en', 'fr', 'de', 'it'];
+    const allTranslations = await prisma.cardTranslation.findMany({
+      where: {
+        language: { in: languages },
+        fullName: {
+          in: uniqueNames,
+          mode: 'insensitive',
+        },
+      },
+      include: {
+        card: {
+          include: {
+            translations: {
+              where: { language },
+            },
+            set: true,
+          },
+        },
+      },
+    });
+
+    // Group cards by normalized fullName
+    const cardsByName = new Map<string, typeof allTranslations>();
+    for (const translation of allTranslations) {
+      const normalizedName = translation.fullName.toLowerCase().trim();
+      if (!cardsByName.has(normalizedName)) {
+        cardsByName.set(normalizedName, []);
+      }
+      cardsByName.get(normalizedName)!.push(translation);
+    }
+
+    // Rarity priority for selection (higher = better)
+    const rarityPriority: Record<string, number> = {
+      COMMON: 5,
+      UNCOMMON: 4,
+      RARE: 3,
+      SUPER_RARE: 2,
+      LEGENDARY: 1,
+      ENCHANTED: 0,
+      SPECIAL: 0,
+      PROMO: 0,
+      EPIC: 0,
+      ICONIC: 0,
+    };
+
+    // Select best card for each requested name
+    const results = normalizedNames.map(({ original, normalized, quantity }) => {
+      const matches = cardsByName.get(normalized);
+
+      if (!matches || matches.length === 0) {
+        return {
+          fullName: original,
+          quantity,
+          card: null,
+          found: false,
+        };
+      }
+
+      // Get unique cards (a card may have multiple translations)
+      const uniqueCards = new Map<string, typeof matches[0]['card']>();
+      for (const match of matches) {
+        if (!uniqueCards.has(match.cardId)) {
+          uniqueCards.set(match.cardId, match.card);
+        }
+      }
+
+      // Sort cards by priority
+      const sortedCards = Array.from(uniqueCards.values()).sort((a, b) => {
+        // Prefer non-promo variants
+        const aIsPromo = !!a.variant;
+        const bIsPromo = !!b.variant;
+        if (aIsPromo !== bIsPromo) {
+          return aIsPromo ? 1 : -1;
+        }
+
+        // Prefer higher rarity priority (common first)
+        const aRarity = rarityPriority[a.rarity] ?? -1;
+        const bRarity = rarityPriority[b.rarity] ?? -1;
+        if (aRarity !== bRarity) {
+          return bRarity - aRarity;
+        }
+
+        // Prefer higher setCode (more recent)
+        const aSetCode = parseInt(a.setCode, 10) || 0;
+        const bSetCode = parseInt(b.setCode, 10) || 0;
+        if (aSetCode !== bSetCode) {
+          return bSetCode - aSetCode;
+        }
+
+        // Prefer lower card number
+        return a.number - b.number;
+      });
+
+      const bestCard = sortedCards[0];
+
+      // Format card response
+      return {
+        fullName: original,
+        quantity,
+        card: {
+          id: bestCard.id,
+          globalId: bestCard.globalId,
+          setCode: bestCard.setCode,
+          number: bestCard.number,
+          colors: bestCard.colors,
+          rarity: bestCard.rarity,
+          type: bestCard.type,
+          cost: bestCard.cost,
+          variant: bestCard.variant,
+          coreAllowed: bestCard.coreAllowed,
+          translations: bestCard.translations,
+        },
+        found: true,
+      };
+    });
+
+    return results;
+  }
 }

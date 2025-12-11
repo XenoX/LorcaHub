@@ -195,4 +195,30 @@ export const cardService = {
     const response = await api.get<{ count: number }>('/cards/count');
     return response.data.count;
   },
+
+  /**
+   * Batch search cards by full name
+   * Used for deck import to search multiple cards in a single request
+   */
+  async searchCardsByFullName(
+    cards: Array<{ fullName: string; quantity: number }>,
+    language = 'en'
+  ): Promise<{
+    results: Array<{
+      fullName: string;
+      quantity: number;
+      card: Card | null;
+      found: boolean;
+    }>;
+  }> {
+    const response = await api.post<{
+      results: Array<{
+        fullName: string;
+        quantity: number;
+        card: Card | null;
+        found: boolean;
+      }>;
+    }>('/cards/search/batch', { cards, language });
+    return response.data;
+  },
 };

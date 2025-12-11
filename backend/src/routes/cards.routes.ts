@@ -156,4 +156,30 @@ router.get('/:id/popularity', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * Batch search cards by full name
+ * Used for deck import to search multiple cards in a single request
+ * Body: { cards: [{ fullName: string, quantity: number }], language?: string }
+ * Returns: { results: [{ fullName, quantity, card, found }] }
+ */
+router.post('/search/batch', async (req: Request, res: Response) => {
+  try {
+    const { cards, language = 'en' } = req.body;
+
+    if (!Array.isArray(cards) || cards.length === 0) {
+      return res.status(400).json({ error: 'cards array is required' });
+    }
+
+    if (cards.length > 100) {
+      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
+    }
+
+    const results = await CardService.searchCardsByFullName(cards, language);
+
+    res.json({ results });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default router;
