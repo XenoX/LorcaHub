@@ -241,6 +241,10 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
         // 0-1-1 incomplet
         resultType = MatchResultType.WIN_1_0_INCOMPLETE;
         winnerId = match.player2Id;
+      } else if (player1Wins === 1 && player2Wins === 1 && draws === 0 && !isEliminationRound && (isTimerExpired || isArbiter)) {
+        // 1-1-0 = égalité incomplet (non autorisé en élimination, nécessite timer expiré ou arbitre)
+        resultType = MatchResultType.WIN_1_1_INCOMPLETE;
+        winnerId = null;
       } else if (player1Wins === 1 && player2Wins === 1 && draws === 1 && !isEliminationRound) {
         // 1-1-1 = égalité (non autorisé en élimination)
         resultType = MatchResultType.WIN_1_1_DRAW;

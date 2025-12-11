@@ -17,6 +17,8 @@ export interface CardSearchResult {
   found: boolean;
   colors?: string[];
   coreAllowed?: boolean;
+  cost?: number;
+  fullName?: string; // Full card name from translation
 }
 
 /**
@@ -140,6 +142,10 @@ export async function parseDeckFromText(
       const originalLine = parsedLines[i];
 
       if (result.found && result.card) {
+        // Get full name from translation if available
+        const translation = result.card.translations?.[0];
+        const cardFullName = translation?.fullName || result.fullName;
+
         cards.push({
           cardId: result.card.id,
           quantity: result.quantity,
@@ -147,6 +153,8 @@ export async function parseDeckFromText(
           found: true,
           colors: result.card.colors,
           coreAllowed: result.card.coreAllowed,
+          cost: result.card.cost,
+          fullName: cardFullName,
         });
       } else {
         cards.push({
@@ -223,4 +231,37 @@ export function detectDeckFormat(cards: Card[]): 'CORE' | 'INFINITY' {
   // If all cards are core allowed, format is CORE, otherwise INFINITY
   const allCoreAllowed = cards.every((card) => card.coreAllowed);
   return allCoreAllowed ? 'CORE' : 'INFINITY';
+}
+
+/**
+ * Generate a deck name based on colors and the highest cost card
+ * Format: "Color1/Color2 - CardName" (e.g., "Amber/Steel - Simba, Rightful Heir")
+ */
+export function generateDeckName(cards: CardSearchResult[]): string {
+  const foundCards = cards.filter((c) => c.found);
+  if (foundCards.length === 0) {
+    return 'Imported Deck';
+  }
+
+  // Get colors
+  const colors = detectDeckColorsFromResults(foundCards);
+  const colorString = colors.length > 0 ? colors.join('/') : 'Colorless';
+
+  // Find the card with the highest cost
+  let highestCostCard: CardSearchResult | null = null;
+  let highestCost = -1;
+
+  for (const card of foundCards) {
+    if (card.cost !== undefined && card.cost > highestCost) {
+      highestCost = card.cost;
+      highestCostCard = card;
+    }
+  }
+
+  // Generate name
+  if (highestCostCard && highestCostCard.fullName) {
+    return `${colorString} - ${highestCostCard.fullName}`;
+  }
+
+  return `${colorString} Deck`;
 }

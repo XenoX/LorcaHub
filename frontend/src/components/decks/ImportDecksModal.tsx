@@ -10,6 +10,7 @@ import {
   parseDeckFromText,
   detectDeckColorsFromResults,
   detectDeckFormatFromResults,
+  generateDeckName,
 } from '@/utils/deckImport';
 
 interface ImportDecksModalProps {
@@ -208,7 +209,7 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
         const format = detectDeckFormatFromResults(foundCards);
 
         setSingleImportedDeckData({
-          name: singleDeckName.trim() || t.decks.importedDeck || 'Imported Deck',
+          name: singleDeckName.trim() || generateDeckName(foundCards),
           format,
           colors,
           archetypes: [],

@@ -46,10 +46,11 @@ export function MatchChat({ tournamentId, matchId, currentUserId }: MatchChatPro
   useEffect(() => {
     if (!isExpanded) return;
 
-    const socket = socketService.getSocket();
-    if (!socket) return;
+    let isSubscribed = true;
+    let listenerAttached = false;
 
     const handleNewMessage = (data: { matchId: string; message: ChatMessage }) => {
+      if (!isSubscribed) return;
       if (data.matchId !== matchId) return;
 
       queryClient.setQueryData(['match-chat', matchId], (old: ChatMessage[] = []) => {
@@ -69,12 +70,39 @@ export function MatchChat({ tournamentId, matchId, currentUserId }: MatchChatPro
       });
     };
 
-    socket.on('match:chat-message', handleNewMessage);
+    // Try to attach listener
+    const tryAttachListener = () => {
+      if (listenerAttached) return true;
+      const socket = socketService.getSocket();
+      if (socket) {
+        socket.on('match:chat-message', handleNewMessage);
+        listenerAttached = true;
+        return true;
+      }
+      return false;
+    };
+
+    // Try immediately
+    tryAttachListener();
+
+    // If socket isn't ready yet, poll until it is
+    const checkInterval = setInterval(() => {
+      if (tryAttachListener()) {
+        clearInterval(checkInterval);
+      }
+    }, 500);
 
     return () => {
-      socket.off('match:chat-message', handleNewMessage);
+      isSubscribed = false;
+      clearInterval(checkInterval);
+      if (listenerAttached) {
+        const socket = socketService.getSocket();
+        if (socket) {
+          socket.off('match:chat-message', handleNewMessage);
+        }
+      }
     };
-  }, [matchId, isExpanded, queryClient]);
+  }, [matchId, isExpanded, queryClient, currentUserId]);
 
   // Scroll to bottom when new messages arrive (only within the chat container)
   useEffect(() => {
