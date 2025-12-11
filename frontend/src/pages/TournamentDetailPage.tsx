@@ -41,6 +41,7 @@ import {
   Hash,
   Target,
   LogOut,
+  LogIn,
   Flag,
   Sparkles,
   Circle,
@@ -230,14 +231,17 @@ export function TournamentDetailPage() {
     }
   }, [showShareModal, tournament, id]);
 
-  // Detect mobile device via user agent
+  // Detect mobile device via user agent AND screen size (must be below md breakpoint 768px)
   useEffect(() => {
     const checkMobile = () => {
       const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera;
-      const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent.toLowerCase());
-      setIsMobileDevice(isMobile);
+      const isMobileUA = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent.toLowerCase());
+      const isMobileScreen = window.innerWidth < 768; // md breakpoint
+      setIsMobileDevice(isMobileUA && isMobileScreen);
     };
     checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   // Update current time every second for countdowns
@@ -2776,7 +2780,7 @@ export function TournamentDetailPage() {
       />
 
       {/* Mobile Floating Action Buttons */}
-      {isMobileDevice && tournament && (canAccessAdminPage || (user && tournament.status === TournamentStatus.PUBLISHED && !isRegistered)) && (
+      {isMobileDevice && tournament && (canAccessAdminPage || (user && tournament.status === TournamentStatus.PUBLISHED && !isRegistered) || (!user && tournament.status === TournamentStatus.PUBLISHED)) && (
         <div className="fixed bottom-4 right-4 z-40 flex flex-col gap-2">
           {canAccessAdminPage && (
             <button
@@ -2794,6 +2798,15 @@ export function TournamentDetailPage() {
             >
               <Users size={18} />
               {t.tournaments.detail.register}
+            </button>
+          )}
+          {!user && tournament.status === TournamentStatus.PUBLISHED && (
+            <button
+              onClick={() => navigate('/login')}
+              className="px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full font-semibold shadow-lg transition flex items-center gap-2"
+            >
+              <LogIn size={18} />
+              {t.nav.login}
             </button>
           )}
         </div>
