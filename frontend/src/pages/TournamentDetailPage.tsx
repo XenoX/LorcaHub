@@ -2167,16 +2167,17 @@ export function TournamentDetailPage() {
                       {/* Stream URL */}
                       {tournament.streamUrl && (
                         <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
-                          <ExternalLink size={20} className="text-pink-400" />
+                          <Video size={20} className="text-pink-400" />
                           <div className="flex-1">
                             <p className="text-sm text-gray-400 mb-1">{t.tournaments.detail.streamUrl}</p>
                             <a
                               href={tournament.streamUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="font-semibold text-pink-400 hover:text-pink-300 hover:underline"
+                              className="font-semibold text-pink-400 hover:text-pink-300 hover:underline inline-flex items-center gap-1.5"
                             >
-                              {t.tournaments.detail.watchStream}
+                              <span className="break-all">{tournament.streamUrl}</span>
+                              <ExternalLink size={14} className="flex-shrink-0" />
                             </a>
                           </div>
                         </div>
