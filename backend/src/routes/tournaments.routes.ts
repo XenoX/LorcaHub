@@ -583,17 +583,15 @@ router.post('/:id/participants/:participantId/cancel-checkin', authenticate, asy
 });
 
 // Protected route: Player update deck during check-in phase
+// deckId can be null to remove the deck (only allowed before check-in period)
 router.patch('/:id/checkin-deck', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const userId = req.user!.id;
     const { deckId } = req.body;
 
-    if (!deckId) {
-      return res.status(400).json({ error: 'DECK_ID_REQUIRED' });
-    }
-
-    const participant = await TournamentService.updateCheckInDeck(id, userId, deckId);
+    // deckId can be null/undefined to remove the deck
+    const participant = await TournamentService.updateCheckInDeck(id, userId, deckId || null);
 
     res.json(participant);
   } catch (error: any) {

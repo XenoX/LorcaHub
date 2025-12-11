@@ -12,9 +12,10 @@ interface DeckSelectorProps {
   selectedDeckId: string | undefined;
   onDeckSelect: (deckId: string | undefined) => void;
   optional?: boolean;
+  showModifiableHint?: boolean;
 }
 
-export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, optional = false }: DeckSelectorProps) {
+export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, optional = false, showModifiableHint = false }: DeckSelectorProps) {
   const t = useTranslation();
 
   // Fetch all user's decks (we'll filter client-side)
@@ -122,6 +123,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
         tournamentFormat={tournamentFormat}
         t={t}
         optional={optional}
+        showModifiableHint={showModifiableHint}
       />
     );
   }
@@ -186,6 +188,11 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
           ? t.tournaments.deckSelector.coreOnlyHelp
           : t.tournaments.deckSelector.coreAndInfinityHelp}
       </p>
+      {showModifiableHint && (
+        <p className="text-xs text-gray-400 mt-1">
+          {(t.tournaments.deckSelector as any).deckModifiableUntilStart || 'Vous pouvez modifier votre deck jusqu\'au début du tournoi.'}
+        </p>
+      )}
       <div className="bg-blue-900/20 border border-blue-800 rounded-lg p-3 mt-2">
         <p className="text-xs text-blue-300">
           <strong>{t.tournaments.deckSelector.deckCopyNotice}</strong> {t.tournaments.deckSelector.deckCopyNoticeText}
@@ -209,9 +216,10 @@ interface DeckDropdownProps {
   tournamentFormat: TournamentFormat;
   t: ReturnType<typeof useTranslation>;
   optional?: boolean;
+  showModifiableHint?: boolean;
 }
 
-function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t, optional = false }: DeckDropdownProps) {
+function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t, optional = false, showModifiableHint = false }: DeckDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -270,6 +278,21 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
 
         {isOpen && (
           <div className="absolute z-50 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-64 overflow-y-auto">
+            {/* No deck option (only when optional) */}
+            {optional && selectedDeckId && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDeckSelect(undefined);
+                  setIsOpen(false);
+                }}
+                className="w-full px-4 py-3 text-left hover:bg-gray-700 flex items-center gap-3 border-b border-gray-700"
+              >
+                <XCircle size={16} className="text-gray-400" />
+                <span className="text-gray-400">{(t.tournaments.deckSelector as any).noDeck || 'Aucun deck'}</span>
+              </button>
+            )}
+
             {/* Valid decks */}
             {validDecks.length > 0 && (
               <>
@@ -364,6 +387,11 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
           ? t.tournaments.deckSelector.coreOnlyHelp
           : t.tournaments.deckSelector.coreAndInfinityHelp}
       </p>
+      {showModifiableHint && (
+        <p className="text-xs text-gray-400 mt-1">
+          {(t.tournaments.deckSelector as any).deckModifiableUntilStart || 'Vous pouvez modifier votre deck jusqu\'au début du tournoi.'}
+        </p>
+      )}
       <div className="bg-blue-900/20 border border-blue-800 rounded-lg p-3 mt-2">
         <p className="text-xs text-blue-300">
           <strong>{t.tournaments.deckSelector.deckCopyNotice}</strong> {t.tournaments.deckSelector.deckCopyNoticeText}

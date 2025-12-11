@@ -1145,23 +1145,34 @@ export function TournamentAdminPage() {
                               <ListX size={18} />
                             </button>
                           )}
-                          {/* Manual check-in button (only when deck is not required) */}
+                          {/* Manual check-in button */}
                           {canEditTournament &&
                             participant.role === ParticipantRole.PLAYER &&
                             participant.status === ParticipantStatus.APPROVED &&
                             tournament?.status === TournamentStatus.PUBLISHED &&
                             tournament?.checkInEnabled &&
-                            !tournament?.requireDeckRegistration &&
-                            !participant.checkedIn && (
-                            <button
-                              onClick={() => adminCheckInMutation.mutate(participant.id)}
-                              disabled={adminCheckInMutation.isPending}
-                              className="p-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50"
-                              title={(t.tournaments.checkIn as any)?.manualCheckIn || 'Manual check-in'}
-                            >
-                              <CheckCircle size={18} />
-                            </button>
-                          )}
+                            !participant.checkedIn && (() => {
+                              const hasDeck = !!(participant.tournamentDeckId || participant.deckId);
+                              const deckRequired = tournament?.requireDeckRegistration;
+                              const canCheckIn = !deckRequired || hasDeck;
+                              return (
+                                <button
+                                  onClick={() => canCheckIn && adminCheckInMutation.mutate(participant.id)}
+                                  disabled={adminCheckInMutation.isPending || !canCheckIn}
+                                  className={`p-2 text-white rounded-lg transition disabled:opacity-50 ${
+                                    canCheckIn
+                                      ? 'bg-green-600 hover:bg-green-700'
+                                      : 'bg-gray-600 cursor-not-allowed'
+                                  }`}
+                                  title={canCheckIn
+                                    ? ((t.tournaments.checkIn as any)?.manualCheckIn || 'Manual check-in')
+                                    : ((t.tournaments.checkIn as any)?.deckRequiredTitle || 'Deck requis')
+                                  }
+                                >
+                                  <CheckCircle size={18} />
+                                </button>
+                              );
+                            })()}
                           {/* Cancel check-in button */}
                           {canEditTournament &&
                             participant.role === ParticipantRole.PLAYER &&

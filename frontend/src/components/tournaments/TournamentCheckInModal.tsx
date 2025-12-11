@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, CheckCircle, Info } from 'lucide-react';
+import { X, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { tournamentService } from '../../services/tournamentService';
-import { DeckSelector } from './DeckSelector';
 import type { Tournament, TournamentParticipant } from '../../types/tournament.types';
 
 interface TournamentCheckInModalProps {
@@ -18,10 +16,14 @@ export function TournamentCheckInModal({ tournament, participant, onClose }: Tou
   const { showToast } = useToast();
   const t = useTranslation();
 
-  const [selectedDeckId, setSelectedDeckId] = useState<string | undefined>(participant.deckId || undefined);
+  // The deck should already be selected before check-in
+  const deckId = participant.deckId || participant.tournamentDeckId || undefined;
+  const hasDeck = !!deckId;
+  const deckRequired = tournament.requireDeckRegistration;
+  const canCheckIn = !deckRequired || hasDeck;
 
   const checkInMutation = useMutation({
-    mutationFn: () => tournamentService.checkIn(tournament.id, selectedDeckId),
+    mutationFn: () => tournamentService.checkIn(tournament.id, deckId),
     onSuccess: async () => {
       showToast((t.tournaments.checkIn as any)?.successCheckIn || 'Check-in réussi !', 'success');
       await queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
@@ -35,19 +37,13 @@ export function TournamentCheckInModal({ tournament, participant, onClose }: Tou
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validation: deck required if tournament requires it
-    if (tournament.requireDeckRegistration && !selectedDeckId) {
-      showToast(t.tournaments.registrationModal.errorDeckRequired, 'error');
-      return;
-    }
-
+    if (!canCheckIn) return;
     checkInMutation.mutate();
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="bg-gray-900 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={onClose}>
+      <div className="bg-gray-900 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-800">
           <div>
@@ -66,44 +62,38 @@ export function TournamentCheckInModal({ tournament, participant, onClose }: Tou
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {/* Check-in info */}
-          <div className="bg-green-900/20 border border-green-700 rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <CheckCircle size={20} className="text-green-400 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="text-green-300 text-sm font-medium">
-                  {(t.tournaments.checkIn as any)?.confirmPresenceTitle || 'Confirmez votre présence'}
-                </p>
-                <p className="text-green-300/80 text-sm mt-1">
-                  {(t.tournaments.checkIn as any)?.confirmPresenceMessage || 'Vous êtes sur le point de confirmer votre participation au tournoi.'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Deck Selection if required */}
-          {tournament.requireDeckRegistration && (
-            <>
-              <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4">
-                <div className="flex items-start gap-3">
-                  <Info size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-blue-300 text-sm font-medium">
-                      {(t.tournaments.checkIn as any)?.deckRequiredTitle || 'Deck requis'}
-                    </p>
-                    <p className="text-blue-300/80 text-sm mt-1">
-                      {(t.tournaments.checkIn as any)?.deckRequiredMessage || 'Vous devez sélectionner votre deck pour ce tournoi. Une fois le check-in effectué, vous ne pourrez plus le modifier.'}
-                    </p>
-                  </div>
+          {/* Check-in info - only show if can check in */}
+          {canCheckIn && (
+            <div className="bg-green-900/20 border border-green-700 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle size={20} className="text-green-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-green-300 text-sm font-medium">
+                    {(t.tournaments.checkIn as any)?.confirmPresenceTitle || 'Confirmez votre présence'}
+                  </p>
+                  <p className="text-green-300/80 text-sm mt-1">
+                    {(t.tournaments.checkIn as any)?.confirmPresenceMessage || 'Vous êtes sur le point de confirmer votre participation au tournoi.'}
+                  </p>
                 </div>
               </div>
+            </div>
+          )}
 
-              <DeckSelector
-                tournamentFormat={tournament.format}
-                selectedDeckId={selectedDeckId}
-                onDeckSelect={setSelectedDeckId}
-              />
-            </>
+          {/* Error: Deck required but not selected */}
+          {!canCheckIn && (
+            <div className="bg-red-900/20 border border-red-700 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-red-300 text-sm font-medium">
+                    {(t.tournaments.checkIn as any)?.deckRequiredTitle || 'Deck requis'}
+                  </p>
+                  <p className="text-red-300/80 text-sm mt-1">
+                    {(t.tournaments.checkIn as any)?.deckRequiredBeforeCheckIn || 'Vous devez sélectionner un deck avant de pouvoir effectuer le check-in. Fermez cette fenêtre et utilisez le bouton "Modifier le deck" dans la section "Ma participation".'}
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
 
           {/* Actions */}
@@ -118,7 +108,7 @@ export function TournamentCheckInModal({ tournament, participant, onClose }: Tou
             </button>
             <button
               type="submit"
-              disabled={checkInMutation.isPending}
+              disabled={checkInMutation.isPending || !canCheckIn}
               className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {checkInMutation.isPending

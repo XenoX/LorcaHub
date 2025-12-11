@@ -8,7 +8,7 @@ interface StandingsViewProps {
   standings: TournamentStanding[];
   tournamentStatus: TournamentStatus;
   tournamentStructure: TournamentStructure;
-  onViewDecklist?: (tournamentDeckId: string, playerName: string) => void;
+  onViewDecklist?: (tournamentDeckId: string, playerName: string, playerAvatar?: string | null) => void;
   showDecklistButton?: boolean;
 }
 
