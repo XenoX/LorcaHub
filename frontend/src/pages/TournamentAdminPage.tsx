@@ -1102,17 +1102,17 @@ export function TournamentAdminPage() {
                               )}
                             </div>
 
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-1.5">
                           {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeckId && (
                             <button
                               onClick={() => handleViewDecklist(
                                 participant.tournamentDeckId!,
                                 participant.user.username || participant.user.discordUsername || 'Unknown'
                               )}
-                              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition flex items-center gap-2 text-sm font-medium"
+                              className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded transition flex items-center gap-1.5 text-xs font-medium"
                               title={t.tournaments.admin.viewDecklist}
                             >
-                              <Eye size={16} />
+                              <Eye size={14} />
                               {t.tournaments.admin.viewDecklist}
                             </button>
                           )}
@@ -1127,10 +1127,10 @@ export function TournamentAdminPage() {
                             <button
                               onClick={() => handleDrop(participant.id)}
                               disabled={dropMutation.isPending}
-                              className="p-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg transition disabled:opacity-50"
+                              className="p-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded transition disabled:opacity-50"
                               title={t.tournaments.admin.dropFromTournament}
                             >
-                              <LogOut size={18} />
+                              <LogOut size={14} />
                             </button>
                           )}
                           {canEditTournament && participant.role === ParticipantRole.PLAYER &&
@@ -1139,10 +1139,10 @@ export function TournamentAdminPage() {
                             <button
                               onClick={() => waitlistMutation.mutate(participant.id)}
                               disabled={waitlistMutation.isPending}
-                              className="p-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition disabled:opacity-50"
+                              className="p-1.5 bg-yellow-600 hover:bg-yellow-700 text-white rounded transition disabled:opacity-50"
                               title={t.tournaments.admin.waitlist}
                             >
-                              <ListX size={18} />
+                              <ListX size={14} />
                             </button>
                           )}
                           {/* Manual check-in button */}
@@ -1159,7 +1159,7 @@ export function TournamentAdminPage() {
                                 <button
                                   onClick={() => canCheckIn && adminCheckInMutation.mutate(participant.id)}
                                   disabled={adminCheckInMutation.isPending || !canCheckIn}
-                                  className={`p-2 text-white rounded-lg transition disabled:opacity-50 ${
+                                  className={`p-1.5 text-white rounded transition disabled:opacity-50 ${
                                     canCheckIn
                                       ? 'bg-green-600 hover:bg-green-700'
                                       : 'bg-gray-600 cursor-not-allowed'
@@ -1169,7 +1169,7 @@ export function TournamentAdminPage() {
                                     : ((t.tournaments.checkIn as any)?.deckRequiredTitle || 'Deck requis')
                                   }
                                 >
-                                  <CheckCircle size={18} />
+                                  <CheckCircle size={14} />
                                 </button>
                               );
                             })()}
@@ -1183,10 +1183,10 @@ export function TournamentAdminPage() {
                             <button
                               onClick={() => cancelCheckInMutation.mutate(participant.id)}
                               disabled={cancelCheckInMutation.isPending}
-                              className="p-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg transition disabled:opacity-50"
+                              className="p-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded transition disabled:opacity-50"
                               title={(t.tournaments.checkIn as any)?.cancelCheckIn || 'Cancel check-in'}
                             >
-                              <XCircle size={18} />
+                              <XCircle size={14} />
                             </button>
                           )}
                           {canEditTournament && (participant.status === ParticipantStatus.PENDING ||
@@ -1195,18 +1195,18 @@ export function TournamentAdminPage() {
                               <button
                                 onClick={() => handleApprove(participant.id)}
                                 disabled={approveMutation.isPending}
-                                className="p-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50"
+                                className="p-1.5 bg-green-600 hover:bg-green-700 text-white rounded transition disabled:opacity-50"
                                 title={t.tournaments.admin.approve}
                               >
-                                <CheckCircle size={18} />
+                                <CheckCircle size={14} />
                               </button>
                               <button
                                 onClick={() => handleReject(participant.id)}
                                 disabled={rejectMutation.isPending}
-                                className="p-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition disabled:opacity-50"
+                                className="p-1.5 bg-red-600 hover:bg-red-700 text-white rounded transition disabled:opacity-50"
                                 title={t.tournaments.admin.reject}
                               >
-                                <XCircle size={18} />
+                                <XCircle size={14} />
                               </button>
                             </>
                           )}
@@ -1223,10 +1223,10 @@ export function TournamentAdminPage() {
                             <button
                               onClick={() => handleRemove(participant.id)}
                               disabled={removeMutation.isPending}
-                              className="p-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition disabled:opacity-50"
+                              className="p-1.5 bg-gray-600 hover:bg-gray-500 text-white rounded transition disabled:opacity-50"
                               title={t.tournaments.admin.remove}
                             >
-                              <Trash2 size={18} />
+                              <Trash2 size={14} />
                             </button>
                           )}
                             </div>

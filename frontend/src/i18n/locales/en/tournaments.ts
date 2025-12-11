@@ -19,6 +19,7 @@ export const tournaments = {
   // Participant statuses
   participantStatuses: {
     approved: 'Approved',
+    registered: 'Registered',
     pending: 'Pending Approval',
     waitlisted: 'Waitlisted',
     rejected: 'Rejected',
@@ -416,7 +417,7 @@ export const tournaments = {
     estimatedDurationHelp: 'Approximate total time based on number of rounds, match format, and round duration. Actual duration may vary.',
 
     requireDeck: 'Deck Registration Required',
-    requireDeckHelp: 'If checked, players must select a deck when registering or during check-in',
+    requireDeckHelp: 'If checked, players must register a deck. With check-in enabled, the deck must be registered before check-in',
     requireDeckCannotChange: 'This setting can only be changed before tournament publication',
 
     // Check-in settings
@@ -1179,8 +1180,8 @@ export const tournaments = {
     rulesReminder: 'By registering, you commit to respecting the tournament rules. Please carefully read the complete tournament description before confirming your registration.',
 
     // Check-in info (when registering outside check-in period)
-    deckAtCheckInTitle: 'Deck required at check-in',
-    deckAtCheckInMessage: 'You will need to register your deck during check-in before the tournament. You can start creating it now to save time.',
+    deckAtCheckInTitle: 'Deck required for check-in',
+    deckAtCheckInMessage: 'You must register your deck before you can check-in. You can select and modify your deck at any time after registration.',
     deckModifiableUntilStart: 'You can modify your deck until the tournament starts.',
   },
 
@@ -1413,7 +1414,7 @@ export const tournaments = {
           description: 'Configure when and how players must register their deck, with or without a check-in phase.',
           tips: [
             'If check-in is DISABLED and deck is required: players select their deck during registration',
-            'If check-in is ENABLED and deck is required: players select their deck during the check-in period',
+            'If check-in is ENABLED and deck is required: players can select/modify their deck at any time after registration, but must have it registered before check-in',
             'Check-in allows confirming player presence before the tournament starts',
             'Define the check-in window (e.g., 60 min before start until tournament launch)',
             'If check-in AND deck required: players who don\'t check-in will be automatically excluded at start',
@@ -1587,7 +1588,7 @@ export const tournaments = {
         },
         {
           term: 'Check-in',
-          definition: 'Presence confirmation phase before the tournament starts. Players must confirm their participation and select their deck (if required) during a defined period. If check-in AND deck are both required, players who don\'t check-in are automatically excluded at start.',
+          definition: 'Presence confirmation phase before the tournament starts. Players must confirm their participation during a defined period. If a deck is required, it must be registered before check-in (deck selection can be done at any time after registration). Players who don\'t check-in are automatically excluded at start.',
         },
         {
           term: 'Registration Approval',
@@ -1648,15 +1649,15 @@ export const tournaments = {
         },
         {
           question: 'When do players need to register their deck?',
-          answer: 'It depends on your configuration: If check-in is DISABLED and deck is required, players select their deck during registration. If check-in is ENABLED and deck is required, players select their deck during the check-in period (and can modify it until check-in ends).',
+          answer: 'It depends on your configuration: If check-in is DISABLED and deck is required, players select their deck during registration. If check-in is ENABLED and deck is required, players can select and modify their deck at any time after registration, but must have it registered before they can check-in.',
         },
         {
           question: 'What is the check-in phase for?',
-          answer: 'Check-in allows confirming player presence before the tournament starts. You define a time window (e.g., 60 minutes before start) during which players must confirm their participation. If a deck is required, they also select it at this time. Important: players who don\'t check-in are automatically excluded at start ONLY if both check-in AND deck are required.',
+          answer: 'Check-in allows confirming player presence before the tournament starts. You define a time window (e.g., 60 minutes before start) during which players must confirm their participation. If a deck is required, it must be registered before check-in. Important: players who don\'t check-in are automatically excluded at start.',
         },
         {
           question: 'Can players modify their deck during the tournament?',
-          answer: 'No, once the tournament has started, decks are locked. If check-in is enabled, players can modify their deck during the check-in period. Otherwise, the deck is final from registration.',
+          answer: 'No, once the tournament has started, decks are locked. Players can modify their deck anytime before the tournament starts (if check-in is enabled, until the tournament starts, not just until check-in ends).',
         },
         {
           question: 'Can I cancel a tournament after starting it?',

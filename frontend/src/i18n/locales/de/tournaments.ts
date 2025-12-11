@@ -19,6 +19,7 @@ export const tournaments = {
   // Participant statuses
   participantStatuses: {
     approved: 'Genehmigt',
+    registered: 'Registriert',
     pending: 'Ausstehende Genehmigung',
     waitlisted: 'Warteliste',
     rejected: 'Abgelehnt',
