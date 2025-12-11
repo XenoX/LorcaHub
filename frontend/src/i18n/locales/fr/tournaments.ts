@@ -128,8 +128,15 @@ export const tournaments = {
     checkInNotYetOpen: 'Check-in pas encore ouvert',
     checkInClosed: 'Check-in fermé',
     deckRequired: 'Deck requis',
+    deckRegistered: 'Deck enregistré',
     deckNotSelected: 'Non sélectionné',
     selectDuringCheckIn: 'Sélection lors du check-in',
+    selectDeck: 'Sélectionner un deck',
+    viewMyDeck: 'Voir mon deck',
+    modifyDeck: 'Modifier le deck',
+    deckHidden: 'Deck masqué',
+    showDeckInfo: 'Afficher le deck',
+    hideDeckInfo: 'Masquer le deck',
     currentMatch: 'Match en cours',
     currentMatchRound: 'Match en cours - Round {round}',
     round: 'Round',
@@ -1174,6 +1181,7 @@ export const tournaments = {
     // Check-in info (when registering outside check-in period)
     deckAtCheckInTitle: 'Deck requis au check-in',
     deckAtCheckInMessage: 'Vous devrez enregistrer votre deck lors du check-in avant le tournoi. Vous pouvez commencer à le créer dès maintenant pour gagner du temps.',
+    deckModifiableUntilStart: 'Vous pouvez modifier votre deck jusqu\'au début du tournoi.',
   },
 
   // Check-in
@@ -1184,6 +1192,7 @@ export const tournaments = {
     confirmPresenceMessage: 'Vous êtes sur le point de confirmer votre participation au tournoi.',
     deckRequiredTitle: 'Deck requis',
     deckRequiredMessage: 'Vous devez sélectionner votre deck pour ce tournoi. Une fois le check-in effectué, vous ne pourrez plus le modifier.',
+    deckRequiredBeforeCheckIn: 'Vous devez sélectionner un deck avant de pouvoir effectuer le check-in. Fermez cette fenêtre et utilisez le bouton "Sélectionner un deck" dans la section "Ma participation".',
 
     // Buttons
     checkInButton: 'Check-in',
@@ -1237,10 +1246,13 @@ export const tournaments = {
     invalidDeckWarning: 'Ce deck n\'est pas valide pour le tournoi',
     coreOnlyHelp: 'Seuls les decks valides au format CORE peuvent être sélectionnés',
     coreAndInfinityHelp: 'Les decks CORE et INFINITY valides peuvent être sélectionnés',
+    deckModifiableUntilStart: 'Vous pouvez modifier votre deck jusqu\'au début du tournoi.',
+    noDeck: 'Aucun deck',
 
     // Info notice
     deckCopyNotice: 'À savoir :',
     deckCopyNoticeText: 'Lors de l\'enregistrement de votre deck, une copie sera créée pour le tournoi. Les modifications futures de votre deck ne seront pas prises en compte.',
+    deckReselectNotice: 'Si vous sélectionnez le même deck, la version actuelle remplacera celle enregistrée pour le tournoi.',
   },
 
   // Tournament history

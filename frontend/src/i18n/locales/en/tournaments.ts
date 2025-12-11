@@ -128,8 +128,15 @@ export const tournaments = {
     checkInNotYetOpen: 'Check-in not yet open',
     checkInClosed: 'Check-in closed',
     deckRequired: 'Deck required',
+    deckRegistered: 'Deck registered',
     deckNotSelected: 'Not selected',
     selectDuringCheckIn: 'Selection during check-in',
+    selectDeck: 'Select a deck',
+    viewMyDeck: 'View my deck',
+    modifyDeck: 'Modify deck',
+    deckHidden: 'Deck hidden',
+    showDeckInfo: 'Show deck',
+    hideDeckInfo: 'Hide deck',
     currentMatch: 'Current Match',
     currentMatchRound: 'Current Match - Round {round}',
     round: 'Round',
@@ -1174,6 +1181,7 @@ export const tournaments = {
     // Check-in info (when registering outside check-in period)
     deckAtCheckInTitle: 'Deck required at check-in',
     deckAtCheckInMessage: 'You will need to register your deck during check-in before the tournament. You can start creating it now to save time.',
+    deckModifiableUntilStart: 'You can modify your deck until the tournament starts.',
   },
 
   // Check-in
@@ -1184,6 +1192,7 @@ export const tournaments = {
     confirmPresenceMessage: 'You are about to confirm your participation in the tournament.',
     deckRequiredTitle: 'Deck required',
     deckRequiredMessage: 'You must select your deck for this tournament. Once checked in, you will not be able to change it.',
+    deckRequiredBeforeCheckIn: 'You must select a deck before you can check in. Close this window and use the "Select a deck" button in the "My participation" section.',
 
     // Buttons
     checkInButton: 'Check-in',
@@ -1237,10 +1246,13 @@ export const tournaments = {
     invalidDeckWarning: 'This deck is not valid for the tournament',
     coreOnlyHelp: 'Only valid CORE format decks can be selected',
     coreAndInfinityHelp: 'Valid CORE and INFINITY decks can be selected',
+    deckModifiableUntilStart: 'You can modify your deck until the tournament starts.',
+    noDeck: 'No deck',
 
     // Info notice
     deckCopyNotice: 'Please note:',
     deckCopyNoticeText: 'Upon registration, a copy of your deck will be created for the tournament. Future changes to your deck will not be taken into account.',
+    deckReselectNotice: 'If you select the same deck, the current version will replace the one registered for the tournament.',
   },
 
   // Tournament history
