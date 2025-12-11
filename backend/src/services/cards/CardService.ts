@@ -856,4 +856,47 @@ export class CardService {
 
     return results;
   }
+
+  /**
+   * Get multiple cards by their IDs in a single query
+   * Optimized for batch fetching (e.g., decklist display)
+   */
+  static async getCardsByIds(cardIds: string[], language = 'en') {
+    if (cardIds.length === 0) {
+      return [];
+    }
+
+    // Deduplicate IDs
+    const uniqueIds = [...new Set(cardIds)];
+
+    // Fetch all cards in a single query
+    const cards = await prisma.card.findMany({
+      where: {
+        id: { in: uniqueIds },
+      },
+      include: {
+        translations: {
+          where: {
+            OR: [
+              { language },
+              { language: 'en' },
+            ],
+          },
+        },
+      },
+    });
+
+    // Sort translations to put requested language first
+    for (const card of cards) {
+      if (card.translations.length > 1) {
+        card.translations.sort((a, b) => {
+          if (a.language === language) return -1;
+          if (b.language === language) return 1;
+          return 0;
+        });
+      }
+    }
+
+    return cards;
+  }
 }

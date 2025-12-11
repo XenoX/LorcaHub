@@ -1,4 +1,4 @@
-import { useState, Fragment } from 'react';
+import { useState, useMemo, createContext, useContext } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -14,6 +14,9 @@ interface ParsedSegment {
   content: string;
   cardId?: string;
 }
+
+// Context to share preloaded cards between CardReferencedText and CardReference
+const CardCacheContext = createContext<Map<string, Card>>(new Map());
 
 function parseText(text: string): ParsedSegment[] {
   const segments: ParsedSegment[] = [];
@@ -51,27 +54,30 @@ function parseText(text: string): ParsedSegment[] {
   return segments;
 }
 
+// Extract all card IDs from text
+function extractCardIds(text: string): string[] {
+  const regex = /\{#([^}]+)\}/g;
+  const ids: string[] = [];
+  let match;
+
+  while ((match = regex.exec(text)) !== null) {
+    ids.push(match[1]);
+  }
+
+  return ids;
+}
+
 interface CardReferenceProps {
   cardId: string;
 }
 
 function CardReference({ cardId }: CardReferenceProps) {
   const { language } = useLanguage();
+  const cardCache = useContext(CardCacheContext);
   const [hoveredCard, setHoveredCard] = useState<{ imageUrl: string; x: number; y: number } | null>(null);
 
-  // Fetch card details by card ID
-  const { data: card } = useQuery<Card>({
-    queryKey: ['card', cardId, language],
-    queryFn: async () => {
-      // Get card by ID with current language
-      try {
-        return await cardService.getCardById(cardId, language);
-      } catch (error) {
-        console.error('Error fetching card:', error);
-        throw error;
-      }
-    },
-  });
+  // Get card from cache (preloaded by parent)
+  const card = cardCache.get(cardId);
 
   const handleMouseEnter = (e: React.MouseEvent) => {
     if (card) {
@@ -147,19 +153,42 @@ function CardReference({ cardId }: CardReferenceProps) {
 }
 
 export function CardReferencedText({ text, className = '' }: CardReferencedTextProps) {
-  const segments = parseText(text);
+  const { language } = useLanguage();
+  const segments = useMemo(() => parseText(text), [text]);
+  const cardIds = useMemo(() => extractCardIds(text), [text]);
+
+  // Fetch all cards in a single bulk request
+  const { data: cards } = useQuery({
+    queryKey: ['cards-batch', cardIds.sort().join(','), language],
+    queryFn: () => cardService.getCardsByIds(cardIds, language),
+    enabled: cardIds.length > 0,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Create a map of cardId -> card for quick lookup
+  const cardCache = useMemo(() => {
+    const cache = new Map<string, Card>();
+    if (cards) {
+      for (const card of cards) {
+        cache.set(card.id, card);
+      }
+    }
+    return cache;
+  }, [cards]);
 
   return (
-    <div className={`whitespace-pre-wrap ${className}`}>
-      {segments.map((segment, index) => (
-        <Fragment key={index}>
-          {segment.type === 'text' ? (
-            <span>{segment.content}</span>
-          ) : segment.cardId ? (
-            <CardReference cardId={segment.cardId} />
-          ) : null}
-        </Fragment>
-      ))}
-    </div>
+    <CardCacheContext.Provider value={cardCache}>
+      <div className={`whitespace-pre-wrap ${className}`}>
+        {segments.map((segment, index) => (
+          <span key={index}>
+            {segment.type === 'text' ? (
+              <span>{segment.content}</span>
+            ) : segment.cardId ? (
+              <CardReference cardId={segment.cardId} />
+            ) : null}
+          </span>
+        ))}
+      </div>
+    </CardCacheContext.Provider>
   );
 }

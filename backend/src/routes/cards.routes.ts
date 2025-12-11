@@ -157,6 +157,32 @@ router.get('/:id/popularity', async (req: Request, res: Response) => {
 });
 
 /**
+ * Get multiple cards by IDs in a single request
+ * Used for bulk card fetching (e.g., decklist display)
+ * Body: { ids: string[], language?: string }
+ * Returns: Card[]
+ */
+router.post('/batch', async (req: Request, res: Response) => {
+  try {
+    const { ids, language = 'en' } = req.body;
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ error: 'ids array is required' });
+    }
+
+    if (ids.length > 100) {
+      return res.status(400).json({ error: 'Maximum 100 cards per batch' });
+    }
+
+    const cards = await CardService.getCardsByIds(ids, language);
+
+    res.json(cards);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/**
  * Batch search cards by full name
  * Used for deck import to search multiple cards in a single request
  * Body: { cards: [{ fullName: string, quantity: number }], language?: string }

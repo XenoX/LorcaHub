@@ -197,6 +197,15 @@ export const cardService = {
   },
 
   /**
+   * Get multiple cards by IDs in a single request
+   * Used for bulk card fetching (e.g., decklist display)
+   */
+  async getCardsByIds(ids: string[], language = 'en'): Promise<Card[]> {
+    const response = await api.post<Card[]>('/cards/batch', { ids, language });
+    return response.data;
+  },
+
+  /**
    * Batch search cards by full name
    * Used for deck import to search multiple cards in a single request
    */
