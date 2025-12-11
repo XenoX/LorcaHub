@@ -900,8 +900,9 @@ export class TournamentService {
         // Store original deck reference for information
         originalDeckId = deck.id;
 
-        // Create a snapshot of the deck for the tournament
+        // Create a snapshot of the deck for the tournament (exclude sideboard cards)
         // This ensures that modifications to the original deck won't affect the tournament
+        const mainDeckCards = deck.deckCards.filter((dc) => !dc.isSideboard);
         const tournamentDeck = await prisma.tournamentDeck.create({
           data: {
             name: deck.name,
@@ -910,10 +911,9 @@ export class TournamentService {
             isValid: deck.isValid,
             originalDeckId: deck.id,
             cards: {
-              create: deck.deckCards.map((deckCard) => ({
+              create: mainDeckCards.map((deckCard) => ({
                 cardId: deckCard.cardId,
                 quantity: deckCard.quantity,
-                isSideboard: deckCard.isSideboard,
               })),
             },
           },
@@ -2085,7 +2085,8 @@ export class TournamentService {
       // Store original deck reference
       originalDeckId = deck.id;
 
-      // Create a snapshot of the deck for the tournament
+      // Create a snapshot of the deck for the tournament (exclude sideboard cards)
+      const mainDeckCards = deck.deckCards.filter((dc) => !dc.isSideboard);
       const tournamentDeck = await prisma.tournamentDeck.create({
         data: {
           name: deck.name,
@@ -2094,10 +2095,9 @@ export class TournamentService {
           isValid: deck.isValid,
           originalDeckId: deck.id,
           cards: {
-            create: deck.deckCards.map((deckCard) => ({
+            create: mainDeckCards.map((deckCard) => ({
               cardId: deckCard.cardId,
               quantity: deckCard.quantity,
-              isSideboard: deckCard.isSideboard,
             })),
           },
         },
@@ -2162,11 +2162,6 @@ export class TournamentService {
       throw new Error('TOURNAMENT_NOT_PUBLISHED');
     }
 
-    // Cannot manually check-in if deck is required
-    if (tournament.requireDeckRegistration) {
-      throw new Error('MANUAL_CHECKIN_NOT_ALLOWED');
-    }
-
     // Find participant
     const participant = await prisma.tournamentParticipant.findFirst({
       where: {
@@ -2181,6 +2176,11 @@ export class TournamentService {
 
     if (!participant) {
       throw new Error('PARTICIPANT_NOT_FOUND');
+    }
+
+    // Cannot manually check-in if deck is required but participant has no deck
+    if (tournament.requireDeckRegistration && !participant.tournamentDeckId) {
+      throw new Error('DECK_REQUIRED');
     }
 
     // Already checked in
@@ -2277,9 +2277,11 @@ export class TournamentService {
   }
 
   /**
-   * Player update deck during check-in phase (only for tournaments with deck required)
+   * Player update deck until tournament starts (only for tournaments with deck required)
+   * Can be used before or during check-in period, as long as tournament hasn't started
+   * If newDeckId is null/undefined, it removes the deck from the participant (only allowed before check-in)
    */
-  static async updateCheckInDeck(tournamentId: string, userId: string, newDeckId: string) {
+  static async updateCheckInDeck(tournamentId: string, userId: string, newDeckId: string | null | undefined) {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
     });
@@ -2288,7 +2290,7 @@ export class TournamentService {
       throw new Error('TOURNAMENT_NOT_FOUND');
     }
 
-    // Tournament must be published
+    // Tournament must be published (not started yet)
     if (tournament.status !== TournamentStatus.PUBLISHED) {
       throw new Error('TOURNAMENT_NOT_PUBLISHED');
     }
@@ -2298,17 +2300,7 @@ export class TournamentService {
       throw new Error('DECK_NOT_REQUIRED');
     }
 
-    // Must be in check-in period
-    if (!tournament.checkInEnabled) {
-      throw new Error('CHECKIN_NOT_ENABLED');
-    }
-
-    // Use the centralized check-in period validation
-    if (!this.isCheckInPeriod(tournament)) {
-      throw new Error('CHECKIN_NOT_OPEN');
-    }
-
-    // Find participant
+    // Find participant (must be approved player)
     const participant = await prisma.tournamentParticipant.findFirst({
       where: {
         tournamentId,
@@ -2322,9 +2314,75 @@ export class TournamentService {
       throw new Error('NOT_REGISTERED');
     }
 
-    // Must be checked in
-    if (!participant.checkedIn) {
-      throw new Error('NOT_CHECKED_IN');
+    // If newDeckId is null/undefined, remove the deck (only allowed if check-in is enabled AND not checked in AND not in check-in period)
+    if (!newDeckId) {
+      // Cannot remove deck if check-in is not enabled (deck is required and cannot be removed)
+      if (!tournament.checkInEnabled) {
+        throw new Error('CANNOT_REMOVE_DECK_WITHOUT_CHECKIN');
+      }
+
+      // Check if participant is already checked in
+      if (participant.checkedIn) {
+        throw new Error('CANNOT_REMOVE_DECK_AFTER_CHECKIN');
+      }
+
+      // Check if we're in check-in period
+      const now = new Date();
+      const startDate = new Date(tournament.startDate);
+      const checkInStartMinutes = tournament.checkInStartMinutes ?? 60;
+      const checkInEndMinutes = tournament.checkInEndMinutes ?? 0;
+      const checkInStart = new Date(startDate.getTime() - checkInStartMinutes * 60 * 1000);
+      const checkInEnd = new Date(startDate.getTime() - checkInEndMinutes * 60 * 1000);
+
+      if (now >= checkInStart && now <= checkInEnd) {
+        throw new Error('CANNOT_REMOVE_DECK_DURING_CHECKIN');
+      }
+
+      // Delete the old tournament deck if it exists
+      if (participant.tournamentDeckId) {
+        await prisma.tournamentDeckCard.deleteMany({
+          where: { tournamentDeckId: participant.tournamentDeckId },
+        });
+        await prisma.tournamentDeck.delete({
+          where: { id: participant.tournamentDeckId },
+        });
+      }
+
+      // Update participant to remove deck reference
+      const updatedParticipant = await prisma.tournamentParticipant.update({
+        where: { id: participant.id },
+        data: {
+          deckId: null,
+          tournamentDeckId: null,
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+              discordUsername: true,
+              avatar: true,
+            },
+          },
+          deck: {
+            select: {
+              id: true,
+              name: true,
+              format: true,
+            },
+          },
+          tournamentDeck: {
+            select: {
+              id: true,
+              name: true,
+              format: true,
+              colors: true,
+            },
+          },
+        },
+      });
+
+      return updatedParticipant;
     }
 
     // Verify the new deck exists and belongs to user
@@ -2348,9 +2406,12 @@ export class TournamentService {
       throw new Error('INVALID_DECK');
     }
 
-    // Create a copy of the new deck for the tournament
+    // Create a copy of the new deck for the tournament (exclude sideboard cards)
     const deckCards = await prisma.deckCard.findMany({
-      where: { deckId: newDeckId },
+      where: {
+        deckId: newDeckId,
+        isSideboard: false,
+      },
     });
 
     // Delete the old tournament deck if it exists

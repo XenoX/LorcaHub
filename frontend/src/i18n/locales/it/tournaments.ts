@@ -128,8 +128,15 @@ export const tournaments = {
       checkInNotYetOpen: 'Check-in non ancora aperto',
       checkInClosed: 'Check-in chiuso',
       deckRequired: 'Deck richiesto',
+      deckRegistered: 'Deck registrato',
       deckNotSelected: 'Non selezionato',
       selectDuringCheckIn: 'Selezione durante il check-in',
+      selectDeck: 'Seleziona un deck',
+      viewMyDeck: 'Visualizza il mio deck',
+      modifyDeck: 'Modifica deck',
+      deckHidden: 'Deck nascosto',
+      showDeckInfo: 'Mostra deck',
+      hideDeckInfo: 'Nascondi deck',
       currentMatch: 'Match in Corso',
       currentMatchRound: 'Match in Corso - Round {round}',
       round: 'Round',
@@ -263,6 +270,12 @@ export const tournaments = {
       linkCopied: 'Link copiato negli appunti!',
       linkCopyError: 'Errore nella copia del link',
       discordCopyMessage: 'Link copiato! Incollalo su Discord',
+      qrCodeLabel: 'QR Code',
+      qrCodeDescription: 'Scansiona questo QR code per accedere direttamente al torneo',
+      qrCodeEnlarge: 'Clicca per ingrandire',
+      copyQrCode: 'Copia QR code',
+      qrCodeCopied: 'QR code copiato negli appunti!',
+      qrCodeDownloaded: 'QR code scaricato!',
       close: 'Chiudi',
 
       // Dialogs
@@ -455,6 +468,8 @@ export const tournaments = {
       updateError: 'Errore nell\'aggiornamento del torneo',
       noPermission: 'Non hai il permesso di modificare questo torneo',
       notFound: 'Torneo non trovato',
+      dangerZone: 'Zona di pericolo',
+      cancelTournamentWarning: 'Questa azione è irreversibile. Tutti i partecipanti saranno notificati.',
     },
 
     // Admin tournaments list page
@@ -538,7 +553,7 @@ export const tournaments = {
     // Rounds view component
     rounds: {
       loading: 'Caricamento round...',
-      title: 'Round del Torneo',
+      title: 'Round',
       swissRoundsTab: 'Round Svizzeri',
       playoffsTab: 'Playoff',
       listView: 'Lista',
@@ -549,6 +564,7 @@ export const tournaments = {
       finishTournament: 'Termina Torneo',
       startTopCut: 'Avvia Top Cut',
       generateNext: 'Genera Prossimo Round',
+      generateNextShort: 'Round',
       noRoundsYet: 'Non sono ancora stati generati round',
       clickToGenerate: 'Clicca su "Genera Prossimo Round" per iniziare',
       noMatchingPlayers: 'Nessun match trovato per questa ricerca',
@@ -1165,6 +1181,7 @@ export const tournaments = {
       // Check-in info (when registering outside check-in period)
       deckAtCheckInTitle: 'Deck richiesto al check-in',
       deckAtCheckInMessage: 'Dovrai registrare il tuo deck durante il check-in prima del torneo. Puoi iniziare a crearlo ora per risparmiare tempo.',
+      deckModifiableUntilStart: 'Puoi modificare il tuo deck fino all\'inizio del torneo.',
     },
 
     // Check-in
@@ -1175,6 +1192,7 @@ export const tournaments = {
       confirmPresenceMessage: 'Stai per confermare la tua partecipazione al torneo.',
       deckRequiredTitle: 'Deck richiesto',
       deckRequiredMessage: 'Devi selezionare il tuo deck per questo torneo. Una volta effettuato il check-in, non potrai più modificarlo.',
+      deckRequiredBeforeCheckIn: 'Devi selezionare un deck prima di poter effettuare il check-in. Chiudi questa finestra e utilizza il pulsante "Seleziona un deck" nella sezione "La mia partecipazione".',
 
       // Buttons
       checkInButton: 'Check-in',
@@ -1228,10 +1246,13 @@ export const tournaments = {
       invalidDeckWarning: 'Questo deck non è valido per il torneo',
       coreOnlyHelp: 'Solo i deck validi in formato CORE possono essere selezionati',
       coreAndInfinityHelp: 'I deck CORE e INFINITY validi possono essere selezionati',
+      deckModifiableUntilStart: 'Puoi modificare il tuo deck fino all\'inizio del torneo.',
+      noDeck: 'Nessun deck',
 
       // Info notice
       deckCopyNotice: 'Da sapere:',
       deckCopyNoticeText: 'Al momento dell\'iscrizione, verrà creata una copia del tuo deck per il torneo. Le modifiche future al tuo deck non saranno prese in considerazione.',
+      deckReselectNotice: 'Se selezioni lo stesso deck, la versione attuale sostituirà quella registrata per il torneo.',
     },
 
     // Tournament history

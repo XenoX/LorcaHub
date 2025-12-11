@@ -128,8 +128,15 @@ export const tournaments = {
     checkInNotYetOpen: 'Check-in noch nicht geöffnet',
     checkInClosed: 'Check-in geschlossen',
     deckRequired: 'Deck erforderlich',
+    deckRegistered: 'Deck registriert',
     deckNotSelected: 'Nicht ausgewählt',
     selectDuringCheckIn: 'Auswahl beim Check-in',
+    selectDeck: 'Deck auswählen',
+    viewMyDeck: 'Mein Deck ansehen',
+    modifyDeck: 'Deck ändern',
+    deckHidden: 'Deck ausgeblendet',
+    showDeckInfo: 'Deck anzeigen',
+    hideDeckInfo: 'Deck ausblenden',
     currentMatch: 'Aktuelles Spiel',
     currentMatchRound: 'Aktuelles Spiel - Runde {round}',
     round: 'Runde',
@@ -263,6 +270,12 @@ export const tournaments = {
     linkCopied: 'Link in die Zwischenablage kopiert!',
     linkCopyError: 'Fehler beim Kopieren des Links',
     discordCopyMessage: 'Link kopiert! Fügen Sie ihn in Discord ein',
+    qrCodeLabel: 'QR-Code',
+    qrCodeDescription: 'Scannen Sie diesen QR-Code, um direkt zum Turnier zu gelangen',
+    qrCodeEnlarge: 'Klicken zum Vergrößern',
+    copyQrCode: 'QR-Code kopieren',
+    qrCodeCopied: 'QR-Code in die Zwischenablage kopiert!',
+    qrCodeDownloaded: 'QR-Code heruntergeladen!',
     close: 'Schließen',
 
     // Dialogs
@@ -455,6 +468,8 @@ export const tournaments = {
     updateError: 'Fehler beim Aktualisieren des Turniers',
     noPermission: 'Sie haben keine Berechtigung, dieses Turnier zu bearbeiten',
     notFound: 'Turnier nicht gefunden',
+    dangerZone: 'Gefahrenzone',
+    cancelTournamentWarning: 'Diese Aktion ist unwiderruflich. Alle Teilnehmer werden benachrichtigt.',
   },
 
   // Admin tournaments list page
@@ -538,7 +553,7 @@ export const tournaments = {
   // Rounds view component
   rounds: {
     loading: 'Runden laden...',
-    title: 'Turnierrunden',
+    title: 'Runden',
     swissRoundsTab: 'Schweizer Runden',
     playoffsTab: 'Playoffs',
     listView: 'Liste',
@@ -549,6 +564,7 @@ export const tournaments = {
     finishTournament: 'Turnier beenden',
     startTopCut: 'Top Cut starten',
     generateNext: 'Nächste Runde generieren',
+    generateNextShort: 'Runde',
     noRoundsYet: 'Es wurden noch keine Runden generiert',
     clickToGenerate: 'Klicken Sie auf "Nächste Runde generieren", um zu beginnen',
     noMatchingPlayers: 'Keine Matches für diese Suche gefunden',
@@ -1165,6 +1181,7 @@ export const tournaments = {
     // Check-in info (when registering outside check-in period)
     deckAtCheckInTitle: 'Deck beim Check-in erforderlich',
     deckAtCheckInMessage: 'Sie müssen Ihr Deck beim Check-in vor dem Turnier registrieren. Sie können jetzt schon mit der Erstellung beginnen, um Zeit zu sparen.',
+    deckModifiableUntilStart: 'Sie können Ihr Deck bis zum Turnierstart ändern.',
   },
 
   // Check-in
@@ -1175,6 +1192,7 @@ export const tournaments = {
     confirmPresenceMessage: 'Sie sind dabei, Ihre Teilnahme am Turnier zu bestätigen.',
     deckRequiredTitle: 'Deck erforderlich',
     deckRequiredMessage: 'Sie müssen Ihr Deck für dieses Turnier auswählen. Nach dem Check-in können Sie es nicht mehr ändern.',
+    deckRequiredBeforeCheckIn: 'Sie müssen ein Deck auswählen, bevor Sie einchecken können. Schließen Sie dieses Fenster und verwenden Sie die Schaltfläche "Deck auswählen" im Abschnitt "Meine Teilnahme".',
 
     // Buttons
     checkInButton: 'Check-in',
@@ -1228,10 +1246,13 @@ export const tournaments = {
     invalidDeckWarning: 'Dieses Deck ist für das Turnier nicht gültig',
     coreOnlyHelp: 'Nur gültige Decks im CORE-Format können ausgewählt werden',
     coreAndInfinityHelp: 'Gültige CORE- und INFINITY-Decks können ausgewählt werden',
+    deckModifiableUntilStart: 'Sie können Ihr Deck bis zum Turnierstart ändern.',
+    noDeck: 'Kein Deck',
 
     // Info notice
     deckCopyNotice: 'Hinweis:',
     deckCopyNoticeText: 'Bei der Anmeldung wird eine Kopie Ihres Decks für das Turnier erstellt. Zukünftige Änderungen an Ihrem Deck werden nicht berücksichtigt.',
+    deckReselectNotice: 'Wenn Sie dasselbe Deck auswählen, wird die aktuelle Version die für das Turnier registrierte ersetzen.',
   },
 
   // Tournament history

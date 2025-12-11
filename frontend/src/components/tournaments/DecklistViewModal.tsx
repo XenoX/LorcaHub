@@ -5,18 +5,52 @@ import { useNavigate } from 'react-router-dom';
 import { deckService } from '../../services/deckService';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { ColorIcon } from '../cards/ColorIcon';
+import { Avatar } from '../common/Avatar';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { CardReferencedText } from '../decks/CardReferencedText';
 import type { DeckCard } from '../../types/deck.types';
 
+// Color map for gradient text
+const COLOR_MAP: Record<string, string> = {
+  Amber: '#FBBF24',
+  Amethyst: '#A855F7',
+  Emerald: '#10B981',
+  Ruby: '#EF4444',
+  Sapphire: '#3B82F6',
+  Steel: '#6B7280',
+};
+
+function getTitleGradientStyle(colors: string[]): React.CSSProperties {
+  const textStroke = {
+    WebkitTextStroke: '0.5px rgba(255, 255, 255, 0.3)',
+  } as React.CSSProperties;
+
+  if (colors.length === 0) {
+    return { color: '#FFFFFF' };
+  }
+  if (colors.length === 1) {
+    const color = COLOR_MAP[colors[0]] || '#FFFFFF';
+    return { color, ...textStroke };
+  }
+  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
+  return {
+    backgroundImage: `linear-gradient(to right, ${gradientColors})`,
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    backgroundClip: 'text',
+    ...textStroke,
+  };
+}
+
 interface DecklistViewModalProps {
   tournamentDeckId: string;
   playerName: string;
+  playerAvatar?: string | null;
   onClose: () => void;
 }
 
-export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: DecklistViewModalProps) {
+export function DecklistViewModal({ tournamentDeckId, playerName, playerAvatar, onClose }: DecklistViewModalProps) {
   const { language } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -144,8 +178,10 @@ export function DecklistViewModal({ tournamentDeckId, playerName, onClose }: Dec
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-800">
           <div>
-            <h2 className="text-2xl font-bold text-white">Decklist - {playerName}</h2>
-            <p className="text-gray-400 mt-1">{deck.name}</p>
+            <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+              Decklist - <Avatar src={playerAvatar} username={playerName} size="sm" /> {playerName}
+            </h2>
+            <p className="mt-1" style={getTitleGradientStyle(deck.colors)}>{deck.name}</p>
             <div className="flex items-center gap-2 mt-2">
               <span className="text-sm text-gray-400">Format: {deck.format}</span>
               <span className="text-gray-600">•</span>

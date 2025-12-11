@@ -12,15 +12,18 @@ interface DeckSelectorProps {
   selectedDeckId: string | undefined;
   onDeckSelect: (deckId: string | undefined) => void;
   optional?: boolean;
+  showModifiableHint?: boolean;
 }
 
-export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, optional = false }: DeckSelectorProps) {
+export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, optional = false, showModifiableHint = false }: DeckSelectorProps) {
   const t = useTranslation();
 
   // Fetch all user's decks (we'll filter client-side)
+  // staleTime: 0 ensures we always refetch when the modal opens to get newly imported decks
   const { data: decksData, isLoading, error } = useQuery({
     queryKey: ['user-decks'],
     queryFn: () => deckService.getAllDecks({}),
+    staleTime: 0,
   });
 
   // Filter decks based on tournament format
@@ -43,15 +46,22 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
     }
   }, [decks, selectedDeckId, onDeckSelect]);
 
-  const deckLabel = optional
-    ? ((t.tournaments.deckSelector as any).deckOptional || 'Deck (optionnel)')
-    : t.tournaments.deckSelector.deckRequired;
+  const renderDeckLabel = () => {
+    if (optional) {
+      return (
+        <>
+          {t.tournaments.deckSelector.deckLabel} <span className="text-gray-500">({t.common.optional})</span>
+        </>
+      );
+    }
+    return t.tournaments.deckSelector.deckRequired;
+  };
 
   if (isLoading) {
     return (
       <div className="space-y-2">
         <label className="block text-sm font-medium text-gray-300">
-          {deckLabel}
+          {renderDeckLabel()}
         </label>
         <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 text-center text-gray-400">
           {t.tournaments.deckSelector.loadingDecks}
@@ -64,7 +74,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
     return (
       <div className="space-y-2">
         <label className="block text-sm font-medium text-gray-300">
-          {deckLabel}
+          {renderDeckLabel()}
         </label>
         <div className="bg-red-900/20 border border-red-800 rounded-lg p-4 text-center text-red-400">
           {t.tournaments.deckSelector.errorLoadingDecks}
@@ -81,7 +91,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
     return (
       <div className="space-y-2">
         <label className="block text-sm font-medium text-gray-300">
-          {deckLabel}
+          {renderDeckLabel()}
         </label>
         <div className="bg-yellow-900/20 border border-yellow-800 rounded-lg p-4">
           <div className="flex items-start gap-2">
@@ -113,6 +123,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
         tournamentFormat={tournamentFormat}
         t={t}
         optional={optional}
+        showModifiableHint={showModifiableHint}
       />
     );
   }
@@ -121,7 +132,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
   return (
     <div className="space-y-2">
       <label className="block text-sm font-medium text-gray-300">
-        {deckLabel}
+        {renderDeckLabel()}
       </label>
       <div className="space-y-2">
         {decks.map((deck) => {
@@ -177,6 +188,11 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
           ? t.tournaments.deckSelector.coreOnlyHelp
           : t.tournaments.deckSelector.coreAndInfinityHelp}
       </p>
+      {showModifiableHint && (
+        <p className="text-xs text-gray-400 mt-1">
+          {(t.tournaments.deckSelector as any).deckModifiableUntilStart || 'Vous pouvez modifier votre deck jusqu\'au début du tournoi.'}
+        </p>
+      )}
       <div className="bg-blue-900/20 border border-blue-800 rounded-lg p-3 mt-2">
         <p className="text-xs text-blue-300">
           <strong>{t.tournaments.deckSelector.deckCopyNotice}</strong> {t.tournaments.deckSelector.deckCopyNoticeText}
@@ -200,9 +216,10 @@ interface DeckDropdownProps {
   tournamentFormat: TournamentFormat;
   t: ReturnType<typeof useTranslation>;
   optional?: boolean;
+  showModifiableHint?: boolean;
 }
 
-function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t, optional = false }: DeckDropdownProps) {
+function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t, optional = false, showModifiableHint = false }: DeckDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -210,9 +227,16 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
   const validDecks = decks.filter((d) => d.isValid);
   const invalidDecks = decks.filter((d) => !d.isValid);
 
-  const deckLabel = optional
-    ? ((t.tournaments.deckSelector as any).deckOptional || 'Deck (optionnel)')
-    : t.tournaments.deckSelector.deckRequired;
+  const renderDeckLabel = () => {
+    if (optional) {
+      return (
+        <>
+          {t.tournaments.deckSelector.deckLabel} <span className="text-gray-500">({t.common.optional})</span>
+        </>
+      );
+    }
+    return t.tournaments.deckSelector.deckRequired;
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -228,7 +252,7 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
   return (
     <div className="space-y-2">
       <label className="block text-sm font-medium text-gray-300">
-        {deckLabel}
+        {renderDeckLabel()}
       </label>
 
       {/* Custom dropdown */}
@@ -254,6 +278,21 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
 
         {isOpen && (
           <div className="absolute z-50 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-64 overflow-y-auto">
+            {/* No deck option (only when optional) */}
+            {optional && selectedDeckId && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDeckSelect(undefined);
+                  setIsOpen(false);
+                }}
+                className="w-full px-4 py-3 text-left hover:bg-gray-700 flex items-center gap-3 border-b border-gray-700"
+              >
+                <XCircle size={16} className="text-gray-400" />
+                <span className="text-gray-400">{(t.tournaments.deckSelector as any).noDeck || 'Aucun deck'}</span>
+              </button>
+            )}
+
             {/* Valid decks */}
             {validDecks.length > 0 && (
               <>
@@ -348,6 +387,11 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
           ? t.tournaments.deckSelector.coreOnlyHelp
           : t.tournaments.deckSelector.coreAndInfinityHelp}
       </p>
+      {showModifiableHint && (
+        <p className="text-xs text-gray-400 mt-1">
+          {(t.tournaments.deckSelector as any).deckModifiableUntilStart || 'Vous pouvez modifier votre deck jusqu\'au début du tournoi.'}
+        </p>
+      )}
       <div className="bg-blue-900/20 border border-blue-800 rounded-lg p-3 mt-2">
         <p className="text-xs text-blue-300">
           <strong>{t.tournaments.deckSelector.deckCopyNotice}</strong> {t.tournaments.deckSelector.deckCopyNoticeText}

@@ -283,7 +283,7 @@ export function AdminDashboard() {
                 latestUsers.map((user) => (
                   <a
                     key={user.id}
-                    href={`/user/${user.id}`}
+                    href={`/profile/${user.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-700/50 transition-colors group"

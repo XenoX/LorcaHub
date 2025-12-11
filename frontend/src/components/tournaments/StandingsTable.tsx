@@ -10,7 +10,7 @@ interface StandingsTableProps {
   tournamentStatus?: TournamentStatus;
   tournamentStructure?: TournamentStructure;
   disableSort?: boolean; // If true, use standings as-is without sorting
-  onViewDecklist?: (tournamentDeckId: string, playerName: string) => void;
+  onViewDecklist?: (tournamentDeckId: string, playerName: string, playerAvatar?: string | null) => void;
   showDecklistButton?: boolean;
   hideMatchPoints?: boolean; // If true, hide the match points column
   startRankOffset?: number; // Offset to add to rank display (e.g., for continuing ranks after top cut)
@@ -235,7 +235,8 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
                           <button
                             onClick={() => onViewDecklist(
                               standing.participant!.tournamentDeckId!,
-                              standing.participant!.user.username || standing.participant!.user.discordUsername || 'Unknown'
+                              standing.participant!.user.username || standing.participant!.user.discordUsername || 'Unknown',
+                              standing.participant!.user.avatar
                             )}
                             className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 transition-colors group"
                             title={t.tournaments.admin.viewDecklist}

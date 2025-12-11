@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { tournamentService } from '../services/tournamentService';
 import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
@@ -40,6 +41,7 @@ import {
   Hash,
   Target,
   LogOut,
+  LogIn,
   Flag,
   Sparkles,
   Circle,
@@ -59,7 +61,9 @@ import {
   GitBranch,
   ChevronDown,
   ChevronRight,
-  Settings
+  Settings,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -78,6 +82,38 @@ import { Podium } from '../components/tournaments/Podium';
 import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
+
+// Color map for gradient text
+const COLOR_MAP: Record<string, string> = {
+  Amber: '#FBBF24',
+  Amethyst: '#A855F7',
+  Emerald: '#10B981',
+  Ruby: '#EF4444',
+  Sapphire: '#3B82F6',
+  Steel: '#6B7280',
+};
+
+function getTitleGradientStyle(colors: string[]): React.CSSProperties {
+  const textStroke = {
+    WebkitTextStroke: '0.5px rgba(255, 255, 255, 0.3)',
+  } as React.CSSProperties;
+
+  if (colors.length === 0) {
+    return { color: '#FFFFFF' };
+  }
+  if (colors.length === 1) {
+    const color = COLOR_MAP[colors[0]] || '#FFFFFF';
+    return { color, ...textStroke };
+  }
+  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
+  return {
+    backgroundImage: `linear-gradient(to right, ${gradientColors})`,
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    backgroundClip: 'text',
+    ...textStroke,
+  };
+}
 import { TournamentCheckInModal } from '../components/tournaments/TournamentCheckInModal';
 import { DeckSelector } from '../components/tournaments/DeckSelector';
 import { useTournamentSocket } from '../hooks/useTournamentSocket';
@@ -152,14 +188,20 @@ export function TournamentDetailPage() {
   const [showIncidentModal, setShowIncidentModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [qrCodeCopied, setQrCodeCopied] = useState(false);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [showQrCodeFullscreen, setShowQrCodeFullscreen] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'rounds' | 'standings' | 'bracket'>('info');
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
+  const [selectedPlayerAvatar, setSelectedPlayerAvatar] = useState<string | null>(null);
   const [showModifyDeckModal, setShowModifyDeckModal] = useState(false);
   const [modifyDeckSelectedId, setModifyDeckSelectedId] = useState<string | undefined>(undefined);
+  const [showMyDeckModal, setShowMyDeckModal] = useState(false);
+  const [showDeckInfo, setShowDeckInfo] = useState(false);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
   const [expandedParticipantSections, setExpandedParticipantSections] = useState<Set<string>>(new Set(['approved']));
   const [now, setNow] = useState(new Date());
@@ -170,14 +212,36 @@ export function TournamentDetailPage() {
     setCanShare(!!navigator.share);
   }, []);
 
-  // Detect mobile device via user agent
+  // Generate QR code when share modal opens
+  useEffect(() => {
+    if (showShareModal && tournament) {
+      const tournamentUrl = `${window.location.origin}/tournaments/${id}/${slugify(tournament.name)}`;
+      QRCode.toDataURL(tournamentUrl, {
+        width: 200,
+        margin: 2,
+        color: {
+          dark: '#FFFFFF',
+          light: '#1F2937',
+        },
+      }).then(setQrCodeDataUrl).catch(console.error);
+
+      // Reset copied state when modal opens
+      setQrCodeCopied(false);
+      setLinkCopied(false);
+    }
+  }, [showShareModal, tournament, id]);
+
+  // Detect mobile device via user agent AND screen size (must be below md breakpoint 768px)
   useEffect(() => {
     const checkMobile = () => {
       const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera;
-      const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent.toLowerCase());
-      setIsMobileDevice(isMobile);
+      const isMobileUA = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent.toLowerCase());
+      const isMobileScreen = window.innerWidth < 768; // md breakpoint
+      setIsMobileDevice(isMobileUA && isMobileScreen);
     };
     checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   // Update current time every second for countdowns
@@ -334,9 +398,13 @@ export function TournamentDetailPage() {
 
   // Update deck during check-in phase mutation
   const updateCheckInDeckMutation = useMutation({
-    mutationFn: (deckId: string) => tournamentService.updateCheckInDeck(id!, deckId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+    mutationFn: (deckId: string | null) => tournamentService.updateCheckInDeck(id!, deckId),
+    onSuccess: async () => {
+      // Invalidate and refetch tournament data to get new tournamentDeckId
+      await queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      await queryClient.refetchQueries({ queryKey: ['tournament', id] });
+      // Also invalidate any cached tournament deck views (old tournamentDeckId may be stale)
+      await queryClient.invalidateQueries({ queryKey: ['tournament-deck'] });
       showToast((t.tournaments.checkIn as any)?.modifyDeckSuccess || 'Deck updated', 'success');
       setShowModifyDeckModal(false);
     },
@@ -427,10 +495,39 @@ export function TournamentDetailPage() {
       showToast(t.tournaments.detail.linkCopied, 'success');
       setTimeout(() => {
         setLinkCopied(false);
-        setShowShareModal(false);
-      }, 1000);
+      }, 2000);
     } catch (err) {
       showToast(t.tournaments.detail.linkCopyError, 'error');
+    }
+  };
+
+  const handleCopyQrCode = async () => {
+    if (!qrCodeDataUrl) return;
+
+    try {
+      // Convert data URL to blob
+      const response = await fetch(qrCodeDataUrl);
+      const blob = await response.blob();
+
+      // Use clipboard API to copy image
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'image/png': blob,
+        }),
+      ]);
+
+      setQrCodeCopied(true);
+      showToast(t.tournaments.detail.qrCodeCopied, 'success');
+      setTimeout(() => {
+        setQrCodeCopied(false);
+      }, 2000);
+    } catch (err) {
+      // Fallback: download the image instead
+      const link = document.createElement('a');
+      link.download = `tournament-${id}-qrcode.png`;
+      link.href = qrCodeDataUrl;
+      link.click();
+      showToast(t.tournaments.detail.qrCodeDownloaded, 'success');
     }
   };
 
@@ -477,9 +574,10 @@ export function TournamentDetailPage() {
     }
   };
 
-  const handleViewDecklist = (tournamentDeckId: string, playerName: string) => {
+  const handleViewDecklist = (tournamentDeckId: string, playerName: string, playerAvatar?: string | null) => {
     setSelectedTournamentDeckId(tournamentDeckId);
     setSelectedPlayerName(playerName);
+    setSelectedPlayerAvatar(playerAvatar || null);
     setShowDecklistModal(true);
   };
 
@@ -709,6 +807,91 @@ export function TournamentDetailPage() {
                 </div>
               )}
 
+              {/* Deck status - only for approved players */}
+              {userParticipation.role === ParticipantRole.PLAYER && userParticipation.status === ParticipantStatus.APPROVED && tournament.requireDeckRegistration && (
+                <div className="mb-4">
+                  {(userParticipation.tournamentDeck || userParticipation.deck) ? (
+                    <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle size={18} className="text-green-300 flex-shrink-0" />
+                          <span className="font-medium text-green-300">{(t.tournaments.detail as any).deckRegistered || 'Deck registered'}</span>
+                          {/* Toggle visibility button */}
+                          <button
+                            onClick={() => setShowDeckInfo(!showDeckInfo)}
+                            className="p-1.5 text-gray-400 hover:text-white transition rounded"
+                            title={showDeckInfo ? (t.tournaments.detail as any).hideDeckInfo || 'Hide deck info' : (t.tournaments.detail as any).showDeckInfo || 'Show deck info'}
+                          >
+                            {showDeckInfo ? <EyeOff size={18} /> : <Eye size={18} />}
+                          </button>
+                          {/* Deck name and colors - hidden by default */}
+                          {showDeckInfo ? (
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="font-medium"
+                                style={getTitleGradientStyle(userParticipation.tournamentDeck?.colors || [])}
+                              >
+                                {userParticipation.tournamentDeck?.name || userParticipation.deck?.name}
+                              </span>
+                              {userParticipation.tournamentDeck?.colors && (
+                                <ColorIcons colors={userParticipation.tournamentDeck.colors} size="sm" />
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 italic">{(t.tournaments.detail as any).deckHidden || 'Deck hidden'}</span>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          {/* View my deck button - always visible if tournamentDeck exists */}
+                          {userParticipation.tournamentDeck?.id && (
+                            <button
+                              onClick={() => setShowMyDeckModal(true)}
+                              className="px-3 py-1 bg-gray-600 hover:bg-gray-500 text-white text-sm rounded-lg transition"
+                            >
+                              {(t.tournaments.detail as any).viewMyDeck || 'View my deck'}
+                            </button>
+                          )}
+                          {/* Modify deck button - visible while tournament is PUBLISHED */}
+                          {tournament.status === TournamentStatus.PUBLISHED && (
+                            <button
+                              onClick={() => {
+                                setModifyDeckSelectedId(userParticipation.deckId || undefined);
+                                setShowModifyDeckModal(true);
+                              }}
+                              className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg transition"
+                            >
+                              {(t.tournaments.detail as any).modifyDeck || 'Modify deck'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-gray-700/50 border border-gray-600 rounded-lg p-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Circle size={18} className="text-gray-400 flex-shrink-0" />
+                          <span className="font-medium text-gray-300">{t.tournaments.detail.deckRequired}</span>
+                          <span className="text-gray-400">{t.tournaments.detail.deckNotSelected}</span>
+                        </div>
+                        {/* Select deck button - visible while tournament is PUBLISHED */}
+                        {tournament.status === TournamentStatus.PUBLISHED && (
+                          <button
+                            onClick={() => {
+                              setModifyDeckSelectedId(undefined);
+                              setShowModifyDeckModal(true);
+                            }}
+                            className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg transition"
+                          >
+                            {(t.tournaments.detail as any).selectDeck || 'Select a deck'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Check-in status - only for approved players */}
               {userParticipation.role === ParticipantRole.PLAYER && userParticipation.status === ParticipantStatus.APPROVED && tournament.checkInEnabled && (
                 <div className="mb-4">
@@ -758,40 +941,6 @@ export function TournamentDetailPage() {
                             ? t.tournaments.detail.checkInNotYetOpen
                             : t.tournaments.detail.checkInClosed}
                         </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Deck status - only for approved players */}
-              {userParticipation.role === ParticipantRole.PLAYER && userParticipation.status === ParticipantStatus.APPROVED && tournament.requireDeckRegistration && (
-                <div className="mb-4">
-                  <div className="flex items-center gap-2 text-gray-300 mb-1">
-                    <span className="font-medium">{t.tournaments.detail.deckRequired}:</span>
-                  </div>
-                  {(userParticipation.tournamentDeck || userParticipation.deck) ? (
-                    <div className="bg-gray-700/50 rounded-lg p-3 flex items-center justify-between">
-                      <span className="text-white font-medium">
-                        {userParticipation.tournamentDeck?.name || userParticipation.deck?.name}
-                      </span>
-                      {userParticipation.checkedIn && tournament.checkInEnabled && isInCheckInPeriod(tournament) && (
-                        <button
-                          onClick={() => {
-                            setModifyDeckSelectedId(userParticipation.deckId || undefined);
-                            setShowModifyDeckModal(true);
-                          }}
-                          className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg transition"
-                        >
-                          {(t.tournaments.checkIn as any)?.modifyDeck || 'Modify deck'}
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="bg-gray-700/50 rounded-lg p-3">
-                      <span className="text-gray-400">{t.tournaments.detail.deckNotSelected}</span>
-                      {tournament.checkInEnabled && (
-                        <span className="text-gray-500 text-sm ml-2">({t.tournaments.detail.selectDuringCheckIn})</span>
                       )}
                     </div>
                   )}
@@ -2364,7 +2513,8 @@ export function TournamentDetailPage() {
                         if (participant.tournamentDeckId) {
                           handleViewDecklist(
                             participant.tournamentDeckId,
-                            participant.user.username || participant.user.discordUsername || 'Unknown'
+                            participant.user.username || participant.user.discordUsername || 'Unknown',
+                            participant.user.avatar
                           );
                         }
                       }}
@@ -2484,9 +2634,23 @@ export function TournamentDetailPage() {
 
       {/* Modify Deck Modal */}
       {showModifyDeckModal && tournament && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 border border-gray-700">
-            <h3 className="text-xl font-bold text-white mb-4">
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          onClick={() => setShowModifyDeckModal(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 border border-gray-700 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close button */}
+            <button
+              onClick={() => setShowModifyDeckModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white transition"
+            >
+              <X size={20} />
+            </button>
+
+            <h3 className="text-xl font-bold text-white mb-4 pr-8">
               {(t.tournaments.checkIn as any)?.modifyDeck || 'Modify deck'}
             </h3>
 
@@ -2494,7 +2658,21 @@ export function TournamentDetailPage() {
               tournamentFormat={tournament.format}
               selectedDeckId={modifyDeckSelectedId}
               onDeckSelect={setModifyDeckSelectedId}
+              optional={
+                // Allow removing deck only if: check-in enabled AND not checked in AND not in check-in period
+                tournament.checkInEnabled &&
+                !userParticipation?.checkedIn &&
+                !isInCheckInPeriod(tournament)
+              }
             />
+
+            {/* Info about reselecting the same deck */}
+            <div className="bg-amber-900/20 border border-amber-700/30 rounded-lg p-3 mt-4">
+              <p className="text-xs text-amber-300">
+                <strong>{t.tournaments.deckSelector.deckCopyNotice}</strong>{' '}
+                {(t.tournaments.deckSelector as any).deckReselectNotice || 'If you select the same deck, the current version will replace the one registered for the tournament.'}
+              </p>
+            </div>
 
             <div className="flex gap-3 mt-6">
               <button
@@ -2505,11 +2683,10 @@ export function TournamentDetailPage() {
               </button>
               <button
                 onClick={() => {
-                  if (modifyDeckSelectedId) {
-                    updateCheckInDeckMutation.mutate(modifyDeckSelectedId);
-                  }
+                  // Allow null/undefined to remove deck
+                  updateCheckInDeckMutation.mutate(modifyDeckSelectedId || null);
                 }}
-                disabled={!modifyDeckSelectedId || updateCheckInDeckMutation.isPending}
+                disabled={updateCheckInDeckMutation.isPending}
                 className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50"
               >
                 {updateCheckInDeckMutation.isPending ? '...' : t.tournaments.common.save}
@@ -2558,11 +2735,23 @@ export function TournamentDetailPage() {
         <DecklistViewModal
           tournamentDeckId={selectedTournamentDeckId}
           playerName={selectedPlayerName}
+          playerAvatar={selectedPlayerAvatar}
           onClose={() => {
             setShowDecklistModal(false);
             setSelectedTournamentDeckId(null);
             setSelectedPlayerName('');
+            setSelectedPlayerAvatar(null);
           }}
+        />
+      )}
+
+      {/* My Deck Modal */}
+      {showMyDeckModal && userParticipation?.tournamentDeck?.id && (
+        <DecklistViewModal
+          tournamentDeckId={userParticipation.tournamentDeck.id}
+          playerName={user?.username || user?.discordUsername || ''}
+          playerAvatar={user?.avatar}
+          onClose={() => setShowMyDeckModal(false)}
         />
       )}
 
@@ -2591,7 +2780,7 @@ export function TournamentDetailPage() {
       />
 
       {/* Mobile Floating Action Buttons */}
-      {isMobileDevice && tournament && (canAccessAdminPage || (user && tournament.status === TournamentStatus.PUBLISHED && !isRegistered)) && (
+      {isMobileDevice && tournament && (canAccessAdminPage || (user && tournament.status === TournamentStatus.PUBLISHED && !isRegistered) || (!user && tournament.status === TournamentStatus.PUBLISHED)) && (
         <div className="fixed bottom-4 right-4 z-40 flex flex-col gap-2">
           {canAccessAdminPage && (
             <button
@@ -2609,6 +2798,15 @@ export function TournamentDetailPage() {
             >
               <Users size={18} />
               {t.tournaments.detail.register}
+            </button>
+          )}
+          {!user && tournament.status === TournamentStatus.PUBLISHED && (
+            <button
+              onClick={() => navigate('/login')}
+              className="px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full font-semibold shadow-lg transition flex items-center gap-2"
+            >
+              <LogIn size={18} />
+              {t.nav.login}
             </button>
           )}
         </div>
@@ -2645,6 +2843,37 @@ export function TournamentDetailPage() {
                   {linkCopied ? <Check size={18} /> : <Copy size={18} />}
                   {linkCopied ? t.tournaments.detail.copied : t.tournaments.detail.copyButton}
                 </button>
+              </div>
+            </div>
+
+            {/* QR Code Section */}
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-400 mb-2">{t.tournaments.detail.qrCodeLabel}</label>
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => setShowQrCodeFullscreen(true)}
+                  className="bg-gray-700 p-2 rounded-lg hover:bg-gray-600 transition cursor-pointer"
+                  title={t.tournaments.detail.qrCodeEnlarge}
+                >
+                  {qrCodeDataUrl ? (
+                    <img src={qrCodeDataUrl} alt="QR Code" className="w-32 h-32" />
+                  ) : (
+                    <div className="w-32 h-32 flex items-center justify-center">
+                      <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full" />
+                    </div>
+                  )}
+                </button>
+                <div className="flex-1 space-y-2">
+                  <p className="text-sm text-gray-400">{t.tournaments.detail.qrCodeDescription}</p>
+                  <button
+                    onClick={handleCopyQrCode}
+                    disabled={!qrCodeDataUrl}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg font-medium transition flex items-center gap-2"
+                  >
+                    {qrCodeCopied ? <Check size={18} /> : <Copy size={18} />}
+                    {qrCodeCopied ? t.tournaments.detail.copied : t.tournaments.detail.copyQrCode}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2716,6 +2945,43 @@ export function TournamentDetailPage() {
               className="mt-6 w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition"
             >
               {t.tournaments.detail.close}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* QR Code Fullscreen Modal */}
+      {showQrCodeFullscreen && qrCodeDataUrl && (
+        <div
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4"
+          onClick={() => setShowQrCodeFullscreen(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-xl p-6 max-w-sm w-full border border-gray-700"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-white">{t.tournaments.detail.qrCodeLabel}</h3>
+              <button
+                onClick={() => setShowQrCodeFullscreen(false)}
+                className="text-gray-400 hover:text-white transition"
+              >
+                <X size={24} />
+              </button>
+            </div>
+            <div className="flex justify-center bg-gray-700 p-4 rounded-lg">
+              <img src={qrCodeDataUrl} alt="QR Code" className="w-64 h-64" />
+            </div>
+            <p className="text-center text-sm text-gray-400 mt-4">{t.tournaments.detail.qrCodeDescription}</p>
+            <button
+              onClick={() => {
+                handleCopyQrCode();
+                setShowQrCodeFullscreen(false);
+              }}
+              className="mt-4 w-full px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition flex items-center justify-center gap-2"
+            >
+              <Copy size={18} />
+              {t.tournaments.detail.copyQrCode}
             </button>
           </div>
         </div>

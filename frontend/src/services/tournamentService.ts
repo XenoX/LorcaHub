@@ -115,8 +115,9 @@ export const tournamentService = {
 
   /**
    * Player update deck during check-in phase
+   * deckId can be null to remove the deck (only allowed before check-in period)
    */
-  async updateCheckInDeck(tournamentId: string, deckId: string): Promise<TournamentParticipant> {
+  async updateCheckInDeck(tournamentId: string, deckId: string | null): Promise<TournamentParticipant> {
     const response = await api.patch<TournamentParticipant>(
       `/tournaments/${tournamentId}/checkin-deck`,
       { deckId }
