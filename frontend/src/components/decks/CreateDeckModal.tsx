@@ -10,8 +10,8 @@ import { CardMentionInput } from '../decks/CardMentionInput';
 import {
   parseDeckFromJSON,
   parseDeckFromText,
-  detectDeckColors,
   detectDeckFormat,
+  generateDeckName,
   type DeckImportData,
   type CardSearchResult,
 } from '@/utils/deckImport';
@@ -215,16 +215,25 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
       const foundCards = cards.filter((c) => c.found);
 
       if (foundCards.length > 0) {
-        // Fetch full card data
-        const cardPromises = foundCards.map((c) => cardService.getCardById(c.cardId));
-        const cardsData = await Promise.all(cardPromises);
-
-        // Detect deck properties
-        const colors = detectDeckColors(cardsData);
-        const format = detectDeckFormat(cardsData);
+        // Use colors and format from search results - no additional requests needed
+        const colorsSet = new Set<string>();
+        let allCoreAllowed = true;
+        for (const card of foundCards) {
+          if (card.colors) {
+            for (const color of card.colors) {
+              colorsSet.add(color);
+            }
+          }
+          if (card.coreAllowed === false) {
+            allCoreAllowed = false;
+          }
+        }
+        const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+        const colors = Array.from(colorsSet).sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+        const format = allCoreAllowed ? 'CORE' : 'INFINITY';
 
         setImportedDeckData({
-          name: importDeckName.trim() || t.decks.importedDeck || 'Imported Deck',
+          name: importDeckName.trim() || generateDeckName(foundCards),
           format,
           colors,
           archetypes: [],
