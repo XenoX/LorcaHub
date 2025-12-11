@@ -2,7 +2,13 @@ import { prisma } from '../../config/database';
 import { redisClient } from '../../config/redis';
 
 export class CardService {
-  private static readonly CACHE_TTL = 3600; // 1 hour
+  private static readonly BASE_CACHE_TTL = 3600; // 1 hour
+
+  // Get cache TTL with jitter to prevent cache stampede
+  private static getCacheTTL(): number {
+    const jitter = Math.floor(Math.random() * 600); // ±10 minutes
+    return this.BASE_CACHE_TTL + jitter;
+  }
 
   private static buildNumericFilter(operator: 'min' | 'max' | 'equal', value: number) {
     switch (operator) {
@@ -345,12 +351,15 @@ export class CardService {
       }
 
       // Apply custom sorting for 'name' and 'color' modes
+      // Pre-create collator for optimized string comparison (avoids creating new collator per comparison)
+      const collator = new Intl.Collator(language, { sensitivity: 'base' });
+
       if (sortBy === 'name') {
         // Sort by card name (fullName) alphabetically
         filteredCards.sort((a: any, b: any) => {
           const aName = (a.translations.find((t: any) => t.language === language) || a.translations[0])?.fullName || '';
           const bName = (b.translations.find((t: any) => t.language === language) || b.translations[0])?.fullName || '';
-          const comparison = aName.localeCompare(bName, language);
+          const comparison = collator.compare(aName, bName);
           return sortDirection === 'asc' ? comparison : -comparison;
         });
       } else if (sortBy === 'color') {
@@ -375,10 +384,10 @@ export class CardService {
             return sortDirection === 'asc' ? aOrder - bOrder : bOrder - aOrder;
           }
 
-          // Secondary sort by name
+          // Secondary sort by name using pre-created collator
           const aName = (a.translations.find((t: any) => t.language === language) || a.translations[0])?.fullName || '';
           const bName = (b.translations.find((t: any) => t.language === language) || b.translations[0])?.fullName || '';
-          return aName.localeCompare(bName, language);
+          return collator.compare(aName, bName);
         });
       }
     } else {
@@ -499,8 +508,8 @@ export class CardService {
         availableLanguages,
       };
 
-      // Cache result
-      await redisClient.setEx(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+      // Cache result with jittered TTL to prevent stampede
+      await redisClient.setEx(cacheKey, this.getCacheTTL(), JSON.stringify(result));
 
       return result;
     }
@@ -542,8 +551,8 @@ export class CardService {
       });
     }
 
-    // Cache result
-    await redisClient.setEx(cacheKey, this.CACHE_TTL, JSON.stringify(card));
+    // Cache result with jittered TTL to prevent stampede
+    await redisClient.setEx(cacheKey, this.getCacheTTL(), JSON.stringify(card));
 
     return card;
   }
