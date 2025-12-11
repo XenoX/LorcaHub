@@ -7,6 +7,7 @@ const mockGetAllCards = vi.fn();
 const mockGetCardById = vi.fn();
 const mockGetCardReprints = vi.fn();
 const mockGetTotalCardCount = vi.fn();
+const mockSearchCardsByFullName = vi.fn();
 
 vi.mock('../services/cards/CardService', () => ({
   CardService: {
@@ -15,6 +16,7 @@ vi.mock('../services/cards/CardService', () => ({
     getCardById: mockGetCardById,
     getCardReprints: mockGetCardReprints,
     getTotalCardCount: mockGetTotalCardCount,
+    searchCardsByFullName: mockSearchCardsByFullName,
   },
 }));
 
@@ -779,6 +781,152 @@ describe('Cards Routes', () => {
       expect(result[0].setCode).toBe('1');
       expect(result[1].setCode).toBe('4');
       expect(result[2].setCode).toBe('9');
+    });
+  });
+
+  describe('POST /api/cards/search/batch', () => {
+    const mockBatchSearchResult = [
+      {
+        fullName: 'Mickey Mouse - Brave Little Tailor',
+        quantity: 2,
+        card: {
+          id: 'card-1',
+          globalId: 1,
+          setCode: '1',
+          number: 1,
+          colors: ['Amber'],
+          rarity: 'COMMON',
+          type: 'CHARACTER',
+          cost: 3,
+          variant: null,
+          coreAllowed: true,
+          translations: [{ id: 't1', language: 'en', name: 'Mickey Mouse', fullName: 'Mickey Mouse - Brave Little Tailor' }],
+        },
+        found: true,
+      },
+      {
+        fullName: 'Unknown Card',
+        quantity: 4,
+        card: null,
+        found: false,
+      },
+    ];
+
+    it('should search cards by full name in batch', async () => {
+      mockRequest.body = {
+        cards: [
+          { fullName: 'Mickey Mouse - Brave Little Tailor', quantity: 2 },
+          { fullName: 'Unknown Card', quantity: 4 },
+        ],
+        language: 'en',
+      };
+      mockSearchCardsByFullName.mockResolvedValue(mockBatchSearchResult);
+
+      const { default: router } = await import('./cards.routes');
+      // Find the POST /search/batch route
+      const routeHandler = router.stack.find(
+        (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
+      )?.route?.stack[0]?.handle;
+
+      if (!routeHandler) throw new Error('Batch search route handler not found');
+      await routeHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        vi.fn()
+      );
+
+      expect(mockSearchCardsByFullName).toHaveBeenCalledWith(
+        [
+          { fullName: 'Mickey Mouse - Brave Little Tailor', quantity: 2 },
+          { fullName: 'Unknown Card', quantity: 4 },
+        ],
+        'en'
+      );
+      expect(jsonMock).toHaveBeenCalledWith({ results: mockBatchSearchResult });
+    });
+
+    it('should use default language if not provided', async () => {
+      mockRequest.body = {
+        cards: [{ fullName: 'Mickey Mouse - Brave Little Tailor', quantity: 2 }],
+      };
+      mockSearchCardsByFullName.mockResolvedValue([mockBatchSearchResult[0]]);
+
+      const { default: router } = await import('./cards.routes');
+      const routeHandler = router.stack.find(
+        (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
+      )?.route?.stack[0]?.handle;
+
+      if (!routeHandler) throw new Error('Batch search route handler not found');
+      await routeHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        vi.fn()
+      );
+
+      expect(mockSearchCardsByFullName).toHaveBeenCalledWith(
+        [{ fullName: 'Mickey Mouse - Brave Little Tailor', quantity: 2 }],
+        'en'
+      );
+    });
+
+    it('should return 400 if cards array is missing', async () => {
+      mockRequest.body = { language: 'en' };
+
+      const { default: router } = await import('./cards.routes');
+      const routeHandler = router.stack.find(
+        (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
+      )?.route?.stack[0]?.handle;
+
+      if (!routeHandler) throw new Error('Batch search route handler not found');
+      await routeHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        vi.fn()
+      );
+
+      expect(statusMock).toHaveBeenCalledWith(400);
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'cards array is required' });
+    });
+
+    it('should return 400 if cards is not an array', async () => {
+      mockRequest.body = { cards: 'not-an-array', language: 'en' };
+
+      const { default: router } = await import('./cards.routes');
+      const routeHandler = router.stack.find(
+        (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
+      )?.route?.stack[0]?.handle;
+
+      if (!routeHandler) throw new Error('Batch search route handler not found');
+      await routeHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        vi.fn()
+      );
+
+      expect(statusMock).toHaveBeenCalledWith(400);
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'cards array is required' });
+    });
+
+    it('should handle errors', async () => {
+      mockRequest.body = {
+        cards: [{ fullName: 'Mickey Mouse - Brave Little Tailor', quantity: 2 }],
+      };
+      mockSearchCardsByFullName.mockRejectedValue(new Error('Database error'));
+
+      const { default: router } = await import('./cards.routes');
+      const routeHandler = router.stack.find(
+        (layer: any) => layer.route?.path === '/search/batch' && layer.route?.methods?.post
+      )?.route?.stack[0]?.handle;
+
+      if (!routeHandler) throw new Error('Batch search route handler not found');
+      await routeHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        vi.fn()
+      );
+
+      expect(statusMock).toHaveBeenCalledWith(500);
+      expect(jsonMock).toHaveBeenCalledWith({ error: 'Database error' });
     });
   });
 });

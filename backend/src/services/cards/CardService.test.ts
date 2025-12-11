@@ -666,11 +666,15 @@ describe('CardService', () => {
 
       await CardService.getCardById('1', 'en');
 
+      // TTL has jitter: base 3600 + random 0-600
       expect(mockRedisClient.setEx).toHaveBeenCalledWith(
         'card:1:en',
-        3600,
+        expect.any(Number),
         JSON.stringify(mockCard)
       );
+      const ttl = mockRedisClient.setEx.mock.calls[0][1];
+      expect(ttl).toBeGreaterThanOrEqual(3600);
+      expect(ttl).toBeLessThanOrEqual(4200);
     });
 
     it('should return null if card not found', async () => {
