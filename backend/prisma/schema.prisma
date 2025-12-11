@@ -756,6 +756,7 @@ enum MatchResultType {
   WIN_2_1 // Victoire 2-1 (Best of 3)
   // Best of 3 - Résultats incomplets (timer expiré)
   WIN_1_0_INCOMPLETE // Victoire 1-0 incomplet (BO3, timer expiré)
+  WIN_1_1_INCOMPLETE // Match nul 1-1 incomplet (BO3, timer expiré, pas de game 3)
   WIN_1_1_DRAW // Match nul 1-1 avec draw sur game 3 (BO3)
   // Best of 5 - Résultats complets
   WIN_3_0 // Victoire 3-0 (Best of 5)

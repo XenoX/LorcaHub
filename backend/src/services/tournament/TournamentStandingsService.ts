@@ -217,6 +217,16 @@ export class TournamentStandingsService {
           player1GameLosses: 0,
           player2GameLosses: 1,
         };
+      case MatchResultType.WIN_1_1_INCOMPLETE:
+        // Match nul 1-1 incomplet (BO3, pas de game 3): égalité
+        return {
+          player1Points: 1,
+          player2Points: 1,
+          player1GameWins: 1,
+          player2GameWins: 1,
+          player1GameLosses: 1,
+          player2GameLosses: 1,
+        };
       case MatchResultType.WIN_1_1_DRAW:
         // Match nul 1-1 avec draw sur game 3 (BO3): égalité intentionnelle
         return {

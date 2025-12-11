@@ -62,12 +62,18 @@ export class TournamentMatchService {
     }
 
     // 5. Match incomplet (personne n'a gagné)
-    const isMatchComplete = wins >= winsRequired || losses >= winsRequired || isIntentionalDraw;
+    // Un match est complet si:
+    // - Un joueur a atteint les victoires requises
+    // - C'est un draw intentionnel (0-0-N)
+    // - Toutes les parties ont été jouées (ex: 1-1-1 en BO3, 2-2-1 en BO5)
+    const allGamesPlayed = totalGames === maxGames;
+    const isMatchComplete = wins >= winsRequired || losses >= winsRequired || isIntentionalDraw || allGamesPlayed;
+    // En élimination, aucun draw n'est autorisé (il faut un gagnant)
+    if (isEliminationRound && draws > 0) {
+      return { valid: false, error: 'noDrawInElimination' };
+    }
+
     if (!isMatchComplete) {
-      // En élimination, un draw final n'est pas autorisé (sauf intentionnel)
-      if (isEliminationRound && draws > 0 && !isIntentionalDraw) {
-        return { valid: false, error: 'noDrawInElimination' };
-      }
       // Match incomplet autorisé seulement si timer expiré ou arbitre
       if (!isTimerExpired && !isArbiter) {
         return { valid: false, error: 'matchIncomplete' };
@@ -93,6 +99,8 @@ export class TournamentMatchService {
       // Best of 3 - Incomplets
       case MatchResultType.WIN_1_0_INCOMPLETE:
         return isReporterWinner ? { wins: 1, losses: 0, draws: 0 } : { wins: 0, losses: 1, draws: 0 };
+      case MatchResultType.WIN_1_1_INCOMPLETE:
+        return { wins: 1, losses: 1, draws: 0 }; // 1-1 sans game 3
       case MatchResultType.WIN_1_1_DRAW:
         return { wins: 1, losses: 1, draws: 1 };
       // Best of 5 - Complets
@@ -598,6 +606,7 @@ export class TournamentMatchService {
     // Les résultats qui sont des matchs nuls (pas de gagnant)
     const isDrawResult =
       resultType === MatchResultType.DRAW ||
+      resultType === MatchResultType.WIN_1_1_INCOMPLETE ||  // BO3 1-1-0
       resultType === MatchResultType.WIN_1_1_DRAW ||  // BO3 1-1-1
       resultType === MatchResultType.WIN_2_2_DRAW;    // BO5 2-2-1
     if (match.isBye) {
