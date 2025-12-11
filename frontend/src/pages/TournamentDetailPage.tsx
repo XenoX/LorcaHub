@@ -2542,22 +2542,44 @@ export function TournamentDetailPage() {
               if (participants.length === 0) return null;
               const isExpanded = expandedParticipantSections.has(sectionKey);
 
+              // Count by role
+              const playerCount = participants.filter(p => p.role === ParticipantRole.PLAYER).length;
+              const judgeCount = participants.filter(p => p.role === ParticipantRole.JUDGE).length;
+              const streamerCount = participants.filter(p => p.role === ParticipantRole.STREAMER).length;
+
               return (
                 <div className="border-t border-gray-700 first:border-t-0">
                   <button
                     onClick={() => toggleSection(sectionKey)}
                     className="w-full flex items-center justify-between py-3 text-left hover:bg-gray-700/30 transition-colors rounded"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {isExpanded ? (
                         <ChevronDown size={18} className="text-gray-400" />
                       ) : (
                         <ChevronRight size={18} className="text-gray-400" />
                       )}
                       <span className={`font-medium ${colorClass}`}>{title}</span>
-                      <span className="text-xs bg-gray-600 text-gray-300 px-2 py-0.5 rounded-full">
-                        {participants.length}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {playerCount > 0 && (
+                          <span className="inline-flex items-center gap-1 text-xs bg-gray-600 text-gray-300 px-2 py-0.5 rounded-full">
+                            <Users size={12} className="text-cyan-400" />
+                            {playerCount}
+                          </span>
+                        )}
+                        {judgeCount > 0 && (
+                          <span className="inline-flex items-center gap-1 text-xs bg-gray-600 text-gray-300 px-2 py-0.5 rounded-full">
+                            <Gavel size={12} className="text-red-400" />
+                            {judgeCount}
+                          </span>
+                        )}
+                        {streamerCount > 0 && (
+                          <span className="inline-flex items-center gap-1 text-xs bg-gray-600 text-gray-300 px-2 py-0.5 rounded-full">
+                            <Video size={12} className="text-purple-400" />
+                            {streamerCount}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </button>
                   {isExpanded && (
@@ -2600,7 +2622,14 @@ export function TournamentDetailPage() {
 
                 {/* Participant sections */}
                 <div className="space-y-1">
-                  {renderSection('approved', t.tournaments.participantStatuses.approved, approvedParticipants, 'text-green-400')}
+                  {renderSection(
+                    'approved',
+                    tournament.requireApproval
+                      ? t.tournaments.participantStatuses.approved
+                      : t.tournaments.participantStatuses.registered,
+                    approvedParticipants,
+                    'text-green-400'
+                  )}
                   {renderSection('pending', t.tournaments.participantStatuses.pending, pendingParticipants, 'text-yellow-400')}
                   {renderSection('waitlisted', t.tournaments.participantStatuses.waitlisted, waitlistedParticipants, 'text-orange-400')}
                   {renderSection('dropped', t.tournaments.detail.dropped, droppedParticipants, 'text-red-400')}
