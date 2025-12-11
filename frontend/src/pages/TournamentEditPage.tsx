@@ -9,11 +9,12 @@ import { RichTextEditor } from '../components/common/RichTextEditor';
 import { AddressAutocomplete } from '../components/common/AddressAutocomplete';
 import { UserAutocomplete } from '../components/common/UserAutocomplete';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { TournamentFormat, TournamentPlayType, TournamentStatus, MatchFormat, TournamentStructure } from '../types/tournament.types';
-import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, Info, ExternalLink } from 'lucide-react';
+import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, Info, ExternalLink, Ban } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC, convertUTCToTimezoneLocal } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
 import { useApiError } from '../utils/apiErrors';
@@ -71,6 +72,7 @@ export function TournamentEditPage() {
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
 
   // Fetch tournament data
   const { data: tournament, isLoading } = useQuery({
@@ -241,6 +243,25 @@ export function TournamentEditPage() {
       showToast(errorMessage, 'error');
     },
   });
+
+  // Cancel tournament mutation
+  const cancelMutation = useMutation({
+    mutationFn: () => tournamentService.cancelTournament(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+      showToast(t.tournaments.admin.tournamentCancelled, 'success');
+      navigate(`/tournaments/${id}/${slugify(formData.name)}`);
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.cancelError), 'error');
+    },
+  });
+
+  const handleConfirmCancel = () => {
+    setShowCancelDialog(false);
+    cancelMutation.mutate();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1329,12 +1350,50 @@ export function TournamentEditPage() {
                   {updateMutation.isPending ? t.tournaments.form.saving : t.tournaments.form.save}
                 </button>
               </div>
+
+              {/* Cancel Tournament - Danger Zone */}
+              {tournament.status !== TournamentStatus.COMPLETED &&
+               tournament.status !== TournamentStatus.CANCELLED &&
+               (tournament.status !== TournamentStatus.ONGOING || isAdmin) && (
+                <div className="mt-12 pt-8 border-t border-red-900/30">
+                  <h3 className="text-lg font-semibold text-red-400 mb-4">{t.tournaments.form.dangerZone}</h3>
+                  <div className="bg-red-900/20 border border-red-800 rounded-lg p-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                      <div>
+                        <p className="text-white font-medium">{t.tournaments.admin.cancelDialog.title}</p>
+                        <p className="text-sm text-gray-400">{t.tournaments.form.cancelTournamentWarning}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCancelDialog(true)}
+                        disabled={cancelMutation.isPending}
+                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition flex items-center gap-2 disabled:opacity-50 whitespace-nowrap"
+                      >
+                        <Ban size={18} />
+                        {t.tournaments.admin.cancel}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </form>
           </div>
         </main>
 
         <Footer />
       </div>
+
+      {/* Cancel Tournament Dialog */}
+      <ConfirmDialog
+        isOpen={showCancelDialog}
+        onClose={() => setShowCancelDialog(false)}
+        onConfirm={handleConfirmCancel}
+        title={t.tournaments.admin.cancelDialog.title}
+        message={t.tournaments.admin.cancelDialog.message}
+        confirmLabel={t.tournaments.admin.cancelDialog.confirm}
+        cancelLabel={t.tournaments.admin.cancelDialog.cancel}
+        variant="danger"
+      />
     </>
   );
 }

@@ -246,7 +246,13 @@ export function MatchesTable({
       return <span className="text-sm text-green-400">{t.tournaments.matches.bye}</span>;
     }
 
-    if (!match.resultType) return null;
+    if (!match.resultType) {
+      return (
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-700/30 text-gray-400">
+          {t.tournaments.matches.pending}
+        </span>
+      );
+    }
 
     // Victoire par forfait - badge spécial avec couleur orange
     if (match.resultType === MatchResultType.WIN_BY_FORFEIT) {
@@ -417,7 +423,6 @@ export function MatchesTable({
               <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.player2}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.result}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">Lore</th>
-              <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.status}</th>
               {canEdit && tournament.status !== TournamentStatus.COMPLETED && (
                 <th className="text-right py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.actions}</th>
               )}
@@ -559,38 +564,23 @@ export function MatchesTable({
                 {/* Lore Counters */}
                 <td className="py-3 px-4 text-center">
                   {(match.status === TournamentMatchStatus.PENDING || match.status === TournamentMatchStatus.IN_PROGRESS) && !match.isBye ? (
-                    <div className="flex items-center justify-center gap-2 text-sm">
-                      <span className="text-indigo-400 font-semibold">{match.player1Lore || 0}</span>
-                      <span className="text-gray-600">-</span>
-                      <span className="text-indigo-400 font-semibold">{match.player2Lore || 0}</span>
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="flex items-center justify-center gap-2 text-sm">
+                        <span className="text-indigo-400 font-semibold">{match.player1Lore || 0}</span>
+                        <span className="text-gray-600">-</span>
+                        <span className="text-indigo-400 font-semibold">{match.player2Lore || 0}</span>
+                      </div>
+                      {/* Time extension badge */}
+                      {match.timeExtensionMinutes && match.timeExtensionMinutes > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-900/30 text-purple-400 rounded-full text-xs font-medium">
+                          <Clock size={12} />
+                          +{match.timeExtensionMinutes}min
+                        </span>
+                      )}
                     </div>
                   ) : (
                     <span className="text-gray-600 text-sm">-</span>
                   )}
-                </td>
-
-                {/* Status */}
-                <td className="py-3 px-4 text-center">
-                  <div className="flex flex-col items-center gap-1">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      match.status === TournamentMatchStatus.COMPLETED
-                        ? 'bg-green-900/30 text-green-400'
-                        : match.status === TournamentMatchStatus.IN_PROGRESS
-                        ? 'bg-blue-900/30 text-blue-400'
-                        : 'bg-gray-700/30 text-gray-400'
-                    }`}>
-                      {match.status === TournamentMatchStatus.COMPLETED && t.tournaments.matches.completed}
-                      {match.status === TournamentMatchStatus.IN_PROGRESS && t.tournaments.matches.inProgress}
-                      {match.status === TournamentMatchStatus.PENDING && t.tournaments.matches.pending}
-                    </span>
-                    {/* Time extension badge */}
-                    {match.timeExtensionMinutes && match.timeExtensionMinutes > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-900/30 text-purple-400 rounded-full text-xs font-medium">
-                        <Clock size={12} />
-                        +{match.timeExtensionMinutes}min
-                      </span>
-                    )}
-                  </div>
                 </td>
 
                 {/* Actions */}
@@ -601,11 +591,11 @@ export function MatchesTable({
                       {canReportResult(match) && (
                         <button
                           onClick={() => handleReportClick(match)}
-                          className="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
+                          className="p-2 lg:px-3 lg:py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
                           title={t.tournaments.matches.reportResult}
                         >
                           <Trophy size={14} />
-                          {t.tournaments.matches.reportResultButton}
+                          <span className="hidden lg:inline">{t.tournaments.matches.reportResultButton}</span>
                         </button>
                       )}
                       {canEditMatch(match) && (
@@ -634,11 +624,11 @@ export function MatchesTable({
                       {canOverrideResult(match) && (
                         <button
                           onClick={() => handleOverrideClick(match)}
-                          className="px-3 py-1.5 bg-amber-600 text-white text-sm rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-1.5"
+                          className="p-2 lg:px-3 lg:py-1.5 bg-amber-600 text-white text-sm rounded-lg hover:bg-amber-700 transition-colors flex items-center gap-1.5"
                           title={t.tournaments.matches.overrideResult || 'Override Result'}
                         >
                           <Edit2 size={14} />
-                          {t.tournaments.matches.overrideResultButton || 'Override'}
+                          <span className="hidden lg:inline">{t.tournaments.matches.overrideResultButton || 'Override'}</span>
                         </button>
                       )}
                       {/* Add time extension button */}
