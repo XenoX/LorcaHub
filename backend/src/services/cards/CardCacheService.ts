@@ -1,0 +1,488 @@
+import { prisma } from '../../config/database';
+import { redisClient } from '../../config/redis';
+import { Card, CardTranslation, CardMarketPrice } from '@prisma/client';
+
+// Types for cached card data
+export interface CachedCardTranslation {
+  id: string;
+  language: string;
+  name: string;
+  version: string | null;
+  fullName: string;
+  text: string;
+  flavorText: string | null;
+  imageUrl: string;
+  story: string | null;
+  cardIdentifier: string | null;
+  thumbnailUrl: string | null;
+  abilities: string[];
+  keywordAbilities: string[];
+  subtypes: string[];
+}
+
+export interface CachedCard {
+  id: string;
+  globalId: number;
+  setCode: string;
+  number: number;
+  variant: string | null;
+  type: string;
+  cost: number;
+  inkwell: boolean;
+  colors: string[];
+  strength: number | null;
+  willpower: number | null;
+  lore: number | null;
+  moveCost: number | null;
+  rarity: string;
+  imageUrl: string;
+  imageFoilUrl: string | null;
+  hasNonFoil: boolean;
+  hasFoil: boolean;
+  cardMarketUrl: string | null;
+  cardMarketProductId: number | null;
+  coreAllowed: boolean;
+  coreBannedSince: string | null;
+  infinityAllowed: boolean;
+  infinityBannedSince: string | null;
+  artists: string[];
+  createdAt: string;
+  updatedAt: string;
+  translations: Record<string, CachedCardTranslation>;
+  cardMarketPrices?: CardMarketPrice[];
+}
+
+export interface CacheStats {
+  cardCount: number;
+  lastReload: string | null;
+  memorySizeBytes: number;
+  isWarmedUp: boolean;
+}
+
+// Redis key prefixes
+const KEYS = {
+  CARD_BY_ID: 'cards:id:',
+  CARD_BY_GLOBAL_ID: 'cards:globalId:',
+  ALL_CARD_IDS: 'cards:all',
+  CARDS_BY_SET: 'cards:set:',
+  META: 'cards:meta',
+} as const;
+
+// TTL for cache entries (25 hours - slightly more than daily import interval)
+const CACHE_TTL = 90000; // 25 hours in seconds
+
+export class CardCacheService {
+  private static isWarmedUp = false;
+
+  /**
+   * Warm up the cache by loading all cards from the database
+   * Should be called on server startup
+   */
+  static async warmupCache(): Promise<void> {
+    console.log('[CardCache] Starting cache warmup...');
+    const startTime = Date.now();
+
+    try {
+      await this.loadAllCardsToCache();
+      this.isWarmedUp = true;
+
+      const duration = Date.now() - startTime;
+      console.log(`[CardCache] Cache warmup completed in ${duration}ms`);
+    } catch (error) {
+      console.error('[CardCache] Cache warmup failed:', error);
+      // Don't throw - allow server to start in DB-only mode
+    }
+  }
+
+  /**
+   * Reload the cache (clear and reload all cards)
+   * Should be called after nightly import
+   */
+  static async reloadCache(): Promise<{ success: boolean; stats: CacheStats }> {
+    console.log('[CardCache] Starting cache reload...');
+    const startTime = Date.now();
+
+    try {
+      // Clear existing cache keys
+      await this.clearCache();
+
+      // Reload all cards
+      await this.loadAllCardsToCache();
+      this.isWarmedUp = true;
+
+      const duration = Date.now() - startTime;
+      console.log(`[CardCache] Cache reload completed in ${duration}ms`);
+
+      const stats = await this.getCacheStats();
+      return { success: true, stats };
+    } catch (error) {
+      console.error('[CardCache] Cache reload failed:', error);
+      return {
+        success: false,
+        stats: { cardCount: 0, lastReload: null, memorySizeBytes: 0, isWarmedUp: false }
+      };
+    }
+  }
+
+  /**
+   * Load all cards from database to Redis cache
+   */
+  private static async loadAllCardsToCache(): Promise<void> {
+    // Fetch all cards with translations
+    const cards = await prisma.card.findMany({
+      include: {
+        translations: true,
+        cardMarketPrices: true,
+      },
+    });
+
+    console.log(`[CardCache] Loading ${cards.length} cards to cache...`);
+
+    // Use Redis pipeline for batch operations
+    const pipeline = redisClient.multi();
+    const cardIds: string[] = [];
+    const cardsBySet: Record<string, string[]> = {};
+
+    for (const card of cards) {
+      const cachedCard = this.transformCardForCache(card);
+      const cardJson = JSON.stringify(cachedCard);
+
+      // Store card by ID
+      pipeline.setEx(`${KEYS.CARD_BY_ID}${card.id}`, CACHE_TTL, cardJson);
+
+      // Store globalId -> cardId mapping
+      pipeline.setEx(`${KEYS.CARD_BY_GLOBAL_ID}${card.globalId}`, CACHE_TTL, card.id);
+
+      // Collect card IDs
+      cardIds.push(card.id);
+
+      // Group by setCode
+      if (!cardsBySet[card.setCode]) {
+        cardsBySet[card.setCode] = [];
+      }
+      cardsBySet[card.setCode].push(card.id);
+    }
+
+    // Store all card IDs set
+    if (cardIds.length > 0) {
+      pipeline.del(KEYS.ALL_CARD_IDS);
+      pipeline.sAdd(KEYS.ALL_CARD_IDS, cardIds);
+      pipeline.expire(KEYS.ALL_CARD_IDS, CACHE_TTL);
+    }
+
+    // Store cards by set
+    for (const [setCode, ids] of Object.entries(cardsBySet)) {
+      const setKey = `${KEYS.CARDS_BY_SET}${setCode}`;
+      pipeline.del(setKey);
+      pipeline.sAdd(setKey, ids);
+      pipeline.expire(setKey, CACHE_TTL);
+    }
+
+    // Store metadata
+    pipeline.hSet(KEYS.META, {
+      cardCount: cards.length.toString(),
+      lastReload: new Date().toISOString(),
+    });
+    pipeline.expire(KEYS.META, CACHE_TTL);
+
+    // Execute all commands
+    await pipeline.exec();
+  }
+
+  /**
+   * Transform Prisma card to cached format
+   */
+  private static transformCardForCache(
+    card: Card & { translations: CardTranslation[]; cardMarketPrices?: CardMarketPrice[] }
+  ): CachedCard {
+    // Group translations by language
+    const translations: Record<string, CachedCardTranslation> = {};
+    for (const t of card.translations) {
+      translations[t.language] = {
+        id: t.id,
+        language: t.language,
+        name: t.name,
+        version: t.version,
+        fullName: t.fullName,
+        text: t.text,
+        flavorText: t.flavorText,
+        imageUrl: t.imageUrl,
+        story: t.story,
+        cardIdentifier: t.cardIdentifier,
+        thumbnailUrl: t.thumbnailUrl,
+        abilities: t.abilities,
+        keywordAbilities: t.keywordAbilities,
+        subtypes: t.subtypes,
+      };
+    }
+
+    return {
+      id: card.id,
+      globalId: card.globalId,
+      setCode: card.setCode,
+      number: card.number,
+      variant: card.variant,
+      type: card.type,
+      cost: card.cost,
+      inkwell: card.inkwell,
+      colors: card.colors,
+      strength: card.strength,
+      willpower: card.willpower,
+      lore: card.lore,
+      moveCost: card.moveCost,
+      rarity: card.rarity,
+      imageUrl: card.imageUrl,
+      imageFoilUrl: card.imageFoilUrl,
+      hasNonFoil: card.hasNonFoil,
+      hasFoil: card.hasFoil,
+      cardMarketUrl: card.cardMarketUrl,
+      cardMarketProductId: card.cardMarketProductId,
+      coreAllowed: card.coreAllowed,
+      coreBannedSince: card.coreBannedSince?.toISOString() || null,
+      infinityAllowed: card.infinityAllowed,
+      infinityBannedSince: card.infinityBannedSince?.toISOString() || null,
+      artists: card.artists,
+      createdAt: card.createdAt.toISOString(),
+      updatedAt: card.updatedAt.toISOString(),
+      translations,
+      cardMarketPrices: card.cardMarketPrices,
+    };
+  }
+
+  /**
+   * Clear all cache keys
+   */
+  private static async clearCache(): Promise<void> {
+    // Get all keys matching our patterns
+    const patterns = [
+      `${KEYS.CARD_BY_ID}*`,
+      `${KEYS.CARD_BY_GLOBAL_ID}*`,
+      `${KEYS.CARDS_BY_SET}*`,
+      KEYS.ALL_CARD_IDS,
+      KEYS.META,
+    ];
+
+    for (const pattern of patterns) {
+      if (pattern.includes('*')) {
+        const keys = await redisClient.keys(pattern);
+        if (keys.length > 0) {
+          await redisClient.del(keys);
+        }
+      } else {
+        await redisClient.del(pattern);
+      }
+    }
+  }
+
+  /**
+   * Get a card by ID from cache
+   * Falls back to database if not in cache
+   */
+  static async getCardById(cardId: string): Promise<CachedCard | null> {
+    try {
+      const cached = await redisClient.get(`${KEYS.CARD_BY_ID}${cardId}`);
+      if (cached) {
+        return JSON.parse(cached);
+      }
+    } catch (error) {
+      console.error('[CardCache] Error reading from cache:', error);
+    }
+
+    // Fallback to database
+    return this.fetchCardFromDbAndCache(cardId);
+  }
+
+  /**
+   * Get a card by globalId from cache
+   */
+  static async getCardByGlobalId(globalId: number): Promise<CachedCard | null> {
+    try {
+      const cardId = await redisClient.get(`${KEYS.CARD_BY_GLOBAL_ID}${globalId}`);
+      if (cardId) {
+        return this.getCardById(cardId);
+      }
+    } catch (error) {
+      console.error('[CardCache] Error reading globalId from cache:', error);
+    }
+
+    // Fallback: query DB by globalId
+    const card = await prisma.card.findFirst({
+      where: { globalId },
+      include: { translations: true, cardMarketPrices: true },
+    });
+
+    if (card) {
+      const cachedCard = this.transformCardForCache(card);
+      // Cache it for next time
+      await this.cacheCard(cachedCard);
+      return cachedCard;
+    }
+
+    return null;
+  }
+
+  /**
+   * Get multiple cards by IDs from cache
+   */
+  static async getCardsByIds(cardIds: string[]): Promise<CachedCard[]> {
+    if (cardIds.length === 0) return [];
+
+    try {
+      const keys = cardIds.map(id => `${KEYS.CARD_BY_ID}${id}`);
+      const results = await redisClient.mGet(keys);
+
+      const cards: CachedCard[] = [];
+      const missingIds: string[] = [];
+
+      results.forEach((result, index) => {
+        if (result) {
+          cards.push(JSON.parse(result));
+        } else {
+          missingIds.push(cardIds[index]);
+        }
+      });
+
+      // Fetch missing cards from DB
+      if (missingIds.length > 0) {
+        const dbCards = await this.fetchCardsFromDbAndCache(missingIds);
+        cards.push(...dbCards);
+      }
+
+      return cards;
+    } catch (error) {
+      console.error('[CardCache] Error reading multiple cards from cache:', error);
+      // Full fallback to DB
+      return this.fetchCardsFromDbAndCache(cardIds);
+    }
+  }
+
+  /**
+   * Get all cards for a specific set
+   */
+  static async getCardsBySetCode(setCode: string): Promise<CachedCard[]> {
+    try {
+      const cardIds = await redisClient.sMembers(`${KEYS.CARDS_BY_SET}${setCode}`);
+      if (cardIds.length > 0) {
+        return this.getCardsByIds(cardIds);
+      }
+    } catch (error) {
+      console.error('[CardCache] Error reading set cards from cache:', error);
+    }
+
+    // Fallback to DB
+    const cards = await prisma.card.findMany({
+      where: { setCode },
+      include: { translations: true, cardMarketPrices: true },
+    });
+
+    return cards.map(card => this.transformCardForCache(card));
+  }
+
+  /**
+   * Get all card IDs from cache
+   */
+  static async getAllCardIds(): Promise<string[]> {
+    try {
+      return await redisClient.sMembers(KEYS.ALL_CARD_IDS);
+    } catch (error) {
+      console.error('[CardCache] Error reading all card IDs:', error);
+      // Fallback to DB
+      const cards = await prisma.card.findMany({ select: { id: true } });
+      return cards.map(c => c.id);
+    }
+  }
+
+  /**
+   * Get all cards from cache
+   */
+  static async getAllCards(): Promise<CachedCard[]> {
+    const cardIds = await this.getAllCardIds();
+    return this.getCardsByIds(cardIds);
+  }
+
+  /**
+   * Cache a single card
+   */
+  private static async cacheCard(card: CachedCard): Promise<void> {
+    try {
+      const pipeline = redisClient.multi();
+      pipeline.setEx(`${KEYS.CARD_BY_ID}${card.id}`, CACHE_TTL, JSON.stringify(card));
+      pipeline.setEx(`${KEYS.CARD_BY_GLOBAL_ID}${card.globalId}`, CACHE_TTL, card.id);
+      pipeline.sAdd(KEYS.ALL_CARD_IDS, card.id);
+      pipeline.sAdd(`${KEYS.CARDS_BY_SET}${card.setCode}`, card.id);
+      await pipeline.exec();
+    } catch (error) {
+      console.error('[CardCache] Error caching card:', error);
+    }
+  }
+
+  /**
+   * Fetch a card from DB and cache it
+   */
+  private static async fetchCardFromDbAndCache(cardId: string): Promise<CachedCard | null> {
+    const card = await prisma.card.findUnique({
+      where: { id: cardId },
+      include: { translations: true, cardMarketPrices: true },
+    });
+
+    if (!card) return null;
+
+    const cachedCard = this.transformCardForCache(card);
+    await this.cacheCard(cachedCard);
+    return cachedCard;
+  }
+
+  /**
+   * Fetch multiple cards from DB and cache them
+   */
+  private static async fetchCardsFromDbAndCache(cardIds: string[]): Promise<CachedCard[]> {
+    const cards = await prisma.card.findMany({
+      where: { id: { in: cardIds } },
+      include: { translations: true, cardMarketPrices: true },
+    });
+
+    const cachedCards = cards.map(card => this.transformCardForCache(card));
+
+    // Cache all cards
+    for (const card of cachedCards) {
+      await this.cacheCard(card);
+    }
+
+    return cachedCards;
+  }
+
+  /**
+   * Get cache statistics
+   */
+  static async getCacheStats(): Promise<CacheStats> {
+    try {
+      const meta = await redisClient.hGetAll(KEYS.META);
+      const cardCount = await redisClient.sCard(KEYS.ALL_CARD_IDS);
+
+      // Estimate memory size (rough calculation)
+      const memorySizeBytes = cardCount * 2000; // ~2KB per card estimate
+
+      return {
+        cardCount,
+        lastReload: meta.lastReload || null,
+        memorySizeBytes,
+        isWarmedUp: this.isWarmedUp,
+      };
+    } catch (error) {
+      console.error('[CardCache] Error getting cache stats:', error);
+      return {
+        cardCount: 0,
+        lastReload: null,
+        memorySizeBytes: 0,
+        isWarmedUp: this.isWarmedUp,
+      };
+    }
+  }
+
+  /**
+   * Check if cache is warmed up
+   */
+  static isReady(): boolean {
+    return this.isWarmedUp;
+  }
+}

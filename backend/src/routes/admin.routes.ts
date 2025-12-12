@@ -5,6 +5,7 @@ import { AdminUserService } from '../services/admin/AdminUserService';
 import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminReportService } from '../services/admin/AdminReportService';
+import { CardCacheService } from '../services/cards/CardCacheService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
 import { loreCounterRoomStore } from '../services/loreCounter/LoreCounterRoomStore';
@@ -768,6 +769,50 @@ router.put('/reports/:id/under-review', async (req: AuthRequest, res) => {
   } catch (error: any) {
     console.error('Error marking report under review:', error);
     res.status(400).json({ error: error.message });
+  }
+});
+
+// ============================================
+// CACHE
+// ============================================
+
+/**
+ * GET /api/admin/cache/stats
+ * Get Redis card cache statistics
+ */
+router.get('/cache/stats', async (req: AuthRequest, res) => {
+  try {
+    const stats = await CardCacheService.getCacheStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching cache stats:', error);
+    res.status(500).json({ error: 'Failed to fetch cache stats' });
+  }
+});
+
+/**
+ * POST /api/admin/cache/reload
+ * Reload the Redis card cache from database
+ */
+router.post('/cache/reload', async (req: AuthRequest, res) => {
+  try {
+    console.log(`[Admin] Cache reload requested by ${req.user?.username}`);
+    const result = await CardCacheService.reloadCache();
+
+    if (result.success) {
+      res.json({
+        message: 'Cache reloaded successfully',
+        stats: result.stats,
+      });
+    } else {
+      res.status(500).json({
+        error: 'Cache reload failed',
+        stats: result.stats,
+      });
+    }
+  } catch (error) {
+    console.error('Error reloading cache:', error);
+    res.status(500).json({ error: 'Failed to reload cache' });
   }
 });
 

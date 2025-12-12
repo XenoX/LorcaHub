@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database';
 import { redisClient } from '../../config/redis';
+import { CardCacheService, CachedCard, CachedCardTranslation } from './CardCacheService';
 
 export class CardService {
   private static readonly BASE_CACHE_TTL = 3600; // 1 hour
@@ -8,6 +9,62 @@ export class CardService {
   private static getCacheTTL(): number {
     const jitter = Math.floor(Math.random() * 600); // ±10 minutes
     return this.BASE_CACHE_TTL + jitter;
+  }
+
+  /**
+   * Transform CachedCard to the format expected by API consumers
+   * Converts translations from Record<string, Translation> to array format
+   */
+  private static transformCachedCardToApiFormat(
+    cachedCard: CachedCard,
+    language?: string
+  ): any {
+    // Convert translations record to array
+    const translationsArray = Object.values(cachedCard.translations);
+
+    // If language specified, filter and sort translations
+    let orderedTranslations = translationsArray;
+    if (language) {
+      const langTranslation = cachedCard.translations[language];
+      const enTranslation = cachedCard.translations['en'];
+      orderedTranslations = langTranslation
+        ? [langTranslation, ...(enTranslation && enTranslation !== langTranslation ? [enTranslation] : [])]
+        : enTranslation
+          ? [enTranslation]
+          : translationsArray;
+    }
+
+    return {
+      id: cachedCard.id,
+      globalId: cachedCard.globalId,
+      setCode: cachedCard.setCode,
+      number: cachedCard.number,
+      variant: cachedCard.variant,
+      type: cachedCard.type,
+      cost: cachedCard.cost,
+      inkwell: cachedCard.inkwell,
+      colors: cachedCard.colors,
+      strength: cachedCard.strength,
+      willpower: cachedCard.willpower,
+      lore: cachedCard.lore,
+      moveCost: cachedCard.moveCost,
+      rarity: cachedCard.rarity,
+      imageUrl: cachedCard.imageUrl,
+      imageFoilUrl: cachedCard.imageFoilUrl,
+      hasNonFoil: cachedCard.hasNonFoil,
+      hasFoil: cachedCard.hasFoil,
+      cardMarketUrl: cachedCard.cardMarketUrl,
+      cardMarketProductId: cachedCard.cardMarketProductId,
+      coreAllowed: cachedCard.coreAllowed,
+      coreBannedSince: cachedCard.coreBannedSince ? new Date(cachedCard.coreBannedSince) : null,
+      infinityAllowed: cachedCard.infinityAllowed,
+      infinityBannedSince: cachedCard.infinityBannedSince ? new Date(cachedCard.infinityBannedSince) : null,
+      artists: cachedCard.artists,
+      createdAt: new Date(cachedCard.createdAt),
+      updatedAt: new Date(cachedCard.updatedAt),
+      translations: orderedTranslations,
+      cardMarketPrices: cachedCard.cardMarketPrices || [],
+    };
   }
 
   private static buildNumericFilter(operator: 'min' | 'max' | 'equal', value: number) {
@@ -459,16 +516,46 @@ export class CardService {
   }
 
   static async getCardById(cardId: string, language?: string) {
-    // If no language specified, fetch all translations and compute available languages
-    if (!language) {
-      const cacheKey = `card:${cardId}:all`;
-      const cached = await redisClient.get(cacheKey);
+    // Try to get from cache first
+    const cachedCard = await CardCacheService.getCardById(cardId);
 
-      if (cached) {
-        return JSON.parse(cached);
+    if (cachedCard) {
+      // If no language specified, return all translations with available languages
+      if (!language) {
+        const translationsArray = Object.values(cachedCard.translations);
+
+        // Compute available languages by comparing image content hashes
+        const extractImageHash = (url: string | null): string | null => {
+          if (!url) return null;
+          const match = url.match(/_([a-f0-9]{40})\.jpg$/);
+          return match ? match[1] : url;
+        };
+
+        const englishTranslation = cachedCard.translations['en'];
+        const englishImageHash = extractImageHash(englishTranslation?.imageUrl || null);
+
+        const availableLanguages = translationsArray
+          .filter(t => {
+            if (t.language === 'en') return true;
+            const translationHash = extractImageHash(t.imageUrl);
+            return translationHash && translationHash !== englishImageHash;
+          })
+          .map(t => t.language)
+          .sort();
+
+        return {
+          ...this.transformCachedCardToApiFormat(cachedCard),
+          availableLanguages,
+        };
       }
 
-      // Fetch card with ALL translations
+      // Return with specific language
+      return this.transformCachedCardToApiFormat(cachedCard, language);
+    }
+
+    // Fallback: card not in cache, try database directly
+    // This should rarely happen if cache is warmed up
+    if (!language) {
       const card = await prisma.card.findUnique({
         where: { id: cardId },
         include: {
@@ -477,16 +564,12 @@ export class CardService {
         },
       });
 
-      if (!card) {
-        return null;
-      }
+      if (!card) return null;
 
-      // Compute available languages by comparing image content hashes
-      // Extract hash from URL like: .../1_d23_HASH.jpg -> HASH
       const extractImageHash = (url: string | null): string | null => {
         if (!url) return null;
         const match = url.match(/_([a-f0-9]{40})\.jpg$/);
-        return match ? match[1] : url; // Fallback to full URL if no hash found
+        return match ? match[1] : url;
       };
 
       const englishTranslation = card.translations.find(t => t.language === 'en');
@@ -494,55 +577,30 @@ export class CardService {
 
       const availableLanguages = card.translations
         .filter(t => {
-          // English is always available if it exists
           if (t.language === 'en') return true;
-          // Other languages are available if they have a different image hash than English
           const translationHash = extractImageHash(t.imageUrl);
           return translationHash && translationHash !== englishImageHash;
         })
         .map(t => t.language)
         .sort();
 
-      const result = {
-        ...card,
-        availableLanguages,
-      };
-
-      // Cache result with jittered TTL to prevent stampede
-      await redisClient.setEx(cacheKey, this.getCacheTTL(), JSON.stringify(result));
-
-      return result;
+      return { ...card, availableLanguages };
     }
 
-    // Original behavior with specific language
-    const cacheKey = `card:${cardId}:${language}`;
-    const cached = await redisClient.get(cacheKey);
-
-    if (cached) {
-      return JSON.parse(cached);
-    }
-
-    // Fetch from database
     const card = await prisma.card.findUnique({
       where: { id: cardId },
       include: {
         translations: {
           where: {
-            OR: [
-              { language },
-              { language: 'en' },
-            ],
+            OR: [{ language }, { language: 'en' }],
           },
         },
         cardMarketPrices: true,
       },
     });
 
-    if (!card) {
-      return null;
-    }
+    if (!card) return null;
 
-    // Sort translations to put requested language first
     if (card.translations.length > 1) {
       card.translations.sort((a, b) => {
         if (a.language === language) return -1;
@@ -551,13 +609,29 @@ export class CardService {
       });
     }
 
-    // Cache result with jittered TTL to prevent stampede
-    await redisClient.setEx(cacheKey, this.getCacheTTL(), JSON.stringify(card));
-
     return card;
   }
 
   static async getAllCards(language = 'en') {
+    // Try to get from cache first
+    try {
+      const cachedCards = await CardCacheService.getAllCards();
+      if (cachedCards.length > 0) {
+        // Transform and filter by language, sort by set number then card number
+        return cachedCards
+          .map(card => this.transformCachedCardToApiFormat(card, language))
+          .sort((a, b) => {
+            const aSetNum = parseInt(a.setCode, 10) || 0;
+            const bSetNum = parseInt(b.setCode, 10) || 0;
+            if (aSetNum !== bSetNum) return aSetNum - bSetNum;
+            return a.number - b.number;
+          });
+      }
+    } catch (error) {
+      console.error('[CardService] Cache error in getAllCards, falling back to DB:', error);
+    }
+
+    // Fallback to database
     return prisma.card.findMany({
       include: {
         translations: {
@@ -574,21 +648,29 @@ export class CardService {
    * Returns array of {setCode, number} for each reprint
    */
   static async getCardReprints(cardId: string, language = 'en') {
-    // Get the card and its fullName
-    const card = await prisma.card.findUnique({
-      where: { id: cardId },
-      include: {
-        translations: {
-          where: { language },
-        },
-      },
-    });
+    // Try to get the card from cache first
+    const cachedCard = await CardCacheService.getCardById(cardId);
+    let fullName: string | null = null;
 
-    if (!card || !card.translations[0]) {
-      return [];
+    if (cachedCard) {
+      const translation = cachedCard.translations[language] || cachedCard.translations['en'];
+      fullName = translation?.fullName || null;
+    } else {
+      // Fallback to DB
+      const card = await prisma.card.findUnique({
+        where: { id: cardId },
+        include: {
+          translations: {
+            where: { language },
+          },
+        },
+      });
+      fullName = card?.translations[0]?.fullName || null;
     }
 
-    const fullName = card.translations[0].fullName;
+    if (!fullName) {
+      return [];
+    }
 
     // Find all cards with the same fullName (case-insensitive)
     const reprints = await prisma.cardTranslation.findMany({
@@ -637,23 +719,33 @@ export class CardService {
    * Only counts non-official decks with matching colors
    */
   static async getCardPopularity(cardId: string) {
-    // Get the card with its colors and fullName
-    const card = await prisma.card.findUnique({
-      where: { id: cardId },
-      include: {
-        translations: {
-          where: { language: 'en' },
-          select: { fullName: true },
-        },
-      },
-    });
+    // Try to get card data from cache first
+    const cachedCard = await CardCacheService.getCardById(cardId);
+    let fullName: string | null = null;
+    let cardColors: string[] = [];
 
-    if (!card || !card.translations[0]) {
-      return { deckCount: 0, totalDecks: 0, percentage: 0 };
+    if (cachedCard) {
+      const translation = cachedCard.translations['en'];
+      fullName = translation?.fullName || null;
+      cardColors = cachedCard.colors;
+    } else {
+      // Fallback to DB
+      const card = await prisma.card.findUnique({
+        where: { id: cardId },
+        include: {
+          translations: {
+            where: { language: 'en' },
+            select: { fullName: true },
+          },
+        },
+      });
+      fullName = card?.translations[0]?.fullName || null;
+      cardColors = card?.colors || [];
     }
 
-    const fullName = card.translations[0].fullName;
-    const cardColors = card.colors;
+    if (!fullName) {
+      return { deckCount: 0, totalDecks: 0, percentage: 0 };
+    }
 
     // Find all reprints (cards with the same fullName)
     const reprints = await prisma.cardTranslation.findMany({
@@ -704,9 +796,19 @@ export class CardService {
   }
 
   /**
-   * Get total card count in the database
+   * Get total card count (from cache if available)
    */
   static async getTotalCardCount() {
+    // Try to get count from cache first
+    try {
+      const stats = await CardCacheService.getCacheStats();
+      if (stats.isWarmedUp && stats.cardCount > 0) {
+        return stats.cardCount;
+      }
+    } catch (error) {
+      // Ignore cache errors, fall back to DB
+    }
+
     return prisma.card.count();
   }
 
@@ -869,7 +971,17 @@ export class CardService {
     // Deduplicate IDs
     const uniqueIds = [...new Set(cardIds)];
 
-    // Fetch all cards in a single query
+    // Try to get from cache first
+    try {
+      const cachedCards = await CardCacheService.getCardsByIds(uniqueIds);
+      if (cachedCards.length > 0) {
+        return cachedCards.map(card => this.transformCachedCardToApiFormat(card, language));
+      }
+    } catch (error) {
+      console.error('[CardService] Cache error in getCardsByIds, falling back to DB:', error);
+    }
+
+    // Fallback to database
     const cards = await prisma.card.findMany({
       where: {
         id: { in: uniqueIds },

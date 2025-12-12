@@ -11,15 +11,18 @@ import {
   getDecks,
   getTeams,
   getTournaments,
+  getCacheStats,
+  reloadCache,
   type GlobalStats,
   type ReportStats,
   type AdminUser,
   type AdminDeck,
   type AdminTeam,
+  type CacheStats,
 } from '../../services/adminService';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Trophy, User, Layers, Users, ExternalLink } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -39,12 +42,14 @@ export function AdminDashboard() {
   const { t } = useLanguage();
   const [stats, setStats] = useState<GlobalStats | null>(null);
   const [reportStats, setReportStats] = useState<ReportStats | null>(null);
+  const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
   const [latestUsers, setLatestUsers] = useState<AdminUser[]>([]);
   const [latestDecks, setLatestDecks] = useState<AdminDeck[]>([]);
   const [latestTeams, setLatestTeams] = useState<AdminTeam[]>([]);
   const [latestTournaments, setLatestTournaments] = useState<AdminTournament[]>([]);
   const [totalCards, setTotalCards] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [cacheReloading, setCacheReloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,10 +61,11 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, usersData, decksData, teamsData, tournamentsData] = await Promise.all([
+      const [statsData, reportsData, cardsCount, cacheData, usersData, decksData, teamsData, tournamentsData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         cardService.getTotalCardCount(),
+        getCacheStats().catch(() => null),
         getUsers({ limit: 5 }),
         getDecks({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
         getTeams({ limit: 5, sortBy: 'createdAt' }),
@@ -69,6 +75,7 @@ export function AdminDashboard() {
       setStats(statsData);
       setReportStats(reportsData);
       setTotalCards(cardsCount);
+      setCacheStats(cacheData);
       setLatestUsers(usersData.users);
       setLatestDecks(decksData.decks);
       setLatestTeams(teamsData.teams);
@@ -78,6 +85,18 @@ export function AdminDashboard() {
       setError(err.response?.data?.error || t.admin.dashboard.error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleReloadCache = async () => {
+    try {
+      setCacheReloading(true);
+      const result = await reloadCache();
+      setCacheStats(result.stats);
+    } catch (err: any) {
+      console.error('Error reloading cache:', err);
+    } finally {
+      setCacheReloading(false);
     }
   };
 
@@ -267,6 +286,57 @@ export function AdminDashboard() {
             <p className="text-3xl font-bold text-yellow-400">+{stats.recentActivity.newTournamentsLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
           </div>
         </div>
+
+        {/* Cache Stats */}
+        {cacheStats && (
+          <div className="bg-gray-800 rounded-lg border border-gray-700 mb-8">
+            <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Database size={18} className="text-cyan-400" />
+                <h3 className="font-semibold text-white">Cache Redis</h3>
+              </div>
+              <button
+                onClick={handleReloadCache}
+                disabled={cacheReloading}
+                className="flex items-center gap-2 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-800 disabled:cursor-not-allowed text-white text-sm rounded-lg transition-colors"
+              >
+                <RefreshCw size={14} className={cacheReloading ? 'animate-spin' : ''} />
+                {cacheReloading ? 'Rechargement...' : 'Recharger'}
+              </button>
+            </div>
+            <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <p className="text-xs text-gray-400 mb-1">Cartes en cache</p>
+                <p className="text-xl font-bold text-white">{cacheStats.cardCount.toLocaleString()}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-400 mb-1">Taille mémoire</p>
+                <p className="text-xl font-bold text-white">
+                  {(cacheStats.memorySizeBytes / (1024 * 1024)).toFixed(1)} MB
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-400 mb-1">Statut</p>
+                <p className={`text-xl font-bold ${cacheStats.isWarmedUp ? 'text-green-400' : 'text-orange-400'}`}>
+                  {cacheStats.isWarmedUp ? 'Actif' : 'Froid'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-400 mb-1">Dernier rechargement</p>
+                <p className="text-sm font-medium text-white">
+                  {cacheStats.lastReload
+                    ? new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'Jamais'}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Latest Items Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
