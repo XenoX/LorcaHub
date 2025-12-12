@@ -736,9 +736,9 @@ export function LoreCounterPage() {
       history: prev.history.slice(0, -1),
     }));
 
-    // Update shared state if in shared mode
+    // Update shared state if in shared mode (send the inverse delta)
     if (isSharedMode && socketHook.canInteractWithPlayer(lastEntry.player)) {
-      socketHook.updateScore(lastEntry.player, newScore);
+      socketHook.updateScore(lastEntry.player, -lastEntry.change);
     }
   }, [state, isSharedMode, socketHook]);
 
@@ -768,9 +768,9 @@ export function LoreCounterPage() {
       ],
     }));
 
-    // Update shared state if in shared mode
+    // Update shared state if in shared mode (send the delta to reapply)
     if (isSharedMode && socketHook.canInteractWithPlayer(entryToRedo.player)) {
-      socketHook.updateScore(entryToRedo.player, newScore);
+      socketHook.updateScore(entryToRedo.player, entryToRedo.change);
     }
   }, [redoStack, state, isSharedMode, socketHook]);
 
