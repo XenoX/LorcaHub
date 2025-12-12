@@ -31,7 +31,7 @@ module.exports = {
       // Auto-restart configuration
       autorestart: true,
       watch: false,  // Set to true in development to auto-reload on file changes
-      max_memory_restart: '500M',  // Restart if memory usage exceeds 500MB
+      max_memory_restart: '800M',  // Restart if memory usage exceeds 800MB
 
       // Restart strategies
       min_uptime: '10s',  // Consider app unstable if it exits in less than 10s
