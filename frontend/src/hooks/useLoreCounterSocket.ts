@@ -244,6 +244,20 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
       }
     });
 
+    newSocket.on('loreCounter:participantReconnected', ({ oldSocketId, newSocketId, displayName }: { oldSocketId: string; newSocketId: string; role: Role; displayName: string }) => {
+      console.log(`[LoreCounter] Participant ${displayName} reconnected (${oldSocketId} -> ${newSocketId})`);
+      setParticipants((prev) => prev.map((p) =>
+        p.socketId === oldSocketId
+          ? { ...p, socketId: newSocketId }
+          : p
+      ));
+    });
+
+    newSocket.on('loreCounter:participantDisconnected', ({ displayName }: { socketId: string; displayName: string }) => {
+      console.log(`[LoreCounter] Participant ${displayName} disconnected (waiting for reconnect)`);
+      // Optionally mark participant as disconnected in UI
+    });
+
     newSocket.on('loreCounter:roomClosed', () => {
       setError('ROOM_CLOSED');
       setMyRole(null);
