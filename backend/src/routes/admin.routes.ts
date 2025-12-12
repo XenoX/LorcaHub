@@ -286,6 +286,57 @@ router.delete('/lore-counter/rooms/:roomId', devLocalOnly, async (req: express.R
 router.use(authenticate, requireModerator);
 
 // ============================================
+// ROOM STATS (Lore Counter + Duel)
+// ============================================
+
+/**
+ * GET /api/admin/room-stats
+ * Get stats for active Lore Counter and Duel rooms
+ */
+router.get('/room-stats', async (req: AuthRequest, res) => {
+  try {
+    // Lore Counter stats (in-memory)
+    const loreCounterStats = loreCounterRoomStore.getStats();
+
+    // Duel room stats (database)
+    const activeDuelRooms = await prisma.duelRoom.count({
+      where: {
+        status: {
+          notIn: ['COMPLETED', 'ABANDONED'],
+        },
+      },
+    });
+
+    const duelRoomsByStatus = await prisma.duelRoom.groupBy({
+      by: ['status'],
+      _count: { status: true },
+      where: {
+        status: {
+          notIn: ['COMPLETED', 'ABANDONED'],
+        },
+      },
+    });
+
+    res.json({
+      loreCounter: {
+        activeRooms: loreCounterStats.totalRooms,
+        totalParticipants: loreCounterStats.totalParticipants,
+      },
+      duel: {
+        activeRooms: activeDuelRooms,
+        byStatus: duelRoomsByStatus.reduce((acc, item) => {
+          acc[item.status] = item._count.status;
+          return acc;
+        }, {} as Record<string, number>),
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching room stats:', error);
+    res.status(500).json({ error: 'Failed to fetch room stats' });
+  }
+});
+
+// ============================================
 // USERS
 // ============================================
 

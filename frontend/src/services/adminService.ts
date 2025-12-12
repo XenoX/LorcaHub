@@ -362,6 +362,62 @@ export async function getTournaments(params?: {
   return response.data;
 }
 
+export async function getTodayTournaments() {
+  // Get ONGOING tournaments
+  const ongoingResponse = await axios.get<{ tournaments: any[]; total: number }>(
+    `${API_URL}/api/admin/tournaments`,
+    { params: { status: 'ONGOING', limit: 20 } }
+  );
+
+  // Get PUBLISHED tournaments (to filter those starting today)
+  const publishedResponse = await axios.get<{ tournaments: any[]; total: number }>(
+    `${API_URL}/api/admin/tournaments`,
+    { params: { status: 'PUBLISHED', limit: 50 } }
+  );
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  // Filter published tournaments starting today
+  const startingToday = publishedResponse.data.tournaments.filter((t: any) => {
+    const startDate = new Date(t.startDate);
+    return startDate >= today && startDate < tomorrow;
+  });
+
+  // Combine and deduplicate
+  const allTournaments = [...ongoingResponse.data.tournaments, ...startingToday];
+  const uniqueTournaments = allTournaments.filter(
+    (t, index, self) => index === self.findIndex((t2) => t2.id === t.id)
+  );
+
+  // Sort by startDate
+  return uniqueTournaments.sort(
+    (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+  );
+}
+
+// ============================================
+// ROOM STATS
+// ============================================
+
+export interface RoomStats {
+  loreCounter: {
+    activeRooms: number;
+    totalParticipants: number;
+  };
+  duel: {
+    activeRooms: number;
+    byStatus: Record<string, number>;
+  };
+}
+
+export async function getRoomStats() {
+  const response = await axios.get<RoomStats>(`${API_URL}/api/admin/room-stats`);
+  return response.data;
+}
+
 // ============================================
 // REPORTS
 // ============================================
