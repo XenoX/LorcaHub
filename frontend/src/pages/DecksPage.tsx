@@ -446,7 +446,7 @@ function DecksPageContent() {
               activeTab === 'community' && !!user,
               !!user
             )}
-            onFilterClick={() => setIsFilterOpen(true)}
+            onFilterClick={() => setIsFilterOpen((prev) => !prev)}
             isAuthenticated={!!user}
           />
           <BottomSheet
