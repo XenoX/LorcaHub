@@ -404,7 +404,7 @@ export function Header() {
                       {user.displayName.charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <span className="text-sm font-medium text-gray-200">{user.displayName}</span>
+                  <span className="hidden lg:inline text-sm font-medium text-gray-200">{user.displayName}</span>
                   <svg
                     className={`w-4 h-4 text-amber-400/60 transition-transform duration-200 ${openDropdown === 'user' ? 'rotate-180' : ''}`}
                     fill="none"
