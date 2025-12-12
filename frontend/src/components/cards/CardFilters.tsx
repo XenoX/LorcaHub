@@ -38,12 +38,13 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
   const selected: SelectedFilter[] = [];
   const filterTypes = (t.filters as Record<string, unknown>)?.filterTypes as Record<string, string> | undefined;
 
-  // Convert query to text filter
+  // Convert query to name or text filter based on searchMode
   if (filters.query) {
+    const isNameSearch = filters.searchMode === 'name';
     selected.push({
-      type: 'text',
+      type: isNameSearch ? 'name' : 'text',
       value: filters.query,
-      displayLabel: `${filterTypes?.text || 'Text'}: ${filters.query}`,
+      displayLabel: `${filterTypes?.[isNameSearch ? 'name' : 'text'] || (isNameSearch ? 'Name' : 'Text')}: ${filters.query}`,
     });
   }
 
@@ -87,7 +88,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     if (currentValues !== newValues) {
       setSelectedFilters(newSelectedFilters);
     }
-  }, [filters.query, filters.keyword, filters.subtypes?.join(','), t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filters.query, filters.keyword, filters.subtypes?.join(','), filters.searchMode, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Charger les sets au montage du composant
   useEffect(() => {
@@ -178,6 +179,17 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
       }
     });
 
+    // Determine search mode based on filter types
+    // If we have names and no text queries, it's a name search
+    const hasNames = names.length > 0;
+    const hasTextQueries = textQueries.length > 0;
+    let searchMode: 'name' | 'full' | undefined;
+    if (hasNames && !hasTextQueries) {
+      searchMode = 'name';
+    } else if (hasTextQueries) {
+      searchMode = 'full';
+    }
+
     // Update filters object
     onChange({
       ...filters,
@@ -185,6 +197,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
       query: textQueries.length > 0 ? textQueries.join(' ') : names.length > 0 ? names.join(' ') : undefined,
       keyword: abilities.length > 0 ? abilities.join(' ') : undefined,
       subtypes: subtypes.length > 0 ? subtypes : undefined,
+      searchMode,
     });
   };
 
