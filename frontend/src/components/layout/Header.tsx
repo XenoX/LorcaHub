@@ -197,6 +197,13 @@ export function Header() {
                     >
                       {t.nav.myDecks}
                     </button>
+                    <Link
+                      to="/decks?tab=teamDecks"
+                      onClick={closeDropdown}
+                      className="block px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                    >
+                      {t.decks.teamDecksTab}
+                    </Link>
                   </div>
                 </>
               )}
@@ -576,6 +583,13 @@ export function Header() {
                       >
                         {t.nav.myDecks}
                       </button>
+                      <Link
+                        to="/decks?tab=teamDecks"
+                        onClick={() => closeMobileMenu()}
+                        className="px-4 py-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                      >
+                        {t.decks.teamDecksTab}
+                      </Link>
                     </div>
                   </div>
 
