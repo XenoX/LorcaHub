@@ -6,6 +6,7 @@ import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminReportService } from '../services/admin/AdminReportService';
 import { CardCacheService } from '../services/cards/CardCacheService';
+import { CollectionService } from '../services/collection/CollectionService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
 import { loreCounterRoomStore } from '../services/loreCounter/LoreCounterRoomStore';
@@ -849,6 +850,9 @@ router.post('/cache/reload', async (req: AuthRequest, res) => {
   try {
     console.log(`[Admin] Cache reload requested by ${req.user?.username}`);
     const result = await CardCacheService.reloadCache();
+
+    // Invalidate special cards cache (it depends on card data)
+    await CollectionService.invalidateSpecialCardsCache();
 
     if (result.success) {
       res.json({
