@@ -74,12 +74,10 @@ export function performanceLogger(req: Request, res: Response, next: NextFunctio
  */
 export function logMemoryUsage(context: string) {
   const usage = process.memoryUsage();
-  console.log(`[MEMORY] ${context}:`, {
-    heapUsed: `${(usage.heapUsed / 1024 / 1024).toFixed(2)}MB`,
-    heapTotal: `${(usage.heapTotal / 1024 / 1024).toFixed(2)}MB`,
-    rss: `${(usage.rss / 1024 / 1024).toFixed(2)}MB`,
-    external: `${(usage.external / 1024 / 1024).toFixed(2)}MB`,
-  });
+  const heapUsed = (usage.heapUsed / 1024 / 1024).toFixed(2);
+  const heapTotal = (usage.heapTotal / 1024 / 1024).toFixed(2);
+  const rss = (usage.rss / 1024 / 1024).toFixed(2);
+  console.log(`[MEMORY] ${context}: Heap ${heapUsed}MB / ${heapTotal}MB, RSS: ${rss}MB`);
 }
 
 /**
