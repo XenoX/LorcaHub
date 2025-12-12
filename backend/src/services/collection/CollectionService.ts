@@ -1,5 +1,6 @@
 import { PrismaClient, CardRarity } from '@prisma/client';
 import { redisClient } from '../../config/redis';
+import { CardCacheService } from '../cards/CardCacheService';
 
 const prisma = new PrismaClient();
 
@@ -523,47 +524,31 @@ export class CollectionService {
    * Get all special/promo cards grouped by section (variant: P1, P2, C1, D23, etc.)
    * Includes all cards that belong to a promo section based on cardIdentifier
    * Example: "24A/P2 FR 7" belongs to P2 section even though variant is "A"
+   *
+   * Optimized to use CardCacheService instead of direct DB query
    */
   async getSpecialCards(userId: string) {
-    // Get all cards with translations to check cardIdentifier
+    // Get all cards from cache (already loaded at server startup)
+    const allCachedCards = await CardCacheService.getAllCards();
+
+    // Filter for variant cards with the same conditions as before
     // For SPECIAL rarity, include cards with hasNonFoil OR hasFoil
-    const allCards = await prisma.card.findMany({
-      where: {
-        variant: {
-          not: null,
-        },
-        OR: [
-          // SPECIAL cards: only those with hasNonFoil or hasFoil
-          {
-            rarity: CardRarity.SPECIAL,
-            OR: [
-              { hasNonFoil: true },
-              { hasFoil: true },
-            ],
-          },
-          // Other rarities: all cards
-          {
-            rarity: {
-              not: CardRarity.SPECIAL,
-            },
-          },
-        ],
-      },
-      include: {
-        translations: true,
-        cardMarketPrices: true,
-        set: {
-          include: {
-            translations: true,
-          },
-        },
-      },
+    const variantCards = allCachedCards.filter(card => {
+      if (!card.variant) return false;
+
+      if (card.rarity === CardRarity.SPECIAL) {
+        // SPECIAL cards: only those with hasNonFoil or hasFoil
+        return card.hasNonFoil || card.hasFoil;
+      }
+      // Other rarities: all cards with variant
+      return true;
     });
 
     // Filter cards that have a promo section in their cardIdentifier
     // Promo sections: P1, P2, P3, C1, D23, Q1, Q2, etc.
-    const promoCards = allCards.filter(card => {
-      const frTranslation = card.translations.find(t => t.language === 'fr');
+    const promoCards = variantCards.filter(card => {
+      // CachedCard has translations as Record<string, CachedCardTranslation>
+      const frTranslation = card.translations['fr'];
       if (!frTranslation?.cardIdentifier) return false;
 
       // Check if cardIdentifier contains a promo section
@@ -613,7 +598,8 @@ export class CollectionService {
       let section = 'OTHER';
 
       // Try to find a French translation to extract the section
-      const frTranslation = card.translations.find(t => t.language === 'fr');
+      // CachedCard has translations as Record<string, CachedCardTranslation>
+      const frTranslation = card.translations['fr'];
       if (frTranslation?.cardIdentifier) {
         // cardIdentifier formats:
         // - "24A/P2 FR 7" -> section is P2 (after /)
@@ -641,8 +627,14 @@ export class CollectionService {
 
       const collectionItem = collectionMap.get(card.id);
 
+      // Convert CachedCard translations (Record) to array format expected by frontend
+      const translationsArray = Object.values(card.translations);
+
       const cardWithCollection = {
-        card,
+        card: {
+          ...card,
+          translations: translationsArray,
+        },
         quantity: collectionItem?.quantity || 0,
         foilQuantity: collectionItem?.foilQuantity || 0,
       };
