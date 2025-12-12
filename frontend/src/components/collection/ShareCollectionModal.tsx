@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/i18n/LanguageContext';
 
@@ -11,10 +12,25 @@ export function ShareCollectionModal({ isOpen, onClose }: ShareCollectionModalPr
   const { user } = useAuth();
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [isQrZoomed, setIsQrZoomed] = useState(false);
+
+  const collectionUrl = user ? `${window.location.origin}/collection/public/${user.id}` : '';
+
+  useEffect(() => {
+    if (isOpen && user) {
+      QRCode.toDataURL(collectionUrl, {
+        width: 160,
+        margin: 2,
+        color: {
+          dark: '#FFFFFF',
+          light: '#1F2937',
+        },
+      }).then(setQrCodeDataUrl).catch(console.error);
+    }
+  }, [isOpen, user, collectionUrl]);
 
   if (!isOpen || !user) return null;
-
-  const collectionUrl = `${window.location.origin}/collection/public/${user.id}`;
 
   const handleCopyLink = async () => {
     try {
@@ -78,44 +94,77 @@ export function ShareCollectionModal({ isOpen, onClose }: ShareCollectionModalPr
           </button>
         </div>
 
-        {/* Collection URL with copy button */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            {t.collection?.shareLinkLabel || 'Collection Link'}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={collectionUrl}
-              readOnly
-              className="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none"
-            />
-            <button
-              onClick={handleCopyLink}
-              className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
-                copied
-                  ? 'bg-green-600 text-white'
-                  : 'bg-purple-600 hover:bg-purple-700 text-white'
-              }`}
-            >
-              {copied ? (
-                <>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  {t.collection?.copied || 'Copied!'}
-                </>
-              ) : (
-                <>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  {t.collection?.copy || 'Copy'}
-                </>
-              )}
-            </button>
+        {/* Collection URL with QR code */}
+        <div className="mb-6 flex flex-col sm:flex-row gap-4">
+          {/* QR Code */}
+          {qrCodeDataUrl && (
+            <div className="flex justify-center sm:justify-start flex-shrink-0">
+              <button
+                onClick={() => setIsQrZoomed(true)}
+                className="focus:outline-none focus:ring-2 focus:ring-purple-500 rounded-lg transition hover:opacity-80"
+              >
+                <img
+                  src={qrCodeDataUrl}
+                  alt="QR Code"
+                  className="w-28 h-28 rounded-lg cursor-zoom-in"
+                />
+              </button>
+            </div>
+          )}
+
+          {/* URL and copy button */}
+          <div className="flex-1 flex flex-col justify-center">
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              {t.collection?.shareLinkLabel || 'Collection Link'}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={collectionUrl}
+                readOnly
+                className="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none text-sm"
+              />
+              <button
+                onClick={handleCopyLink}
+                className={`p-2 sm:px-4 sm:py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
+                  copied
+                    ? 'bg-green-600 text-white'
+                    : 'bg-purple-600 hover:bg-purple-700 text-white'
+                }`}
+              >
+                {copied ? (
+                  <>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span className="hidden sm:inline">{t.collection?.copied || 'Copied!'}</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span className="hidden sm:inline">{t.collection?.copy || 'Copy'}</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* QR Code Zoom Modal */}
+        {isQrZoomed && qrCodeDataUrl && (
+          <div
+            className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-[60]"
+            onClick={() => setIsQrZoomed(false)}
+          >
+            <img
+              src={qrCodeDataUrl}
+              alt="QR Code"
+              className="w-64 h-64 rounded-lg cursor-zoom-out"
+            />
+          </div>
+        )}
 
         {/* Info message */}
         <div className="mb-6 bg-purple-900 bg-opacity-30 border border-purple-600 rounded-lg p-4">

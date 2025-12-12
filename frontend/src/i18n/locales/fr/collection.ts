@@ -1,7 +1,9 @@
 export const collection = {
-  title: 'Ma Collection',
+  title: 'Ma collection',
   subtitle: 'Suivez votre progression à travers tous les chapitres',
   filters: 'Filtres',
+  activeFilter: 'filtre actif',
+  activeFilters: 'filtres actifs',
   cards: 'Cartes',
   cardsList: 'Liste des cartes',
   setCode: 'Code',
@@ -34,6 +36,7 @@ export const collection = {
   helpSpecial: 'Cartes spéciales : Epic, Enchanted, Iconic, Special (inclut les versions foil)',
   collectionModeHint: 'Sélectionnez "Possédées" ou "Manquantes" pour voir l\'effet du mode de collection',
   // Public collection
+  public: 'Publique',
   publicCollection: 'Collection Publique',
   publicCollectionDescription: 'Permettre aux autres de voir votre collection',
   toggleError: 'Échec du basculement de la visibilité de la collection',

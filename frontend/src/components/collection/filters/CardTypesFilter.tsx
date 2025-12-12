@@ -29,7 +29,7 @@ export function CardTypesFilter({ value, onChange, className = '' }: CardTypesFi
       <label className="sr-only">
         {t.filters.types}
       </label>
-      <div className="flex flex-wrap gap-2 justify-start md:justify-end w-full">
+      <div className="flex flex-wrap gap-2 justify-start">
         {types.map((type) => (
           <button
             key={type}

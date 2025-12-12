@@ -5,12 +5,15 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
 import { ChapterFilters, ChapterFiltersType } from '@/components/collection/ChapterFilters';
+import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { collectionService } from '@/services/collectionService';
 import { userService } from '@/services/userService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
+import { countActiveChapterFilters } from '@/utils/collectionFiltersUtils';
 import type { Card } from '@/types/card.types';
 import type { CollectionFilters } from '@/types/collection.types';
 
@@ -28,6 +31,9 @@ export function PublicChapterCardsPage() {
   const [filters, setFilters] = useState<ChapterFiltersType>(DEFAULT_FILTERS);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const isMobile = useIsMobileDevice();
+  const activeFiltersCount = countActiveChapterFilters(filters);
 
   // Fetch public user profile
   const { data: userProfile } = useQuery({
@@ -223,7 +229,7 @@ export function PublicChapterCardsPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto py-8">
+      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Public Collection Badge */}
         <div className="mb-4 flex items-center gap-2">
           <span className="inline-flex items-center gap-2 px-3 py-1 bg-purple-600 bg-opacity-30 border border-purple-500 rounded-lg text-purple-200 text-sm font-semibold">
@@ -287,14 +293,18 @@ export function PublicChapterCardsPage() {
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="mb-6">
-          <ChapterFilters
-            filters={filters}
-            onChange={setFilters}
-            onReset={handleResetFilters}
-          />
-        </div>
+        {/* Filters - Desktop only */}
+        {!isMobile && (
+          <div className="mb-6">
+            <ChapterFilters
+              filters={filters}
+              onChange={setFilters}
+              onReset={handleResetFilters}
+              isOpen={isFilterOpen}
+              onOpenChange={setIsFilterOpen}
+            />
+          </div>
+        )}
 
         {/* Loading State */}
         {isLoading && (
@@ -334,6 +344,26 @@ export function PublicChapterCardsPage() {
           </div>
         )}
       </div>
+
+      {/* Mobile Filter Bar */}
+      {isMobile && (
+        <>
+          <MobileFilterBar
+            searchQuery={filters.query || ''}
+            onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
+            activeFiltersCount={activeFiltersCount}
+            onFilterClick={() => setIsFilterOpen(true)}
+          />
+          <ChapterFilters
+            filters={filters}
+            onChange={setFilters}
+            onReset={handleResetFilters}
+            isMobile={true}
+            isOpen={isFilterOpen}
+            onOpenChange={setIsFilterOpen}
+          />
+        </>
+      )}
 
       <Footer />
 

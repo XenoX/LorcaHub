@@ -5,12 +5,15 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
 import { ChapterFilters } from '@/components/collection/ChapterFilters';
+import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useCollectionFilters } from '@/hooks/useCollectionFilters';
+import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
+import { countActiveChapterFilters } from '@/utils/collectionFiltersUtils';
 import type { Card } from '@/types/card.types';
 import type { CollectionFilters } from '@/types/collection.types';
 
@@ -20,6 +23,9 @@ export function SpecialCardsPage() {
   const [filters, setFilters, resetFilters] = useCollectionFilters('chapter');
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const isMobile = useIsMobileDevice();
+  const activeFiltersCount = countActiveChapterFilters(filters);
 
   // Load all special cards
   const { data: sections, isLoading, isError, refetch } = useQuery({
@@ -173,9 +179,9 @@ export function SpecialCardsPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto py-8">
+      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Back button and title */}
-        <div className="mb-8">
+        <div className="mb-8 px-4 md:px-0">
           <button
             onClick={() => navigate('/collection')}
             className="mb-4 flex items-center gap-2 text-gray-400 hover:text-white transition"
@@ -224,14 +230,18 @@ export function SpecialCardsPage() {
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="mb-6">
-          <ChapterFilters
-            filters={filters}
-            onChange={setFilters}
-            onReset={handleResetFilters}
-          />
-        </div>
+        {/* Filters - Desktop only */}
+        {!isMobile && (
+          <div className="mb-6 px-4 md:px-0">
+            <ChapterFilters
+              filters={filters}
+              onChange={setFilters}
+              onReset={handleResetFilters}
+              isOpen={isFilterOpen}
+              onOpenChange={setIsFilterOpen}
+            />
+          </div>
+        )}
 
         {/* Loading State */}
         {isLoading && (
@@ -259,7 +269,7 @@ export function SpecialCardsPage() {
             {filteredSections.map((section) => (
               <div key={section.section}>
                 {/* Section Header */}
-                <div className="mb-4">
+                <div className="mb-4 px-4 md:px-0">
                   <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
                     {t.collection?.section || 'Section'} {formatSectionName(section.section)}
                   </h2>
@@ -288,6 +298,26 @@ export function SpecialCardsPage() {
           </div>
         )}
       </div>
+
+      {/* Mobile Filter Bar */}
+      {isMobile && (
+        <>
+          <MobileFilterBar
+            searchQuery={filters.query || ''}
+            onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
+            activeFiltersCount={activeFiltersCount}
+            onFilterClick={() => setIsFilterOpen(true)}
+          />
+          <ChapterFilters
+            filters={filters}
+            onChange={setFilters}
+            onReset={handleResetFilters}
+            isMobile={true}
+            isOpen={isFilterOpen}
+            onOpenChange={setIsFilterOpen}
+          />
+        </>
+      )}
 
       <Footer />
 

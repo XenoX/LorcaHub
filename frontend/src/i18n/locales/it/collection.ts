@@ -2,6 +2,8 @@ export const collection = {
     title: 'La Mia Collezione',
     subtitle: 'Segui i tuoi progressi attraverso tutti i capitoli',
     filters: 'Filtri',
+    activeFilter: 'filtro attivo',
+    activeFilters: 'filtri attivi',
     cards: 'Carte',
     cardsList: 'Elenco carte',
     setCode: 'Codice',
@@ -34,6 +36,7 @@ export const collection = {
     helpSpecial: 'Carte speciali: Epic, Enchanted, Iconic, Special (include versioni foil)',
     collectionModeHint: 'Seleziona "Possedute" o "Mancanti" per vedere l\'effetto della modalità collezione',
     // Public collection
+    public: 'Pubblica',
     publicCollection: 'Collezione Pubblica',
     publicCollectionDescription: 'Permetti ad altri di vedere la tua collezione',
     toggleError: 'Impossibile attivare/disattivare la visibilità della collezione',

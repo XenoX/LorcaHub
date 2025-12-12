@@ -2,6 +2,8 @@ export const collection = {
   title: 'My Collection',
   subtitle: 'Track your progress across all chapters',
   filters: 'Filters',
+  activeFilter: 'active filter',
+  activeFilters: 'active filters',
   cards: 'Cards',
   cardsList: 'Cards list',
   setCode: 'Code',
@@ -34,6 +36,7 @@ export const collection = {
   helpSpecial: 'Special cards: Epic, Enchanted, Iconic, Special (includes foil versions)',
   collectionModeHint: 'Select "Owned" or "Missing" to see the effect of the collection mode',
   // Public collection
+  public: 'Public',
   publicCollection: 'Public Collection',
   publicCollectionDescription: 'Allow others to view your collection',
   toggleError: 'Failed to toggle collection visibility',

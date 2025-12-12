@@ -2,6 +2,8 @@ export const collection = {
   title: 'Meine Sammlung',
   subtitle: 'Verfolgen Sie Ihren Fortschritt durch alle Kapitel',
   filters: 'Filter',
+  activeFilter: 'aktiver Filter',
+  activeFilters: 'aktive Filter',
   cards: 'Karten',
   cardsList: 'Kartenliste',
   setCode: 'Code',
@@ -34,6 +36,7 @@ export const collection = {
   helpSpecial: 'Spezielle Karten: Epic, Enchanted, Iconic, Special (einschließlich Foil-Versionen)',
   collectionModeHint: 'Wählen Sie "Besessen" oder "Fehlend", um die Wirkung des Sammlungsmodus zu sehen',
   // Public collection
+  public: 'Öffentlich',
   publicCollection: 'Öffentliche Sammlung',
   publicCollectionDescription: 'Erlauben Sie anderen, Ihre Sammlung anzusehen',
   toggleError: 'Fehler beim Umschalten der Sammlungssichtbarkeit',
