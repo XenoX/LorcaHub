@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Mock database and redis - must be hoisted for vi.mock
-const { mockPrisma, mockRedisClient } = vi.hoisted(() => {
+// Mock database and CardCacheService - must be hoisted for vi.mock
+const { mockPrisma, mockCardCacheService } = vi.hoisted(() => {
   return {
     mockPrisma: {
       card: {
@@ -10,9 +10,9 @@ const { mockPrisma, mockRedisClient } = vi.hoisted(() => {
         count: vi.fn(),
       },
     },
-    mockRedisClient: {
-      get: vi.fn(),
-      setEx: vi.fn(),
+    mockCardCacheService: {
+      getCardById: vi.fn(),
+      getAllCards: vi.fn(),
     },
   };
 });
@@ -21,8 +21,8 @@ vi.mock('../../config/database', () => ({
   prisma: mockPrisma,
 }));
 
-vi.mock('../../config/redis', () => ({
-  redisClient: mockRedisClient,
+vi.mock('./CardCacheService', () => ({
+  CardCacheService: mockCardCacheService,
 }));
 
 import { CardService } from './CardService';
@@ -616,193 +616,243 @@ describe('CardService', () => {
   });
 
   describe('getCardById', () => {
-    const mockCard = {
+    const mockCachedCard = {
       id: '1',
       globalId: 1,
-      name: 'Mickey Mouse',
-      translations: [
-        {
+      setCode: 'TFC',
+      number: 1,
+      variant: null,
+      type: 'CHARACTER',
+      cost: 3,
+      inkwell: true,
+      colors: ['Amber'],
+      strength: 3,
+      willpower: 4,
+      lore: 1,
+      moveCost: null,
+      rarity: 'COMMON',
+      imageUrl: 'https://example.com/card.jpg',
+      imageFoilUrl: null,
+      hasNonFoil: true,
+      hasFoil: false,
+      cardMarketUrl: null,
+      cardMarketProductId: null,
+      coreAllowed: true,
+      coreBannedSince: null,
+      infinityAllowed: true,
+      infinityBannedSince: null,
+      artists: ['Artist'],
+      createdAt: '2024-01-01T00:00:00.000Z',
+      updatedAt: '2024-01-01T00:00:00.000Z',
+      translations: {
+        en: {
           id: '1',
           language: 'en',
           name: 'Mickey Mouse',
+          version: 'Brave Little Tailor',
+          fullName: 'Mickey Mouse - Brave Little Tailor',
+          text: 'Some text',
+          flavorText: null,
+          imageUrl: 'https://example.com/card.jpg',
+          story: null,
+          cardIdentifier: null,
+          thumbnailUrl: null,
+          abilities: [],
+          keywordAbilities: [],
+          subtypes: [],
         },
-      ],
+        fr: {
+          id: '2',
+          language: 'fr',
+          name: 'Mickey Mouse',
+          version: 'Brave Petit Tailleur',
+          fullName: 'Mickey Mouse - Brave Petit Tailleur',
+          text: 'Du texte',
+          flavorText: null,
+          imageUrl: 'https://example.com/card-fr.jpg',
+          story: null,
+          cardIdentifier: null,
+          thumbnailUrl: null,
+          abilities: [],
+          keywordAbilities: [],
+          subtypes: [],
+        },
+      },
     };
 
     it('should return cached card if available', async () => {
-      mockRedisClient.get.mockResolvedValue(JSON.stringify(mockCard));
+      mockCardCacheService.getCardById.mockResolvedValue(mockCachedCard);
 
       const result = await CardService.getCardById('1', 'en');
 
-      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:en');
-      expect(result).toEqual(mockCard);
-      expect(mockPrisma.card.findUnique).not.toHaveBeenCalled();
-    });
-
-    it('should fetch from database if not cached', async () => {
-      mockRedisClient.get.mockResolvedValue(null);
-      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
-
-      const result = await CardService.getCardById('1', 'en');
-
-      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:en');
-      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
-        where: { id: '1' },
-        include: {
-          cardMarketPrices: true,
-          translations: {
-            where: {
-              OR: [{ language: 'en' }, { language: 'en' }],
-            },
-          },
-        },
-      });
-      expect(result).toEqual(mockCard);
-    });
-
-    it('should cache result after fetching from database', async () => {
-      mockRedisClient.get.mockResolvedValue(null);
-      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
-
-      await CardService.getCardById('1', 'en');
-
-      // TTL has jitter: base 3600 + random 0-600
-      expect(mockRedisClient.setEx).toHaveBeenCalledWith(
-        'card:1:en',
-        expect.any(Number),
-        JSON.stringify(mockCard)
-      );
-      const ttl = mockRedisClient.setEx.mock.calls[0][1];
-      expect(ttl).toBeGreaterThanOrEqual(3600);
-      expect(ttl).toBeLessThanOrEqual(4200);
+      expect(mockCardCacheService.getCardById).toHaveBeenCalledWith('1');
+      expect(result).toBeDefined();
+      expect(result?.id).toBe('1');
     });
 
     it('should return null if card not found', async () => {
-      mockRedisClient.get.mockResolvedValue(null);
-      mockPrisma.card.findUnique.mockResolvedValue(null);
+      mockCardCacheService.getCardById.mockResolvedValue(null);
 
       const result = await CardService.getCardById('999', 'en');
 
       expect(result).toBeNull();
-      expect(mockRedisClient.setEx).not.toHaveBeenCalled();
     });
 
     it('should support different languages', async () => {
-      mockRedisClient.get.mockResolvedValue(null);
-      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+      mockCardCacheService.getCardById.mockResolvedValue(mockCachedCard);
 
-      await CardService.getCardById('1', 'fr');
+      const result = await CardService.getCardById('1', 'fr');
 
-      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:fr');
-      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
-        where: { id: '1' },
-        include: {
-          cardMarketPrices: true,
-          translations: {
-            where: {
-              OR: [{ language: 'fr' }, { language: 'en' }],
-            },
-          },
-        },
-      });
+      expect(mockCardCacheService.getCardById).toHaveBeenCalledWith('1');
+      expect(result).toBeDefined();
     });
 
     it('should use default language if not specified', async () => {
-      mockRedisClient.get.mockResolvedValue(null);
-      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+      mockCardCacheService.getCardById.mockResolvedValue(mockCachedCard);
 
-      await CardService.getCardById('1');
+      const result = await CardService.getCardById('1');
 
-      expect(mockRedisClient.get).toHaveBeenCalledWith('card:1:all');
-      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
-        where: { id: '1' },
-        include: {
-          cardMarketPrices: true,
-          translations: true,
-        },
-      });
+      expect(mockCardCacheService.getCardById).toHaveBeenCalledWith('1');
+      expect(result).toBeDefined();
+      // When no language specified, should return all translations
+      expect(result?.translations).toBeDefined();
     });
   });
 
   describe('getAllCards', () => {
-    const mockCards = [
+    const mockCachedCards = [
       {
         id: '1',
         globalId: 1,
-        name: 'Card 1',
         setCode: 'TFC',
         number: 1,
-        translations: [{ language: 'en' }],
+        variant: null,
+        type: 'CHARACTER',
+        cost: 3,
+        inkwell: true,
+        colors: ['Amber'],
+        strength: 3,
+        willpower: 4,
+        lore: 1,
+        moveCost: null,
+        rarity: 'COMMON',
+        imageUrl: 'https://example.com/card1.jpg',
+        imageFoilUrl: null,
+        hasNonFoil: true,
+        hasFoil: false,
+        cardMarketUrl: null,
+        cardMarketProductId: null,
+        coreAllowed: true,
+        coreBannedSince: null,
+        infinityAllowed: true,
+        infinityBannedSince: null,
+        artists: ['Artist'],
+        createdAt: '2024-01-01T00:00:00.000Z',
+        updatedAt: '2024-01-01T00:00:00.000Z',
+        translations: {
+          en: { id: '1', language: 'en', name: 'Card 1', version: null, fullName: 'Card 1', text: '', flavorText: null, imageUrl: '', story: null, cardIdentifier: null, thumbnailUrl: null, abilities: [], keywordAbilities: [], subtypes: [] },
+        },
       },
       {
         id: '2',
         globalId: 2,
-        name: 'Card 2',
         setCode: 'TFC',
         number: 2,
-        translations: [{ language: 'en' }],
+        variant: null,
+        type: 'CHARACTER',
+        cost: 4,
+        inkwell: true,
+        colors: ['Amber'],
+        strength: 4,
+        willpower: 5,
+        lore: 2,
+        moveCost: null,
+        rarity: 'COMMON',
+        imageUrl: 'https://example.com/card2.jpg',
+        imageFoilUrl: null,
+        hasNonFoil: true,
+        hasFoil: false,
+        cardMarketUrl: null,
+        cardMarketProductId: null,
+        coreAllowed: true,
+        coreBannedSince: null,
+        infinityAllowed: true,
+        infinityBannedSince: null,
+        artists: ['Artist'],
+        createdAt: '2024-01-01T00:00:00.000Z',
+        updatedAt: '2024-01-01T00:00:00.000Z',
+        translations: {
+          en: { id: '2', language: 'en', name: 'Card 2', version: null, fullName: 'Card 2', text: '', flavorText: null, imageUrl: '', story: null, cardIdentifier: null, thumbnailUrl: null, abilities: [], keywordAbilities: [], subtypes: [] },
+        },
       },
     ];
 
-    beforeEach(() => {
-      mockPrisma.card.findMany.mockResolvedValue(mockCards);
-    });
+    it('should get all cards from cache', async () => {
+      mockCardCacheService.getAllCards.mockResolvedValue(mockCachedCards);
 
-    it('should get all cards with English translations by default', async () => {
       const result = await CardService.getAllCards();
 
-      expect(mockPrisma.card.findMany).toHaveBeenCalledWith({
-        include: {
-          cardMarketPrices: true,
-          translations: {
-            where: { language: 'en' },
-          },
-        },
-        orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
-      });
-
-      expect(result).toEqual(mockCards);
+      expect(mockCardCacheService.getAllCards).toHaveBeenCalled();
       expect(result).toHaveLength(2);
     });
 
     it('should get all cards with specific language', async () => {
-      await CardService.getAllCards('fr');
+      mockCardCacheService.getAllCards.mockResolvedValue(mockCachedCards);
 
-      expect(mockPrisma.card.findMany).toHaveBeenCalledWith({
-        include: {
-          cardMarketPrices: true,
-          translations: {
-            where: { language: 'fr' },
-          },
-        },
-        orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
-      });
-    });
+      const result = await CardService.getAllCards('fr');
 
-    it('should order cards by setCode and number', async () => {
-      await CardService.getAllCards();
-
-      expect(mockPrisma.card.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          orderBy: [{ set: { number: 'asc' } }, { number: 'asc' }],
-        })
-      );
+      expect(mockCardCacheService.getAllCards).toHaveBeenCalled();
+      expect(result).toBeDefined();
     });
   });
 
   describe('getCardReprints', () => {
-    const mockCard = {
+    const mockCachedCard = {
       id: 'card-1',
+      globalId: 1,
       setCode: '1',
       number: 12,
-      translations: [
-        {
+      variant: null,
+      type: 'CHARACTER',
+      cost: 3,
+      inkwell: true,
+      colors: ['Amber'],
+      strength: 3,
+      willpower: 4,
+      lore: 1,
+      moveCost: null,
+      rarity: 'COMMON',
+      imageUrl: 'https://example.com/card.jpg',
+      imageFoilUrl: null,
+      hasNonFoil: true,
+      hasFoil: false,
+      cardMarketUrl: null,
+      cardMarketProductId: null,
+      coreAllowed: true,
+      coreBannedSince: null,
+      infinityAllowed: true,
+      infinityBannedSince: null,
+      artists: ['Artist'],
+      createdAt: '2024-01-01T00:00:00.000Z',
+      updatedAt: '2024-01-01T00:00:00.000Z',
+      translations: {
+        en: {
           id: 'trans-1',
-          cardId: 'card-1',
           language: 'en',
+          name: 'Mickey Mouse',
+          version: 'Brave Little Tailor',
           fullName: 'Mickey Mouse - Brave Little Tailor',
+          text: 'Some text',
+          flavorText: null,
+          imageUrl: 'https://example.com/card1.jpg',
+          story: null,
+          cardIdentifier: null,
+          thumbnailUrl: null,
+          abilities: [],
+          keywordAbilities: [],
+          subtypes: [],
         },
-      ],
+      },
     };
 
     const mockReprintTranslations = [
@@ -836,20 +886,13 @@ describe('CardService', () => {
       };
     });
 
-    it('should return all reprints for a card', async () => {
-      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+    it('should return all reprints for a card from cache', async () => {
+      mockCardCacheService.getCardById.mockResolvedValue(mockCachedCard);
       (mockPrisma as any).cardTranslation.findMany.mockResolvedValue(mockReprintTranslations);
 
       const result = await CardService.getCardReprints('card-1', 'en');
 
-      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
-        where: { id: 'card-1' },
-        include: {
-          translations: {
-            where: { language: 'en' },
-          },
-        },
-      });
+      expect(mockCardCacheService.getCardById).toHaveBeenCalledWith('card-1');
 
       expect((mockPrisma as any).cardTranslation.findMany).toHaveBeenCalledWith({
         where: {
@@ -886,7 +929,8 @@ describe('CardService', () => {
       expect(result).toHaveLength(3);
     });
 
-    it('should return empty array if card not found', async () => {
+    it('should return empty array if card not found in cache or database', async () => {
+      mockCardCacheService.getCardById.mockResolvedValue(null);
       mockPrisma.card.findUnique.mockResolvedValue(null);
 
       const result = await CardService.getCardReprints('nonexistent-card', 'en');
@@ -896,10 +940,11 @@ describe('CardService', () => {
     });
 
     it('should return empty array if card has no translations', async () => {
-      mockPrisma.card.findUnique.mockResolvedValue({
-        id: 'card-1',
-        translations: [],
-      });
+      const cardWithNoTranslations = {
+        ...mockCachedCard,
+        translations: {},
+      };
+      mockCardCacheService.getCardById.mockResolvedValue(cardWithNoTranslations);
 
       const result = await CardService.getCardReprints('card-1', 'en');
 
@@ -909,17 +954,13 @@ describe('CardService', () => {
 
     it('should find reprints with different case (case-insensitive)', async () => {
       const cardWithDifferentCase = {
-        id: 'card-1',
-        setCode: '1',
-        number: 12,
-        translations: [
-          {
-            id: 'trans-1',
-            cardId: 'card-1',
-            language: 'en',
+        ...mockCachedCard,
+        translations: {
+          en: {
+            ...mockCachedCard.translations.en,
             fullName: 'Feu du dragon', // lowercase 'd' in dragon
           },
-        ],
+        },
       };
 
       const mockReprintsWithDifferentCase = [
@@ -939,7 +980,7 @@ describe('CardService', () => {
         },
       ];
 
-      mockPrisma.card.findUnique.mockResolvedValue(cardWithDifferentCase);
+      mockCardCacheService.getCardById.mockResolvedValue(cardWithDifferentCase);
       (mockPrisma as any).cardTranslation.findMany.mockResolvedValue(mockReprintsWithDifferentCase);
 
       const result = await CardService.getCardReprints('card-1', 'en');
@@ -980,30 +1021,22 @@ describe('CardService', () => {
 
     it('should use specified language for reprints', async () => {
       const frenchCard = {
-        ...mockCard,
-        translations: [
-          {
-            id: 'trans-1-fr',
-            cardId: 'card-1',
+        ...mockCachedCard,
+        translations: {
+          fr: {
+            ...mockCachedCard.translations.en,
             language: 'fr',
             fullName: 'Mickey Mouse - Petit Tailleur Courageux',
           },
-        ],
+        },
       };
 
-      mockPrisma.card.findUnique.mockResolvedValue(frenchCard);
+      mockCardCacheService.getCardById.mockResolvedValue(frenchCard);
       (mockPrisma as any).cardTranslation.findMany.mockResolvedValue([]);
 
       await CardService.getCardReprints('card-1', 'fr');
 
-      expect(mockPrisma.card.findUnique).toHaveBeenCalledWith({
-        where: { id: 'card-1' },
-        include: {
-          translations: {
-            where: { language: 'fr' },
-          },
-        },
-      });
+      expect(mockCardCacheService.getCardById).toHaveBeenCalledWith('card-1');
 
       expect((mockPrisma as any).cardTranslation.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1019,7 +1052,7 @@ describe('CardService', () => {
     });
 
     it('should return only unique set/number combinations', async () => {
-      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+      mockCardCacheService.getCardById.mockResolvedValue(mockCachedCard);
       (mockPrisma as any).cardTranslation.findMany.mockResolvedValue(mockReprintTranslations);
 
       const result = await CardService.getCardReprints('card-1', 'en');
@@ -1030,7 +1063,7 @@ describe('CardService', () => {
     });
 
     it('should order reprints by setCode ascending', async () => {
-      mockPrisma.card.findUnique.mockResolvedValue(mockCard);
+      mockCardCacheService.getCardById.mockResolvedValue(mockCachedCard);
       (mockPrisma as any).cardTranslation.findMany.mockResolvedValue(mockReprintTranslations);
 
       const result = await CardService.getCardReprints('card-1', 'en');
