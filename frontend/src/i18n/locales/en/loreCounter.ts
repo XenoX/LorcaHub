@@ -163,4 +163,13 @@ export const loreCounter = {
   newSharedSession: 'New shared session',
   newLocalSession: 'Continue locally',
   backToSite: 'Back to site',
+
+  // Reconnecting modal
+  reconnectingTitle: 'Reconnecting...',
+  reconnectingMessage: 'Attempting to reconnect to the session.',
+  reconnectingAttempt: 'Attempt {attempt}/{max}',
+
+  // Kicked modal
+  kickedTitle: 'Kicked from session',
+  kickedMessage: 'You have been kicked from the session by an administrator.',
 };
