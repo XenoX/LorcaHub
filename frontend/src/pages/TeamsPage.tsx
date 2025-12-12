@@ -205,71 +205,135 @@ export function TeamsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {sortedTeams.map((team) => {
                 const isUserTeam = userTeamIds.has(team.id);
+                const logoUrl = team.logoUrl ? `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}` : null;
                 return (
                 <div
                   key={team.id}
                   onClick={() => handleTeamClick(team)}
-                  className={`rounded-xl p-6 border transition-all cursor-pointer transform hover:scale-[1.02] flex flex-col ${
+                  className={`relative rounded-xl overflow-hidden border transition-all cursor-pointer transform hover:scale-[1.02] flex flex-col ${
                     isUserTeam
-                      ? 'bg-gradient-to-br from-purple-900/40 to-gray-800 border-purple-500 hover:border-purple-400 hover:shadow-xl hover:shadow-purple-500/30'
-                      : 'bg-gray-800 border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20'
+                      ? 'border-purple-500 hover:border-purple-400 hover:shadow-xl hover:shadow-purple-500/30'
+                      : team.isRecruiting
+                        ? 'border-gray-600 hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-500/10'
+                        : 'border-gray-700 hover:border-purple-500 hover:shadow-xl hover:shadow-purple-500/20'
                   }`}
                 >
-                  {/* Team Header */}
-                  <div className="flex items-start gap-4 mb-4">
-                    {/* Team Logo */}
-                    <div className="w-16 h-16 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden border-2 border-gray-600">
-                      {team.logoUrl ? (
+                  {/* Background with logo */}
+                  <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                    {/* Base gradient */}
+                    <div className={`absolute inset-0 ${
+                      isUserTeam
+                        ? 'bg-gradient-to-br from-purple-900/60 via-purple-800/30 to-gray-900'
+                        : team.isRecruiting
+                          ? 'bg-gradient-to-br from-emerald-900/15 via-gray-800 to-gray-900'
+                          : 'bg-gradient-to-br from-gray-800 via-gray-800/95 to-gray-900'
+                    }`} />
+                    {/* Logo as background */}
+                    {logoUrl && (
+                      <>
                         <img
-                          src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}`}
-                          alt={`${team.name} logo`}
-                          className="w-full h-full object-cover"
+                          src={logoUrl}
+                          alt=""
+                          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[250%] h-[250%] object-cover opacity-[0.08]"
                         />
-                      ) : (
-                        <span className="text-2xl font-bold text-gray-400">
-                          {team.tag}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Team Info */}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-xl font-bold text-white">
-                        {getTeamTag(team)} {team.name}
-                      </h3>
-                    </div>
-
-                    {/* Badges */}
-                    <div className="flex flex-col gap-2 flex-shrink-0">
-                      {/* My Team Badge */}
-                      {isUserTeam && (
-                        <span className="px-3 py-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
-                          {t.teams.myTeam || 'Mon équipe'}
-                        </span>
-                      )}
-                      {/* Recruiting Badge */}
-                      {team.isRecruiting && (
-                        <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
-                          {t.teams.recruiting}
-                        </span>
-                      )}
-                    </div>
+                        {/* Gradient overlay for readability */}
+                        <div className={`absolute inset-0 ${
+                          isUserTeam
+                            ? 'bg-gradient-to-br from-purple-900/70 via-gray-900/50 to-gray-900/80'
+                            : team.isRecruiting
+                              ? 'bg-gradient-to-br from-emerald-900/30 via-gray-900/60 to-gray-900/80'
+                              : 'bg-gradient-to-br from-gray-900/60 via-gray-900/40 to-gray-900/70'
+                        }`} />
+                      </>
+                    )}
                   </div>
 
-                  {/* Short Description */}
-                  {team.shortDescription && (
-                    <p className="text-gray-300 text-sm mb-4 line-clamp-2">
-                      {team.shortDescription}
-                    </p>
-                  )}
+                  {/* Content */}
+                  <div className="relative p-6 flex flex-col h-full">
+                    {/* Team Header */}
+                    <div className="flex items-start gap-4 mb-4">
+                      {/* Team Logo */}
+                      <div className={`w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border-2 ${
+                        isUserTeam
+                          ? 'bg-purple-900/50 border-purple-500/50'
+                          : 'bg-gray-700 border-gray-600'
+                      }`}>
+                        {logoUrl ? (
+                          <img
+                            src={logoUrl}
+                            alt={`${team.name} logo`}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-2xl font-bold text-gray-400">
+                            {team.tag}
+                          </span>
+                        )}
+                      </div>
 
-                  {/* Spacer to push info to bottom */}
-                  <div className="flex-1"></div>
+                      {/* Team Info */}
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-xl font-bold text-white">
+                          {getTeamTag(team)} {team.name}
+                        </h3>
+                      </div>
 
-                  {/* Bottom Info - Location and Members */}
-                  <div className="flex items-center justify-between gap-4 text-sm text-gray-400 mt-auto">
-                    {/* Location */}
-                    {team.location && (
+                      {/* Badges */}
+                      <div className="flex flex-col gap-2 flex-shrink-0">
+                        {/* My Team Badge */}
+                        {isUserTeam && (
+                          <span className="px-3 py-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
+                            {t.teams.myTeam || 'Mon équipe'}
+                          </span>
+                        )}
+                        {/* Recruiting Badge */}
+                        {team.isRecruiting && (
+                          <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
+                            {t.teams.recruiting}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Short Description */}
+                    {team.shortDescription && (
+                      <p className="text-gray-300 text-sm mb-4 line-clamp-2">
+                        {team.shortDescription}
+                      </p>
+                    )}
+
+                    {/* Spacer to push info to bottom */}
+                    <div className="flex-1"></div>
+
+                    {/* Bottom Info - Location and Members */}
+                    <div className="flex items-center justify-between gap-4 text-sm text-gray-400 mt-auto">
+                      {/* Location */}
+                      {team.location && (
+                        <div className="flex items-center gap-2">
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                            />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                            />
+                          </svg>
+                          {team.location}
+                        </div>
+                      )}
+
+                      {/* Members Count */}
                       <div className="flex items-center gap-2">
                         <svg
                           className="w-4 h-4"
@@ -281,35 +345,11 @@ export function TeamsPage() {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                             strokeWidth={2}
-                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                          />
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
                           />
                         </svg>
-                        {team.location}
+                        {team._count?.members || 0} {team._count?.members === 1 ? t.teams.member : t.teams.members}
                       </div>
-                    )}
-
-                    {/* Members Count */}
-                    <div className="flex items-center gap-2">
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-                        />
-                      </svg>
-                      {team._count?.members || 0} {team._count?.members === 1 ? t.teams.member : t.teams.members}
                     </div>
                   </div>
                 </div>
