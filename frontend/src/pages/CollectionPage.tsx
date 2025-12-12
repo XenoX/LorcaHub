@@ -95,7 +95,7 @@ export function CollectionPage() {
 
         {/* Import/Export and Collection Sharing Settings */}
         {user && (
-          <div className="mb-6 flex items-center justify-between gap-4">
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
             {/* Import/Export buttons */}
             <div className="flex gap-2">
               <button
