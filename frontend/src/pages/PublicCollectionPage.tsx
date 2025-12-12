@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
+import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
 import { SetCollectionBlock } from '@/components/collection/SetCollectionBlock';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { CollectionProgressBar } from '@/components/collection/CollectionProgressBar';
@@ -12,6 +13,8 @@ import { userService } from '@/services/userService';
 import { CollectionFilters } from '@/types/collection.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
+import { countActiveCollectionFilters } from '@/utils/collectionFiltersUtils';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
 
 const DEFAULT_FILTERS: CollectionFilters = {
@@ -26,6 +29,9 @@ export function PublicCollectionPage() {
   const { t, language } = useLanguage();
   const [filters, setFilters] = useState<CollectionFilters>(DEFAULT_FILTERS);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const isMobile = useIsMobileDevice();
+  const activeFiltersCount = countActiveCollectionFilters(filters);
 
   // Fetch public user profile
   const { data: userProfile } = useQuery({
@@ -101,7 +107,7 @@ export function PublicCollectionPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto px-0 py-8">
+      <div className={`container mx-auto px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Public Collection Badge */}
         <div className="mb-4 flex items-center gap-2">
           <span className="inline-flex items-center gap-2 px-3 py-1 bg-purple-600 bg-opacity-30 border border-purple-500 rounded-lg text-purple-200 text-sm font-semibold">
@@ -153,14 +159,18 @@ export function PublicCollectionPage() {
           </p>
         </div>
 
-        {/* Filters */}
-        <div className="mb-6">
-          <CollectionFiltersComponent
-            filters={filters}
-            onChange={setFilters}
-            onReset={handleResetFilters}
-          />
-        </div>
+        {/* Filters - Desktop only */}
+        {!isMobile && (
+          <div className="mb-6">
+            <CollectionFiltersComponent
+              filters={filters}
+              onChange={setFilters}
+              onReset={handleResetFilters}
+              isOpen={isFilterOpen}
+              onOpenChange={setIsFilterOpen}
+            />
+          </div>
+        )}
 
         {/* Loading State */}
         {isLoading && (
@@ -318,6 +328,26 @@ export function PublicCollectionPage() {
           </ul>
         </div>
       </div>
+
+      {/* Mobile Filter Bar */}
+      {isMobile && (
+        <>
+          <MobileFilterBar
+            searchQuery={filters.query || ''}
+            onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
+            activeFiltersCount={activeFiltersCount}
+            onFilterClick={() => setIsFilterOpen(true)}
+          />
+          <CollectionFiltersComponent
+            filters={filters}
+            onChange={setFilters}
+            onReset={handleResetFilters}
+            isMobile={true}
+            isOpen={isFilterOpen}
+            onOpenChange={setIsFilterOpen}
+          />
+        </>
+      )}
 
       {/* Export Collection Modal */}
       <ExportCollectionModal

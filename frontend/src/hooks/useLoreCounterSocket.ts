@@ -63,6 +63,8 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
   const [availableRoles, setAvailableRoles] = useState<{ player1: boolean; player2: boolean; spectator: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creatorSocketId, setCreatorSocketId] = useState<string | null>(null);
+  const [isReconnecting, setIsReconnecting] = useState(false);
+  const [reconnectAttempt, setReconnectAttempt] = useState(0);
   const socketRef = useRef<Socket | null>(null);
 
   // Use refs for callbacks to avoid recreating socket on callback changes
@@ -106,6 +108,8 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
     newSocket.on('connect', () => {
       console.log('[LoreCounter] Connected to socket');
       setIsConnected(true);
+      setIsReconnecting(false);
+      setReconnectAttempt(0);
 
       // Flag for rejoin if we had a previous role (reconnection scenario)
       if (lastRoleRef.current && lastDisplayNameRef.current) {
@@ -114,14 +118,43 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
       }
     });
 
-    newSocket.on('disconnect', () => {
-      console.log('[LoreCounter] Disconnected from socket');
+    newSocket.on('disconnect', (reason) => {
+      console.log('[LoreCounter] Disconnected from socket, reason:', reason);
       setIsConnected(false);
+      // Only start reconnecting if we had a role (we were in a room) and not a client-initiated disconnect
+      if (lastRoleRef.current && reason !== 'io client disconnect') {
+        setIsReconnecting(true);
+        setReconnectAttempt(0);
+
+        // If server disconnected us, Socket.IO won't auto-reconnect, so we force it
+        if (reason === 'io server disconnect') {
+          console.log('[LoreCounter] Server disconnected us, forcing reconnection...');
+          newSocket.connect();
+        }
+      }
     });
 
     newSocket.on('connect_error', (err) => {
       console.error('[LoreCounter] Connection error:', err);
-      setError('CONNECTION_ERROR');
+    });
+
+    // Reconnection events
+    newSocket.io.on('reconnect_attempt', (attempt) => {
+      console.log(`[LoreCounter] Reconnection attempt ${attempt}/5`);
+      setReconnectAttempt(attempt);
+      setIsReconnecting(true);
+    });
+
+    newSocket.io.on('reconnect', () => {
+      console.log('[LoreCounter] Reconnected successfully');
+      setIsReconnecting(false);
+      setReconnectAttempt(0);
+    });
+
+    newSocket.io.on('reconnect_failed', () => {
+      console.log('[LoreCounter] All reconnection attempts failed');
+      setIsReconnecting(false);
+      setReconnectAttempt(0);
     });
 
     // Event listeners for state updates
@@ -211,6 +244,20 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
       }
     });
 
+    newSocket.on('loreCounter:participantReconnected', ({ oldSocketId, newSocketId, displayName }: { oldSocketId: string; newSocketId: string; role: Role; displayName: string }) => {
+      console.log(`[LoreCounter] Participant ${displayName} reconnected (${oldSocketId} -> ${newSocketId})`);
+      setParticipants((prev) => prev.map((p) =>
+        p.socketId === oldSocketId
+          ? { ...p, socketId: newSocketId }
+          : p
+      ));
+    });
+
+    newSocket.on('loreCounter:participantDisconnected', ({ displayName }: { socketId: string; displayName: string }) => {
+      console.log(`[LoreCounter] Participant ${displayName} disconnected (waiting for reconnect)`);
+      // Optionally mark participant as disconnected in UI
+    });
+
     newSocket.on('loreCounter:roomClosed', () => {
       setError('ROOM_CLOSED');
       setMyRole(null);
@@ -219,6 +266,17 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
       lastRoleRef.current = null;
       lastDisplayNameRef.current = null;
       onRoomClosedRef.current?.();
+    });
+
+    newSocket.on('loreCounter:kicked', () => {
+      console.log('[LoreCounter] Kicked from room by administrator');
+      setError('KICKED');
+      setMyRole(null);
+      setSharedState(null);
+      // Clear reconnection data - we were kicked
+      lastRoleRef.current = null;
+      lastDisplayNameRef.current = null;
+      setIsReconnecting(false);
     });
 
     newSocket.on('loreCounter:toss', ({ winner }: { winner: 1 | 2 }) => {
@@ -410,6 +468,26 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
     setSharedState(null);
   }, [roomId]);
 
+  // Kick a participant (creator only)
+  const kickParticipant = useCallback((targetSocketId: string): Promise<boolean> => {
+    return new Promise((resolve) => {
+      if (!socketRef.current || !roomId) {
+        resolve(false);
+        return;
+      }
+      socketRef.current.emit(
+        'loreCounter:kickParticipant',
+        { roomId, targetSocketId },
+        (response: { success: boolean; error?: string }) => {
+          if (!response.success) {
+            console.error('[LoreCounter] Kick failed:', response.error);
+          }
+          resolve(response.success);
+        }
+      );
+    });
+  }, [roomId]);
+
   // Emit toss result to all participants
   const emitToss = useCallback((winner: 1 | 2) => {
     if (!socketRef.current || !roomId) return;
@@ -430,6 +508,9 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
     setMyRole(null);
     setSharedState(null);
     setParticipants([]);
+    setIsReconnecting(false);
+    setReconnectAttempt(0);
+    setError(null);
     if (socketRef.current) {
       socketRef.current.disconnect();
     }
@@ -471,6 +552,8 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
   return {
     socket,
     isConnected,
+    isReconnecting,
+    reconnectAttempt,
     myRole,
     participants,
     sharedState,
@@ -488,6 +571,7 @@ export function useLoreCounterSocket({ roomId, onRoomNotFound, onRoomClosed, onT
     updateTimerDuration,
     resetScores,
     closeRoom,
+    kickParticipant,
     emitToss,
     reconnect,
     disconnectAndClear,

@@ -8,16 +8,20 @@ import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { DeckCard } from '../components/decks/DeckCard';
-import { DeckFilters } from '../components/decks/DeckFilters';
+import { DeckFilters, countAllActiveDeckFilters } from '../components/decks/DeckFilters';
 import type { DeckFiltersType } from '../components/decks/DeckFilters';
+import { DeckFiltersContent } from '../components/decks/DeckFiltersContent';
+import { MobileDecksBar } from '../components/decks/MobileDecksBar';
 import { CreateDeckModal } from '../components/decks/CreateDeckModal';
 import { ImportDecksModal } from '../components/decks/ImportDecksModal';
+import { BottomSheet } from '../components/collection/BottomSheet';
 import { DeckFormat } from '../types/deck.types';
 import { LORCANA_COLORS } from '../types/card.types';
 import { exportDecksAsJSON, downloadJSON } from '../utils/deckExport';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
 import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
+import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 
 type TabType = 'community' | 'official' | 'myDecks';
 
@@ -66,12 +70,14 @@ function DecksPageContent() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isInitialized, setIsInitialized] = useState(false);
+  const isMobile = useIsMobileDevice();
 
   // Deck comparison context
   const { isSelected, toggleDeckSelection, canSelectMore } = useDeckCompare();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('community');
   const [deckFilters, setDeckFilters] = useState<DeckFiltersType>({
     format: undefined,
@@ -247,7 +253,7 @@ function DecksPageContent() {
       />
       <Header />
 
-      <div className="container mx-auto px-4 md:px-0 py-8">
+      <div className={`container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">{t.decks.title}</h1>
@@ -286,54 +292,58 @@ function DecksPageContent() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="mb-6">
-          <div className="flex bg-gray-700 rounded-lg p-1 w-full md:inline-flex md:w-auto">
-            <button
-              onClick={() => setActiveTab('community')}
-              className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
-                activeTab === 'community'
-                  ? 'bg-purple-600 text-white shadow-lg'
-                  : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              <span className="md:hidden">{t.decks.communityShort}</span>
-              <span className="hidden md:inline">{t.decks.communityDecks}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('official')}
-              className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
-                activeTab === 'official'
-                  ? 'bg-purple-600 text-white shadow-lg'
-                  : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              <span className="md:hidden">{t.decks.officialShort}</span>
-              <span className="hidden md:inline">{t.decks.officialDecks}</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('myDecks')}
-              className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
-                activeTab === 'myDecks'
-                  ? 'bg-purple-600 text-white shadow-lg'
-                  : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              {t.decks.myDecks}
-            </button>
+        {/* Tabs - Desktop only */}
+        {!isMobile && (
+          <div className="mb-6">
+            <div className="flex bg-gray-700 rounded-lg p-1 w-full md:inline-flex md:w-auto">
+              <button
+                onClick={() => setActiveTab('community')}
+                className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+                  activeTab === 'community'
+                    ? 'bg-purple-600 text-white shadow-lg'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                <span className="md:hidden">{t.decks.communityShort}</span>
+                <span className="hidden md:inline">{t.decks.communityDecks}</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('official')}
+                className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+                  activeTab === 'official'
+                    ? 'bg-purple-600 text-white shadow-lg'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                <span className="md:hidden">{t.decks.officialShort}</span>
+                <span className="hidden md:inline">{t.decks.officialDecks}</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('myDecks')}
+                className={`flex-1 md:flex-none px-3 py-2 rounded-md font-semibold transition-all duration-200 ${
+                  activeTab === 'myDecks'
+                    ? 'bg-purple-600 text-white shadow-lg'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                {t.decks.myDecks}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Filters */}
-        <div className="mb-6">
-          <DeckFilters
-            filters={deckFilters}
-            onChange={setDeckFilters}
-            onReset={handleResetFilters}
-            showLikedFilter={activeTab === 'community' && !!user}
-            showCollectionFilter={!!user}
-          />
-        </div>
+        {/* Filters - Desktop only */}
+        {!isMobile && (
+          <div className="mb-6">
+            <DeckFilters
+              filters={deckFilters}
+              onChange={setDeckFilters}
+              onReset={handleResetFilters}
+              showLikedFilter={activeTab === 'community' && !!user}
+              showCollectionFilter={!!user}
+            />
+          </div>
+        )}
 
         {/* Deck list */}
         {isLoading ? (
@@ -424,6 +434,36 @@ function DecksPageContent() {
 
       {/* Floating compare button */}
       <FloatingCompareButton />
+
+      {/* Mobile bottom bar and filter sheet */}
+      {isMobile && (
+        <>
+          <MobileDecksBar
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            activeFiltersCount={countAllActiveDeckFilters(
+              deckFilters,
+              activeTab === 'community' && !!user,
+              !!user
+            )}
+            onFilterClick={() => setIsFilterOpen((prev) => !prev)}
+            isAuthenticated={!!user}
+          />
+          <BottomSheet
+            isOpen={isFilterOpen}
+            onClose={() => setIsFilterOpen(false)}
+            title={t.collection?.filters || 'Filtres'}
+          >
+            <DeckFiltersContent
+              filters={deckFilters}
+              onChange={setDeckFilters}
+              onReset={handleResetFilters}
+              showLikedFilter={activeTab === 'community' && !!user}
+              showCollectionFilter={!!user}
+            />
+          </BottomSheet>
+        </>
+      )}
 
       <Footer />
     </div>

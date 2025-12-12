@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { Participant, Role } from '../../hooks/useLoreCounterSocket';
-import { Share2, Copy, Check, User, Eye, Crown, X } from 'lucide-react';
+import { Share2, Copy, Check, User, Eye, Crown, X, UserX, Unplug } from 'lucide-react';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const isDev = import.meta.env.DEV;
 
 interface ShareSessionModalProps {
   roomId: string;
   participants: Participant[];
+  mySocketId?: string;
   isCreator: boolean;
   onClose: () => void;
   onCloseSession: () => void;
+  onKickParticipant?: (targetSocketId: string) => Promise<boolean>;
   cardClasses: string;
   theme: 'dark' | 'light';
 }
@@ -30,9 +35,11 @@ const roleColors: Record<Role, string> = {
 export function ShareSessionModal({
   roomId,
   participants,
+  mySocketId,
   isCreator,
   onClose,
   onCloseSession,
+  onKickParticipant,
   cardClasses,
   theme,
 }: ShareSessionModalProps) {
@@ -59,6 +66,43 @@ export function ShareSessionModal({
       spectator: t.loreCounter?.roleSpectator || 'Spectator',
     };
     return labels[role];
+  };
+
+  // Kick a participant (via socket for creator, via API for dev)
+  const handleKick = async (socketId: string) => {
+    if (onKickParticipant) {
+      // Use socket (creator)
+      const success = await onKickParticipant(socketId);
+      console.log('[LoreCounter] Kick result:', success);
+    } else if (isDev) {
+      // Fallback to API in dev mode
+      try {
+        const response = await fetch(`${API_URL}/api/admin/lore-counter/rooms/${roomId}/kick`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ socketId }),
+        });
+        const data = await response.json();
+        console.log('[Dev] Kick result:', data);
+      } catch (error) {
+        console.error('[Dev] Kick failed:', error);
+      }
+    }
+  };
+
+  // Dev-only: Force disconnect a participant (to test auto-reconnect)
+  const handleDisconnect = async (displayName: string) => {
+    try {
+      const response = await fetch(`${API_URL}/api/admin/lore-counter/rooms/${roomId}/disconnect`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName }),
+      });
+      const data = await response.json();
+      console.log('[Dev] Disconnect result:', data);
+    } catch (error) {
+      console.error('[Dev] Disconnect failed:', error);
+    }
   };
 
   return (
@@ -146,6 +190,29 @@ export function ShareSessionModal({
                   <span className={`text-xs px-2 py-1 rounded ${theme === 'dark' ? 'bg-gray-600' : 'bg-gray-200'} ${roleColors[p.role]}`}>
                     {getRoleLabel(p.role)}
                   </span>
+                  {/* Action buttons */}
+                  <div className="flex gap-1">
+                    {/* Dev-only: Disconnect button (test reconnect) */}
+                    {isDev && (
+                      <button
+                        onClick={() => handleDisconnect(p.displayName)}
+                        className="p-1.5 rounded-lg bg-yellow-500/20 hover:bg-yellow-500/40 transition"
+                        title="Disconnect (test reconnect)"
+                      >
+                        <Unplug className="w-3.5 h-3.5 text-yellow-400" />
+                      </button>
+                    )}
+                    {/* Kick button: visible for creator, not for self */}
+                    {isCreator && p.socketId !== mySocketId && (
+                      <button
+                        onClick={() => handleKick(p.socketId)}
+                        className="p-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/40 transition"
+                        title="Kick"
+                      >
+                        <UserX className="w-3.5 h-3.5 text-red-400" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}

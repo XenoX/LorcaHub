@@ -108,6 +108,12 @@ function isCreator(participant: Participant): boolean {
   return participant.role === 'creator';
 }
 
+// Store pending disconnections for grace period (socketId -> timeout)
+const pendingDisconnections = new Map<string, { timeout: NodeJS.Timeout; roomId: string; participant: Participant }>();
+
+// Grace period before removing participant (30 seconds)
+const DISCONNECT_GRACE_PERIOD = 30000;
+
 /**
  * Setup Lore Counter Socket.io handlers
  */
@@ -196,7 +202,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     });
 
     /**
-     * Join an existing room
+     * Join an existing room (or reconnect)
      */
     socket.on('loreCounter:join', (data: JoinRoomData, callback: (response: JoinRoomResponse) => void) => {
       try {
@@ -205,6 +211,45 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         if (!room) {
           callback({ success: false, error: 'ROOM_NOT_FOUND' });
           return;
+        }
+
+        // Check if this is a reconnection (same displayName with pending disconnection)
+        const existingParticipant = loreCounterRoomStore.getParticipantByDisplayName(data.roomId, data.displayName);
+        if (existingParticipant) {
+          const pending = pendingDisconnections.get(existingParticipant.socketId);
+          if (pending && pending.roomId === data.roomId) {
+            // Cancel the pending disconnection timeout
+            clearTimeout(pending.timeout);
+            pendingDisconnections.delete(existingParticipant.socketId);
+
+            // Reconnect with new socket ID
+            const oldSocketId = loreCounterRoomStore.reconnectParticipant(data.roomId, existingParticipant.socketId, socket.id);
+
+            if (oldSocketId) {
+              // Join the socket room
+              socket.join(`loreCounter:${data.roomId}`);
+
+              // Notify others that participant reconnected
+              socket.to(`loreCounter:${data.roomId}`).emit('loreCounter:participantReconnected', {
+                oldSocketId,
+                newSocketId: socket.id,
+                role: existingParticipant.role,
+                displayName: existingParticipant.displayName,
+              });
+
+              const serialized = loreCounterRoomStore.serializeRoom(room);
+              callback({
+                success: true,
+                state: serialized.state,
+                participants: serialized.participants,
+                myRole: existingParticipant.role,
+                creatorSocketId: room.creatorSocketId,
+              });
+
+              console.log(`[LoreCounter] ${data.displayName} reconnected to room ${data.roomId} as ${existingParticipant.role}`);
+              return;
+            }
+          }
         }
 
         // Check if role is available
@@ -397,6 +442,69 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     });
 
     /**
+     * Kick a participant (creator only)
+     */
+    socket.on('loreCounter:kickParticipant', (data: { roomId: string; targetSocketId: string }, callback?: (response: { success: boolean; error?: string }) => void) => {
+      const room = loreCounterRoomStore.getRoom(data.roomId);
+      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+
+      if (!room || !participant) {
+        callback?.({ success: false, error: 'ROOM_NOT_FOUND' });
+        return;
+      }
+
+      // Only creator can kick
+      if (!isCreator(participant)) {
+        console.log(`[LoreCounter] Permission denied for kick by ${participant.displayName}`);
+        callback?.({ success: false, error: 'PERMISSION_DENIED' });
+        return;
+      }
+
+      // Cannot kick yourself
+      if (data.targetSocketId === socket.id) {
+        callback?.({ success: false, error: 'CANNOT_KICK_SELF' });
+        return;
+      }
+
+      const targetParticipant = loreCounterRoomStore.getParticipantBySocket(data.roomId, data.targetSocketId);
+      if (!targetParticipant) {
+        callback?.({ success: false, error: 'PARTICIPANT_NOT_FOUND' });
+        return;
+      }
+
+      // Remove participant from room store
+      loreCounterRoomStore.leaveRoom(data.roomId, data.targetSocketId);
+
+      // Cancel any pending disconnection timeout
+      const pending = pendingDisconnections.get(data.targetSocketId);
+      if (pending) {
+        clearTimeout(pending.timeout);
+        pendingDisconnections.delete(data.targetSocketId);
+      }
+
+      // Notify the kicked user
+      loreCounterNamespace.to(data.targetSocketId).emit('loreCounter:kicked', {
+        reason: 'Kicked by host',
+      });
+
+      // Force the socket to leave the room
+      const kickedSocket = loreCounterNamespace.sockets.get(data.targetSocketId);
+      if (kickedSocket) {
+        kickedSocket.leave(`loreCounter:${data.roomId}`);
+      }
+
+      // Notify remaining participants
+      loreCounterNamespace.to(`loreCounter:${data.roomId}`).emit('loreCounter:participantLeft', {
+        socketId: data.targetSocketId,
+        role: targetParticipant.role,
+        displayName: targetParticipant.displayName,
+      });
+
+      console.log(`[LoreCounter] ${participant.displayName} kicked ${targetParticipant.displayName} from room ${data.roomId}`);
+      callback?.({ success: true });
+    });
+
+    /**
      * Toss (broadcast to all participants)
      */
     socket.on('loreCounter:toss', (data: { roomId: string; winner: 1 | 2 }) => {
@@ -441,16 +549,35 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     });
 
     /**
-     * Handle disconnect
+     * Handle disconnect - with grace period for reconnection
      */
     socket.on('disconnect', () => {
       console.log(`[LoreCounter] Socket disconnected: ${socket.id}`);
 
-      // Find all rooms this socket was in and leave them
+      // Find all rooms this socket was in
       const roomIds = loreCounterRoomStore.findRoomsBySocket(socket.id);
 
       for (const roomId of roomIds) {
-        handleLeaveRoom(socket, io, roomId);
+        const participant = loreCounterRoomStore.getParticipantBySocket(roomId, socket.id);
+        if (!participant) continue;
+
+        console.log(`[LoreCounter] ${participant.displayName} disconnected from room ${roomId}, starting grace period (${DISCONNECT_GRACE_PERIOD / 1000}s)`);
+
+        // Notify others that participant is disconnected (but not left yet)
+        io.of('/lore-counter').to(`loreCounter:${roomId}`).emit('loreCounter:participantDisconnected', {
+          socketId: socket.id,
+          role: participant.role,
+          displayName: participant.displayName,
+        });
+
+        // Set timeout to remove participant after grace period
+        const timeout = setTimeout(() => {
+          console.log(`[LoreCounter] Grace period expired for ${participant.displayName} in room ${roomId}`);
+          pendingDisconnections.delete(socket.id);
+          handleLeaveRoom(socket, io, roomId);
+        }, DISCONNECT_GRACE_PERIOD);
+
+        pendingDisconnections.set(socket.id, { timeout, roomId, participant });
       }
     });
   });

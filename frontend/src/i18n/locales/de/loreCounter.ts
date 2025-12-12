@@ -163,4 +163,13 @@ export const loreCounter = {
   newSharedSession: 'Neue geteilte Sitzung',
   newLocalSession: 'Lokal fortfahren',
   backToSite: 'Zurück zur Website',
+
+  // Reconnecting modal
+  reconnectingTitle: 'Verbindung wird wiederhergestellt...',
+  reconnectingMessage: 'Versuche, die Verbindung zur Sitzung wiederherzustellen.',
+  reconnectingAttempt: 'Versuch {attempt}/{max}',
+
+  // Kicked modal
+  kickedTitle: 'Aus der Sitzung entfernt',
+  kickedMessage: 'Sie wurden von einem Administrator aus der Sitzung entfernt.',
 };

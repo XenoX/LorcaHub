@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
+import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
 import { SetCollectionBlock } from '@/components/collection/SetCollectionBlock';
 import { CollectionVisibilityToggle } from '@/components/collection/CollectionVisibilityToggle';
 import { CollectionProgressBar } from '@/components/collection/CollectionProgressBar';
@@ -15,6 +16,8 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useCollectionFilters } from '@/hooks/useCollectionFilters';
+import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
+import { countActiveCollectionFilters } from '@/utils/collectionFiltersUtils';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
 
 export function CollectionPage() {
@@ -24,6 +27,9 @@ export function CollectionPage() {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const isMobile = useIsMobileDevice();
+  const activeFiltersCount = countActiveCollectionFilters(filters);
 
   // Fetch collection stats
   const { data: stats, isLoading, isError, refetch } = useQuery({
@@ -67,99 +73,81 @@ export function CollectionPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto px-4 md:px-0 py-8">
+      <div className={`container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Title and Overall Stats */}
-        <div className="mb-8">
-          <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
-            <div className="flex-1 w-full md:w-auto">
-              <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
-                {t.collection?.title || 'Ma Collection'}
-              </h1>
-            </div>
+        <div className="mb-6">
+          <div className="flex justify-between items-center gap-4">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
+              {t.collection?.title || 'Ma collection'}
+            </h1>
 
-            {/* Stats and Actions */}
-            <div className="flex items-start gap-6 w-full md:w-auto justify-between md:justify-start">
-              {/* Import/Export buttons - only for authenticated users */}
-              {user && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setIsImportModalOpen(true)}
-                    className="px-3 py-1.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg flex items-center gap-1.5"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                    </svg>
-                    {t.collection?.importButton || 'Import'}
-                  </button>
-                  <button
-                    onClick={() => setIsExportModalOpen(true)}
-                    className="px-3 py-1.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg flex items-center gap-1.5"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    {t.collection?.exportButton || 'Export'}
-                  </button>
-                </div>
-              )}
-
-              {/* Overall stats */}
-              <div className="text-right">
-                <div className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
-                  {overallPercentage}%
-                </div>
-                <p className="text-gray-400 text-sm">
-                  {totalOwned} / {totalCards} {t.collection?.cards || 'cartes'}
-                </p>
+            {/* Overall stats */}
+            <div className="text-right flex-shrink-0">
+              <div className="text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+                {overallPercentage}%
               </div>
+              <p className="text-gray-400 text-xs md:text-sm">
+                {totalOwned} / {totalCards} {t.collection?.cards || 'cartes'}
+              </p>
             </div>
           </div>
-          <p className="hidden md:block text-xl text-gray-400">
-            {t.collection?.subtitle || 'Suivez votre progression à travers tous les chapitres'}
-          </p>
         </div>
 
-        {/* Collection Sharing Settings */}
+        {/* Import/Export and Collection Sharing Settings */}
         {user && (
-          <div className="mb-8 bg-gray-800 rounded-xl p-6 border border-gray-700">
-            <div className="flex flex-col gap-6">
-              {/* Collection Visibility Toggle */}
-              <CollectionVisibilityToggle />
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            {/* Import/Export buttons */}
+            <div className="flex gap-2">
+              <button
+                onClick={() => setIsImportModalOpen(true)}
+                className="px-3 py-1.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                {t.collection?.importButton || 'Import'}
+              </button>
+              <button
+                onClick={() => setIsExportModalOpen(true)}
+                className="px-3 py-1.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                {t.collection?.exportButton || 'Export'}
+              </button>
+            </div>
 
-              {/* Share Button (only visible if collection is public) */}
+            {/* Collection visibility and share */}
+            <div className="flex items-center gap-4">
+              <CollectionVisibilityToggle />
               {user.isPublicCollection && (
-                <div className="flex items-center justify-between pt-4 border-t border-gray-700">
-                  <div>
-                    <p className="text-white font-semibold">
-                      {t.collection?.shareYourCollection || 'Share Your Collection'}
-                    </p>
-                    <p className="text-sm text-gray-400 mt-1">
-                      {t.collection?.shareDescription || 'Get a shareable link to your public collection'}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setIsShareModalOpen(true)}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                  >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                    </svg>
-                    {t.collection?.shareButton || 'Share'}
-                  </button>
-                </div>
+                <button
+                  onClick={() => setIsShareModalOpen(true)}
+                  className="p-1.5 sm:px-3 sm:py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg font-medium transition flex items-center gap-1.5"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                  </svg>
+                  <span className="hidden sm:inline">{t.collection?.shareButton || 'Share'}</span>
+                </button>
               )}
             </div>
           </div>
         )}
 
-        {/* Filters */}
-        <div className="mb-6">
-          <CollectionFiltersComponent
-            filters={filters}
-            onChange={setFilters}
-            onReset={handleResetFilters}
-          />
-        </div>
+        {/* Filters - Desktop only shows button here */}
+        {!isMobile && (
+          <div className="mb-6">
+            <CollectionFiltersComponent
+              filters={filters}
+              onChange={setFilters}
+              onReset={handleResetFilters}
+              isOpen={isFilterOpen}
+              onOpenChange={setIsFilterOpen}
+            />
+          </div>
+        )}
 
         {/* Loading State */}
         {isLoading && (
@@ -200,40 +188,49 @@ export function CollectionPage() {
                 {/* Special Cards Category - Always last */}
                 <Link
                   to="/collection/special"
-                  className="block bg-gradient-to-br from-gray-800 via-purple-900/40 to-gray-800 rounded-xl p-6 shadow-xl border border-purple-700/50 transition-all hover:scale-105 hover:border-purple-500 flex flex-col"
+                  className="relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-purple-500/50 hover:shadow-purple-500/20 hover:shadow-2xl"
                 >
-                  {/* Logo - Rarity SPECIAL icon */}
-                  <div className="flex justify-center mb-4">
+                  {/* Background icon with blur effect */}
+                  <div
+                    className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none"
+                    aria-hidden="true"
+                  >
                     <img
                       src={specialIcon}
-                      alt="Special"
-                      className="h-20 w-auto object-contain"
+                      alt=""
+                      className="h-48 w-auto opacity-10"
                     />
                   </div>
 
-                  {/* Header */}
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <h3 className="text-xl font-bold text-white">
-                        {t.collection?.specialCategory || 'Spéciales'}
-                      </h3>
-                      <p className="text-sm text-purple-200 mt-1">
-                        {t.collection?.allSpecialCards || 'Toutes les cartes spéciales'}
-                      </p>
+                  {/* Dark overlay for readability */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-gray-900/40 via-gray-900/20 to-gray-900/60" />
+
+                  {/* Content */}
+                  <div className="relative z-10 p-5 flex flex-col min-h-[180px]">
+                    {/* Header */}
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-white drop-shadow-sm">
+                          {t.collection?.specialCategory || 'Spéciales'}
+                        </h3>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {t.collection?.allSpecialCards || 'Toutes les cartes spéciales'}
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Spacer */}
-                  <div className="flex-grow"></div>
+                    {/* Spacer */}
+                    <div className="flex-grow"></div>
 
-                  {/* Progress bar */}
-                  <div className="mt-4">
-                    <CollectionProgressBar
-                      owned={specialCardsOwned}
-                      total={specialCardsTotal}
-                      label={t.collection?.cards || 'Cartes'}
-                      color="purple"
-                    />
+                    {/* Progress bar */}
+                    <div className="mt-3">
+                      <CollectionProgressBar
+                        owned={specialCardsOwned}
+                        total={specialCardsTotal}
+                        label={t.collection?.cards || 'Cartes'}
+                        color="purple"
+                      />
+                    </div>
                   </div>
                 </Link>
               </div>
@@ -315,6 +312,26 @@ export function CollectionPage() {
           </ul>
         </div>
       </div>
+
+      {/* Mobile Filter Bar */}
+      {isMobile && (
+        <>
+          <MobileFilterBar
+            searchQuery={filters.query || ''}
+            onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
+            activeFiltersCount={activeFiltersCount}
+            onFilterClick={() => setIsFilterOpen(true)}
+          />
+          <CollectionFiltersComponent
+            filters={filters}
+            onChange={setFilters}
+            onReset={handleResetFilters}
+            isMobile={true}
+            isOpen={isFilterOpen}
+            onOpenChange={setIsFilterOpen}
+          />
+        </>
+      )}
 
       {/* Share Collection Modal */}
       <ShareCollectionModal

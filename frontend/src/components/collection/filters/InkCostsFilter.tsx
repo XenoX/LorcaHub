@@ -22,7 +22,7 @@ export function InkCostsFilter({ value, onChange, className = '' }: InkCostsFilt
       <label className="sr-only">
         {t.filters.inkCost}
       </label>
-      <div className="flex flex-wrap gap-2 justify-start md:justify-end">
+      <div className="flex flex-wrap gap-2 justify-start">
         {[...Array(10)].map((_, i) => {
           const cost = i + 1;
           return (

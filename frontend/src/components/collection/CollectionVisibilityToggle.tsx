@@ -26,31 +26,26 @@ export function CollectionVisibilityToggle({ className = '' }: CollectionVisibil
   };
 
   return (
-    <div className={`flex items-center justify-between ${className}`}>
-      <div>
-        <label htmlFor="collection-visibility-toggle" className="text-white font-semibold">
-          {t.collection?.publicCollection || 'Public Collection'}
-        </label>
-        <p className="text-sm text-gray-400 mt-1">
-          {t.collection?.publicCollectionDescription ||
-            'Allow others to view your collection via a shareable link'}
-        </p>
-      </div>
+    <div className={`flex items-center gap-3 ${className}`}>
       <button
         id="collection-visibility-toggle"
         onClick={handleToggle}
         disabled={isLoading}
-        className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-gray-900 ${
+        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-gray-900 ${
           user.isPublicCollection ? 'bg-purple-600' : 'bg-gray-600'
         } ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
         aria-label={t.collection?.toggleVisibility || 'Toggle collection visibility'}
       >
         <span
-          className={`inline-block h-6 w-6 transform rounded-full bg-white transition-transform ${
-            user.isPublicCollection ? 'translate-x-7' : 'translate-x-1'
+          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+            user.isPublicCollection ? 'translate-x-6' : 'translate-x-1'
           }`}
         />
       </button>
+      <label htmlFor="collection-visibility-toggle" className="text-gray-300 text-sm">
+        <span className="hidden sm:inline">{t.collection?.publicCollection || 'Public Collection'}</span>
+        <span className="sm:hidden">{t.collection?.public || 'Publique'}</span>
+      </label>
     </div>
   );
 }

@@ -35,7 +35,7 @@ export function RaritiesFilter({ value, onChange, className = '' }: RaritiesFilt
       <label className="sr-only">
         {t.filters.rarities}
       </label>
-      <div className="flex flex-wrap gap-2 justify-start md:justify-center">
+      <div className="flex flex-wrap gap-2 justify-start">
         {rarities.map((rarity) => (
           <button
             key={rarity}
