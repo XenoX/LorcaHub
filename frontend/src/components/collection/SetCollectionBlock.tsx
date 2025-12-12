@@ -27,7 +27,7 @@ const SET_LOGO_MAP: Record<string, { code: string; logoNumber: number } | null> 
 
 export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   const { t, language } = useLanguage();
-  const { setName, setCode, setType, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed } =
+  const { setName, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed } =
     stats;
 
   // Construire le chemin du logo en se basant sur setCode
@@ -55,78 +55,87 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   return (
     <Link
       to={linkTo}
-      className={`block bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 rounded-xl p-6 shadow-xl border border-gray-700 transition-all hover:scale-105 hover:border-gray-600 flex flex-col ${
+      className={`relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-purple-500/50 hover:shadow-purple-500/20 hover:shadow-2xl ${
         isActive ? 'opacity-100' : 'opacity-50'
       }`}
     >
-      {/* Logo */}
+      {/* Background logo with blur effect */}
       {logoSrc && (
-        <div className="flex justify-center mb-4">
+        <div
+          className="absolute inset-0 flex items-start justify-center overflow-hidden pointer-events-none pt-2"
+          aria-hidden="true"
+        >
           <img
             src={logoSrc}
-            alt={setName}
-            className="max-h-20 w-auto object-contain"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-            }}
+            alt=""
+            className="h-32 w-auto opacity-10"
           />
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex justify-between items-start mb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-xl font-bold text-white">
-              {setType === 'quest' ? setName : `${setCode} - ${setName}`}
-            </h3>
-            {coreAllowed && (
-              <span className="px-2 py-0.5 text-xs font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/50 rounded">
-                CORE
-              </span>
-            )}
+      {/* Dark overlay for readability */}
+      <div className="absolute inset-0 bg-gradient-to-b from-gray-900/40 via-gray-900/20 to-gray-900/60" />
+
+      {/* Fallback background for sets without logo */}
+      {!logoSrc && (
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-900/30 via-gray-900 to-gray-900" />
+      )}
+
+      {/* Content */}
+      <div className="relative z-10 p-5 flex flex-col min-h-[180px]">
+        {/* Header: Title + Percentage */}
+        <div className="flex items-start justify-between mb-3">
+          <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-bold text-white truncate [text-shadow:_-1px_-1px_0_rgb(0_0_0_/_60%),_1px_-1px_0_rgb(0_0_0_/_60%),_-1px_1px_0_rgb(0_0_0_/_60%),_1px_1px_0_rgb(0_0_0_/_60%),_0_2px_8px_rgb(0_0_0_/_50%)]">
+                  {setName}
+                </h3>
+                {coreAllowed && (
+                  <span className="text-[10px] font-medium text-blue-400/80 [text-shadow:_0_1px_4px_rgb(0_0_0_/_60%)]">
+                    • CORE
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-gray-300 mt-0.5 [text-shadow:_-1px_-1px_0_rgb(0_0_0_/_50%),_1px_-1px_0_rgb(0_0_0_/_50%),_-1px_1px_0_rgb(0_0_0_/_50%),_1px_1px_0_rgb(0_0_0_/_50%)]">
+              {totalOwned}/{totalCards} {t.collection?.cards || 'cartes'}
+            </p>
           </div>
-          <p className="text-sm text-gray-400 mt-1">
-            {totalOwned}/{totalCards} {t.collection?.cards || 'cartes'}
-          </p>
-        </div>
-        <div className="text-right">
-          <div className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
+          <div className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 flex-shrink-0 [filter:_drop-shadow(0_2px_4px_rgb(0_0_0_/_50%))]">
             {completionPercentage}%
           </div>
         </div>
-      </div>
 
-      {/* Spacer pour pousser les progress bars en bas */}
-      <div className="flex-grow"></div>
+        {/* Spacer */}
+        <div className="flex-grow"></div>
 
-      {/* Progress bars */}
-      <div className="space-y-3 mt-4">
-        {showStandardBar && (
-          <CollectionProgressBar
-            owned={standardOwned}
-            total={standardTotal}
-            label={t.collection?.standardCards || 'Cartes standard'}
-            color="blue"
-          />
-        )}
+        {/* Progress bars */}
+        <div className="space-y-2 mt-8">
+          {showStandardBar && (
+            <CollectionProgressBar
+              owned={standardOwned}
+              total={standardTotal}
+              label={t.collection?.standardCards || 'Cartes standard'}
+              color="blue"
+            />
+          )}
 
-        {showSpecialBar && (
-          <CollectionProgressBar
-            owned={specialOwned}
-            total={specialTotal}
-            label={t.collection?.specialCards || 'Cartes spéciales'}
-            color="purple"
-          />
-        )}
-      </div>
-
-      {/* Message when set is not active */}
-      {!isActive && (
-        <div className="mt-3 text-center text-sm text-gray-500 italic">
-          {t.collection?.noMatchingCards || 'Aucune carte correspondante'}
+          {showSpecialBar && (
+            <CollectionProgressBar
+              owned={specialOwned}
+              total={specialTotal}
+              label={t.collection?.specialCards || 'Cartes spéciales'}
+              color="purple"
+            />
+          )}
         </div>
-      )}
+
+        {/* Message when set is not active */}
+        {!isActive && (
+          <div className="mt-3 text-center text-sm text-gray-400 italic">
+            {t.collection?.noMatchingCards || 'Aucune carte correspondante'}
+          </div>
+        )}
+      </div>
     </Link>
   );
 }

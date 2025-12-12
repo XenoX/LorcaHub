@@ -188,40 +188,49 @@ export function CollectionPage() {
                 {/* Special Cards Category - Always last */}
                 <Link
                   to="/collection/special"
-                  className="block bg-gradient-to-br from-gray-800 via-purple-900/40 to-gray-800 rounded-xl p-6 shadow-xl border border-purple-700/50 transition-all hover:scale-105 hover:border-purple-500 flex flex-col"
+                  className="relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-purple-500/50 hover:shadow-purple-500/20 hover:shadow-2xl"
                 >
-                  {/* Logo - Rarity SPECIAL icon */}
-                  <div className="flex justify-center mb-4">
+                  {/* Background icon with blur effect */}
+                  <div
+                    className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none"
+                    aria-hidden="true"
+                  >
                     <img
                       src={specialIcon}
-                      alt="Special"
-                      className="h-20 w-auto object-contain"
+                      alt=""
+                      className="h-48 w-auto opacity-10"
                     />
                   </div>
 
-                  {/* Header */}
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <h3 className="text-xl font-bold text-white">
-                        {t.collection?.specialCategory || 'Spéciales'}
-                      </h3>
-                      <p className="text-sm text-purple-200 mt-1">
-                        {t.collection?.allSpecialCards || 'Toutes les cartes spéciales'}
-                      </p>
+                  {/* Dark overlay for readability */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-gray-900/40 via-gray-900/20 to-gray-900/60" />
+
+                  {/* Content */}
+                  <div className="relative z-10 p-5 flex flex-col min-h-[180px]">
+                    {/* Header */}
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-white drop-shadow-sm">
+                          {t.collection?.specialCategory || 'Spéciales'}
+                        </h3>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {t.collection?.allSpecialCards || 'Toutes les cartes spéciales'}
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Spacer */}
-                  <div className="flex-grow"></div>
+                    {/* Spacer */}
+                    <div className="flex-grow"></div>
 
-                  {/* Progress bar */}
-                  <div className="mt-4">
-                    <CollectionProgressBar
-                      owned={specialCardsOwned}
-                      total={specialCardsTotal}
-                      label={t.collection?.cards || 'Cartes'}
-                      color="purple"
-                    />
+                    {/* Progress bar */}
+                    <div className="mt-3">
+                      <CollectionProgressBar
+                        owned={specialCardsOwned}
+                        total={specialCardsTotal}
+                        label={t.collection?.cards || 'Cartes'}
+                        color="purple"
+                      />
+                    </div>
                   </div>
                 </Link>
               </div>
