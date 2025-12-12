@@ -84,14 +84,14 @@ export function BottomSheet({ isOpen, onClose, children, title, headerRight }: B
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 z-40 transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-black/50 z-20 transition-opacity animate-fade-in"
         onClick={onClose}
       />
 
       {/* Sheet */}
       <div
         ref={sheetRef}
-        className="fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-b from-gray-800 to-gray-900 rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col transform transition-transform duration-300 ease-out animate-slide-up"
+        className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-b from-gray-800 to-gray-900 rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col transform transition-transform duration-300 ease-out animate-slide-up"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
