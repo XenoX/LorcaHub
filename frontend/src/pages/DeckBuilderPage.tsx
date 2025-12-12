@@ -68,15 +68,10 @@ const INK_COLOR_MAP: Record<string, string> = {
 
 // Generate gradient style for deck title based on deck colors
 function getTitleGradientStyle(colors: string[]): React.CSSProperties {
-  const textStroke = {
-    WebkitTextStroke: '0.5px rgba(255, 255, 255, 0.3)',
-  } as React.CSSProperties;
-
   if (colors.length === 0) {
     // Default gradient when no colors
     return {
       backgroundImage: 'linear-gradient(to right, #FBBF24, #A855F7)',
-      ...textStroke,
     };
   }
 
@@ -84,7 +79,6 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
     const color = INK_COLOR_MAP[colors[0]] || '#FBBF24';
     return {
       backgroundImage: `linear-gradient(to right, ${color}, ${color})`,
-      ...textStroke,
     };
   }
 
@@ -92,7 +86,6 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
   const gradientColors = colors.map(c => INK_COLOR_MAP[c] || '#6B7280').join(', ');
   return {
     backgroundImage: `linear-gradient(to right, ${gradientColors})`,
-    ...textStroke,
   };
 }
 
@@ -1302,7 +1295,7 @@ export function DeckBuilderPage() {
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
                 <h1
-                  className="text-3xl font-bold text-transparent bg-clip-text"
+                  className="text-3xl font-semibold text-transparent bg-clip-text"
                   style={getTitleGradientStyle(deck.colors)}
                 >{deck.name}</h1>
                 {deck.colors.length > 0 && (
