@@ -31,8 +31,8 @@ function countAdvancedFilters(filters: DeckFiltersType, showLikedFilter: boolean
   return count;
 }
 
-// Count all active filters
-function countAllActiveFilters(filters: DeckFiltersType, showLikedFilter: boolean, showCollectionFilter: boolean): number {
+// Count all active filters (exported for use in mobile bar)
+export function countAllActiveDeckFilters(filters: DeckFiltersType, showLikedFilter: boolean, showCollectionFilter: boolean): number {
   let count = 0;
   if (filters.format !== undefined) count++;
   if (filters.colors.length > 0) count++;
@@ -47,7 +47,7 @@ export function DeckFilters({ filters, onChange, onReset, showLikedFilter, showC
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const advancedFiltersCount = countAdvancedFilters(filters, showLikedFilter);
-  const allActiveFiltersCount = countAllActiveFilters(filters, showLikedFilter, showCollectionFilter);
+  const allActiveFiltersCount = countAllActiveDeckFilters(filters, showLikedFilter, showCollectionFilter);
 
   // Format options
   const formatOptions: FilterOption[] = [

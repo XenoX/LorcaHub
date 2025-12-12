@@ -1,0 +1,190 @@
+import { useLanguage } from '@/i18n/LanguageContext';
+import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types';
+import { LORCANA_COLORS } from '@/types/card.types';
+import { ColorIcon } from '@/components/cards/ColorIcon';
+import { CollectionThreshold } from './CollectionThreshold';
+import { Heart, RotateCcw } from 'lucide-react';
+import type { DeckFiltersType } from './DeckFilters';
+
+interface DeckFiltersContentProps {
+  filters: DeckFiltersType;
+  onChange: (filters: DeckFiltersType) => void;
+  onReset: () => void;
+  showLikedFilter: boolean;
+  showCollectionFilter: boolean;
+}
+
+export function DeckFiltersContent({
+  filters,
+  onChange,
+  onReset,
+  showLikedFilter,
+  showCollectionFilter,
+}: DeckFiltersContentProps) {
+  const { t } = useLanguage();
+
+  const handleFormatChange = (format: DeckFormat | undefined) => {
+    onChange({ ...filters, format });
+  };
+
+  const toggleColor = (color: string) => {
+    const newColors = filters.colors.includes(color)
+      ? filters.colors.filter(c => c !== color)
+      : [...filters.colors, color];
+    if (newColors.length === LORCANA_COLORS.length) {
+      onChange({ ...filters, colors: [] });
+    } else {
+      onChange({ ...filters, colors: newColors });
+    }
+  };
+
+  const toggleTag = (tag: string) => {
+    const newTags = filters.tags.includes(tag)
+      ? filters.tags.filter(t => t !== tag)
+      : [...filters.tags, tag];
+    onChange({ ...filters, tags: newTags });
+  };
+
+  const toggleLiked = () => {
+    onChange({ ...filters, liked: !filters.liked });
+  };
+
+  const handleCollectionChange = (value: number) => {
+    onChange({ ...filters, collectionMin: value });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Format */}
+      <div>
+        <label className="block text-sm font-medium text-gray-400 mb-3">
+          Format
+        </label>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => handleFormatChange(undefined)}
+            className={`flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              filters.format === undefined
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700 hover:text-white'
+            }`}
+          >
+            {t.common?.all || 'Tous'}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleFormatChange(DeckFormat.INFINITY)}
+            className={`flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              filters.format === DeckFormat.INFINITY
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700 hover:text-white'
+            }`}
+          >
+            Infinity
+          </button>
+          <button
+            type="button"
+            onClick={() => handleFormatChange(DeckFormat.CORE)}
+            className={`flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              filters.format === DeckFormat.CORE
+                ? 'bg-purple-600 text-white'
+                : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700 hover:text-white'
+            }`}
+          >
+            Core
+          </button>
+        </div>
+      </div>
+
+      {/* Colors */}
+      <div>
+        <label className="block text-sm font-medium text-gray-400 mb-3">
+          {t.filters?.colors || 'Couleurs'}
+        </label>
+        <div className="grid grid-cols-6 gap-2">
+          {LORCANA_COLORS.map((color) => (
+            <button
+              key={color}
+              type="button"
+              onClick={() => toggleColor(color)}
+              className={`p-3 rounded-lg transition-all flex items-center justify-center ${
+                filters.colors.includes(color)
+                  ? 'bg-purple-600/30 ring-2 ring-purple-500'
+                  : 'bg-gray-700/50 hover:bg-gray-700'
+              }`}
+              title={color}
+            >
+              <ColorIcon color={color} size="md" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Archetypes */}
+      <div>
+        <label className="block text-sm font-medium text-gray-400 mb-3">
+          {t.filters?.archetypes || 'Archétypes'}
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {DECK_ARCHETYPES.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => toggleTag(tag)}
+              className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                filters.tags.includes(tag)
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-gray-700/50 text-gray-400 hover:bg-gray-700 hover:text-white'
+              }`}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Liked filter */}
+      {showLikedFilter && (
+        <div>
+          <button
+            type="button"
+            onClick={toggleLiked}
+            className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+              filters.liked
+                ? 'bg-red-600/20 border border-red-500/50 text-red-400'
+                : 'bg-gray-700/50 border border-transparent text-gray-400 hover:bg-gray-700 hover:text-white'
+            }`}
+          >
+            <Heart className={`w-5 h-5 ${filters.liked ? 'fill-current' : ''}`} />
+            {t.decks?.showLiked || 'Mes favoris uniquement'}
+          </button>
+        </div>
+      )}
+
+      {/* Collection threshold */}
+      {showCollectionFilter && (
+        <div>
+          <label className="block text-sm font-medium text-gray-400 mb-3">
+            {t.filters?.collectionPercent || '% Collection'} min.
+          </label>
+          <CollectionThreshold
+            value={filters.collectionMin}
+            onChange={handleCollectionChange}
+            fullWidth
+          />
+        </div>
+      )}
+
+      {/* Reset button */}
+      <button
+        type="button"
+        onClick={onReset}
+        className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium bg-gray-700/50 text-gray-300 hover:bg-gray-700 hover:text-white transition-all"
+      >
+        <RotateCcw className="w-4 h-4" />
+        {t.filters?.reset || 'Réinitialiser les filtres'}
+      </button>
+    </div>
+  );
+}

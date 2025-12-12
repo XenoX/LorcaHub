@@ -511,12 +511,12 @@ export function Header() {
           <>
             {/* Overlay */}
             <div
-              className="fixed inset-0 bg-black/60 z-30 md:hidden"
+              className="fixed inset-0 bg-black/60 z-50 md:hidden"
               onClick={() => closeMobileMenu()}
             ></div>
 
             {/* Panneau Mobile */}
-            <div className="fixed top-[73px] right-0 bottom-0 w-72 bg-gradient-to-b from-gray-900 to-gray-800 shadow-xl z-40 md:hidden overflow-y-auto border-l border-amber-500/20">
+            <div className="fixed top-[73px] right-0 bottom-0 w-72 bg-gradient-to-b from-gray-900 to-gray-800 shadow-xl z-[60] md:hidden overflow-y-auto border-l border-amber-500/20">
               <div className="flex flex-col p-4">
                 {/* Navigation Links - Organized by category */}
                 <nav className="flex flex-col gap-4 mb-6">
