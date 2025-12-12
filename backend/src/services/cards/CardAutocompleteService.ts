@@ -7,6 +7,40 @@ export interface AutocompleteResult {
 }
 
 /**
+ * Remove accents from a string for comparison
+ */
+function removeAccents(str: string): string {
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Deduplicate names that are similar (ignoring accents), keeping the accented version
+ */
+function deduplicateNames(names: string[]): string[] {
+  const normalizedMap = new Map<string, string>();
+
+  for (const name of names) {
+    const normalized = removeAccents(name).toLowerCase();
+    const existing = normalizedMap.get(normalized);
+
+    if (!existing) {
+      normalizedMap.set(normalized, name);
+    } else {
+      // Keep the version with more characters (likely has accents)
+      // or if same length, keep the one with non-ASCII characters
+      const existingHasAccents = existing !== removeAccents(existing);
+      const nameHasAccents = name !== removeAccents(name);
+
+      if (nameHasAccents && !existingHasAccents) {
+        normalizedMap.set(normalized, name);
+      }
+    }
+  }
+
+  return Array.from(normalizedMap.values());
+}
+
+/**
  * Autocomplete search for cards, abilities, and subtypes
  */
 export async function autocomplete(
@@ -80,11 +114,13 @@ export async function autocomplete(
 
       // Otherwise, sort alphabetically
       return a.localeCompare(b);
-    })
-    .slice(0, 5); // Take only top 5 results
+    });
+
+  // Deduplicate similar names (e.g., "Hades" vs "Hadès"), keeping accented version
+  const deduplicatedCards = deduplicateNames(sortedCards).slice(0, 5);
 
   return {
-    cards: sortedCards,
+    cards: deduplicatedCards,
     abilities: abilities.map((a) => a.name),
     subtypes: subtypes.map((s) => s.name),
   };
