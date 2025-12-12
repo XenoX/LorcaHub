@@ -23,6 +23,8 @@ export const decks = {
     cards: 'carte',
     valid: 'Valido',
     invalid: 'Non valido',
+    formatValid: 'Valido per {format}',
+    formatInvalid: 'Non valido per {format}',
     validationErrors: 'Errori di validazione',
     confirmDelete: 'Sei sicuro di voler eliminare questo mazzo?',
     duplicateDeck: 'Duplica mazzo',

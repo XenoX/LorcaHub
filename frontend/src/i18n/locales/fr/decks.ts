@@ -23,6 +23,8 @@ export const decks = {
   cards: 'cartes',
   valid: 'Valide',
   invalid: 'Invalide',
+  formatValid: 'Valide pour {format}',
+  formatInvalid: 'Invalide pour {format}',
   validationErrors: 'Erreurs de validation',
   confirmDelete: 'Êtes-vous sûr de vouloir supprimer ce deck ?',
   duplicateDeck: 'Dupliquer le deck',
