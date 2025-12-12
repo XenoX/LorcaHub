@@ -13,6 +13,7 @@ import { setupLoreCounterSocketHandlers } from './config/loreCounterSocket';
 import { setupDuelSocketHandlers } from './config/duelSocket';
 import { errorHandler } from './middleware/errorHandler';
 import { UploadService } from './services/upload/UploadService';
+import { CardCacheService } from './services/cards/CardCacheService';
 
 // Routes
 import authRoutes from './routes/auth.routes';
@@ -138,7 +139,12 @@ async function startServer() {
 
     // Connect to Redis
     await connectRedis();
-    console.log('✅ Database connected');
+    console.log('✅ Redis connected');
+
+    // Warm up card cache
+    console.log('🔄 Warming up card cache...');
+    await CardCacheService.warmupCache();
+    console.log('✅ Card cache ready');
 
     // Start HTTP server
     httpServer.listen(env.PORT, () => {

@@ -5,6 +5,7 @@ import { AdminUserService } from '../services/admin/AdminUserService';
 import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminReportService } from '../services/admin/AdminReportService';
+import { CardCacheService } from '../services/cards/CardCacheService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
 import { loreCounterRoomStore } from '../services/loreCounter/LoreCounterRoomStore';
@@ -283,6 +284,57 @@ router.delete('/lore-counter/rooms/:roomId', devLocalOnly, async (req: express.R
 // All routes below require authentication and moderator role
 // ============================================
 router.use(authenticate, requireModerator);
+
+// ============================================
+// ROOM STATS (Lore Counter + Duel)
+// ============================================
+
+/**
+ * GET /api/admin/room-stats
+ * Get stats for active Lore Counter and Duel rooms
+ */
+router.get('/room-stats', async (req: AuthRequest, res) => {
+  try {
+    // Lore Counter stats (in-memory)
+    const loreCounterStats = loreCounterRoomStore.getStats();
+
+    // Duel room stats (database)
+    const activeDuelRooms = await prisma.duelRoom.count({
+      where: {
+        status: {
+          notIn: ['COMPLETED', 'ABANDONED'],
+        },
+      },
+    });
+
+    const duelRoomsByStatus = await prisma.duelRoom.groupBy({
+      by: ['status'],
+      _count: { status: true },
+      where: {
+        status: {
+          notIn: ['COMPLETED', 'ABANDONED'],
+        },
+      },
+    });
+
+    res.json({
+      loreCounter: {
+        activeRooms: loreCounterStats.totalRooms,
+        totalParticipants: loreCounterStats.totalParticipants,
+      },
+      duel: {
+        activeRooms: activeDuelRooms,
+        byStatus: duelRoomsByStatus.reduce((acc, item) => {
+          acc[item.status] = item._count.status;
+          return acc;
+        }, {} as Record<string, number>),
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching room stats:', error);
+    res.status(500).json({ error: 'Failed to fetch room stats' });
+  }
+});
 
 // ============================================
 // USERS
@@ -768,6 +820,50 @@ router.put('/reports/:id/under-review', async (req: AuthRequest, res) => {
   } catch (error: any) {
     console.error('Error marking report under review:', error);
     res.status(400).json({ error: error.message });
+  }
+});
+
+// ============================================
+// CACHE
+// ============================================
+
+/**
+ * GET /api/admin/cache/stats
+ * Get Redis card cache statistics
+ */
+router.get('/cache/stats', async (req: AuthRequest, res) => {
+  try {
+    const stats = await CardCacheService.getCacheStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching cache stats:', error);
+    res.status(500).json({ error: 'Failed to fetch cache stats' });
+  }
+});
+
+/**
+ * POST /api/admin/cache/reload
+ * Reload the Redis card cache from database
+ */
+router.post('/cache/reload', async (req: AuthRequest, res) => {
+  try {
+    console.log(`[Admin] Cache reload requested by ${req.user?.username}`);
+    const result = await CardCacheService.reloadCache();
+
+    if (result.success) {
+      res.json({
+        message: 'Cache reloaded successfully',
+        stats: result.stats,
+      });
+    } else {
+      res.status(500).json({
+        error: 'Cache reload failed',
+        stats: result.stats,
+      });
+    }
+  } catch (error) {
+    console.error('Error reloading cache:', error);
+    res.status(500).json({ error: 'Failed to reload cache' });
   }
 });
 

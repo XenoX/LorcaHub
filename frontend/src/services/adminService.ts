@@ -362,6 +362,62 @@ export async function getTournaments(params?: {
   return response.data;
 }
 
+export async function getTodayTournaments() {
+  // Get ONGOING tournaments
+  const ongoingResponse = await axios.get<{ tournaments: any[]; total: number }>(
+    `${API_URL}/api/admin/tournaments`,
+    { params: { status: 'ONGOING', limit: 20 } }
+  );
+
+  // Get PUBLISHED tournaments (to filter those starting today)
+  const publishedResponse = await axios.get<{ tournaments: any[]; total: number }>(
+    `${API_URL}/api/admin/tournaments`,
+    { params: { status: 'PUBLISHED', limit: 50 } }
+  );
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  // Filter published tournaments starting today
+  const startingToday = publishedResponse.data.tournaments.filter((t: any) => {
+    const startDate = new Date(t.startDate);
+    return startDate >= today && startDate < tomorrow;
+  });
+
+  // Combine and deduplicate
+  const allTournaments = [...ongoingResponse.data.tournaments, ...startingToday];
+  const uniqueTournaments = allTournaments.filter(
+    (t, index, self) => index === self.findIndex((t2) => t2.id === t.id)
+  );
+
+  // Sort by startDate
+  return uniqueTournaments.sort(
+    (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+  );
+}
+
+// ============================================
+// ROOM STATS
+// ============================================
+
+export interface RoomStats {
+  loreCounter: {
+    activeRooms: number;
+    totalParticipants: number;
+  };
+  duel: {
+    activeRooms: number;
+    byStatus: Record<string, number>;
+  };
+}
+
+export async function getRoomStats() {
+  const response = await axios.get<RoomStats>(`${API_URL}/api/admin/room-stats`);
+  return response.data;
+}
+
 // ============================================
 // REPORTS
 // ============================================
@@ -411,6 +467,29 @@ export async function dismissReport(reportId: string, note?: string) {
 export async function markReportUnderReview(reportId: string) {
   const response = await axios.put<{ message: string; report: AdminReport }>(
     `${API_URL}/api/admin/reports/${reportId}/under-review`
+  );
+  return response.data;
+}
+
+// ============================================
+// CACHE
+// ============================================
+
+export interface CacheStats {
+  cardCount: number;
+  lastReload: string | null;
+  memorySizeBytes: number;
+  isWarmedUp: boolean;
+}
+
+export async function getCacheStats() {
+  const response = await axios.get<CacheStats>(`${API_URL}/api/admin/cache/stats`);
+  return response.data;
+}
+
+export async function reloadCache() {
+  const response = await axios.post<{ message: string; stats: CacheStats }>(
+    `${API_URL}/api/admin/cache/reload`
   );
   return response.data;
 }

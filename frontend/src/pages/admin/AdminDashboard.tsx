@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
@@ -11,15 +11,21 @@ import {
   getDecks,
   getTeams,
   getTournaments,
+  getTodayTournaments,
+  getCacheStats,
+  reloadCache,
+  getRoomStats,
   type GlobalStats,
   type ReportStats,
   type AdminUser,
   type AdminDeck,
   type AdminTeam,
+  type CacheStats,
+  type RoomStats,
 } from '../../services/adminService';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Trophy, User, Layers, Users, ExternalLink } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -30,21 +36,38 @@ interface AdminTournament {
   format: string;
   playType: string;
   maxPlayers: number;
+  createdAt?: string;
   _count?: {
     participants: number;
   };
+}
+
+interface RecentItem {
+  id: string;
+  type: 'user' | 'deck' | 'team' | 'tournament';
+  name: string;
+  subtitle?: string;
+  createdAt: string;
+  avatar?: string | null;
+  colors?: string[];
+  href: string;
 }
 
 export function AdminDashboard() {
   const { t } = useLanguage();
   const [stats, setStats] = useState<GlobalStats | null>(null);
   const [reportStats, setReportStats] = useState<ReportStats | null>(null);
+  const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
   const [latestUsers, setLatestUsers] = useState<AdminUser[]>([]);
   const [latestDecks, setLatestDecks] = useState<AdminDeck[]>([]);
   const [latestTeams, setLatestTeams] = useState<AdminTeam[]>([]);
   const [latestTournaments, setLatestTournaments] = useState<AdminTournament[]>([]);
+  const [todayTournaments, setTodayTournaments] = useState<AdminTournament[]>([]);
+  const [roomStats, setRoomStats] = useState<RoomStats | null>(null);
   const [totalCards, setTotalCards] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [cacheReloading, setCacheReloading] = useState(false);
+  const [roomsReloading, setRoomsReloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,23 +79,29 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, usersData, decksData, teamsData, tournamentsData] = await Promise.all([
+      const [statsData, reportsData, cardsCount, cacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         cardService.getTotalCardCount(),
+        getCacheStats().catch(() => null),
         getUsers({ limit: 5 }),
         getDecks({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
         getTeams({ limit: 5, sortBy: 'createdAt' }),
         getTournaments({ limit: 5 }),
+        getTodayTournaments().catch(() => []),
+        getRoomStats().catch(() => null),
       ]);
 
       setStats(statsData);
       setReportStats(reportsData);
       setTotalCards(cardsCount);
+      setCacheStats(cacheData);
       setLatestUsers(usersData.users);
       setLatestDecks(decksData.decks);
       setLatestTeams(teamsData.teams);
       setLatestTournaments(tournamentsData.tournaments);
+      setTodayTournaments(todayTournamentsData);
+      setRoomStats(roomStatsData);
     } catch (err: any) {
       console.error('Error loading dashboard data:', err);
       setError(err.response?.data?.error || t.admin.dashboard.error);
@@ -81,12 +110,118 @@ export function AdminDashboard() {
     }
   };
 
+  const handleReloadCache = async () => {
+    try {
+      setCacheReloading(true);
+      const result = await reloadCache();
+      setCacheStats(result.stats);
+    } catch (err: any) {
+      console.error('Error reloading cache:', err);
+    } finally {
+      setCacheReloading(false);
+    }
+  };
+
+  const handleRefreshRooms = async () => {
+    try {
+      setRoomsReloading(true);
+      const data = await getRoomStats();
+      setRoomStats(data);
+    } catch (err: any) {
+      console.error('Error refreshing room stats:', err);
+    } finally {
+      setRoomsReloading(false);
+    }
+  };
+
+  // Merge all recent items into a single chronological list
+  const recentItems = useMemo<RecentItem[]>(() => {
+    const items: RecentItem[] = [];
+
+    latestUsers.forEach(user => {
+      items.push({
+        id: user.id,
+        type: 'user',
+        name: user.displayName,
+        createdAt: user.createdAt,
+        avatar: user.avatar,
+        href: `/profile/${user.id}`,
+      });
+    });
+
+    latestDecks.forEach(deck => {
+      items.push({
+        id: deck.id,
+        type: 'deck',
+        name: deck.name,
+        subtitle: deck.authorDisplayName,
+        createdAt: deck.createdAt,
+        colors: deck.colors,
+        href: `/decks/${deck.id}`,
+      });
+    });
+
+    latestTeams.forEach(team => {
+      items.push({
+        id: team.id,
+        type: 'team',
+        name: `${team.name}`,
+        subtitle: `#${team.tag}${team.tagNumber} • ${team._count.members} membres`,
+        createdAt: team.createdAt,
+        avatar: team.avatarUrl,
+        href: `/teams/${team.id}`,
+      });
+    });
+
+    latestTournaments.forEach(tournament => {
+      items.push({
+        id: tournament.id,
+        type: 'tournament',
+        name: tournament.name,
+        subtitle: tournament.format,
+        createdAt: tournament.createdAt || tournament.startDate,
+        href: `/tournaments/${tournament.id}/${slugify(tournament.name)}`,
+      });
+    });
+
+    // Sort by createdAt descending
+    return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 12);
+  }, [latestUsers, latestDecks, latestTeams, latestTournaments]);
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('fr-FR', {
       month: 'short',
       day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
     });
+  };
+
+  const getTypeIcon = (type: RecentItem['type']) => {
+    switch (type) {
+      case 'user':
+        return <User size={16} className="text-blue-400" />;
+      case 'deck':
+        return <Layers size={16} className="text-purple-400" />;
+      case 'team':
+        return <Users size={16} className="text-green-400" />;
+      case 'tournament':
+        return <Trophy size={16} className="text-yellow-400" />;
+    }
+  };
+
+  const getTypeColor = (type: RecentItem['type']) => {
+    switch (type) {
+      case 'user':
+        return 'text-blue-400';
+      case 'deck':
+        return 'text-purple-400';
+      case 'team':
+        return 'text-green-400';
+      case 'tournament':
+        return 'text-yellow-400';
+    }
   };
 
   if (loading) {
@@ -151,257 +286,312 @@ export function AdminDashboard() {
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
       <main className="flex-grow container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">{t.admin.dashboard.title}</h1>
-          <p className="text-gray-400">{t.admin.dashboard.subtitle}</p>
-        </div>
-
-        {/* Navigation */}
+        {/* Stats Grid - Merged navigation + recent activity */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
           <Link
             to="/admin/users"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-blue-500/50 transition-all group"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-400 text-sm">{t.admin.dashboard.users}</p>
-                <p className="text-2xl font-bold text-white">{stats.overview.totalUsers}</p>
-              </div>
-              <svg className="w-8 h-8 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-gray-400 text-sm">{t.admin.dashboard.users}</p>
+              <User size={20} className="text-blue-400" />
             </div>
+            <p className="text-2xl font-bold text-white">{stats.overview.totalUsers.toLocaleString()}</p>
+            <p className="text-xs text-blue-400 mt-1">+{stats.recentActivity.newUsersLast7Days} (7j)</p>
           </Link>
 
           <Link
             to="/admin/decks"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all group"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-400 text-sm">{t.admin.dashboard.decks}</p>
-                <p className="text-2xl font-bold text-white">{stats.overview.totalDecks}</p>
-              </div>
-              <svg className="w-8 h-8 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-gray-400 text-sm">{t.admin.dashboard.decks}</p>
+              <Layers size={20} className="text-purple-400" />
             </div>
+            <p className="text-2xl font-bold text-white">{stats.overview.totalDecks.toLocaleString()}</p>
+            <p className="text-xs text-purple-400 mt-1">+{stats.recentActivity.newDecksLast7Days} (7j)</p>
           </Link>
 
           <Link
             to="/admin/teams"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-green-500/50 transition-all group"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-400 text-sm">{t.admin.dashboard.teams}</p>
-                <p className="text-2xl font-bold text-white">{stats.overview.totalTeams}</p>
-              </div>
-              <svg className="w-8 h-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-gray-400 text-sm">{t.admin.dashboard.teams}</p>
+              <Users size={20} className="text-green-400" />
             </div>
+            <p className="text-2xl font-bold text-white">{stats.overview.totalTeams.toLocaleString()}</p>
+            <p className="text-xs text-green-400 mt-1">+{stats.recentActivity.newTeamsLast7Days} (7j)</p>
           </Link>
 
           <Link
             to="/admin/tournaments"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-yellow-500/50 transition-all group"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-400 text-sm">{t.admin.dashboard.tournaments || 'Tournois'}</p>
-                <p className="text-2xl font-bold text-white">{stats.overview.totalTournaments}</p>
-              </div>
-              <Trophy size={32} className="text-yellow-400" />
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-gray-400 text-sm">{t.admin.dashboard.tournaments || 'Tournois'}</p>
+              <Trophy size={20} className="text-yellow-400" />
             </div>
+            <p className="text-2xl font-bold text-white">{stats.overview.totalTournaments.toLocaleString()}</p>
+            <p className="text-xs text-yellow-400 mt-1">+{stats.recentActivity.newTournamentsLast7Days} (7j)</p>
           </Link>
 
           <Link
             to="/admin/reports"
-            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-purple-500/50 transition-all"
+            className="bg-gray-800 hover:bg-gray-750 rounded-lg p-4 border border-gray-700 hover:border-red-500/50 transition-all group"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-400 text-sm">{t.admin.dashboard.reports}</p>
-                <p className="text-2xl font-bold text-white">{reportStats ? (reportStats.pending + reportStats.underReview) : 0}</p>
-              </div>
-              <svg className="w-8 h-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-gray-400 text-sm">{t.admin.dashboard.reports}</p>
+              <AlertTriangle size={20} className="text-red-400" />
             </div>
+            <p className="text-2xl font-bold text-white">{reportStats ? (reportStats.pending + reportStats.underReview) : 0}</p>
+            <p className="text-xs text-red-400 mt-1">en attente</p>
           </Link>
 
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-400 text-sm">{t.admin.dashboard.cards}</p>
-                <p className="text-2xl font-bold text-white">{totalCards}</p>
-              </div>
-              <svg className="w-8 h-8 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
-              </svg>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-gray-400 text-sm">{t.admin.dashboard.cards}</p>
+              <CreditCard size={20} className="text-amber-400" />
             </div>
+            <p className="text-2xl font-bold text-white">{totalCards.toLocaleString()}</p>
+            <p className="text-xs text-gray-500 mt-1">cartes en base</p>
           </div>
         </div>
 
-        {/* Recent Activity Card */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.users}</h3>
-            <p className="text-3xl font-bold text-blue-400">+{stats.recentActivity.newUsersLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
-          </div>
-
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.decks}</h3>
-            <p className="text-3xl font-bold text-purple-400">+{stats.recentActivity.newDecksLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
-          </div>
-
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.teams}</h3>
-            <p className="text-3xl font-bold text-green-400">+{stats.recentActivity.newTeamsLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
-          </div>
-
-          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-sm font-medium text-gray-400 mb-2">{t.admin.dashboard.tournaments || 'Tournois'}</h3>
-            <p className="text-3xl font-bold text-yellow-400">+{stats.recentActivity.newTournamentsLast7Days} <span className="text-sm text-gray-500">(7j)</span></p>
-          </div>
-        </div>
-
-        {/* Latest Items Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Latest Users */}
-          <div className="bg-gray-800 rounded-lg border border-gray-700">
-            <div className="p-4 border-b border-gray-700 flex items-center gap-2">
-              <User size={18} className="text-blue-400" />
-              <h3 className="font-semibold text-white">Derniers utilisateurs</h3>
+        {/* Main Content: Activity + System */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Recent Activity - 2/3 */}
+          <div className="lg:col-span-2 bg-gray-800 rounded-lg border border-gray-700">
+            <div className="p-4 border-b border-gray-700">
+              <h3 className="font-semibold text-white">Activité récente</h3>
             </div>
-            <div className="p-4 space-y-3">
-              {latestUsers.length === 0 ? (
-                <p className="text-gray-500 text-sm text-center py-4">Aucune donnée</p>
+            <div className="divide-y divide-gray-700/50">
+              {recentItems.length === 0 ? (
+                <p className="text-gray-500 text-sm text-center py-8">Aucune activité récente</p>
               ) : (
-                latestUsers.map((user) => (
+                recentItems.map((item) => (
                   <a
-                    key={user.id}
-                    href={`/profile/${user.id}`}
+                    key={`${item.type}-${item.id}`}
+                    href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-700/50 transition-colors group"
+                    className="flex items-center gap-3 p-3 hover:bg-gray-700/30 transition-colors group"
                   >
-                    <Avatar
-                      src={user.avatar}
-                      alt={user.displayName}
-                      size="sm"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-white truncate group-hover:text-blue-400 transition-colors">{user.displayName}</p>
-                      <p className="text-xs text-gray-500">{formatDate(user.createdAt)}</p>
-                    </div>
-                    <ExternalLink size={14} className="text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Latest Decks */}
-          <div className="bg-gray-800 rounded-lg border border-gray-700">
-            <div className="p-4 border-b border-gray-700 flex items-center gap-2">
-              <Layers size={18} className="text-purple-400" />
-              <h3 className="font-semibold text-white">Derniers decks</h3>
-            </div>
-            <div className="p-4 space-y-3">
-              {latestDecks.length === 0 ? (
-                <p className="text-gray-500 text-sm text-center py-4">Aucune donnée</p>
-              ) : (
-                latestDecks.map((deck) => (
-                  <a
-                    key={deck.id}
-                    href={`/decks/${deck.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-700/50 transition-colors group"
-                  >
+                    {/* Icon or Avatar */}
                     <div className="flex-shrink-0">
-                      <ColorIcons colors={deck.colors} size="sm" />
+                      {item.type === 'user' && item.avatar ? (
+                        <Avatar src={item.avatar} alt={item.name} size="sm" />
+                      ) : item.type === 'deck' && item.colors ? (
+                        <div className="w-10 h-8 flex items-center">
+                          <ColorIcons colors={item.colors} size="sm" />
+                        </div>
+                      ) : item.type === 'team' && item.avatar ? (
+                        <img src={item.avatar} alt={item.name} className="w-8 h-8 rounded-full object-cover" />
+                      ) : (
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                          item.type === 'user' ? 'bg-blue-500/20' :
+                          item.type === 'deck' ? 'bg-purple-500/20' :
+                          item.type === 'team' ? 'bg-green-500/20' :
+                          'bg-yellow-500/20'
+                        }`}>
+                          {getTypeIcon(item.type)}
+                        </div>
+                      )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-white truncate group-hover:text-purple-400 transition-colors">{deck.name}</p>
-                      <p className="text-xs text-gray-500">{deck.authorDisplayName} • {formatDate(deck.createdAt)}</p>
-                    </div>
-                    <ExternalLink size={14} className="text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
-                ))
-              )}
-            </div>
-          </div>
 
-          {/* Latest Teams */}
-          <div className="bg-gray-800 rounded-lg border border-gray-700">
-            <div className="p-4 border-b border-gray-700 flex items-center gap-2">
-              <Users size={18} className="text-green-400" />
-              <h3 className="font-semibold text-white">Dernières équipes</h3>
-            </div>
-            <div className="p-4 space-y-3">
-              {latestTeams.length === 0 ? (
-                <p className="text-gray-500 text-sm text-center py-4">Aucune donnée</p>
-              ) : (
-                latestTeams.map((team) => (
-                  <a
-                    key={team.id}
-                    href={`/teams/${team.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-700/50 transition-colors group"
-                  >
-                    {team.avatarUrl ? (
-                      <img src={team.avatarUrl} alt={team.name} className="w-8 h-8 rounded-full object-cover" />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center">
-                        <Users size={14} className="text-green-400" />
-                      </div>
-                    )}
+                    {/* Content */}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-white truncate group-hover:text-green-400 transition-colors">
-                        {team.name} <span className="text-gray-500">#{team.tag}{team.tagNumber}</span>
+                      <p className={`text-sm text-white truncate group-hover:${getTypeColor(item.type)} transition-colors`}>
+                        {item.name}
                       </p>
-                      <p className="text-xs text-gray-500">{team._count.members} membres • {formatDate(team.createdAt)}</p>
+                      {item.subtitle && (
+                        <p className="text-xs text-gray-500 truncate">{item.subtitle}</p>
+                      )}
                     </div>
-                    <ExternalLink size={14} className="text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+
+                    {/* Type badge + Date */}
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className={`text-xs px-2 py-0.5 rounded ${
+                        item.type === 'user' ? 'bg-blue-500/20 text-blue-400' :
+                        item.type === 'deck' ? 'bg-purple-500/20 text-purple-400' :
+                        item.type === 'team' ? 'bg-green-500/20 text-green-400' :
+                        'bg-yellow-500/20 text-yellow-400'
+                      }`}>
+                        {item.type === 'user' ? 'User' :
+                         item.type === 'deck' ? 'Deck' :
+                         item.type === 'team' ? 'Team' : 'Tournoi'}
+                      </span>
+                      <span className="text-xs text-gray-500 hidden sm:inline">{formatDate(item.createdAt)}</span>
+                      <ExternalLink size={14} className="text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
                   </a>
                 ))
               )}
             </div>
           </div>
 
-          {/* Latest Tournaments */}
-          <div className="bg-gray-800 rounded-lg border border-gray-700">
-            <div className="p-4 border-b border-gray-700 flex items-center gap-2">
-              <Trophy size={18} className="text-yellow-400" />
-              <h3 className="font-semibold text-white">Derniers tournois</h3>
-            </div>
-            <div className="p-4 space-y-3">
-              {latestTournaments.length === 0 ? (
-                <p className="text-gray-500 text-sm text-center py-4">Aucune donnée</p>
+          {/* System - 1/3 */}
+          <div className="space-y-6">
+            {/* Tournois du jour */}
+            <div className="bg-gray-800 rounded-lg border border-gray-700">
+              <div className="p-4 border-b border-gray-700 flex items-center gap-2">
+                <Calendar size={18} className="text-yellow-400" />
+                <h3 className="font-semibold text-white">Tournois du jour</h3>
+              </div>
+              {todayTournaments.length === 0 ? (
+                <div className="p-4 text-center text-gray-500 text-sm">
+                  Aucun tournoi aujourd'hui
+                </div>
               ) : (
-                latestTournaments.map((tournament) => (
-                  <a
-                    key={tournament.id}
-                    href={`/tournaments/${tournament.id}/${slugify(tournament.name)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-700/50 transition-colors group"
+                <div className="divide-y divide-gray-700/50">
+                  {todayTournaments.map((tournament) => (
+                    <a
+                      key={tournament.id}
+                      href={`/tournaments/${tournament.id}/${slugify(tournament.name)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3 hover:bg-gray-700/30 transition-colors group"
+                    >
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                        tournament.status === 'ONGOING' ? 'bg-green-500/20' : 'bg-yellow-500/20'
+                      }`}>
+                        {tournament.status === 'ONGOING' ? (
+                          <Play size={14} className="text-green-400" />
+                        ) : (
+                          <Trophy size={14} className="text-yellow-400" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-white truncate group-hover:text-yellow-400 transition-colors">
+                          {tournament.name}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {tournament.format} • {tournament._count?.participants || 0} joueurs
+                        </p>
+                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded flex-shrink-0 ${
+                        tournament.status === 'ONGOING'
+                          ? 'bg-green-500/20 text-green-400'
+                          : 'bg-yellow-500/20 text-yellow-400'
+                      }`}>
+                        {tournament.status === 'ONGOING' ? 'En cours' : 'Prévu'}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Rooms actives */}
+            {roomStats && (
+              <div className="bg-gray-800 rounded-lg border border-gray-700">
+                <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Gamepad2 size={18} className="text-pink-400" />
+                    <h3 className="font-semibold text-white">Rooms actives</h3>
+                  </div>
+                  <button
+                    onClick={handleRefreshRooms}
+                    disabled={roomsReloading}
+                    className="flex items-center gap-1.5 px-2.5 py-1 bg-pink-600 hover:bg-pink-700 disabled:bg-pink-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
                   >
-                    <div className="w-8 h-8 rounded-full bg-yellow-500/20 flex items-center justify-center flex-shrink-0">
-                      <Trophy size={14} className="text-yellow-400" />
+                    <RefreshCw size={12} className={roomsReloading ? 'animate-spin' : ''} />
+                    {roomsReloading ? '...' : 'Refresh'}
+                  </button>
+                </div>
+                <div className="p-4 space-y-4">
+                  {/* Lore Counter */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Hash size={16} className="text-amber-400" />
+                      <span className="text-sm text-gray-300">Compteur de Lore</span>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-white truncate group-hover:text-yellow-400 transition-colors">{tournament.name}</p>
-                      <p className="text-xs text-gray-500">{tournament.format} • {formatDate(tournament.startDate)}</p>
+                    <div className="text-right">
+                      <span className="text-lg font-bold text-white">{roomStats.loreCounter.activeRooms}</span>
+                      <span className="text-xs text-gray-500 ml-1">
+                        ({roomStats.loreCounter.totalParticipants} joueurs)
+                      </span>
                     </div>
-                    <ExternalLink size={14} className="text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
-                ))
+                  </div>
+
+                  {/* Duel */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Gamepad2 size={16} className="text-purple-400" />
+                      <span className="text-sm text-gray-300">Duel</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-lg font-bold text-white">{roomStats.duel.activeRooms}</span>
+                      {Object.keys(roomStats.duel.byStatus).length > 0 && (
+                        <div className="text-xs text-gray-500">
+                          {Object.entries(roomStats.duel.byStatus).map(([status, count]) => (
+                            <span key={status} className="mr-2">
+                              {status === 'WAITING' ? 'Attente' :
+                               status === 'IN_PROGRESS' ? 'En jeu' :
+                               status === 'DECK_SELECTION' ? 'Decks' :
+                               status}: {count}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Cache Redis */}
+            <div className="bg-gray-800 rounded-lg border border-gray-700">
+              <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Database size={18} className="text-cyan-400" />
+                  <h3 className="font-semibold text-white">Cache Redis</h3>
+                </div>
+                <button
+                  onClick={handleReloadCache}
+                  disabled={cacheReloading}
+                  className="flex items-center gap-1.5 px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
+                >
+                  <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
+                  {cacheReloading ? '...' : 'Reload'}
+                </button>
+              </div>
+              {cacheStats ? (
+                <div className="p-4 space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-400">Cartes en cache</span>
+                    <span className="text-sm font-medium text-white">{cacheStats.cardCount.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-400">Mémoire</span>
+                    <span className="text-sm font-medium text-white">
+                      {(cacheStats.memorySizeBytes / (1024 * 1024)).toFixed(1)} MB
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-400">Statut</span>
+                    <span className={`text-sm font-medium ${cacheStats.isWarmedUp ? 'text-green-400' : 'text-orange-400'}`}>
+                      {cacheStats.isWarmedUp ? 'Actif' : 'Froid'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-400">Dernier reload</span>
+                    <span className="text-xs text-gray-300">
+                      {cacheStats.lastReload
+                        ? new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : 'Jamais'}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 text-center text-gray-500 text-sm">
+                  Cache non disponible
+                </div>
               )}
             </div>
           </div>

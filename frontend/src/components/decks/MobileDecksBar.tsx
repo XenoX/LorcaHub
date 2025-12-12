@@ -1,12 +1,11 @@
-import { Users, Crown, FolderOpen, Filter } from 'lucide-react';
+import { Globe, Crown, FolderOpen, Filter, UsersRound } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface MobileDecksBarProps {
-  activeTab: 'community' | 'official' | 'myDecks';
-  onTabChange: (tab: 'community' | 'official' | 'myDecks') => void;
+  activeTab: 'community' | 'official' | 'myDecks' | 'teamDecks';
+  onTabChange: (tab: 'community' | 'official' | 'myDecks' | 'teamDecks') => void;
   activeFiltersCount: number;
   onFilterClick: () => void;
-  isAuthenticated: boolean;
 }
 
 export function MobileDecksBar({
@@ -14,14 +13,13 @@ export function MobileDecksBar({
   onTabChange,
   activeFiltersCount,
   onFilterClick,
-  isAuthenticated,
 }: MobileDecksBarProps) {
   const { t } = useLanguage();
 
   const tabs = [
     {
       id: 'community' as const,
-      icon: Users,
+      icon: Globe,
       label: t.decks?.communityShort || 'Communauté',
     },
     {
@@ -29,15 +27,16 @@ export function MobileDecksBar({
       icon: Crown,
       label: t.decks?.officialShort || 'Officiel',
     },
-    ...(isAuthenticated
-      ? [
-          {
-            id: 'myDecks' as const,
-            icon: FolderOpen,
-            label: t.decks?.myDecks || 'Mes decks',
-          },
-        ]
-      : []),
+    {
+      id: 'myDecks' as const,
+      icon: FolderOpen,
+      label: t.decks?.myDecks || 'Mes decks',
+    },
+    {
+      id: 'teamDecks' as const,
+      icon: UsersRound,
+      label: t.decks?.teamDecksShort || 'Équipe',
+    },
   ];
 
   return (

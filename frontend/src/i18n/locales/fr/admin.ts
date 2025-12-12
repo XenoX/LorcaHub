@@ -4,8 +4,6 @@ export const admin = {
 
   // Dashboard
   dashboard: {
-    title: 'Tableau de Bord Admin',
-    subtitle: 'Vue d\'ensemble des statistiques de la plateforme et de l\'activité récente',
     users: 'Utilisateurs',
     decks: 'Decks',
     teams: 'Équipes',
