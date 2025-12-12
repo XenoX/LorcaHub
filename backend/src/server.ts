@@ -12,6 +12,7 @@ import { setupSocketAuth, setupSocketHandlers } from './config/socket';
 import { setupLoreCounterSocketHandlers } from './config/loreCounterSocket';
 import { setupDuelSocketHandlers } from './config/duelSocket';
 import { errorHandler } from './middleware/errorHandler';
+import { performanceLogger, startMemoryMonitoring, logMemoryUsage } from './middleware/performanceLogger';
 import { UploadService } from './services/upload/UploadService';
 import { CardCacheService } from './services/cards/CardCacheService';
 
@@ -95,6 +96,9 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 
+// Performance logging middleware
+app.use(performanceLogger);
+
 // Serve static uploads
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
@@ -141,16 +145,26 @@ async function startServer() {
     await connectRedis();
     console.log('✅ Redis connected');
 
+    // Log memory before cache warmup
+    logMemoryUsage('Before cache warmup');
+
     // Warm up card cache
     console.log('🔄 Warming up card cache...');
     await CardCacheService.warmupCache();
     console.log('✅ Card cache ready');
+
+    // Log memory after cache warmup
+    logMemoryUsage('After cache warmup');
+
+    // Start memory monitoring (logs every minute if memory is high)
+    startMemoryMonitoring(60000);
 
     // Start HTTP server
     httpServer.listen(env.PORT, () => {
       console.log(`✅ Server running on port ${env.PORT}`);
       console.log(`🌍 Environment: ${env.NODE_ENV}`);
       console.log(`🔗 API: http://localhost:${env.PORT}/api`);
+      logMemoryUsage('Server started');
     });
   } catch (error) {
     console.error('❌ Failed to start server:', error);
