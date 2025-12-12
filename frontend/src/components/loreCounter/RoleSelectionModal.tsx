@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Role } from '../../hooks/useLoreCounterSocket';
@@ -24,6 +24,13 @@ export function RoleSelectionModal({
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [error, setError] = useState<string | null>(null);
+
+  // Update displayName when user becomes available
+  useEffect(() => {
+    if (user?.displayName && !displayName) {
+      setDisplayName(user.displayName);
+    }
+  }, [user?.displayName, displayName]);
 
   const handleJoin = () => {
     if (!selectedRole) {

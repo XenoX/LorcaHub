@@ -27,6 +27,8 @@ import {
   UserPlus,
   Home,
   Timer,
+  Loader2,
+  UserX,
 } from 'lucide-react';
 
 // Types
@@ -174,9 +176,8 @@ export function LoreCounterPage() {
     return DEFAULT_PREFS;
   });
 
-  // Undo/Redo stacks
-  const [undoStack, setUndoStack] = useState<LoreCounterState[]>([]);
-  const [redoStack, setRedoStack] = useState<LoreCounterState[]>([]);
+  // Redo stack for undone actions
+  const [redoStack, setRedoStack] = useState<HistoryEntry[]>([]);
 
   // Timer state
   const [timerSeconds, setTimerSeconds] = useState(() => {
@@ -493,11 +494,11 @@ export function LoreCounterPage() {
       // We're connected with a role - mark as was connected
       setWasConnected(true);
       setShowDisconnectedModal(false);
-    } else if (isSharedMode && wasConnected && !socketHook.isConnected) {
-      // We were connected but lost connection - show modal
+    } else if (isSharedMode && wasConnected && !socketHook.isConnected && !socketHook.isReconnecting) {
+      // We were connected but lost connection and reconnection attempts are done - show modal
       setShowDisconnectedModal(true);
     }
-  }, [isSharedMode, socketHook.isConnected, socketHook.myRole, wasConnected]);
+  }, [isSharedMode, socketHook.isConnected, socketHook.myRole, wasConnected, socketHook.isReconnecting]);
 
   // Handle role selection
   const handleRoleSelect = async (role: Role, displayName: string) => {
@@ -658,12 +659,22 @@ export function LoreCounterPage() {
         // Use socket to update score
         // Sound and lastChange indicator are handled by the useEffect watching sharedState
         socketHook.updateScore(player, delta);
+
+        // Also update local history for shared mode
+        setRedoStack([]);
+        if (pendingChange.current?.player === player) {
+          pendingChange.current.total += delta;
+        } else {
+          flushPendingChange();
+          pendingChange.current = { player, total: delta };
+        }
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+        debounceTimer.current = setTimeout(flushPendingChange, 2000);
         return;
       }
 
       // Local mode: existing logic
-      // Save current state for undo
-      setUndoStack((prev) => [...prev.slice(-19), state]);
+      // Clear redo stack when making a new action
       setRedoStack([]);
 
       // Play sound
@@ -705,23 +716,63 @@ export function LoreCounterPage() {
     [state, prefs.soundEnabled, flushPendingChange, isSharedMode, socketHook]
   );
 
-  // Undo
+  // Undo - reverse the last action from history
   const undo = useCallback(() => {
-    if (undoStack.length === 0) return;
-    const previousState = undoStack[undoStack.length - 1];
-    setRedoStack((prev) => [...prev, state]);
-    setUndoStack((prev) => prev.slice(0, -1));
-    setState(previousState);
-  }, [undoStack, state]);
+    if (state.history.length === 0) return;
 
-  // Redo
+    const lastEntry = state.history[state.history.length - 1];
+    const playerKey = lastEntry.player === 1 ? 'player1' : 'player2';
+    const newScore = Math.max(0, state[playerKey].score - lastEntry.change);
+
+    // Store for redo
+    setRedoStack((prev) => [...prev, lastEntry]);
+
+    setState((prev) => ({
+      ...prev,
+      [playerKey]: {
+        ...prev[playerKey],
+        score: newScore,
+      },
+      history: prev.history.slice(0, -1),
+    }));
+
+    // Update shared state if in shared mode
+    if (isSharedMode && socketHook.canInteractWithPlayer(lastEntry.player)) {
+      socketHook.updateScore(lastEntry.player, newScore);
+    }
+  }, [state, isSharedMode, socketHook]);
+
+  // Redo - reapply the last undone action
   const redo = useCallback(() => {
     if (redoStack.length === 0) return;
-    const nextState = redoStack[redoStack.length - 1];
-    setUndoStack((prev) => [...prev, state]);
+
+    const entryToRedo = redoStack[redoStack.length - 1];
+    const playerKey = entryToRedo.player === 1 ? 'player1' : 'player2';
+    const newScore = Math.max(0, state[playerKey].score + entryToRedo.change);
+
     setRedoStack((prev) => prev.slice(0, -1));
-    setState(nextState);
-  }, [redoStack, state]);
+
+    setState((prev) => ({
+      ...prev,
+      [playerKey]: {
+        ...prev[playerKey],
+        score: newScore,
+      },
+      history: [
+        ...prev.history,
+        {
+          ...entryToRedo,
+          timestamp: Date.now(),
+          newScore,
+        },
+      ],
+    }));
+
+    // Update shared state if in shared mode
+    if (isSharedMode && socketHook.canInteractWithPlayer(entryToRedo.player)) {
+      socketHook.updateScore(entryToRedo.player, newScore);
+    }
+  }, [redoStack, state, isSharedMode, socketHook]);
 
   // Hold button handlers for continuous increment/decrement
   const startHold = useCallback(
@@ -793,7 +844,6 @@ export function LoreCounterPage() {
       return;
     }
 
-    setUndoStack((prev) => [...prev.slice(-19), state]);
     setRedoStack([]);
     setState((prev) => ({
       ...prev,
@@ -1367,7 +1417,7 @@ export function LoreCounterPage() {
           <div className={`flex items-center ${isCompact || hideScoreFrame ? 'gap-0.5' : 'gap-1 md:gap-3'}`}>
             <button
               onClick={undo}
-              disabled={undoStack.length === 0}
+              disabled={state.history.length === 0}
               className={`rounded-lg md:rounded-xl hover:bg-gray-700/50 transition disabled:opacity-30 ${isCompact || hideScoreFrame ? 'p-1' : 'p-2 md:p-3'}`}
               title={t.loreCounter.undo}
             >
@@ -1803,15 +1853,35 @@ export function LoreCounterPage() {
           <ShareSessionModal
             roomId={roomId}
             participants={socketHook.participants}
+            mySocketId={socketHook.socket?.id}
             isCreator={socketHook.isCreator()}
             onClose={() => setShowShareModal(false)}
             onCloseSession={() => {
               socketHook.closeRoom();
               navigate('/tools/lore-counter');
             }}
+            onKickParticipant={socketHook.isCreator() ? socketHook.kickParticipant : undefined}
             cardClasses={cardClasses}
             theme={prefs.theme}
           />
+        )}
+
+        {/* Reconnecting Modal */}
+        {isSharedMode && wasConnected && socketHook.isReconnecting && (
+          <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`}>
+              <div className="flex items-center justify-center mb-4">
+                <Loader2 className="w-12 h-12 text-purple-500 animate-spin" />
+              </div>
+              <h3 className="text-xl font-bold mb-2 text-center">{t.loreCounter?.reconnectingTitle || 'Reconnecting...'}</h3>
+              <p className={`text-center mb-2 ${prefs.theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+                {t.loreCounter?.reconnectingMessage || 'Attempting to reconnect to the session.'}
+              </p>
+              <p className={`text-center text-sm ${prefs.theme === 'dark' ? 'text-gray-500' : 'text-gray-500'}`}>
+                {t.loreCounter?.reconnectingAttempt?.replace('{attempt}', String(socketHook.reconnectAttempt)).replace('{max}', '5') || `Attempt ${socketHook.reconnectAttempt}/5`}
+              </p>
+            </div>
+          </div>
         )}
 
         {/* Disconnected Modal */}
@@ -1832,6 +1902,41 @@ export function LoreCounterPage() {
                 >
                   {t.loreCounter?.reconnect || 'Reconnect'}
                 </button>
+                <button
+                  onClick={handleNewSharedSession}
+                  className="w-full px-4 py-3 rounded-lg bg-blue-500 text-white hover:bg-blue-600 transition font-medium"
+                >
+                  {t.loreCounter?.newSharedSession || 'New shared session'}
+                </button>
+                <button
+                  onClick={handleNewLocalSession}
+                  className={`w-full px-4 py-3 rounded-lg border ${cardClasses} hover:bg-gray-700/50 transition font-medium`}
+                >
+                  {t.loreCounter?.newLocalSession || 'Continue locally'}
+                </button>
+                <button
+                  onClick={handleBackToSite}
+                  className={`w-full px-4 py-3 rounded-lg ${prefs.theme === 'dark' ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-800'} transition`}
+                >
+                  {t.loreCounter?.backToSite || 'Back to site'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Kicked Modal */}
+        {socketHook.error === 'KICKED' && (
+          <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+            <div className={`${cardClasses} rounded-xl p-6 max-w-sm w-full border`}>
+              <div className="flex items-center justify-center mb-4">
+                <UserX className="w-12 h-12 text-orange-500" />
+              </div>
+              <h3 className="text-xl font-bold mb-2 text-center">{t.loreCounter?.kickedTitle || 'Kicked from session'}</h3>
+              <p className={`text-center mb-6 ${prefs.theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+                {t.loreCounter?.kickedMessage || 'You have been kicked from the session by an administrator.'}
+              </p>
+              <div className="flex flex-col gap-3">
                 <button
                   onClick={handleNewSharedSession}
                   className="w-full px-4 py-3 rounded-lg bg-blue-500 text-white hover:bg-blue-600 transition font-medium"

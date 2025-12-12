@@ -163,4 +163,13 @@ export const loreCounter = {
   newSharedSession: 'Nuova sessione condivisa',
   newLocalSession: 'Continua localmente',
   backToSite: 'Torna al sito',
+
+  // Reconnecting modal
+  reconnectingTitle: 'Riconnessione...',
+  reconnectingMessage: 'Tentativo di riconnessione alla sessione.',
+  reconnectingAttempt: 'Tentativo {attempt}/{max}',
+
+  // Kicked modal
+  kickedTitle: 'Espulso dalla sessione',
+  kickedMessage: 'Sei stato espulso dalla sessione da un amministratore.',
 };

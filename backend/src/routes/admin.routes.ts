@@ -7,12 +7,281 @@ import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminReportService } from '../services/admin/AdminReportService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
+import { loreCounterRoomStore } from '../services/loreCounter/LoreCounterRoomStore';
+import { getSocketInstance } from '../config/socketInstance';
+import { env } from '../config/env';
+
+const isDev = env.NODE_ENV === 'development';
 
 const prisma = new PrismaClient();
 
 const router = express.Router();
 
-// All admin routes require authentication and moderator role
+// ============================================
+// LORE COUNTER (Development only, local access only, no auth required)
+// These routes MUST be defined BEFORE the auth middleware
+// ============================================
+
+/**
+ * Middleware to check if request is from localhost and in dev mode
+ */
+const devLocalOnly = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (!isDev) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+
+  const ip = req.ip || req.connection.remoteAddress || '';
+  const isLocal = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip === 'localhost';
+
+  if (!isLocal) {
+    return res.status(403).json({ error: 'This endpoint is only accessible from localhost' });
+  }
+  next();
+};
+
+/**
+ * GET /api/admin/lore-counter/rooms
+ * Get all active lore counter rooms (local only)
+ */
+router.get('/lore-counter/rooms', devLocalOnly, async (req: express.Request, res) => {
+  try {
+    const stats = loreCounterRoomStore.getStats();
+    const rooms: any[] = [];
+
+    const allRooms = (loreCounterRoomStore as any).rooms as Map<string, any>;
+
+    for (const [roomId, room] of allRooms.entries()) {
+      rooms.push({
+        id: roomId,
+        createdAt: room.createdAt,
+        lastActivityAt: room.lastActivityAt,
+        creatorSocketId: room.creatorSocketId,
+        participantCount: room.participants.size,
+        participants: Array.from(room.participants.values()).map((p: any) => ({
+          socketId: p.socketId,
+          role: p.role,
+          displayName: p.displayName,
+          joinedAt: p.joinedAt,
+        })),
+        state: {
+          player1: room.state.player1,
+          player2: room.state.player2,
+        },
+      });
+    }
+
+    res.json({
+      stats,
+      rooms,
+    });
+  } catch (error) {
+    console.error('Error fetching lore counter rooms:', error);
+    res.status(500).json({ error: 'Failed to fetch lore counter rooms' });
+  }
+});
+
+/**
+ * GET /api/admin/lore-counter/rooms/:roomId
+ * Get details of a specific lore counter room (local only)
+ */
+router.get('/lore-counter/rooms/:roomId', devLocalOnly, async (req: express.Request, res) => {
+  try {
+    const { roomId } = req.params;
+    const room = loreCounterRoomStore.getRoom(roomId);
+
+    if (!room) {
+      return res.status(404).json({ error: 'Room not found' });
+    }
+
+    const serialized = loreCounterRoomStore.serializeRoom(room);
+    res.json({
+      ...serialized,
+      createdAt: room.createdAt,
+      lastActivityAt: room.lastActivityAt,
+    });
+  } catch (error) {
+    console.error('Error fetching lore counter room:', error);
+    res.status(500).json({ error: 'Failed to fetch lore counter room' });
+  }
+});
+
+/**
+ * POST /api/admin/lore-counter/rooms/:roomId/kick
+ * Kick a user from a lore counter room (local only)
+ */
+router.post('/lore-counter/rooms/:roomId/kick', devLocalOnly, async (req: express.Request, res) => {
+  try {
+    const { roomId } = req.params;
+    const { displayName, socketId } = req.body;
+
+    if (!displayName && !socketId) {
+      return res.status(400).json({ error: 'Either displayName or socketId is required' });
+    }
+
+    const room = loreCounterRoomStore.getRoom(roomId);
+    if (!room) {
+      return res.status(404).json({ error: 'Room not found' });
+    }
+
+    let participantToKick: any = null;
+    let participantSocketId: string | null = null;
+
+    for (const [sid, participant] of room.participants.entries()) {
+      if (socketId && sid === socketId) {
+        participantToKick = participant;
+        participantSocketId = sid;
+        break;
+      }
+      if (displayName && participant.displayName === displayName) {
+        participantToKick = participant;
+        participantSocketId = sid;
+        break;
+      }
+    }
+
+    if (!participantToKick || !participantSocketId) {
+      return res.status(404).json({ error: 'Participant not found in room' });
+    }
+
+    const io = getSocketInstance();
+    const loreCounterNamespace = io.of('/lore-counter');
+
+    const roomDeleted = loreCounterRoomStore.leaveRoom(roomId, participantSocketId);
+
+    loreCounterNamespace.to(participantSocketId).emit('loreCounter:kicked', {
+      reason: 'Kicked by administrator',
+    });
+
+    const kickedSocket = loreCounterNamespace.sockets.get(participantSocketId);
+    if (kickedSocket) {
+      kickedSocket.leave(`loreCounter:${roomId}`);
+    }
+
+    if (!roomDeleted) {
+      loreCounterNamespace.to(`loreCounter:${roomId}`).emit('loreCounter:participantLeft', {
+        socketId: participantSocketId,
+        role: participantToKick.role,
+        displayName: participantToKick.displayName,
+      });
+    }
+
+    console.log(`[Admin] Kicked ${participantToKick.displayName} from room ${roomId}`);
+
+    res.json({
+      message: `Successfully kicked ${participantToKick.displayName} from room ${roomId}`,
+      roomDeleted,
+      kickedParticipant: {
+        displayName: participantToKick.displayName,
+        role: participantToKick.role,
+      },
+    });
+  } catch (error) {
+    console.error('Error kicking user from lore counter room:', error);
+    res.status(500).json({ error: 'Failed to kick user from room' });
+  }
+});
+
+/**
+ * POST /api/admin/lore-counter/rooms/:roomId/disconnect
+ * Force disconnect a user from a room (simulates network disconnection for testing auto-reconnect)
+ */
+router.post('/lore-counter/rooms/:roomId/disconnect', devLocalOnly, async (req: express.Request, res) => {
+  try {
+    const { roomId } = req.params;
+    const { displayName, socketId } = req.body;
+
+    if (!displayName && !socketId) {
+      return res.status(400).json({ error: 'Either displayName or socketId is required' });
+    }
+
+    const room = loreCounterRoomStore.getRoom(roomId);
+    if (!room) {
+      return res.status(404).json({ error: 'Room not found' });
+    }
+
+    let participantToDisconnect: any = null;
+    let participantSocketId: string | null = null;
+
+    for (const [sid, participant] of room.participants.entries()) {
+      if (socketId && sid === socketId) {
+        participantToDisconnect = participant;
+        participantSocketId = sid;
+        break;
+      }
+      if (displayName && participant.displayName === displayName) {
+        participantToDisconnect = participant;
+        participantSocketId = sid;
+        break;
+      }
+    }
+
+    if (!participantToDisconnect || !participantSocketId) {
+      return res.status(404).json({ error: 'Participant not found in room' });
+    }
+
+    const io = getSocketInstance();
+    const loreCounterNamespace = io.of('/lore-counter');
+
+    // Force disconnect the socket (this will trigger auto-reconnect on client)
+    const socketToDisconnect = loreCounterNamespace.sockets.get(participantSocketId);
+    if (socketToDisconnect) {
+      socketToDisconnect.disconnect(true);
+    }
+
+    console.log(`[Admin] Force disconnected ${participantToDisconnect.displayName} from room ${roomId} (testing reconnect)`);
+
+    res.json({
+      message: `Successfully disconnected ${participantToDisconnect.displayName} from room ${roomId}`,
+      participant: {
+        displayName: participantToDisconnect.displayName,
+        role: participantToDisconnect.role,
+      },
+    });
+  } catch (error) {
+    console.error('Error disconnecting user from lore counter room:', error);
+    res.status(500).json({ error: 'Failed to disconnect user from room' });
+  }
+});
+
+/**
+ * DELETE /api/admin/lore-counter/rooms/:roomId
+ * Close/delete a lore counter room (local only)
+ */
+router.delete('/lore-counter/rooms/:roomId', devLocalOnly, async (req: express.Request, res) => {
+  try {
+    const { roomId } = req.params;
+
+    const room = loreCounterRoomStore.getRoom(roomId);
+    if (!room) {
+      return res.status(404).json({ error: 'Room not found' });
+    }
+
+    const io = getSocketInstance();
+    const loreCounterNamespace = io.of('/lore-counter');
+
+    loreCounterNamespace.to(`loreCounter:${roomId}`).emit('loreCounter:roomClosed', {
+      closedBy: 'Administrator',
+    });
+
+    loreCounterNamespace.in(`loreCounter:${roomId}`).socketsLeave(`loreCounter:${roomId}`);
+
+    loreCounterRoomStore.deleteRoom(roomId);
+
+    console.log(`[Admin] Closed room ${roomId}`);
+
+    res.json({
+      message: `Successfully closed room ${roomId}`,
+    });
+  } catch (error) {
+    console.error('Error closing lore counter room:', error);
+    res.status(500).json({ error: 'Failed to close room' });
+  }
+});
+
+// ============================================
+// AUTHENTICATED ADMIN ROUTES
+// All routes below require authentication and moderator role
+// ============================================
 router.use(authenticate, requireModerator);
 
 // ============================================

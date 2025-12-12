@@ -205,6 +205,46 @@ class LoreCounterRoomStore {
   }
 
   /**
+   * Reconnect a participant with a new socket ID
+   * Returns the old socket ID if found, null otherwise
+   */
+  reconnectParticipant(roomId: string, oldSocketId: string, newSocketId: string): string | null {
+    const room = this.rooms.get(roomId);
+    if (!room) return null;
+
+    const participant = room.participants.get(oldSocketId);
+    if (!participant) return null;
+
+    // Update socket ID
+    participant.socketId = newSocketId;
+    room.participants.delete(oldSocketId);
+    room.participants.set(newSocketId, participant);
+    room.lastActivityAt = new Date();
+
+    // Update creator socket ID if this was the creator
+    if (room.creatorSocketId === oldSocketId) {
+      room.creatorSocketId = newSocketId;
+    }
+
+    return oldSocketId;
+  }
+
+  /**
+   * Find participant by display name in a room
+   */
+  getParticipantByDisplayName(roomId: string, displayName: string): Participant | undefined {
+    const room = this.rooms.get(roomId);
+    if (!room) return undefined;
+
+    for (const participant of room.participants.values()) {
+      if (participant.displayName === displayName) {
+        return participant;
+      }
+    }
+    return undefined;
+  }
+
+  /**
    * Update score for a player
    */
   updateScore(roomId: string, player: 1 | 2, score: number): void {
