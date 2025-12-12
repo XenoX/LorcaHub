@@ -11,6 +11,7 @@ import {
   findLorcanaCardById,
 } from '../services/cards/CardDataMerger';
 import { normalizeSetCode, mapOfficialToLorcanaSetCode } from '../utils/cardDataNormalizers';
+import { CardCacheService } from '../services/cards/CardCacheService';
 
 // Load environment variables
 const envFile = process.env.NODE_ENV === 'production'
@@ -477,6 +478,15 @@ export async function importMergedData() {
     console.log(`📊 Total cards processed: ${totalCards}`);
     console.log(`💡 Cards enriched with LorcanaJSON data where available`);
     console.log(`🖼️  Image priority: LorcanaJSON > Official detail > Thumbnail`);
+
+    // Reload Redis card cache after import
+    console.log('\n🔄 Reloading Redis card cache...');
+    const cacheResult = await CardCacheService.reloadCache();
+    if (cacheResult.success) {
+      console.log(`✅ Card cache reloaded successfully (${cacheResult.stats.cardCount} cards)`);
+    } else {
+      console.warn('⚠️  Card cache reload failed, cards will be cached on demand');
+    }
   } catch (error) {
     console.error('\n❌ Merged import failed:', error);
     process.exit(1);

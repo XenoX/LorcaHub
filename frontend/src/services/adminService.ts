@@ -414,3 +414,26 @@ export async function markReportUnderReview(reportId: string) {
   );
   return response.data;
 }
+
+// ============================================
+// CACHE
+// ============================================
+
+export interface CacheStats {
+  cardCount: number;
+  lastReload: string | null;
+  memorySizeBytes: number;
+  isWarmedUp: boolean;
+}
+
+export async function getCacheStats() {
+  const response = await axios.get<CacheStats>(`${API_URL}/api/admin/cache/stats`);
+  return response.data;
+}
+
+export async function reloadCache() {
+  const response = await axios.post<{ message: string; stats: CacheStats }>(
+    `${API_URL}/api/admin/cache/reload`
+  );
+  return response.data;
+}
