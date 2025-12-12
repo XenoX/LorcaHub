@@ -5,11 +5,14 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
 import { ChapterFilters } from '@/components/collection/ChapterFilters';
+import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useCollectionFilters } from '@/hooks/useCollectionFilters';
+import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
+import { countActiveChapterFilters } from '@/utils/collectionFiltersUtils';
 import type { Card } from '@/types/card.types';
 
 export function PublicSpecialCardsPage() {
@@ -18,6 +21,9 @@ export function PublicSpecialCardsPage() {
   const { t, language } = useLanguage();
   const [filters, setFilters, resetFilters] = useCollectionFilters('chapter');
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const isMobile = useIsMobileDevice();
+  const activeFiltersCount = countActiveChapterFilters(filters);
 
   // Load all special cards
   const { data: sections, isLoading, isError, refetch } = useQuery({
@@ -163,7 +169,7 @@ export function PublicSpecialCardsPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
       <Header />
 
-      <div className="container mx-auto py-8">
+      <div className={`container mx-auto py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Back button and title */}
         <div className="mb-8">
           <button
@@ -203,14 +209,18 @@ export function PublicSpecialCardsPage() {
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="mb-6">
-          <ChapterFilters
-            filters={filters}
-            onChange={setFilters}
-            onReset={handleResetFilters}
-          />
-        </div>
+        {/* Filters - Desktop only */}
+        {!isMobile && (
+          <div className="mb-6">
+            <ChapterFilters
+              filters={filters}
+              onChange={setFilters}
+              onReset={handleResetFilters}
+              isOpen={isFilterOpen}
+              onOpenChange={setIsFilterOpen}
+            />
+          </div>
+        )}
 
         {/* Loading State */}
         {isLoading && (
@@ -267,6 +277,26 @@ export function PublicSpecialCardsPage() {
           </div>
         )}
       </div>
+
+      {/* Mobile Filter Bar */}
+      {isMobile && (
+        <>
+          <MobileFilterBar
+            searchQuery={filters.query || ''}
+            onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
+            activeFiltersCount={activeFiltersCount}
+            onFilterClick={() => setIsFilterOpen(true)}
+          />
+          <ChapterFilters
+            filters={filters}
+            onChange={setFilters}
+            onReset={handleResetFilters}
+            isMobile={true}
+            isOpen={isFilterOpen}
+            onOpenChange={setIsFilterOpen}
+          />
+        </>
+      )}
 
       <Footer />
 
