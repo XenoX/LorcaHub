@@ -487,6 +487,10 @@ export async function importMergedData() {
     } else {
       console.warn('⚠️  Card cache reload failed, cards will be cached on demand');
     }
+
+    // Invalidate special cards cache (it depends on card data)
+    const { CollectionService } = await import('../services/collection/CollectionService');
+    await CollectionService.invalidateSpecialCardsCache();
   } catch (error) {
     console.error('\n❌ Merged import failed:', error);
     process.exit(1);

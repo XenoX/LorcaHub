@@ -520,14 +520,95 @@ export class CollectionService {
     return this.getUserCollection(userId);
   }
 
+  // Redis cache key for special cards sections (without user collection data)
+  private static readonly SPECIAL_CARDS_CACHE_KEY = 'collection:special-cards-sections';
+  private static readonly SPECIAL_CARDS_CACHE_TTL = 86400; // 24 hours
+
   /**
    * Get all special/promo cards grouped by section (variant: P1, P2, C1, D23, etc.)
    * Includes all cards that belong to a promo section based on cardIdentifier
    * Example: "24A/P2 FR 7" belongs to P2 section even though variant is "A"
    *
-   * Optimized to use CardCacheService instead of direct DB query
+   * Optimized with Redis caching for card sections (user collection merged separately)
    */
   async getSpecialCards(userId: string) {
+    // Get cached sections (card data without user collection)
+    const cachedSections = await this.getCachedSpecialCardSections();
+
+    // Collect all card IDs from sections
+    const cardIds: string[] = [];
+    for (const section of cachedSections) {
+      for (const cardData of section.cards) {
+        cardIds.push(cardData.card.id);
+      }
+    }
+
+    // Get user's collection for these cards
+    const userCollection = await prisma.userCardCollection.findMany({
+      where: {
+        userId,
+        cardId: { in: cardIds },
+      },
+    });
+
+    // Create a map for quick lookup
+    const collectionMap = new Map(
+      userCollection.map(item => [item.cardId, item])
+    );
+
+    // Merge user collection data with cached sections
+    const sectionsWithCollection = cachedSections.map(section => ({
+      section: section.section,
+      cards: section.cards.map(cardData => {
+        const collectionItem = collectionMap.get(cardData.card.id);
+        return {
+          card: cardData.card,
+          quantity: collectionItem?.quantity || 0,
+          foilQuantity: collectionItem?.foilQuantity || 0,
+        };
+      }),
+    }));
+
+    return sectionsWithCollection;
+  }
+
+  /**
+   * Get cached special card sections (without user collection data)
+   * Builds cache if not exists
+   */
+  private async getCachedSpecialCardSections(): Promise<Array<{ section: string; cards: Array<{ card: any }> }>> {
+    // Try to get from Redis cache
+    try {
+      const cached = await redisClient.get(CollectionService.SPECIAL_CARDS_CACHE_KEY);
+      if (cached) {
+        return JSON.parse(cached);
+      }
+    } catch (error) {
+      console.error('[CollectionService] Error reading special cards cache:', error);
+    }
+
+    // Build sections from CardCacheService
+    const sections = await this.buildSpecialCardSections();
+
+    // Cache the result
+    try {
+      await redisClient.setEx(
+        CollectionService.SPECIAL_CARDS_CACHE_KEY,
+        CollectionService.SPECIAL_CARDS_CACHE_TTL,
+        JSON.stringify(sections)
+      );
+    } catch (error) {
+      console.error('[CollectionService] Error caching special cards:', error);
+    }
+
+    return sections;
+  }
+
+  /**
+   * Build special card sections from CardCacheService
+   * This is the expensive operation that we cache
+   */
+  private async buildSpecialCardSections(): Promise<Array<{ section: string; cards: Array<{ card: any }> }>> {
     // Get all cards from cache (already loaded at server startup)
     const allCachedCards = await CardCacheService.getAllCards();
 
@@ -576,20 +657,6 @@ export class CollectionService {
       return a.number - b.number;
     });
 
-    // Get user's collection for these cards
-    const cardIds = cards.map(card => card.id);
-    const userCollection = await prisma.userCardCollection.findMany({
-      where: {
-        userId,
-        cardId: { in: cardIds },
-      },
-    });
-
-    // Create a map for quick lookup
-    const collectionMap = new Map(
-      userCollection.map(item => [item.cardId, item])
-    );
-
     // Group cards by section (extracted from cardIdentifier)
     const cardsBySection = new Map<string, any[]>();
 
@@ -625,24 +692,20 @@ export class CollectionService {
         section = card.variant.toUpperCase();
       }
 
-      const collectionItem = collectionMap.get(card.id);
-
       // Convert CachedCard translations (Record) to array format expected by frontend
       const translationsArray = Object.values(card.translations);
 
-      const cardWithCollection = {
+      const cardData = {
         card: {
           ...card,
           translations: translationsArray,
         },
-        quantity: collectionItem?.quantity || 0,
-        foilQuantity: collectionItem?.foilQuantity || 0,
       };
 
       if (!cardsBySection.has(section)) {
         cardsBySection.set(section, []);
       }
-      cardsBySection.get(section)!.push(cardWithCollection);
+      cardsBySection.get(section)!.push(cardData);
     }
 
     // Sort cards within each section by card number (ascending), then by variant
@@ -671,6 +734,18 @@ export class CollectionService {
       });
 
     return sections;
+  }
+
+  /**
+   * Invalidate special cards cache (call after card import)
+   */
+  static async invalidateSpecialCardsCache(): Promise<void> {
+    try {
+      await redisClient.del(CollectionService.SPECIAL_CARDS_CACHE_KEY);
+      console.log('[CollectionService] Special cards cache invalidated');
+    } catch (error) {
+      console.error('[CollectionService] Error invalidating special cards cache:', error);
+    }
   }
 
   /**

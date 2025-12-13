@@ -193,11 +193,18 @@ export function DeckBuilderPage() {
     return (savedViewMode as 'stack' | 'badge' | 'list') || 'stack';
   });
 
-  // Sort mode for deck cards: 'type', 'cost', 'set', 'inkwell', or 'custom'
+  // Sort mode for deck cards: 'type', 'cost', 'set', 'inkwell', 'rarity', or 'custom'
   // Load from localStorage or default to 'type'
-  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'custom'>(() => {
+  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'custom'>(() => {
     const savedSortMode = localStorage.getItem('deckSortMode');
-    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'custom') || 'type';
+    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'custom') || 'type';
+  });
+
+  // Sort direction: 'asc' or 'desc'
+  // Load from localStorage or default to 'asc'
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(() => {
+    const savedSortDirection = localStorage.getItem('deckSortDirection');
+    return (savedSortDirection as 'asc' | 'desc') || 'asc';
   });
 
   // State for edit order mode (only for custom sort)
@@ -364,6 +371,11 @@ export function DeckBuilderPage() {
   useEffect(() => {
     localStorage.setItem('deckSortMode', sortMode);
   }, [sortMode]);
+
+  // Save sortDirection preference to localStorage
+  useEffect(() => {
+    localStorage.setItem('deckSortDirection', sortDirection);
+  }, [sortDirection]);
 
   // Save showCollectionIndicators preference to localStorage
   useEffect(() => {
@@ -849,6 +861,48 @@ export function DeckBuilderPage() {
       }
 
       return sections;
+    } else if (sortMode === 'rarity') {
+      // Sort by rarity (rarest first: Enchanted > Legendary > Super Rare > Rare > Uncommon > Common)
+      const rarityOrder: Record<string, number> = {
+        'ENCHANTED': 0,
+        'LEGENDARY': 1,
+        'SUPER_RARE': 2,
+        'EPIC': 3,
+        'RARE': 4,
+        'UNCOMMON': 5,
+        'COMMON': 6,
+        'SPECIAL': 7,
+        'ICONIC': 8,
+      };
+
+      const sortByRarityThenCost = (a: typeof cardsToDisplay[0], b: typeof cardsToDisplay[0]) => {
+        const rarityA = rarityOrder[a.card.rarity] ?? 99;
+        const rarityB = rarityOrder[b.card.rarity] ?? 99;
+        if (rarityA !== rarityB) {
+          return rarityA - rarityB;
+        }
+        return sortByCostThenName(a, b);
+      };
+
+      // Group by rarity
+      const rarityGroups = new Map<string, typeof cardsToDisplay>();
+      cardsToDisplay.forEach(dc => {
+        const rarity = dc.card.rarity;
+        if (!rarityGroups.has(rarity)) {
+          rarityGroups.set(rarity, []);
+        }
+        rarityGroups.get(rarity)!.push(dc);
+      });
+
+      // Sort groups by rarity order and create sections
+      const sortedRarities = Array.from(rarityGroups.entries())
+        .sort((a, b) => (rarityOrder[a[0]] ?? 99) - (rarityOrder[b[0]] ?? 99));
+
+      return sortedRarities.map(([rarity, cards]) => {
+        const rarityLabel = t.rarity[rarity as keyof typeof t.rarity] || rarity;
+        const sortedCards = cards.sort(sortByRarityThenCost);
+        return { key: `rarity-${rarity}`, label: rarityLabel, cards: sortedCards };
+      });
     } else if (sortMode === 'custom') {
       // Sort by custom position (if available), fallback to cost
       const sortByPositionThenCost = (a: typeof cardsToDisplay[0], b: typeof cardsToDisplay[0]) => {
@@ -869,7 +923,18 @@ export function DeckBuilderPage() {
     return [];
   };
 
-  const sortedSections = getSortedSections();
+  // Get sections and apply sort direction (reverse sections and cards within each section if desc)
+  const sortedSections = (() => {
+    const sections = getSortedSections();
+    if (sortDirection === 'desc') {
+      // Reverse both the sections order and cards within each section
+      return sections.reverse().map(section => ({
+        ...section,
+        cards: [...section.cards].reverse()
+      }));
+    }
+    return sections;
+  })();
 
   // Filter out sideboard cards for statistics calculations
   const mainDeckCards = optimisticDeckCards.filter(dc => !dc.isSideboard);
@@ -1887,8 +1952,49 @@ export function DeckBuilderPage() {
                           </div>
                         </div>
 
+                        {/* Sort Direction section */}
+                        <div className="p-3 border-t border-gray-700">
+                          <div className="text-xs font-semibold text-gray-400 uppercase mb-2">
+                            {t.decks.sortDirection}
+                          </div>
+                          <div className="flex gap-2">
+                            {/* Ascending */}
+                            <button
+                              onClick={() => {
+                                setSortDirection('asc');
+                              }}
+                              className={`flex-1 p-2 rounded transition flex items-center justify-center ${
+                                sortDirection === 'asc'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                              }`}
+                              title={t.decks.ascending}
+                            >
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                              </svg>
+                            </button>
+                            {/* Descending */}
+                            <button
+                              onClick={() => {
+                                setSortDirection('desc');
+                              }}
+                              className={`flex-1 p-2 rounded transition flex items-center justify-center ${
+                                sortDirection === 'desc'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                              }`}
+                              title={t.decks.descending}
+                            >
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+
                         {/* Sort Mode section */}
-                        <div className="p-3">
+                        <div className="p-3 border-t border-gray-700">
                           <div className="text-xs font-semibold text-gray-400 uppercase mb-2">
                             {t.decks.sortMode}
                           </div>
@@ -1956,6 +2062,23 @@ export function DeckBuilderPage() {
                             >
                               <img src={inkwellIcon} alt={t.decks.sortByInkwell} className="w-4 h-4" />
                               <span className="text-sm">{t.decks.sortByInkwell}</span>
+                            </button>
+                            {/* Sort by Rarity */}
+                            <button
+                              onClick={() => {
+                                setSortMode('rarity');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'rarity'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                              </svg>
+                              <span className="text-sm">{t.decks.sortByRarity}</span>
                             </button>
                             {/* Sort by Custom */}
                             <button
