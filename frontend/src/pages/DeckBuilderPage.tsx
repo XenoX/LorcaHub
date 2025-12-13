@@ -200,6 +200,13 @@ export function DeckBuilderPage() {
     return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'custom') || 'type';
   });
 
+  // Sort direction: 'asc' or 'desc'
+  // Load from localStorage or default to 'asc'
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(() => {
+    const savedSortDirection = localStorage.getItem('deckSortDirection');
+    return (savedSortDirection as 'asc' | 'desc') || 'asc';
+  });
+
   // State for edit order mode (only for custom sort)
   const [isEditingOrder, setIsEditingOrder] = useState(false);
 
@@ -364,6 +371,11 @@ export function DeckBuilderPage() {
   useEffect(() => {
     localStorage.setItem('deckSortMode', sortMode);
   }, [sortMode]);
+
+  // Save sortDirection preference to localStorage
+  useEffect(() => {
+    localStorage.setItem('deckSortDirection', sortDirection);
+  }, [sortDirection]);
 
   // Save showCollectionIndicators preference to localStorage
   useEffect(() => {
@@ -911,7 +923,18 @@ export function DeckBuilderPage() {
     return [];
   };
 
-  const sortedSections = getSortedSections();
+  // Get sections and apply sort direction (reverse sections and cards within each section if desc)
+  const sortedSections = (() => {
+    const sections = getSortedSections();
+    if (sortDirection === 'desc') {
+      // Reverse both the sections order and cards within each section
+      return sections.reverse().map(section => ({
+        ...section,
+        cards: [...section.cards].reverse()
+      }));
+    }
+    return sections;
+  })();
 
   // Filter out sideboard cards for statistics calculations
   const mainDeckCards = optimisticDeckCards.filter(dc => !dc.isSideboard);
@@ -1929,8 +1952,49 @@ export function DeckBuilderPage() {
                           </div>
                         </div>
 
+                        {/* Sort Direction section */}
+                        <div className="p-3 border-t border-gray-700">
+                          <div className="text-xs font-semibold text-gray-400 uppercase mb-2">
+                            {t.decks.sortDirection}
+                          </div>
+                          <div className="flex gap-2">
+                            {/* Ascending */}
+                            <button
+                              onClick={() => {
+                                setSortDirection('asc');
+                              }}
+                              className={`flex-1 p-2 rounded transition flex items-center justify-center ${
+                                sortDirection === 'asc'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                              }`}
+                              title={t.decks.ascending}
+                            >
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                              </svg>
+                            </button>
+                            {/* Descending */}
+                            <button
+                              onClick={() => {
+                                setSortDirection('desc');
+                              }}
+                              className={`flex-1 p-2 rounded transition flex items-center justify-center ${
+                                sortDirection === 'desc'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                              }`}
+                              title={t.decks.descending}
+                            >
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+
                         {/* Sort Mode section */}
-                        <div className="p-3">
+                        <div className="p-3 border-t border-gray-700">
                           <div className="text-xs font-semibold text-gray-400 uppercase mb-2">
                             {t.decks.sortMode}
                           </div>
