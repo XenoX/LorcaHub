@@ -193,11 +193,11 @@ export function DeckBuilderPage() {
     return (savedViewMode as 'stack' | 'badge' | 'list') || 'stack';
   });
 
-  // Sort mode for deck cards: 'type', 'cost', 'set', 'inkwell', or 'custom'
+  // Sort mode for deck cards: 'type', 'cost', 'set', 'inkwell', 'rarity', or 'custom'
   // Load from localStorage or default to 'type'
-  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'custom'>(() => {
+  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'custom'>(() => {
     const savedSortMode = localStorage.getItem('deckSortMode');
-    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'custom') || 'type';
+    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'custom') || 'type';
   });
 
   // State for edit order mode (only for custom sort)
@@ -849,6 +849,48 @@ export function DeckBuilderPage() {
       }
 
       return sections;
+    } else if (sortMode === 'rarity') {
+      // Sort by rarity (rarest first: Enchanted > Legendary > Super Rare > Rare > Uncommon > Common)
+      const rarityOrder: Record<string, number> = {
+        'ENCHANTED': 0,
+        'LEGENDARY': 1,
+        'SUPER_RARE': 2,
+        'EPIC': 3,
+        'RARE': 4,
+        'UNCOMMON': 5,
+        'COMMON': 6,
+        'SPECIAL': 7,
+        'ICONIC': 8,
+      };
+
+      const sortByRarityThenCost = (a: typeof cardsToDisplay[0], b: typeof cardsToDisplay[0]) => {
+        const rarityA = rarityOrder[a.card.rarity] ?? 99;
+        const rarityB = rarityOrder[b.card.rarity] ?? 99;
+        if (rarityA !== rarityB) {
+          return rarityA - rarityB;
+        }
+        return sortByCostThenName(a, b);
+      };
+
+      // Group by rarity
+      const rarityGroups = new Map<string, typeof cardsToDisplay>();
+      cardsToDisplay.forEach(dc => {
+        const rarity = dc.card.rarity;
+        if (!rarityGroups.has(rarity)) {
+          rarityGroups.set(rarity, []);
+        }
+        rarityGroups.get(rarity)!.push(dc);
+      });
+
+      // Sort groups by rarity order and create sections
+      const sortedRarities = Array.from(rarityGroups.entries())
+        .sort((a, b) => (rarityOrder[a[0]] ?? 99) - (rarityOrder[b[0]] ?? 99));
+
+      return sortedRarities.map(([rarity, cards]) => {
+        const rarityLabel = t.rarity[rarity as keyof typeof t.rarity] || rarity;
+        const sortedCards = cards.sort(sortByRarityThenCost);
+        return { key: `rarity-${rarity}`, label: rarityLabel, cards: sortedCards };
+      });
     } else if (sortMode === 'custom') {
       // Sort by custom position (if available), fallback to cost
       const sortByPositionThenCost = (a: typeof cardsToDisplay[0], b: typeof cardsToDisplay[0]) => {
@@ -1956,6 +1998,23 @@ export function DeckBuilderPage() {
                             >
                               <img src={inkwellIcon} alt={t.decks.sortByInkwell} className="w-4 h-4" />
                               <span className="text-sm">{t.decks.sortByInkwell}</span>
+                            </button>
+                            {/* Sort by Rarity */}
+                            <button
+                              onClick={() => {
+                                setSortMode('rarity');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'rarity'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                              </svg>
+                              <span className="text-sm">{t.decks.sortByRarity}</span>
                             </button>
                             {/* Sort by Custom */}
                             <button
