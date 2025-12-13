@@ -126,6 +126,7 @@ export class CardCacheService {
 
   /**
    * Load all cards from database to Redis cache
+   * Uses batched processing to reduce CPU load
    */
   private static async loadAllCardsToCache(): Promise<void> {
     // Fetch all cards with translations
@@ -138,55 +139,74 @@ export class CardCacheService {
 
     console.log(`[CardCache] Loading ${cards.length} cards to cache...`);
 
-    // Use Redis pipeline for batch operations
-    const pipeline = redisClient.multi();
+    // Process in batches to reduce CPU load
+    const BATCH_SIZE = 200;
+    const BATCH_DELAY_MS = 50; // Small delay between batches to let event loop breathe
+
     const cardIds: string[] = [];
     const cardsBySet: Record<string, string[]> = {};
 
-    for (const card of cards) {
-      const cachedCard = this.transformCardForCache(card);
-      const cardJson = JSON.stringify(cachedCard);
+    // Process cards in batches
+    for (let i = 0; i < cards.length; i += BATCH_SIZE) {
+      const batch = cards.slice(i, i + BATCH_SIZE);
+      const pipeline = redisClient.multi();
 
-      // Store card by ID
-      pipeline.setEx(`${KEYS.CARD_BY_ID}${card.id}`, CACHE_TTL, cardJson);
+      for (const card of batch) {
+        const cachedCard = this.transformCardForCache(card);
+        const cardJson = JSON.stringify(cachedCard);
 
-      // Store globalId -> cardId mapping
-      pipeline.setEx(`${KEYS.CARD_BY_GLOBAL_ID}${card.globalId}`, CACHE_TTL, card.id);
+        // Store card by ID
+        pipeline.setEx(`${KEYS.CARD_BY_ID}${card.id}`, CACHE_TTL, cardJson);
 
-      // Collect card IDs
-      cardIds.push(card.id);
+        // Store globalId -> cardId mapping
+        pipeline.setEx(`${KEYS.CARD_BY_GLOBAL_ID}${card.globalId}`, CACHE_TTL, card.id);
 
-      // Group by setCode
-      if (!cardsBySet[card.setCode]) {
-        cardsBySet[card.setCode] = [];
+        // Collect card IDs
+        cardIds.push(card.id);
+
+        // Group by setCode
+        if (!cardsBySet[card.setCode]) {
+          cardsBySet[card.setCode] = [];
+        }
+        cardsBySet[card.setCode].push(card.id);
       }
-      cardsBySet[card.setCode].push(card.id);
+
+      // Execute this batch
+      await pipeline.exec();
+
+      // Small delay to reduce CPU pressure and let other requests through
+      if (i + BATCH_SIZE < cards.length) {
+        await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
+      }
     }
+
+    // Store metadata and indexes in a final pipeline
+    const metaPipeline = redisClient.multi();
 
     // Store all card IDs set
     if (cardIds.length > 0) {
-      pipeline.del(KEYS.ALL_CARD_IDS);
-      pipeline.sAdd(KEYS.ALL_CARD_IDS, cardIds);
-      pipeline.expire(KEYS.ALL_CARD_IDS, CACHE_TTL);
+      metaPipeline.del(KEYS.ALL_CARD_IDS);
+      metaPipeline.sAdd(KEYS.ALL_CARD_IDS, cardIds);
+      metaPipeline.expire(KEYS.ALL_CARD_IDS, CACHE_TTL);
     }
 
     // Store cards by set
     for (const [setCode, ids] of Object.entries(cardsBySet)) {
       const setKey = `${KEYS.CARDS_BY_SET}${setCode}`;
-      pipeline.del(setKey);
-      pipeline.sAdd(setKey, ids);
-      pipeline.expire(setKey, CACHE_TTL);
+      metaPipeline.del(setKey);
+      metaPipeline.sAdd(setKey, ids);
+      metaPipeline.expire(setKey, CACHE_TTL);
     }
 
     // Store metadata
-    pipeline.hSet(KEYS.META, {
+    metaPipeline.hSet(KEYS.META, {
       cardCount: cards.length.toString(),
       lastReload: new Date().toISOString(),
     });
-    pipeline.expire(KEYS.META, CACHE_TTL);
+    metaPipeline.expire(KEYS.META, CACHE_TTL);
 
-    // Execute all commands
-    await pipeline.exec();
+    // Execute metadata commands
+    await metaPipeline.exec();
   }
 
   /**
