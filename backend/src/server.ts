@@ -33,6 +33,7 @@ import tournamentsRoutes from './routes/tournaments.routes';
 import adminRoutes from './routes/admin.routes';
 import reportRoutes from './routes/reports.routes';
 import duelRoutes from './routes/duel.routes';
+import sitemapRoutes from './routes/sitemap.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -106,6 +107,9 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+
+// Sitemap (must be before API routes, served at root)
+app.use('/sitemap.xml', sitemapRoutes);
 
 // API Routes
 app.use('/api/auth', authRoutes);
