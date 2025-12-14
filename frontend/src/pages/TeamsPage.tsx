@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { Search, Filter, X, Plus } from 'lucide-react';
 import { teamService } from '../services/teamService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -10,6 +11,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { CreateTeamModal } from '../components/teams/CreateTeamModal';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { LocationAutocomplete, LocationData } from '../components/common/LocationAutocomplete';
+import { BottomSheet } from '../components/collection/BottomSheet';
+import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { getTeamUrl } from '../utils/slugUtils';
 import type { Team } from '../types/team.types';
 
@@ -17,8 +20,10 @@ export function TeamsPage() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isMobile = useIsMobileDevice();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
   const [recruitingOnly, setRecruitingOnly] = useState(false);
@@ -120,76 +125,90 @@ export function TeamsPage() {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
         <Header />
 
-        <main className="flex-1 container mx-auto px-4 md:px-0 py-8">
+        <main className={`flex-1 container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 mb-4">
-              {t.teams.title}
-            </h1>
+            <div className="flex items-center justify-between mb-4">
+              <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
+                {t.teams.title}
+              </h1>
+              {/* Create Team Button - Mobile (icon only) */}
+              {isMobile && canCreateTeam && (
+                <button
+                  onClick={() => setIsCreateModalOpen(true)}
+                  className="p-2.5 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg transition-all shadow-lg"
+                  aria-label={t.teams.createTeam}
+                >
+                  <Plus className="w-5 h-5" />
+                </button>
+              )}
+            </div>
 
-            {/* Search and Filters Card */}
-            <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
-              <div className="flex flex-col gap-4">
-                {/* Search Fields */}
-                <div className="flex flex-col md:flex-row gap-4">
-                  <div className="flex-1">
-                    <input
-                      type="text"
-                      placeholder={t.teams.searchPlaceholder}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
-                    />
+            {/* Search and Filters Card - Desktop only */}
+            {!isMobile && (
+              <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
+                <div className="flex flex-col gap-4">
+                  {/* Search Fields */}
+                  <div className="flex flex-col md:flex-row gap-4">
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        placeholder={t.teams.searchPlaceholder}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                      />
+                    </div>
+                    <div className="flex-1 relative">
+                      <LocationAutocomplete
+                        value={locationQuery}
+                        onChange={setLocationQuery}
+                        onLocationChange={handleLocationChange}
+                        placeholder={t.teams.searchByLocation}
+                        className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition ${locationQuery ? 'pr-10' : ''}`}
+                      />
+                      {/* Clear button inside input */}
+                      {locationQuery && (
+                        <button
+                          onClick={clearGeoFilter}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                          type="button"
+                          aria-label="Effacer la localisation"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex-1 relative">
-                    <LocationAutocomplete
-                      value={locationQuery}
-                      onChange={setLocationQuery}
-                      onLocationChange={handleLocationChange}
-                      placeholder={t.teams.searchByLocation}
-                      className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition ${locationQuery ? 'pr-10' : ''}`}
-                    />
-                    {/* Clear button inside input */}
-                    {locationQuery && (
+
+                  {/* Filters and Button */}
+                  <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+                    <label className="flex items-center gap-2 text-white cursor-pointer bg-gray-700 px-4 py-2 rounded-lg hover:bg-gray-600 transition">
+                      <input
+                        type="checkbox"
+                        checked={recruitingOnly}
+                        onChange={(e) => setRecruitingOnly(e.target.checked)}
+                        className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+                      />
+                      {t.teams.recruitingOnly}
+                    </label>
+
+                    {/* Create Team Button - Desktop */}
+                    {canCreateTeam && (
                       <button
-                        onClick={clearGeoFilter}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
-                        type="button"
-                        aria-label="Effacer la localisation"
+                        onClick={() => setIsCreateModalOpen(true)}
+                        className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
                       >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        + {t.teams.createTeam}
                       </button>
                     )}
                   </div>
+
                 </div>
-
-                {/* Filters and Button */}
-                <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-                  <label className="flex items-center gap-2 text-white cursor-pointer bg-gray-700 px-4 py-2 rounded-lg hover:bg-gray-600 transition">
-                    <input
-                      type="checkbox"
-                      checked={recruitingOnly}
-                      onChange={(e) => setRecruitingOnly(e.target.checked)}
-                      className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
-                    />
-                    {t.teams.recruitingOnly}
-                  </label>
-
-                  {/* Create Team Button */}
-                  {canCreateTeam && (
-                    <button
-                      onClick={() => setIsCreateModalOpen(true)}
-                      className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
-                    >
-                      + {t.teams.createTeam}
-                    </button>
-                  )}
-                </div>
-
               </div>
-            </div>
+            )}
           </div>
 
           {/* Teams Grid */}
@@ -388,6 +407,108 @@ export function TeamsPage() {
 
         <Footer />
       </div>
+
+      {/* Mobile Filter Bar */}
+      {isMobile && (
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-3 py-3">
+          <div className="flex gap-2">
+            {/* Search input */}
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.teams.searchPlaceholder}
+                className="w-full pl-10 pr-10 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:border-purple-500 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                  aria-label={t.common.clearAll}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Filter button */}
+            <button
+              onClick={() => setIsFilterOpen(true)}
+              className="relative px-4 py-2.5 bg-gray-800 border border-gray-700 rounded-lg text-gray-400 hover:text-white hover:border-gray-600 transition"
+              aria-label={t.collection?.filters || 'Filtres'}
+            >
+              <Filter className="w-5 h-5" />
+              {(locationQuery || recruitingOnly) && (
+                <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
+                  {(locationQuery ? 1 : 0) + (recruitingOnly ? 1 : 0)}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Filter BottomSheet */}
+      {isMobile && (
+        <BottomSheet
+          isOpen={isFilterOpen}
+          onClose={() => setIsFilterOpen(false)}
+          title={t.collection?.filters || 'Filtres'}
+        >
+          <div className="p-4 space-y-4">
+            {/* Location filter */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                {t.teams.searchByLocation}
+              </label>
+              <div className="relative">
+                <LocationAutocomplete
+                  value={locationQuery}
+                  onChange={setLocationQuery}
+                  onLocationChange={handleLocationChange}
+                  placeholder={t.teams.searchByLocation}
+                  className={`w-full px-4 py-2.5 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition ${locationQuery ? 'pr-10' : ''}`}
+                />
+                {locationQuery && (
+                  <button
+                    onClick={clearGeoFilter}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                    type="button"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Recruiting only filter */}
+            <label className="flex items-center gap-3 text-white cursor-pointer bg-gray-700 px-4 py-3 rounded-lg hover:bg-gray-600 transition">
+              <input
+                type="checkbox"
+                checked={recruitingOnly}
+                onChange={(e) => setRecruitingOnly(e.target.checked)}
+                className="w-5 h-5 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+              />
+              <span>{t.teams.recruitingOnly}</span>
+            </label>
+
+            {/* Reset button */}
+            {(locationQuery || recruitingOnly) && (
+              <button
+                onClick={() => {
+                  clearGeoFilter();
+                  setRecruitingOnly(false);
+                }}
+                className="w-full py-2.5 text-gray-400 hover:text-white transition text-sm"
+              >
+                {t.common.reset}
+              </button>
+            )}
+          </div>
+        </BottomSheet>
+      )}
 
       {/* Create Team Modal */}
       {isCreateModalOpen && (
