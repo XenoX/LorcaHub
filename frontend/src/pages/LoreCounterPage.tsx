@@ -191,7 +191,7 @@ export function LoreCounterPage() {
   const [showHistory, setShowHistory] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
-  const [showTimer, setShowTimer] = useState(true);
+  const [showTimer, setShowTimer] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lastChange, setLastChange] = useState<{ player: 1 | 2; change: number } | null>(null);
   const [barsHidden, setBarsHidden] = useState(false);
@@ -482,6 +482,8 @@ export function LoreCounterPage() {
       const remaining = Math.max(0, timerSeconds - elapsed);
       setTimerSeconds(remaining);
       setTimerRunning(true);
+      // Show timer for all participants when it's started
+      setShowTimer(true);
     } else {
       setTimerSeconds(timerSeconds);
       setTimerRunning(false);

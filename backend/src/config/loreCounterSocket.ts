@@ -128,8 +128,8 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Check if a room exists and get available roles
      */
-    socket.on('loreCounter:check', (data: RoomIdData, callback: (response: CheckRoomResponse) => void) => {
-      const room = loreCounterRoomStore.getRoom(data.roomId);
+    socket.on('loreCounter:check', async (data: RoomIdData, callback: (response: CheckRoomResponse) => void) => {
+      const room = await loreCounterRoomStore.getRoom(data.roomId);
 
       if (!room) {
         callback({ exists: false });
@@ -138,22 +138,22 @@ export function setupLoreCounterSocketHandlers(io: Server) {
 
       callback({
         exists: true,
-        availableRoles: loreCounterRoomStore.getAvailableRoles(data.roomId),
+        availableRoles: await loreCounterRoomStore.getAvailableRoles(data.roomId),
       });
     });
 
     /**
      * Create a new room
      */
-    socket.on('loreCounter:create', (data: CreateRoomData, callback: (response: CreateRoomResponse) => void) => {
+    socket.on('loreCounter:create', async (data: CreateRoomData, callback: (response: CreateRoomResponse) => void) => {
       try {
         // Check if room already exists
-        if (loreCounterRoomStore.getRoom(data.roomId)) {
+        if (await loreCounterRoomStore.getRoom(data.roomId)) {
           callback({ success: false, error: 'ROOM_ALREADY_EXISTS' });
           return;
         }
 
-        const room = loreCounterRoomStore.createRoom(
+        const room = await loreCounterRoomStore.createRoom(
           data.roomId,
           socket.id,
           data.displayName,
@@ -187,7 +187,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         // Join the socket room
         socket.join(`loreCounter:${data.roomId}`);
 
-        const serialized = loreCounterRoomStore.serializeRoom(room);
+        const serialized = loreCounterRoomStore.serializeRoomForClient(room);
         callback({
           success: true,
           state: serialized.state,
@@ -204,9 +204,9 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Join an existing room (or reconnect)
      */
-    socket.on('loreCounter:join', (data: JoinRoomData, callback: (response: JoinRoomResponse) => void) => {
+    socket.on('loreCounter:join', async (data: JoinRoomData, callback: (response: JoinRoomResponse) => void) => {
       try {
-        const room = loreCounterRoomStore.getRoom(data.roomId);
+        const room = await loreCounterRoomStore.getRoom(data.roomId);
 
         if (!room) {
           callback({ success: false, error: 'ROOM_NOT_FOUND' });
@@ -214,7 +214,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         }
 
         // Check if this is a reconnection (same displayName with pending disconnection)
-        const existingParticipant = loreCounterRoomStore.getParticipantByDisplayName(data.roomId, data.displayName);
+        const existingParticipant = await loreCounterRoomStore.getParticipantByDisplayName(data.roomId, data.displayName);
         if (existingParticipant) {
           const pending = pendingDisconnections.get(existingParticipant.socketId);
           if (pending && pending.roomId === data.roomId) {
@@ -223,7 +223,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
             pendingDisconnections.delete(existingParticipant.socketId);
 
             // Reconnect with new socket ID
-            const oldSocketId = loreCounterRoomStore.reconnectParticipant(data.roomId, existingParticipant.socketId, socket.id);
+            const oldSocketId = await loreCounterRoomStore.reconnectParticipant(data.roomId, existingParticipant.socketId, socket.id);
 
             if (oldSocketId) {
               // Join the socket room
@@ -237,14 +237,18 @@ export function setupLoreCounterSocketHandlers(io: Server) {
                 displayName: existingParticipant.displayName,
               });
 
-              const serialized = loreCounterRoomStore.serializeRoom(room);
-              callback({
-                success: true,
-                state: serialized.state,
-                participants: serialized.participants,
-                myRole: existingParticipant.role,
-                creatorSocketId: room.creatorSocketId,
-              });
+              // Get fresh room data after reconnection
+              const updatedRoom = await loreCounterRoomStore.getRoom(data.roomId);
+              if (updatedRoom) {
+                const serialized = loreCounterRoomStore.serializeRoomForClient(updatedRoom);
+                callback({
+                  success: true,
+                  state: serialized.state,
+                  participants: serialized.participants,
+                  myRole: existingParticipant.role,
+                  creatorSocketId: updatedRoom.creatorSocketId,
+                });
+              }
 
               console.log(`[LoreCounter] ${data.displayName} reconnected to room ${data.roomId} as ${existingParticipant.role}`);
               return;
@@ -253,16 +257,16 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         }
 
         // Check if role is available
-        if (!loreCounterRoomStore.isRoleAvailable(data.roomId, data.role)) {
+        if (!(await loreCounterRoomStore.isRoleAvailable(data.roomId, data.role))) {
           callback({
             success: false,
             error: 'ROLE_UNAVAILABLE',
-            availableRoles: loreCounterRoomStore.getAvailableRoles(data.roomId),
+            availableRoles: await loreCounterRoomStore.getAvailableRoles(data.roomId),
           });
           return;
         }
 
-        const participant = loreCounterRoomStore.joinRoom(
+        const participant = await loreCounterRoomStore.joinRoom(
           data.roomId,
           socket.id,
           data.role,
@@ -278,7 +282,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         // Update player name when joining as player1 or player2
         if (data.role === 'player1' || data.role === 'player2') {
           const playerNum = data.role === 'player1' ? 1 : 2;
-          loreCounterRoomStore.updatePlayerName(data.roomId, playerNum, data.displayName);
+          await loreCounterRoomStore.updatePlayerName(data.roomId, playerNum, data.displayName);
 
           // Broadcast the name update to others in the room
           socket.to(`loreCounter:${data.roomId}`).emit('loreCounter:playerNameUpdated', {
@@ -293,14 +297,18 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         // Notify others in the room
         socket.to(`loreCounter:${data.roomId}`).emit('loreCounter:participantJoined', participant);
 
-        const serialized = loreCounterRoomStore.serializeRoom(room);
-        callback({
-          success: true,
-          state: serialized.state,
-          participants: serialized.participants,
-          myRole: data.role,
-          creatorSocketId: room.creatorSocketId,
-        });
+        // Get fresh room data after join
+        const updatedRoom = await loreCounterRoomStore.getRoom(data.roomId);
+        if (updatedRoom) {
+          const serialized = loreCounterRoomStore.serializeRoomForClient(updatedRoom);
+          callback({
+            success: true,
+            state: serialized.state,
+            participants: serialized.participants,
+            myRole: data.role,
+            creatorSocketId: updatedRoom.creatorSocketId,
+          });
+        }
 
         console.log(`[LoreCounter] ${data.displayName} joined room ${data.roomId} as ${data.role}`);
       } catch (error) {
@@ -312,16 +320,16 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Leave a room
      */
-    socket.on('loreCounter:leave', (data: RoomIdData) => {
-      handleLeaveRoom(socket, io, data.roomId);
+    socket.on('loreCounter:leave', async (data: RoomIdData) => {
+      await handleLeaveRoom(socket, io, data.roomId);
     });
 
     /**
      * Update score
      */
-    socket.on('loreCounter:updateScore', (data: UpdateScoreData) => {
-      const room = loreCounterRoomStore.getRoom(data.roomId);
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:updateScore', async (data: UpdateScoreData) => {
+      const room = await loreCounterRoomStore.getRoom(data.roomId);
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!room || !participant) return;
 
@@ -333,7 +341,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
 
       const playerKey = data.player === 1 ? 'player1' : 'player2';
       const newScore = Math.max(0, room.state[playerKey].score + data.delta);
-      loreCounterRoomStore.updateScore(data.roomId, data.player, newScore);
+      await loreCounterRoomStore.updateScore(data.roomId, data.player, newScore);
 
       // Broadcast to all in room (including sender for confirmation)
       loreCounterNamespace.to(`loreCounter:${data.roomId}`).emit('loreCounter:scoreUpdated', {
@@ -346,8 +354,8 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Update player name
      */
-    socket.on('loreCounter:updatePlayerName', (data: UpdatePlayerNameData) => {
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:updatePlayerName', async (data: UpdatePlayerNameData) => {
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!participant) return;
 
@@ -357,7 +365,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         return;
       }
 
-      loreCounterRoomStore.updatePlayerName(data.roomId, data.player, data.name);
+      await loreCounterRoomStore.updatePlayerName(data.roomId, data.player, data.name);
 
       loreCounterNamespace.to(`loreCounter:${data.roomId}`).emit('loreCounter:playerNameUpdated', {
         player: data.player,
@@ -368,15 +376,15 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Update player color (creator only)
      */
-    socket.on('loreCounter:updatePlayerColor', (data: UpdatePlayerColorData) => {
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:updatePlayerColor', async (data: UpdatePlayerColorData) => {
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!participant || !isCreator(participant)) {
         console.log(`[LoreCounter] Permission denied for color update`);
         return;
       }
 
-      loreCounterRoomStore.updatePlayerColor(data.roomId, data.player, data.color);
+      await loreCounterRoomStore.updatePlayerColor(data.roomId, data.player, data.color);
 
       loreCounterNamespace.to(`loreCounter:${data.roomId}`).emit('loreCounter:playerColorUpdated', {
         player: data.player,
@@ -387,8 +395,8 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Update timer state (creator and spectator)
      */
-    socket.on('loreCounter:updateTimer', (data: UpdateTimerData) => {
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:updateTimer', async (data: UpdateTimerData) => {
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!participant || (participant.role !== 'creator' && participant.role !== 'spectator')) {
         console.log(`[LoreCounter] Permission denied for timer update`);
@@ -396,7 +404,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
       }
 
       const timerStartedAt = data.timerRunning ? Date.now() : null;
-      loreCounterRoomStore.updateTimer(data.roomId, data.timerSeconds, data.timerRunning, timerStartedAt);
+      await loreCounterRoomStore.updateTimer(data.roomId, data.timerSeconds, data.timerRunning, timerStartedAt);
 
       loreCounterNamespace.to(`loreCounter:${data.roomId}`).emit('loreCounter:timerUpdated', {
         timerSeconds: data.timerSeconds,
@@ -408,15 +416,15 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Update timer duration (creator and spectator)
      */
-    socket.on('loreCounter:updateTimerDuration', (data: UpdateTimerDurationData) => {
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:updateTimerDuration', async (data: UpdateTimerDurationData) => {
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!participant || (participant.role !== 'creator' && participant.role !== 'spectator')) {
         console.log(`[LoreCounter] Permission denied for timer duration update`);
         return;
       }
 
-      loreCounterRoomStore.updateTimerDuration(data.roomId, data.duration);
+      await loreCounterRoomStore.updateTimerDuration(data.roomId, data.duration);
 
       loreCounterNamespace.to(`loreCounter:${data.roomId}`).emit('loreCounter:timerDurationUpdated', {
         duration: data.duration,
@@ -426,15 +434,15 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Reset scores (creator only)
      */
-    socket.on('loreCounter:resetScores', (data: RoomIdData) => {
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:resetScores', async (data: RoomIdData) => {
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!participant || !isCreator(participant)) {
         console.log(`[LoreCounter] Permission denied for scores reset`);
         return;
       }
 
-      loreCounterRoomStore.resetScores(data.roomId);
+      await loreCounterRoomStore.resetScores(data.roomId);
 
       loreCounterNamespace.to(`loreCounter:${data.roomId}`).emit('loreCounter:scoresReset', {
         resetBy: participant.displayName,
@@ -444,9 +452,9 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Kick a participant (creator only)
      */
-    socket.on('loreCounter:kickParticipant', (data: { roomId: string; targetSocketId: string }, callback?: (response: { success: boolean; error?: string }) => void) => {
-      const room = loreCounterRoomStore.getRoom(data.roomId);
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:kickParticipant', async (data: { roomId: string; targetSocketId: string }, callback?: (response: { success: boolean; error?: string }) => void) => {
+      const room = await loreCounterRoomStore.getRoom(data.roomId);
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!room || !participant) {
         callback?.({ success: false, error: 'ROOM_NOT_FOUND' });
@@ -466,14 +474,14 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         return;
       }
 
-      const targetParticipant = loreCounterRoomStore.getParticipantBySocket(data.roomId, data.targetSocketId);
+      const targetParticipant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, data.targetSocketId);
       if (!targetParticipant) {
         callback?.({ success: false, error: 'PARTICIPANT_NOT_FOUND' });
         return;
       }
 
       // Remove participant from room store
-      loreCounterRoomStore.leaveRoom(data.roomId, data.targetSocketId);
+      await loreCounterRoomStore.leaveRoom(data.roomId, data.targetSocketId);
 
       // Cancel any pending disconnection timeout
       const pending = pendingDisconnections.get(data.targetSocketId);
@@ -507,9 +515,9 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Toss (broadcast to all participants)
      */
-    socket.on('loreCounter:toss', (data: { roomId: string; winner: 1 | 2 }) => {
-      const room = loreCounterRoomStore.getRoom(data.roomId);
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:toss', async (data: { roomId: string; winner: 1 | 2 }) => {
+      const room = await loreCounterRoomStore.getRoom(data.roomId);
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!room || !participant) return;
 
@@ -525,9 +533,9 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Close room (creator only)
      */
-    socket.on('loreCounter:closeRoom', (data: RoomIdData) => {
-      const room = loreCounterRoomStore.getRoom(data.roomId);
-      const participant = loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
+    socket.on('loreCounter:closeRoom', async (data: RoomIdData) => {
+      const room = await loreCounterRoomStore.getRoom(data.roomId);
+      const participant = await loreCounterRoomStore.getParticipantBySocket(data.roomId, socket.id);
 
       if (!room || !participant || !isCreator(participant)) {
         console.log(`[LoreCounter] Permission denied for room close`);
@@ -543,7 +551,7 @@ export function setupLoreCounterSocketHandlers(io: Server) {
       loreCounterNamespace.in(`loreCounter:${data.roomId}`).socketsLeave(`loreCounter:${data.roomId}`);
 
       // Delete the room
-      loreCounterRoomStore.deleteRoom(data.roomId);
+      await loreCounterRoomStore.deleteRoom(data.roomId);
 
       console.log(`[LoreCounter] Room ${data.roomId} closed by creator`);
     });
@@ -551,14 +559,14 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     /**
      * Handle disconnect - with grace period for reconnection
      */
-    socket.on('disconnect', () => {
+    socket.on('disconnect', async () => {
       console.log(`[LoreCounter] Socket disconnected: ${socket.id}`);
 
       // Find all rooms this socket was in
-      const roomIds = loreCounterRoomStore.findRoomsBySocket(socket.id);
+      const roomIds = await loreCounterRoomStore.findRoomsBySocket(socket.id);
 
       for (const roomId of roomIds) {
-        const participant = loreCounterRoomStore.getParticipantBySocket(roomId, socket.id);
+        const participant = await loreCounterRoomStore.getParticipantBySocket(roomId, socket.id);
         if (!participant) continue;
 
         console.log(`[LoreCounter] ${participant.displayName} disconnected from room ${roomId}, starting grace period (${DISCONNECT_GRACE_PERIOD / 1000}s)`);
@@ -571,10 +579,10 @@ export function setupLoreCounterSocketHandlers(io: Server) {
         });
 
         // Set timeout to remove participant after grace period
-        const timeout = setTimeout(() => {
+        const timeout = setTimeout(async () => {
           console.log(`[LoreCounter] Grace period expired for ${participant.displayName} in room ${roomId}`);
           pendingDisconnections.delete(socket.id);
-          handleLeaveRoom(socket, io, roomId);
+          await handleLeaveRoom(socket, io, roomId);
         }, DISCONNECT_GRACE_PERIOD);
 
         pendingDisconnections.set(socket.id, { timeout, roomId, participant });
@@ -582,9 +590,9 @@ export function setupLoreCounterSocketHandlers(io: Server) {
     });
   });
 
-  // Cleanup inactive rooms every hour
-  setInterval(() => {
-    const cleaned = loreCounterRoomStore.cleanupInactiveRooms();
+  // Cleanup inactive rooms every hour (now handled by Redis TTL, but keep for logging)
+  setInterval(async () => {
+    const cleaned = await loreCounterRoomStore.cleanupInactiveRooms();
     if (cleaned > 0) {
       console.log(`[LoreCounter] Cleaned up ${cleaned} inactive rooms`);
     }
@@ -596,12 +604,12 @@ export function setupLoreCounterSocketHandlers(io: Server) {
 /**
  * Handle leaving a room
  */
-function handleLeaveRoom(socket: AuthenticatedSocket, io: Server, roomId: string) {
-  const participant = loreCounterRoomStore.getParticipantBySocket(roomId, socket.id);
+async function handleLeaveRoom(socket: AuthenticatedSocket, io: Server, roomId: string) {
+  const participant = await loreCounterRoomStore.getParticipantBySocket(roomId, socket.id);
 
   if (!participant) return;
 
-  const roomDeleted = loreCounterRoomStore.leaveRoom(roomId, socket.id);
+  const roomDeleted = await loreCounterRoomStore.leaveRoom(roomId, socket.id);
   socket.leave(`loreCounter:${roomId}`);
 
   if (roomDeleted) {
