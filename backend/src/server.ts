@@ -6,7 +6,8 @@ import path from 'path';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { env } from './config/env';
-import { connectRedis } from './config/redis';
+import { connectRedis, createSocketRedisClients } from './config/redis';
+import { createAdapter } from '@socket.io/redis-adapter';
 import { setSocketInstance } from './config/socketInstance';
 import { setupSocketAuth, setupSocketHandlers } from './config/socket';
 import { setupLoreCounterSocketHandlers } from './config/loreCounterSocket';
@@ -148,6 +149,11 @@ async function startServer() {
     // Connect to Redis
     await connectRedis();
     console.log('✅ Redis connected');
+
+    // Setup Socket.io Redis adapter for cluster mode
+    const { pubClient, subClient } = await createSocketRedisClients();
+    io.adapter(createAdapter(pubClient, subClient));
+    console.log('✅ Socket.io Redis adapter ready');
 
     // Log memory before cache warmup
     logMemoryUsage('Before cache warmup');
