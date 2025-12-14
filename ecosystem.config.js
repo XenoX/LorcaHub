@@ -24,9 +24,9 @@ module.exports = {
       script: './dist/server.js',
       cwd: __dirname + '/backend',
 
-      // Instances
-      instances: 1,
-      exec_mode: 'fork',  // Use 'cluster' for load balancing with multiple instances
+      // Instances - Cluster mode for zero-downtime deployments
+      instances: 2,
+      exec_mode: 'cluster',  // Cluster mode for load balancing and zero-downtime reload
 
       // Auto-restart configuration
       autorestart: true,
