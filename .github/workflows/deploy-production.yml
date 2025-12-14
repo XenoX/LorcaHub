@@ -112,10 +112,9 @@ jobs:
             echo "Installing production dependencies..."
             npm ci --production
 
-            # Restart backend service using ecosystem.config.js
+            # Restart backend service using ecosystem.config.js (zero-downtime reload)
             cd ..
-            pm2 delete lorcahub-api 2>/dev/null || true
-            pm2 start ecosystem.config.js --env production
+            pm2 reload ecosystem.config.js --env production --update-env || pm2 start ecosystem.config.js --env production
             pm2 save
 
             # Clean up old backups (keep last 5)
