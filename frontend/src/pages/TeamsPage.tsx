@@ -275,7 +275,9 @@ export function TeamsPage() {
                       <div className={`w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border-2 ${
                         isUserTeam
                           ? 'bg-purple-900/50 border-purple-500/50'
-                          : 'bg-gray-700 border-gray-600'
+                          : team.isRecruiting
+                            ? 'bg-gray-700 border-emerald-500'
+                            : 'bg-gray-700 border-gray-600'
                       }`}>
                         {logoUrl ? (
                           <img
@@ -305,23 +307,8 @@ export function TeamsPage() {
                             {t.teams.myTeam || 'Mon équipe'}
                           </span>
                         )}
-                        {/* Recruiting Badge - Desktop only */}
-                        {team.isRecruiting && (
-                          <span className="hidden md:inline-block px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
-                            {t.teams.recruiting}
-                          </span>
-                        )}
                       </div>
                     </div>
-
-                    {/* Recruiting Badge - Mobile only, between header and description */}
-                    {team.isRecruiting && (
-                      <div className="md:hidden mb-3">
-                        <span className="inline-block px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg">
-                          {t.teams.recruiting}
-                        </span>
-                      </div>
-                    )}
 
                     {/* Short Description */}
                     {team.shortDescription && (
