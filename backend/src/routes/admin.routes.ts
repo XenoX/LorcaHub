@@ -89,13 +89,13 @@ router.get('/lore-counter/rooms', devLocalOnly, async (req: express.Request, res
 router.get('/lore-counter/rooms/:roomId', devLocalOnly, async (req: express.Request, res) => {
   try {
     const { roomId } = req.params;
-    const room = loreCounterRoomStore.getRoom(roomId);
+    const room = await loreCounterRoomStore.getRoom(roomId);
 
     if (!room) {
       return res.status(404).json({ error: 'Room not found' });
     }
 
-    const serialized = loreCounterRoomStore.serializeRoom(room);
+    const serialized = loreCounterRoomStore.serializeRoomForClient(room);
     res.json({
       ...serialized,
       createdAt: room.createdAt,
@@ -120,7 +120,7 @@ router.post('/lore-counter/rooms/:roomId/kick', devLocalOnly, async (req: expres
       return res.status(400).json({ error: 'Either displayName or socketId is required' });
     }
 
-    const room = loreCounterRoomStore.getRoom(roomId);
+    const room = await loreCounterRoomStore.getRoom(roomId);
     if (!room) {
       return res.status(404).json({ error: 'Room not found' });
     }
@@ -196,7 +196,7 @@ router.post('/lore-counter/rooms/:roomId/disconnect', devLocalOnly, async (req: 
       return res.status(400).json({ error: 'Either displayName or socketId is required' });
     }
 
-    const room = loreCounterRoomStore.getRoom(roomId);
+    const room = await loreCounterRoomStore.getRoom(roomId);
     if (!room) {
       return res.status(404).json({ error: 'Room not found' });
     }
@@ -253,7 +253,7 @@ router.delete('/lore-counter/rooms/:roomId', devLocalOnly, async (req: express.R
   try {
     const { roomId } = req.params;
 
-    const room = loreCounterRoomStore.getRoom(roomId);
+    const room = await loreCounterRoomStore.getRoom(roomId);
     if (!room) {
       return res.status(404).json({ error: 'Room not found' });
     }
@@ -267,7 +267,7 @@ router.delete('/lore-counter/rooms/:roomId', devLocalOnly, async (req: express.R
 
     loreCounterNamespace.in(`loreCounter:${roomId}`).socketsLeave(`loreCounter:${roomId}`);
 
-    loreCounterRoomStore.deleteRoom(roomId);
+    await loreCounterRoomStore.deleteRoom(roomId);
 
     console.log(`[Admin] Closed room ${roomId}`);
 
@@ -296,8 +296,8 @@ router.use(authenticate, requireModerator);
  */
 router.get('/room-stats', async (req: AuthRequest, res) => {
   try {
-    // Lore Counter stats (in-memory)
-    const loreCounterStats = loreCounterRoomStore.getStats();
+    // Lore Counter stats (Redis)
+    const loreCounterStats = await loreCounterRoomStore.getStats();
 
     // Duel room stats (database)
     const activeDuelRooms = await prisma.duelRoom.count({

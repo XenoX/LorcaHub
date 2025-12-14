@@ -1,7 +1,9 @@
 /**
- * In-memory store for Lore Counter shared sessions
- * No database persistence - rooms are ephemeral
+ * Redis-based store for Lore Counter shared sessions
+ * Supports PM2 cluster mode by sharing state across processes
  */
+
+import { redisClient } from '../../config/redis';
 
 export type LorcanaColor = 'Amber' | 'Amethyst' | 'Emerald' | 'Ruby' | 'Sapphire' | 'Steel';
 
@@ -41,6 +43,16 @@ export interface LoreCounterRoom {
   participants: Map<string, Participant>;
 }
 
+// Serialized version for Redis storage
+interface SerializedRoom {
+  id: string;
+  createdAt: string;
+  lastActivityAt: string;
+  creatorSocketId: string;
+  state: LoreCounterState;
+  participants: Record<string, Omit<Participant, 'joinedAt'> & { joinedAt: string }>;
+}
+
 const DEFAULT_STATE: LoreCounterState = {
   player1: {
     name: 'Player 1',
@@ -58,18 +70,65 @@ const DEFAULT_STATE: LoreCounterState = {
   timerStartedAt: null,
 };
 
+// Redis key prefix and TTL
+const REDIS_KEY_PREFIX = 'lore-counter:room:';
+const ROOM_TTL = 24 * 60 * 60; // 24 hours in seconds
+
 class LoreCounterRoomStore {
-  private rooms: Map<string, LoreCounterRoom> = new Map();
+  private getKey(roomId: string): string {
+    return `${REDIS_KEY_PREFIX}${roomId}`;
+  }
+
+  private serializeRoom(room: LoreCounterRoom): string {
+    const serialized: SerializedRoom = {
+      id: room.id,
+      createdAt: room.createdAt.toISOString(),
+      lastActivityAt: room.lastActivityAt.toISOString(),
+      creatorSocketId: room.creatorSocketId,
+      state: room.state,
+      participants: {},
+    };
+
+    for (const [socketId, participant] of room.participants.entries()) {
+      serialized.participants[socketId] = {
+        ...participant,
+        joinedAt: participant.joinedAt.toISOString(),
+      };
+    }
+
+    return JSON.stringify(serialized);
+  }
+
+  private deserializeRoom(json: string): LoreCounterRoom {
+    const serialized: SerializedRoom = JSON.parse(json);
+
+    const participants = new Map<string, Participant>();
+    for (const [socketId, participant] of Object.entries(serialized.participants)) {
+      participants.set(socketId, {
+        ...participant,
+        joinedAt: new Date(participant.joinedAt),
+      });
+    }
+
+    return {
+      id: serialized.id,
+      createdAt: new Date(serialized.createdAt),
+      lastActivityAt: new Date(serialized.lastActivityAt),
+      creatorSocketId: serialized.creatorSocketId,
+      state: serialized.state,
+      participants,
+    };
+  }
 
   /**
    * Create a new room
    */
-  createRoom(
+  async createRoom(
     roomId: string,
     creatorSocketId: string,
     creatorName: string,
     userId?: string
-  ): LoreCounterRoom {
+  ): Promise<LoreCounterRoom> {
     const room: LoreCounterRoom = {
       id: roomId,
       createdAt: new Date(),
@@ -92,29 +151,38 @@ class LoreCounterRoomStore {
       joinedAt: new Date(),
     });
 
-    this.rooms.set(roomId, room);
+    await redisClient.setEx(this.getKey(roomId), ROOM_TTL, this.serializeRoom(room));
     return room;
   }
 
   /**
    * Get a room by ID
    */
-  getRoom(roomId: string): LoreCounterRoom | undefined {
-    return this.rooms.get(roomId);
+  async getRoom(roomId: string): Promise<LoreCounterRoom | undefined> {
+    const json = await redisClient.get(this.getKey(roomId));
+    if (!json) return undefined;
+    return this.deserializeRoom(json);
+  }
+
+  /**
+   * Save a room (internal helper)
+   */
+  private async saveRoom(room: LoreCounterRoom): Promise<void> {
+    await redisClient.setEx(this.getKey(room.id), ROOM_TTL, this.serializeRoom(room));
   }
 
   /**
    * Delete a room
    */
-  deleteRoom(roomId: string): void {
-    this.rooms.delete(roomId);
+  async deleteRoom(roomId: string): Promise<void> {
+    await redisClient.del(this.getKey(roomId));
   }
 
   /**
    * Check if a role is available in a room
    */
-  isRoleAvailable(roomId: string, role: Role): boolean {
-    const room = this.rooms.get(roomId);
+  async isRoleAvailable(roomId: string, role: Role): Promise<boolean> {
+    const room = await this.getRoom(roomId);
     if (!room) return false;
 
     // Spectator role is always available (multiple spectators allowed)
@@ -136,10 +204,10 @@ class LoreCounterRoomStore {
   /**
    * Get available roles in a room
    */
-  getAvailableRoles(roomId: string): { player1: boolean; player2: boolean; spectator: boolean } {
+  async getAvailableRoles(roomId: string): Promise<{ player1: boolean; player2: boolean; spectator: boolean }> {
     return {
-      player1: this.isRoleAvailable(roomId, 'player1'),
-      player2: this.isRoleAvailable(roomId, 'player2'),
+      player1: await this.isRoleAvailable(roomId, 'player1'),
+      player2: await this.isRoleAvailable(roomId, 'player2'),
       spectator: true, // Always available
     };
   }
@@ -147,17 +215,17 @@ class LoreCounterRoomStore {
   /**
    * Join a room with a specific role
    */
-  joinRoom(
+  async joinRoom(
     roomId: string,
     socketId: string,
     role: Role,
     displayName: string,
     userId?: string
-  ): Participant | null {
-    const room = this.rooms.get(roomId);
+  ): Promise<Participant | null> {
+    const room = await this.getRoom(roomId);
     if (!room) return null;
 
-    if (!this.isRoleAvailable(roomId, role)) {
+    if (!(await this.isRoleAvailable(roomId, role))) {
       return null;
     }
 
@@ -172,6 +240,7 @@ class LoreCounterRoomStore {
     room.participants.set(socketId, participant);
     room.lastActivityAt = new Date();
 
+    await this.saveRoom(room);
     return participant;
   }
 
@@ -179,8 +248,8 @@ class LoreCounterRoomStore {
    * Leave a room
    * @returns true if the room was deleted (empty), false otherwise
    */
-  leaveRoom(roomId: string, socketId: string): boolean {
-    const room = this.rooms.get(roomId);
+  async leaveRoom(roomId: string, socketId: string): Promise<boolean> {
+    const room = await this.getRoom(roomId);
     if (!room) return false;
 
     room.participants.delete(socketId);
@@ -188,18 +257,19 @@ class LoreCounterRoomStore {
 
     // Delete room if empty
     if (room.participants.size === 0) {
-      this.rooms.delete(roomId);
+      await this.deleteRoom(roomId);
       return true;
     }
 
+    await this.saveRoom(room);
     return false;
   }
 
   /**
    * Get participant by socket ID
    */
-  getParticipantBySocket(roomId: string, socketId: string): Participant | undefined {
-    const room = this.rooms.get(roomId);
+  async getParticipantBySocket(roomId: string, socketId: string): Promise<Participant | undefined> {
+    const room = await this.getRoom(roomId);
     if (!room) return undefined;
     return room.participants.get(socketId);
   }
@@ -208,8 +278,8 @@ class LoreCounterRoomStore {
    * Reconnect a participant with a new socket ID
    * Returns the old socket ID if found, null otherwise
    */
-  reconnectParticipant(roomId: string, oldSocketId: string, newSocketId: string): string | null {
-    const room = this.rooms.get(roomId);
+  async reconnectParticipant(roomId: string, oldSocketId: string, newSocketId: string): Promise<string | null> {
+    const room = await this.getRoom(roomId);
     if (!room) return null;
 
     const participant = room.participants.get(oldSocketId);
@@ -226,14 +296,15 @@ class LoreCounterRoomStore {
       room.creatorSocketId = newSocketId;
     }
 
+    await this.saveRoom(room);
     return oldSocketId;
   }
 
   /**
    * Find participant by display name in a room
    */
-  getParticipantByDisplayName(roomId: string, displayName: string): Participant | undefined {
-    const room = this.rooms.get(roomId);
+  async getParticipantByDisplayName(roomId: string, displayName: string): Promise<Participant | undefined> {
+    const room = await this.getRoom(roomId);
     if (!room) return undefined;
 
     for (const participant of room.participants.values()) {
@@ -247,97 +318,117 @@ class LoreCounterRoomStore {
   /**
    * Update score for a player
    */
-  updateScore(roomId: string, player: 1 | 2, score: number): void {
-    const room = this.rooms.get(roomId);
+  async updateScore(roomId: string, player: 1 | 2, score: number): Promise<void> {
+    const room = await this.getRoom(roomId);
     if (!room) return;
 
     const playerKey = player === 1 ? 'player1' : 'player2';
     room.state[playerKey].score = Math.max(0, score);
     room.lastActivityAt = new Date();
+
+    await this.saveRoom(room);
   }
 
   /**
    * Update player name
    */
-  updatePlayerName(roomId: string, player: 1 | 2, name: string): void {
-    const room = this.rooms.get(roomId);
+  async updatePlayerName(roomId: string, player: 1 | 2, name: string): Promise<void> {
+    const room = await this.getRoom(roomId);
     if (!room) return;
 
     const playerKey = player === 1 ? 'player1' : 'player2';
     room.state[playerKey].name = name;
     room.lastActivityAt = new Date();
+
+    await this.saveRoom(room);
   }
 
   /**
    * Update player color (creator only)
    */
-  updatePlayerColor(roomId: string, player: 1 | 2, color: LorcanaColor): void {
-    const room = this.rooms.get(roomId);
+  async updatePlayerColor(roomId: string, player: 1 | 2, color: LorcanaColor): Promise<void> {
+    const room = await this.getRoom(roomId);
     if (!room) return;
 
     const playerKey = player === 1 ? 'player1' : 'player2';
     room.state[playerKey].color = color;
     room.lastActivityAt = new Date();
+
+    await this.saveRoom(room);
   }
 
   /**
    * Update timer state
    */
-  updateTimer(
+  async updateTimer(
     roomId: string,
     timerSeconds: number,
     timerRunning: boolean,
     timerStartedAt: number | null
-  ): void {
-    const room = this.rooms.get(roomId);
+  ): Promise<void> {
+    const room = await this.getRoom(roomId);
     if (!room) return;
 
     room.state.timerSeconds = timerSeconds;
     room.state.timerRunning = timerRunning;
     room.state.timerStartedAt = timerStartedAt;
     room.lastActivityAt = new Date();
+
+    await this.saveRoom(room);
   }
 
   /**
    * Update timer duration (for settings)
    */
-  updateTimerDuration(roomId: string, duration: number): void {
-    const room = this.rooms.get(roomId);
+  async updateTimerDuration(roomId: string, duration: number): Promise<void> {
+    const room = await this.getRoom(roomId);
     if (!room) return;
 
     room.state.timerDuration = duration;
     room.lastActivityAt = new Date();
+
+    await this.saveRoom(room);
   }
 
   /**
    * Reset scores to 0
    */
-  resetScores(roomId: string): void {
-    const room = this.rooms.get(roomId);
+  async resetScores(roomId: string): Promise<void> {
+    const room = await this.getRoom(roomId);
     if (!room) return;
 
     room.state.player1.score = 0;
     room.state.player2.score = 0;
     room.lastActivityAt = new Date();
+
+    await this.saveRoom(room);
   }
 
   /**
    * Find all rooms a socket is in
+   * Note: This is less efficient with Redis but rarely called
    */
-  findRoomsBySocket(socketId: string): string[] {
+  async findRoomsBySocket(socketId: string): Promise<string[]> {
     const roomIds: string[] = [];
-    for (const [roomId, room] of this.rooms.entries()) {
-      if (room.participants.has(socketId)) {
-        roomIds.push(roomId);
+    const keys = await redisClient.keys(`${REDIS_KEY_PREFIX}*`);
+
+    for (const key of keys) {
+      const json = await redisClient.get(key);
+      if (json) {
+        const room = this.deserializeRoom(json);
+        if (room.participants.has(socketId)) {
+          roomIds.push(room.id);
+        }
       }
     }
+
     return roomIds;
   }
 
   /**
    * Serialize room for client (converts Map to array)
    */
-  serializeRoom(room: LoreCounterRoom): {
+  serializeRoomForClient(room: LoreCounterRoom): {
     id: string;
     state: LoreCounterState;
     participants: Participant[];
@@ -352,32 +443,31 @@ class LoreCounterRoomStore {
   }
 
   /**
-   * Cleanup inactive rooms (older than maxAgeMs)
+   * Cleanup inactive rooms - now handled by Redis TTL
+   * This method is kept for backward compatibility but does nothing
    */
-  cleanupInactiveRooms(maxAgeMs: number = 24 * 60 * 60 * 1000): number {
-    const now = Date.now();
-    let cleaned = 0;
-
-    for (const [roomId, room] of this.rooms.entries()) {
-      if (now - room.lastActivityAt.getTime() > maxAgeMs) {
-        this.rooms.delete(roomId);
-        cleaned++;
-      }
-    }
-
-    return cleaned;
+  async cleanupInactiveRooms(_maxAgeMs: number = 24 * 60 * 60 * 1000): Promise<number> {
+    // Redis TTL handles expiration automatically
+    return 0;
   }
 
   /**
    * Get stats for monitoring
    */
-  getStats(): { totalRooms: number; totalParticipants: number } {
+  async getStats(): Promise<{ totalRooms: number; totalParticipants: number }> {
+    const keys = await redisClient.keys(`${REDIS_KEY_PREFIX}*`);
     let totalParticipants = 0;
-    for (const room of this.rooms.values()) {
-      totalParticipants += room.participants.size;
+
+    for (const key of keys) {
+      const json = await redisClient.get(key);
+      if (json) {
+        const room = this.deserializeRoom(json);
+        totalParticipants += room.participants.size;
+      }
     }
+
     return {
-      totalRooms: this.rooms.size,
+      totalRooms: keys.length,
       totalParticipants,
     };
   }
