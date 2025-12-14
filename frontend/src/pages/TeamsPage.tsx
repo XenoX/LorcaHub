@@ -305,14 +305,23 @@ export function TeamsPage() {
                             {t.teams.myTeam || 'Mon équipe'}
                           </span>
                         )}
-                        {/* Recruiting Badge */}
+                        {/* Recruiting Badge - Desktop only */}
                         {team.isRecruiting && (
-                          <span className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
+                          <span className="hidden md:inline-block px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg h-fit">
                             {t.teams.recruiting}
                           </span>
                         )}
                       </div>
                     </div>
+
+                    {/* Recruiting Badge - Mobile only, between header and description */}
+                    {team.isRecruiting && (
+                      <div className="md:hidden mb-3">
+                        <span className="inline-block px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full shadow-lg">
+                          {t.teams.recruiting}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Short Description */}
                     {team.shortDescription && (
