@@ -206,8 +206,11 @@ function DecksPageContent() {
   const filteredTeamDecks = useMemo(() => {
     if (!teamDecksData) return [];
     return teamDecksData.filter(deck => {
-      // Filter by format
-      if (deckFilters.format && deck.format !== deckFilters.format) return false;
+      // Filter by format (must match format AND be valid for that format)
+      if (deckFilters.format) {
+        if (deck.format !== deckFilters.format) return false;
+        if (!deck.isValid) return false;
+      }
       // Filter by colors (deck must have ALL selected colors)
       if (deckFilters.colors.length > 0) {
         const deckColors = deck.colors || [];
