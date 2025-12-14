@@ -192,6 +192,14 @@ router.get('/tournament/:tournamentDeckId', async (req: Request, res: Response) 
       return res.status(403).json({ error: 'You do not have permission to view this deck' });
     }
 
+    // Check if user is the owner of this deck
+    const isOwnDeck = participant.userId === userId;
+
+    // If it's the user's own deck, allow access
+    if (isOwnDeck) {
+      return res.json(tournamentDeck);
+    }
+
     // Check if user has permission to view this deck
     // User must be: approved judge, head judge, tournament creator, organizer, or admin
     const userParticipation = await prisma.tournamentParticipant.findFirst({
