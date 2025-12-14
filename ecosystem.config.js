@@ -25,7 +25,7 @@ module.exports = {
       cwd: __dirname + '/backend',
 
       // Instances - Cluster mode for zero-downtime deployments
-      instances: 2,
+      instances: 4,
       exec_mode: 'cluster',  // Cluster mode for load balancing and zero-downtime reload
 
       // Auto-restart configuration
