@@ -408,8 +408,8 @@ export function TeamsPage() {
         <Footer />
       </div>
 
-      {/* Mobile Filter Bar */}
-      {isMobile && (
+      {/* Mobile Filter Bar - Hidden when bottom sheet is open */}
+      {isMobile && !isFilterOpen && (
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-3 py-3">
           <div className="flex gap-2">
             {/* Search input */}
