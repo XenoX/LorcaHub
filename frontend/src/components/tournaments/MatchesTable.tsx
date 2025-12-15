@@ -19,6 +19,7 @@ interface MatchesTableProps {
   currentUserRole?: string;
   canEdit: boolean;
   canViewDecklists?: boolean; // If true, show deck icon for judges/head judge
+  canAddTimeExtension?: boolean; // If true, show time extension button (for judges)
   round?: TournamentRound;
   onResultReported?: () => void;
   onMatchEdited?: () => void;
@@ -33,6 +34,7 @@ export function MatchesTable({
   currentUserRole,
   canEdit,
   canViewDecklists = false,
+  canAddTimeExtension: canAddTimeExtensionProp = false,
   round,
   onResultReported,
   onMatchEdited,
@@ -350,7 +352,7 @@ export function MatchesTable({
 
   // Check if can add time extension to a match
   const canAddTimeExtension = (match: TournamentMatch): boolean => {
-    if (!canEdit) return false;
+    if (!canAddTimeExtensionProp) return false;
     if (match.status === TournamentMatchStatus.COMPLETED) return false;
     if (match.isBye) return false;
     if (!round?.isPublished) return false;

@@ -174,6 +174,9 @@ export function TournamentAdminPage() {
   // Can start the round timer (TO, creator, admin, or head judge)
   const canStartTimer = canEditTournament || isHeadJudge;
 
+  // Can add time extension to matches (TO, creator, admin, head judge, or approved judges)
+  const canAddTimeExtension = canEditTournament || isHeadJudge || isApprovedJudge;
+
   // Redirect if no permission
   useEffect(() => {
     if (tournament && !canManage) {
@@ -959,6 +962,7 @@ export function TournamentAdminPage() {
                 canGenerateRounds={!!canEditTournament}
                 canViewDecklists={canViewDecklists}
                 canStartTimer={!!canStartTimer}
+                canAddTimeExtension={!!canAddTimeExtension}
               />
             </div>
           )}

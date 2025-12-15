@@ -21,9 +21,10 @@ interface RoundsViewProps {
   canGenerateRounds?: boolean; // Separate permission for generating rounds and starting top cut
   canViewDecklists?: boolean; // Permission for judges/head judge to view decklists
   canStartTimer?: boolean; // Permission for starting the round timer (includes head judge)
+  canAddTimeExtension?: boolean; // Permission for adding time extensions (includes judges)
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -901,6 +902,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         currentUserRole={currentUserRole}
                         canEdit={canManage}
                         canViewDecklists={canViewDecklists}
+                        canAddTimeExtension={canAddTimeExtension}
                         round={round}
                         isFiltered={!!playerSearchQuery.trim() || showOnlyUnfinishedMatches}
                         onPlayerClick={(playerName) => {
