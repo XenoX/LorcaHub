@@ -474,6 +474,15 @@ export function TournamentDetailPage() {
     user.role === 'ADMIN'
   );
 
+  // Can add time extension to matches (TO, creator, admin, head judge, or approved judges)
+  const canAddTimeExtension = tournament && user && (
+    tournament.creatorId === user.id ||
+    tournament.tournamentOrganizerId === user.id ||
+    tournament.headJudgeId === user.id ||
+    user.role === 'ADMIN' ||
+    isApprovedJudge
+  );
+
   const handleRegister = () => {
     setShowRegistrationModal(true);
   };
@@ -1775,6 +1784,7 @@ export function TournamentDetailPage() {
                 canGenerateRounds={canGenerateRounds || false}
                 canViewDecklists={canViewDecklists || false}
                 canStartTimer={canStartTimer || false}
+                canAddTimeExtension={canAddTimeExtension || false}
               />
             </div>
           )}
