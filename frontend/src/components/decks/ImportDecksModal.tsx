@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { deckService } from '@/services/deckService';
 import { DeckFormat } from '@/types/deck.types';
-import type { DeckImportData, CardSearchResult } from '@/utils/deckImport';
+import type { DeckImportData, CardSearchResult, ColorTranslations } from '@/utils/deckImport';
 import {
   parseDeckFromJSON,
   parseDeckFromText,
@@ -209,7 +209,7 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
         const format = detectDeckFormatFromResults(foundCards);
 
         setSingleImportedDeckData({
-          name: singleDeckName.trim() || generateDeckName(foundCards),
+          name: singleDeckName.trim() || generateDeckName(foundCards, t.color as ColorTranslations),
           format,
           colors,
           archetypes: [],
