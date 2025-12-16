@@ -1,16 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Mock database - must be hoisted for vi.mock
-const { mockPrisma } = vi.hoisted(() => {
+// Mock ReferenceDataCacheService - must be hoisted for vi.mock
+const { mockReferenceDataCacheService, mockPrisma } = vi.hoisted(() => {
   return {
+    mockReferenceDataCacheService: {
+      getAllSets: vi.fn(),
+      getSetByCode: vi.fn(),
+    },
     mockPrisma: {
-      set: {
-        findMany: vi.fn(),
-        findUnique: vi.fn(),
+      card: {
+        groupBy: vi.fn(),
+        count: vi.fn(),
       },
     },
   };
 });
+
+vi.mock('../cards/ReferenceDataCacheService', () => ({
+  ReferenceDataCacheService: mockReferenceDataCacheService,
+}));
 
 vi.mock('../../config/database', () => ({
   prisma: mockPrisma,
@@ -28,76 +36,50 @@ describe('SetService', () => {
   });
 
   describe('getAllSets', () => {
-    const mockSets = [
+    const mockCachedSets = [
       {
         id: '1',
         number: 1,
         setCode: '1',
         type: 'expansion',
-        releaseDate: new Date('2023-09-01'),
-        prereleaseDate: new Date('2023-08-18'),
+        name: 'The First Chapter',
+        releaseDate: '2023-09-01T00:00:00.000Z',
+        prereleaseDate: '2023-08-18T00:00:00.000Z',
         hasAllCards: true,
         coreAllowed: false,
         infinityAllowed: true,
-        translations: [
-          {
-            id: '1',
-            setId: '1',
-            language: 'en',
-            name: 'The First Chapter',
-          },
-        ],
-        _count: {
-          cards: 204,
-        },
       },
       {
         id: '2',
         number: 2,
         setCode: '2',
         type: 'expansion',
-        releaseDate: new Date('2023-12-01'),
-        prereleaseDate: new Date('2023-11-17'),
+        name: 'Rise of the Floodborn',
+        releaseDate: '2023-12-01T00:00:00.000Z',
+        prereleaseDate: '2023-11-17T00:00:00.000Z',
         hasAllCards: true,
         coreAllowed: false,
         infinityAllowed: true,
-        translations: [
-          {
-            id: '2',
-            setId: '2',
-            language: 'en',
-            name: 'Rise of the Floodborn',
-          },
-        ],
-        _count: {
-          cards: 204,
-        },
       },
     ];
 
+    const mockCardCounts = [
+      { setCode: '1', _count: { id: 204 } },
+      { setCode: '2', _count: { id: 204 } },
+    ];
+
     beforeEach(() => {
-      mockPrisma.set.findMany.mockResolvedValue(mockSets);
+      mockReferenceDataCacheService.getAllSets.mockResolvedValue(mockCachedSets);
+      mockPrisma.card.groupBy.mockResolvedValue(mockCardCounts);
     });
 
     it('should get all sets with English translations by default', async () => {
       const result = await SetService.getAllSets();
 
-      expect(mockPrisma.set.findMany).toHaveBeenCalledWith({
-        include: {
-          translations: {
-            where: {
-              language: 'en',
-            },
-          },
-          _count: {
-            select: {
-              cards: true,
-            },
-          },
-        },
-        orderBy: {
-          number: 'asc',
-        },
+      expect(mockReferenceDataCacheService.getAllSets).toHaveBeenCalledWith('en');
+      expect(mockPrisma.card.groupBy).toHaveBeenCalledWith({
+        by: ['setCode'],
+        _count: { id: true },
       });
 
       expect(result).toHaveLength(2);
@@ -108,53 +90,25 @@ describe('SetService', () => {
     it('should get all sets with specific language', async () => {
       const mockFrenchSets = [
         {
-          ...mockSets[0],
-          translations: [
-            {
-              id: '1',
-              setId: '1',
-              language: 'fr',
-              name: 'Le Premier Chapitre',
-            },
-          ],
+          ...mockCachedSets[0],
+          name: 'Le Premier Chapitre',
         },
       ];
 
-      mockPrisma.set.findMany.mockResolvedValue(mockFrenchSets);
+      mockReferenceDataCacheService.getAllSets.mockResolvedValue(mockFrenchSets);
+      mockPrisma.card.groupBy.mockResolvedValue([{ setCode: '1', _count: { id: 204 } }]);
 
       const result = await SetService.getAllSets('fr');
 
-      expect(mockPrisma.set.findMany).toHaveBeenCalledWith({
-        include: {
-          translations: {
-            where: {
-              language: 'fr',
-            },
-          },
-          _count: {
-            select: {
-              cards: true,
-            },
-          },
-        },
-        orderBy: {
-          number: 'asc',
-        },
-      });
-
+      expect(mockReferenceDataCacheService.getAllSets).toHaveBeenCalledWith('fr');
       expect(result[0].name).toBe('Le Premier Chapitre');
     });
 
-    it('should order sets by number ascending', async () => {
-      await SetService.getAllSets();
+    it('should include card counts from database', async () => {
+      const result = await SetService.getAllSets();
 
-      expect(mockPrisma.set.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          orderBy: {
-            number: 'asc',
-          },
-        })
-      );
+      expect(result[0].cardCount).toBe(204);
+      expect(result[1].cardCount).toBe(204);
     });
 
     it('should map set data correctly', async () => {
@@ -166,8 +120,8 @@ describe('SetService', () => {
         setCode: '1',
         type: 'expansion',
         name: 'The First Chapter',
-        releaseDate: expect.any(Date),
-        prereleaseDate: expect.any(Date),
+        releaseDate: '2023-09-01T00:00:00.000Z',
+        prereleaseDate: '2023-08-18T00:00:00.000Z',
         hasAllCards: true,
         coreAllowed: false,
         infinityAllowed: true,
@@ -175,69 +129,41 @@ describe('SetService', () => {
       });
     });
 
-    it('should handle empty translations gracefully', async () => {
-      const setsWithoutTranslations = [
-        {
-          ...mockSets[0],
-          translations: [],
-        },
-      ];
-
-      mockPrisma.set.findMany.mockResolvedValue(setsWithoutTranslations);
+    it('should handle sets without card counts', async () => {
+      mockPrisma.card.groupBy.mockResolvedValue([]);
 
       const result = await SetService.getAllSets();
 
-      expect(result[0].name).toBe('');
+      expect(result[0].cardCount).toBe(0);
+      expect(result[1].cardCount).toBe(0);
     });
   });
 
   describe('getSetByCode', () => {
-    const mockSet = {
+    const mockCachedSet = {
       id: '1',
       number: 1,
       setCode: '1',
       type: 'expansion',
-      releaseDate: new Date('2023-09-01'),
-      prereleaseDate: new Date('2023-08-18'),
+      name: 'The First Chapter',
+      releaseDate: '2023-09-01T00:00:00.000Z',
+      prereleaseDate: '2023-08-18T00:00:00.000Z',
       hasAllCards: true,
       coreAllowed: false,
       infinityAllowed: true,
-      translations: [
-        {
-          id: '1',
-          setId: '1',
-          language: 'en',
-          name: 'The First Chapter',
-        },
-      ],
-      _count: {
-        cards: 204,
-      },
     };
 
     beforeEach(() => {
-      mockPrisma.set.findUnique.mockResolvedValue(mockSet);
+      mockReferenceDataCacheService.getSetByCode.mockResolvedValue(mockCachedSet);
+      mockPrisma.card.count.mockResolvedValue(204);
     });
 
     it('should get a set by setCode with English translation by default', async () => {
       const result = await SetService.getSetByCode('1');
 
-      expect(mockPrisma.set.findUnique).toHaveBeenCalledWith({
-        where: {
-          setCode: '1',
-        },
-        include: {
-          translations: {
-            where: {
-              language: 'en',
-            },
-          },
-          _count: {
-            select: {
-              cards: true,
-            },
-          },
-        },
+      expect(mockReferenceDataCacheService.getSetByCode).toHaveBeenCalledWith('1', 'en');
+      expect(mockPrisma.card.count).toHaveBeenCalledWith({
+        where: { setCode: '1' },
       });
 
       expect(result).not.toBeNull();
@@ -247,48 +173,25 @@ describe('SetService', () => {
 
     it('should get a set by setCode with specific language', async () => {
       const mockFrenchSet = {
-        ...mockSet,
-        translations: [
-          {
-            id: '1',
-            setId: '1',
-            language: 'fr',
-            name: 'Le Premier Chapitre',
-          },
-        ],
+        ...mockCachedSet,
+        name: 'Le Premier Chapitre',
       };
 
-      mockPrisma.set.findUnique.mockResolvedValue(mockFrenchSet);
+      mockReferenceDataCacheService.getSetByCode.mockResolvedValue(mockFrenchSet);
 
       const result = await SetService.getSetByCode('1', 'fr');
 
-      expect(mockPrisma.set.findUnique).toHaveBeenCalledWith({
-        where: {
-          setCode: '1',
-        },
-        include: {
-          translations: {
-            where: {
-              language: 'fr',
-            },
-          },
-          _count: {
-            select: {
-              cards: true,
-            },
-          },
-        },
-      });
-
+      expect(mockReferenceDataCacheService.getSetByCode).toHaveBeenCalledWith('1', 'fr');
       expect(result?.name).toBe('Le Premier Chapitre');
     });
 
     it('should return null if set not found', async () => {
-      mockPrisma.set.findUnique.mockResolvedValue(null);
+      mockReferenceDataCacheService.getSetByCode.mockResolvedValue(null);
 
       const result = await SetService.getSetByCode('999');
 
       expect(result).toBeNull();
+      expect(mockPrisma.card.count).not.toHaveBeenCalled();
     });
 
     it('should map set data correctly', async () => {
@@ -300,8 +203,8 @@ describe('SetService', () => {
         setCode: '1',
         type: 'expansion',
         name: 'The First Chapter',
-        releaseDate: expect.any(Date),
-        prereleaseDate: expect.any(Date),
+        releaseDate: '2023-09-01T00:00:00.000Z',
+        prereleaseDate: '2023-08-18T00:00:00.000Z',
         hasAllCards: true,
         coreAllowed: false,
         infinityAllowed: true,
@@ -309,17 +212,12 @@ describe('SetService', () => {
       });
     });
 
-    it('should handle empty translations gracefully', async () => {
-      const setWithoutTranslations = {
-        ...mockSet,
-        translations: [],
-      };
-
-      mockPrisma.set.findUnique.mockResolvedValue(setWithoutTranslations);
+    it('should include card count from database', async () => {
+      mockPrisma.card.count.mockResolvedValue(150);
 
       const result = await SetService.getSetByCode('1');
 
-      expect(result?.name).toBe('');
+      expect(result?.cardCount).toBe(150);
     });
   });
 });
