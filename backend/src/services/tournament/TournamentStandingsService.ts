@@ -42,6 +42,7 @@ export class TournamentStandingsService {
         round: {
           select: {
             roundType: true,
+            roundNumber: true,
           },
         },
       },
@@ -90,22 +91,48 @@ export class TournamentStandingsService {
       player2GameLosses = temp.gameLosses;
     }
 
+    // Vérifier si c'est un forfait d'un joueur droppé (ne pas compter la défaite)
+    let skipLoserUpdate = false;
+    if (match.resultType === MatchResultType.WIN_BY_FORFEIT && match.winnerId) {
+      // Identifier le perdant
+      const loserId = match.winnerId === player1Id ? player2Id : player1Id;
+      const loserStanding = loserId === player1Id ? player1Standing : player2Standing;
+
+      // Si le perdant est un joueur droppé et que le match est après son drop
+      if (
+        loserStanding &&
+        loserStanding.isDropped &&
+        match.round.roundNumber > (loserStanding.droppedAfterRound || 0)
+      ) {
+        skipLoserUpdate = true;
+      }
+    }
+
+    // Déterminer qui est le gagnant et le perdant
+    const isPlayer1Winner = match.winnerId === player1Id;
+
     // Mettre à jour player1
-    await this.updatePlayerStanding(
-      player1Standing.id,
-      player1Points,
-      player1GameWins,
-      player1GameLosses
-    );
+    const shouldUpdatePlayer1 = !skipLoserUpdate || isPlayer1Winner;
+    if (shouldUpdatePlayer1) {
+      await this.updatePlayerStanding(
+        player1Standing.id,
+        player1Points,
+        player1GameWins,
+        player1GameLosses
+      );
+    }
 
     // Mettre à jour player2 (si pas un bye)
     if (player2Standing) {
-      await this.updatePlayerStanding(
-        player2Standing.id,
-        player2Points,
-        player2GameWins,
-        player2GameLosses
-      );
+      const shouldUpdatePlayer2 = !skipLoserUpdate || !isPlayer1Winner;
+      if (shouldUpdatePlayer2) {
+        await this.updatePlayerStanding(
+          player2Standing.id,
+          player2Points,
+          player2GameWins,
+          player2GameLosses
+        );
+      }
     }
 
     // Recalculer les tie-breakers pour tout le tournoi (sauf si on skip)
@@ -389,15 +416,15 @@ export class TournamentStandingsService {
     for (const standing of standings) {
       const userId = standing.participant.userId;
 
-      // MWP avec minimum 33.33%
+      // MWP avec minimum 1/3 (33.33...%)
       const totalMatches = standing.matchWins + standing.matchLosses + standing.matchDraws;
       const mwp = totalMatches > 0 ? standing.matchWins / totalMatches : 0;
-      mwpByUserId.set(userId, Math.max(mwp, 0.3333));
+      mwpByUserId.set(userId, Math.max(mwp, 1 / 3));
 
-      // GWP avec minimum 33.33%
+      // GWP avec minimum 1/3 (33.33...%)
       const totalGames = standing.gameWins + standing.gameLosses;
       const gwp = totalGames > 0 ? standing.gameWins / totalGames : 0;
-      gwpByUserId.set(userId, Math.max(gwp, 0.3333));
+      gwpByUserId.set(userId, Math.max(gwp, 1 / 3));
     }
 
     // Calculer les tiebreakers pour tous les joueurs en mémoire
@@ -412,7 +439,7 @@ export class TournamentStandingsService {
       if (opponentIds.length > 0) {
         let totalMwp = 0;
         for (const oppId of opponentIds) {
-          totalMwp += mwpByUserId.get(oppId) || 0.3333;
+          totalMwp += mwpByUserId.get(oppId) || 1 / 3;
         }
         omw = totalMwp / opponentIds.length;
       }
@@ -425,7 +452,7 @@ export class TournamentStandingsService {
       if (opponentIds.length > 0) {
         let totalGwp = 0;
         for (const oppId of opponentIds) {
-          totalGwp += gwpByUserId.get(oppId) || 0.3333;
+          totalGwp += gwpByUserId.get(oppId) || 1 / 3;
         }
         ogw = totalGwp / opponentIds.length;
       }
