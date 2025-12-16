@@ -988,29 +988,6 @@ export class TournamentMatchService {
     const droppedPlayerId = participant.userId;
     const playerName = participant.user.username || participant.user.discordUsername || 'Unknown';
 
-    // Find the last completed match of the player to determine the round after which they dropped
-    const lastCompletedMatch = await prisma.tournamentMatch.findFirst({
-      where: {
-        tournamentId,
-        OR: [
-          { player1Id: droppedPlayerId },
-          { player2Id: droppedPlayerId },
-        ],
-        status: TournamentMatchStatus.COMPLETED,
-      },
-      include: {
-        round: true,
-      },
-      orderBy: {
-        round: {
-          roundNumber: 'desc',
-        },
-      },
-    });
-
-    // Use the round number of the last completed match, or 0 if no match was completed
-    const droppedAfterRound = lastCompletedMatch?.round.roundNumber || 0;
-
     // Trouver tous les matchs non terminés du joueur qui drop
     // Only in PUBLISHED rounds - we'll handle unpublished rounds separately
     const publishedRoundMatches = await prisma.tournamentMatch.findMany({
@@ -1029,6 +1006,65 @@ export class TournamentMatchService {
       },
       include: {
         round: true,
+      },
+    });
+
+    // Déterminer droppedAfterRound:
+    // - Si le joueur a des matchs en attente, utiliser le round le plus bas (round actuel où il drop)
+    // - Sinon, utiliser le dernier match complété
+    let droppedAfterRound = 0;
+
+    if (publishedRoundMatches.length > 0) {
+      // Le joueur drop pendant un round où il a un match en attente
+      // droppedAfterRound = le round le plus bas parmi les matchs en attente
+      const pendingRounds = publishedRoundMatches.map((m) => m.round.roundNumber);
+      droppedAfterRound = Math.min(...pendingRounds);
+    } else {
+      // Le joueur drop après avoir joué tous ses matchs
+      // droppedAfterRound = le dernier match complété
+      const lastCompletedMatch = await prisma.tournamentMatch.findFirst({
+        where: {
+          tournamentId,
+          OR: [
+            { player1Id: droppedPlayerId },
+            { player2Id: droppedPlayerId },
+          ],
+          status: TournamentMatchStatus.COMPLETED,
+        },
+        include: {
+          round: true,
+        },
+        orderBy: {
+          round: {
+            roundNumber: 'desc',
+          },
+        },
+      });
+      droppedAfterRound = lastCompletedMatch?.round.roundNumber || 0;
+    }
+
+    // IMPORTANT: Marquer le participant comme dropped AVANT de traiter les forfeits
+    // Cela permet à updateStandingsForMatch de détecter les forfeits post-drop
+    await prisma.tournamentStanding.upsert({
+      where: { participantId },
+      update: {
+        isDropped: true,
+        droppedAfterRound: droppedAfterRound,
+      },
+      create: {
+        participantId,
+        tournamentId,
+        isDropped: true,
+        droppedAfterRound: droppedAfterRound,
+        matchPoints: 0,
+        matchWins: 0,
+        matchLosses: 0,
+        matchDraws: 0,
+        gameWins: 0,
+        gameLosses: 0,
+        omwPercent: 0,
+        gwPercent: 0,
+        ogwPercent: 0,
       },
     });
 
@@ -1131,31 +1167,6 @@ export class TournamentMatchService {
         });
       }
     }
-
-    // Marquer le participant comme dropped dans les standings
-    // Use upsert in case standings don't exist yet (e.g., before first round)
-    await prisma.tournamentStanding.upsert({
-      where: { participantId },
-      update: {
-        isDropped: true,
-        droppedAfterRound: droppedAfterRound,
-      },
-      create: {
-        participantId,
-        tournamentId,
-        isDropped: true,
-        droppedAfterRound: droppedAfterRound,
-        matchPoints: 0,
-        matchWins: 0,
-        matchLosses: 0,
-        matchDraws: 0,
-        gameWins: 0,
-        gameLosses: 0,
-        omwPercent: 0,
-        gwPercent: 0,
-        ogwPercent: 0,
-      },
-    });
 
     // Logger l'action de drop
     await TournamentHistoryService.logAction(
