@@ -91,6 +91,21 @@ export default defineConfig({
             }
           },
           {
+            // Cache des images sur Backblaze B2 (images de cartes traduites)
+            urlPattern: /^https:\/\/.*\.backblazeb2\.com\/.*\.(jpg|jpeg|png|webp|gif)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'b2-card-images',
+              expiration: {
+                maxEntries: 500,
+                maxAgeSeconds: 30 * 24 * 60 * 60, // 30 jours
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
+          {
             // Cache des appels API avec stratégie Network First
             // Exclut explicitement les routes d'authentification
             urlPattern: ({url}) => {
