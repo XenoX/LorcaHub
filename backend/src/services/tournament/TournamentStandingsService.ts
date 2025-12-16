@@ -553,7 +553,7 @@ export class TournamentStandingsService {
         },
       },
       orderBy: [
-        { finalPlacement: 'asc' }, // 1er d'abord (si défini)
+        { finalPlacement: { sort: 'asc', nulls: 'last' } }, // 1er d'abord (si défini), nulls à la fin
         { matchPoints: 'desc' },
         { omwPercent: 'desc' },
         { gwPercent: 'desc' },
