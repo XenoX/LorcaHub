@@ -1,5 +1,6 @@
 import { prisma } from '../../config/database';
 import { DuelSocketService } from './DuelSocketService';
+import { DuelRoomService } from './DuelRoomService';
 import { DuelRoomStatus } from '@prisma/client';
 
 const MAX_MESSAGE_LENGTH = 500;
@@ -79,6 +80,9 @@ export class DuelChatService {
         content: trimmedContent,
       },
     });
+
+    // Update room activity timestamp
+    await DuelRoomService.updateActivity(roomId);
 
     const formattedMessage: DuelChatMessageDto = {
       id: message.id,

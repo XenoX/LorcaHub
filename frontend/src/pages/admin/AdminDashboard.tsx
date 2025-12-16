@@ -16,6 +16,7 @@ import {
   getRefDataCacheStats,
   reloadCache,
   getRoomStats,
+  cleanupDuelRooms,
   type GlobalStats,
   type ReportStats,
   type AdminUser,
@@ -27,7 +28,7 @@ import {
 } from '../../services/adminService';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2 } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -71,6 +72,7 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [cacheReloading, setCacheReloading] = useState(false);
   const [roomsReloading, setRoomsReloading] = useState(false);
+  const [duelCleaning, setDuelCleaning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -136,6 +138,26 @@ export function AdminDashboard() {
       console.error('Error refreshing room stats:', err);
     } finally {
       setRoomsReloading(false);
+    }
+  };
+
+  const handleCleanupDuelRooms = async () => {
+    try {
+      setDuelCleaning(true);
+      const result = await cleanupDuelRooms();
+      // Refresh room stats after cleanup
+      const data = await getRoomStats();
+      setRoomStats(data);
+      if (result.totalCleaned > 0) {
+        alert(`${result.totalCleaned} room(s) inactive(s) nettoyée(s)`);
+      } else {
+        alert('Aucune room inactive à nettoyer');
+      }
+    } catch (err: any) {
+      console.error('Error cleaning up duel rooms:', err);
+      alert('Erreur lors du nettoyage des rooms');
+    } finally {
+      setDuelCleaning(false);
     }
   };
 
@@ -495,14 +517,24 @@ export function AdminDashboard() {
                     <Gamepad2 size={18} className="text-pink-400" />
                     <h3 className="font-semibold text-white">Rooms actives</h3>
                   </div>
-                  <button
-                    onClick={handleRefreshRooms}
-                    disabled={roomsReloading}
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-pink-600 hover:bg-pink-700 disabled:bg-pink-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
-                  >
-                    <RefreshCw size={12} className={roomsReloading ? 'animate-spin' : ''} />
-                    {roomsReloading ? '...' : 'Refresh'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleCleanupDuelRooms}
+                      disabled={duelCleaning}
+                      className="flex items-center justify-center h-6 px-2 bg-orange-600 hover:bg-orange-700 disabled:bg-orange-800 disabled:cursor-not-allowed text-white rounded transition-colors"
+                      title="Nettoyer les rooms inactives (WAITING > 2h, autres > 1h, IN_PROGRESS > 48h)"
+                    >
+                      <Trash2 size={12} className={duelCleaning ? 'animate-pulse' : ''} />
+                    </button>
+                    <button
+                      onClick={handleRefreshRooms}
+                      disabled={roomsReloading}
+                      className="flex items-center gap-1.5 px-2.5 py-1 bg-pink-600 hover:bg-pink-700 disabled:bg-pink-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
+                    >
+                      <RefreshCw size={12} className={roomsReloading ? 'animate-spin' : ''} />
+                      {roomsReloading ? '...' : 'Refresh'}
+                    </button>
+                  </div>
                 </div>
                 <div className="p-4 space-y-4">
                   {/* Lore Counter */}
@@ -528,12 +560,15 @@ export function AdminDashboard() {
                     <div className="text-right">
                       <span className="text-lg font-bold text-white">{roomStats.duel.activeRooms}</span>
                       {Object.keys(roomStats.duel.byStatus).length > 0 && (
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-gray-500 flex flex-col items-end">
                           {Object.entries(roomStats.duel.byStatus).map(([status, count]) => (
-                            <span key={status} className="mr-2">
+                            <span key={status}>
                               {status === 'WAITING' ? 'Attente' :
                                status === 'IN_PROGRESS' ? 'En jeu' :
                                status === 'DECK_SELECTION' ? 'Decks' :
+                               status === 'STARTING_HANDS' ? 'Mulligan' :
+                               status === 'MULLIGAN' ? 'Mulligan' :
+                               status === 'TOSS' ? 'Tirage' :
                                status}: {count}
                             </span>
                           ))}

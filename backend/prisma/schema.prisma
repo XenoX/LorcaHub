@@ -1289,6 +1289,7 @@ model DuelRoom {
 
   // Timestamps
   createdAt            DateTime        @default(now())
+  lastActivityAt       DateTime        @default(now())
   startedAt            DateTime?
   completedAt          DateTime?
 
@@ -1305,6 +1306,7 @@ model DuelRoom {
   @@index([hostId])
   @@index([guestId])
   @@index([status])
+  @@index([status, lastActivityAt])
 }
 
 model DuelGameState {
