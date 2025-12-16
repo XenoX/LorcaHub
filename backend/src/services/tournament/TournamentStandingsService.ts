@@ -328,14 +328,15 @@ export class TournamentStandingsService {
 
   /**
    * Recalcule les tie-breakers pour tous les joueurs
+   * Optimisé pour les grands tournois (200+ joueurs)
    */
   private static async recalculateTieBreakers(tournamentId: string) {
     const standings = await prisma.tournamentStanding.findMany({
       where: { tournamentId },
       include: {
         participant: {
-          include: {
-            user: true,
+          select: {
+            userId: true,
           },
         },
       },
@@ -349,98 +350,107 @@ export class TournamentStandingsService {
           roundType: 'SWISS',
         },
       },
+      select: {
+        player1Id: true,
+        player2Id: true,
+        isBye: true,
+      },
     });
+
+    // Créer un Map userId -> standing pour accès O(1)
+    const standingsByUserId = new Map<string, typeof standings[0]>();
+    for (const standing of standings) {
+      standingsByUserId.set(standing.participant.userId, standing);
+    }
+
+    // Pré-calculer les adversaires de chaque joueur une seule fois
+    const opponentsByUserId = new Map<string, string[]>();
+    for (const match of matches) {
+      if (match.isBye) continue;
+      if (match.player1Id && match.player2Id) {
+        // Ajouter player2 comme adversaire de player1
+        if (!opponentsByUserId.has(match.player1Id)) {
+          opponentsByUserId.set(match.player1Id, []);
+        }
+        opponentsByUserId.get(match.player1Id)!.push(match.player2Id);
+
+        // Ajouter player1 comme adversaire de player2
+        if (!opponentsByUserId.has(match.player2Id)) {
+          opponentsByUserId.set(match.player2Id, []);
+        }
+        opponentsByUserId.get(match.player2Id)!.push(match.player1Id);
+      }
+    }
+
+    // Pré-calculer le MWP (Match Win Percent) et GWP (Game Win Percent) de chaque joueur
+    const mwpByUserId = new Map<string, number>();
+    const gwpByUserId = new Map<string, number>();
 
     for (const standing of standings) {
       const userId = standing.participant.userId;
 
-      // Trouver tous les adversaires
-      const opponentIds = matches
-        .filter(
-          (m) =>
-            (m.player1Id === userId || m.player2Id === userId) && !m.isBye
-        )
-        .map((m) => (m.player1Id === userId ? m.player2Id : m.player1Id))
-        .filter((id) => id !== null) as string[];
+      // MWP avec minimum 33.33%
+      const totalMatches = standing.matchWins + standing.matchLosses + standing.matchDraws;
+      const mwp = totalMatches > 0 ? standing.matchWins / totalMatches : 0;
+      mwpByUserId.set(userId, Math.max(mwp, 0.3333));
 
-      // Calculer OMW%
-      const omw = await this.calculateOMW(
-        opponentIds,
-        standings.filter((s) => opponentIds.includes(s.participant.userId))
-      );
+      // GWP avec minimum 33.33%
+      const totalGames = standing.gameWins + standing.gameLosses;
+      const gwp = totalGames > 0 ? standing.gameWins / totalGames : 0;
+      gwpByUserId.set(userId, Math.max(gwp, 0.3333));
+    }
 
-      // Calculer GW%
-      const gw = this.calculateGW(
-        standing.gameWins,
-        standing.gameLosses
-      );
+    // Calculer les tiebreakers pour tous les joueurs en mémoire
+    const updates: { id: string; omwPercent: number; gwPercent: number; ogwPercent: number }[] = [];
 
-      // Calculer OGW%
-      const ogw = await this.calculateOGW(
-        opponentIds,
-        standings.filter((s) => opponentIds.includes(s.participant.userId))
-      );
+    for (const standing of standings) {
+      const userId = standing.participant.userId;
+      const opponentIds = opponentsByUserId.get(userId) || [];
 
-      await prisma.tournamentStanding.update({
-        where: { id: standing.id },
-        data: {
-          omwPercent: omw,
-          gwPercent: gw,
-          ogwPercent: ogw,
-        },
+      // OMW% - moyenne des MWP des adversaires
+      let omw = 0;
+      if (opponentIds.length > 0) {
+        let totalMwp = 0;
+        for (const oppId of opponentIds) {
+          totalMwp += mwpByUserId.get(oppId) || 0.3333;
+        }
+        omw = totalMwp / opponentIds.length;
+      }
+
+      // GW% - déjà calculé
+      const gw = gwpByUserId.get(userId) || 0;
+
+      // OGW% - moyenne des GWP des adversaires
+      let ogw = 0;
+      if (opponentIds.length > 0) {
+        let totalGwp = 0;
+        for (const oppId of opponentIds) {
+          totalGwp += gwpByUserId.get(oppId) || 0.3333;
+        }
+        ogw = totalGwp / opponentIds.length;
+      }
+
+      updates.push({
+        id: standing.id,
+        omwPercent: omw,
+        gwPercent: gw,
+        ogwPercent: ogw,
       });
     }
-  }
 
-  /**
-   * Calcule l'Opponent Match Win percentage (minimum 33.33%)
-   */
-  private static async calculateOMW(
-    opponentIds: string[],
-    opponentStandings: any[]
-  ): Promise<number> {
-    if (opponentIds.length === 0) return 0;
-
-    let totalMatchWinPercent = 0;
-    for (const opponent of opponentStandings) {
-      const totalMatches =
-        opponent.matchWins + opponent.matchLosses + opponent.matchDraws;
-      const winPercent =
-        totalMatches > 0 ? opponent.matchWins / totalMatches : 0;
-      // Minimum 33.33% par adversaire
-      totalMatchWinPercent += Math.max(winPercent, 0.3333);
-    }
-
-    return totalMatchWinPercent / opponentIds.length;
-  }
-
-  /**
-   * Calcule le Game Win percentage (minimum 33.33%)
-   */
-  private static calculateGW(gameWins: number, gameLosses: number): number {
-    const totalGames = gameWins + gameLosses;
-    if (totalGames === 0) return 0;
-    const gwPercent = gameWins / totalGames;
-    return Math.max(gwPercent, 0.3333);
-  }
-
-  /**
-   * Calcule l'Opponent Game Win percentage
-   */
-  private static async calculateOGW(
-    opponentIds: string[],
-    opponentStandings: any[]
-  ): Promise<number> {
-    if (opponentIds.length === 0) return 0;
-
-    let totalGameWinPercent = 0;
-    for (const opponent of opponentStandings) {
-      const totalGames = opponent.gameWins + opponent.gameLosses;
-      const gwPercent = totalGames > 0 ? opponent.gameWins / totalGames : 0;
-      totalGameWinPercent += Math.max(gwPercent, 0.3333);
-    }
-
-    return totalGameWinPercent / opponentIds.length;
+    // Batch update avec transaction pour réduire les allers-retours DB
+    await prisma.$transaction(
+      updates.map((u) =>
+        prisma.tournamentStanding.update({
+          where: { id: u.id },
+          data: {
+            omwPercent: u.omwPercent,
+            gwPercent: u.gwPercent,
+            ogwPercent: u.ogwPercent,
+          },
+        })
+      )
+    );
   }
 
   /**
