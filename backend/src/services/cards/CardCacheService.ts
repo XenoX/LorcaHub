@@ -77,12 +77,23 @@ export class CardCacheService {
   /**
    * Warm up the cache by loading all cards from the database
    * Should be called on server startup
+   * Skips loading if cache already exists in Redis
    */
   static async warmupCache(): Promise<void> {
-    console.log('[CardCache] Starting cache warmup...');
+    console.log('[CardCache] Checking cache status...');
     const startTime = Date.now();
 
     try {
+      // Check if cache already exists in Redis
+      const existingCount = await redisClient.sCard(KEYS.ALL_CARD_IDS);
+
+      if (existingCount > 0) {
+        console.log(`[CardCache] Cache already exists with ${existingCount} cards, skipping warmup`);
+        this.isWarmedUp = true;
+        return;
+      }
+
+      console.log('[CardCache] Cache empty, loading from database...');
       await this.loadAllCardsToCache();
       this.isWarmedUp = true;
 

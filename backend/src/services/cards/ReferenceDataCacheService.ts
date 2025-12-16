@@ -64,12 +64,23 @@ export class ReferenceDataCacheService {
   /**
    * Warm up the cache by loading all reference data from the database
    * Should be called on server startup
+   * Skips loading if cache already exists in Redis
    */
   static async warmupCache(): Promise<void> {
-    console.log('[RefDataCache] Starting cache warmup...');
+    console.log('[RefDataCache] Checking cache status...');
     const startTime = Date.now();
 
     try {
+      // Check if cache already exists in Redis
+      const existingSets = await redisClient.exists(KEYS.SETS_ALL);
+
+      if (existingSets) {
+        console.log('[RefDataCache] Cache already exists, skipping warmup');
+        this.isWarmedUp = true;
+        return;
+      }
+
+      console.log('[RefDataCache] Cache empty, loading from database...');
       await Promise.all([
         this.loadSetsToCache(),
         this.loadAbilitiesToCache(),
