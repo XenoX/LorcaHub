@@ -66,6 +66,26 @@
     </script>
 
     <title>LorcaHub - Disney Lorcana TCG Online</title>
+
+    <!-- Cleanup ancien Service Worker pour forcer migration vers sw-v2.js -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          registrations.forEach(function(reg) {
+            if (reg.active && reg.active.scriptURL.endsWith('/sw.js')) {
+              reg.unregister().then(function() {
+                console.log('🧹 Ancien SW supprimé, rechargement...');
+                caches.keys().then(function(names) {
+                  names.forEach(function(name) { caches.delete(name); });
+                }).then(function() {
+                  window.location.reload();
+                });
+              });
+            }
+          });
+        });
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

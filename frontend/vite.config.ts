@@ -11,6 +11,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Changer ce filename force la réinstallation du SW pour tous les utilisateurs
+      filename: 'sw-v2.js',
       includeAssets: ['favicon.ico', 'robots.txt', 'apple-touch-icon.png'],
       manifest: {
         name: 'LorcaHub - Disney Lorcana TCG',
