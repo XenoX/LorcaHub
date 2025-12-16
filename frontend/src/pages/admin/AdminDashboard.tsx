@@ -13,6 +13,7 @@ import {
   getTournaments,
   getTodayTournaments,
   getCacheStats,
+  getRefDataCacheStats,
   reloadCache,
   getRoomStats,
   type GlobalStats,
@@ -21,6 +22,7 @@ import {
   type AdminDeck,
   type AdminTeam,
   type CacheStats,
+  type RefDataCacheStats,
   type RoomStats,
 } from '../../services/adminService';
 import { cardService } from '../../services/cardService';
@@ -58,6 +60,7 @@ export function AdminDashboard() {
   const [stats, setStats] = useState<GlobalStats | null>(null);
   const [reportStats, setReportStats] = useState<ReportStats | null>(null);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
+  const [refDataCacheStats, setRefDataCacheStats] = useState<RefDataCacheStats | null>(null);
   const [latestUsers, setLatestUsers] = useState<AdminUser[]>([]);
   const [latestDecks, setLatestDecks] = useState<AdminDeck[]>([]);
   const [latestTeams, setLatestTeams] = useState<AdminTeam[]>([]);
@@ -79,11 +82,12 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, cacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
+      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         cardService.getTotalCardCount(),
         getCacheStats().catch(() => null),
+        getRefDataCacheStats().catch(() => null),
         getUsers({ limit: 5 }),
         getDecks({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
         getTeams({ limit: 5, sortBy: 'createdAt' }),
@@ -96,6 +100,7 @@ export function AdminDashboard() {
       setReportStats(reportsData);
       setTotalCards(cardsCount);
       setCacheStats(cacheData);
+      setRefDataCacheStats(refDataCacheData);
       setLatestUsers(usersData.users);
       setLatestDecks(decksData.decks);
       setLatestTeams(teamsData.teams);
@@ -546,47 +551,51 @@ export function AdminDashboard() {
                 <div className="flex items-center gap-2">
                   <Database size={18} className="text-cyan-400" />
                   <h3 className="font-semibold text-white">Cache Redis</h3>
+                  <span className={`w-2 h-2 rounded-full ${cacheStats?.isWarmedUp ? 'bg-green-400' : 'bg-orange-400'}`}></span>
                 </div>
-                <button
-                  onClick={handleReloadCache}
-                  disabled={cacheReloading}
-                  className="flex items-center gap-1.5 px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
-                >
-                  <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
-                  {cacheReloading ? '...' : 'Reload'}
-                </button>
+                <div className="flex items-center gap-3">
+                  {cacheStats?.lastReload && (
+                    <span className="text-xs text-gray-400">
+                      {new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  )}
+                  <button
+                    onClick={handleReloadCache}
+                    disabled={cacheReloading}
+                    className="flex items-center gap-1.5 px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
+                  >
+                    <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
+                    {cacheReloading ? '...' : 'Reload'}
+                  </button>
+                </div>
               </div>
               {cacheStats ? (
                 <div className="p-4 space-y-3">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Cartes en cache</span>
+                    <span className="text-sm text-gray-400">Cartes</span>
                     <span className="text-sm font-medium text-white">{cacheStats.cardCount.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Mémoire</span>
-                    <span className="text-sm font-medium text-white">
-                      {(cacheStats.memorySizeBytes / (1024 * 1024)).toFixed(1)} MB
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Statut</span>
-                    <span className={`text-sm font-medium ${cacheStats.isWarmedUp ? 'text-green-400' : 'text-orange-400'}`}>
-                      {cacheStats.isWarmedUp ? 'Actif' : 'Froid'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Dernier reload</span>
-                    <span className="text-xs text-gray-300">
-                      {cacheStats.lastReload
-                        ? new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : 'Jamais'}
-                    </span>
-                  </div>
+                  {refDataCacheStats && (
+                    <>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-400">Sets</span>
+                        <span className="text-sm font-medium text-white">{refDataCacheStats.setCount}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-400">Abilities</span>
+                        <span className="text-sm font-medium text-white">{refDataCacheStats.abilityCount}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-400">Classifications</span>
+                        <span className="text-sm font-medium text-white">{refDataCacheStats.subtypeCount}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="p-4 text-center text-gray-500 text-sm">
