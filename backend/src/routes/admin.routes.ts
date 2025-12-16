@@ -6,6 +6,7 @@ import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminReportService } from '../services/admin/AdminReportService';
 import { CardCacheService } from '../services/cards/CardCacheService';
+import { ReferenceDataCacheService } from '../services/cards/ReferenceDataCacheService';
 import { CollectionService } from '../services/collection/CollectionService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
@@ -868,6 +869,46 @@ router.post('/cache/reload', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error reloading cache:', error);
     res.status(500).json({ error: 'Failed to reload cache' });
+  }
+});
+
+/**
+ * GET /api/admin/cache/refdata/stats
+ * Get Redis reference data cache statistics (Sets, Abilities, Subtypes)
+ */
+router.get('/cache/refdata/stats', async (req: AuthRequest, res) => {
+  try {
+    const stats = await ReferenceDataCacheService.getCacheStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching reference data cache stats:', error);
+    res.status(500).json({ error: 'Failed to fetch reference data cache stats' });
+  }
+});
+
+/**
+ * POST /api/admin/cache/refdata/reload
+ * Reload the Redis reference data cache (Sets, Abilities, Subtypes) from database
+ */
+router.post('/cache/refdata/reload', async (req: AuthRequest, res) => {
+  try {
+    console.log(`[Admin] Reference data cache reload requested by ${req.user?.username}`);
+    const result = await ReferenceDataCacheService.reloadCache();
+
+    if (result.success) {
+      res.json({
+        message: 'Reference data cache reloaded successfully',
+        stats: result.stats,
+      });
+    } else {
+      res.status(500).json({
+        error: 'Reference data cache reload failed',
+        stats: result.stats,
+      });
+    }
+  } catch (error) {
+    console.error('Error reloading reference data cache:', error);
+    res.status(500).json({ error: 'Failed to reload reference data cache' });
   }
 });
 
