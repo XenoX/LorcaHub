@@ -417,8 +417,9 @@ export class TournamentStandingsService {
       const userId = standing.participant.userId;
 
       // MWP avec minimum 1/3 (33.33...%)
+      // Formule: points / (totalMatches * 3) pour prendre en compte les draws (1 point)
       const totalMatches = standing.matchWins + standing.matchLosses + standing.matchDraws;
-      const mwp = totalMatches > 0 ? standing.matchWins / totalMatches : 0;
+      const mwp = totalMatches > 0 ? standing.matchPoints / (totalMatches * 3) : 0;
       mwpByUserId.set(userId, Math.max(mwp, 1 / 3));
 
       // GWP avec minimum 1/3 (33.33...%)
