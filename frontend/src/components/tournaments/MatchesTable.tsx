@@ -265,6 +265,7 @@ export function MatchesTable({
       );
     }
 
+    // Score labels in format "winnerWins-loserWins" or "winnerWins-loserWins-draws"
     const resultLabels: Record<MatchResultType, string> = {
       // Best of 1
       [MatchResultType.WIN_1_0]: '1-0',
@@ -290,9 +291,24 @@ export function MatchesTable({
       [MatchResultType.WIN_BY_FORFEIT]: t.tournaments.matches.forfeit,
     };
 
+    const baseLabel = resultLabels[match.resultType];
+
+    // Format score as player1-player2 (swap if player2 won)
+    const formatScoreForDisplay = (score: string): string => {
+      // If player2 won, swap the first two numbers
+      if (match.winnerId === match.player2Id) {
+        const parts = score.split('-');
+        if (parts.length >= 2) {
+          // Swap first two parts (winner wins <-> loser wins), keep draws if present
+          return [parts[1], parts[0], ...parts.slice(2)].join('-');
+        }
+      }
+      return score;
+    };
+
     return (
       <span className="text-sm font-medium text-white">
-        {resultLabels[match.resultType]}
+        {formatScoreForDisplay(baseLabel)}
       </span>
     );
   };
