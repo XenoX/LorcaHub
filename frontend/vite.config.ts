@@ -37,8 +37,11 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
 
-        // Cache des assets statiques (JS, CSS, fonts)
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        // Cache des assets statiques (JS, CSS, fonts) - EXCLURE index.html du précache
+        globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2}'],
+
+        // Ne pas précacher index.html - toujours le récupérer du réseau
+        navigateFallback: null,
 
         // Augmente la limite de taille des fichiers pour les logos de sets
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024, // 6 MB (pour les gros logos)
@@ -48,6 +51,15 @@ export default defineConfig({
 
         // Configuration du cache runtime pour les images externes
         runtimeCaching: [
+          {
+            // Pages HTML - toujours récupérer du réseau (NetworkFirst)
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'pages-cache',
+              networkTimeoutSeconds: 3,
+            }
+          },
           {
             // Cache des images de cartes de Ravensburger API
             urlPattern: /^https:\/\/api\.lorcana\.ravensburger\.com\/images\/.*/i,
