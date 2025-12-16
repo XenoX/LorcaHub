@@ -68,8 +68,8 @@ const KEYS = {
   META: 'cards:meta',
 } as const;
 
-// TTL for cache entries (25 hours - slightly more than daily import interval)
-const CACHE_TTL = 90000; // 25 hours in seconds
+// TTL for cache entries (7 days - card data rarely changes)
+const CACHE_TTL = 604800; // 7 days in seconds
 
 export class CardCacheService {
   private static isWarmedUp = false;
