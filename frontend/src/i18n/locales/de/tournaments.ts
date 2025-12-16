@@ -883,6 +883,12 @@ export const tournaments = {
     cancel: 'Abbrechen',
     judgeViewMode: 'Anzeigemodus (Schiedsrichter)',
 
+    // Recalculate standings
+    recalculateStandings: 'Rangliste neu berechnen',
+    recalculateStandingsTooltip: 'Neuberechnung der Rangliste erzwingen',
+    standingsRecalculated: 'Rangliste erfolgreich neu berechnet',
+    recalculateError: 'Fehler bei der Neuberechnung der Rangliste',
+
     // Broadcast message
     broadcastMessage: 'Broadcast-Nachricht',
     broadcastMessageButton: 'Broadcast-Nachricht',

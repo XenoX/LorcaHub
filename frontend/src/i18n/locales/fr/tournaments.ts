@@ -883,6 +883,12 @@ export const tournaments = {
     cancel: 'Annuler',
     judgeViewMode: 'Mode visualisation (Arbitre)',
 
+    // Recalculate standings
+    recalculateStandings: 'Recalculer classement',
+    recalculateStandingsTooltip: 'Forcer le recalcul du classement',
+    standingsRecalculated: 'Classement recalculé avec succès',
+    recalculateError: 'Erreur lors du recalcul du classement',
+
     // Broadcast message
     broadcastMessage: 'Message de diffusion',
     broadcastMessageButton: 'Message de diffusion',

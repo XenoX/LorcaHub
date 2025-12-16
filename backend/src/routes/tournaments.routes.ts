@@ -6,6 +6,7 @@ import { TournamentMatchService } from '../services/tournament/TournamentMatchSe
 import { TournamentMatchIncidentService } from '../services/tournament/TournamentMatchIncidentService';
 import { TournamentStandingsService } from '../services/tournament/TournamentStandingsService';
 import { TournamentHistoryService } from '../services/tournament/TournamentHistoryService';
+import { TournamentSocketService } from '../services/tournament/TournamentSocketService';
 import { MatchChatService } from '../services/tournament/MatchChatService';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { MatchResultType } from '@prisma/client';
@@ -1068,6 +1069,47 @@ router.get('/:id/standings', async (req: AuthRequest, res: Response) => {
     }
 
     res.json(sanitizeNestedUsers(standings));
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Force recalculate standings (TO, creator, head judge, admin only)
+router.post('/:id/standings/recalculate', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.userId!;
+    const userRole = req.user?.role;
+
+    // Check permissions
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: {
+        creatorId: true,
+        tournamentOrganizerId: true,
+        headJudgeId: true,
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    const isCreator = tournament.creatorId === userId;
+    const isTO = tournament.tournamentOrganizerId === userId;
+    const isHeadJudge = tournament.headJudgeId === userId;
+    const isAdmin = userRole === 'ADMIN';
+
+    if (!isCreator && !isTO && !isHeadJudge && !isAdmin) {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+
+    await TournamentStandingsService.recalculateAllStandings(id);
+
+    // Notify all clients that standings have been updated
+    TournamentSocketService.emitStandingsUpdated(id);
+
+    res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
