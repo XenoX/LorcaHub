@@ -418,6 +418,18 @@ export async function getRoomStats() {
   return response.data;
 }
 
+export interface DuelCleanupResult {
+  message: string;
+  totalCleaned: number;
+  byStatus: Record<string, number>;
+  roomIds: string[];
+}
+
+export async function cleanupDuelRooms() {
+  const response = await axios.post<DuelCleanupResult>(`${API_URL}/api/admin/duel-rooms/cleanup`);
+  return response.data;
+}
+
 // ============================================
 // REPORTS
 // ============================================
@@ -482,14 +494,34 @@ export interface CacheStats {
   isWarmedUp: boolean;
 }
 
+export interface RefDataCacheStats {
+  setCount: number;
+  abilityCount: number;
+  subtypeCount: number;
+  lastReload: string | null;
+  isWarmedUp: boolean;
+}
+
 export async function getCacheStats() {
   const response = await axios.get<CacheStats>(`${API_URL}/api/admin/cache/stats`);
+  return response.data;
+}
+
+export async function getRefDataCacheStats() {
+  const response = await axios.get<RefDataCacheStats>(`${API_URL}/api/admin/cache/refdata/stats`);
   return response.data;
 }
 
 export async function reloadCache() {
   const response = await axios.post<{ message: string; stats: CacheStats }>(
     `${API_URL}/api/admin/cache/reload`
+  );
+  return response.data;
+}
+
+export async function reloadRefDataCache() {
+  const response = await axios.post<{ message: string; stats: RefDataCacheStats }>(
+    `${API_URL}/api/admin/cache/refdata/reload`
   );
   return response.data;
 }

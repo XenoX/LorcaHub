@@ -8,6 +8,7 @@ import { AdminReportService } from '../services/admin/AdminReportService';
 import { CardCacheService } from '../services/cards/CardCacheService';
 import { ReferenceDataCacheService } from '../services/cards/ReferenceDataCacheService';
 import { CollectionService } from '../services/collection/CollectionService';
+import { DuelCleanupService } from '../services/duel/DuelCleanupService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
 import { loreCounterRoomStore } from '../services/loreCounter/LoreCounterRoomStore';
@@ -335,6 +336,23 @@ router.get('/room-stats', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error fetching room stats:', error);
     res.status(500).json({ error: 'Failed to fetch room stats' });
+  }
+});
+
+/**
+ * POST /api/admin/duel-rooms/cleanup
+ * Clean up inactive duel rooms
+ */
+router.post('/duel-rooms/cleanup', async (req: AuthRequest, res) => {
+  try {
+    const result = await DuelCleanupService.cleanupInactiveRooms();
+    res.json({
+      message: `Cleaned up ${result.totalCleaned} inactive duel room(s)`,
+      ...result,
+    });
+  } catch (error) {
+    console.error('Error cleaning up duel rooms:', error);
+    res.status(500).json({ error: 'Failed to cleanup duel rooms' });
   }
 });
 

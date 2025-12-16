@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database';
 import { DuelRoomStatus, DuelActionType, CardType } from '@prisma/client';
 import { DuelSocketService } from './DuelSocketService';
+import { DuelRoomService } from './DuelRoomService';
 import { randomUUID } from 'crypto';
 
 // ============================================
@@ -2952,6 +2953,8 @@ export class DuelGameService {
         actionData,
       },
     });
+    // Update room activity timestamp
+    await DuelRoomService.updateActivity(roomId);
   }
 
   /**

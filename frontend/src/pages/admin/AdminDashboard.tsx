@@ -13,19 +13,22 @@ import {
   getTournaments,
   getTodayTournaments,
   getCacheStats,
+  getRefDataCacheStats,
   reloadCache,
   getRoomStats,
+  cleanupDuelRooms,
   type GlobalStats,
   type ReportStats,
   type AdminUser,
   type AdminDeck,
   type AdminTeam,
   type CacheStats,
+  type RefDataCacheStats,
   type RoomStats,
 } from '../../services/adminService';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2 } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -58,6 +61,7 @@ export function AdminDashboard() {
   const [stats, setStats] = useState<GlobalStats | null>(null);
   const [reportStats, setReportStats] = useState<ReportStats | null>(null);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
+  const [refDataCacheStats, setRefDataCacheStats] = useState<RefDataCacheStats | null>(null);
   const [latestUsers, setLatestUsers] = useState<AdminUser[]>([]);
   const [latestDecks, setLatestDecks] = useState<AdminDeck[]>([]);
   const [latestTeams, setLatestTeams] = useState<AdminTeam[]>([]);
@@ -68,6 +72,7 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [cacheReloading, setCacheReloading] = useState(false);
   const [roomsReloading, setRoomsReloading] = useState(false);
+  const [duelCleaning, setDuelCleaning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -79,11 +84,12 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, cacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
+      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         cardService.getTotalCardCount(),
         getCacheStats().catch(() => null),
+        getRefDataCacheStats().catch(() => null),
         getUsers({ limit: 5 }),
         getDecks({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
         getTeams({ limit: 5, sortBy: 'createdAt' }),
@@ -96,6 +102,7 @@ export function AdminDashboard() {
       setReportStats(reportsData);
       setTotalCards(cardsCount);
       setCacheStats(cacheData);
+      setRefDataCacheStats(refDataCacheData);
       setLatestUsers(usersData.users);
       setLatestDecks(decksData.decks);
       setLatestTeams(teamsData.teams);
@@ -131,6 +138,26 @@ export function AdminDashboard() {
       console.error('Error refreshing room stats:', err);
     } finally {
       setRoomsReloading(false);
+    }
+  };
+
+  const handleCleanupDuelRooms = async () => {
+    try {
+      setDuelCleaning(true);
+      const result = await cleanupDuelRooms();
+      // Refresh room stats after cleanup
+      const data = await getRoomStats();
+      setRoomStats(data);
+      if (result.totalCleaned > 0) {
+        alert(`${result.totalCleaned} room(s) inactive(s) nettoyée(s)`);
+      } else {
+        alert('Aucune room inactive à nettoyer');
+      }
+    } catch (err: any) {
+      console.error('Error cleaning up duel rooms:', err);
+      alert('Erreur lors du nettoyage des rooms');
+    } finally {
+      setDuelCleaning(false);
     }
   };
 
@@ -490,14 +517,24 @@ export function AdminDashboard() {
                     <Gamepad2 size={18} className="text-pink-400" />
                     <h3 className="font-semibold text-white">Rooms actives</h3>
                   </div>
-                  <button
-                    onClick={handleRefreshRooms}
-                    disabled={roomsReloading}
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-pink-600 hover:bg-pink-700 disabled:bg-pink-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
-                  >
-                    <RefreshCw size={12} className={roomsReloading ? 'animate-spin' : ''} />
-                    {roomsReloading ? '...' : 'Refresh'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleCleanupDuelRooms}
+                      disabled={duelCleaning}
+                      className="flex items-center justify-center h-6 px-2 bg-orange-600 hover:bg-orange-700 disabled:bg-orange-800 disabled:cursor-not-allowed text-white rounded transition-colors"
+                      title="Nettoyer les rooms inactives (WAITING > 2h, autres > 1h, IN_PROGRESS > 48h)"
+                    >
+                      <Trash2 size={12} className={duelCleaning ? 'animate-pulse' : ''} />
+                    </button>
+                    <button
+                      onClick={handleRefreshRooms}
+                      disabled={roomsReloading}
+                      className="flex items-center gap-1.5 px-2.5 py-1 bg-pink-600 hover:bg-pink-700 disabled:bg-pink-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
+                    >
+                      <RefreshCw size={12} className={roomsReloading ? 'animate-spin' : ''} />
+                      {roomsReloading ? '...' : 'Refresh'}
+                    </button>
+                  </div>
                 </div>
                 <div className="p-4 space-y-4">
                   {/* Lore Counter */}
@@ -523,12 +560,15 @@ export function AdminDashboard() {
                     <div className="text-right">
                       <span className="text-lg font-bold text-white">{roomStats.duel.activeRooms}</span>
                       {Object.keys(roomStats.duel.byStatus).length > 0 && (
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-gray-500 flex flex-col items-end">
                           {Object.entries(roomStats.duel.byStatus).map(([status, count]) => (
-                            <span key={status} className="mr-2">
+                            <span key={status}>
                               {status === 'WAITING' ? 'Attente' :
                                status === 'IN_PROGRESS' ? 'En jeu' :
                                status === 'DECK_SELECTION' ? 'Decks' :
+                               status === 'STARTING_HANDS' ? 'Mulligan' :
+                               status === 'MULLIGAN' ? 'Mulligan' :
+                               status === 'TOSS' ? 'Tirage' :
                                status}: {count}
                             </span>
                           ))}
@@ -546,47 +586,51 @@ export function AdminDashboard() {
                 <div className="flex items-center gap-2">
                   <Database size={18} className="text-cyan-400" />
                   <h3 className="font-semibold text-white">Cache Redis</h3>
+                  <span className={`w-2 h-2 rounded-full ${cacheStats?.isWarmedUp ? 'bg-green-400' : 'bg-orange-400'}`}></span>
                 </div>
-                <button
-                  onClick={handleReloadCache}
-                  disabled={cacheReloading}
-                  className="flex items-center gap-1.5 px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
-                >
-                  <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
-                  {cacheReloading ? '...' : 'Reload'}
-                </button>
+                <div className="flex items-center gap-3">
+                  {cacheStats?.lastReload && (
+                    <span className="text-xs text-gray-400">
+                      {new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  )}
+                  <button
+                    onClick={handleReloadCache}
+                    disabled={cacheReloading}
+                    className="flex items-center gap-1.5 px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
+                  >
+                    <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
+                    {cacheReloading ? '...' : 'Reload'}
+                  </button>
+                </div>
               </div>
               {cacheStats ? (
                 <div className="p-4 space-y-3">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Cartes en cache</span>
+                    <span className="text-sm text-gray-400">Cartes</span>
                     <span className="text-sm font-medium text-white">{cacheStats.cardCount.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Mémoire</span>
-                    <span className="text-sm font-medium text-white">
-                      {(cacheStats.memorySizeBytes / (1024 * 1024)).toFixed(1)} MB
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Statut</span>
-                    <span className={`text-sm font-medium ${cacheStats.isWarmedUp ? 'text-green-400' : 'text-orange-400'}`}>
-                      {cacheStats.isWarmedUp ? 'Actif' : 'Froid'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Dernier reload</span>
-                    <span className="text-xs text-gray-300">
-                      {cacheStats.lastReload
-                        ? new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : 'Jamais'}
-                    </span>
-                  </div>
+                  {refDataCacheStats && (
+                    <>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-400">Sets</span>
+                        <span className="text-sm font-medium text-white">{refDataCacheStats.setCount}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-400">Abilities</span>
+                        <span className="text-sm font-medium text-white">{refDataCacheStats.abilityCount}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-400">Classifications</span>
+                        <span className="text-sm font-medium text-white">{refDataCacheStats.subtypeCount}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="p-4 text-center text-gray-500 text-sm">
