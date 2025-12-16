@@ -23,4 +23,5 @@ export const nav = {
   simulator: 'Simulator',
   deckTracker: 'Deck Tracker',
   loreCounter: 'Lore Counter',
+  more: 'More',
 };

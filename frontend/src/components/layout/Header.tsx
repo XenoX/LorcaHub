@@ -37,6 +37,7 @@ export function Header() {
   const navigate = useNavigate();
   const { isOpen: showMobileMenu, toggle: toggleMobileMenu, close: closeMobileMenu } = useMobileMenu();
   const [openDropdown, setOpenDropdown] = useState<DropdownType>(null);
+  const [showMoreSection, setShowMoreSection] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
   const isActivePath = (path: string) => location.pathname.startsWith(path);
@@ -525,8 +526,47 @@ export function Header() {
             {/* Panneau Mobile */}
             <div className="fixed top-[73px] right-0 bottom-0 w-72 bg-gradient-to-b from-gray-900 to-gray-800 shadow-xl z-[60] md:hidden overflow-y-auto border-l border-amber-500/20">
               <div className="flex flex-col p-4">
-                {/* Navigation Links - Organized by category */}
-                <nav className="flex flex-col gap-4 mb-6">
+                {/* Login Button (top) - Only for non-authenticated users */}
+                {!isAuthenticated && (
+                  <div className="mb-4">
+                    <Link
+                      to="/login"
+                      onClick={() => closeMobileMenu()}
+                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-gray-900 font-semibold rounded-lg transition-all duration-200 shadow-lg shadow-amber-500/20"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                      </svg>
+                      {t.nav.login}
+                    </Link>
+                  </div>
+                )}
+
+                {/* User Info (top) - Only for authenticated users */}
+                {isAuthenticated && user && (
+                  <div className="mb-4 pb-4 border-b border-amber-500/10">
+                    <div className="flex items-center gap-3 px-2">
+                      {user.avatar ? (
+                        <img
+                          src={user.avatar}
+                          alt={user.displayName}
+                          className="w-10 h-10 rounded-full border-2 border-amber-500/50"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white">
+                          {user.displayName.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-200 truncate">{user.displayName}</p>
+                        <p className="text-xs text-gray-400 truncate">{user.email}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Navigation Links - Simplified */}
+                <nav className="flex flex-col gap-3 mb-4">
                   {/* Cartes Section */}
                   <div>
                     <p className="text-xs text-amber-400/60 uppercase mb-2 px-2 font-medium">{t.nav.cardsMenu}</p>
@@ -534,7 +574,7 @@ export function Header() {
                       <Link
                         to="/cards"
                         onClick={() => closeMobileMenu()}
-                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
+                        className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                           isActive('/cards')
                             ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                             : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
@@ -545,7 +585,7 @@ export function Header() {
                       <Link
                         to="/collection"
                         onClick={() => closeMobileMenu()}
-                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
+                        className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                           isActivePath('/collection')
                             ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                             : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
@@ -563,14 +603,14 @@ export function Header() {
                       <Link
                         to="/decks?tab=community"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                        className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
                         {t.nav.communityDecks}
                       </Link>
                       <Link
                         to="/decks?tab=official"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                        className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
                         {t.nav.officialDecks}
                       </Link>
@@ -579,105 +619,119 @@ export function Header() {
                           closeMobileMenu();
                           handleMyDecksClick();
                         }}
-                        className="px-4 py-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200 text-left"
+                        className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200 text-left"
                       >
                         {t.nav.myDecks}
                       </button>
                       <Link
                         to="/decks?tab=teamDecks"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                        className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
                         {t.decks.teamDecksTab}
                       </Link>
                     </div>
                   </div>
 
-                  {/* E-Sport Section */}
-                  <div>
-                    <p className="text-xs text-amber-400/60 uppercase mb-2 px-2 font-medium">{t.nav.esportMenu}</p>
-                    <div className="flex flex-col gap-1">
-                      <Link
-                        to="/teams"
-                        onClick={() => closeMobileMenu()}
-                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          isActivePath('/teams')
-                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                        }`}
-                      >
-                        {t.nav.teams}
-                      </Link>
-                      <Link
-                        to="/tournaments"
-                        onClick={() => closeMobileMenu()}
-                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          isActivePath('/tournaments')
-                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                        }`}
-                      >
-                        {t.nav.tournaments}
-                      </Link>
-                    </div>
-                  </div>
+                  {/* Tournois - Direct Link */}
+                  <Link
+                    to="/tournaments"
+                    onClick={() => closeMobileMenu()}
+                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      isActivePath('/tournaments')
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                    }`}
+                  >
+                    {t.nav.tournaments}
+                  </Link>
 
-                  {/* Outils Section */}
+                  {/* Lore Counter - Direct Link (useful on mobile) */}
+                  <Link
+                    to="/tools/lore-counter"
+                    onClick={() => closeMobileMenu()}
+                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                      isActive('/tools/lore-counter')
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                    }`}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    {t.nav.loreCounter}
+                  </Link>
+
+                  {/* Plus Section - Collapsible */}
                   <div>
-                    <p className="text-xs text-amber-400/60 uppercase mb-2 px-2 font-medium">{t.nav.toolsMenu}</p>
-                    <div className="flex flex-col gap-1">
-                      <Link
-                        to="/tools/proxy"
-                        onClick={() => closeMobileMenu()}
-                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          isActive('/tools/proxy')
-                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                        }`}
+                    <button
+                      onClick={() => setShowMoreSection(!showMoreSection)}
+                      className="flex items-center justify-between w-full px-4 py-2.5 text-sm font-medium text-gray-400 hover:text-amber-300 transition-all duration-200"
+                    >
+                      <span>{t.nav.more || 'Plus'}</span>
+                      <svg
+                        className={`w-4 h-4 transition-transform duration-200 ${showMoreSection ? 'rotate-180' : ''}`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
                       >
-                        {t.nav.proxy}
-                      </Link>
-                      <Link
-                        to="/tools/simulator"
-                        onClick={() => closeMobileMenu()}
-                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          isActive('/tools/simulator')
-                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                        }`}
-                      >
-                        {t.nav.simulator}
-                      </Link>
-                      <Link
-                        to="/tools/tracker"
-                        onClick={() => closeMobileMenu()}
-                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          isActive('/tools/tracker')
-                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                        }`}
-                      >
-                        {t.nav.deckTracker}
-                      </Link>
-                      <Link
-                        to="/tools/lore-counter"
-                        onClick={() => closeMobileMenu()}
-                        className={`px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          isActive('/tools/lore-counter')
-                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
-                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
-                        }`}
-                      >
-                        {t.nav.loreCounter}
-                      </Link>
-                    </div>
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                    {showMoreSection && (
+                      <div className="flex flex-col gap-1 mt-1 pl-2">
+                        <Link
+                          to="/teams"
+                          onClick={() => closeMobileMenu()}
+                          className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            isActivePath('/teams')
+                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                          }`}
+                        >
+                          {t.nav.teams}
+                        </Link>
+                        <Link
+                          to="/tools/proxy"
+                          onClick={() => closeMobileMenu()}
+                          className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            isActive('/tools/proxy')
+                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                          }`}
+                        >
+                          {t.nav.proxy}
+                        </Link>
+                        <Link
+                          to="/tools/simulator"
+                          onClick={() => closeMobileMenu()}
+                          className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            isActive('/tools/simulator')
+                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                          }`}
+                        >
+                          {t.nav.simulator}
+                        </Link>
+                        <Link
+                          to="/tools/tracker"
+                          onClick={() => closeMobileMenu()}
+                          className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            isActive('/tools/tracker')
+                              ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                              : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                          }`}
+                        >
+                          {t.nav.deckTracker}
+                        </Link>
+                      </div>
+                    )}
                   </div>
                 </nav>
 
-                {/* Sélecteur de langue */}
-                <div className="mb-6">
-                  <p className="text-xs text-amber-400/60 uppercase mb-2 px-2 font-medium">Langue</p>
-                  <div className="grid grid-cols-2 gap-2">
+                {/* Language Selector */}
+                <div className="mb-4 pt-3 border-t border-amber-500/10">
+                  <div className="grid grid-cols-4 gap-1">
                     {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
                       <button
                         key={lang}
@@ -685,54 +739,34 @@ export function Header() {
                           setLanguage(lang);
                           closeMobileMenu();
                         }}
-                        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
+                        className={`flex flex-col items-center gap-1 px-2 py-2 rounded-lg text-xs transition-all duration-200 ${
                           language === lang
                             ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                             : 'bg-gray-800/50 text-gray-300 border border-amber-500/10 hover:border-amber-500/30 hover:text-amber-300'
                         }`}
                       >
-                        <span className="text-xl">{languageFlags[lang]}</span>
+                        <span className="text-lg">{languageFlags[lang]}</span>
                         <span>{languageShortCodes[lang]}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* User Menu ou Login */}
-                {isAuthenticated && user ? (
-                  <div className="border-t border-amber-500/10 pt-4">
-                    {/* User Info */}
-                    <div className="flex items-center gap-3 px-4 py-3 mb-2">
-                      {user.avatar ? (
-                        <img
-                          src={user.avatar}
-                          alt={user.displayName}
-                          className="w-10 h-10 rounded-full border-2 border-amber-500/50"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white">
-                          {user.displayName.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-200 truncate">{user.displayName}</p>
-                        <p className="text-xs text-gray-400 truncate">{user.email}</p>
-                      </div>
-                    </div>
-
-                    {/* User Actions */}
+                {/* User Actions - Only for authenticated users */}
+                {isAuthenticated && user && (
+                  <div className="pt-3 border-t border-amber-500/10">
                     <div className="flex flex-col gap-1">
                       <Link
                         to="/profile"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
+                        className="px-4 py-2.5 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
                       >
                         {t.nav.profile}
                       </Link>
                       <Link
                         to="/profile/tournaments"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
+                        className="px-4 py-2.5 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
                       >
                         {t.nav.myTournaments || 'My Tournaments'}
                       </Link>
@@ -742,7 +776,7 @@ export function Header() {
                         <Link
                           to="/admin"
                           onClick={() => closeMobileMenu()}
-                          className="px-4 py-3 text-sm text-purple-400 hover:bg-purple-500/10 rounded-lg transition-all duration-200 flex items-center gap-2"
+                          className="px-4 py-2.5 text-sm text-purple-400 hover:bg-purple-500/10 rounded-lg transition-all duration-200 flex items-center gap-2"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -756,7 +790,7 @@ export function Header() {
                           logout();
                           closeMobileMenu();
                         }}
-                        className="px-4 py-3 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-all duration-200 flex items-center gap-2"
+                        className="px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-all duration-200 flex items-center gap-2"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -764,19 +798,6 @@ export function Header() {
                         {t.nav.logout}
                       </button>
                     </div>
-                  </div>
-                ) : (
-                  <div className="border-t border-amber-500/10 pt-4">
-                    <Link
-                      to="/login"
-                      onClick={() => closeMobileMenu()}
-                      className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-gray-900 font-semibold rounded-lg transition-all duration-200 shadow-lg shadow-amber-500/20"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-                      </svg>
-                      {t.nav.login}
-                    </Link>
                   </div>
                 )}
               </div>
