@@ -418,6 +418,18 @@ export async function getRoomStats() {
   return response.data;
 }
 
+export interface DuelCleanupResult {
+  message: string;
+  totalCleaned: number;
+  byStatus: Record<string, number>;
+  roomIds: string[];
+}
+
+export async function cleanupDuelRooms() {
+  const response = await axios.post<DuelCleanupResult>(`${API_URL}/api/admin/duel-rooms/cleanup`);
+  return response.data;
+}
+
 // ============================================
 // REPORTS
 // ============================================

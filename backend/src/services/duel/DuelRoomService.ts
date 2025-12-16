@@ -206,6 +206,7 @@ export class DuelRoomService {
       data: {
         guestId,
         status: DuelRoomStatus.DECK_SELECTION,
+        lastActivityAt: new Date(),
       },
       include: {
         host: {
@@ -306,6 +307,7 @@ export class DuelRoomService {
         data: {
           guestId: null,
           status: DuelRoomStatus.WAITING,
+          lastActivityAt: new Date(),
         },
       });
       return;
@@ -489,6 +491,16 @@ export class DuelRoomService {
     });
 
     return rooms.map((r) => this.formatRoomWithDetails(r));
+  }
+
+  /**
+   * Update room's last activity timestamp
+   */
+  static async updateActivity(roomId: string): Promise<void> {
+    await prisma.duelRoom.update({
+      where: { id: roomId },
+      data: { lastActivityAt: new Date() },
+    });
   }
 
   /**
