@@ -37,8 +37,9 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
 
-        // Cache des assets statiques (JS, CSS, fonts) - EXCLURE index.html du précache
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2}'],
+        // Désactiver le précaching - laisser le cache HTTP standard gérer les assets
+        // Vite génère des fichiers avec hash (main.abc123.js) donc le cache HTTP suffit
+        globPatterns: [],
 
         // Ne pas précacher index.html - toujours le récupérer du réseau
         navigateFallback: null,
