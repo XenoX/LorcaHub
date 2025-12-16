@@ -463,14 +463,16 @@ export function MatchesTable({
                             }
                           }}
                           className={`${
-                            match.winnerId === match.player1Id
+                            match.player1Id === currentUserId
+                              ? 'text-purple-400 font-bold underline decoration-purple-400/50'
+                              : match.winnerId === match.player1Id
                               ? 'text-white font-semibold'
                               : match.player1Id && duplicatePlayers.has(match.player1Id)
                               ? 'text-red-300 font-semibold'
                               : isPlayerDropped(match.player1Id)
                               ? 'text-red-400'
                               : 'text-gray-300'
-                          } ${match.player1Id === currentUserId ? 'font-bold' : ''} ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                          } ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
                         >
                           {match.player1.username || match.player1.discordUsername}
                         </button>
@@ -524,14 +526,16 @@ export function MatchesTable({
                           }
                         }}
                         className={`${
-                          match.winnerId === match.player2Id
+                          match.player2Id === currentUserId
+                            ? 'text-purple-400 font-bold underline decoration-purple-400/50'
+                            : match.winnerId === match.player2Id
                             ? 'text-white font-semibold'
                             : match.player2Id && duplicatePlayers.has(match.player2Id)
                             ? 'text-red-300 font-semibold'
                             : isPlayerDropped(match.player2Id)
                             ? 'text-red-400'
                             : 'text-gray-300'
-                        } ${match.player2Id === currentUserId ? 'font-bold' : ''} ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                        } ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
                       >
                         {match.player2.username || match.player2.discordUsername}
                       </button>
