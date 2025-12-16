@@ -11,6 +11,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Changer ce filename force la réinstallation du SW pour tous les utilisateurs
+      filename: 'sw-v2.js',
       includeAssets: ['favicon.ico', 'robots.txt', 'apple-touch-icon.png'],
       manifest: {
         name: 'LorcaHub - Disney Lorcana TCG',
@@ -37,8 +39,9 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
 
-        // Cache des assets statiques (JS, CSS, fonts) - EXCLURE index.html du précache
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2}'],
+        // Désactiver le précaching - laisser le cache HTTP standard gérer les assets
+        // Vite génère des fichiers avec hash (main.abc123.js) donc le cache HTTP suffit
+        globPatterns: [],
 
         // Ne pas précacher index.html - toujours le récupérer du réseau
         navigateFallback: null,
