@@ -19,6 +19,7 @@ interface MatchesTableProps {
   currentUserRole?: string;
   canEdit: boolean;
   canViewDecklists?: boolean; // If true, show deck icon for judges/head judge
+  canAddTimeExtension?: boolean; // If true, show time extension button (for judges)
   round?: TournamentRound;
   onResultReported?: () => void;
   onMatchEdited?: () => void;
@@ -33,6 +34,7 @@ export function MatchesTable({
   currentUserRole,
   canEdit,
   canViewDecklists = false,
+  canAddTimeExtension: canAddTimeExtensionProp = false,
   round,
   onResultReported,
   onMatchEdited,
@@ -263,6 +265,7 @@ export function MatchesTable({
       );
     }
 
+    // Score labels in format "winnerWins-loserWins" or "winnerWins-loserWins-draws"
     const resultLabels: Record<MatchResultType, string> = {
       // Best of 1
       [MatchResultType.WIN_1_0]: '1-0',
@@ -288,9 +291,24 @@ export function MatchesTable({
       [MatchResultType.WIN_BY_FORFEIT]: t.tournaments.matches.forfeit,
     };
 
+    const baseLabel = resultLabels[match.resultType];
+
+    // Format score as player1-player2 (swap if player2 won)
+    const formatScoreForDisplay = (score: string): string => {
+      // If player2 won, swap the first two numbers
+      if (match.winnerId === match.player2Id) {
+        const parts = score.split('-');
+        if (parts.length >= 2) {
+          // Swap first two parts (winner wins <-> loser wins), keep draws if present
+          return [parts[1], parts[0], ...parts.slice(2)].join('-');
+        }
+      }
+      return score;
+    };
+
     return (
       <span className="text-sm font-medium text-white">
-        {resultLabels[match.resultType]}
+        {formatScoreForDisplay(baseLabel)}
       </span>
     );
   };
@@ -350,7 +368,7 @@ export function MatchesTable({
 
   // Check if can add time extension to a match
   const canAddTimeExtension = (match: TournamentMatch): boolean => {
-    if (!canEdit) return false;
+    if (!canAddTimeExtensionProp) return false;
     if (match.status === TournamentMatchStatus.COMPLETED) return false;
     if (match.isBye) return false;
     if (!round?.isPublished) return false;
@@ -461,14 +479,16 @@ export function MatchesTable({
                             }
                           }}
                           className={`${
-                            match.winnerId === match.player1Id
+                            match.player1Id === currentUserId
+                              ? 'text-purple-400 font-bold underline decoration-purple-400/50'
+                              : match.winnerId === match.player1Id
                               ? 'text-white font-semibold'
                               : match.player1Id && duplicatePlayers.has(match.player1Id)
                               ? 'text-red-300 font-semibold'
                               : isPlayerDropped(match.player1Id)
                               ? 'text-red-400'
                               : 'text-gray-300'
-                          } ${match.player1Id === currentUserId ? 'font-bold' : ''} ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                          } ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
                         >
                           {match.player1.username || match.player1.discordUsername}
                         </button>
@@ -522,14 +542,16 @@ export function MatchesTable({
                           }
                         }}
                         className={`${
-                          match.winnerId === match.player2Id
+                          match.player2Id === currentUserId
+                            ? 'text-purple-400 font-bold underline decoration-purple-400/50'
+                            : match.winnerId === match.player2Id
                             ? 'text-white font-semibold'
                             : match.player2Id && duplicatePlayers.has(match.player2Id)
                             ? 'text-red-300 font-semibold'
                             : isPlayerDropped(match.player2Id)
                             ? 'text-red-400'
                             : 'text-gray-300'
-                        } ${match.player2Id === currentUserId ? 'font-bold' : ''} ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                        } ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
                       >
                         {match.player2.username || match.player2.discordUsername}
                       </button>

@@ -234,18 +234,37 @@ export function detectDeckFormat(cards: Card[]): 'CORE' | 'INFINITY' {
 }
 
 /**
- * Generate a deck name based on colors and the highest cost card
- * Format: "Color1/Color2 - CardName" (e.g., "Amber/Steel - Simba, Rightful Heir")
+ * Color translation type for generating localized deck names
  */
-export function generateDeckName(cards: CardSearchResult[]): string {
+export type ColorTranslations = {
+  Amber: string;
+  Amethyst: string;
+  Emerald: string;
+  Ruby: string;
+  Sapphire: string;
+  Steel: string;
+};
+
+/**
+ * Generate a deck name based on colors and the highest cost card
+ * Format: "Color1/Color2 - CardName" (e.g., "Ambre/Acier - Simba, Héritier Légitime")
+ * Name is truncated to 50 characters maximum to match backend validation
+ * @param cards - The cards in the deck
+ * @param colorTranslations - Optional color translations for localized names
+ */
+export function generateDeckName(cards: CardSearchResult[], colorTranslations?: ColorTranslations): string {
+  const MAX_NAME_LENGTH = 50;
   const foundCards = cards.filter((c) => c.found);
   if (foundCards.length === 0) {
     return 'Imported Deck';
   }
 
-  // Get colors
+  // Get colors and translate them if translations are provided
   const colors = detectDeckColorsFromResults(foundCards);
-  const colorString = colors.length > 0 ? colors.join('/') : 'Colorless';
+  const translatedColors = colorTranslations
+    ? colors.map(color => colorTranslations[color as keyof ColorTranslations] || color)
+    : colors;
+  const colorString = translatedColors.length > 0 ? translatedColors.join('/') : 'Colorless';
 
   // Find the card with the highest cost
   let highestCostCard: CardSearchResult | null = null;
@@ -259,9 +278,17 @@ export function generateDeckName(cards: CardSearchResult[]): string {
   }
 
   // Generate name
+  let name: string;
   if (highestCostCard && highestCostCard.fullName) {
-    return `${colorString} - ${highestCostCard.fullName}`;
+    name = `${colorString} - ${highestCostCard.fullName}`;
+  } else {
+    name = `${colorString} Deck`;
   }
 
-  return `${colorString} Deck`;
+  // Truncate to max length if needed
+  if (name.length > MAX_NAME_LENGTH) {
+    return name.slice(0, MAX_NAME_LENGTH - 3) + '...';
+  }
+
+  return name;
 }

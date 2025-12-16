@@ -13,10 +13,10 @@ const createTeamSchema = z.object({
   name: z.string().min(1).max(50),
   tag: z.string().min(1).max(4).toUpperCase(),
   shortDescription: z.string().max(100).optional(),
-  description: z.string().max(1000).optional(),
+  description: z.string().max(5000).optional(), // HTML can be much longer than plain text (1000 chars text ~ 5000 chars HTML)
   location: z.string().max(200).optional(),
-  locationLat: z.number().min(-90).max(90).optional(),
-  locationLng: z.number().min(-180).max(180).optional(),
+  locationLat: z.coerce.number().min(-90).max(90).optional(), // coerce to handle Prisma Decimal serialized as string
+  locationLng: z.coerce.number().min(-180).max(180).optional(), // coerce to handle Prisma Decimal serialized as string
   isRecruiting: z.boolean().optional().default(true),
 });
 
@@ -24,10 +24,10 @@ const updateTeamSchema = z.object({
   name: z.string().min(1).max(50).optional(),
   tag: z.string().min(1).max(4).toUpperCase().optional(),
   shortDescription: z.string().max(100).optional(),
-  description: z.string().max(1000).optional(),
+  description: z.string().max(5000).optional(), // HTML can be much longer than plain text (1000 chars text ~ 5000 chars HTML)
   location: z.string().max(200).optional(),
-  locationLat: z.number().min(-90).max(90).optional(),
-  locationLng: z.number().min(-180).max(180).optional(),
+  locationLat: z.coerce.number().min(-90).max(90).optional(), // coerce to handle Prisma Decimal serialized as string
+  locationLng: z.coerce.number().min(-180).max(180).optional(), // coerce to handle Prisma Decimal serialized as string
   isRecruiting: z.boolean().optional(),
 });
 
