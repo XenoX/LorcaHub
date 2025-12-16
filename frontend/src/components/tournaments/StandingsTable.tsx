@@ -24,6 +24,10 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
     return `${(value * 100).toFixed(2)}%`;
   };
 
+  const formatPercentageRaw = (value: number): string => {
+    return `${(value * 100).toFixed(6)}%`;
+  };
+
   // Show status column only if tournament is not completed
   const showStatusColumn = tournamentStatus !== 'COMPLETED';
 
@@ -285,21 +289,21 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
 
                   {/* OMW% */}
                   <td className="py-3 px-4 text-center">
-                    <span className="text-indigo-400 font-medium">
+                    <span className="text-indigo-400 font-medium cursor-help" title={formatPercentageRaw(standing.omwPercent)}>
                       {formatPercentage(standing.omwPercent)}
                     </span>
                   </td>
 
                   {/* GW% */}
                   <td className="py-3 px-4 text-center">
-                    <span className="text-purple-400 font-medium">
+                    <span className="text-purple-400 font-medium cursor-help" title={formatPercentageRaw(standing.gwPercent)}>
                       {formatPercentage(standing.gwPercent)}
                     </span>
                   </td>
 
                   {/* OGW% */}
                   <td className="py-3 px-4 text-center">
-                    <span className="text-pink-400 font-medium">
+                    <span className="text-pink-400 font-medium cursor-help" title={formatPercentageRaw(standing.ogwPercent)}>
                       {formatPercentage(standing.ogwPercent)}
                     </span>
                   </td>
