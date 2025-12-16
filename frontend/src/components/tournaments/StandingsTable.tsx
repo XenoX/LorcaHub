@@ -21,7 +21,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
   const t = useTranslation();
   const navigate = useNavigate();
   const formatPercentage = (value: number): string => {
-    return `${(value * 100).toFixed(1)}%`;
+    return `${(value * 100).toFixed(2)}%`;
   };
 
   // Show status column only if tournament is not completed
