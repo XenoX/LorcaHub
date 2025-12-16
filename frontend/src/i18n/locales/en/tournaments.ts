@@ -883,6 +883,12 @@ export const tournaments = {
     cancel: 'Cancel',
     judgeViewMode: 'View Mode (Judge)',
 
+    // Recalculate standings
+    recalculateStandings: 'Recalculate standings',
+    recalculateStandingsTooltip: 'Force standings recalculation',
+    standingsRecalculated: 'Standings recalculated successfully',
+    recalculateError: 'Error recalculating standings',
+
     // Broadcast message
     broadcastMessage: 'Broadcast Message',
     broadcastMessageButton: 'Broadcast Message',
