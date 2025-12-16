@@ -19,7 +19,8 @@ import {
   ParticipantStatus,
   TournamentPlayType,
   TournamentFormat,
-  TournamentStructure
+  TournamentStructure,
+  MatchResultType
 } from '../types/tournament.types';
 import {
   Calendar,
@@ -1323,19 +1324,63 @@ export function TournamentDetailPage() {
                                 </div>
                               </div>
 
-                              {/* VS Divider */}
-                              <div className="hidden md:flex items-center justify-center order-2">
-                                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center shadow-lg border border-gray-600">
-                                  <span className="text-lg font-black text-gray-400">VS</span>
-                                </div>
-                              </div>
+                              {/* Score Divider */}
+                              {(() => {
+                                // Format score as player1-player2
+                                const getMatchScore = () => {
+                                  if (!myCompletedMatch.resultType) return null;
+                                  if (myCompletedMatch.resultType === MatchResultType.WIN_BY_FORFEIT) return 'FF';
+                                  if (myCompletedMatch.resultType === MatchResultType.BYE) return null;
 
-                              {/* Mobile VS Divider */}
-                              <div className="md:hidden flex items-center justify-center py-2 order-2">
-                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center shadow-lg border border-gray-600">
-                                  <span className="text-sm font-black text-gray-400">VS</span>
-                                </div>
-                              </div>
+                                  const resultLabels: Record<string, string> = {
+                                    [MatchResultType.WIN_1_0]: '1-0',
+                                    [MatchResultType.WIN_2_0]: '2-0',
+                                    [MatchResultType.WIN_2_1]: '2-1',
+                                    [MatchResultType.WIN_1_0_INCOMPLETE]: '1-0',
+                                    [MatchResultType.WIN_1_1_INCOMPLETE]: '1-1',
+                                    [MatchResultType.WIN_1_1_DRAW]: '1-1',
+                                    [MatchResultType.WIN_3_0]: '3-0',
+                                    [MatchResultType.WIN_3_1]: '3-1',
+                                    [MatchResultType.WIN_3_2]: '3-2',
+                                    [MatchResultType.WIN_1_0_INCOMPLETE_BO5]: '1-0',
+                                    [MatchResultType.WIN_2_0_INCOMPLETE]: '2-0',
+                                    [MatchResultType.WIN_2_1_INCOMPLETE]: '2-1',
+                                    [MatchResultType.WIN_2_2_DRAW]: '2-2',
+                                    [MatchResultType.DRAW]: '0-0',
+                                  };
+
+                                  const baseScore = resultLabels[myCompletedMatch.resultType];
+                                  if (!baseScore) return null;
+
+                                  // Swap if player2 won
+                                  if (myCompletedMatch.winnerId === myCompletedMatch.player2Id) {
+                                    const parts = baseScore.split('-');
+                                    if (parts.length >= 2) {
+                                      return [parts[1], parts[0], ...parts.slice(2)].join('-');
+                                    }
+                                  }
+                                  return baseScore;
+                                };
+
+                                const score = getMatchScore();
+
+                                return (
+                                  <>
+                                    <div className="hidden md:flex items-center justify-center order-2">
+                                      <div className="px-4 py-2 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center shadow-lg border border-gray-600">
+                                        <span className="text-lg font-black text-white">{score || 'VS'}</span>
+                                      </div>
+                                    </div>
+
+                                    {/* Mobile Score Divider */}
+                                    <div className="md:hidden flex items-center justify-center py-2 order-2">
+                                      <div className="px-3 py-1.5 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center shadow-lg border border-gray-600">
+                                        <span className="text-sm font-black text-white">{score || 'VS'}</span>
+                                      </div>
+                                    </div>
+                                  </>
+                                );
+                              })()}
 
                               {/* Player 2 */}
                               <div className={`relative group ${
