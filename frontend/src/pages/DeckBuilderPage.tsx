@@ -3606,8 +3606,8 @@ export function DeckBuilderPage() {
         onExportCropCardsChange={setShowCroppedCards}
       />
 
-      {/* Deck image exporter (only render when export modal is open to avoid loading all images) */}
-      {isExportModalOpen && (
+      {/* Deck image exporter (only render when export or share modal is open to avoid loading all images) */}
+      {(isExportModalOpen || isShareModalOpen) && (
         <DeckImageExporter
           deck={deck}
           language={language}
