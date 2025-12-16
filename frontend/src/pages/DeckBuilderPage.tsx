@@ -3606,18 +3606,20 @@ export function DeckBuilderPage() {
         onExportCropCardsChange={setShowCroppedCards}
       />
 
-      {/* Deck image exporter (hidden) */}
-      <DeckImageExporter
-        deck={deck}
-        language={language}
-        viewMode={exportViewMode}
-        sortMode={exportSortMode}
-        columns={exportColumns}
-        collectionStats={collectionStats}
-        exportOnlyMissing={exportOnlyMissing}
-        includeSideboard={exportIncludeSideboard}
-        cropCards={showCroppedCards}
-      />
+      {/* Deck image exporter (only render when export modal is open to avoid loading all images) */}
+      {isExportModalOpen && (
+        <DeckImageExporter
+          deck={deck}
+          language={language}
+          viewMode={exportViewMode}
+          sortMode={exportSortMode}
+          columns={exportColumns}
+          collectionStats={collectionStats}
+          exportOnlyMissing={exportOnlyMissing}
+          includeSideboard={exportIncludeSideboard}
+          cropCards={showCroppedCards}
+        />
+      )}
 
       {/* Export modal */}
       <ExportDeckModal
