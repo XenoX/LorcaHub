@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt', 'apple-touch-icon.png'],
       manifest: {
         name: 'LorcaHub - Disney Lorcana TCG',
@@ -33,6 +33,10 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // Force le nouveau SW à s'activer immédiatement
+        skipWaiting: true,
+        clientsClaim: true,
+
         // Cache des assets statiques (JS, CSS, fonts)
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
 
