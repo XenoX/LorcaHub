@@ -358,6 +358,18 @@ export function TournamentAdminPage() {
     },
   });
 
+  // Recalculate standings mutation
+  const recalculateStandingsMutation = useMutation({
+    mutationFn: () => tournamentService.recalculateStandings(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['standings', id] });
+      showToast(t.tournaments.admin.standingsRecalculated || 'Classement recalculé avec succès', 'success');
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.recalculateError || 'Erreur lors du recalcul'), 'error');
+    },
+  });
+
   const handleApprove = (participantId: string) => {
     setSelectedParticipantId(participantId);
     setShowApproveDialog(true);
@@ -759,6 +771,19 @@ export function TournamentAdminPage() {
                     <Eye size={16} className="text-blue-400" />
                     <span className="text-sm font-medium text-blue-300">{t.tournaments.admin.judgeViewMode}</span>
                   </div>
+                )}
+
+                {/* Recalculate standings button - visible for TO, creator, head judge, admin when tournament is ongoing */}
+                {(canEditTournament || isHeadJudge) && tournament.status === TournamentStatus.ONGOING && (
+                  <button
+                    onClick={() => recalculateStandingsMutation.mutate()}
+                    disabled={recalculateStandingsMutation.isPending}
+                    className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                    title={t.tournaments.admin.recalculateStandingsTooltip || 'Forcer le recalcul du classement'}
+                  >
+                    <RefreshCw size={18} className={recalculateStandingsMutation.isPending ? 'animate-spin' : ''} />
+                    {t.tournaments.admin.recalculateStandings || 'Recalculer classement'}
+                  </button>
                 )}
               </div>
 

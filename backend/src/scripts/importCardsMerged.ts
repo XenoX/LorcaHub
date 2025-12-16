@@ -131,10 +131,12 @@ async function importMergedCardsFromCategory(
   lorcanaCards: any[],
   allLanguagesOfficial: any,
   allLanguagesLorcana: any
-) {
+): Promise<{ importedCount: number; modifiedCount: number }> {
   console.log(`\n📦 Importing ${officialCards.length} ${category} with merged data...`);
 
   let importedCount = 0;
+  let createdCount = 0; // New cards created
+  let modifiedCount = 0; // Cards created or updated with changes
   let enrichedCount = 0; // Cards enriched with LorcanaJSON data
 
   for (const officialCard of officialCards) {
@@ -219,7 +221,29 @@ async function importMergedCardsFromCategory(
         });
 
         let upsertedCard;
+        let wasModified = false;
         if (existingCard) {
+          // Check if any field changed
+          const hasChanges =
+            existingCard.globalId !== mergedCard.globalId ||
+            existingCard.type !== mergedCard.type ||
+            existingCard.cost !== mergedCard.cost ||
+            existingCard.inkwell !== mergedCard.inkwell ||
+            JSON.stringify(existingCard.colors) !== JSON.stringify(mergedCard.colors) ||
+            existingCard.strength !== mergedCard.strength ||
+            existingCard.willpower !== mergedCard.willpower ||
+            existingCard.lore !== mergedCard.lore ||
+            existingCard.moveCost !== mergedCard.moveCost ||
+            existingCard.rarity !== mergedCard.rarity ||
+            existingCard.imageUrl !== mergedCard.imageUrl ||
+            existingCard.imageFoilUrl !== mergedCard.imageFoilUrl ||
+            existingCard.hasNonFoil !== mergedCard.hasNonFoil ||
+            existingCard.hasFoil !== mergedCard.hasFoil ||
+            existingCard.cardMarketUrl !== mergedCard.cardMarketUrl ||
+            existingCard.coreAllowed !== mergedCard.coreAllowed ||
+            existingCard.infinityAllowed !== mergedCard.infinityAllowed ||
+            JSON.stringify(existingCard.artists) !== JSON.stringify(mergedCard.artists);
+
           // Update existing card
           upsertedCard = await prisma.card.update({
             where: { id: existingCard.id },
@@ -244,8 +268,13 @@ async function importMergedCardsFromCategory(
               artists: mergedCard.artists,
             },
           });
+
+          if (hasChanges) {
+            wasModified = true;
+          }
         } else {
           // Create new card
+          wasModified = true;
           upsertedCard = await prisma.card.create({
             data: {
               globalId: mergedCard.globalId,
@@ -271,6 +300,11 @@ async function importMergedCardsFromCategory(
               artists: mergedCard.artists,
             },
           });
+          createdCount++;
+        }
+
+        if (wasModified) {
+          modifiedCount++;
         }
 
       // Upsert translations for all languages
@@ -329,14 +363,15 @@ async function importMergedCardsFromCategory(
     }
   }
 
-  console.log(`✅ Upserted ${importedCount} ${category} entries across all sets (${enrichedCount} unique cards enriched with LorcanaJSON data)`);
+  console.log(`✅ Upserted ${importedCount} ${category} entries (${createdCount} new, ${modifiedCount - createdCount} updated, ${enrichedCount} enriched with LorcanaJSON)`);
+  return { importedCount, modifiedCount };
 }
 
 // ============================================
 // Import Quest SPECIAL Cards (not in Official API)
 // ============================================
 
-async function importQuestSpecialCards(allLanguagesLorcana: any) {
+async function importQuestSpecialCards(allLanguagesLorcana: any): Promise<number> {
   let importedCount = 0;
 
   // Get all Quest cards from LorcanaJSON (Q1, Q2, etc.)
@@ -421,6 +456,7 @@ async function importQuestSpecialCards(allLanguagesLorcana: any) {
   }
 
   console.log(`✅ Imported ${importedCount} Quest SPECIAL cards`);
+  return importedCount;
 }
 
 // ============================================
@@ -456,10 +492,11 @@ export async function importMergedData() {
     const categories = ['characters', 'actions', 'items', 'locations'] as const;
 
     let totalCards = 0;
+    let totalModified = 0;
     for (const category of categories) {
       const officialCards = enOfficialCatalog.cards[category] || [];
       if (officialCards.length > 0) {
-        await importMergedCardsFromCategory(
+        const result = await importMergedCardsFromCategory(
           category,
           officialCards,
           enLorcanaCards,
@@ -467,30 +504,37 @@ export async function importMergedData() {
           allLanguagesLorcana
         );
         totalCards += officialCards.length;
+        totalModified += result.modifiedCount;
       }
     }
 
     // Import Quest SPECIAL cards (not in Official API)
     console.log('\n📦 Importing Quest SPECIAL cards from LorcanaJSON...');
-    await importQuestSpecialCards(allLanguagesLorcana);
+    const questCreated = await importQuestSpecialCards(allLanguagesLorcana);
+    totalModified += questCreated;
 
     console.log(`\n🎉 Merged import completed successfully!`);
     console.log(`📊 Total cards processed: ${totalCards}`);
+    console.log(`📊 Cards modified: ${totalModified}`);
     console.log(`💡 Cards enriched with LorcanaJSON data where available`);
     console.log(`🖼️  Image priority: LorcanaJSON > Official detail > Thumbnail`);
 
-    // Reload Redis card cache after import
-    console.log('\n🔄 Reloading Redis card cache...');
-    const cacheResult = await CardCacheService.reloadCache();
-    if (cacheResult.success) {
-      console.log(`✅ Card cache reloaded successfully (${cacheResult.stats.cardCount} cards)`);
-    } else {
-      console.warn('⚠️  Card cache reload failed, cards will be cached on demand');
-    }
+    // Reload Redis card cache only if cards were created or modified
+    if (totalModified > 0) {
+      console.log('\n🔄 Reloading Redis card cache...');
+      const cacheResult = await CardCacheService.reloadCache();
+      if (cacheResult.success) {
+        console.log(`✅ Card cache reloaded successfully (${cacheResult.stats.cardCount} cards)`);
+      } else {
+        console.warn('⚠️  Card cache reload failed, cards will be cached on demand');
+      }
 
-    // Invalidate special cards cache (it depends on card data)
-    const { CollectionService } = await import('../services/collection/CollectionService');
-    await CollectionService.invalidateSpecialCardsCache();
+      // Invalidate special cards cache (it depends on card data)
+      const { CollectionService } = await import('../services/collection/CollectionService');
+      await CollectionService.invalidateSpecialCardsCache();
+    } else {
+      console.log('\n⏭️  No cards modified, skipping cache reload');
+    }
   } catch (error) {
     console.error('\n❌ Merged import failed:', error);
     process.exit(1);

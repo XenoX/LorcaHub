@@ -333,6 +333,14 @@ export const tournamentService = {
   },
 
   /**
+   * Force recalculate standings (TO, creator, head judge, admin only)
+   */
+  async recalculateStandings(tournamentId: string): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(`/tournaments/${tournamentId}/standings/recalculate`);
+    return response.data;
+  },
+
+  /**
    * Drop player from tournament (creator/TO only, or player themselves)
    */
   async dropPlayer(tournamentId: string, participantId: string): Promise<{ success: boolean }> {

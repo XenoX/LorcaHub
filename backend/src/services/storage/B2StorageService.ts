@@ -114,7 +114,6 @@ export class B2StorageService {
   ): Promise<string> {
     try {
       // Download image from source first to compute content hash
-      console.log(`Downloading image from: ${sourceUrl}`);
       const response = await axios.get(sourceUrl, {
         responseType: 'arraybuffer',
         headers: {
@@ -147,7 +146,6 @@ export class B2StorageService {
       await this.deleteOldCardImages(prefix, fileName, excludeFiles);
 
       // Upload new image to B2
-      console.log(`Uploading to B2: ${fileName}`);
       await this.s3Client.send(
         new PutObjectCommand({
           Bucket: this.bucketName,
@@ -160,7 +158,6 @@ export class B2StorageService {
 
       // Return public URL
       const publicImageUrl = `${this.publicUrl}/${fileName}`;
-      console.log(`✓ Image uploaded successfully: ${publicImageUrl}`);
       return publicImageUrl;
     } catch (error: any) {
       console.error(`Failed to upload image to B2:`, error.message);
