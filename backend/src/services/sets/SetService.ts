@@ -1,81 +1,47 @@
 import { prisma } from '../../config/database';
+import { ReferenceDataCacheService } from '../cards/ReferenceDataCacheService';
 
 export class SetService {
   /**
-   * Get all sets with translations
+   * Get all sets with translations (from cache)
    */
   static async getAllSets(language: string = 'en') {
-    const sets = await prisma.set.findMany({
-      include: {
-        translations: {
-          where: {
-            language,
-          },
-        },
-        _count: {
-          select: {
-            cards: true,
-          },
-        },
-      },
-      orderBy: {
-        number: 'asc',
-      },
+    // Get sets from cache (without card count)
+    const cachedSets = await ReferenceDataCacheService.getAllSets(language);
+
+    // Get card counts from database (this is dynamic data)
+    const cardCounts = await prisma.card.groupBy({
+      by: ['setCode'],
+      _count: { id: true },
     });
 
-    return sets.map((set) => ({
-      id: set.id,
-      number: set.number,
-      setCode: set.setCode,
-      type: set.type,
-      name: set.translations[0]?.name || '',
-      releaseDate: set.releaseDate,
-      prereleaseDate: set.prereleaseDate,
-      hasAllCards: set.hasAllCards,
-      coreAllowed: set.coreAllowed,
-      infinityAllowed: set.infinityAllowed,
-      cardCount: set._count.cards,
+    const countMap = new Map(cardCounts.map((c) => [c.setCode, c._count.id]));
+
+    return cachedSets.map((set) => ({
+      ...set,
+      cardCount: countMap.get(set.setCode) || 0,
     }));
   }
 
   /**
-   * Get a specific set by setCode
+   * Get a specific set by setCode (from cache)
    */
   static async getSetByCode(setCode: string, language: string = 'en') {
-    const set = await prisma.set.findUnique({
-      where: {
-        setCode,
-      },
-      include: {
-        translations: {
-          where: {
-            language,
-          },
-        },
-        _count: {
-          select: {
-            cards: true,
-          },
-        },
-      },
-    });
+    // Get set from cache
+    const cachedSet = await ReferenceDataCacheService.getSetByCode(setCode, language);
 
-    if (!set) {
+    if (!cachedSet) {
       return null;
     }
 
+    // Get card count from database (dynamic data)
+    const cardCount = await prisma.card.count({
+      where: { setCode },
+    });
+
     return {
-      id: set.id,
-      number: set.number,
-      setCode: set.setCode,
-      type: set.type,
-      name: set.translations[0]?.name || '',
-      releaseDate: set.releaseDate,
-      prereleaseDate: set.prereleaseDate,
-      hasAllCards: set.hasAllCards,
-      coreAllowed: set.coreAllowed,
-      infinityAllowed: set.infinityAllowed,
-      cardCount: set._count.cards,
+      ...cachedSet,
+      cardCount,
     };
   }
 }

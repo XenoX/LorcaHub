@@ -1,4 +1,5 @@
 import { prisma } from '../../config/database';
+import { ReferenceDataCacheService } from './ReferenceDataCacheService';
 
 export interface AutocompleteResult {
   cards: string[];
@@ -53,7 +54,7 @@ export async function autocomplete(
 
   const searchPattern = query.toLowerCase();
 
-  // Execute queries in parallel
+  // Execute queries in parallel - cards from DB, abilities/subtypes from cache
   const [cardsRaw, abilities, subtypes] = await Promise.all([
     // Search card names (DISTINCT, fetch more to allow sorting)
     prisma.cardTranslation.findMany({
@@ -70,33 +71,11 @@ export async function autocomplete(
       orderBy: { name: 'asc' },
     }),
 
-    // Search abilities (max 3)
-    prisma.abilityTranslation.findMany({
-      where: {
-        language,
-        name: {
-          contains: searchPattern,
-          mode: 'insensitive',
-        },
-      },
-      select: { name: true },
-      take: 3,
-      orderBy: { name: 'asc' },
-    }),
+    // Search abilities from cache (max 3)
+    ReferenceDataCacheService.searchAbilities(query, language, 3),
 
-    // Search subtypes (max 3)
-    prisma.subtypeTranslation.findMany({
-      where: {
-        language,
-        name: {
-          contains: searchPattern,
-          mode: 'insensitive',
-        },
-      },
-      select: { name: true },
-      take: 3,
-      orderBy: { name: 'asc' },
-    }),
+    // Search subtypes from cache (max 3)
+    ReferenceDataCacheService.searchSubtypes(query, language, 3),
   ]);
 
   // Sort cards: prioritize names that start with the query
@@ -121,7 +100,7 @@ export async function autocomplete(
 
   return {
     cards: deduplicatedCards,
-    abilities: abilities.map((a) => a.name),
-    subtypes: subtypes.map((s) => s.name),
+    abilities,
+    subtypes,
   };
 }
