@@ -255,7 +255,7 @@ export function AdminDashboard() {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col">
         <Header />
-        <main className="flex-grow container mx-auto px-4 py-8">
+        <main className="flex-grow container mx-auto py-8">
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
               <div className="w-16 h-16 mx-auto">
@@ -293,7 +293,7 @@ export function AdminDashboard() {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col">
         <Header />
-        <main className="flex-grow container mx-auto px-4 py-8">
+        <main className="flex-grow container mx-auto py-8">
           <div className="bg-red-500/10 border border-red-500/50 rounded-lg p-4">
             <p className="text-red-400">{error || t.admin.dashboard.error}</p>
             <button
@@ -312,7 +312,7 @@ export function AdminDashboard() {
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       <Header />
-      <main className="flex-grow container mx-auto px-4 py-8">
+      <main className="flex-grow container mx-auto py-8">
         {/* Stats Grid - Merged navigation + recent activity */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
           <Link

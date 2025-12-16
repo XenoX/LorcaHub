@@ -2,19 +2,19 @@ import type { Set } from '@/services/setService';
 
 /**
  * Configuration for default tournament banners by set
- * Key is the setCode, value is the image path relative to /tournaments/
+ * Key is the setCode, value is the image path relative to /tournament-assets/
  * Add new entries here when new set banners are available
  */
 const SET_BANNERS: Record<string, string> = {
-  '10': '/tournaments/set10.jpeg',
+  '10': '/tournament-assets/set10.jpeg',
   // Add future set banners here:
-  // '11': '/tournaments/set11.jpeg',
+  // '11': '/tournament-assets/set11.jpeg',
 };
 
 /**
  * Default fallback banner when no set-specific banner is available
  */
-const DEFAULT_BANNER = '/tournaments/set10.jpeg';
+const DEFAULT_BANNER = '/tournament-assets/set10.jpeg';
 
 /**
  * Get the current set based on a date and the list of sets
