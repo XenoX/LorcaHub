@@ -4,9 +4,10 @@
  * @param forceProxy - Force proxying even for non-blocked domains (useful for exports/canvas operations)
  */
 export function getProxiedImageUrl(imageUrl: string, forceProxy = false): string {
-  // B2 images have CORS configured - never need proxy
+  // B2 images don't need proxy for normal display (loaded in img tags)
+  // but need proxy for canvas operations (export) due to CORS
   const isB2Image = imageUrl.includes('backblazeb2.com');
-  if (isB2Image) {
+  if (isB2Image && !forceProxy) {
     return imageUrl;
   }
 
