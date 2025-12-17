@@ -123,6 +123,7 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
         colors: deckData.colors,
         archetypes: deckData.archetypes || [],
         isPublic: false,
+        sharedWithTeam: false,
       });
 
       // Use batch endpoint to add all cards in a single request
