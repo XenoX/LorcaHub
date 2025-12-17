@@ -64,6 +64,7 @@ import { LoreCounterGuidePage } from './pages/LoreCounterGuidePage'
 import { DuelLobbyPage } from './pages/DuelLobbyPage'
 import { DuelRoomPage } from './pages/DuelRoomPage'
 import { DuelGamePage } from './pages/DuelGamePage'
+import { PopularCardsPage } from './pages/PopularCardsPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -110,6 +111,7 @@ function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/cards" element={<CardsPage />} />
                 <Route path="/cards/:id" element={<CardDetailPage />} />
+                <Route path="/popular-cards" element={<PopularCardsPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/auth/callback" element={<DiscordCallback />} />
                 <Route path="/dev" element={<DevImpersonatePage />} />

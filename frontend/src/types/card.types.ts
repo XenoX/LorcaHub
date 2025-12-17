@@ -168,3 +168,48 @@ export const LORCANA_COLORS = [
 ] as const;
 
 export type LorcanaColor = typeof LORCANA_COLORS[number];
+
+// Popular Cards Types
+export type PopularCardFormat = 'CORE' | 'INFINITY' | 'ALL';
+
+export interface PopularCardFilters {
+  format?: PopularCardFormat;
+  colors?: string[];
+  rarities?: CardRarity[];
+  limit?: number;
+  offset?: number;
+  language?: string;
+}
+
+export interface PopularCard {
+  cardId: string;
+  fullName: string;
+  imageUrl: string;
+  fallbackImageUrl: string;
+  colors: string[];
+  rarity: CardRarity;
+  type: CardType;
+  cost: number;
+  setCode: string;
+  number: number;
+  deckCount: number;
+  totalDecks: number;
+  percentage: number;
+  coreAllowed: boolean;
+  infinityAllowed: boolean;
+}
+
+export interface PopularCardWithCollection extends PopularCard {
+  owned: number;
+  foilOwned: number;
+}
+
+export interface PopularCardsResponse {
+  cards: PopularCard[];
+  total: number;
+}
+
+export interface PopularCardsWithCollectionResponse {
+  cards: PopularCardWithCollection[];
+  total: number;
+}
