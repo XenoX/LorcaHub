@@ -351,6 +351,16 @@ export const tournamentService = {
   },
 
   /**
+   * Cancel a player's drop (only during the same round, Swiss only)
+   */
+  async undropPlayer(tournamentId: string, participantId: string): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(
+      `/tournaments/${tournamentId}/players/${participantId}/undrop`
+    );
+    return response.data;
+  },
+
+  /**
    * Get tournament action history
    */
   async getHistory(tournamentId: string): Promise<TournamentActionHistory[]> {

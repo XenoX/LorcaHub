@@ -13,6 +13,7 @@ import {
   Flag,
   Ban,
   UserMinus,
+  UserPlus,
   Trophy,
   XCircle,
   Trash2,
@@ -86,6 +87,7 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
       [TournamentActionType.RESULT_REPORTED]: t.tournaments.history.filterLabels?.resultReported || 'Résultat reporté',
       [TournamentActionType.RESULT_OVERRIDDEN]: t.tournaments.history.filterLabels?.resultOverridden || 'Résultat modifié',
       [TournamentActionType.PLAYER_DROPPED]: t.tournaments.history.filterLabels?.playerDropped || 'Joueur retiré',
+      [TournamentActionType.PLAYER_UNDROPPED]: t.tournaments.history.filterLabels?.playerUndropped || 'Joueur réintégré',
       [TournamentActionType.TOURNAMENT_COMPLETED]: t.tournaments.history.filterLabels?.completed || 'Terminé',
       [TournamentActionType.TOURNAMENT_CANCELLED]: t.tournaments.history.filterLabels?.cancelled || 'Annulé',
       [TournamentActionType.TIME_EXTENSION_ADDED]: t.tournaments.history.filterLabels?.timeExtension || 'Extension de temps',
@@ -140,6 +142,8 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
         return <Ban size={18} className="text-red-400" />;
       case TournamentActionType.PLAYER_DROPPED:
         return <UserMinus size={18} className="text-gray-400" />;
+      case TournamentActionType.PLAYER_UNDROPPED:
+        return <UserPlus size={18} className="text-green-400" />;
       case TournamentActionType.TOURNAMENT_COMPLETED:
         return <Trophy size={18} className="text-amber-400" />;
       case TournamentActionType.TOURNAMENT_CANCELLED:
@@ -194,6 +198,10 @@ export function TournamentHistory({ tournamentId }: TournamentHistoryProps) {
           .replace('{players}', getPlayersLabel(actionData));
       case TournamentActionType.PLAYER_DROPPED:
         return t.tournaments.history.playerDropped
+          .replace('{number}', String(actionData?.roundNumber || ''))
+          .replace('{name}', actionData?.playerName || '');
+      case TournamentActionType.PLAYER_UNDROPPED:
+        return t.tournaments.history.playerUndropped
           .replace('{number}', String(actionData?.roundNumber || ''))
           .replace('{name}', actionData?.playerName || '');
       case TournamentActionType.TOURNAMENT_COMPLETED:

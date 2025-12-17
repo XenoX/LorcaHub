@@ -16,6 +16,7 @@ interface TournamentSocketEvents {
   'tournament:incident-created': { tournamentId: string; incidentId: string; matchId: string };
   'tournament:incident-resolved': { tournamentId: string; matchId: string };
   'tournament:player-dropped': { tournamentId: string; participantId: string; userId: string };
+  'tournament:player-undropped': { tournamentId: string; participantId: string; userId: string };
   'tournament:top-cut-started': { tournamentId: string };
   'tournament:completed': { tournamentId: string };
   'tournament:participant-status-changed': { tournamentId: string; participantId: string; status: string };
@@ -109,6 +110,14 @@ export function useTournamentSocket(
       queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
     };
 
+    // Player undropped (drop cancelled) -> refetch rounds, matches, standings
+    const onPlayerUndropped = () => {
+      queryClient.invalidateQueries({ queryKey: ['rounds', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['matches', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['standings', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', tournamentId] });
+    };
+
     // Top cut started -> refetch everything
     const onTopCutStarted = () => {
       queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
@@ -191,6 +200,7 @@ export function useTournamentSocket(
     socket.on('tournament:incident-created', onIncidentChange);
     socket.on('tournament:incident-resolved', onIncidentChange);
     socket.on('tournament:player-dropped', onPlayerDropped);
+    socket.on('tournament:player-undropped', onPlayerUndropped);
     socket.on('tournament:top-cut-started', onTopCutStarted);
     socket.on('tournament:completed', onTournamentCompleted);
     socket.on('tournament:timer-started', onTimerStarted);
@@ -211,6 +221,7 @@ export function useTournamentSocket(
       socket.off('tournament:incident-created', onIncidentChange);
       socket.off('tournament:incident-resolved', onIncidentChange);
       socket.off('tournament:player-dropped', onPlayerDropped);
+      socket.off('tournament:player-undropped', onPlayerUndropped);
       socket.off('tournament:top-cut-started', onTopCutStarted);
       socket.off('tournament:completed', onTournamentCompleted);
       socket.off('tournament:timer-started', onTimerStarted);

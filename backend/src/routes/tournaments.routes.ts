@@ -1128,6 +1128,19 @@ router.post('/:id/players/:participantId/drop', authenticate, async (req: AuthRe
   }
 });
 
+// Annuler le drop d'un joueur
+router.post('/:id/players/:participantId/undrop', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, participantId } = req.params;
+    const userId = req.userId!;
+
+    await TournamentMatchService.undropPlayer(id, participantId, userId);
+    res.json({ success: true });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Récupérer l'historique d'un tournoi
 router.get('/:id/history', async (req: AuthRequest, res: Response) => {
   try {
