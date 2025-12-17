@@ -40,6 +40,103 @@ interface TeamsFilters {
 }
 
 export class TeamService {
+  // Role hierarchy - higher number = higher permission level
+  private static readonly ROLE_HIERARCHY: Record<TeamMemberRole, number> = {
+    [TeamMemberRole.MEMBER]: 0,
+    [TeamMemberRole.RECRUITER]: 1,
+    [TeamMemberRole.MODERATOR]: 2,
+    [TeamMemberRole.ADMINISTRATOR]: 3,
+    [TeamMemberRole.CREATOR]: 4,
+  };
+
+  /**
+   * Get user's role in a team
+   */
+  private static async getMemberRole(teamId: string, userId: string): Promise<TeamMemberRole | null> {
+    const member = await prisma.teamMember.findUnique({
+      where: {
+        teamId_userId: { teamId, userId },
+      },
+      select: { role: true },
+    });
+    return member?.role ?? null;
+  }
+
+  /**
+   * Check if user's role is at least the minimum required role
+   */
+  private static hasMinimumRole(userRole: TeamMemberRole | null, minimumRole: TeamMemberRole): boolean {
+    if (!userRole) return false;
+    return this.ROLE_HIERARCHY[userRole] >= this.ROLE_HIERARCHY[minimumRole];
+  }
+
+  /**
+   * Check if user can manage another member (for role assignment/removal)
+   * User can only manage members with strictly lower role
+   */
+  private static canManageMemberRole(actorRole: TeamMemberRole, targetRole: TeamMemberRole): boolean {
+    return this.ROLE_HIERARCHY[actorRole] > this.ROLE_HIERARCHY[targetRole];
+  }
+
+  /**
+   * Permission check: Can manage applications (RECRUITER+)
+   */
+  static async canManageApplications(teamId: string, userId: string): Promise<boolean> {
+    const role = await this.getMemberRole(teamId, userId);
+    return this.hasMinimumRole(role, TeamMemberRole.RECRUITER);
+  }
+
+  /**
+   * Permission check: Can manage invites (RECRUITER+)
+   */
+  static async canManageInvites(teamId: string, userId: string): Promise<boolean> {
+    return this.canManageApplications(teamId, userId); // Same permission level
+  }
+
+  /**
+   * Permission check: Can remove a specific member (MODERATOR+ and higher role than target)
+   */
+  static async canRemoveMember(teamId: string, userId: string, targetMemberId: string): Promise<boolean> {
+    const [actorRole, targetMember] = await Promise.all([
+      this.getMemberRole(teamId, userId),
+      prisma.teamMember.findUnique({
+        where: { id: targetMemberId },
+        select: { role: true, teamId: true },
+      }),
+    ]);
+
+    if (!actorRole || !targetMember || targetMember.teamId !== teamId) return false;
+    if (!this.hasMinimumRole(actorRole, TeamMemberRole.MODERATOR)) return false;
+    return this.canManageMemberRole(actorRole, targetMember.role);
+  }
+
+  /**
+   * Permission check: Can edit team info (MODERATOR+)
+   */
+  static async canEditTeamInfo(teamId: string, userId: string): Promise<boolean> {
+    const role = await this.getMemberRole(teamId, userId);
+    return this.hasMinimumRole(role, TeamMemberRole.MODERATOR);
+  }
+
+  /**
+   * Permission check: Can assign/remove roles (ADMINISTRATOR+)
+   */
+  static async canManageRoles(teamId: string, userId: string): Promise<boolean> {
+    const role = await this.getMemberRole(teamId, userId);
+    return this.hasMinimumRole(role, TeamMemberRole.ADMINISTRATOR);
+  }
+
+  /**
+   * Permission check: Can delete team (CREATOR only)
+   */
+  static async canDeleteTeam(teamId: string, userId: string): Promise<boolean> {
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+      select: { creatorId: true },
+    });
+    return team?.creatorId === userId;
+  }
+
   /**
    * Check if user has already created a team
    */
@@ -295,17 +392,26 @@ export class TeamService {
    * Update team (creator only)
    */
   static async updateTeam(teamId: string, userId: string, data: UpdateTeamData) {
-    // Check if user is the creator
+    // Check if user can edit team info (MODERATOR+)
+    const canEdit = await this.canEditTeamInfo(teamId, userId);
+    if (!canEdit) {
+      // Check if team exists to return proper error
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
     const team = await prisma.team.findUnique({
       where: { id: teamId },
     });
 
     if (!team) {
       throw new Error('TEAM_NOT_FOUND');
-    }
-
-    if (team.creatorId !== userId) {
-      throw new Error('UNAUTHORIZED');
     }
 
     // Validate tag length if provided
@@ -481,16 +587,16 @@ export class TeamService {
    * Get pending applications for a team (creator only)
    */
   static async getTeamApplications(teamId: string, userId: string) {
-    // Check if user is the creator
-    const team = await prisma.team.findUnique({
-      where: { id: teamId },
-    });
-
-    if (!team) {
-      throw new Error('TEAM_NOT_FOUND');
-    }
-
-    if (team.creatorId !== userId) {
+    // Check if user can manage applications (RECRUITER+)
+    const canManage = await this.canManageApplications(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
       throw new Error('UNAUTHORIZED');
     }
 
@@ -516,19 +622,19 @@ export class TeamService {
   }
 
   /**
-   * Accept team application (creator only)
+   * Accept team application (RECRUITER+)
    */
   static async acceptApplication(teamId: string, applicationId: string, userId: string) {
-    // Check if user is the creator
-    const team = await prisma.team.findUnique({
-      where: { id: teamId },
-    });
-
-    if (!team) {
-      throw new Error('TEAM_NOT_FOUND');
-    }
-
-    if (team.creatorId !== userId) {
+    // Check if user can manage applications (RECRUITER+)
+    const canManage = await this.canManageApplications(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
       throw new Error('UNAUTHORIZED');
     }
 
@@ -574,19 +680,19 @@ export class TeamService {
   }
 
   /**
-   * Reject team application (creator only)
+   * Reject team application (RECRUITER+)
    */
   static async rejectApplication(teamId: string, applicationId: string, userId: string) {
-    // Check if user is the creator
-    const team = await prisma.team.findUnique({
-      where: { id: teamId },
-    });
-
-    if (!team) {
-      throw new Error('TEAM_NOT_FOUND');
-    }
-
-    if (team.creatorId !== userId) {
+    // Check if user can manage applications (RECRUITER+)
+    const canManage = await this.canManageApplications(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
       throw new Error('UNAUTHORIZED');
     }
 
@@ -616,34 +722,35 @@ export class TeamService {
   }
 
   /**
-   * Remove member from team (creator only, cannot remove creator)
+   * Remove member from team (MODERATOR+, must have higher role than target)
    */
   static async removeMember(teamId: string, memberId: string, userId: string) {
-    // Check if user is the creator
-    const team = await prisma.team.findUnique({
-      where: { id: teamId },
-    });
-
-    if (!team) {
-      throw new Error('TEAM_NOT_FOUND');
-    }
-
-    if (team.creatorId !== userId) {
-      throw new Error('UNAUTHORIZED');
-    }
-
-    // Get member
+    // Get member first to check if it exists
     const member = await prisma.teamMember.findUnique({
       where: { id: memberId },
     });
 
     if (!member || member.teamId !== teamId) {
+      // Check if team exists to return proper error
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
       throw new Error('MEMBER_NOT_FOUND');
     }
 
     // Cannot remove creator
     if (member.role === TeamMemberRole.CREATOR) {
       throw new Error('CANNOT_REMOVE_CREATOR');
+    }
+
+    // Check if user can remove this specific member (MODERATOR+ and higher role than target)
+    const canRemove = await this.canRemoveMember(teamId, userId, memberId);
+    if (!canRemove) {
+      throw new Error('UNAUTHORIZED');
     }
 
     // Check if user has other teams
@@ -748,19 +855,19 @@ export class TeamService {
   }
 
   /**
-   * Get existing invite for a team (creator only)
+   * Get existing invite for a team (RECRUITER+)
    */
   static async getTeamInvite(teamId: string, userId: string) {
-    // Check if user is the creator
-    const team = await prisma.team.findUnique({
-      where: { id: teamId },
-    });
-
-    if (!team) {
-      throw new Error('TEAM_NOT_FOUND');
-    }
-
-    if (team.creatorId !== userId) {
+    // Check if user can manage invites (RECRUITER+)
+    const canManage = await this.canManageInvites(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
       throw new Error('UNAUTHORIZED');
     }
 
@@ -773,19 +880,19 @@ export class TeamService {
   }
 
   /**
-   * Create invite link (creator only)
+   * Create invite link (RECRUITER+)
    */
   static async createInvite(teamId: string, userId: string, expiresAt?: Date) {
-    // Check if user is the creator
-    const team = await prisma.team.findUnique({
-      where: { id: teamId },
-    });
-
-    if (!team) {
-      throw new Error('TEAM_NOT_FOUND');
-    }
-
-    if (team.creatorId !== userId) {
+    // Check if user can manage invites (RECRUITER+)
+    const canManage = await this.canManageInvites(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
       throw new Error('UNAUTHORIZED');
     }
 
@@ -1000,20 +1107,29 @@ export class TeamService {
   }
 
   /**
-   * Upload team logo
+   * Upload team logo (MODERATOR+)
    */
   static async uploadLogo(teamId: string, userId: string, file: Express.Multer.File) {
-    // Get team and verify ownership
+    // Check if user can edit team info (MODERATOR+)
+    const canEdit = await this.canEditTeamInfo(teamId, userId);
+    if (!canEdit) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('Team not found');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Get team for logo URL
     const team = await prisma.team.findUnique({
       where: { id: teamId },
     });
 
     if (!team) {
       throw new Error('Team not found');
-    }
-
-    if (team.creatorId !== userId) {
-      throw new Error('Only team creator can upload logo');
     }
 
     // Process and save logo
@@ -1048,20 +1164,29 @@ export class TeamService {
   }
 
   /**
-   * Delete team logo
+   * Delete team logo (MODERATOR+)
    */
   static async deleteLogo(teamId: string, userId: string) {
-    // Get team and verify ownership
+    // Check if user can edit team info (MODERATOR+)
+    const canEdit = await this.canEditTeamInfo(teamId, userId);
+    if (!canEdit) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('Team not found');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Get team for logo URL
     const team = await prisma.team.findUnique({
       where: { id: teamId },
     });
 
     if (!team) {
       throw new Error('Team not found');
-    }
-
-    if (team.creatorId !== userId) {
-      throw new Error('Only team creator can delete logo');
     }
 
     if (!team.logoUrl) {
@@ -1092,6 +1217,84 @@ export class TeamService {
     });
 
     return updatedTeam;
+  }
+
+  /**
+   * Assign role to team member (ADMINISTRATOR+)
+   * Admins cannot assign ADMINISTRATOR role to others
+   * Only CREATOR can assign ADMINISTRATOR
+   */
+  static async assignMemberRole(
+    teamId: string,
+    memberId: string,
+    newRole: TeamMemberRole,
+    actorUserId: string
+  ) {
+    // Cannot assign CREATOR role
+    if (newRole === TeamMemberRole.CREATOR) {
+      throw new Error('CANNOT_ASSIGN_CREATOR_ROLE');
+    }
+
+    const [actor, targetMember, team] = await Promise.all([
+      prisma.teamMember.findUnique({
+        where: { teamId_userId: { teamId, userId: actorUserId } },
+        select: { role: true },
+      }),
+      prisma.teamMember.findUnique({
+        where: { id: memberId },
+        select: { role: true, userId: true, teamId: true },
+      }),
+      prisma.team.findUnique({
+        where: { id: teamId },
+        select: { creatorId: true },
+      }),
+    ]);
+
+    if (!team) throw new Error('TEAM_NOT_FOUND');
+    if (!actor) throw new Error('NOT_A_MEMBER');
+    if (!targetMember || targetMember.teamId !== teamId) throw new Error('MEMBER_NOT_FOUND');
+
+    // Cannot modify creator's role
+    if (targetMember.role === TeamMemberRole.CREATOR) {
+      throw new Error('CANNOT_MODIFY_CREATOR_ROLE');
+    }
+
+    // Only CREATOR can assign ADMINISTRATOR role
+    if (newRole === TeamMemberRole.ADMINISTRATOR && team.creatorId !== actorUserId) {
+      throw new Error('ONLY_CREATOR_CAN_ASSIGN_ADMIN');
+    }
+
+    // Actor must be ADMINISTRATOR+ to assign roles
+    if (!this.hasMinimumRole(actor.role, TeamMemberRole.ADMINISTRATOR)) {
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Actor must have higher role than target's current role
+    if (!this.canManageMemberRole(actor.role, targetMember.role)) {
+      throw new Error('CANNOT_MANAGE_EQUAL_OR_HIGHER_ROLE');
+    }
+
+    // Actor must have higher role than the new role being assigned (except CREATOR can assign anything)
+    if (team.creatorId !== actorUserId && !this.canManageMemberRole(actor.role, newRole)) {
+      throw new Error('CANNOT_ASSIGN_EQUAL_OR_HIGHER_ROLE');
+    }
+
+    const updatedMember = await prisma.teamMember.update({
+      where: { id: memberId },
+      data: { role: newRole },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    return updatedMember;
   }
 
   /**
