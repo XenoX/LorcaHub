@@ -1,4 +1,5 @@
 import type { DeckWithCards, DeckCollectionStats } from '../types/deck.types';
+import type { TournamentStanding } from '../types/tournament.types';
 
 /**
  * Export deck as text format (for clipboard)
@@ -165,4 +166,85 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     console.error('Failed to copy to clipboard:', err);
     return false;
   }
+}
+
+/**
+ * Interface for tournament deck export data
+ */
+export interface TournamentDeckExportData {
+  standing: TournamentStanding;
+  deck: DeckWithCards;
+}
+
+/**
+ * Generate deck name for tournament export
+ * Format: "{tournamentName} - {placement} - {username}" or "{placement} - {username}"
+ * Truncates to 60 characters if needed
+ */
+export function generateTournamentDeckName(
+  placement: number,
+  username: string,
+  tournamentName?: string
+): string {
+  const MAX_NAME_LENGTH = 60;
+
+  let name: string;
+  if (tournamentName && tournamentName.trim()) {
+    name = `${tournamentName.trim()} - ${placement} - ${username}`;
+  } else {
+    name = `${placement} - ${username}`;
+  }
+
+  // Truncate if needed
+  if (name.length > MAX_NAME_LENGTH) {
+    return name.substring(0, MAX_NAME_LENGTH - 3) + '...';
+  }
+
+  return name;
+}
+
+/**
+ * Export tournament decks as JSON array with renamed deck names
+ * Format: [{ name, colors, archetypes, cards: [{ cardId, quantity }] }, ...]
+ *
+ * @param data - Array of standings with their full deck data
+ * @param tournamentName - Optional tournament name to prefix deck names
+ * @param topN - Optional limit to export only top N decks
+ */
+export function exportTournamentDecksAsJSON(
+  data: TournamentDeckExportData[],
+  tournamentName?: string,
+  topN?: number
+): string {
+  // Sort by placement (ascending) - lower placement = better rank
+  let sortedData = [...data].sort((a, b) => {
+    const placementA = a.standing.finalPlacement ?? Infinity;
+    const placementB = b.standing.finalPlacement ?? Infinity;
+    return placementA - placementB;
+  });
+
+  // Limit to top N if specified
+  if (topN && topN > 0) {
+    sortedData = sortedData.slice(0, topN);
+  }
+
+  const decksExport = sortedData.map((item, index) => {
+    const placement = item.standing.finalPlacement ?? (index + 1);
+    const username = item.standing.participant?.user?.username ||
+                     item.standing.participant?.user?.discordUsername ||
+                     'Unknown';
+
+    return {
+      name: generateTournamentDeckName(placement, username, tournamentName),
+      colors: item.deck.colors,
+      archetypes: item.deck.archetypes,
+      description: item.deck.description || undefined,
+      cards: item.deck.deckCards.map((deckCard) => ({
+        cardId: deckCard.card.id,
+        quantity: deckCard.quantity,
+      })),
+    };
+  });
+
+  return JSON.stringify(decksExport, null, 2);
 }

@@ -331,9 +331,9 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t.decks.deckNamePlaceholder}
-                  maxLength={50}
+                  maxLength={60}
                   className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none ${
-                    name.length > 50
+                    name.length > 60
                       ? 'border-red-500 focus:border-red-500'
                       : 'border-gray-600 focus:border-purple-500'
                   }`}
@@ -341,9 +341,9 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 />
                 <div className="flex justify-between items-center mt-1">
                   <div className="text-xs text-gray-400">
-                    {name.length}/50
+                    {name.length}/60
                   </div>
-                  {name.length > 50 && (
+                  {name.length > 60 && (
                     <div className="text-xs text-red-400">
                       {t.decks.deckNameTooLong}
                     </div>
@@ -559,18 +559,18 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                     value={importDeckName}
                     onChange={(e) => setImportDeckName(e.target.value)}
                     placeholder={t.decks.importDeckNamePlaceholder || 'Leave empty for default name'}
-                    maxLength={50}
+                    maxLength={60}
                     className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none ${
-                      importDeckName.length > 50
+                      importDeckName.length > 60
                         ? 'border-red-500 focus:border-red-500'
                         : 'border-gray-600 focus:border-purple-500'
                     }`}
                   />
                   <div className="flex justify-between items-center mt-1">
                     <div className="text-xs text-gray-400">
-                      {importDeckName.length}/50
+                      {importDeckName.length}/60
                     </div>
-                    {importDeckName.length > 50 && (
+                    {importDeckName.length > 60 && (
                       <div className="text-xs text-red-400">
                         {t.decks.deckNameTooLong}
                       </div>

@@ -10,7 +10,7 @@ export const decks = {
   deleteDeck: 'Deck löschen',
   deckName: 'Deck-Name',
   deckNamePlaceholder: 'Mein Bernstein/Stahl-Deck',
-  deckNameTooLong: 'Der Deck-Name darf 50 Zeichen nicht überschreiten',
+  deckNameTooLong: 'Der Deck-Name darf 60 Zeichen nicht überschreiten',
   deckDescription: 'Beschreibung',
   deckDescriptionPlaceholder: 'Beschreiben Sie Ihr Deck...',
   youtubeUrl: 'YouTube-Link',

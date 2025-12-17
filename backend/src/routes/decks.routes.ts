@@ -14,7 +14,7 @@ const router = Router();
 
 // Validation schemas
 const createDeckSchema = z.object({
-  name: z.string().min(1).max(50),
+  name: z.string().min(1).max(60),
   description: z.string().max(500).optional(),
   youtubeUrl: z.string().optional().refine(
     (url) => !url || isValidYoutubeUrl(url),
