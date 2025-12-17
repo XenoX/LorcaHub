@@ -1348,19 +1348,19 @@ export function DeckBuilderPage() {
         {/* Deck header */}
         <div className="mb-6">
           <div className="flex items-center gap-4 mb-4">
-            <Link
-              to="/decks"
+            <button
+              onClick={() => navigate(-1)}
               className="text-gray-400 hover:text-white transition"
             >
-              ← {t.nav.decks}
-            </Link>
+              ← {t.common.back}
+            </button>
           </div>
 
           <div>
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
                 <h1
-                  className="text-3xl font-semibold text-transparent bg-clip-text"
+                  className="text-3xl font-semibold text-transparent bg-clip-text w-fit"
                   style={getTitleGradientStyle(deck.colors)}
                 >{deck.name}</h1>
                 {deck.colors.length > 0 && (

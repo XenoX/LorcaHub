@@ -820,7 +820,7 @@ export function TournamentDetailPage() {
               {/* Deck status - only for approved players */}
               {userParticipation.role === ParticipantRole.PLAYER && userParticipation.status === ParticipantStatus.APPROVED && tournament.requireDeckRegistration && (
                 <div className="mb-4">
-                  {(userParticipation.tournamentDeck || userParticipation.deck) ? (
+                  {userParticipation.tournamentDeck ? (
                     <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-3">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -841,7 +841,7 @@ export function TournamentDetailPage() {
                                 className="font-medium"
                                 style={getTitleGradientStyle(userParticipation.tournamentDeck?.colors || [])}
                               >
-                                {userParticipation.tournamentDeck?.name || userParticipation.deck?.name}
+                                {userParticipation.tournamentDeck?.name}
                               </span>
                               {userParticipation.tournamentDeck?.colors && (
                                 <ColorIcons colors={userParticipation.tournamentDeck.colors} size="sm" />
@@ -865,7 +865,7 @@ export function TournamentDetailPage() {
                           {tournament.status === TournamentStatus.PUBLISHED && (
                             <button
                               onClick={() => {
-                                setModifyDeckSelectedId(userParticipation.deckId || undefined);
+                                setModifyDeckSelectedId(undefined);
                                 setShowModifyDeckModal(true);
                               }}
                               className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg transition"
@@ -1511,13 +1511,13 @@ export function TournamentDetailPage() {
                           </div>
 
                           {/* Deck Info */}
-                          {tournament.requireDeckRegistration && tournament.userParticipation?.deck && (
+                          {tournament.requireDeckRegistration && tournament.userParticipation?.tournamentDeck && (
                             <div className="p-4 rounded-lg border border-indigo-700/30 mb-6">
                               <div className="flex items-center gap-2 mb-2">
                                 <Target className="w-4 h-4 text-indigo-400" />
                                 <p className="text-xs text-indigo-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.registeredDeck}</p>
                               </div>
-                              <p className="text-white font-bold text-lg">{tournament.userParticipation.deck.name}</p>
+                              <p className="text-white font-bold text-lg">{tournament.userParticipation.tournamentDeck.name}</p>
                             </div>
                           )}
 

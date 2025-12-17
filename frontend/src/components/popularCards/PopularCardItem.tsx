@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import type { PopularCard, PopularCardWithCollection } from '../../types/card.types';
@@ -25,6 +25,13 @@ export function PopularCardItem({ card, showCollection = false }: PopularCardIte
     setCurrentImageUrl(card.imageUrl);
     setImageLoaded(false);
   }, [card.imageUrl]);
+
+  // Callback ref to handle cached images immediately when component mounts
+  const handleImgRef = useCallback((node: HTMLImageElement | null) => {
+    if (node?.complete && node.naturalHeight > 0) {
+      setImageLoaded(true);
+    }
+  }, []);
 
   // Handle image load error - fallback to secondary image
   const handleImageError = () => {
@@ -89,6 +96,7 @@ export function PopularCardItem({ card, showCollection = false }: PopularCardIte
           )}
 
           <img
+            ref={handleImgRef}
             src={currentImageUrl}
             alt={card.fullName}
             className={`w-full aspect-[5/7] object-cover transition-opacity duration-300 ${

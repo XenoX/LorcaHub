@@ -411,13 +411,6 @@ export class TournamentService {
                 avatar: true,
               },
             },
-            deck: {
-              select: {
-                id: true,
-                name: true,
-                format: true,
-              },
-            },
             tournamentDeck: {
               select: {
                 id: true,
@@ -456,13 +449,6 @@ export class TournamentService {
           },
         },
         include: {
-          deck: {
-            select: {
-              id: true,
-              name: true,
-              colors: true,
-            },
-          },
           tournamentDeck: {
             select: {
               id: true,
@@ -493,9 +479,8 @@ export class TournamentService {
       if (canViewDecks) {
         return participant;
       }
-      // Remove deck, tournamentDeck, and deckId for unauthorized users
-      // deckId is the original user deck ID which could be used to view the deck
-      const { deck, tournamentDeck, deckId, ...rest } = participant;
+      // Remove tournamentDeck for unauthorized users
+      const { tournamentDeck, ...rest } = participant;
       return rest;
     });
 
@@ -968,7 +953,6 @@ export class TournamentService {
       },
       update: {
         status,
-        deckId: originalDeckId,
         tournamentDeckId,
         streamUrl: data.streamUrl,
         notes: data.notes,
@@ -983,7 +967,6 @@ export class TournamentService {
         userId,
         role: data.role as ParticipantRole,
         status,
-        deckId: originalDeckId,
         tournamentDeckId,
         streamUrl: data.streamUrl,
         notes: data.notes,
@@ -1000,13 +983,6 @@ export class TournamentService {
             username: true,
             discordUsername: true,
             avatar: true,
-          },
-        },
-        deck: {
-          select: {
-            id: true,
-            name: true,
-            format: true,
           },
         },
         tournamentDeck: {
@@ -1423,13 +1399,6 @@ export class TournamentService {
             email: true,
           },
         },
-        deck: canViewDecks ? {
-          select: {
-            id: true,
-            name: true,
-            format: true,
-          },
-        } : false,
         tournamentDeck: canViewDecks ? {
           select: {
             id: true,
@@ -1447,14 +1416,6 @@ export class TournamentService {
         { createdAt: 'asc' }, // Fallback to registration time
       ],
     });
-
-    // Remove deckId from response if user cannot view decks
-    if (!canViewDecks) {
-      return participants.map(participant => {
-        const { deckId, ...rest } = participant;
-        return rest;
-      });
-    }
 
     return participants;
   }
@@ -1534,13 +1495,6 @@ export class TournamentService {
             avatar: true,
           },
         },
-        deck: {
-          select: {
-            id: true,
-            name: true,
-            format: true,
-          },
-        },
       },
     });
 
@@ -1587,13 +1541,6 @@ export class TournamentService {
             username: true,
             discordUsername: true,
             avatar: true,
-          },
-        },
-        deck: {
-          select: {
-            id: true,
-            name: true,
-            format: true,
           },
         },
       },
@@ -1654,13 +1601,6 @@ export class TournamentService {
             username: true,
             discordUsername: true,
             avatar: true,
-          },
-        },
-        deck: {
-          select: {
-            id: true,
-            name: true,
-            format: true,
           },
         },
       },
@@ -2046,8 +1986,7 @@ export class TournamentService {
       throw new Error('ALREADY_CHECKED_IN');
     }
 
-    // Variables to store deck references
-    let originalDeckId: string | undefined = participant.deckId || undefined;
+    // Variable to store tournament deck reference
     let tournamentDeckId: string | undefined = participant.tournamentDeckId || undefined;
 
     // If deck is required and not already registered, process deck
@@ -2091,9 +2030,6 @@ export class TournamentService {
         throw new Error('INVALID_DECK');
       }
 
-      // Store original deck reference
-      originalDeckId = deck.id;
-
       // Create a snapshot of the deck for the tournament (exclude sideboard cards)
       const mainDeckCards = deck.deckCards.filter((dc) => !dc.isSideboard);
       const tournamentDeck = await prisma.tournamentDeck.create({
@@ -2121,7 +2057,6 @@ export class TournamentService {
       data: {
         checkedIn: true,
         checkedInAt: new Date(),
-        deckId: originalDeckId,
         tournamentDeckId,
       },
       include: {
@@ -2361,7 +2296,6 @@ export class TournamentService {
       const updatedParticipant = await prisma.tournamentParticipant.update({
         where: { id: participant.id },
         data: {
-          deckId: null,
           tournamentDeckId: null,
         },
         include: {
@@ -2371,13 +2305,6 @@ export class TournamentService {
               username: true,
               discordUsername: true,
               avatar: true,
-            },
-          },
-          deck: {
-            select: {
-              id: true,
-              name: true,
-              format: true,
             },
           },
           tournamentDeck: {
@@ -2454,7 +2381,6 @@ export class TournamentService {
     const updatedParticipant = await prisma.tournamentParticipant.update({
       where: { id: participant.id },
       data: {
-        deckId: newDeckId,
         tournamentDeckId: tournamentDeck.id,
       },
       include: {

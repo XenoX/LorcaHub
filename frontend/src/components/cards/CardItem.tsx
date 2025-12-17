@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import type { Card } from '../../types/card.types';
 import { useProxy } from '../../contexts/ProxyContext';
 import { LongPressPreview } from '../gestures/LongPressPreview';
@@ -12,6 +12,13 @@ interface CardItemProps {
 export function CardItem({ card, onClick }: CardItemProps) {
   const { addCard, removeCard, isSelected } = useProxy();
   const [imageLoaded, setImageLoaded] = useState(false);
+
+  // Callback ref to handle cached images immediately when component mounts
+  const handleImgRef = useCallback((node: HTMLImageElement | null) => {
+    if (node?.complete && node.naturalHeight > 0) {
+      setImageLoaded(true);
+    }
+  }, []);
 
   // Get the first available translation (should be requested language or English fallback)
   const translation = card.translations && card.translations.length > 0 ? card.translations[0] : null;
@@ -85,6 +92,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
         </div>
         {/* Image with fade-in animation */}
         <img
+          ref={handleImgRef}
           src={translation.imageUrl}
           alt={translation.fullName}
           className={`w-full object-contain rounded-xl transition-opacity duration-500 ${
@@ -177,6 +185,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
       </div>
       {/* Image with fade-in animation */}
       <img
+        ref={handleImgRef}
         src={translation.imageUrl}
         alt={translation.fullName}
         className={`w-full object-contain rounded-xl transition-opacity duration-500 ${
