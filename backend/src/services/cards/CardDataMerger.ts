@@ -8,6 +8,7 @@ import {
   deriveCardType,
   deriveCardRarity,
   normalizeSetCode,
+  selectPrimarySetCode,
   mapOfficialToLorcanaSetCode,
   mapLorcanaToOfficialSetCode,
   splitArtists,
@@ -333,7 +334,8 @@ export async function mergeCardData(
   allLanguagesLorcana: Record<string, LorcanaJsonResponse>,
   uploadToB2: boolean = false
 ): Promise<MergedCardData> {
-  const setCode = normalizeSetCode(officialCard.card_sets?.[0]);
+  // Use selectPrimarySetCode to prioritize original sets over quest/gateway reprints
+  const setCode = selectPrimarySetCode(officialCard.card_sets);
   const cardType = deriveCardType(category);
   const rarity = deriveCardRarity(officialCard.rarity);
 
