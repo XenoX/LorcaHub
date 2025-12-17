@@ -16,14 +16,14 @@ export function TournamentCheckInModal({ tournament, participant, onClose }: Tou
   const { showToast } = useToast();
   const t = useTranslation();
 
-  // The deck should already be selected before check-in
-  const deckId = participant.deckId || participant.tournamentDeckId || undefined;
-  const hasDeck = !!deckId;
+  // The deck should already be selected before check-in (tournamentDeck is the snapshot)
+  const hasDeck = !!participant.tournamentDeckId;
   const deckRequired = tournament.requireDeckRegistration;
   const canCheckIn = !deckRequired || hasDeck;
 
   const checkInMutation = useMutation({
-    mutationFn: () => tournamentService.checkIn(tournament.id, deckId),
+    // No need to pass deckId since tournament deck snapshot is already created at registration
+    mutationFn: () => tournamentService.checkIn(tournament.id),
     onSuccess: async () => {
       showToast((t.tournaments.checkIn as any)?.successCheckIn || 'Check-in réussi !', 'success');
       await queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });

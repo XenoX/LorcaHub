@@ -51,7 +51,6 @@ export interface TournamentParticipant {
   role: ParticipantRole;
   status: ParticipantStatus;
   approvalOrder?: number;
-  deckId?: string;
   tournamentDeckId?: string;
   streamUrl?: string;
   notes?: string;
@@ -66,11 +65,6 @@ export interface TournamentParticipant {
     discordUsername?: string | null;
     avatar: string | null;
     email?: string;
-  };
-  deck?: {
-    id: string;
-    name: string;
-    format: TournamentFormat;
   };
   tournamentDeck?: TournamentDeck;
 }

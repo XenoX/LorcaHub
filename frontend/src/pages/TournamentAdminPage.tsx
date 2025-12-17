@@ -1339,7 +1339,7 @@ export function TournamentAdminPage() {
                             tournament?.status === TournamentStatus.PUBLISHED &&
                             tournament?.checkInEnabled &&
                             !participant.checkedIn && (() => {
-                              const hasDeck = !!(participant.tournamentDeckId || participant.deckId);
+                              const hasDeck = !!participant.tournamentDeckId;
                               const deckRequired = tournament?.requireDeckRegistration;
                               const canCheckIn = !deckRequired || hasDeck;
                               return (
