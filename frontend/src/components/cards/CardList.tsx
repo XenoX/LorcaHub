@@ -11,7 +11,7 @@ import { FloatingProxyButton } from './FloatingProxyButton';
 import { ProxyModal } from './ProxyModal';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Layers } from 'lucide-react';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (filters: CardFilters): URLSearchParams => {
@@ -247,11 +247,12 @@ export function CardList() {
     <div className={`p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 min-h-screen ${isMobileDevice ? 'pb-24' : ''}`}>
       <div className="container mx-auto space-y-6">
         {/* Header */}
-        <div className="hidden md:block text-center animate-fade-in">
-          <h1 className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 mb-2 animate-pulse-subtle">
-            {t.cardList.title}
-          </h1>
-          <p className="text-gray-300 text-lg">
+        <div className="hidden md:block text-center mb-2">
+          <div className="flex items-center justify-center gap-3 mb-2">
+            <Layers className="text-amber-400" size={32} />
+            <h1 className="text-3xl font-bold text-white">{t.cardList.title}</h1>
+          </div>
+          <p className="text-gray-400">
             {t.cardList.subtitle}
           </p>
         </div>
