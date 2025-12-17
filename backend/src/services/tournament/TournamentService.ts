@@ -493,8 +493,9 @@ export class TournamentService {
       if (canViewDecks) {
         return participant;
       }
-      // Remove deck and tournamentDeck for unauthorized users
-      const { deck, tournamentDeck, ...rest } = participant;
+      // Remove deck, tournamentDeck, and deckId for unauthorized users
+      // deckId is the original user deck ID which could be used to view the deck
+      const { deck, tournamentDeck, deckId, ...rest } = participant;
       return rest;
     });
 
@@ -1422,13 +1423,13 @@ export class TournamentService {
             email: true,
           },
         },
-        deck: {
+        deck: canViewDecks ? {
           select: {
             id: true,
             name: true,
             format: true,
           },
-        },
+        } : false,
         tournamentDeck: canViewDecks ? {
           select: {
             id: true,
@@ -1446,6 +1447,14 @@ export class TournamentService {
         { createdAt: 'asc' }, // Fallback to registration time
       ],
     });
+
+    // Remove deckId from response if user cannot view decks
+    if (!canViewDecks) {
+      return participants.map(participant => {
+        const { deckId, ...rest } = participant;
+        return rest;
+      });
+    }
 
     return participants;
   }

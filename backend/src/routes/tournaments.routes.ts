@@ -1056,19 +1056,22 @@ router.get('/:id/standings', async (req: AuthRequest, res: Response) => {
 
     const standings = await TournamentStandingsService.getStandings(id);
 
-    // If tournament is not completed, remove tournamentDeck to prevent cheating
-    if (tournament.status !== 'COMPLETED') {
-      const sanitizedStandings = standings.map(standing => ({
-        ...standing,
-        participant: standing.participant ? {
-          ...standing.participant,
-          tournamentDeck: undefined,
-        } : standing.participant,
-      }));
-      return res.json(sanitizeNestedUsers(sanitizedStandings));
-    }
+    // Always remove deckId from standings to prevent accessing original user decks
+    // If tournament is not completed, also remove tournamentDeck to prevent cheating
+    const sanitizedStandings = standings.map(standing => {
+      if (!standing.participant) return standing;
 
-    res.json(sanitizeNestedUsers(standings));
+      const { deckId, ...participantWithoutDeckId } = standing.participant;
+
+      return {
+        ...standing,
+        participant: tournament.status !== 'COMPLETED'
+          ? { ...participantWithoutDeckId, tournamentDeck: undefined }
+          : participantWithoutDeckId,
+      };
+    });
+
+    res.json(sanitizeNestedUsers(sanitizedStandings));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
