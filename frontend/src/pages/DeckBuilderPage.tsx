@@ -1360,7 +1360,7 @@ export function DeckBuilderPage() {
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
                 <h1
-                  className="text-3xl font-semibold text-transparent bg-clip-text"
+                  className="text-3xl font-semibold text-transparent bg-clip-text w-fit"
                   style={getTitleGradientStyle(deck.colors)}
                 >{deck.name}</h1>
                 {deck.colors.length > 0 && (
