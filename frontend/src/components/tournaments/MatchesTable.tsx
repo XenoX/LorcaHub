@@ -8,7 +8,7 @@ import { MatchIncidentModal } from './MatchIncidentModal';
 import { DecklistViewModal } from './DecklistViewModal';
 import { TimeExtensionModal } from './TimeExtensionModal';
 import type { TournamentMatch, Tournament, TournamentRound } from '../../types/tournament.types';
-import { TournamentMatchStatus, TournamentStatus, MatchResultType, RoundType, TournamentStructure, ParticipantRole } from '../../types/tournament.types';
+import { TournamentMatchStatus, TournamentStatus, MatchResultType, MatchFormat, RoundType, TournamentStructure, ParticipantRole } from '../../types/tournament.types';
 import { tournamentService } from '../../services/tournamentService';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -265,28 +265,42 @@ export function MatchesTable({
       );
     }
 
-    // Score labels in format "winnerWins-loserWins" or "winnerWins-loserWins-draws"
+    // For Swiss rounds, show full score with draws: wins-losses-draws
+    // For Elimination rounds, show simple score: wins-losses
+    const isSwissRound = round?.roundType === RoundType.SWISS;
+
+    // Get draw count for intentional draw based on match format
+    const getDrawCount = (): string => {
+      switch (tournament.matchFormat) {
+        case MatchFormat.BO1: return '0-0-1';
+        case MatchFormat.BO3: return '0-0-3';
+        case MatchFormat.BO5: return '0-0-5';
+        default: return '0-0-3';
+      }
+    };
+
+    // Score labels in format "winnerWins-loserWins-draws" for Swiss, "winnerWins-loserWins" for Elimination
     const resultLabels: Record<MatchResultType, string> = {
       // Best of 1
-      [MatchResultType.WIN_1_0]: '1-0',
+      [MatchResultType.WIN_1_0]: isSwissRound ? '1-0-0' : '1-0',
       // Best of 3 - Complets
-      [MatchResultType.WIN_2_0]: '2-0',
-      [MatchResultType.WIN_2_1]: '2-1',
+      [MatchResultType.WIN_2_0]: isSwissRound ? '2-0-0' : '2-0',
+      [MatchResultType.WIN_2_1]: isSwissRound ? '2-1-0' : '2-1',
       // Best of 3 - Incomplets
-      [MatchResultType.WIN_1_0_INCOMPLETE]: '1-0',
-      [MatchResultType.WIN_1_1_INCOMPLETE]: '1-1',
-      [MatchResultType.WIN_1_1_DRAW]: '1-1',
+      [MatchResultType.WIN_1_0_INCOMPLETE]: isSwissRound ? '1-0-0' : '1-0',
+      [MatchResultType.WIN_1_1_INCOMPLETE]: isSwissRound ? '1-1-0' : '1-1',
+      [MatchResultType.WIN_1_1_DRAW]: isSwissRound ? '1-1-1' : '1-1',
       // Best of 5 - Complets
-      [MatchResultType.WIN_3_0]: '3-0',
-      [MatchResultType.WIN_3_1]: '3-1',
-      [MatchResultType.WIN_3_2]: '3-2',
+      [MatchResultType.WIN_3_0]: isSwissRound ? '3-0-0' : '3-0',
+      [MatchResultType.WIN_3_1]: isSwissRound ? '3-1-0' : '3-1',
+      [MatchResultType.WIN_3_2]: isSwissRound ? '3-2-0' : '3-2',
       // Best of 5 - Incomplets
-      [MatchResultType.WIN_1_0_INCOMPLETE_BO5]: '1-0',
-      [MatchResultType.WIN_2_0_INCOMPLETE]: '2-0',
-      [MatchResultType.WIN_2_1_INCOMPLETE]: '2-1',
-      [MatchResultType.WIN_2_2_DRAW]: '2-2',
+      [MatchResultType.WIN_1_0_INCOMPLETE_BO5]: isSwissRound ? '1-0-0' : '1-0',
+      [MatchResultType.WIN_2_0_INCOMPLETE]: isSwissRound ? '2-0-0' : '2-0',
+      [MatchResultType.WIN_2_1_INCOMPLETE]: isSwissRound ? '2-1-0' : '2-1',
+      [MatchResultType.WIN_2_2_DRAW]: isSwissRound ? '2-2-1' : '2-2',
       // Autres
-      [MatchResultType.DRAW]: '0-0',
+      [MatchResultType.DRAW]: isSwissRound ? getDrawCount() : '0-0',
       [MatchResultType.BYE]: t.tournaments.matches.bye,
       [MatchResultType.WIN_BY_FORFEIT]: t.tournaments.matches.forfeit,
     };

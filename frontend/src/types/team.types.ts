@@ -1,7 +1,30 @@
 export enum TeamMemberRole {
   CREATOR = 'CREATOR',
+  ADMINISTRATOR = 'ADMINISTRATOR',
+  MODERATOR = 'MODERATOR',
+  RECRUITER = 'RECRUITER',
   MEMBER = 'MEMBER',
 }
+
+// Role hierarchy - higher number = higher permission level
+export const ROLE_HIERARCHY: Record<TeamMemberRole, number> = {
+  [TeamMemberRole.MEMBER]: 0,
+  [TeamMemberRole.RECRUITER]: 1,
+  [TeamMemberRole.MODERATOR]: 2,
+  [TeamMemberRole.ADMINISTRATOR]: 3,
+  [TeamMemberRole.CREATOR]: 4,
+};
+
+// Check if user's role is at least the minimum required role
+export const hasMinimumRole = (userRole: TeamMemberRole | undefined, minRole: TeamMemberRole): boolean => {
+  if (!userRole) return false;
+  return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[minRole];
+};
+
+// Check if actor can manage target member (for role assignment/removal)
+export const canManageMember = (actorRole: TeamMemberRole, targetRole: TeamMemberRole): boolean => {
+  return ROLE_HIERARCHY[actorRole] > ROLE_HIERARCHY[targetRole];
+};
 
 export enum TeamApplicationStatus {
   PENDING = 'PENDING',

@@ -19,7 +19,9 @@ import { ColorIcon } from '../components/cards/ColorIcon';
 import { DeckCard } from '../components/decks/DeckCard';
 import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
+import { RoleManagementModal } from '../components/teams/RoleManagementModal';
 import type { Team, TeamMember } from '../types/team.types';
+import { TeamMemberRole, hasMinimumRole, canManageMember } from '../types/team.types';
 
 export function TeamDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -39,6 +41,8 @@ export function TeamDetailPage() {
   const [isLoadingInvite, setIsLoadingInvite] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [applicationToReject, setApplicationToReject] = useState<string | null>(null);
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [memberToManageRole, setMemberToManageRole] = useState<TeamMember | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -69,15 +73,24 @@ export function TeamDetailPage() {
     enabled: !!id,
   });
 
-  // Fetch applications if user is creator
+  // Fetch applications if user can manage applications (RECRUITER+)
   const { data: applications } = useQuery({
     queryKey: ['teamApplications', id],
     queryFn: () => teamService.getTeamApplications(id!),
-    enabled: !!id && !!user && team?.creatorId === user.id,
+    enabled: !!id && !!user && hasMinimumRole(team?.members?.find(m => m.userId === user.id)?.role, TeamMemberRole.RECRUITER),
   });
 
   const isCreator = user && team?.creatorId === user.id;
-  const isMember = user && team?.members?.some((m) => m.userId === user.id);
+  const currentUserMembership = user && team?.members?.find((m) => m.userId === user.id);
+  const isMember = !!currentUserMembership;
+  const currentUserRole = currentUserMembership?.role;
+
+  // Role-based permissions
+  const canEditTeamInfo = hasMinimumRole(currentUserRole, TeamMemberRole.MODERATOR);
+  const canManageInvites = hasMinimumRole(currentUserRole, TeamMemberRole.RECRUITER);
+  const canManageApplications = hasMinimumRole(currentUserRole, TeamMemberRole.RECRUITER);
+  const canRemoveMembers = hasMinimumRole(currentUserRole, TeamMemberRole.MODERATOR);
+  const canAssignRoles = hasMinimumRole(currentUserRole, TeamMemberRole.ADMINISTRATOR);
 
   // Fetch team decks if user is a member
   const { data: teamDecks, isLoading: isLoadingDecks } = useQuery({
@@ -382,29 +395,36 @@ export function TeamDetailPage() {
 
               {/* Action Buttons */}
               <div className="flex gap-2 flex-wrap">
-                {isCreator ? (
-                  <>
-                    <button
-                      onClick={() => setShowEditModal(true)}
-                      className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
-                    >
-                      {t.teams.editTeam}
-                    </button>
-                    <button
-                      onClick={handleOpenInviteModal}
-                      disabled={isLoadingInvite}
-                      className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg disabled:opacity-50"
-                    >
-                      {isLoadingInvite ? t.auth.loading : t.teams.generateInvite}
-                    </button>
-                    <button
-                      onClick={handleDeleteTeam}
-                      className="px-4 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
-                    >
-                      {t.teams.deleteTeam}
-                    </button>
-                  </>
-                ) : user && !isMember && team.isRecruiting && !hasApplied ? (
+                {/* Edit button - MODERATOR+ */}
+                {canEditTeamInfo && (
+                  <button
+                    onClick={() => setShowEditModal(true)}
+                    className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
+                  >
+                    {t.teams.editTeam}
+                  </button>
+                )}
+                {/* Invite button - RECRUITER+ */}
+                {canManageInvites && (
+                  <button
+                    onClick={handleOpenInviteModal}
+                    disabled={isLoadingInvite}
+                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg disabled:opacity-50"
+                  >
+                    {isLoadingInvite ? t.auth.loading : t.teams.generateInvite}
+                  </button>
+                )}
+                {/* Delete button - CREATOR only */}
+                {isCreator && (
+                  <button
+                    onClick={handleDeleteTeam}
+                    className="px-4 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
+                  >
+                    {t.teams.deleteTeam}
+                  </button>
+                )}
+                {/* Apply button - for non-members when team is recruiting */}
+                {user && !isMember && team.isRecruiting && !hasApplied ? (
                   <button
                     onClick={() => setShowApplicationModal(true)}
                     className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
@@ -481,18 +501,83 @@ export function TeamDetailPage() {
             </div>
           </div>
 
+          {/* Pending Applications (RECRUITER+) */}
+          {canManageApplications && applications && applications.length > 0 && (
+            <div className="md:bg-gray-800 md:rounded-xl p-2 md:p-6 md:border md:border-gray-700 mb-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold" style={{ color: '#FBBF24' }}>
+                  {t.teams.pendingApplications} ({applications.length})
+                </h2>
+                <span className="px-3 py-1 bg-green-900/30 text-green-300 text-xs font-medium rounded-full border border-green-500/30 flex items-center gap-1">
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  {t.teams.recruiter}+
+                </span>
+              </div>
+              <div className="space-y-3">
+                {applications.map((app) => (
+                  <div key={app.id} className="p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center gap-3">
+                        {app.user.avatar ? (
+                          <img
+                            src={app.user.avatar}
+                            alt={getDisplayUsername(app.user)}
+                            className="w-10 h-10 rounded-full"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center">
+                            <span className="text-white font-bold text-lg">
+                              {getDisplayUsername(app.user).charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                        <Link
+                          to={`/profile/${app.user.id}`}
+                          className="text-white font-semibold hover:text-purple-400 transition-colors"
+                        >
+                          {getDisplayUsername(app.user)}
+                        </Link>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => acceptApplicationMutation.mutate(app.id)}
+                          className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white text-sm rounded transition-all transform hover:scale-105 shadow-md"
+                        >
+                          {t.teams.acceptApplication}
+                        </button>
+                        <button
+                          onClick={() => handleRejectApplication(app.id)}
+                          className="px-3 py-1 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-sm rounded transition-all transform hover:scale-105 shadow-md"
+                        >
+                          {t.teams.rejectApplication}
+                        </button>
+                      </div>
+                    </div>
+                    {app.message && <p className="text-gray-300 text-sm mt-2">{app.message}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Members List */}
           <div className="md:bg-gray-800 md:rounded-xl p-2 md:p-6 md:border md:border-gray-700 mb-6">
             <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
               {t.teams.membersList} ({team.members?.length || 0})
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {team.members?.map((member) => (
+              {team.members?.map((member) => {
+                const memberCanBeRemoved = canRemoveMembers && currentUserRole && canManageMember(currentUserRole, member.role);
+                const memberRoleCanBeManaged = canAssignRoles && currentUserRole && canManageMember(currentUserRole, member.role);
+
+                return (
                 <div
                   key={member.id}
                   className="group relative bg-gray-700 rounded-xl p-4 hover:bg-gray-600 transition-all hover:scale-105 border border-gray-600 hover:border-purple-500"
                 >
-                  {/* Creator badge */}
+                  {/* Role badge */}
                   {member.role === 'CREATOR' && (
                     <div className="absolute -top-2 -right-2 z-10">
                       <span className="px-2 py-0.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-white text-xs font-bold rounded-full shadow-lg">
@@ -500,21 +585,64 @@ export function TeamDetailPage() {
                       </span>
                     </div>
                   )}
+                  {member.role === 'ADMINISTRATOR' && (
+                    <div className="absolute -top-2 -right-2 z-10">
+                      <span className="px-2 py-0.5 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold rounded-full shadow-lg" title={t.teams.administrator}>
+                        ⭐
+                      </span>
+                    </div>
+                  )}
+                  {member.role === 'MODERATOR' && (
+                    <div className="absolute -top-2 -right-2 z-10">
+                      <span className="px-2 py-0.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs font-bold rounded-full shadow-lg" title={t.teams.moderator}>
+                        🛡️
+                      </span>
+                    </div>
+                  )}
+                  {member.role === 'RECRUITER' && (
+                    <div className="absolute -top-2 -right-2 z-10">
+                      <span className="px-2 py-0.5 bg-gradient-to-r from-green-500 to-green-600 text-white text-xs font-bold rounded-full shadow-lg" title={t.teams.recruiter}>
+                        📋
+                      </span>
+                    </div>
+                  )}
 
-                  {/* Remove button for creator */}
-                  {isCreator && member.role !== 'CREATOR' && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemoveMember(member);
-                      }}
-                      className="absolute -top-2 -right-2 z-10 w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
-                      title={t.teams.removeMember}
-                    >
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
+                  {/* Action buttons for manageable members */}
+                  {(memberCanBeRemoved || memberRoleCanBeManaged) && (
+                    <div className="absolute -top-2 -left-2 z-10 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {/* Role management button */}
+                      {memberRoleCanBeManaged && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMemberToManageRole(member);
+                            setShowRoleModal(true);
+                          }}
+                          className="w-6 h-6 bg-blue-600 hover:bg-blue-700 text-white rounded-full flex items-center justify-center shadow-lg"
+                          title={t.teams.manageRoles}
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          </svg>
+                        </button>
+                      )}
+                      {/* Remove button */}
+                      {memberCanBeRemoved && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveMember(member);
+                          }}
+                          className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center shadow-lg"
+                          title={t.teams.removeMember}
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   )}
 
                   <Link
@@ -549,7 +677,8 @@ export function TeamDetailPage() {
                     </span>
                   </Link>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -670,66 +799,6 @@ export function TeamDetailPage() {
             </div>
           )}
 
-          {/* Pending Applications (Creator Only) */}
-          {isCreator && applications && applications.length > 0 && (
-            <div className="md:bg-gray-800 md:rounded-xl p-2 md:p-6 md:border md:border-gray-700">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
-                  {t.teams.pendingApplications} ({applications.length})
-                </h2>
-                <span className="px-3 py-1 bg-purple-900/30 text-purple-300 text-xs font-medium rounded-full border border-purple-500/30 flex items-center gap-1">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  {t.teams.creatorOnly || 'Créateur uniquement'}
-                </span>
-              </div>
-              <div className="space-y-3">
-                {applications.map((app) => (
-                  <div key={app.id} className="p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="flex items-center gap-3">
-                        {app.user.avatar ? (
-                          <img
-                            src={app.user.avatar}
-                            alt={getDisplayUsername(app.user)}
-                            className="w-10 h-10 rounded-full"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center">
-                            <span className="text-white font-bold text-lg">
-                              {getDisplayUsername(app.user).charAt(0).toUpperCase()}
-                            </span>
-                          </div>
-                        )}
-                        <Link
-                          to={`/profile/${app.user.id}`}
-                          className="text-white font-semibold hover:text-purple-400 transition-colors"
-                        >
-                          {getDisplayUsername(app.user)}
-                        </Link>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => acceptApplicationMutation.mutate(app.id)}
-                          className="px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white text-sm rounded transition-all transform hover:scale-105 shadow-md"
-                        >
-                          {t.teams.acceptApplication}
-                        </button>
-                        <button
-                          onClick={() => handleRejectApplication(app.id)}
-                          className="px-3 py-1 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-sm rounded transition-all transform hover:scale-105 shadow-md"
-                        >
-                          {t.teams.rejectApplication}
-                        </button>
-                      </div>
-                    </div>
-                    {app.message && <p className="text-gray-300 text-sm mt-2">{app.message}</p>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </main>
 
         <Footer />
@@ -937,6 +1006,21 @@ export function TeamDetailPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Role Management Modal */}
+      {showRoleModal && memberToManageRole && team && currentUserRole && (
+        <RoleManagementModal
+          isOpen={showRoleModal}
+          onClose={() => {
+            setShowRoleModal(false);
+            setMemberToManageRole(null);
+          }}
+          teamId={team.id}
+          member={memberToManageRole}
+          currentUserRole={currentUserRole}
+          isCreator={!!isCreator}
+        />
       )}
 
       {/* Confirm Dialog */}

@@ -10,6 +10,7 @@ import type {
   TeamInvite,
   UserTeamsResponse,
 } from '../types/team.types';
+import { TeamMemberRole } from '../types/team.types';
 
 export const teamService = {
   /**
@@ -87,10 +88,18 @@ export const teamService = {
   },
 
   /**
-   * Remove member from team (creator only)
+   * Remove member from team (MODERATOR+)
    */
   async removeMember(teamId: string, memberId: string): Promise<{ success: boolean }> {
     const response = await api.delete<{ success: boolean }>(`/teams/${teamId}/members/${memberId}`);
+    return response.data;
+  },
+
+  /**
+   * Assign role to team member (ADMINISTRATOR+)
+   */
+  async assignMemberRole(teamId: string, memberId: string, role: TeamMemberRole): Promise<TeamMember> {
+    const response = await api.patch<TeamMember>(`/teams/${teamId}/members/${memberId}/role`, { role });
     return response.data;
   },
 

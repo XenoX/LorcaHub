@@ -714,7 +714,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cost}</h3>
-                <InkCost cost={displayCard.cost} size="lg" />
+                <InkCost cost={displayCard.cost} size="lg" inkwell={displayCard.inkwell} />
               </div>
 
               {displayCard.colors.length > 0 ? (
@@ -806,17 +806,17 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                       return parts;
                     };
 
-                    const matchWithParens = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*(?:\s+\d+)?(?:\s+[⟳◊¤⬡]+)?)\s+(\(.+?\))(.*)$/s);
+                    const matchWithParens = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+)*(?:\s+\d+)?(?:\s+[⟳◊¤⬡]+)?)\s+(\(.+?\))(.*)$/s);
                     // Match abilities with cost/symbols and optional text before dash:
                     // "LUEUR DE PUISSANCE 1 ⬡, bannissez cet objet — Placez..."
                     // "L'APPEL DU CHAUDRON ⟳, 1 ⬡ — Placez..."
-                    const matchWithCostAndDash = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s+((?:[⟳◊¤⬡]+\s*[,;]?\s*)?(?:\d+\s*[⟳◊¤⬡]+)?(?:\s*[,;]\s*.+?)?)?\s*[-–—]\s*(.+)$/s);
-                    const matchWithSymbol = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*)\s*([⟳◊¤⬡]+)?\s*[-–—]\s*(.+)$/s);
+                    const matchWithCostAndDash = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+)*)\s+((?:[⟳◊¤⬡]+\s*[,;]?\s*)?(?:\d+\s*[⟳◊¤⬡]+)?(?:\s*[,;]\s*.+?)?)?\s*[-–—]\s*(.+)$/s);
+                    const matchWithSymbol = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+)*)\s*([⟳◊¤⬡]+)?\s*[-–—]\s*(.+)$/s);
                     // Match simple abilities with optional punctuation:
                     // "OH, JE SURVIVRAI Tant qu'il y a..."
                     // "DÉBUTS MUSICAUX Lorsque..."
                     // "ET DEUX FOIS RIEN ! Lorsque..."
-                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ][a-zàâäéèêëïîôöùûüÿç].+)$/s);
+                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ][a-zàâäéèêëïîôöùûüÿç].+)$/s);
 
                     if (matchWithParens) {
                       // Ex: "Mélomane 5 (Ce personnage...)" ou "Boost 1 ⬡ (Une fois...)"

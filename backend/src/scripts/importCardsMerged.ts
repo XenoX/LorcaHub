@@ -12,6 +12,7 @@ import {
 } from '../services/cards/CardDataMerger';
 import { normalizeSetCode, mapOfficialToLorcanaSetCode } from '../utils/cardDataNormalizers';
 import { CardCacheService } from '../services/cards/CardCacheService';
+import { connectRedis, redisClient } from '../config/redis';
 
 // Load environment variables
 const envFile = process.env.NODE_ENV === 'production'
@@ -522,6 +523,7 @@ export async function importMergedData() {
     // Reload Redis card cache only if cards were created or modified
     if (totalModified > 0) {
       console.log('\n🔄 Reloading Redis card cache...');
+      await connectRedis();
       const cacheResult = await CardCacheService.reloadCache();
       if (cacheResult.success) {
         console.log(`✅ Card cache reloaded successfully (${cacheResult.stats.cardCount} cards)`);
@@ -540,6 +542,9 @@ export async function importMergedData() {
     process.exit(1);
   } finally {
     await prisma.$disconnect();
+    if (redisClient.isOpen) {
+      await redisClient.quit();
+    }
   }
 }
 

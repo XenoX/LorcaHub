@@ -37,6 +37,11 @@ export function mapTeamError(errorCode: string | undefined, t: TranslationKeys):
     CREATOR_CANNOT_LEAVE: t.teams.creatorCannotLeave,
     INVITE_NOT_FOUND: t.teams.inviteNotFound,
     INVITE_EXPIRED: t.teams.inviteExpired,
+    CANNOT_ASSIGN_CREATOR_ROLE: t.teams.cannotAssignCreatorRole,
+    CANNOT_MODIFY_CREATOR_ROLE: t.teams.cannotModifyCreatorRole,
+    ONLY_CREATOR_CAN_ASSIGN_ADMIN: t.teams.onlyCreatorCanAssignAdmin,
+    CANNOT_MANAGE_EQUAL_OR_HIGHER_ROLE: t.teams.cannotManageEqualOrHigherRole,
+    CANNOT_ASSIGN_EQUAL_OR_HIGHER_ROLE: t.teams.cannotAssignEqualOrHigherRole,
   };
 
   return errorMap[errorCode] || errorCode;
