@@ -26,10 +26,19 @@ function slugify(text: string): string {
 const STATIC_PAGES = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
   { path: '/cards', changefreq: 'daily', priority: '0.9' },
+  { path: '/popular-cards', changefreq: 'daily', priority: '0.8' },
   { path: '/decks', changefreq: 'daily', priority: '0.9' },
   { path: '/decks/compare', changefreq: 'monthly', priority: '0.7' },
   { path: '/teams', changefreq: 'daily', priority: '0.8' },
   { path: '/tournaments', changefreq: 'daily', priority: '0.9' },
+  { path: '/tournaments/guide', changefreq: 'monthly', priority: '0.7' },
+  // Tools
+  { path: '/tools/proxy', changefreq: 'monthly', priority: '0.7' },
+  { path: '/tools/simulator', changefreq: 'monthly', priority: '0.7' },
+  { path: '/tools/tracker', changefreq: 'monthly', priority: '0.7' },
+  { path: '/tools/lore-counter', changefreq: 'monthly', priority: '0.7' },
+  { path: '/brand-kit', changefreq: 'monthly', priority: '0.5' },
+  // Legal
   { path: '/legal-notice', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms-of-service', changefreq: 'yearly', priority: '0.3' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
