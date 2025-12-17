@@ -269,7 +269,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
 
               {/* W-L-D */}
               <td className="py-3 px-4 text-center">
-                <span className="text-gray-300 font-mono text-sm">
+                <span className="text-gray-300 font-mono text-sm whitespace-nowrap">
                   {isSingleElimination
                     ? `${standing.eliminationWins}-${standing.eliminationLosses}`
                     : `${standing.matchWins}-${standing.matchLosses}${showSwissColumns ? `-${standing.matchDraws}` : ''}`
@@ -282,7 +282,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
                 <>
                   {/* Games W-L */}
                   <td className="py-3 px-4 text-center">
-                    <span className="text-gray-300 font-mono text-sm">
+                    <span className="text-gray-300 font-mono text-sm whitespace-nowrap">
                       {standing.gameWins}-{standing.gameLosses}
                     </span>
                   </td>
