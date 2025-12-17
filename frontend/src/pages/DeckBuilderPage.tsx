@@ -1348,12 +1348,12 @@ export function DeckBuilderPage() {
         {/* Deck header */}
         <div className="mb-6">
           <div className="flex items-center gap-4 mb-4">
-            <Link
-              to="/decks"
+            <button
+              onClick={() => navigate(-1)}
               className="text-gray-400 hover:text-white transition"
             >
-              ← {t.nav.decks}
-            </Link>
+              ← {t.common.back}
+            </button>
           </div>
 
           <div>
