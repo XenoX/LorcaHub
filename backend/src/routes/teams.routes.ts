@@ -39,6 +39,10 @@ const createInviteSchema = z.object({
   expiresAt: z.string().datetime().optional(),
 });
 
+const assignRoleSchema = z.object({
+  role: z.enum(['RECRUITER', 'MODERATOR', 'ADMINISTRATOR', 'MEMBER']),
+});
+
 // Public route: Get teams list with filters
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
@@ -252,7 +256,7 @@ router.post('/:id/applications/:applicationId/reject', authenticate, async (req:
   }
 });
 
-// Protected route: Remove member (creator only)
+// Protected route: Remove member (MODERATOR+)
 router.delete('/:id/members/:memberId', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id, memberId } = req.params;
@@ -273,6 +277,45 @@ router.delete('/:id/members/:memberId', authenticate, async (req: AuthRequest, r
     }
     if (error.message === 'CANNOT_REMOVE_CREATOR') {
       return res.status(400).json({ error: 'CANNOT_REMOVE_CREATOR' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Assign role to member (ADMINISTRATOR+)
+router.patch('/:id/members/:memberId/role', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, memberId } = req.params;
+    const validatedData = assignRoleSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const member = await TeamService.assignMemberRole(id, memberId, validatedData.role, userId);
+
+    res.json(member);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'MEMBER_NOT_FOUND') {
+      return res.status(404).json({ error: 'MEMBER_NOT_FOUND' });
+    }
+    if (error.message === 'NOT_A_MEMBER') {
+      return res.status(403).json({ error: 'NOT_A_MEMBER' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+    if (
+      error.message === 'CANNOT_ASSIGN_CREATOR_ROLE' ||
+      error.message === 'CANNOT_MODIFY_CREATOR_ROLE' ||
+      error.message === 'ONLY_CREATOR_CAN_ASSIGN_ADMIN' ||
+      error.message === 'CANNOT_MANAGE_EQUAL_OR_HIGHER_ROLE' ||
+      error.message === 'CANNOT_ASSIGN_EQUAL_OR_HIGHER_ROLE'
+    ) {
+      return res.status(403).json({ error: error.message });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
     res.status(500).json({ error: error.message });
   }

@@ -353,6 +353,9 @@ model TeamInvite {
 
 enum TeamMemberRole {
   CREATOR
+  ADMINISTRATOR
+  MODERATOR
+  RECRUITER
   MEMBER
 }
 
