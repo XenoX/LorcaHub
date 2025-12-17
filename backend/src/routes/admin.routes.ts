@@ -7,6 +7,7 @@ import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminReportService } from '../services/admin/AdminReportService';
 import { CardCacheService } from '../services/cards/CardCacheService';
 import { ReferenceDataCacheService } from '../services/cards/ReferenceDataCacheService';
+import { PopularCardsService } from '../services/cards/PopularCardsService';
 import { CollectionService } from '../services/collection/CollectionService';
 import { DuelCleanupService } from '../services/duel/DuelCleanupService';
 import type { AuthRequest } from '../middleware/auth';
@@ -873,6 +874,10 @@ router.post('/cache/reload', async (req: AuthRequest, res) => {
     // Invalidate special cards cache (it depends on card data)
     await CollectionService.invalidateSpecialCardsCache();
 
+    // Invalidate and re-populate popular cards cache
+    await PopularCardsService.invalidateCache();
+    await PopularCardsService.warmupCache();
+
     if (result.success) {
       res.json({
         message: 'Cache reloaded successfully',
@@ -927,6 +932,38 @@ router.post('/cache/refdata/reload', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error reloading reference data cache:', error);
     res.status(500).json({ error: 'Failed to reload reference data cache' });
+  }
+});
+
+/**
+ * GET /api/admin/cache/popular-cards/stats
+ * Get popular cards cache statistics
+ */
+router.get('/cache/popular-cards/stats', async (req: AuthRequest, res) => {
+  try {
+    const stats = await PopularCardsService.getCacheStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching popular cards cache stats:', error);
+    res.status(500).json({ error: 'Failed to fetch popular cards cache stats' });
+  }
+});
+
+/**
+ * POST /api/admin/cache/popular-cards/invalidate
+ * Invalidate the popular cards cache
+ */
+router.post('/cache/popular-cards/invalidate', async (req: AuthRequest, res) => {
+  try {
+    console.log(`[Admin] Popular cards cache invalidation requested by ${req.user?.username}`);
+    const result = await PopularCardsService.invalidateCache();
+    res.json({
+      message: 'Popular cards cache invalidated successfully',
+      keysDeleted: result.keysDeleted,
+    });
+  } catch (error) {
+    console.error('Error invalidating popular cards cache:', error);
+    res.status(500).json({ error: 'Failed to invalidate popular cards cache' });
   }
 });
 

@@ -525,3 +525,23 @@ export async function reloadRefDataCache() {
   );
   return response.data;
 }
+
+// Popular Cards Cache
+export interface PopularCardsCacheStats {
+  keyCount: number;
+  cardCount: number;
+  keys: string[];
+  ttl: number;
+}
+
+export async function getPopularCardsCacheStats() {
+  const response = await axios.get<PopularCardsCacheStats>(`${API_URL}/api/admin/cache/popular-cards/stats`);
+  return response.data;
+}
+
+export async function invalidatePopularCardsCache() {
+  const response = await axios.post<{ message: string; keysDeleted: number }>(
+    `${API_URL}/api/admin/cache/popular-cards/invalidate`
+  );
+  return response.data;
+}

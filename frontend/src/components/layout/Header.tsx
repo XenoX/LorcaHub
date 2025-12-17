@@ -60,7 +60,7 @@ export function Header() {
   };
 
   // Check if any route in a dropdown is active
-  const isCardsDropdownActive = isActive('/cards') || isActivePath('/collection');
+  const isCardsDropdownActive = isActive('/cards') || isActivePath('/collection') || isActive('/popular-cards');
   const isDecksDropdownActive = isActivePath('/decks');
   const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments');
   const isToolsDropdownActive = isActivePath('/tools');
@@ -134,6 +134,17 @@ export function Header() {
                       }`}
                     >
                       {t.nav.allCards}
+                    </Link>
+                    <Link
+                      to="/popular-cards"
+                      onClick={closeDropdown}
+                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                        isActive('/popular-cards')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      {t.popularCards.title}
                     </Link>
                     <Link
                       to="/collection"
@@ -581,6 +592,17 @@ export function Header() {
                         }`}
                       >
                         {t.nav.allCards}
+                      </Link>
+                      <Link
+                        to="/popular-cards"
+                        onClick={() => closeMobileMenu()}
+                        className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          isActive('/popular-cards')
+                            ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                            : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                        }`}
+                      >
+                        {t.popularCards.title}
                       </Link>
                       <Link
                         to="/collection"

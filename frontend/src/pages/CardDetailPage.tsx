@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, Copy, Check, Loader2, Globe } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
@@ -150,6 +150,7 @@ export function CardDetailPage() {
   const { t, language } = useLanguage();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [copyingImage, setCopyingImage] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
@@ -416,13 +417,13 @@ export function CardDetailPage() {
       <Header />
       <main className="flex-grow container mx-auto px-4 py-8">
         {/* Back button */}
-        <Link
-          to="/cards"
+        <button
+          onClick={() => navigate(-1)}
           className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition"
         >
           <ArrowLeft size={20} />
-          {t.nav.cards}
-        </Link>
+          {t.common.back}
+        </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left column - Card image */}

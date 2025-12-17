@@ -534,6 +534,17 @@ export async function importMergedData() {
       // Invalidate special cards cache (it depends on card data)
       const { CollectionService } = await import('../services/collection/CollectionService');
       await CollectionService.invalidateSpecialCardsCache();
+
+      // Invalidate and warm up popular cards cache
+      console.log('🔄 Warming up popular cards cache...');
+      const { PopularCardsService } = await import('../services/cards/PopularCardsService');
+      await PopularCardsService.invalidateCache();
+      const warmupResult = await PopularCardsService.warmupCache();
+      if (warmupResult.success) {
+        console.log(`✅ Popular cards cache warmed up (${warmupResult.keyCount} keys)`);
+      } else {
+        console.warn('⚠️  Popular cards cache warmup failed');
+      }
     } else {
       console.log('\n⏭️  No cards modified, skipping cache reload');
     }
