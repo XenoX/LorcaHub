@@ -116,11 +116,11 @@ const ExportDeckModal = ({
         await new Promise(resolve => setTimeout(resolve, 500));
 
         const canvas = await html2canvas(exportElement, {
-          background: '#1F2937',
+          backgroundColor: null,
           useCORS: true,
           allowTaint: true,
           logging: false,
-        });
+        } as any);
 
         canvas.toBlob((blob) => {
           if (blob) {
@@ -187,6 +187,17 @@ const ExportDeckModal = ({
   const handleViewModeChange = (mode: ExportViewMode) => {
     onExportViewModeChange(mode);
     localStorage.setItem('deckExportViewMode', mode);
+
+    // Clamp columns based on view mode
+    if (onExportColumnsChange) {
+      const isBadgeOrStack = mode === 'badge' || mode === 'stack';
+      const minCols = isBadgeOrStack ? 4 : 3;
+      const maxCols = isBadgeOrStack ? 8 : 6;
+      const clampedColumns = Math.min(maxCols, Math.max(minCols, exportColumns));
+      if (clampedColumns !== exportColumns) {
+        onExportColumnsChange(clampedColumns);
+      }
+    }
   };
 
   const handleSortModeChange = (mode: ExportSortMode) => {
@@ -317,15 +328,15 @@ const ExportDeckModal = ({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-0 md:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-gray-900 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl border border-gray-700"
+        className="bg-gray-900 rounded-none md:rounded-2xl w-full max-w-3xl h-full md:h-auto md:max-h-[90vh] flex flex-col shadow-2xl border-0 md:border border-gray-700"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gray-800 p-6 rounded-t-2xl border-b border-gray-700">
+        <div className="bg-gray-800 p-4 md:p-6 md:rounded-t-2xl border-b border-gray-700">
           <div className="flex justify-between items-start mb-4">
             <div className="flex-1">
               <h2 className="text-2xl font-bold text-white mb-1">
@@ -376,11 +387,11 @@ const ExportDeckModal = ({
         )}
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-3 md:p-6">
           {activeTab === 'share' && (
             <div className="space-y-4">
               {/* Copy to Clipboard */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="md:bg-gray-800 rounded-xl p-0 md:p-5 md:border border-gray-700 hover:border-purple-500/50 transition-colors">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">
@@ -429,7 +440,7 @@ const ExportDeckModal = ({
               </div>
 
               {/* Ink Table */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="md:bg-gray-800 rounded-xl p-0 md:p-5 md:border border-gray-700 hover:border-purple-500/50 transition-colors">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">
@@ -454,7 +465,7 @@ const ExportDeckModal = ({
               </div>
 
               {/* Lorcanito */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="md:bg-gray-800 rounded-xl p-0 md:p-5 md:border border-gray-700 hover:border-purple-500/50 transition-colors">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">
@@ -529,7 +540,7 @@ const ExportDeckModal = ({
               )}
 
               {/* Export Image */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="md:bg-gray-800 rounded-xl p-0 md:p-5 md:border border-gray-700 hover:border-purple-500/50 transition-colors">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">
@@ -597,18 +608,27 @@ const ExportDeckModal = ({
                       <label className="block text-sm font-medium text-gray-300 mb-2">
                         {t.decks.chooseColumns || 'Nombre de colonnes'} : {exportColumns}
                       </label>
-                      <input
-                        type="range"
-                        min="2"
-                        max="10"
-                        value={exportColumns}
-                        onChange={(e) => onExportColumnsChange(Number(e.target.value))}
-                        className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-600"
-                      />
-                      <div className="flex justify-between text-xs text-gray-400 mt-1">
-                        <span>2</span>
-                        <span>10</span>
-                      </div>
+                      {(() => {
+                        const isBadgeOrStack = exportViewMode === 'badge' || exportViewMode === 'stack';
+                        const minCols = isBadgeOrStack ? 4 : 3;
+                        const maxCols = isBadgeOrStack ? 8 : 6;
+                        return (
+                          <>
+                            <input
+                              type="range"
+                              min={minCols}
+                              max={maxCols}
+                              value={Math.min(maxCols, Math.max(minCols, exportColumns))}
+                              onChange={(e) => onExportColumnsChange(Number(e.target.value))}
+                              className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-600"
+                            />
+                            <div className="flex justify-between text-xs text-gray-400 mt-1">
+                              <span>{minCols}</span>
+                              <span>{maxCols}</span>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   )}
 
@@ -686,7 +706,7 @@ const ExportDeckModal = ({
               </div>
 
               {/* Export JSON */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="md:bg-gray-800 rounded-xl p-0 md:p-5 md:border border-gray-700 hover:border-purple-500/50 transition-colors">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">
@@ -715,7 +735,7 @@ const ExportDeckModal = ({
           {activeTab === 'tournament' && (
             <div className="space-y-4">
               {/* Registration Sheet */}
-              <div className="bg-gray-800 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 transition-colors">
+              <div className="md:bg-gray-800 rounded-xl p-0 md:p-5 md:border border-gray-700 hover:border-purple-500/50 transition-colors">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-white mb-2">
@@ -825,6 +845,16 @@ const ExportDeckModal = ({
               </div>
             </div>
           )}
+        </div>
+
+        {/* Footer with close button */}
+        <div className="p-4 border-t border-gray-700 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-6 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors font-medium"
+          >
+            {t.common.close}
+          </button>
         </div>
       </div>
     </div>

@@ -74,11 +74,11 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         await new Promise(resolve => setTimeout(resolve, 500));
 
         const canvas = await html2canvas(exportElement, {
-          background: '#1F2937',
+          backgroundColor: null,
           useCORS: true,
           allowTaint: true,
           logging: false,
-        });
+        } as any);
 
         canvas.toBlob((blob) => {
           if (blob) {
@@ -206,11 +206,11 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
       await new Promise(resolve => setTimeout(resolve, 500));
 
       const canvas = await html2canvas(exportElement, {
-        background: '#1F2937',
+        backgroundColor: null,
         useCORS: true,
         allowTaint: true,
         logging: false,
-      });
+      } as any);
 
       canvas.toBlob(async (blob) => {
         if (blob) {
@@ -229,6 +229,21 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
     } catch (error) {
       console.error('Error copying image to clipboard:', error);
       setIsCopyingImage(false);
+    }
+  };
+
+  const handleViewModeChange = (mode: ExportViewMode) => {
+    onExportViewModeChange(mode);
+
+    // Clamp columns based on view mode
+    if (onExportColumnsChange) {
+      const isBadgeOrStack = mode === 'badge' || mode === 'stack';
+      const minCols = isBadgeOrStack ? 4 : 3;
+      const maxCols = isBadgeOrStack ? 8 : 6;
+      const clampedColumns = Math.min(maxCols, Math.max(minCols, exportColumns));
+      if (clampedColumns !== exportColumns) {
+        onExportColumnsChange(clampedColumns);
+      }
     }
   };
 
@@ -255,15 +270,15 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
 
   return (
     <div
-      className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-0 md:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-gray-900 rounded-2xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col shadow-2xl border border-gray-700"
+        className="bg-gray-900 rounded-none md:rounded-2xl max-w-4xl w-full h-full md:h-auto md:max-h-[90vh] flex flex-col shadow-2xl border-0 md:border border-gray-700"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gray-800 p-6 rounded-t-2xl border-b border-gray-700">
+        <div className="bg-gray-800 p-4 md:p-6 md:rounded-t-2xl border-b border-gray-700">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-2xl font-bold text-white">{t.decks.share.title}</h2>
             <button
@@ -297,7 +312,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
         </div>
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-3 md:p-6">
           {activeTab === 'link' && (
             <div className="space-y-6">
               {/* Deck URL with copy button */}
@@ -418,7 +433,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                 <div className="flex items-center gap-2">
                   {/* Stack view button */}
                   <button
-                    onClick={() => onExportViewModeChange('stack')}
+                    onClick={() => handleViewModeChange('stack')}
                     className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
                       exportViewMode === 'stack'
                         ? 'bg-purple-600 text-white'
@@ -435,7 +450,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                   </button>
                   {/* Badge view button */}
                   <button
-                    onClick={() => onExportViewModeChange('badge')}
+                    onClick={() => handleViewModeChange('badge')}
                     className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
                       exportViewMode === 'badge'
                         ? 'bg-purple-600 text-white'
@@ -450,7 +465,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
                   </button>
                   {/* List view button */}
                   <button
-                    onClick={() => onExportViewModeChange('list')}
+                    onClick={() => handleViewModeChange('list')}
                     className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
                       exportViewMode === 'list'
                         ? 'bg-purple-600 text-white'
@@ -541,18 +556,27 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
             <label className="block text-sm font-medium text-gray-300 mb-2">
               {t.decks.chooseColumns || 'Nombre de colonnes'} : {exportColumns}
             </label>
-            <input
-              type="range"
-              min="2"
-              max="10"
-              value={exportColumns}
-              onChange={(e) => onExportColumnsChange(Number(e.target.value))}
-              className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-600"
-            />
-            <div className="flex justify-between text-xs text-gray-400 mt-1">
-              <span>2</span>
-              <span>10</span>
-            </div>
+            {(() => {
+              const isBadgeOrStack = exportViewMode === 'badge' || exportViewMode === 'stack';
+              const minCols = isBadgeOrStack ? 4 : 3;
+              const maxCols = isBadgeOrStack ? 8 : 6;
+              return (
+                <>
+                  <input
+                    type="range"
+                    min={minCols}
+                    max={maxCols}
+                    value={Math.min(maxCols, Math.max(minCols, exportColumns))}
+                    onChange={(e) => onExportColumnsChange(Number(e.target.value))}
+                    className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-purple-600"
+                  />
+                  <div className="flex justify-between text-xs text-gray-400 mt-1">
+                    <span>{minCols}</span>
+                    <span>{maxCols}</span>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -580,7 +604,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
 
         {/* Include sideboard option - show if deck has sideboard cards */}
         {deck.deckCards.some(dc => dc.isSideboard) && onExportIncludeSideboardChange && (
-          <div className="mb-6 p-4 bg-gray-700 rounded-lg">
+          <div className="mb-6 p-0 md:p-4 md:bg-gray-700 rounded-lg">
             <label className="flex items-center gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -602,7 +626,7 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
 
         {/* Crop cards option - show only for stack and badge view modes */}
         {onExportCropCardsChange && (exportViewMode === 'stack' || exportViewMode === 'badge') && (
-          <div className="mb-6 p-4 bg-gray-700 rounded-lg">
+          <div className="mb-6 p-0 md:p-4 md:bg-gray-700 rounded-lg">
             <label className="flex items-center gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -681,6 +705,16 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
               </div>
             </div>
           )}
+        </div>
+
+        {/* Footer with close button */}
+        <div className="p-4 border-t border-gray-700 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-6 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors font-medium"
+          >
+            {t.common.close}
+          </button>
         </div>
       </div>
     </div>
