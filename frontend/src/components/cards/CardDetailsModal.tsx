@@ -714,7 +714,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <h3 className="font-bold text-gray-400 mb-1">{t.cardDetails.cost}</h3>
-                <InkCost cost={displayCard.cost} size="lg" />
+                <InkCost cost={displayCard.cost} size="lg" inkwell={displayCard.inkwell} />
               </div>
 
               {displayCard.colors.length > 0 ? (
