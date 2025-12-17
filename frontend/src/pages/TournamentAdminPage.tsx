@@ -28,6 +28,7 @@ import {
   TournamentStatus,
   ParticipantRole,
   ParticipantStatus,
+  RoundType,
   type TournamentParticipant,
 } from '../types/tournament.types';
 import {
@@ -263,6 +264,21 @@ export function TournamentAdminPage() {
     },
     onError: (error: any) => {
       showToast(translateError(error.response?.data?.error, t.tournaments.admin.dropError), 'error');
+    },
+  });
+
+  // Undrop mutation (cancel player drop - only during same round)
+  const undropMutation = useMutation({
+    mutationFn: (participantId: string) => tournamentService.undropPlayer(id!, participantId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      queryClient.invalidateQueries({ queryKey: ['standings', id] });
+      queryClient.invalidateQueries({ queryKey: ['tournament-matches', id] });
+      showToast(t.tournaments.admin.playerUndropped, 'success');
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.undropError), 'error');
     },
   });
 
@@ -1256,6 +1272,31 @@ export function TournamentAdminPage() {
                               title={t.tournaments.admin.dropFromTournament}
                             >
                               <LogOut size={14} />
+                            </button>
+                          )}
+                          {/* Undrop button - only when player dropped during current Swiss round */}
+                          {canEditTournament &&
+                            tournament?.status === TournamentStatus.ONGOING &&
+                            participant.role === ParticipantRole.PLAYER &&
+                            participant.status === ParticipantStatus.APPROVED &&
+                            (() => {
+                              const playerStanding = standings.find(s => s.participantId === participant.id);
+                              if (!playerStanding?.isDropped) return false;
+                              // Check if dropped during current round
+                              const currentRoundNumber = tournament?.currentRound ?? 0;
+                              if (playerStanding.droppedAfterRound !== currentRoundNumber) return false;
+                              // Check if current round is Swiss (not elimination)
+                              const currentRound = rounds.find(r => r.roundNumber === currentRoundNumber);
+                              if (!currentRound || currentRound.roundType !== RoundType.SWISS) return false;
+                              return true;
+                            })() && (
+                            <button
+                              onClick={() => undropMutation.mutate(participant.id)}
+                              disabled={undropMutation.isPending}
+                              className="p-1.5 bg-green-600 hover:bg-green-700 text-white rounded transition disabled:opacity-50"
+                              title={t.tournaments.admin.cancelDrop || 'Cancel drop'}
+                            >
+                              <Undo2 size={14} />
                             </button>
                           )}
                           {canEditTournament && participant.role === ParticipantRole.PLAYER &&

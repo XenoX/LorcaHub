@@ -164,6 +164,22 @@ export class TournamentSocketService {
   }
 
   /**
+   * Emit player undropped (drop cancelled)
+   */
+  static emitPlayerUndropped(
+    tournamentId: string,
+    participantId: string,
+    userId: string
+  ) {
+    this.getIo().to(`tournament:${tournamentId}`).emit('tournament:player-undropped', {
+      tournamentId,
+      participantId,
+      userId,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  /**
    * Emit top cut started
    */
   static emitTopCutStarted(tournamentId: string) {

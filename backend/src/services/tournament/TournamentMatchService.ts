@@ -14,6 +14,7 @@ import {
   ParticipantRole,
   ParticipantStatus,
   RoundType,
+  UserRole,
 } from '@prisma/client';
 
 export class TournamentMatchService {
@@ -1181,6 +1182,174 @@ export class TournamentMatchService {
         affectedUnpublishedMatches: unpublishedRoundMatches.length,
       }
     );
+  }
+
+  /**
+   * Annuler le drop d'un joueur (uniquement si le drop a eu lieu pendant la ronde actuelle en Swiss)
+   */
+  static async undropPlayer(
+    tournamentId: string,
+    participantId: string,
+    actorUserId: string
+  ) {
+    // Récupérer le tournoi avec la ronde actuelle
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+      select: {
+        id: true,
+        creatorId: true,
+        tournamentOrganizerId: true,
+        currentRound: true,
+        rounds: {
+          where: { roundNumber: { gt: 0 } },
+          orderBy: { roundNumber: 'desc' },
+          take: 1,
+        },
+      },
+    });
+
+    if (!tournament) {
+      throw new Error('Tournament not found');
+    }
+
+    // Vérifier que l'acteur est admin du tournoi (créateur, TO, ou admin global)
+    const actorUser = await prisma.user.findUnique({
+      where: { id: actorUserId },
+      select: { role: true },
+    });
+
+    const isGlobalAdmin = actorUser?.role === UserRole.ADMIN;
+    const isCreator = tournament.creatorId === actorUserId;
+    const isOrganizer = tournament.tournamentOrganizerId === actorUserId;
+
+    if (!isGlobalAdmin && !isCreator && !isOrganizer) {
+      throw new Error('Only tournament admins can undrop players');
+    }
+
+    // Récupérer le standing du joueur
+    const standing = await prisma.tournamentStanding.findUnique({
+      where: { participantId },
+      include: {
+        participant: {
+          include: {
+            user: {
+              select: {
+                username: true,
+                discordUsername: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!standing) {
+      throw new Error('Player standing not found');
+    }
+
+    if (!standing.isDropped) {
+      throw new Error('Player is not dropped');
+    }
+
+    // Vérifier que la ronde actuelle est celle où le joueur a drop
+    const currentRoundNumber = tournament.currentRound || 0;
+    if (standing.droppedAfterRound !== currentRoundNumber) {
+      throw new Error('Can only undrop during the same round the player dropped');
+    }
+
+    // Vérifier que la ronde actuelle est de type SWISS
+    const currentRound = tournament.rounds[0];
+    if (!currentRound || currentRound.roundType !== RoundType.SWISS) {
+      throw new Error('Can only undrop during Swiss rounds');
+    }
+
+    const playerName = standing.participant.user.username || standing.participant.user.discordUsername || 'Unknown';
+    const droppedPlayerId = standing.participant.userId;
+
+    // Trouver les matchs de la ronde actuelle où ce joueur a perdu par forfait
+    const forfeitMatches = await prisma.tournamentMatch.findMany({
+      where: {
+        tournamentId,
+        round: {
+          roundNumber: currentRoundNumber,
+        },
+        OR: [
+          { player1Id: droppedPlayerId },
+          { player2Id: droppedPlayerId },
+        ],
+        resultType: MatchResultType.WIN_BY_FORFEIT,
+        status: TournamentMatchStatus.COMPLETED,
+      },
+      include: {
+        round: true,
+      },
+    });
+
+    // Annuler les forfeits
+    for (const match of forfeitMatches) {
+      // Déterminer l'adversaire (celui qui avait gagné par forfait)
+      const opponentId = match.player1Id === droppedPlayerId ? match.player2Id : match.player1Id;
+
+      if (opponentId) {
+        // Annuler la victoire de l'adversaire dans les standings
+        const opponentParticipant = await prisma.tournamentParticipant.findFirst({
+          where: {
+            tournamentId,
+            userId: opponentId,
+          },
+        });
+
+        if (opponentParticipant) {
+          // Soustraire les points de la victoire par forfait (3 points pour une victoire, 2-0 en games)
+          await prisma.tournamentStanding.update({
+            where: { participantId: opponentParticipant.id },
+            data: {
+              matchPoints: { decrement: 3 },
+              matchWins: { decrement: 1 },
+              gameWins: { decrement: 2 },
+            },
+          });
+        }
+      }
+
+      // Remettre le match à PENDING
+      await prisma.tournamentMatch.update({
+        where: { id: match.id },
+        data: {
+          status: TournamentMatchStatus.PENDING,
+          winnerId: null,
+          resultType: null,
+          reportedById: null,
+          reportedAt: null,
+        },
+      });
+    }
+
+    // Restaurer le joueur
+    await prisma.tournamentStanding.update({
+      where: { participantId },
+      data: {
+        isDropped: false,
+        droppedAfterRound: null,
+      },
+    });
+
+    // Logger l'action
+    await TournamentHistoryService.logAction(
+      tournamentId,
+      actorUserId,
+      TournamentActionType.PLAYER_UNDROPPED,
+      {
+        participantId,
+        playerName,
+        roundNumber: currentRoundNumber,
+        restoredMatches: forfeitMatches.length,
+      }
+    );
+
+    // Émettre l'événement socket
+    TournamentSocketService.emitPlayerUndropped(tournamentId, participantId, actorUserId);
+    TournamentSocketService.emitStandingsUpdated(tournamentId);
   }
 
   /**
