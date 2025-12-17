@@ -61,51 +61,45 @@ export function PopularCardsFilters({
 
   return (
     <div className="bg-gray-800/50 rounded-xl p-4 mb-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        {/* Colors and Rarities */}
-        <div className="flex items-center gap-4 flex-wrap">
-          {/* Colors */}
-          <div className="flex items-center gap-2">
-            {LORCANA_COLORS.map((color) => (
-              <button
-                key={color}
-                onClick={() => toggleColor(color)}
-                className={`p-2 rounded-lg transition-all ${
-                  selectedColors.includes(color)
-                    ? 'bg-indigo-600/30 ring-2 ring-indigo-500'
-                    : 'bg-gray-700/50 hover:bg-gray-700'
-                }`}
-                title={color}
-              >
-                <ColorIcon color={color} size="sm" />
-              </button>
-            ))}
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+        {/* Colors */}
+        <div className="flex items-center gap-2">
+          {LORCANA_COLORS.map((color) => (
+            <button
+              key={color}
+              onClick={() => toggleColor(color)}
+              className={`p-2 rounded-lg transition-all ${
+                selectedColors.includes(color)
+                  ? 'bg-indigo-600/30 ring-2 ring-indigo-500'
+                  : 'bg-gray-700/50 hover:bg-gray-700'
+              }`}
+              title={color}
+            >
+              <ColorIcon color={color} size="sm" />
+            </button>
+          ))}
+        </div>
 
-          {/* Separator */}
-          <div className="w-px h-6 bg-gray-700" />
-
-          {/* Rarities */}
-          <div className="flex items-center gap-2">
-            {STANDARD_RARITIES.map((rarity) => (
-              <button
-                key={rarity}
-                onClick={() => toggleRarity(rarity)}
-                className={`p-2 rounded-lg transition-all ${
-                  selectedRarities.includes(rarity)
-                    ? 'bg-indigo-600/30 ring-2 ring-indigo-500'
-                    : 'bg-gray-700/50 hover:bg-gray-700'
-                }`}
-                title={t.rarity[rarity]}
-              >
-                <RarityIcon rarity={rarity} size="sm" />
-              </button>
-            ))}
-          </div>
+        {/* Rarities */}
+        <div className="flex items-center gap-2">
+          {STANDARD_RARITIES.map((rarity) => (
+            <button
+              key={rarity}
+              onClick={() => toggleRarity(rarity)}
+              className={`p-2 rounded-lg transition-all ${
+                selectedRarities.includes(rarity)
+                  ? 'bg-indigo-600/30 ring-2 ring-indigo-500'
+                  : 'bg-gray-700/50 hover:bg-gray-700'
+              }`}
+              title={t.rarity[rarity]}
+            >
+              <RarityIcon rarity={rarity} size="sm" />
+            </button>
+          ))}
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center sm:justify-end gap-2">
           {showMissingFilter && (
             <button
               onClick={() => onMissingOnlyChange(!missingOnly)}

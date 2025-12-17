@@ -9,7 +9,11 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { PopularCardItem } from '../components/popularCards/PopularCardItem';
 import { PopularCardsFilters } from '../components/popularCards/PopularCardsFilters';
+import { PopularCardsFiltersContent } from '../components/popularCards/PopularCardsFiltersContent';
+import { MobilePopularCardsBar } from '../components/popularCards/MobilePopularCardsBar';
+import { BottomSheet } from '../components/collection/BottomSheet';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { TrendingUp } from 'lucide-react';
 import type { PopularCardFormat, CardRarity } from '../types/card.types';
 
@@ -41,6 +45,8 @@ export function PopularCardsPage() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isInitialized, setIsInitialized] = useState(false);
+  const isMobile = useIsMobileDevice();
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Filter state
   const [format, setFormat] = useState<PopularCardFormat>('CORE');
@@ -138,6 +144,9 @@ export function PopularCardsPage() {
 
   const hasActiveFilters = selectedColors.length > 0 || selectedRarities.length > 0 || missingOnly;
 
+  // Count active filters for mobile badge
+  const activeFiltersCount = selectedColors.length + selectedRarities.length + (missingOnly ? 1 : 0);
+
   // Filter cards client-side for "missing only" filter
   // Type guard to check if card has collection info
   const hasCollectionInfo = (card: typeof allCards[0]): card is typeof allCards[0] & { owned: number; foilOwned: number } => {
@@ -163,7 +172,7 @@ export function PopularCardsPage() {
       />
       <Header />
 
-      <main className="flex-1 container mx-auto px-4 py-8">
+      <main className={`flex-1 container mx-auto px-4 py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Title */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-2">
@@ -183,39 +192,43 @@ export function PopularCardsPage() {
           </p>
         </div>
 
-        {/* Format Tabs */}
-        <div className="flex justify-center mb-6">
-          <div className="inline-flex rounded-lg bg-gray-800 p-1">
-            {(['CORE', 'INFINITY', 'ALL'] as PopularCardFormat[]).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFormat(f)}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  format === f
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-gray-400 hover:text-white hover:bg-gray-700'
-                }`}
-              >
-                {f === 'CORE' && t.popularCards.formatCore}
-                {f === 'INFINITY' && t.popularCards.formatInfinity}
-                {f === 'ALL' && t.popularCards.formatAll}
-              </button>
-            ))}
+        {/* Format Tabs - Desktop only */}
+        {!isMobile && (
+          <div className="flex justify-center mb-6">
+            <div className="inline-flex rounded-lg bg-gray-800 p-1">
+              {(['CORE', 'INFINITY', 'ALL'] as PopularCardFormat[]).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFormat(f)}
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    format === f
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-gray-400 hover:text-white hover:bg-gray-700'
+                  }`}
+                >
+                  {f === 'CORE' && t.popularCards.formatCore}
+                  {f === 'INFINITY' && t.popularCards.formatInfinity}
+                  {f === 'ALL' && t.popularCards.formatAll}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Filters */}
-        <PopularCardsFilters
-          selectedColors={selectedColors}
-          selectedRarities={selectedRarities}
-          missingOnly={missingOnly}
-          showMissingFilter={!!user}
-          onColorsChange={setSelectedColors}
-          onRaritiesChange={setSelectedRarities}
-          onMissingOnlyChange={setMissingOnly}
-          onReset={handleResetFilters}
-          hasActiveFilters={hasActiveFilters}
-        />
+        {/* Filters - Desktop only */}
+        {!isMobile && (
+          <PopularCardsFilters
+            selectedColors={selectedColors}
+            selectedRarities={selectedRarities}
+            missingOnly={missingOnly}
+            showMissingFilter={!!user}
+            onColorsChange={setSelectedColors}
+            onRaritiesChange={setSelectedRarities}
+            onMissingOnlyChange={setMissingOnly}
+            onReset={handleResetFilters}
+            hasActiveFilters={hasActiveFilters}
+          />
+        )}
 
         {/* Loading state */}
         {isLoading && (
@@ -253,6 +266,35 @@ export function PopularCardsPage() {
           {isFetchingNextPage && <LoadingSpinner size="sm" />}
         </div>
       </main>
+
+      {/* Mobile bottom bar and filter sheet */}
+      {isMobile && (
+        <>
+          <MobilePopularCardsBar
+            format={format}
+            onFormatChange={setFormat}
+            activeFiltersCount={activeFiltersCount}
+            onFilterClick={() => setIsFilterOpen((prev) => !prev)}
+          />
+          <BottomSheet
+            isOpen={isFilterOpen}
+            onClose={() => setIsFilterOpen(false)}
+            title={t.collection?.filters || 'Filtres'}
+          >
+            <PopularCardsFiltersContent
+              selectedColors={selectedColors}
+              selectedRarities={selectedRarities}
+              missingOnly={missingOnly}
+              showMissingFilter={!!user}
+              onColorsChange={setSelectedColors}
+              onRaritiesChange={setSelectedRarities}
+              onMissingOnlyChange={setMissingOnly}
+              onReset={handleResetFilters}
+              hasActiveFilters={hasActiveFilters}
+            />
+          </BottomSheet>
+        </>
+      )}
 
       <Footer />
     </div>
