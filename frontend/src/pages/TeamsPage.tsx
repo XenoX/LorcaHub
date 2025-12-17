@@ -243,9 +243,7 @@ export function TeamsPage() {
                     <div className={`absolute inset-0 ${
                       isUserTeam
                         ? 'bg-gradient-to-br from-purple-900/60 via-purple-800/30 to-gray-900'
-                        : team.isRecruiting
-                          ? 'bg-gradient-to-br from-emerald-900/15 via-gray-800 to-gray-900'
-                          : 'bg-gradient-to-br from-gray-800 via-gray-800/95 to-gray-900'
+                        : 'bg-gradient-to-br from-gray-800 via-gray-800/95 to-gray-900'
                     }`} />
                     {/* Logo as background */}
                     {logoUrl && (
@@ -259,9 +257,7 @@ export function TeamsPage() {
                         <div className={`absolute inset-0 ${
                           isUserTeam
                             ? 'bg-gradient-to-br from-purple-900/70 via-gray-900/50 to-gray-900/80'
-                            : team.isRecruiting
-                              ? 'bg-gradient-to-br from-emerald-900/30 via-gray-900/60 to-gray-900/80'
-                              : 'bg-gradient-to-br from-gray-900/60 via-gray-900/40 to-gray-900/70'
+                            : 'bg-gradient-to-br from-gray-900/60 via-gray-900/40 to-gray-900/70'
                         }`} />
                       </>
                     )}
