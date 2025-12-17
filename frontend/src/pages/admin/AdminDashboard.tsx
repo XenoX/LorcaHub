@@ -14,7 +14,9 @@ import {
   getTodayTournaments,
   getCacheStats,
   getRefDataCacheStats,
+  getPopularCardsCacheStats,
   reloadCache,
+  invalidatePopularCardsCache,
   getRoomStats,
   cleanupDuelRooms,
   type GlobalStats,
@@ -24,6 +26,7 @@ import {
   type AdminTeam,
   type CacheStats,
   type RefDataCacheStats,
+  type PopularCardsCacheStats,
   type RoomStats,
 } from '../../services/adminService';
 import { cardService } from '../../services/cardService';
@@ -62,6 +65,7 @@ export function AdminDashboard() {
   const [reportStats, setReportStats] = useState<ReportStats | null>(null);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
   const [refDataCacheStats, setRefDataCacheStats] = useState<RefDataCacheStats | null>(null);
+  const [popularCardsCacheStats, setPopularCardsCacheStats] = useState<PopularCardsCacheStats | null>(null);
   const [latestUsers, setLatestUsers] = useState<AdminUser[]>([]);
   const [latestDecks, setLatestDecks] = useState<AdminDeck[]>([]);
   const [latestTeams, setLatestTeams] = useState<AdminTeam[]>([]);
@@ -71,6 +75,7 @@ export function AdminDashboard() {
   const [totalCards, setTotalCards] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [cacheReloading, setCacheReloading] = useState(false);
+  const [popularCacheInvalidating, setPopularCacheInvalidating] = useState(false);
   const [roomsReloading, setRoomsReloading] = useState(false);
   const [duelCleaning, setDuelCleaning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,12 +89,13 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
+      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         cardService.getTotalCardCount(),
         getCacheStats().catch(() => null),
         getRefDataCacheStats().catch(() => null),
+        getPopularCardsCacheStats().catch(() => null),
         getUsers({ limit: 5 }),
         getDecks({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
         getTeams({ limit: 5, sortBy: 'createdAt' }),
@@ -103,6 +109,7 @@ export function AdminDashboard() {
       setTotalCards(cardsCount);
       setCacheStats(cacheData);
       setRefDataCacheStats(refDataCacheData);
+      setPopularCardsCacheStats(popularCardsCacheData);
       setLatestUsers(usersData.users);
       setLatestDecks(decksData.decks);
       setLatestTeams(teamsData.teams);
@@ -126,6 +133,19 @@ export function AdminDashboard() {
       console.error('Error reloading cache:', err);
     } finally {
       setCacheReloading(false);
+    }
+  };
+
+  const handleInvalidatePopularCardsCache = async () => {
+    try {
+      setPopularCacheInvalidating(true);
+      await invalidatePopularCardsCache();
+      const stats = await getPopularCardsCacheStats();
+      setPopularCardsCacheStats(stats);
+    } catch (err: any) {
+      console.error('Error invalidating popular cards cache:', err);
+    } finally {
+      setPopularCacheInvalidating(false);
     }
   };
 
@@ -631,6 +651,23 @@ export function AdminDashboard() {
                       </div>
                     </>
                   )}
+                  {/* Popular Cards Cache */}
+                  <div className="flex justify-between items-center pt-2 border-t border-gray-700">
+                    <span className="text-sm text-gray-400">Cartes populaires</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-white">
+                        {popularCardsCacheStats?.cardCount ?? 0}
+                      </span>
+                      <button
+                        onClick={handleInvalidatePopularCardsCache}
+                        disabled={popularCacheInvalidating}
+                        className="p-1 text-gray-400 hover:text-red-400 disabled:text-gray-600 transition-colors"
+                        title="Invalider le cache"
+                      >
+                        <Trash2 size={14} className={popularCacheInvalidating ? 'animate-pulse' : ''} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <div className="p-4 text-center text-gray-500 text-sm">

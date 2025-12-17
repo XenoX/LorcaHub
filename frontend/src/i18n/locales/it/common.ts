@@ -1,4 +1,5 @@
 export const common = {
+    back: 'Indietro',
     close: 'Chiudi',
     yes: 'Sì',
     no: 'No',

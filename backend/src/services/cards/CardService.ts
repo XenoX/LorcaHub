@@ -723,11 +723,13 @@ export class CardService {
     const cachedCard = await CardCacheService.getCardById(cardId);
     let fullName: string | null = null;
     let cardColors: string[] = [];
+    let coreAllowed = true;
 
     if (cachedCard) {
       const translation = cachedCard.translations['en'];
       fullName = translation?.fullName || null;
       cardColors = cachedCard.colors;
+      coreAllowed = cachedCard.coreAllowed;
     } else {
       // Fallback to DB
       const card = await prisma.card.findUnique({
@@ -741,11 +743,17 @@ export class CardService {
       });
       fullName = card?.translations[0]?.fullName || null;
       cardColors = card?.colors || [];
+      coreAllowed = card?.coreAllowed ?? true;
     }
 
     if (!fullName) {
       return { deckCount: 0, totalDecks: 0, percentage: 0 };
     }
+
+    // Determine which deck format to count against:
+    // - CORE cards: count against valid CORE decks
+    // - INFINITY-only cards: count against valid INFINITY decks
+    const targetDeckFormat = coreAllowed ? 'CORE' : 'INFINITY';
 
     // Find all reprints (cards with the same fullName)
     const reprints = await prisma.cardTranslation.findMany({
@@ -764,10 +772,12 @@ export class CardService {
     const reprintCardIds = reprints.map((r) => r.cardId);
 
     // Count decks containing this card or its reprints
-    // Only count non-official decks with at least one matching color
+    // Only count non-official, valid decks with matching format and at least one matching color
     const deckCount = await prisma.deck.count({
       where: {
         isOfficial: false,
+        isValid: true,
+        format: targetDeckFormat,
         colors: { hasSome: cardColors },
         deckCards: {
           some: {
@@ -778,10 +788,12 @@ export class CardService {
       },
     });
 
-    // Count total decks with matching colors (for percentage calculation)
+    // Count total decks with matching colors and format (for percentage calculation)
     const totalDecks = await prisma.deck.count({
       where: {
         isOfficial: false,
+        isValid: true,
+        format: targetDeckFormat,
         colors: { hasSome: cardColors },
       },
     });

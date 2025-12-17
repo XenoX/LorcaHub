@@ -1475,6 +1475,20 @@ export const tournaments = {
     },
   },
 
+  // Export decks
+  exportDecks: 'Decks exportieren',
+  deckAvailable: 'Deck verfügbar',
+  decksAvailable: 'Decks verfügbar',
+  exportDecksTop: 'Top (optional)',
+  exportDecksTopPlaceholder: 'Alle Spieler',
+  exportDecksTopHint: 'Leer lassen, um alle Decks zu exportieren',
+  exportDecksTournamentName: 'Turniername (optional)',
+  exportDecksTournamentNameHint: 'Wird im Namen jedes Decks angezeigt',
+  exportDecksNamePreview: 'Namensformat:',
+  exportDecksNoDecks: 'Keine Decks zum Exportieren',
+  exporting: 'Exportieren...',
+  exportDecksButton: 'Exportieren',
+
   common: {
     loading: 'Laden...',
     error: 'Fehler',

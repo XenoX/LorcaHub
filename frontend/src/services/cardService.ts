@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { Card, CardFilters, CardSearchResponse } from '../types/card.types';
+import type { Card, CardFilters, CardSearchResponse, PopularCardFilters, PopularCardsResponse, PopularCardsWithCollectionResponse } from '../types/card.types';
 
 export const cardService = {
   /**
@@ -228,6 +228,75 @@ export const cardService = {
         found: boolean;
       }>;
     }>('/cards/search/batch', { cards, language });
+    return response.data;
+  },
+
+  /**
+   * Get popular cards with optional filters
+   */
+  async getPopularCards(filters: PopularCardFilters): Promise<PopularCardsResponse> {
+    const params = new URLSearchParams();
+
+    if (filters.format) {
+      params.append('format', filters.format);
+    }
+
+    if (filters.colors && filters.colors.length > 0) {
+      params.append('colors', filters.colors.join(','));
+    }
+
+    if (filters.rarities && filters.rarities.length > 0) {
+      params.append('rarities', filters.rarities.join(','));
+    }
+
+    if (filters.limit) {
+      params.append('limit', filters.limit.toString());
+    }
+
+    if (filters.offset) {
+      params.append('offset', filters.offset.toString());
+    }
+
+    if (filters.language) {
+      params.append('language', filters.language);
+    }
+
+    const response = await api.get<PopularCardsResponse>('/popular-cards', { params });
+    return response.data;
+  },
+
+  /**
+   * Get popular cards with user's collection information
+   * Requires authentication
+   */
+  async getPopularCardsWithCollection(filters: PopularCardFilters): Promise<PopularCardsWithCollectionResponse> {
+    const params = new URLSearchParams();
+
+    if (filters.format) {
+      params.append('format', filters.format);
+    }
+
+    if (filters.colors && filters.colors.length > 0) {
+      params.append('colors', filters.colors.join(','));
+    }
+
+    if (filters.rarities && filters.rarities.length > 0) {
+      params.append('rarities', filters.rarities.join(','));
+    }
+
+    if (filters.limit) {
+      params.append('limit', filters.limit.toString());
+    }
+
+    if (filters.offset) {
+      params.append('offset', filters.offset.toString());
+    }
+
+    if (filters.language) {
+      params.append('language', filters.language);
+    }
+
+    const response = await api.get<PopularCardsWithCollectionResponse>('/popular-cards/with-collection', { params });
     return response.data;
   },
 };
