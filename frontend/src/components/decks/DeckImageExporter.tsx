@@ -43,22 +43,14 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
   const renderGradientTitle = () => {
     const titleText = deck.name;
 
-    // Adjust font size based on character count
+    // Reduce font size only for very long names (> 50 characters)
     let fontSize = 96;
     let svgHeight = 120;
     let textY = 90;
-    if (titleText.length > 40) {
-      fontSize = 48;
-      svgHeight = 70;
-      textY = 50;
-    } else if (titleText.length > 25) {
-      fontSize = 64;
-      svgHeight = 90;
-      textY = 65;
-    } else if (titleText.length > 15) {
-      fontSize = 80;
-      svgHeight = 105;
-      textY = 78;
+    if (titleText.length > 50) {
+      fontSize = 72;
+      svgHeight = 100;
+      textY = 75;
     }
 
     // Estimate width based on character count (approx 0.65 * fontSize per character)
@@ -104,17 +96,21 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
       );
     }
 
-    // Multiple colors: use SVG with gradient
+    // Multiple colors: use SVG with gradient using all deck colors
     const gradientId = `title-gradient-${deck.id}`;
-    const color1 = COLOR_MAP[deck.colors[0]] || '#6B7280';
-    const color2 = COLOR_MAP[deck.colors[1]] || '#6B7280';
+    const colors = deck.colors.map(c => COLOR_MAP[c] || '#6B7280');
 
     return (
       <svg width={estimatedWidth} height={svgHeight} style={{ overflow: 'visible' }}>
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor={color1} />
-            <stop offset="100%" stopColor={color2} />
+            {colors.map((color, index) => (
+              <stop
+                key={index}
+                offset={`${(index / (colors.length - 1)) * 100}%`}
+                stopColor={color}
+              />
+            ))}
           </linearGradient>
         </defs>
         <text
@@ -155,11 +151,10 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
       };
     }
 
-    // Multiple colors: create gradient
-    const color1 = COLOR_MAP[deck.colors[0]] || '#6B7280';
-    const color2 = COLOR_MAP[deck.colors[1]] || '#6B7280';
+    // Multiple colors: create gradient using all deck colors
+    const colorStops = deck.colors.map(c => `${COLOR_MAP[c] || '#6B7280'}40`).join(', ');
     return {
-      background: `linear-gradient(135deg, ${color1}40, ${color2}40, #1F2937)`,
+      background: `linear-gradient(135deg, ${colorStops}, #1F2937)`,
     };
   };
 
@@ -578,14 +573,6 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
               </div>
             </div>
 
-            {/* Right side: QR Code */}
-            {qrCodeDataUrl && (
-              <img
-                src={qrCodeDataUrl}
-                alt="QR Code to deck"
-                className="w-64 h-64 rounded-xl flex-shrink-0"
-              />
-            )}
           </div>
         </div>
 
@@ -612,8 +599,17 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         )}
 
         {/* Footer */}
-        <div className="mt-12 text-center text-gray-400 text-lg">
-          LorcaHub - {new Date().toLocaleDateString()}
+        <div className="mt-12 flex items-center justify-between">
+          <div className="text-gray-400 text-lg">
+            LorcaHub - {new Date().toLocaleDateString()}
+          </div>
+          {qrCodeDataUrl && (
+            <img
+              src={qrCodeDataUrl}
+              alt="QR Code to deck"
+              className="w-32 h-32 rounded-lg"
+            />
+          )}
         </div>
         </div>
       </div>
