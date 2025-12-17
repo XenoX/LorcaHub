@@ -10,7 +10,7 @@ export const decks = {
   deleteDeck: 'Supprimer le deck',
   deckName: 'Nom du deck',
   deckNamePlaceholder: 'Mon deck Amber/Steel',
-  deckNameTooLong: 'Le nom du deck ne peut pas dépasser 50 caractères',
+  deckNameTooLong: 'Le nom du deck ne peut pas dépasser 60 caractères',
   deckDescription: 'Description',
   deckDescriptionPlaceholder: 'Décrivez votre deck...',
   youtubeUrl: 'Lien YouTube',

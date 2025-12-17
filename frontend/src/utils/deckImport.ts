@@ -248,12 +248,12 @@ export type ColorTranslations = {
 /**
  * Generate a deck name based on colors and the highest cost card
  * Format: "Color1/Color2 - CardName" (e.g., "Ambre/Acier - Simba, Héritier Légitime")
- * Name is truncated to 50 characters maximum to match backend validation
+ * Name is truncated to 60 characters maximum to match backend validation
  * @param cards - The cards in the deck
  * @param colorTranslations - Optional color translations for localized names
  */
 export function generateDeckName(cards: CardSearchResult[], colorTranslations?: ColorTranslations): string {
-  const MAX_NAME_LENGTH = 50;
+  const MAX_NAME_LENGTH = 60;
   const foundCards = cards.filter((c) => c.found);
   if (foundCards.length === 0) {
     return 'Imported Deck';

@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { Avatar } from '../components/common/Avatar';
 import { ColorIcon } from '../components/cards/ColorIcon';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
+import { ExportTournamentDecksModal } from '../components/tournaments/ExportTournamentDecksModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
 import { BracketView } from '../components/tournaments/BracketView';
 import { RoundsValidationModal } from '../components/tournaments/RoundsValidationModal';
@@ -58,6 +59,7 @@ import {
   Layers,
   Filter,
   FileX,
+  Download,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -109,6 +111,7 @@ export function TournamentAdminPage() {
   const [selectedTournamentDeckId, setSelectedTournamentDeckId] = useState<string | null>(null);
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
+  const [showExportDecksModal, setShowExportDecksModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'staff' | 'history' | 'permissions'>('participants');
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
   const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck'>('all');
@@ -801,6 +804,19 @@ export function TournamentAdminPage() {
                     {t.tournaments.admin.recalculateStandings || 'Recalculer classement'}
                   </button>
                 )}
+
+                {/* Export decks button - only for Head Judge and Approved Judges */}
+                {tournament.requireDeckRegistration &&
+                 (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
+                 (isHeadJudge || isApprovedJudge) && (
+                  <button
+                    onClick={() => setShowExportDecksModal(true)}
+                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                  >
+                    <Download size={18} />
+                    {t.tournaments.exportDecks}
+                  </button>
+                )}
               </div>
 
             </div>
@@ -1196,11 +1212,29 @@ export function TournamentAdminPage() {
                               {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
                                 <div className="flex items-center gap-2">
                                   <span className="text-sm text-gray-400">{participant.tournamentDeck.name}</span>
-                                  <div className="flex gap-0.5">
-                                    {participant.tournamentDeck.colors.map(color => (
-                                      <ColorIcon key={color} color={color} size="sm" />
-                                    ))}
-                                  </div>
+                                  {participant.tournamentDeckId ? (
+                                    <button
+                                      onClick={() => handleViewDecklist(
+                                        participant.tournamentDeckId!,
+                                        participant.user.username || participant.user.discordUsername || 'Unknown'
+                                      )}
+                                      className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 transition-colors group"
+                                      title={t.tournaments.admin.viewDecklist}
+                                    >
+                                      <div className="flex gap-0.5">
+                                        {participant.tournamentDeck.colors.map(color => (
+                                          <ColorIcon key={color} color={color} size="sm" />
+                                        ))}
+                                      </div>
+                                      <Eye size={12} className="text-gray-400 group-hover:text-blue-400 transition-colors" />
+                                    </button>
+                                  ) : (
+                                    <div className="flex gap-0.5">
+                                      {participant.tournamentDeck.colors.map(color => (
+                                        <ColorIcon key={color} color={color} size="sm" />
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
                               )}
                               {participant.streamUrl && (
@@ -1244,19 +1278,6 @@ export function TournamentAdminPage() {
                             </div>
 
                             <div className="flex flex-wrap gap-1.5">
-                          {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeckId && (
-                            <button
-                              onClick={() => handleViewDecklist(
-                                participant.tournamentDeckId!,
-                                participant.user.username || participant.user.discordUsername || 'Unknown'
-                              )}
-                              className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded transition flex items-center gap-1.5 text-xs font-medium"
-                              title={t.tournaments.admin.viewDecklist}
-                            >
-                              <Eye size={14} />
-                              {t.tournaments.admin.viewDecklist}
-                            </button>
-                          )}
                           {canEditTournament &&
                             tournament?.status === TournamentStatus.ONGOING &&
                             participant.role === ParticipantRole.PLAYER &&
@@ -1452,6 +1473,16 @@ export function TournamentAdminPage() {
           currentMessage={tournament.broadcastMessage || null}
           onSave={async (message) => await updateBroadcastMutation.mutateAsync(message)}
           onClose={() => setShowBroadcastModal(false)}
+        />
+      )}
+
+      {/* Export Tournament Decks Modal */}
+      {showExportDecksModal && tournament && (
+        <ExportTournamentDecksModal
+          isOpen={showExportDecksModal}
+          onClose={() => setShowExportDecksModal(false)}
+          tournament={tournament}
+          standings={standings}
         />
       )}
 
