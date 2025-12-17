@@ -96,6 +96,26 @@ export function normalizeSetCode(apiSetId: string | undefined | null): string {
 }
 
 /**
+ * Selects the primary set code from an array of card_sets
+ * Prioritizes original sets (starting with "set") over quest/gateway sets
+ * This prevents reprints from being assigned to quest sets instead of their original set
+ */
+export function selectPrimarySetCode(cardSets: string[] | undefined | null): string {
+  if (!cardSets || cardSets.length === 0) {
+    return '';
+  }
+
+  // Find a set starting with "set" (original sets like set1, set2, etc.)
+  const originalSet = cardSets.find(s => s.toLowerCase().startsWith('set'));
+  if (originalSet) {
+    return normalizeSetCode(originalSet);
+  }
+
+  // Fallback to first set in array
+  return normalizeSetCode(cardSets[0]);
+}
+
+/**
  * Maps Official API set codes to LorcanaJSON set codes
  * Official: quest1, quest2, gateway1 → LorcanaJSON: Q1, Q2, gateway1
  */
