@@ -36,10 +36,30 @@ const getColorFromString = (str: string) => {
   return colors[Math.abs(hash) % colors.length];
 };
 
+// Get the first letter for avatar, ignoring bracket tags like [TEST]
+const getFirstLetter = (name: string): string => {
+  // Remove all [...] patterns and trim
+  const withoutBrackets = name.replace(/\[[^\]]*\]/g, '').trim();
+
+  if (withoutBrackets.length > 0) {
+    // Use first letter after removing brackets
+    return withoutBrackets.charAt(0).toUpperCase();
+  }
+
+  // If entire name is in brackets, get first letter inside the brackets
+  const bracketMatch = name.match(/\[([^\]]+)\]/);
+  if (bracketMatch && bracketMatch[1]) {
+    return bracketMatch[1].charAt(0).toUpperCase();
+  }
+
+  // Fallback to first character
+  return name.charAt(0).toUpperCase();
+};
+
 export function Avatar({ src, alt, username, size = 'md', className = '' }: AvatarProps) {
   const [imageError, setImageError] = useState(false);
   const displayName = alt || username || 'U';
-  const firstLetter = displayName.charAt(0).toUpperCase();
+  const firstLetter = getFirstLetter(displayName);
   const bgColor = getColorFromString(displayName);
 
   // Show fallback if no src or image failed to load
