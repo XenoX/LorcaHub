@@ -94,11 +94,5 @@ export function startMemoryMonitoring(intervalMs = 60000) {
     if (heapUsedMB > 300) {
       console.warn(`[MEMORY] ⚠️ High memory usage: Heap ${heapUsedMB.toFixed(0)}MB / ${heapTotalMB.toFixed(0)}MB, RSS: ${rssMB.toFixed(0)}MB`);
     }
-
-    // Log every 5 minutes regardless
-    const now = new Date();
-    if (now.getMinutes() % 5 === 0 && now.getSeconds() < 60) {
-      console.log(`[MEMORY] Heap: ${heapUsedMB.toFixed(0)}MB / ${heapTotalMB.toFixed(0)}MB, RSS: ${rssMB.toFixed(0)}MB`);
-    }
   }, intervalMs);
 }
