@@ -391,7 +391,6 @@ model Deck {
   deckCards DeckCard[]
   likes     DeckLike[]
   playSessions DeckPlaySession[]
-  tournamentParticipants TournamentParticipant[]
   tournamentDeckSnapshots TournamentDeck[] @relation("DeckSnapshots")
 
   // Duel system
@@ -810,6 +809,7 @@ model Tournament {
   proxiesAllowed  Boolean            @default(false)
   streamUrl       String?            // Lien stream principal (si renseigné par créateur)
   isPublic        Boolean            @default(true)
+  publicDecklists Boolean            @default(false) // Si true, les decklists sont visibles par tous
   status          TournamentStatus   @default(DRAFT)
   organizedBy     String?            // Nom personnalisé de l'organisateur (association, entreprise, etc.)
   timezone        String             @default("Europe/Paris") // IANA timezone (ex: Europe/Paris, America/New_York)
@@ -871,7 +871,6 @@ model TournamentParticipant {
   role            ParticipantRole
   status          ParticipantStatus   @default(PENDING)
   approvalOrder   Int?                // Order in which participant was approved (for priority tracking)
-  deckId          String?             // Reference to original deck (for information only)
   tournamentDeckId String?            @unique // Snapshot of the deck at registration time (for players only)
   streamUrl       String?             // Pour streamers uniquement
   notes           String?             @db.Text
@@ -884,7 +883,6 @@ model TournamentParticipant {
   // Relations
   tournament      Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deck            Deck? @relation(fields: [deckId], references: [id])
   tournamentDeck  TournamentDeck? @relation(fields: [tournamentDeckId], references: [id])
   standing        TournamentStanding?
   checkedInBy     User? @relation("ParticipantCheckedInBy", fields: [checkedInById], references: [id])

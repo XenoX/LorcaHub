@@ -749,7 +749,7 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         <p className="text-sm text-gray-400">
                           {round.roundType === 'ELIMINATION' && (
                             <span className="inline-flex items-center gap-1.5 mr-2">
-                              <span className="w-2 h-2 bg-amber-400 rounded-full"></span>
+                              <span className="w-2 h-2 bg-purple-400 rounded-full"></span>
                               {t.tournaments.rounds.eliminationRound || 'Elimination'}
                             </span>
                           )}

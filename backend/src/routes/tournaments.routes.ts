@@ -139,6 +139,7 @@ const createTournamentSchema = z.object({
   proxiesAllowed: z.boolean().optional().default(false),
   streamUrl: z.string().url().optional(),
   isPublic: z.boolean().optional().default(true),
+  publicDecklists: z.boolean().optional().default(false),
   organizedBy: z.string().max(100).optional(),
   timezone: z.string().min(1).max(100),
   imageUrl: imageUrlSchema.optional().nullable(),
@@ -175,6 +176,7 @@ const updateTournamentSchema = z.object({
   proxiesAllowed: z.boolean().optional(),
   streamUrl: z.string().url().optional().nullable(),
   isPublic: z.boolean().optional(),
+  publicDecklists: z.boolean().optional(),
   organizedBy: z.string().max(100).optional().nullable(),
   timezone: z.string().min(1).max(100).optional(),
   imageUrl: imageUrlSchema.optional().nullable(),
@@ -1047,7 +1049,7 @@ router.get('/:id/standings', async (req: AuthRequest, res: Response) => {
     // Get tournament status
     const tournament = await prisma.tournament.findUnique({
       where: { id },
-      select: { status: true },
+      select: { status: true, publicDecklists: true },
     });
 
     if (!tournament) {
@@ -1056,8 +1058,8 @@ router.get('/:id/standings', async (req: AuthRequest, res: Response) => {
 
     const standings = await TournamentStandingsService.getStandings(id);
 
-    // If tournament is not completed, remove tournamentDeck to prevent cheating
-    if (tournament.status !== 'COMPLETED') {
+    // If tournament is not completed and publicDecklists is not enabled, remove tournamentDeck to prevent cheating
+    if (tournament.status !== 'COMPLETED' && !tournament.publicDecklists) {
       const sanitizedStandings = standings.map(standing => {
         if (!standing.participant) return standing;
 

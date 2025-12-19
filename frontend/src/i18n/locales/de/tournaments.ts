@@ -871,6 +871,16 @@ export const tournaments = {
     staffTab: 'Personal',
     historyTab: 'Verlauf',
     permissionsTab: 'Berechtigungen',
+    settingsTab: 'Einstellungen',
+
+    // Settings
+    publicDecklists: 'Öffentliche Decklists',
+    publicDecklistsDescription: 'Decklists für alle Teilnehmer während des Turniers sichtbar machen',
+    tools: 'Werkzeuge',
+    quickOptions: 'Schnelloptionen',
+    publicTournament: 'Öffentliches Turnier',
+    publicTournamentDescription: 'Das Turnier wird für alle in der Turnierliste der Website sichtbar sein',
+    broadcastMessageTitle: 'Broadcast-Nachricht',
 
     // Actions
     actions: 'Aktionen',
@@ -1045,7 +1055,10 @@ export const tournaments = {
       cancelTournamentDraft: 'Turnier abbrechen (Entwurf/Veröffentlicht)',
       cancelTournamentOngoing: 'Turnier abbrechen (Laufend)',
       cancelStart: 'Start abbrechen',
+      editPublishStart: 'Turnier bearbeiten, veröffentlichen, starten, abbrechen',
+      publishDecklists: 'Decklisten veröffentlichen',
       participantManagement: 'Teilnehmerverwaltung',
+      manageParticipants: 'Genehmigen, ablehnen, entfernen, aufgeben, einchecken',
       approveParticipant: 'Teilnehmer genehmigen',
       rejectParticipant: 'Teilnehmer ablehnen',
       waitlistParticipant: 'Teilnehmer auf Warteliste setzen',
@@ -1054,6 +1067,7 @@ export const tournaments = {
       manualCheckIn: 'Manueller Check-in (wenn Deck nicht erforderlich)',
       cancelCheckIn: 'Check-in abbrechen',
       roundManagement: 'Rundenverwaltung',
+      manageRounds: 'Runden generieren, veröffentlichen, löschen, Spiele bearbeiten',
       generateRounds: 'Runden generieren',
       publishRounds: 'Runden veröffentlichen',
       deleteRounds: 'Runden löschen',
@@ -1070,6 +1084,7 @@ export const tournaments = {
       viewHistory: 'Verlauf anzeigen',
       viewStandings: 'Rangliste anzeigen',
       viewAdminPage: 'Verwaltungsseite aufrufen',
+      viewAll: 'Verlauf, Rangliste, Decklisten (nach Turnier), Verwaltungsseite',
     },
   },
 

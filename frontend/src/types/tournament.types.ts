@@ -93,6 +93,7 @@ export interface Tournament {
   roundDurationMinutes?: number | null;
   requireDeckRegistration: boolean;
   requireApproval: boolean;
+  publicDecklists: boolean;
   structure: TournamentStructure;
   topCutSize?: number | null;
   topCutMatchFormat?: MatchFormat | null;
@@ -157,6 +158,7 @@ export interface CreateTournamentData {
   roundDurationMinutes?: number;
   requireDeckRegistration?: boolean;
   requireApproval?: boolean;
+  publicDecklists?: boolean;
   allowLateRegistration?: boolean;
   structure?: TournamentStructure;
   topCutSize?: number;
@@ -198,6 +200,7 @@ export interface UpdateTournamentData {
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
+  publicDecklists?: boolean;
 }
 
 export interface RegisterParticipantData {

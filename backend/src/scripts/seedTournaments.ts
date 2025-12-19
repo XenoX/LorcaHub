@@ -525,7 +525,6 @@ async function seedTournaments() {
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.APPROVED,
         approvalOrder: i + 1,
-        deckId: playerDeck.deck.id,
         tournamentDeckId: tournamentDeck.id,
       },
     });
@@ -622,7 +621,6 @@ async function seedTournaments() {
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.APPROVED,
         approvalOrder: i + 1,
-        deckId: playerDeck.deck.id,
         tournamentDeckId: tournamentDeck.id,
       },
     });
@@ -640,7 +638,6 @@ async function seedTournaments() {
         userId: playerDeck.playerId,
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.PENDING,
-        deckId: playerDeck.deck.id,
         tournamentDeckId: tournamentDeck.id,
         notes: 'En attente de validation du paiement',
       },
@@ -705,7 +702,6 @@ async function seedTournaments() {
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.APPROVED,
         approvalOrder: i + 1,
-        deckId: playerDeck.deck.id,
         tournamentDeckId: tournamentDeck.id,
       },
     });
@@ -722,7 +718,6 @@ async function seedTournaments() {
         userId: playerDeck.playerId,
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.WAITLISTED,
-        deckId: playerDeck.deck.id,
         tournamentDeckId: tournamentDeck.id,
         notes: 'Sur liste d\'attente',
       },
@@ -1172,7 +1167,6 @@ async function seedTournaments() {
         role: ParticipantRole.PLAYER,
         status: ParticipantStatus.APPROVED,
         approvalOrder: i + 1,
-        deckId: playerDeck.deck.id,
         tournamentDeckId: tournamentDeck.id,
       },
     });
