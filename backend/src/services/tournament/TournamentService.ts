@@ -593,8 +593,8 @@ export class TournamentService {
     });
     const isAdmin = user?.role === UserRole.ADMIN;
 
-    // Define fields that can be updated even when tournament is ongoing
-    const allowedOngoingFields = [
+    // Define fields that can be updated even when tournament has started (ongoing or completed)
+    const allowedStartedFields = [
       'headJudgeId',
       'tournamentOrganizerId',
       'streamUrl',
@@ -605,6 +605,7 @@ export class TournamentService {
       'numberOfRounds',
       'roundDurationMinutes',
       'topCutRoundDurationMinutes',
+      'isPublic',
     ];
 
     // Check if tournament is already started
@@ -616,7 +617,7 @@ export class TournamentService {
     if (isStarted && !isAdmin) {
       // For started tournaments, only keep allowed fields
       filteredData = Object.keys(data).reduce((acc, key) => {
-        if (allowedOngoingFields.includes(key)) {
+        if (allowedStartedFields.includes(key)) {
           acc[key] = (data as any)[key];
         }
         return acc;
