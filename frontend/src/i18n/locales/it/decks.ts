@@ -350,4 +350,11 @@ export const decks = {
       subtypeDistribution: 'Distribuzione per classificazione',
       noSubtypes: 'Nessuna classificazione',
     },
+    sort: {
+      default: 'Predefinito',
+      lastModifiedDesc: 'Ultima modifica (più recente)',
+      lastModifiedAsc: 'Ultima modifica (più vecchio)',
+      createdDesc: 'Data di creazione (più recente)',
+      createdAsc: 'Data di creazione (più vecchio)',
+    },
   };

@@ -23,9 +23,10 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
 import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
-import { Globe, Crown, FolderOpen, UsersRound } from 'lucide-react';
+import { Globe, Crown, FolderOpen, UsersRound, ArrowUpDown } from 'lucide-react';
 
 type TabType = 'community' | 'official' | 'myDecks' | 'teamDecks';
+type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (
@@ -34,7 +35,8 @@ const filtersToSearchParams = (
   colors: string[],
   tags: string[],
   liked: boolean,
-  collectionMin: number
+  collectionMin: number,
+  sort: SortOption
 ): URLSearchParams => {
   const params = new URLSearchParams();
 
@@ -51,6 +53,11 @@ const filtersToSearchParams = (
     params.set('collectionMin', collectionMin.toString());
   }
 
+  // Only add sort if not default
+  if (sort !== 'default') {
+    params.set('sort', sort);
+  }
+
   return params;
 };
 
@@ -61,8 +68,9 @@ const searchParamsToFilters = (params: URLSearchParams) => {
   const tags = params.get('tags')?.split(',').filter(Boolean) || [];
   const liked = params.get('liked') === 'true';
   const collectionMin = parseInt(params.get('collectionMin') || '0', 10);
+  const sort = (params.get('sort') as SortOption) || 'default';
 
-  return { tab, format, colors, tags, liked, collectionMin };
+  return { tab, format, colors, tags, liked, collectionMin, sort };
 };
 
 function DecksPageContent() {
@@ -81,6 +89,7 @@ function DecksPageContent() {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('community');
+  const [sortOption, setSortOption] = useState<SortOption>('default');
   const [deckFilters, setDeckFilters] = useState<DeckFiltersType>({
     format: undefined,
     colors: [],
@@ -93,6 +102,7 @@ function DecksPageContent() {
   useEffect(() => {
     const urlFilters = searchParamsToFilters(searchParams);
     setActiveTab(urlFilters.tab);
+    setSortOption(urlFilters.sort);
     setDeckFilters({
       format: urlFilters.format,
       colors: urlFilters.colors,
@@ -114,7 +124,8 @@ function DecksPageContent() {
         deckFilters.colors,
         deckFilters.tags,
         deckFilters.liked,
-        deckFilters.collectionMin
+        deckFilters.collectionMin,
+        sortOption
       );
       // Only update if different from current URL (use window.location.search to avoid dependency loop)
       const currentParams = new URLSearchParams(window.location.search);
@@ -123,7 +134,7 @@ function DecksPageContent() {
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, deckFilters, isInitialized, setSearchParams]);
+  }, [activeTab, deckFilters, sortOption, isInitialized, setSearchParams]);
 
   // Ref for infinite scroll observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -133,6 +144,11 @@ function DecksPageContent() {
   const sortedColorFilters = deckFilters.colors.length > 0 && deckFilters.colors.length < LORCANA_COLORS.length
     ? [...deckFilters.colors].sort((a, b) => LORCANA_COLORS.indexOf(a as typeof LORCANA_COLORS[number]) - LORCANA_COLORS.indexOf(b as typeof LORCANA_COLORS[number]))
     : undefined;
+
+  // Parse sort option into sortBy and sortOrder (only if not default)
+  const [sortBy, sortOrder] = sortOption === 'default'
+    ? [undefined, undefined]
+    : sortOption.split('_') as ['createdAt' | 'updatedAt', 'asc' | 'desc'];
 
   const queryParams = {
     format: deckFilters.format,
@@ -151,16 +167,20 @@ function DecksPageContent() {
     isFetchingNextPage,
     isLoading,
   } = useInfiniteQuery({
-    queryKey: ['decks', activeTab, queryParams],
+    queryKey: ['decks', activeTab, queryParams, sortOption],
     queryFn: ({ pageParam = 0 }) => {
-      if (activeTab === 'community' || activeTab === 'official') {
+      if (activeTab === 'community') {
+        // Community decks: pass sort params
+        return deckService.getPublicDecks({ ...queryParams, offset: pageParam, sortBy, sortOrder });
+      } else if (activeTab === 'official') {
+        // Official decks: no custom sort (uses special sorting)
         return deckService.getPublicDecks({ ...queryParams, offset: pageParam });
       } else {
         // Only fetch user decks if authenticated
         if (!user) {
           return Promise.resolve({ decks: [], total: 0, hasMore: false });
         }
-        return deckService.getAllDecks({ ...queryParams, offset: pageParam });
+        return deckService.getAllDecks({ ...queryParams, offset: pageParam, sortBy, sortOrder });
       }
     },
     getNextPageParam: (lastPage, allPages) => {
@@ -352,9 +372,9 @@ function DecksPageContent() {
           </div>
         </div>
 
-        {/* Tabs - Desktop only */}
+        {/* Tabs and Sort - Desktop only */}
         {!isMobile && (
-          <div className="mb-6">
+          <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex bg-gray-700 rounded-lg p-1 w-full md:inline-flex md:w-auto">
               <button
                 onClick={() => setActiveTab('community')}
@@ -365,7 +385,8 @@ function DecksPageContent() {
                 }`}
               >
                 <Globe className="w-5 h-5 md:hidden" />
-                <span className="hidden md:inline">{t.decks.communityDecks}</span>
+                <span className="hidden md:inline lg:hidden">{t.decks.communityShort}</span>
+                <span className="hidden lg:inline">{t.decks.communityDecks}</span>
               </button>
               <button
                 onClick={() => setActiveTab('official')}
@@ -376,7 +397,8 @@ function DecksPageContent() {
                 }`}
               >
                 <Crown className="w-5 h-5 md:hidden" />
-                <span className="hidden md:inline">{t.decks.officialDecks}</span>
+                <span className="hidden md:inline lg:hidden">{t.decks.officialShort}</span>
+                <span className="hidden lg:inline">{t.decks.officialDecks}</span>
               </button>
               <button
                 onClick={() => setActiveTab('myDecks')}
@@ -398,9 +420,28 @@ function DecksPageContent() {
                 }`}
               >
                 <UsersRound className="w-5 h-5 md:hidden" />
-                <span className="hidden md:inline">{t.decks.teamDecksTab}</span>
+                <span className="hidden md:inline lg:hidden">{t.decks.teamDecksShort}</span>
+                <span className="hidden lg:inline">{t.decks.teamDecksTab}</span>
               </button>
             </div>
+
+            {/* Sort dropdown - visible for community, myDecks and teamDecks */}
+            {activeTab !== 'official' && (
+              <div className="flex items-center gap-2">
+                <ArrowUpDown className="w-4 h-4 text-gray-400" />
+                <select
+                  value={sortOption}
+                  onChange={(e) => setSortOption(e.target.value as SortOption)}
+                  className="bg-gray-700 text-white text-sm rounded-lg px-3 py-2 border border-gray-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none cursor-pointer"
+                >
+                  <option value="default">{t.decks.sort?.default || 'Default'}</option>
+                  <option value="updatedAt_desc">{t.decks.sort?.lastModifiedDesc || 'Last modified (newest)'}</option>
+                  <option value="updatedAt_asc">{t.decks.sort?.lastModifiedAsc || 'Last modified (oldest)'}</option>
+                  <option value="createdAt_desc">{t.decks.sort?.createdDesc || 'Created (newest)'}</option>
+                  <option value="createdAt_asc">{t.decks.sort?.createdAsc || 'Created (oldest)'}</option>
+                </select>
+              </div>
+            )}
           </div>
         )}
 
@@ -551,6 +592,7 @@ function DecksPageContent() {
               !!user
             )}
             onFilterClick={() => setIsFilterOpen((prev) => !prev)}
+            isFilterOpen={isFilterOpen}
           />
           <BottomSheet
             isOpen={isFilterOpen}
@@ -563,6 +605,9 @@ function DecksPageContent() {
               onReset={handleResetFilters}
               showLikedFilter={activeTab === 'community' && !!user}
               showCollectionFilter={!!user}
+              sortOption={sortOption}
+              onSortChange={setSortOption}
+              showSortFilter={activeTab !== 'official'}
             />
           </BottomSheet>
         </>
