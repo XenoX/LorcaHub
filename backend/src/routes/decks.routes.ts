@@ -181,13 +181,14 @@ router.get('/tournament/:tournamentDeckId', async (req: Request, res: Response) 
 
     const tournament = participant.tournament;
     const isTournamentCompleted = tournament.status === 'COMPLETED';
+    const isPublicDecklists = tournament.publicDecklists;
 
-    // If tournament is completed, allow public access
-    if (isTournamentCompleted) {
+    // If tournament is completed or publicDecklists is enabled, allow public access
+    if (isTournamentCompleted || isPublicDecklists) {
       return res.json(tournamentDeck);
     }
 
-    // Tournament not completed - check if user has special permission
+    // Tournament not completed and decklists not public - check if user has special permission
     if (!userId) {
       return res.status(403).json({ error: 'You do not have permission to view this deck' });
     }

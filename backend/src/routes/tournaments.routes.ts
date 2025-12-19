@@ -1042,14 +1042,15 @@ router.post('/:id/matches/:matchId/chat', authenticate, async (req: AuthRequest,
 // ============================================
 
 // Récupérer le classement d'un tournoi
-router.get('/:id/standings', async (req: AuthRequest, res: Response) => {
+router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
+    const userId = req.userId;
 
-    // Get tournament status
+    // Get tournament with head judge info
     const tournament = await prisma.tournament.findUnique({
       where: { id },
-      select: { status: true, publicDecklists: true },
+      select: { status: true, publicDecklists: true, headJudgeId: true },
     });
 
     if (!tournament) {
@@ -1058,8 +1059,34 @@ router.get('/:id/standings', async (req: AuthRequest, res: Response) => {
 
     const standings = await TournamentStandingsService.getStandings(id);
 
-    // If tournament is not completed and publicDecklists is not enabled, remove tournamentDeck to prevent cheating
-    if (tournament.status !== 'COMPLETED' && !tournament.publicDecklists) {
+    // Check if user can view decks
+    // Decks are visible if: tournament is completed, publicDecklists is enabled, user is head judge, or user is approved judge
+    let canViewDecks = tournament.status === 'COMPLETED' || tournament.publicDecklists;
+
+    if (userId && !canViewDecks) {
+      // Head Judge can view decks
+      if (tournament.headJudgeId === userId) {
+        canViewDecks = true;
+      }
+
+      // Check if user is an approved judge
+      if (!canViewDecks) {
+        const judgeParticipation = await prisma.tournamentParticipant.findFirst({
+          where: {
+            tournamentId: id,
+            userId,
+            role: 'JUDGE',
+            status: 'APPROVED',
+          },
+        });
+        if (judgeParticipation) {
+          canViewDecks = true;
+        }
+      }
+    }
+
+    // If user cannot view decks, remove tournamentDeck from standings
+    if (!canViewDecks) {
       const sanitizedStandings = standings.map(standing => {
         if (!standing.participant) return standing;
 
