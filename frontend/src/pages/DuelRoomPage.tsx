@@ -121,6 +121,10 @@ export function DuelRoomPage() {
       },
       onRoomStatusChanged: (status) => {
         setRoom((prev) => (prev ? { ...prev, status } : null));
+        // Fallback redirect for multi-instance sync: if status becomes a game status, navigate
+        if (status === 'STARTING_HANDS' || status === 'IN_PROGRESS' || status === 'MULLIGAN') {
+          navigate(`/duel/${code}/game`);
+        }
       },
       onGameStarted: () => {
         navigate(`/duel/${code}/game`);
