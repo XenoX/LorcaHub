@@ -123,7 +123,7 @@ export function BottomSheet({ isOpen, onClose, children, title, headerRight }: B
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4">
           {children}
         </div>
       </div>

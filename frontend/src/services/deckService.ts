@@ -22,6 +22,8 @@ export interface GetDecksParams {
   showOnlyLiked?: boolean;
   offset?: number;
   limit?: number;
+  sortBy?: 'createdAt' | 'updatedAt';
+  sortOrder?: 'asc' | 'desc';
 }
 
 export const deckService = {

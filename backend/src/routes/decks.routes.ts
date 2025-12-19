@@ -30,7 +30,7 @@ const createDeckSchema = z.object({
 // Public route: Get public decks (no authentication required, but optional)
 router.get('/public', async (req: Request, res: Response) => {
   try {
-    const { format, colors, archetypes, showOnlyLiked, showOnlyOfficial, offset, limit } = req.query;
+    const { format, colors, archetypes, showOnlyLiked, showOnlyOfficial, offset, limit, sortBy, sortOrder } = req.query;
 
     // Try to get userId from token if present (optional authentication)
     const token = req.headers.authorization?.replace('Bearer ', '');
@@ -50,6 +50,10 @@ router.get('/public', async (req: Request, res: Response) => {
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
 
+    // Validate sort parameters
+    const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : undefined;
+    const validSortOrder = sortOrder === 'asc' || sortOrder === 'desc' ? sortOrder : 'desc';
+
     const result = await DeckService.getPublicDecks(
       format as 'INFINITY' | 'CORE' | undefined,
       userId,
@@ -58,7 +62,9 @@ router.get('/public', async (req: Request, res: Response) => {
       showOnlyLiked === 'true',
       showOnlyOfficial === 'true' ? true : showOnlyOfficial === 'false' ? false : undefined,
       offset ? parseInt(offset as string) : 0,
-      limit ? parseInt(limit as string) : 20
+      limit ? parseInt(limit as string) : 20,
+      validSortBy,
+      validSortOrder
     );
 
     res.json(result);
@@ -376,11 +382,15 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 // Get user's decks
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, offset, limit } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder } = req.query;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
+
+    // Validate sort parameters
+    const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : 'updatedAt';
+    const validSortOrder = sortOrder === 'asc' || sortOrder === 'desc' ? sortOrder : 'desc';
 
     const result = await DeckService.getUserDecks(
       req.userId!,
@@ -388,7 +398,9 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       colorArray,
       archetypeArray,
       offset ? parseInt(offset as string) : 0,
-      limit ? parseInt(limit as string) : 20
+      limit ? parseInt(limit as string) : 20,
+      validSortBy,
+      validSortOrder
     );
 
     res.json(result);

@@ -6,6 +6,7 @@ interface MobileDecksBarProps {
   onTabChange: (tab: 'community' | 'official' | 'myDecks' | 'teamDecks') => void;
   activeFiltersCount: number;
   onFilterClick: () => void;
+  isFilterOpen?: boolean;
 }
 
 export function MobileDecksBar({
@@ -13,6 +14,7 @@ export function MobileDecksBar({
   onTabChange,
   activeFiltersCount,
   onFilterClick,
+  isFilterOpen,
 }: MobileDecksBarProps) {
   const { t } = useLanguage();
 
@@ -65,7 +67,11 @@ export function MobileDecksBar({
         {/* Filter button */}
         <button
           onClick={onFilterClick}
-          className="relative flex flex-col items-center gap-0.5 py-2 px-4 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition"
+          className={`relative flex flex-col items-center gap-0.5 py-2 px-4 rounded-lg transition ${
+            isFilterOpen
+              ? 'bg-purple-600 text-white'
+              : 'text-gray-400 hover:text-white hover:bg-gray-800'
+          }`}
         >
           <Filter className="w-5 h-5" />
           <span className="text-[10px]">{t.collection?.filters || 'Filtres'}</span>

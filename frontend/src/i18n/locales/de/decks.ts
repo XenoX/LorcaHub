@@ -349,5 +349,12 @@ export const decks = {
     nonInkable: 'Nicht tintenbar',
     subtypeDistribution: 'Klassifikationsverteilung',
     noSubtypes: 'Keine Klassifikationen',
-  }
+  },
+  sort: {
+    default: 'Standard',
+    lastModifiedDesc: 'Zuletzt geändert (neueste)',
+    lastModifiedAsc: 'Zuletzt geändert (älteste)',
+    createdDesc: 'Erstellungsdatum (neueste)',
+    createdAsc: 'Erstellungsdatum (älteste)',
+  },
 };
