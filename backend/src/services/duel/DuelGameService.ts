@@ -418,6 +418,9 @@ export class DuelGameService {
       },
     });
 
+    // Emit room status changed (fallback for multi-instance sync)
+    DuelSocketService.emitRoomStatusChanged(roomId, DuelRoomStatus.STARTING_HANDS);
+
     // Emit game started to players
     DuelSocketService.emitGameStarted(roomId, {
       phase: 'starting',

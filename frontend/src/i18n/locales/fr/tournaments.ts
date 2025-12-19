@@ -871,6 +871,16 @@ export const tournaments = {
     staffTab: 'Staff',
     historyTab: 'Historique',
     permissionsTab: 'Permissions',
+    settingsTab: 'Paramètres',
+
+    // Settings
+    publicDecklists: 'Decklists publiques',
+    publicDecklistsDescription: 'Rendre les decklists visibles par tous les participants pendant le tournoi',
+    tools: 'Outils',
+    quickOptions: 'Options rapides',
+    publicTournament: 'Tournoi public',
+    publicTournamentDescription: 'Le tournoi sera visible par tout le monde dans la liste des tournois du site',
+    broadcastMessageTitle: 'Message de diffusion',
 
     // Actions
     actions: 'Actions',
@@ -1045,7 +1055,10 @@ export const tournaments = {
       cancelTournamentDraft: 'Annuler le tournoi (Brouillon/Publié)',
       cancelTournamentOngoing: 'Annuler le tournoi (En cours)',
       cancelStart: 'Annuler le démarrage',
+      editPublishStart: 'Modifier, publier, démarrer, annuler le tournoi',
+      publishDecklists: 'Publier les decklists',
       participantManagement: 'Gestion des participants',
+      manageParticipants: 'Approuver, refuser, retirer, drop, check-in',
       approveParticipant: 'Approuver un participant',
       rejectParticipant: 'Refuser un participant',
       waitlistParticipant: 'Mettre en liste d\'attente',
@@ -1054,6 +1067,7 @@ export const tournaments = {
       manualCheckIn: 'Check-in manuel (si deck non requis)',
       cancelCheckIn: 'Annuler un check-in',
       roundManagement: 'Gestion des rondes',
+      manageRounds: 'Générer, publier, supprimer les rondes, modifier les matchs',
       generateRounds: 'Générer les rondes',
       publishRounds: 'Publier les rondes',
       deleteRounds: 'Supprimer les rondes',
@@ -1070,6 +1084,7 @@ export const tournaments = {
       viewHistory: 'Voir l\'historique',
       viewStandings: 'Voir le classement',
       viewAdminPage: 'Accéder à la page admin',
+      viewAll: 'Historique, classement, decklists (après tournoi), page admin',
     },
   },
 

@@ -72,7 +72,7 @@ import { slugify } from '../utils/slugUtils';
 import { getDefaultTournamentBanner } from '../utils/tournamentImages';
 import { GoogleMap } from '../components/common/GoogleMap';
 import { Avatar } from '../components/common/Avatar';
-import { ColorIcons } from '../components/cards/ColorIcon';
+import { ColorIcons, sortColors } from '../components/cards/ColorIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { TournamentRegistrationModal } from '../components/tournaments/TournamentRegistrationModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
@@ -102,11 +102,14 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
   if (colors.length === 0) {
     return { color: '#FFFFFF' };
   }
-  if (colors.length === 1) {
-    const color = COLOR_MAP[colors[0]] || '#FFFFFF';
+
+  const sorted = sortColors(colors);
+
+  if (sorted.length === 1) {
+    const color = COLOR_MAP[sorted[0]] || '#FFFFFF';
     return { color, ...textStroke };
   }
-  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
+  const gradientColors = sorted.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
   return {
     backgroundImage: `linear-gradient(to right, ${gradientColors})`,
     WebkitBackgroundClip: 'text',
@@ -1843,6 +1846,7 @@ export function TournamentDetailPage() {
                   matches={matches}
                   canManage={canManageTournament || false}
                   currentUserId={user?.id}
+                  tournament={tournament}
                 />
               ) : (
                 <div className="text-center py-12">
@@ -1867,7 +1871,8 @@ export function TournamentDetailPage() {
                   tournamentStatus={tournament.status}
                   tournamentStructure={tournament.structure}
                   onViewDecklist={handleViewDecklist}
-                  showDecklistButton={tournament.status === TournamentStatus.COMPLETED && tournament.requireDeckRegistration}
+                  showDecklistButton={(tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists) && tournament.requireDeckRegistration}
+                  publicDecklists={tournament.publicDecklists}
                 />
               ) : (
                 <div className="text-center py-12">
@@ -2574,8 +2579,8 @@ export function TournamentDetailPage() {
                   {participant.role === ParticipantRole.STREAMER && (
                     <Video size={16} className="text-purple-400" />
                   )}
-                  {/* Deck colors for completed tournaments */}
-                  {tournament?.status === TournamentStatus.COMPLETED &&
+                  {/* Deck colors for completed tournaments or when publicDecklists is enabled */}
+                  {(tournament?.status === TournamentStatus.COMPLETED || tournament?.publicDecklists) &&
                     tournament?.requireDeckRegistration &&
                     participant.role === ParticipantRole.PLAYER &&
                     participant.status === ParticipantStatus.APPROVED &&

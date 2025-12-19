@@ -4,44 +4,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { deckService } from '../../services/deckService';
 import { LoadingSpinner } from '../common/LoadingSpinner';
-import { ColorIcon } from '../cards/ColorIcon';
+import { ColorIcon, sortColors } from '../cards/ColorIcon';
+import { CardStackIcon } from '../cards/CardStackIcon';
 import { Avatar } from '../common/Avatar';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { CardReferencedText } from '../decks/CardReferencedText';
 import type { DeckCard } from '../../types/deck.types';
-
-// Color map for gradient text
-const COLOR_MAP: Record<string, string> = {
-  Amber: '#FBBF24',
-  Amethyst: '#A855F7',
-  Emerald: '#10B981',
-  Ruby: '#EF4444',
-  Sapphire: '#3B82F6',
-  Steel: '#6B7280',
-};
-
-function getTitleGradientStyle(colors: string[]): React.CSSProperties {
-  const textStroke = {
-    WebkitTextStroke: '0.5px rgba(255, 255, 255, 0.3)',
-  } as React.CSSProperties;
-
-  if (colors.length === 0) {
-    return { color: '#FFFFFF' };
-  }
-  if (colors.length === 1) {
-    const color = COLOR_MAP[colors[0]] || '#FFFFFF';
-    return { color, ...textStroke };
-  }
-  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
-  return {
-    backgroundImage: `linear-gradient(to right, ${gradientColors})`,
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    backgroundClip: 'text',
-    ...textStroke,
-  };
-}
+import inkcostIcon from '../../assets/icons/inkcost.svg';
 
 interface DecklistViewModalProps {
   tournamentDeckId: string;
@@ -152,6 +122,12 @@ export function DecklistViewModal({ tournamentDeckId, playerName, playerAvatar, 
   const mainDeckCards = deck.deckCards.filter((c: DeckCard) => !c.isSideboard);
   const sideboardCards = deck.deckCards.filter((c: DeckCard) => c.isSideboard);
 
+  // Calculate card counts
+  const totalCards = mainDeckCards.reduce((sum: number, dc: DeckCard) => sum + dc.quantity, 0);
+  const nonInkableCount = mainDeckCards
+    .filter((dc: DeckCard) => !(dc.card as any).inkwell)
+    .reduce((sum: number, dc: DeckCard) => sum + dc.quantity, 0);
+
   // Format deck cards as text with card references
   const formatDeckCardsText = (cards: DeckCard[]): string => {
     return cards
@@ -181,14 +157,23 @@ export function DecklistViewModal({ tournamentDeckId, playerName, playerAvatar, 
             <h2 className="text-2xl font-bold text-white flex items-center gap-2">
               Decklist - <Avatar src={playerAvatar} username={playerName} size="sm" /> {playerName}
             </h2>
-            <p className="mt-1" style={getTitleGradientStyle(deck.colors)}>{deck.name}</p>
             <div className="flex items-center gap-2 mt-2">
-              <span className="text-sm text-gray-400">Format: {deck.format}</span>
+              <span className="text-sm text-gray-400">{deck.format}</span>
               <span className="text-gray-600">•</span>
               <div className="flex gap-1">
-                {deck.colors.map(color => (
+                {sortColors(deck.colors).map(color => (
                   <ColorIcon key={color} color={color} size="sm" />
                 ))}
+              </div>
+              <span className="text-gray-600">•</span>
+              <div className="flex items-center gap-1 text-sm text-gray-400">
+                <CardStackIcon className="w-4 h-4" />
+                <span>{totalCards}</span>
+              </div>
+              <span className="text-gray-600">•</span>
+              <div className="flex items-center gap-1 text-sm text-gray-400">
+                <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
+                <span>{nonInkableCount}</span>
               </div>
             </div>
           </div>

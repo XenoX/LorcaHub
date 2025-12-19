@@ -50,6 +50,7 @@ interface UpdateTournamentData {
   proxiesAllowed?: boolean;
   streamUrl?: string | null;
   isPublic?: boolean;
+  publicDecklists?: boolean;
   organizedBy?: string | null;
   timezone?: string;
   imageUrl?: string | null;
@@ -84,7 +85,7 @@ interface TournamentFilters {
 
 interface RegisterParticipantData {
   role: 'PLAYER' | 'JUDGE' | 'STREAMER';
-  deckId?: string;
+  deckId?: string; // ID of user's deck to create tournament deck snapshot from
   streamUrl?: string;
   notes?: string;
 }
@@ -460,9 +461,10 @@ export class TournamentService {
       });
     }
 
-    // Check if user is judge or head judge
-    let canViewDecks = false;
-    if (userId) {
+    // Check if user can view decks
+    // Decks are visible if: tournament is completed, publicDecklists is enabled, user is head judge, or user is approved judge
+    let canViewDecks = tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists;
+    if (userId && !canViewDecks) {
       // Head Judge can view decks
       if (tournament.headJudgeId === userId) {
         canViewDecks = true;
@@ -580,9 +582,24 @@ export class TournamentService {
       throw new Error('TOURNAMENT_NOT_FOUND');
     }
 
+    // Check if user is Head Judge (can only update publicDecklists)
+    const isHeadJudge = tournament.headJudgeId === userId;
+
     // Check permissions
     const canManage = await this.canManageTournament(tournamentId, userId);
-    if (!canManage) {
+
+    // Head Judge can only update publicDecklists
+    if (!canManage && isHeadJudge) {
+      // Filter to only allow publicDecklists
+      const headJudgeAllowedFields = ['publicDecklists'];
+      const requestedFields = Object.keys(data);
+      const hasOnlyAllowedFields = requestedFields.every(field => headJudgeAllowedFields.includes(field));
+
+      if (!hasOnlyAllowedFields) {
+        throw new Error('UNAUTHORIZED');
+      }
+      // Head Judge is allowed to proceed with publicDecklists update
+    } else if (!canManage) {
       throw new Error('UNAUTHORIZED');
     }
 
@@ -593,8 +610,8 @@ export class TournamentService {
     });
     const isAdmin = user?.role === UserRole.ADMIN;
 
-    // Define fields that can be updated even when tournament is ongoing
-    const allowedOngoingFields = [
+    // Define fields that can be updated even when tournament has started (ongoing or completed)
+    const allowedStartedFields = [
       'headJudgeId',
       'tournamentOrganizerId',
       'streamUrl',
@@ -605,6 +622,8 @@ export class TournamentService {
       'numberOfRounds',
       'roundDurationMinutes',
       'topCutRoundDurationMinutes',
+      'isPublic',
+      'publicDecklists',
     ];
 
     // Check if tournament is already started
@@ -616,7 +635,7 @@ export class TournamentService {
     if (isStarted && !isAdmin) {
       // For started tournaments, only keep allowed fields
       filteredData = Object.keys(data).reduce((acc, key) => {
-        if (allowedOngoingFields.includes(key)) {
+        if (allowedStartedFields.includes(key)) {
           acc[key] = (data as any)[key];
         }
         return acc;
@@ -682,6 +701,7 @@ export class TournamentService {
     if (filteredData.proxiesAllowed !== undefined) updateData.proxiesAllowed = filteredData.proxiesAllowed;
     if (filteredData.streamUrl !== undefined) updateData.streamUrl = filteredData.streamUrl;
     if (filteredData.isPublic !== undefined) updateData.isPublic = filteredData.isPublic;
+    if (filteredData.publicDecklists !== undefined) updateData.publicDecklists = filteredData.publicDecklists;
     if (filteredData.organizedBy !== undefined) updateData.organizedBy = filteredData.organizedBy;
     if (filteredData.timezone !== undefined) updateData.timezone = filteredData.timezone;
     if (filteredData.imageUrl !== undefined) updateData.imageUrl = filteredData.imageUrl;
@@ -1378,14 +1398,14 @@ export class TournamentService {
     }
 
     // Check if user can see tournament decks
-    // Only approved judges and head judge can see decks
+    // Visible if: approved judge, head judge, or publicDecklists is enabled
     const isApprovedJudge = userParticipation &&
       userParticipation.role === ParticipantRole.JUDGE &&
       userParticipation.status === ParticipantStatus.APPROVED;
 
     const isHeadJudge = tournament.headJudgeId === userId;
 
-    const canViewDecks = isApprovedJudge || isHeadJudge;
+    const canViewDecks = isApprovedJudge || isHeadJudge || tournament.publicDecklists;
 
     const participants = await prisma.tournamentParticipant.findMany({
       where: { tournamentId },

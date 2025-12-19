@@ -556,7 +556,11 @@ export function Header() {
                 {/* User Info (top) - Only for authenticated users */}
                 {isAuthenticated && user && (
                   <div className="mb-4 pb-4 border-b border-amber-500/10">
-                    <div className="flex items-center gap-3 px-2">
+                    <Link
+                      to="/profile"
+                      onClick={() => closeMobileMenu()}
+                      className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-amber-500/10 transition-all duration-200"
+                    >
                       {user.avatar ? (
                         <img
                           src={user.avatar}
@@ -572,7 +576,7 @@ export function Header() {
                         <p className="text-sm font-medium text-gray-200 truncate">{user.displayName}</p>
                         <p className="text-xs text-gray-400 truncate">{user.email}</p>
                       </div>
-                    </div>
+                    </Link>
                   </div>
                 )}
 
@@ -778,13 +782,6 @@ export function Header() {
                 {isAuthenticated && user && (
                   <div className="pt-3 border-t border-amber-500/10">
                     <div className="flex flex-col gap-1">
-                      <Link
-                        to="/profile"
-                        onClick={() => closeMobileMenu()}
-                        className="px-4 py-2.5 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 rounded-lg transition-all duration-200"
-                      >
-                        {t.nav.profile}
-                      </Link>
                       <Link
                         to="/profile/tournaments"
                         onClick={() => closeMobileMenu()}

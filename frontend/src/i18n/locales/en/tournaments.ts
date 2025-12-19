@@ -871,6 +871,16 @@ export const tournaments = {
     staffTab: 'Staff',
     historyTab: 'History',
     permissionsTab: 'Permissions',
+    settingsTab: 'Settings',
+
+    // Settings
+    publicDecklists: 'Public Decklists',
+    publicDecklistsDescription: 'Make decklists visible to all participants during the tournament',
+    tools: 'Tools',
+    quickOptions: 'Quick Options',
+    publicTournament: 'Public Tournament',
+    publicTournamentDescription: 'The tournament will be visible to everyone in the site\'s tournament list',
+    broadcastMessageTitle: 'Broadcast Message',
 
     // Actions
     actions: 'Actions',
@@ -1045,7 +1055,10 @@ export const tournaments = {
       cancelTournamentDraft: 'Cancel tournament (Draft/Published)',
       cancelTournamentOngoing: 'Cancel tournament (Ongoing)',
       cancelStart: 'Cancel start',
+      editPublishStart: 'Edit, publish, start, cancel tournament',
+      publishDecklists: 'Publish decklists',
       participantManagement: 'Participant Management',
+      manageParticipants: 'Approve, reject, remove, drop, check-in',
       approveParticipant: 'Approve participant',
       rejectParticipant: 'Reject participant',
       waitlistParticipant: 'Waitlist participant',
@@ -1054,6 +1067,7 @@ export const tournaments = {
       manualCheckIn: 'Manual check-in (if deck not required)',
       cancelCheckIn: 'Cancel check-in',
       roundManagement: 'Round Management',
+      manageRounds: 'Generate, publish, delete rounds, edit matches',
       generateRounds: 'Generate rounds',
       publishRounds: 'Publish rounds',
       deleteRounds: 'Delete rounds',
@@ -1070,6 +1084,7 @@ export const tournaments = {
       viewHistory: 'View history',
       viewStandings: 'View standings',
       viewAdminPage: 'Access admin page',
+      viewAll: 'History, standings, decklists (post-tournament), admin page',
     },
   },
 

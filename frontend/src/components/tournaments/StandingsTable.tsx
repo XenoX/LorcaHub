@@ -15,9 +15,10 @@ interface StandingsTableProps {
   hideMatchPoints?: boolean; // If true, hide the match points column
   startRankOffset?: number; // Offset to add to rank display (e.g., for continuing ranks after top cut)
   originalRanks?: Map<string, number>; // Map of standing.id to original rank (for filtered views)
+  publicDecklists?: boolean; // If true, show deck colors even if tournament is not completed
 }
 
-export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false, startRankOffset = 0, originalRanks }: StandingsTableProps) {
+export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false, startRankOffset = 0, originalRanks, publicDecklists = false }: StandingsTableProps) {
   const t = useTranslation();
   const navigate = useNavigate();
   const formatPercentage = (value: number): string => {
@@ -249,7 +250,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
                             <Eye size={12} className="text-gray-400 group-hover:text-blue-400 transition-colors" />
                           </button>
                         )}
-                        {!showDecklistButton && tournamentStatus === 'COMPLETED' && standing.participant.tournamentDeck?.colors && (
+                        {!showDecklistButton && (tournamentStatus === 'COMPLETED' || publicDecklists) && standing.participant.tournamentDeck?.colors && (
                           <ColorIcons colors={standing.participant.tournamentDeck.colors} size="sm" />
                         )}
                       </div>

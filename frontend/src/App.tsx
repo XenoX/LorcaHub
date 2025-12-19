@@ -65,6 +65,7 @@ import { DuelLobbyPage } from './pages/DuelLobbyPage'
 import { DuelRoomPage } from './pages/DuelRoomPage'
 import { DuelGamePage } from './pages/DuelGamePage'
 import { PopularCardsPage } from './pages/PopularCardsPage'
+import { useIsMobileDevice } from './hooks/useIsMobileDevice'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -77,6 +78,7 @@ const queryClient = new QueryClient({
 
 function CardsPage() {
   const { t } = useLanguage();
+  const isMobile = useIsMobileDevice();
 
   return (
     <ProxyProvider>
@@ -90,6 +92,8 @@ function CardsPage() {
         <Header />
         <CardList />
         <Footer />
+        {/* Spacer for fixed bottom bar on mobile */}
+        {isMobile && <div className="h-16" />}
       </div>
     </ProxyProvider>
   );

@@ -1,8 +1,10 @@
 import { Trophy, Users } from 'lucide-react';
 import { useRef, useEffect, useState, useMemo } from 'react';
-import { TournamentMatch, TournamentRound } from '../../types/tournament.types';
+import { TournamentMatch, TournamentRound, Tournament, ParticipantRole, TournamentStatus } from '../../types/tournament.types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { Avatar } from '../common/Avatar';
+import { ColorIcons } from '../cards/ColorIcon';
+import { DecklistViewModal } from './DecklistViewModal';
 
 interface BracketViewProps {
   rounds: TournamentRound[];
@@ -10,16 +12,46 @@ interface BracketViewProps {
   canManage: boolean; // Reserved for future use (editing matches from bracket view)
   dataUpdatedAt?: number; // Timestamp of last data update for displaying "Updated Xs ago"
   currentUserId?: string; // Current user ID to highlight their name
+  tournament?: Tournament; // Tournament data for accessing participants and publicDecklists
 }
 
 interface BracketMatch extends TournamentMatch {
   round: TournamentRound;
 }
 
-export function BracketView({ rounds, matches, currentUserId }: BracketViewProps) {
+export function BracketView({ rounds, matches, currentUserId, tournament }: BracketViewProps) {
   const t = useTranslation();
   const bracketRef = useRef<HTMLDivElement>(null);
   const [matchPositions, setMatchPositions] = useState<Map<string, DOMRect>>(new Map());
+  const [showDecklistModal, setShowDecklistModal] = useState(false);
+  const [selectedDecklistInfo, setSelectedDecklistInfo] = useState<{ tournamentDeckId: string; playerName: string } | null>(null);
+
+  // Get tournament deck colors for a player
+  const getPlayerDeckColors = (playerId: string | null): string[] | undefined => {
+    if (!playerId || !tournament?.participants) return undefined;
+    const participant = tournament.participants.find(
+      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+    );
+    return participant?.tournamentDeck?.colors;
+  };
+
+  // Get tournament deck ID for a player
+  const getPlayerTournamentDeckId = (playerId: string | null): string | undefined => {
+    if (!playerId || !tournament?.participants) return undefined;
+    const participant = tournament.participants.find(
+      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+    );
+    return participant?.tournamentDeckId;
+  };
+
+  // Handle deck color click
+  const handleViewDecklist = (playerId: string | null, playerName: string) => {
+    const tournamentDeckId = getPlayerTournamentDeckId(playerId);
+    if (tournamentDeckId) {
+      setSelectedDecklistInfo({ tournamentDeckId, playerName });
+      setShowDecklistModal(true);
+    }
+  };
 
   // Filter elimination rounds and sort by round number - memoize to prevent infinite loops
   const eliminationRounds = useMemo(
@@ -128,6 +160,18 @@ export function BracketView({ rounds, matches, currentUserId }: BracketViewProps
                 <span className={`text-xs sm:text-sm truncate ${isWinner(match.player1Id) ? 'text-white font-semibold' : 'text-gray-300'} ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
                   {match.player1.username || match.player1.discordUsername || 'Player'}
                 </span>
+                {/* Deck colors for public decklists or completed tournament */}
+                {(tournament?.publicDecklists || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleViewDecklist(match.player1Id, match.player1?.username || match.player1?.discordUsername || 'Player');
+                    }}
+                    className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
+                  >
+                    <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
+                  </button>
+                )}
               </>
             ) : (
               <span className="text-xs sm:text-sm text-gray-500">TBD</span>
@@ -156,6 +200,18 @@ export function BracketView({ rounds, matches, currentUserId }: BracketViewProps
                 <span className={`text-xs sm:text-sm truncate ${isWinner(match.player2Id) ? 'text-white font-semibold' : 'text-gray-300'} ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
                   {match.player2.username || match.player2.discordUsername || 'Player'}
                 </span>
+                {/* Deck colors for public decklists or completed tournament */}
+                {(tournament?.publicDecklists || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleViewDecklist(match.player2Id, match.player2?.username || match.player2?.discordUsername || 'Player');
+                    }}
+                    className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
+                  >
+                    <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
+                  </button>
+                )}
               </>
             ) : match.isBye ? (
               <span className="text-xs sm:text-sm text-gray-500 italic">Bye</span>
@@ -298,6 +354,18 @@ export function BracketView({ rounds, matches, currentUserId }: BracketViewProps
             {(matchesByRound.get(thirdPlaceRound.id) || []).map(match => renderMatch(match))}
           </div>
         </div>
+      )}
+
+      {/* Decklist Modal */}
+      {showDecklistModal && selectedDecklistInfo && (
+        <DecklistViewModal
+          tournamentDeckId={selectedDecklistInfo.tournamentDeckId}
+          playerName={selectedDecklistInfo.playerName}
+          onClose={() => {
+            setShowDecklistModal(false);
+            setSelectedDecklistInfo(null);
+          }}
+        />
       )}
     </div>
   );

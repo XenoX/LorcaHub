@@ -177,7 +177,9 @@ export class DeckService {
     colors?: string[],
     archetypes?: string[],
     offset: number = 0,
-    limit: number = 20
+    limit: number = 20,
+    sortBy: 'createdAt' | 'updatedAt' = 'updatedAt',
+    sortOrder: 'asc' | 'desc' = 'desc'
   ) {
     const where: any = { userId };
     if (format) {
@@ -247,7 +249,7 @@ export class DeckService {
           },
         },
       },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: { [sortBy]: sortOrder },
       skip: offset,
       take: limit,
     });
@@ -687,7 +689,9 @@ export class DeckService {
     showOnlyLiked?: boolean,
     showOnlyOfficial?: boolean,
     offset: number = 0,
-    limit: number = 20
+    limit: number = 20,
+    sortBy?: 'createdAt' | 'updatedAt',
+    sortOrder: 'asc' | 'desc' = 'desc'
   ) {
     const where: any = {
       isPublic: true,
@@ -818,7 +822,14 @@ export class DeckService {
       // Apply pagination manually
       decks = sortedDecks.slice(offset, offset + limit);
     } else {
-      // Community decks: regular pagination with likes sorting
+      // Community decks: use custom sort if provided, otherwise default to likes count
+      const orderByClause = sortBy
+        ? { [sortBy]: sortOrder }
+        : [
+            { likes: { _count: 'desc' as const } },
+            { createdAt: 'desc' as const },
+          ];
+
       decks = await prisma.deck.findMany({
         where,
         include: {
@@ -853,16 +864,7 @@ export class DeckService {
             },
           } : false,
         },
-        orderBy: [
-          {
-            likes: {
-              _count: 'desc',
-            },
-          },
-          {
-            createdAt: 'desc',
-          },
-        ],
+        orderBy: orderByClause,
         skip: offset,
         take: limit,
       });

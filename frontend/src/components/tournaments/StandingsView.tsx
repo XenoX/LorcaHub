@@ -10,6 +10,7 @@ interface StandingsViewProps {
   tournamentStructure: TournamentStructure;
   onViewDecklist?: (tournamentDeckId: string, playerName: string, playerAvatar?: string | null) => void;
   showDecklistButton?: boolean;
+  publicDecklists?: boolean;
 }
 
 // Search input component to avoid repetition
@@ -64,7 +65,7 @@ function computeOriginalRanks(sortedStandings: TournamentStanding[]): Map<string
   return ranksMap;
 }
 
-export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton }: StandingsViewProps) {
+export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton, publicDecklists }: StandingsViewProps) {
   const t = useTranslation();
   const isHybrid = tournamentStructure === 'HYBRID';
   const hasTopCutStarted = standings.some(s => s.finalPlacement !== null);
@@ -99,34 +100,40 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
       return b.ogwPercent - a.ogwPercent;
     });
 
-    // Playoff standings: only players with finalPlacement
-    const playoffStandings = standings
-      .filter(s => s.finalPlacement !== null)
-      .sort((a, b) => (a.finalPlacement || 0) - (b.finalPlacement || 0));
+    // Playoff standings: players who participated in elimination rounds
+    // A player participated in elimination if they have finalPlacement OR have elimination matches (wins or losses > 0)
+    const eliminationParticipants = standings.filter(s =>
+      s.finalPlacement !== null || s.eliminationWins > 0 || s.eliminationLosses > 0
+    );
+
+    const playoffStandings = [...eliminationParticipants].sort((a, b) => {
+      // Players with finalPlacement come first, sorted by placement
+      if (a.finalPlacement !== null && b.finalPlacement !== null) {
+        return a.finalPlacement - b.finalPlacement;
+      }
+      if (a.finalPlacement !== null) return -1;
+      if (b.finalPlacement !== null) return 1;
+      // For players still in bracket (no finalPlacement), sort by elimination wins then Swiss performance
+      if (b.eliminationWins !== a.eliminationWins) return b.eliminationWins - a.eliminationWins;
+      if (b.matchPoints !== a.matchPoints) return b.matchPoints - a.matchPoints;
+      if (b.omwPercent !== a.omwPercent) return b.omwPercent - a.omwPercent;
+      if (b.gwPercent !== a.gwPercent) return b.gwPercent - a.gwPercent;
+      return b.ogwPercent - a.ogwPercent;
+    });
 
     // Final standings: merged view
-    // Playoff players (with finalPlacement) sorted by finalPlacement
-    const finalPlayoffStandings = standings
-      .filter(s => s.finalPlacement !== null)
-      .sort((a, b) => (a.finalPlacement || 0) - (b.finalPlacement || 0));
+    const finalPlayoffStandings = playoffStandings;
 
-    // Rest of players (no finalPlacement) sorted by Swiss standings
+    // Playoff participant IDs for filtering Swiss standings
+    const playoffParticipantIds = new Set(eliminationParticipants.map(s => s.participantId));
+
+    // Rest of players (not in playoff) sorted by Swiss standings
     const finalSwissStandings = standings
-      .filter(s => s.finalPlacement === null)
+      .filter(s => !playoffParticipantIds.has(s.participantId))
       .sort((a, b) => {
-        // First by match points
-        if (b.matchPoints !== a.matchPoints) {
-          return b.matchPoints - a.matchPoints;
-        }
-        // Then by OMW%
-        if (b.omwPercent !== a.omwPercent) {
-          return b.omwPercent - a.omwPercent;
-        }
-        // Then by GW%
-        if (b.gwPercent !== a.gwPercent) {
-          return b.gwPercent - a.gwPercent;
-        }
-        // Finally by OGW%
+        if (b.matchPoints !== a.matchPoints) return b.matchPoints - a.matchPoints;
+        if (b.omwPercent !== a.omwPercent) return b.omwPercent - a.omwPercent;
+        if (b.gwPercent !== a.gwPercent) return b.gwPercent - a.gwPercent;
         return b.ogwPercent - a.ogwPercent;
       });
 
@@ -185,6 +192,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
               onViewDecklist={onViewDecklist}
               showDecklistButton={showDecklistButton}
               originalRanks={roundsSearchQuery.trim() ? computeOriginalRanks(swissStandings) : undefined}
+              publicDecklists={publicDecklists}
             />
           </div>
         ) : activeTab === 'playoff' ? (
@@ -202,6 +210,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
               onViewDecklist={onViewDecklist}
               showDecklistButton={showDecklistButton}
               originalRanks={playoffSearchQuery.trim() ? computeOriginalRanks(playoffStandings) : undefined}
+              publicDecklists={publicDecklists}
             />
           </div>
         ) : (
@@ -224,6 +233,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
                 onViewDecklist={onViewDecklist}
                 showDecklistButton={showDecklistButton}
                 originalRanks={finalSearchQuery.trim() ? computeOriginalRanks(finalPlayoffStandings) : undefined}
+                publicDecklists={publicDecklists}
               />
             </div>
 
@@ -242,6 +252,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
                   showDecklistButton={showDecklistButton}
                   startRankOffset={finalPlayoffStandings.length}
                   originalRanks={finalSearchQuery.trim() ? computeOriginalRanks(finalSwissStandings) : undefined}
+                  publicDecklists={publicDecklists}
                 />
               </div>
             )}
@@ -297,6 +308,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
         onViewDecklist={onViewDecklist}
         showDecklistButton={showDecklistButton}
         originalRanks={simpleSearchQuery.trim() ? computeOriginalRanks(sortedStandings) : undefined}
+        publicDecklists={publicDecklists}
       />
     </div>
   );

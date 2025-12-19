@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Trophy, Edit2, AlertTriangle, Layers, Clock, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar } from '../common/Avatar';
+import { ColorIcons } from '../cards/ColorIcon';
 import { ResultModal } from './ResultModal';
 import { EditMatchModal } from './EditMatchModal';
 import { MatchIncidentModal } from './MatchIncidentModal';
@@ -365,6 +366,15 @@ export function MatchesTable({
     return participant?.tournamentDeckId;
   };
 
+  // Get tournament deck colors for a player
+  const getPlayerDeckColors = (playerId: string | null): string[] | undefined => {
+    if (!playerId) return undefined;
+    const participant = tournament.participants?.find(
+      p => p.userId === playerId && p.role === ParticipantRole.PLAYER
+    );
+    return participant?.tournamentDeck?.colors;
+  };
+
   // Handle deck icon click
   const handleViewDecklist = (playerId: string | null, playerName: string) => {
     const tournamentDeckId = getPlayerTournamentDeckId(playerId);
@@ -456,7 +466,7 @@ export function MatchesTable({
               <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.player2}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.result}</th>
               <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">Lore</th>
-              {canEdit && tournament.status !== TournamentStatus.COMPLETED && (
+              {(canEdit || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
                 <th className="text-right py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.actions}</th>
               )}
             </tr>
@@ -506,13 +516,26 @@ export function MatchesTable({
                         >
                           {match.player1.username || match.player1.discordUsername}
                         </button>
+                        {/* Deck colors for public decklists or completed tournament */}
+                        {(tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewDecklist(match.player1Id, match.player1?.username || match.player1?.discordUsername || 'Player 1');
+                            }}
+                            className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity"
+                          >
+                            <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
+                          </button>
+                        )}
                         {match.winnerId === match.player1Id && (
                           <Trophy size={16} className="text-yellow-400" />
                         )}
                         {match.player1Id && duplicatePlayers.has(match.player1Id) && (
                           <span className="text-red-400 text-xs font-semibold">⚠️</span>
                         )}
-                        {canViewDecklists && getPlayerTournamentDeckId(match.player1Id) && (
+                        {/* Deck view icon for judges (only if decklists not publicly visible) */}
+                        {!tournament.publicDecklists && tournament.status !== TournamentStatus.COMPLETED && canViewDecklists && getPlayerTournamentDeckId(match.player1Id) && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -569,13 +592,26 @@ export function MatchesTable({
                       >
                         {match.player2.username || match.player2.discordUsername}
                       </button>
+                      {/* Deck colors for public decklists or completed tournament */}
+                      {(tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewDecklist(match.player2Id, match.player2?.username || match.player2?.discordUsername || 'Player 2');
+                          }}
+                          className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity"
+                        >
+                          <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
+                        </button>
+                      )}
                       {match.winnerId === match.player2Id && (
                         <Trophy size={16} className="text-yellow-400" />
                       )}
                       {match.player2Id && duplicatePlayers.has(match.player2Id) && (
                         <span className="text-red-400 text-xs font-semibold">⚠️</span>
                       )}
-                      {canViewDecklists && getPlayerTournamentDeckId(match.player2Id) && (
+                      {/* Deck view icon for judges (only if decklists not publicly visible) */}
+                      {!tournament.publicDecklists && tournament.status !== TournamentStatus.COMPLETED && canViewDecklists && getPlayerTournamentDeckId(match.player2Id) && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -621,11 +657,11 @@ export function MatchesTable({
                 </td>
 
                 {/* Actions */}
-                {canEdit && tournament.status !== TournamentStatus.COMPLETED && (
+                {(canEdit || canAddTimeExtensionProp) && tournament.status !== TournamentStatus.COMPLETED && (
                   <td className="py-3 px-4">
                     <div className="flex items-center justify-end gap-2">
                       {/* Report Result button - for PENDING/IN_PROGRESS matches */}
-                      {canReportResult(match) && (
+                      {canEdit && canReportResult(match) && (
                         <button
                           onClick={() => handleReportClick(match)}
                           className="p-2 lg:px-3 lg:py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-1.5"

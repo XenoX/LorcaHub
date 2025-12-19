@@ -34,11 +34,11 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
       return () => clearTimeout(timer);
     }
   }, []);
-  // For SE tournaments, check if there are multiple players at 3rd place (no third place match)
-  const isSingleElimination = tournamentStructure === 'SINGLE_ELIMINATION';
+  // For SE/Hybrid tournaments, check if there are multiple players at 3rd place (no third place match)
+  const hasBracketPhase = tournamentStructure === 'SINGLE_ELIMINATION' || tournamentStructure === 'HYBRID';
   let podiumPlayers = standings.slice(0, 3);
 
-  if (isSingleElimination && standings.length >= 4) {
+  if (hasBracketPhase && standings.length >= 4) {
     // Check if 3rd and 4th have the same finalPlacement (both losers of semifinals)
     const third = standings[2];
     const fourth = standings[3];
@@ -151,7 +151,46 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
         <h3 className="text-xl font-bold text-white">Podium</h3>
       </div>
 
-      <div className="flex items-end justify-center gap-4 md:gap-8 mb-8 relative z-20">
+      {/* Mobile: Vertical list */}
+      <div className="md:hidden space-y-3 relative z-20">
+        {podiumPlayers.map((standing, index) => {
+          const position = index + 1;
+          const style = getPositionStyle(position, podiumPlayers.length === 4);
+
+          return (
+            <div
+              key={standing.id}
+              className={`flex items-center gap-4 p-3 ${style.bg} border ${style.border} rounded-lg`}
+            >
+              <div className={`w-8 h-8 flex items-center justify-center rounded-full ${style.bg} border ${style.border}`}>
+                {position === 1 ? (
+                  <Trophy size={16} className={style.iconColor} />
+                ) : (
+                  <span className={`font-bold ${style.iconColor}`}>{position}</span>
+                )}
+              </div>
+              <Avatar
+                src={standing.participant?.user?.avatar || null}
+                alt={standing.participant?.user?.username || standing.participant?.user?.discordUsername || 'Player'}
+                size="sm"
+              />
+              <div className="flex-1">
+                <p className="font-bold text-white">
+                  {standing.participant?.user?.username || standing.participant?.user?.discordUsername}
+                </p>
+                {tournamentStructure === 'SWISS' && (
+                  <p className="text-sm text-gray-400">
+                    {standing.matchPoints} pts
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop: Horizontal podium */}
+      <div className="hidden md:flex items-end justify-center gap-8 mb-8 relative z-20">
         {podiumPlayers.map((standing, index) => {
           const position = index + 1;
           const hasTwoThirdPlace = podiumPlayers.length === 4;
@@ -168,7 +207,6 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
               >
                 {position === 1 && <Trophy size={32} className={style.iconColor} />}
                 {position === 2 && <Medal size={24} className={style.iconColor} />}
-                {(position === 3 || position === 4) && <Medal size={20} className={style.iconColor} />}
                 <Avatar
                   src={standing.participant?.user?.avatar || null}
                   alt={standing.participant?.user?.username || standing.participant?.user?.discordUsername || 'Player'}

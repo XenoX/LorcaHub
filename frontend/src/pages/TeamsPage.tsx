@@ -398,6 +398,9 @@ export function TeamsPage() {
         </main>
 
         <Footer />
+
+        {/* Spacer for fixed bottom bar on mobile */}
+        {isMobile && <div className="h-16" />}
       </div>
 
       {/* Mobile Filter Bar - Hidden when bottom sheet is open */}

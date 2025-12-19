@@ -3,8 +3,10 @@ import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types';
 import { LORCANA_COLORS } from '@/types/card.types';
 import { ColorIcon } from '@/components/cards/ColorIcon';
 import { CollectionThreshold } from './CollectionThreshold';
-import { Heart, RotateCcw } from 'lucide-react';
+import { Heart, RotateCcw, ArrowUpDown } from 'lucide-react';
 import type { DeckFiltersType } from './DeckFilters';
+
+type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc';
 
 interface DeckFiltersContentProps {
   filters: DeckFiltersType;
@@ -12,6 +14,9 @@ interface DeckFiltersContentProps {
   onReset: () => void;
   showLikedFilter: boolean;
   showCollectionFilter: boolean;
+  sortOption?: SortOption;
+  onSortChange?: (sort: SortOption) => void;
+  showSortFilter?: boolean;
 }
 
 export function DeckFiltersContent({
@@ -20,6 +25,9 @@ export function DeckFiltersContent({
   onReset,
   showLikedFilter,
   showCollectionFilter,
+  sortOption,
+  onSortChange,
+  showSortFilter,
 }: DeckFiltersContentProps) {
   const { t } = useLanguage();
 
@@ -55,6 +63,27 @@ export function DeckFiltersContent({
 
   return (
     <div className="space-y-6">
+      {/* Sort */}
+      {showSortFilter && sortOption && onSortChange && (
+        <div>
+          <label className="block text-sm font-medium text-gray-400 mb-3 flex items-center gap-2">
+            <ArrowUpDown className="w-4 h-4" />
+            {t.cardList?.sortBy || 'Sort by'}
+          </label>
+          <select
+            value={sortOption}
+            onChange={(e) => onSortChange(e.target.value as SortOption)}
+            className="w-full bg-gray-700 text-white text-sm rounded-lg px-4 py-3 border border-gray-600 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none"
+          >
+            <option value="default">{t.decks.sort?.default || 'Default'}</option>
+            <option value="updatedAt_desc">{t.decks.sort?.lastModifiedDesc || 'Last modified (newest)'}</option>
+            <option value="updatedAt_asc">{t.decks.sort?.lastModifiedAsc || 'Last modified (oldest)'}</option>
+            <option value="createdAt_desc">{t.decks.sort?.createdDesc || 'Created (newest)'}</option>
+            <option value="createdAt_asc">{t.decks.sort?.createdAsc || 'Created (oldest)'}</option>
+          </select>
+        </div>
+      )}
+
       {/* Format */}
       <div>
         <label className="block text-sm font-medium text-gray-400 mb-3">
