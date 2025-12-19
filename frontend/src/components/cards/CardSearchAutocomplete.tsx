@@ -17,6 +17,7 @@ interface CardSearchAutocompleteProps {
   language: string;
   placeholder?: string;
   autoFocus?: boolean;
+  openUpward?: boolean;
 }
 
 export function CardSearchAutocomplete({
@@ -25,6 +26,7 @@ export function CardSearchAutocomplete({
   language,
   placeholder,
   autoFocus,
+  openUpward,
 }: CardSearchAutocompleteProps) {
   const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -280,7 +282,9 @@ export function CardSearchAutocomplete({
       {isOpen && suggestions && (
         <div
           ref={dropdownRef}
-          className="absolute z-50 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-96 overflow-y-auto"
+          className={`absolute z-50 w-full bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-96 overflow-y-auto ${
+            openUpward ? 'bottom-full mb-1' : 'mt-1'
+          }`}
         >
           {/* Loading state */}
           {isLoading && (
