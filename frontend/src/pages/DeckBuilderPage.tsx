@@ -29,7 +29,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { CardDetailsModal } from '../components/cards/CardDetailsModal';
-import { ColorIcons, ColorIcon } from '../components/cards/ColorIcon';
+import { ColorIcons, ColorIcon, sortColors } from '../components/cards/ColorIcon';
 import { CardStackIcon } from '../components/cards/CardStackIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckStatistics } from '../components/decks/DeckStatistics';
@@ -75,15 +75,17 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
     };
   }
 
-  if (colors.length === 1) {
-    const color = INK_COLOR_MAP[colors[0]] || '#FBBF24';
+  const sorted = sortColors(colors);
+
+  if (sorted.length === 1) {
+    const color = INK_COLOR_MAP[sorted[0]] || '#FBBF24';
     return {
       backgroundImage: `linear-gradient(to right, ${color}, ${color})`,
     };
   }
 
   // Multiple colors: gradient
-  const gradientColors = colors.map(c => INK_COLOR_MAP[c] || '#6B7280').join(', ');
+  const gradientColors = sorted.map(c => INK_COLOR_MAP[c] || '#6B7280').join(', ');
   return {
     backgroundImage: `linear-gradient(to right, ${gradientColors})`,
   };

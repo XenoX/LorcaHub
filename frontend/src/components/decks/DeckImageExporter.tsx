@@ -8,6 +8,7 @@ import type { Language } from '../../i18n/translations';
 import inkwellIcon from '../../assets/icons/inkwell.svg';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
 import { CardStackIcon } from '../cards/CardStackIcon';
+import { sortColors } from '../cards/ColorIcon';
 
 export type ExportViewMode = 'stack' | 'badge' | 'list';
 export type ExportSortMode = 'type' | 'cost' | 'name' | 'custom';
@@ -98,7 +99,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
 
     // Multiple colors: use SVG with gradient using all deck colors
     const gradientId = `title-gradient-${deck.id}`;
-    const colors = deck.colors.map(c => COLOR_MAP[c] || '#6B7280');
+    const colors = sortColors(deck.colors).map(c => COLOR_MAP[c] || '#6B7280');
 
     return (
       <svg width={estimatedWidth} height={svgHeight} style={{ overflow: 'visible' }}>
@@ -152,7 +153,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
     }
 
     // Multiple colors: create gradient using all deck colors
-    const colorStops = deck.colors.map(c => `${COLOR_MAP[c] || '#6B7280'}40`).join(', ');
+    const colorStops = sortColors(deck.colors).map(c => `${COLOR_MAP[c] || '#6B7280'}40`).join(', ');
     return {
       background: `linear-gradient(135deg, ${colorStops}, #1F2937)`,
     };

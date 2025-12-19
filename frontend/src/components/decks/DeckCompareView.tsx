@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { DeckWithCards } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { compareDeckCards, calculateDeckStats, getManaCurveData } from '../../utils/deckComparison';
-import { ColorIcon } from '../cards/ColorIcon';
+import { ColorIcon, sortColors } from '../cards/ColorIcon';
 import { CardStackIcon } from '../cards/CardStackIcon';
 import type { CardComparison } from '../../utils/deckComparison';
 import { CardDetailsModal } from '../cards/CardDetailsModal';
@@ -65,7 +65,7 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
             <span className="font-semibold text-white">{translation?.name || 'Unknown'}</span>
             {card?.colors && card.colors.length > 0 && (
               <div className="flex gap-1">
-                {card.colors.map((color) => (
+                {sortColors(card.colors).map((color) => (
                   <ColorIcon key={color} color={color} size="sm" />
                 ))}
               </div>
@@ -115,7 +115,7 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
           <div className="flex items-center gap-3 mb-3">
             {deck1.colors.length > 0 && (
               <div className="flex gap-1.5">
-                {deck1.colors.map((color) => (
+                {sortColors(deck1.colors).map((color) => (
                   <ColorIcon key={color} color={color} size="sm" />
                 ))}
               </div>
@@ -153,7 +153,7 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
           <div className="flex items-center gap-3 mb-3">
             {deck2.colors.length > 0 && (
               <div className="flex gap-1.5">
-                {deck2.colors.map((color) => (
+                {sortColors(deck2.colors).map((color) => (
                   <ColorIcon key={color} color={color} size="sm" />
                 ))}
               </div>

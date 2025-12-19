@@ -4,6 +4,7 @@ import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
 import { getUserById } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { sortColors } from '../../components/cards/ColorIcon';
 
 interface UserDetail {
   id: string;
@@ -96,7 +97,7 @@ export function AdminUserDetailPage() {
       Steel: 'bg-gray-500/20 text-gray-400 border-gray-500/50',
     };
 
-    return colors.map((color) => (
+    return sortColors(colors).map((color) => (
       <span
         key={color}
         className={`px-2 py-0.5 text-xs font-medium rounded border ${

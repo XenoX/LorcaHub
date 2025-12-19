@@ -3,6 +3,7 @@ import type { Card } from '../../types/card.types';
 import { useProxy } from '../../contexts/ProxyContext';
 import { LongPressPreview } from '../gestures/LongPressPreview';
 import { ExternalLink, Loader2 } from 'lucide-react';
+import { sortColors } from './ColorIcon';
 
 interface CardItemProps {
   card: Card;
@@ -62,7 +63,7 @@ export function CardItem({ card, onClick }: CardItemProps) {
     return colorMap[color] || '#FFB800';
   };
 
-  const colors = card.colors && card.colors.length > 0 ? card.colors : ['Amber'];
+  const colors = card.colors && card.colors.length > 0 ? sortColors(card.colors) : ['Amber'];
   const isMultiColor = colors.length > 1;
 
   // Preview content for long press
