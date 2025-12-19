@@ -1349,7 +1349,16 @@ export function DeckBuilderPage() {
         <div className="mb-6">
           <div className="flex items-center gap-4 mb-4">
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => {
+                // Check if there's a previous page from the same origin
+                const hasHistory = document.referrer && document.referrer.includes(window.location.origin);
+                if (hasHistory) {
+                  navigate(-1);
+                } else {
+                  // No history: go to my decks if owner, community decks otherwise
+                  navigate(isOwner ? '/decks?tab=myDecks' : '/decks');
+                }
+              }}
               className="text-gray-400 hover:text-white transition"
             >
               ← {t.common.back}
