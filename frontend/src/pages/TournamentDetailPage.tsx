@@ -72,7 +72,7 @@ import { slugify } from '../utils/slugUtils';
 import { getDefaultTournamentBanner } from '../utils/tournamentImages';
 import { GoogleMap } from '../components/common/GoogleMap';
 import { Avatar } from '../components/common/Avatar';
-import { ColorIcons } from '../components/cards/ColorIcon';
+import { ColorIcons, sortColors } from '../components/cards/ColorIcon';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { TournamentRegistrationModal } from '../components/tournaments/TournamentRegistrationModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
@@ -102,11 +102,14 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
   if (colors.length === 0) {
     return { color: '#FFFFFF' };
   }
-  if (colors.length === 1) {
-    const color = COLOR_MAP[colors[0]] || '#FFFFFF';
+
+  const sorted = sortColors(colors);
+
+  if (sorted.length === 1) {
+    const color = COLOR_MAP[sorted[0]] || '#FFFFFF';
     return { color, ...textStroke };
   }
-  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
+  const gradientColors = sorted.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
   return {
     backgroundImage: `linear-gradient(to right, ${gradientColors})`,
     WebkitBackgroundClip: 'text',

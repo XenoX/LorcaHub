@@ -6,6 +6,16 @@ import sapphireIcon from '@/assets/icons/colors/sapphire.svg';
 import steelIcon from '@/assets/icons/colors/steel.svg';
 import { useLanguage } from '@/i18n/LanguageContext';
 
+// Official color order for Lorcana
+const COLOR_ORDER = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+
+/**
+ * Sort colors in official Lorcana order
+ */
+export function sortColors(colors: string[]): string[] {
+  return [...colors].sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b));
+}
+
 interface ColorIconProps {
   color: string;
   size?: 'sm' | 'md' | 'lg';
@@ -52,9 +62,10 @@ interface ColorIconsProps {
 }
 
 export function ColorIcons({ colors, size = 'md', className = '' }: ColorIconsProps) {
+  const sortedColors = sortColors(colors);
   return (
     <div className={`flex gap-1 ${className}`}>
-      {colors.map((color) => (
+      {sortedColors.map((color) => (
         <ColorIcon key={color} color={color} size={size} />
       ))}
     </div>

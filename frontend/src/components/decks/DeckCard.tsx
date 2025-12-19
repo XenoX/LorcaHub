@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeckWithCards } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { ColorIcon } from '../cards/ColorIcon';
+import { ColorIcon, sortColors } from '../cards/ColorIcon';
 import { CardStackIcon } from '../cards/CardStackIcon';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -37,13 +37,15 @@ function getCardBorderStyle(colors: string[]) {
     return { border: '2px solid #374151' }; // gray-700
   }
 
-  if (colors.length === 1) {
-    const color = COLOR_MAP[colors[0]] || '#6B7280';
+  const sorted = sortColors(colors);
+
+  if (sorted.length === 1) {
+    const color = COLOR_MAP[sorted[0]] || '#6B7280';
     return { border: `2px solid ${color}` };
   }
 
   // Multiple colors: gradient
-  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
+  const gradientColors = sorted.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
   return {
     border: '2px solid transparent',
     backgroundImage: `linear-gradient(#1F2937, #1F2937), linear-gradient(135deg, ${gradientColors})`,
@@ -58,13 +60,15 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
     return { color: '#FFFFFF' };
   }
 
-  if (colors.length === 1) {
-    const color = COLOR_MAP[colors[0]] || '#FFFFFF';
+  const sorted = sortColors(colors);
+
+  if (sorted.length === 1) {
+    const color = COLOR_MAP[sorted[0]] || '#FFFFFF';
     return { color };
   }
 
   // Multiple colors: gradient text
-  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
+  const gradientColors = sorted.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
   return {
     backgroundImage: `linear-gradient(to right, ${gradientColors})`,
     WebkitBackgroundClip: 'text',
@@ -197,7 +201,7 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
           {/* Colors */}
           <div className="flex gap-1.5">
             {deck.colors.length > 0 ? (
-              deck.colors.map((color) => (
+              sortColors(deck.colors).map((color) => (
                 <ColorIcon key={color} color={color} size="sm" />
               ))
             ) : (

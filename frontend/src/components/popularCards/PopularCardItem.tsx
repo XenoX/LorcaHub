@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import type { PopularCard, PopularCardWithCollection } from '../../types/card.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LongPressPreview } from '../gestures/LongPressPreview';
+import { sortColors } from '../cards/ColorIcon';
 
 interface PopularCardItemProps {
   card: PopularCard | PopularCardWithCollection;
@@ -53,7 +54,7 @@ export function PopularCardItem({ card, showCollection = false }: PopularCardIte
     return colorMap[color] || '#FFB800';
   };
 
-  const colors = card.colors && card.colors.length > 0 ? card.colors : ['Amber'];
+  const colors = card.colors && card.colors.length > 0 ? sortColors(card.colors) : ['Amber'];
   const isMultiColor = colors.length > 1;
 
   // Collection info

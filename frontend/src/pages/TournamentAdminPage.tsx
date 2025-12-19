@@ -8,7 +8,7 @@ import { SEO } from '../components/common/SEO';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { Avatar } from '../components/common/Avatar';
-import { ColorIcon } from '../components/cards/ColorIcon';
+import { ColorIcon, sortColors } from '../components/cards/ColorIcon';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
 import { ExportTournamentDecksModal } from '../components/tournaments/ExportTournamentDecksModal';
 import { RoundsView } from '../components/tournaments/RoundsView';
@@ -1222,7 +1222,7 @@ export function TournamentAdminPage() {
                                       title={t.tournaments.admin.viewDecklist}
                                     >
                                       <div className="flex gap-0.5">
-                                        {participant.tournamentDeck.colors.map(color => (
+                                        {sortColors(participant.tournamentDeck.colors).map(color => (
                                           <ColorIcon key={color} color={color} size="sm" />
                                         ))}
                                       </div>
@@ -1230,7 +1230,7 @@ export function TournamentAdminPage() {
                                     </button>
                                   ) : (
                                     <div className="flex gap-0.5">
-                                      {participant.tournamentDeck.colors.map(color => (
+                                      {sortColors(participant.tournamentDeck.colors).map(color => (
                                         <ColorIcon key={color} color={color} size="sm" />
                                       ))}
                                     </div>

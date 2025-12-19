@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { deckService } from '../../services/deckService';
 import { LoadingSpinner } from '../common/LoadingSpinner';
-import { ColorIcon } from '../cards/ColorIcon';
+import { ColorIcon, sortColors } from '../cards/ColorIcon';
 import { Avatar } from '../common/Avatar';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -29,11 +29,14 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
   if (colors.length === 0) {
     return { color: '#FFFFFF' };
   }
-  if (colors.length === 1) {
-    const color = COLOR_MAP[colors[0]] || '#FFFFFF';
+
+  const sorted = sortColors(colors);
+
+  if (sorted.length === 1) {
+    const color = COLOR_MAP[sorted[0]] || '#FFFFFF';
     return { color, ...textStroke };
   }
-  const gradientColors = colors.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
+  const gradientColors = sorted.map(c => COLOR_MAP[c] || '#6B7280').join(', ');
   return {
     backgroundImage: `linear-gradient(to right, ${gradientColors})`,
     WebkitBackgroundClip: 'text',
@@ -186,7 +189,7 @@ export function DecklistViewModal({ tournamentDeckId, playerName, playerAvatar, 
               <span className="text-sm text-gray-400">Format: {deck.format}</span>
               <span className="text-gray-600">•</span>
               <div className="flex gap-1">
-                {deck.colors.map(color => (
+                {sortColors(deck.colors).map(color => (
                   <ColorIcon key={color} color={color} size="sm" />
                 ))}
               </div>
