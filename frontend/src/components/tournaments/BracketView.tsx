@@ -1,6 +1,6 @@
 import { Trophy, Users } from 'lucide-react';
 import { useRef, useEffect, useState, useMemo } from 'react';
-import { TournamentMatch, TournamentRound, Tournament, ParticipantRole } from '../../types/tournament.types';
+import { TournamentMatch, TournamentRound, Tournament, ParticipantRole, TournamentStatus } from '../../types/tournament.types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { Avatar } from '../common/Avatar';
 import { ColorIcons } from '../cards/ColorIcon';
@@ -160,8 +160,8 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
                 <span className={`text-xs sm:text-sm truncate ${isWinner(match.player1Id) ? 'text-white font-semibold' : 'text-gray-300'} ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
                   {match.player1.username || match.player1.discordUsername || 'Player'}
                 </span>
-                {/* Deck colors for public decklists */}
-                {tournament?.publicDecklists && getPlayerDeckColors(match.player1Id) && (
+                {/* Deck colors for public decklists or completed tournament */}
+                {(tournament?.publicDecklists || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -200,8 +200,8 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
                 <span className={`text-xs sm:text-sm truncate ${isWinner(match.player2Id) ? 'text-white font-semibold' : 'text-gray-300'} ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
                   {match.player2.username || match.player2.discordUsername || 'Player'}
                 </span>
-                {/* Deck colors for public decklists */}
-                {tournament?.publicDecklists && getPlayerDeckColors(match.player2Id) && (
+                {/* Deck colors for public decklists or completed tournament */}
+                {(tournament?.publicDecklists || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
