@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
@@ -60,6 +60,7 @@ import {
   Filter,
   FileX,
   Download,
+  Settings,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -112,7 +113,8 @@ export function TournamentAdminPage() {
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [showExportDecksModal, setShowExportDecksModal] = useState(false);
-  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'staff' | 'history' | 'permissions'>('participants');
+  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('participants');
+  const initialTabSetRef = useRef(false);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
   const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck'>('all');
 
@@ -189,10 +191,13 @@ export function TournamentAdminPage() {
     }
   }, [tournament, canManage, navigate, id, showToast]);
 
-  // Set default tab based on tournament status
+  // Set default tab based on tournament status (only on initial load)
   useEffect(() => {
-    if (tournament && tournament.status === TournamentStatus.ONGOING) {
-      setActiveTab('rounds');
+    if (tournament && !initialTabSetRef.current) {
+      initialTabSetRef.current = true;
+      if (tournament.status === TournamentStatus.ONGOING) {
+        setActiveTab('rounds');
+      }
     }
   }, [tournament]);
 
@@ -386,6 +391,17 @@ export function TournamentAdminPage() {
     },
     onError: (error: any) => {
       showToast(translateError(error.response?.data?.error, t.tournaments.admin.recalculateError || 'Erreur lors du recalcul'), 'error');
+    },
+  });
+
+  // Update tournament settings mutation (for quick toggles: isPublic, publicDecklists)
+  const updateSettingsMutation = useMutation({
+    mutationFn: (data: { publicDecklists?: boolean; isPublic?: boolean }) => tournamentService.updateTournament(id!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+    },
+    onError: (error: any) => {
+      showToast(translateError(error.response?.data?.error, t.tournaments.admin.updateError), 'error');
     },
   });
 
@@ -701,124 +717,21 @@ export function TournamentAdminPage() {
 
           {/* Header */}
           <div className="mb-6">
-            <h1 className="text-3xl font-bold text-white mb-2">{tournament.name}</h1>
-            <p className="text-gray-400">{t.tournaments.admin.pageTitle}</p>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700 mb-6">
-            <h2 className="text-xl font-bold text-white mb-4">{t.tournaments.admin.actions}</h2>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex flex-wrap gap-3 flex-1">
-                <button
-                  onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}`)}
-                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                >
-                  <Eye size={18} />
-                  {t.tournaments.admin.view}
-                </button>
-
-                {canEditTournament && tournament.status !== TournamentStatus.CANCELLED && (
-                  <button
-                    onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}/edit`)}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                  >
-                    <Edit size={18} />
-                    {t.tournaments.admin.edit}
-                  </button>
-                )}
-
-                {canEditTournament && (
-                  <button
-                    onClick={() => setShowBroadcastModal(true)}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                  >
-                    <MessageSquare size={18} />
-                    {t.tournaments.admin.broadcastMessageButton || 'Message de diffusion'}
-                  </button>
-                )}
-
-                {canEditTournament && tournament.status === TournamentStatus.DRAFT && (
-                  <button
-                    onClick={handlePublish}
-                    disabled={publishMutation.isPending}
-                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
-                  >
-                    <CheckCircle size={18} />
-                    {t.tournaments.admin.publish}
-                  </button>
-                )}
-
-                {canEditTournament && tournament.status === TournamentStatus.PUBLISHED && (() => {
-                  const approvedPlayersCount = participants?.filter(
-                    p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
-                  ).length || 0;
-                  const canStart = approvedPlayersCount >= 2;
-
-                  return (
-                    <div className="relative group">
-                      <button
-                        onClick={handleStart}
-                        disabled={startMutation.isPending || !canStart}
-                        className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <PlayCircle size={18} />
-                        {t.tournaments.admin.start}
-                      </button>
-                      {!canStart && (
-                        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                          {t.tournaments.admin.minimumTwoPlayers || 'Minimum 2 joueurs approuvés requis'}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {canEditTournament && tournament.status === TournamentStatus.ONGOING && !rounds.some(r => r.isPublished) && (
-                  <button
-                    onClick={handleCancelStart}
-                    disabled={cancelStartMutation.isPending}
-                    className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
-                  >
-                    <Undo2 size={18} />
-                    {t.tournaments.admin.cancelStart}
-                  </button>
-                )}
-
-                {isJudgeOnly && (
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-900/30 border border-blue-600/50 rounded-lg">
-                    <Eye size={16} className="text-blue-400" />
-                    <span className="text-sm font-medium text-blue-300">{t.tournaments.admin.judgeViewMode}</span>
-                  </div>
-                )}
-
-                {/* Recalculate standings button - visible for TO, creator, head judge, admin when tournament is ongoing */}
-                {(canEditTournament || isHeadJudge) && tournament.status === TournamentStatus.ONGOING && (
-                  <button
-                    onClick={() => recalculateStandingsMutation.mutate()}
-                    disabled={recalculateStandingsMutation.isPending}
-                    className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
-                    title={t.tournaments.admin.recalculateStandingsTooltip || 'Forcer le recalcul du classement'}
-                  >
-                    <RefreshCw size={18} className={recalculateStandingsMutation.isPending ? 'animate-spin' : ''} />
-                    {t.tournaments.admin.recalculateStandings || 'Recalculer classement'}
-                  </button>
-                )}
-
-                {/* Export decks button - only for Head Judge and Approved Judges */}
-                {tournament.requireDeckRegistration &&
-                 (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
-                 (isHeadJudge || isApprovedJudge) && (
-                  <button
-                    onClick={() => setShowExportDecksModal(true)}
-                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-                  >
-                    <Download size={18} />
-                    {t.tournaments.exportDecks}
-                  </button>
-                )}
-              </div>
-
+            <button
+              onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}`)}
+              className="text-3xl font-bold text-white mb-2 hover:text-purple-400 transition-colors flex items-center gap-2 group"
+            >
+              {tournament.name}
+              <Eye size={24} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+            </button>
+            <div className="flex items-center gap-3">
+              <p className="text-gray-400">{t.tournaments.admin.pageTitle}</p>
+              {isJudgeOnly && (
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-900/30 border border-blue-600/50 rounded-lg">
+                  <Eye size={14} className="text-blue-400" />
+                  <span className="text-xs font-medium text-blue-300">{t.tournaments.admin.judgeViewMode}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -864,19 +777,6 @@ export function TournamentAdminPage() {
                 <span className="hidden md:inline">{t.tournaments.admin.bracketTab || 'Bracket'}</span>
               </button>
             )}
-            {(tournament.tournamentOrganizer || tournament.headJudge) && (
-              <button
-                onClick={() => setActiveTab('staff')}
-                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
-                  activeTab === 'staff'
-                    ? 'text-purple-400 border-b-2 border-purple-400'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <Trophy size={20} />
-                <span className="hidden md:inline">{t.tournaments.admin.staffTab}</span>
-              </button>
-            )}
             <button
               onClick={() => setActiveTab('history')}
               className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
@@ -888,125 +788,21 @@ export function TournamentAdminPage() {
               <History size={20} />
               <span className="hidden md:inline">{t.tournaments.admin.historyTab}</span>
             </button>
-            <button
-              onClick={() => setActiveTab('permissions')}
-              className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
-                activeTab === 'permissions'
-                  ? 'text-purple-400 border-b-2 border-purple-400'
-                  : 'text-gray-400 hover:text-white'
-              }`}
-            >
-              <Shield size={20} />
-              <span className="hidden md:inline">{t.tournaments.admin.permissionsTab || 'Permissions'}</span>
-            </button>
+            {/* Settings tab - visible for TO/creator/admin/judges */}
+            {(canEditTournament || isHeadJudge || isApprovedJudge) && (
+              <button
+                onClick={() => setActiveTab('settings')}
+                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
+                  activeTab === 'settings'
+                    ? 'text-purple-400 border-b-2 border-purple-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Settings size={20} />
+                <span className="hidden md:inline">{t.tournaments.admin.settingsTab}</span>
+              </button>
+            )}
           </div>
-
-          {/* Staff Tab Content */}
-          {activeTab === 'staff' && (tournament.tournamentOrganizer || tournament.headJudge) && (
-            <>
-              <div className={`grid gap-6 mb-6 ${
-                tournament.tournamentOrganizer && tournament.headJudge
-                  ? 'md:grid-cols-2'
-                  : 'md:grid-cols-1'
-              }`}>
-                {/* Tournament Organizer */}
-                {tournament.tournamentOrganizer && (
-                  <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
-                    <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                      <Trophy size={24} className="text-blue-400" />
-                      {t.tournaments.admin.tournamentOrganizerTitle}
-                    </h2>
-                    <div className="flex items-center gap-4">
-                      <Avatar
-                        src={tournament.tournamentOrganizer.avatar}
-                        username={tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername}
-                        size="lg"
-                      />
-                      <div>
-                        <p className="text-lg font-semibold text-white">
-                          {tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername || 'Unknown'}
-                          {tournament.tournamentOrganizerId === user?.id && (
-                            <span className="text-sm text-purple-400 ml-2">{t.tournaments.admin.you}</span>
-                          )}
-                        </p>
-                        <p className="text-sm text-gray-400">
-                          {t.tournaments.admin.organizerResponsibilities}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Head Judge */}
-                {tournament.headJudge && (
-                  <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
-                    <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                      <Gavel size={24} className="text-amber-400" />
-                      {t.tournaments.admin.headJudgeTitle}
-                    </h2>
-                    <div className="flex items-center gap-4">
-                      <Avatar
-                        src={tournament.headJudge.avatar}
-                        username={tournament.headJudge.username || tournament.headJudge.discordUsername}
-                        size="lg"
-                      />
-                      <div>
-                        <p className="text-lg font-semibold text-white">
-                          {tournament.headJudge.username || tournament.headJudge.discordUsername || 'Unknown'}
-                          {tournament.headJudgeId === user?.id && (
-                            <span className="text-sm text-purple-400 ml-2">{t.tournaments.admin.you}</span>
-                          )}
-                        </p>
-                        <p className="text-sm text-gray-400">
-                          {t.tournaments.admin.headJudgeResponsibilities}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Approved Judges */}
-              {(() => {
-                const approvedJudges = participants?.filter(
-                  p => p.role === ParticipantRole.JUDGE && p.status === ParticipantStatus.APPROVED
-                ) || [];
-
-                if (approvedJudges.length === 0) return null;
-
-                return (
-                  <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700 mb-6">
-                    <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                      <Gavel size={24} className="text-gray-400" />
-                      {t.tournaments.admin.judgesTitle || 'Arbitres'} ({approvedJudges.length})
-                    </h2>
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                      {approvedJudges.map((judge) => (
-                        <div key={judge.id} className="flex items-center gap-3 p-3 bg-gray-700/50 rounded-lg">
-                          <Avatar
-                            src={judge.user.avatar}
-                            username={judge.user.username || judge.user.discordUsername}
-                            size="md"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-white truncate">
-                              {judge.user.username || judge.user.discordUsername || 'Unknown'}
-                              {judge.userId === user?.id && (
-                                <span className="text-xs text-purple-400 ml-1">{t.tournaments.admin.you}</span>
-                              )}
-                            </p>
-                            <p className="text-xs text-gray-400">
-                              {t.tournaments.roles.judge || 'Arbitre'}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })()}
-            </>
-          )}
 
           {/* Rounds Tab Content */}
           {activeTab === 'rounds' && tournament.status === TournamentStatus.ONGOING && (
@@ -1032,6 +828,7 @@ export function TournamentAdminPage() {
                 matches={matches}
                 canManage={!!canEditTournament}
                 dataUpdatedAt={matchesUpdatedAt}
+                tournament={tournament}
               />
             </div>
           )}
@@ -1439,15 +1236,313 @@ export function TournamentAdminPage() {
             </div>
           )}
 
-          {/* Permissions Tab Content */}
-          {activeTab === 'permissions' && (
-            <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
-              <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
-                <Shield size={24} className="text-purple-400" />
-                {t.tournaments.admin.permissionsTitle || 'Tableau des permissions'}
+          {/* Settings Tab Content */}
+          {activeTab === 'settings' && (canEditTournament || isHeadJudge || isApprovedJudge) && (
+            <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700 space-y-6">
+              <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+                <Settings size={24} className="text-purple-400" />
+                {t.tournaments.admin.settingsTab}
               </h2>
 
-              <PermissionsTable />
+              {/* Actions Section */}
+              {canEditTournament && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.actions}</h3>
+                  <div className="flex flex-wrap gap-3">
+                    {/* Edit Button */}
+                    {tournament.status !== TournamentStatus.CANCELLED && (
+                      <button
+                        onClick={() => navigate(`/tournaments/${id}/${slugify(tournament.name)}/edit`)}
+                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                      >
+                        <Edit size={18} />
+                        {t.tournaments.admin.edit}
+                      </button>
+                    )}
+
+                    {/* Broadcast Message Button */}
+                    <button
+                      onClick={() => setShowBroadcastModal(true)}
+                      className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                    >
+                      <MessageSquare size={18} />
+                      {t.tournaments.admin.broadcastMessageButton || 'Message de diffusion'}
+                    </button>
+
+                    {/* Publish Button (DRAFT only) */}
+                    {tournament.status === TournamentStatus.DRAFT && (
+                      <button
+                        onClick={handlePublish}
+                        disabled={publishMutation.isPending}
+                        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                      >
+                        <CheckCircle size={18} />
+                        {t.tournaments.admin.publish}
+                      </button>
+                    )}
+
+                    {/* Start Button (PUBLISHED only) */}
+                    {tournament.status === TournamentStatus.PUBLISHED && (() => {
+                      const approvedPlayersCount = participants?.filter(
+                        p => p.role === ParticipantRole.PLAYER && p.status === ParticipantStatus.APPROVED
+                      ).length || 0;
+                      const canStart = approvedPlayersCount >= 2;
+
+                      return (
+                        <div className="relative group">
+                          <button
+                            onClick={handleStart}
+                            disabled={startMutation.isPending || !canStart}
+                            className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <PlayCircle size={18} />
+                            {t.tournaments.admin.start}
+                          </button>
+                          {!canStart && (
+                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                              {t.tournaments.admin.minimumTwoPlayers || 'Minimum 2 joueurs approuvés requis'}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* Cancel Start Button (ONGOING, no rounds published) */}
+                    {tournament.status === TournamentStatus.ONGOING && !rounds.some(r => r.isPublished) && (
+                      <button
+                        onClick={handleCancelStart}
+                        disabled={cancelStartMutation.isPending}
+                        className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                      >
+                        <Undo2 size={18} />
+                        {t.tournaments.admin.cancelStart}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Tools Section */}
+              {((canEditTournament || isHeadJudge) && tournament.status === TournamentStatus.ONGOING) ||
+               (tournament.requireDeckRegistration &&
+                (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
+                (isHeadJudge || isApprovedJudge)) ? (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.tools || 'Outils'}</h3>
+                  <div className="flex flex-wrap gap-3">
+                    {/* Recalculate Standings Button */}
+                    {(canEditTournament || isHeadJudge) && tournament.status === TournamentStatus.ONGOING && (
+                      <button
+                        onClick={() => recalculateStandingsMutation.mutate()}
+                        disabled={recalculateStandingsMutation.isPending}
+                        className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-50"
+                        title={t.tournaments.admin.recalculateStandingsTooltip || 'Forcer le recalcul du classement'}
+                      >
+                        <RefreshCw size={18} className={recalculateStandingsMutation.isPending ? 'animate-spin' : ''} />
+                        {t.tournaments.admin.recalculateStandings || 'Recalculer classement'}
+                      </button>
+                    )}
+
+                    {/* Export Decks Button */}
+                    {tournament.requireDeckRegistration &&
+                     (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
+                     (isHeadJudge || isApprovedJudge) && (
+                      <button
+                        onClick={() => setShowExportDecksModal(true)}
+                        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                      >
+                        <Download size={18} />
+                        {t.tournaments.exportDecks}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Broadcast Message Section */}
+              {tournament.broadcastMessage && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                    <MessageSquare size={18} className="text-purple-400" />
+                    {t.tournaments.admin.broadcastMessageTitle || 'Message de diffusion'}
+                  </h3>
+                  <div className="p-4 bg-purple-900/20 border border-purple-600/30 rounded-lg">
+                    <p className="text-gray-200 whitespace-pre-wrap">{tournament.broadcastMessage}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Quick Options Section */}
+              {(canEditTournament || (isHeadJudge && tournament.requireDeckRegistration)) && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.quickOptions || 'Options rapides'}</h3>
+
+                  {/* Public Tournament Toggle (only for Creator, TO, Admin) */}
+                  {canEditTournament && (
+                    <div className="flex items-start justify-between gap-4 p-4 bg-gray-700/50 rounded-lg">
+                      <div className="flex-1">
+                        <h4 className="text-base font-medium text-white">
+                          {t.tournaments.admin.publicTournament || 'Tournoi public'}
+                        </h4>
+                        <p className="text-sm text-gray-400 mt-1">
+                          {t.tournaments.admin.publicTournamentDescription || 'Le tournoi sera visible par tout le monde dans la liste des tournois du site'}
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={tournament.isPublic}
+                          onChange={(e) => updateSettingsMutation.mutate({ isPublic: e.target.checked })}
+                          disabled={updateSettingsMutation.isPending}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-800 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 peer-disabled:opacity-50"></div>
+                      </label>
+                    </div>
+                  )}
+
+                  {/* Public Decklists Toggle (Creator, TO, Head Judge, Admin - only if deck registration is required) */}
+                  {tournament.requireDeckRegistration && (canEditTournament || isHeadJudge) && (
+                    <div className="flex items-start justify-between gap-4 p-4 bg-gray-700/50 rounded-lg">
+                      <div className="flex-1">
+                        <h4 className="text-base font-medium text-white">
+                          {t.tournaments.admin.publicDecklists}
+                        </h4>
+                        <p className="text-sm text-gray-400 mt-1">
+                          {t.tournaments.admin.publicDecklistsDescription}
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={tournament.publicDecklists}
+                          onChange={(e) => updateSettingsMutation.mutate({ publicDecklists: e.target.checked })}
+                          disabled={updateSettingsMutation.isPending}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-800 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 peer-disabled:opacity-50"></div>
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Staff Section */}
+              {(tournament.tournamentOrganizer || tournament.headJudge) && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.staffTab}</h3>
+
+                  <div className={`grid gap-4 ${
+                    tournament.tournamentOrganizer && tournament.headJudge
+                      ? 'md:grid-cols-2'
+                      : 'md:grid-cols-1'
+                  }`}>
+                    {/* Tournament Organizer */}
+                    {tournament.tournamentOrganizer && (
+                      <div className="p-4 bg-gray-700/50 rounded-lg">
+                        <h4 className="text-base font-medium text-white mb-3 flex items-center gap-2">
+                          <Trophy size={18} className="text-blue-400" />
+                          {t.tournaments.admin.tournamentOrganizerTitle}
+                        </h4>
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            src={tournament.tournamentOrganizer.avatar}
+                            username={tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername}
+                            size="md"
+                          />
+                          <div>
+                            <p className="font-semibold text-white">
+                              {tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername || 'Unknown'}
+                              {tournament.tournamentOrganizerId === user?.id && (
+                                <span className="text-xs text-purple-400 ml-2">{t.tournaments.admin.you}</span>
+                              )}
+                            </p>
+                            <p className="text-xs text-gray-400">
+                              {t.tournaments.admin.organizerResponsibilities}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Head Judge */}
+                    {tournament.headJudge && (
+                      <div className="p-4 bg-gray-700/50 rounded-lg">
+                        <h4 className="text-base font-medium text-white mb-3 flex items-center gap-2">
+                          <Gavel size={18} className="text-amber-400" />
+                          {t.tournaments.admin.headJudgeTitle}
+                        </h4>
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            src={tournament.headJudge.avatar}
+                            username={tournament.headJudge.username || tournament.headJudge.discordUsername}
+                            size="md"
+                          />
+                          <div>
+                            <p className="font-semibold text-white">
+                              {tournament.headJudge.username || tournament.headJudge.discordUsername || 'Unknown'}
+                              {tournament.headJudgeId === user?.id && (
+                                <span className="text-xs text-purple-400 ml-2">{t.tournaments.admin.you}</span>
+                              )}
+                            </p>
+                            <p className="text-xs text-gray-400">
+                              {t.tournaments.admin.headJudgeResponsibilities}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Approved Judges */}
+                  {(() => {
+                    const approvedJudges = participants?.filter(
+                      p => p.role === ParticipantRole.JUDGE && p.status === ParticipantStatus.APPROVED
+                    ) || [];
+
+                    if (approvedJudges.length === 0) return null;
+
+                    return (
+                      <div className="p-4 bg-gray-700/50 rounded-lg">
+                        <h4 className="text-base font-medium text-white mb-3 flex items-center gap-2">
+                          <Gavel size={18} className="text-gray-400" />
+                          {t.tournaments.admin.judgesTitle || 'Arbitres'} ({approvedJudges.length})
+                        </h4>
+                        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                          {approvedJudges.map((judge) => (
+                            <div key={judge.id} className="flex items-center gap-2 p-2 bg-gray-600/50 rounded-lg">
+                              <Avatar
+                                src={judge.user.avatar}
+                                username={judge.user.username || judge.user.discordUsername}
+                                size="sm"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-white truncate">
+                                  {judge.user.username || judge.user.discordUsername || 'Unknown'}
+                                  {judge.userId === user?.id && (
+                                    <span className="text-xs text-purple-400 ml-1">{t.tournaments.admin.you}</span>
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* Permissions Section */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <Shield size={18} className="text-purple-400" />
+                  {t.tournaments.admin.permissionsTab || 'Permissions'}
+                </h3>
+                <div className="p-4 bg-gray-700/50 rounded-lg overflow-x-auto">
+                  <PermissionsTable />
+                </div>
+              </div>
             </div>
           )}
         </main>

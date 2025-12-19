@@ -1846,6 +1846,7 @@ export function TournamentDetailPage() {
                   matches={matches}
                   canManage={canManageTournament || false}
                   currentUserId={user?.id}
+                  tournament={tournament}
                 />
               ) : (
                 <div className="text-center py-12">
@@ -1870,7 +1871,8 @@ export function TournamentDetailPage() {
                   tournamentStatus={tournament.status}
                   tournamentStructure={tournament.structure}
                   onViewDecklist={handleViewDecklist}
-                  showDecklistButton={tournament.status === TournamentStatus.COMPLETED && tournament.requireDeckRegistration}
+                  showDecklistButton={(tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists) && tournament.requireDeckRegistration}
+                  publicDecklists={tournament.publicDecklists}
                 />
               ) : (
                 <div className="text-center py-12">
@@ -2577,8 +2579,8 @@ export function TournamentDetailPage() {
                   {participant.role === ParticipantRole.STREAMER && (
                     <Video size={16} className="text-purple-400" />
                   )}
-                  {/* Deck colors for completed tournaments */}
-                  {tournament?.status === TournamentStatus.COMPLETED &&
+                  {/* Deck colors for completed tournaments or when publicDecklists is enabled */}
+                  {(tournament?.status === TournamentStatus.COMPLETED || tournament?.publicDecklists) &&
                     tournament?.requireDeckRegistration &&
                     participant.role === ParticipantRole.PLAYER &&
                     participant.status === ParticipantStatus.APPROVED &&

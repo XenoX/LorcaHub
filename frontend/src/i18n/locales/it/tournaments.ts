@@ -871,6 +871,16 @@ export const tournaments = {
       staffTab: 'Staff',
       historyTab: 'Cronologia',
       permissionsTab: 'Permessi',
+      settingsTab: 'Impostazioni',
+
+      // Settings
+      publicDecklists: 'Decklist pubbliche',
+      publicDecklistsDescription: 'Rendi le decklist visibili a tutti i partecipanti durante il torneo',
+      tools: 'Strumenti',
+      quickOptions: 'Opzioni rapide',
+      publicTournament: 'Torneo pubblico',
+      publicTournamentDescription: 'Il torneo sarà visibile a tutti nella lista dei tornei del sito',
+      broadcastMessageTitle: 'Messaggio broadcast',
 
       // Actions
       actions: 'Azioni',
@@ -1045,7 +1055,10 @@ export const tournaments = {
         cancelTournamentDraft: 'Annullare il torneo (Bozza/Pubblicato)',
         cancelTournamentOngoing: 'Annullare il torneo (In corso)',
         cancelStart: 'Annullare l\'avvio',
+        editPublishStart: 'Modificare, pubblicare, avviare, annullare il torneo',
+        publishDecklists: 'Pubblicare le decklist',
         participantManagement: 'Gestione dei Partecipanti',
+        manageParticipants: 'Approvare, rifiutare, rimuovere, ritirare, check-in',
         approveParticipant: 'Approvare un partecipante',
         rejectParticipant: 'Rifiutare un partecipante',
         waitlistParticipant: 'Mettere in lista d\'attesa',
@@ -1054,6 +1067,7 @@ export const tournaments = {
         manualCheckIn: 'Check-in manuale (se deck non richiesto)',
         cancelCheckIn: 'Annullare il check-in',
         roundManagement: 'Gestione dei Turni',
+        manageRounds: 'Generare, pubblicare, eliminare turni, modificare partite',
         generateRounds: 'Generare i turni',
         publishRounds: 'Pubblicare i turni',
         deleteRounds: 'Eliminare i turni',
@@ -1070,6 +1084,7 @@ export const tournaments = {
         viewHistory: 'Visualizzare la cronologia',
         viewStandings: 'Visualizzare la classifica',
         viewAdminPage: 'Accedere alla pagina admin',
+        viewAll: 'Cronologia, classifica, decklist (dopo il torneo), pagina admin',
       },
     },
 
