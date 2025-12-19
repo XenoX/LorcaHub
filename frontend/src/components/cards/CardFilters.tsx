@@ -549,6 +549,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
           language={language}
           placeholder={t.filters.search.placeholder}
           autoFocus={autoFocus}
+          openUpward={openFiltersUpward}
         />
       </div>
 
