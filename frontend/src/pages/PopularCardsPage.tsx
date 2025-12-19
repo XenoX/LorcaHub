@@ -297,6 +297,9 @@ export function PopularCardsPage() {
       )}
 
       <Footer />
+
+      {/* Spacer for fixed bottom bar on mobile */}
+      {isMobile && <div className="h-16" />}
     </div>
   );
 }

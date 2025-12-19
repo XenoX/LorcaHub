@@ -422,6 +422,9 @@ export function TournamentsPage() {
         </main>
 
         <Footer />
+
+        {/* Spacer for fixed bottom bar on mobile */}
+        {isMobile && <div className="h-16" />}
       </div>
 
       {/* Mobile Filter Bar */}
