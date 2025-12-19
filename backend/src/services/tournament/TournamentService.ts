@@ -462,8 +462,8 @@ export class TournamentService {
     }
 
     // Check if user can view decks
-    // Decks are visible if: user is head judge, user is approved judge, or publicDecklists is enabled
-    let canViewDecks = tournament.publicDecklists;
+    // Decks are visible if: tournament is completed, publicDecklists is enabled, user is head judge, or user is approved judge
+    let canViewDecks = tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists;
     if (userId && !canViewDecks) {
       // Head Judge can view decks
       if (tournament.headJudgeId === userId) {

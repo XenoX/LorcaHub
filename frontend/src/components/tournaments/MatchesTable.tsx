@@ -516,8 +516,8 @@ export function MatchesTable({
                         >
                           {match.player1.username || match.player1.discordUsername}
                         </button>
-                        {/* Deck colors for public decklists */}
-                        {tournament.publicDecklists && getPlayerDeckColors(match.player1Id) && (
+                        {/* Deck colors for public decklists or completed tournament */}
+                        {(tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -534,8 +534,8 @@ export function MatchesTable({
                         {match.player1Id && duplicatePlayers.has(match.player1Id) && (
                           <span className="text-red-400 text-xs font-semibold">⚠️</span>
                         )}
-                        {/* Deck view icon for judges (only if publicDecklists is false) */}
-                        {!tournament.publicDecklists && canViewDecklists && getPlayerTournamentDeckId(match.player1Id) && (
+                        {/* Deck view icon for judges (only if decklists not publicly visible) */}
+                        {!tournament.publicDecklists && tournament.status !== TournamentStatus.COMPLETED && canViewDecklists && getPlayerTournamentDeckId(match.player1Id) && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -592,8 +592,8 @@ export function MatchesTable({
                       >
                         {match.player2.username || match.player2.discordUsername}
                       </button>
-                      {/* Deck colors for public decklists */}
-                      {tournament.publicDecklists && getPlayerDeckColors(match.player2Id) && (
+                      {/* Deck colors for public decklists or completed tournament */}
+                      {(tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -610,8 +610,8 @@ export function MatchesTable({
                       {match.player2Id && duplicatePlayers.has(match.player2Id) && (
                         <span className="text-red-400 text-xs font-semibold">⚠️</span>
                       )}
-                      {/* Deck view icon for judges (only if publicDecklists is false) */}
-                      {!tournament.publicDecklists && canViewDecklists && getPlayerTournamentDeckId(match.player2Id) && (
+                      {/* Deck view icon for judges (only if decklists not publicly visible) */}
+                      {!tournament.publicDecklists && tournament.status !== TournamentStatus.COMPLETED && canViewDecklists && getPlayerTournamentDeckId(match.player2Id) && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
