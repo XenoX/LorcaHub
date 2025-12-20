@@ -208,6 +208,17 @@ const registerParticipantSchema = z.object({
   notes: z.string().max(500).optional(),
 });
 
+// Public route: Get total tournament count (for homepage stats)
+router.get('/count', async (_req: AuthRequest, res: Response) => {
+  try {
+    const count = await prisma.tournament.count();
+    res.json({ count });
+  } catch (error) {
+    console.error('Error fetching tournament count:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament count' });
+  }
+});
+
 // Public route: Get tournaments list with filters (with optional authentication)
 router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {

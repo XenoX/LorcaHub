@@ -40,9 +40,47 @@ export const home = {
   teamsTitle: 'Équipes',
   teamsDesc: 'Créez ou rejoignez une équipe avec vos amis ! Organisez des tournois locaux, partagez des decks, coordonnez votre collection et connectez-vous avec les joueurs de votre région.',
   teamsCta: 'Découvrir les équipes',
+  // Duel mode (Beta)
+  duelTitle: 'Mode Duel',
+  duelDesc: 'Affrontez vos amis en ligne dans des duels épiques ! Jouez avec vos decks en temps réel, suivez le score et vivez l\'expérience Lorcana comme jamais auparavant. Fonctionnalité en bêta - vos retours sont les bienvenus !',
+  duelCta: 'Lancer un duel',
   // Final CTA
-  finalCtaTitle: 'Prêt à construire votre deck parfait ?',
+  finalCtaTitle: 'Prêt à jouer ?',
   finalCtaDesc: 'Rejoignez la communauté et commencez à créer, tester et partager vos decks Disney Lorcana dès aujourd\'hui.',
   finalCtaStart: 'Commencer à construire',
   finalCtaExplore: 'Explorer les cartes',
+  // Scroll sections
+  scrollDown: 'Défiler vers le bas',
+  // Card showcase
+  cardShowcase: 'Découvrez les cartes',
+  // Statistics
+  stats: {
+    cards: 'Cartes disponibles',
+    decks: 'Decks créés',
+    users: 'Joueurs actifs',
+    tournaments: 'Tournois organisés',
+    teams: 'Équipes',
+  },
+  sections: {
+    deckBuilder: {
+      title: 'Construisez vos decks',
+      description: 'Créez vos decks avec un éditeur intuitif. Statistiques détaillées, courbe de mana, et système complet d\'import/export/partage. Partagez vos decks avec les membres de votre équipe.',
+      cta: 'Créer un deck',
+    },
+    collection: {
+      title: 'Gérez votre collection',
+      description: 'Suivez vos cartes, identifiez les manquantes, et visualisez la valeur de votre collection. Partagez-la publiquement.',
+      cta: 'Ma collection',
+    },
+    tournaments: {
+      title: 'Organisez des tournois',
+      description: 'Créez des tournois Swiss ou à élimination directe. Brackets automatiques, timer de ronde, et classements en direct.',
+      cta: 'Voir les tournois',
+    },
+    simulator: {
+      title: 'Simulez vos parties',
+      description: 'Testez vos decks en solo ou contre un ami. Tirage de main, mulligan, et simulation complète du jeu.',
+      cta: 'Lancer une simulation',
+    },
+  },
 };
