@@ -468,7 +468,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
                   />
                 </div>
                 <div className={`absolute top-4 right-4 ${getBadgeColor(quantity)} text-white rounded-full w-20 h-20 shadow-lg`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span className="font-bold text-5xl" style={{ transform: 'translateY(-35%)' }}>
+                  <span className="font-bold text-5xl" style={{ transform: 'translateY(-45%)' }}>
                     {quantity}
                   </span>
                 </div>
