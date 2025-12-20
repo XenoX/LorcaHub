@@ -14,7 +14,7 @@ import { MobilePopularCardsBar } from '../components/popularCards/MobilePopularC
 import { BottomSheet } from '../components/collection/BottomSheet';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
-import { TrendingUp } from 'lucide-react';
+import { TrendingUp, Info } from 'lucide-react';
 import type { PopularCardFormat, CardRarity } from '../types/card.types';
 
 // Helper functions to sync filters with URL
@@ -190,6 +190,11 @@ export function PopularCardsPage() {
               </span>
             )}
           </p>
+          {/* Legend */}
+          <div className="flex items-center justify-center gap-2 mt-3 text-sm text-gray-500">
+            <Info size={14} className="flex-shrink-0" />
+            <span>{t.popularCards.percentageLegend}</span>
+          </div>
         </div>
 
         {/* Format Tabs - Desktop only */}

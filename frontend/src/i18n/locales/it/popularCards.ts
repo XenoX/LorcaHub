@@ -38,6 +38,9 @@ export const popularCards = {
   cardCount: '{count} carte',
   cardCountSingular: '1 carta',
 
+  // Legend
+  percentageLegend: 'La % indica la proporzione di mazzi validi (in questo formato) contenenti questa carta, tra quelli con almeno uno dei suoi colori.',
+
   // Loading
   loading: 'Caricamento carte popolari...',
   loadMore: 'Carica altro',
