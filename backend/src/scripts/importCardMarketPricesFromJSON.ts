@@ -7,6 +7,8 @@ import {
   createProductNameMap,
   MappedCardMarketPrices,
 } from '../services/cardmarket/CardMarketJSONService';
+import { CardCacheService } from '../services/cards/CardCacheService';
+import { connectRedis, redisClient } from '../config/redis';
 
 const prisma = new PrismaClient();
 
@@ -129,8 +131,11 @@ async function main() {
     log('═══════════════════════════════════════════════════════════════');
     log('');
 
+    // Connect to Redis for cache operations
+    await connectRedis();
+
     // Étape 1 : Télécharger les fichiers JSON
-    log('📥 Step 1/6: Downloading CardMarket data files...');
+    log('📥 Step 1/7: Downloading CardMarket data files...');
     log('');
 
     const [catalog, priceGuide] = await Promise.all([
@@ -146,14 +151,14 @@ async function main() {
     log('');
 
     // Étape 2 : Créer les maps pour un accès rapide
-    log('🗺️  Step 2/6: Building price maps...');
+    log('🗺️  Step 2/7: Building price maps...');
     const priceMap = createPriceMap(priceGuide);
     const productNameMap = createProductNameMap(catalog);
     log(`   ✓ Price map ready with ${priceMap.size} entries`);
     log('');
 
     // Étape 3 : Vérifier et corriger les productIds existants pour les cartes avec variantes
-    log('🔗 Step 3/6: Verifying existing productIds for variant cards...');
+    log('🔗 Step 3/7: Verifying existing productIds for variant cards...');
 
     // Créer une map des noms qui ont plusieurs produits
     const productsByName = new Map<string, typeof catalog>();
@@ -230,7 +235,7 @@ async function main() {
     log('');
 
     // Étape 4 : Matcher les cartes sans productId avec le catalogue
-    log('🔗 Step 4/6: Matching cards with CardMarket catalog...');
+    log('🔗 Step 4/7: Matching cards with CardMarket catalog...');
     log('   Finding cards without productId...');
 
     const cardsWithoutProductId = await prisma.card.findMany({
@@ -325,7 +330,7 @@ async function main() {
     log('');
 
     // Étape 5 : Récupérer toutes les cartes avec un productId
-    log('🔍 Step 5/6: Fetching cards from database...');
+    log('🔍 Step 5/7: Fetching cards from database...');
     const cards = await prisma.card.findMany({
       where: {
         cardMarketProductId: {
@@ -350,7 +355,7 @@ async function main() {
     log('');
 
     // Étape 6 : Importer les prix
-    log('💰 Step 6/6: Importing prices...');
+    log('💰 Step 6/7: Importing prices...');
     log('   Languages: EN, FR, DE, IT');
     log('');
 
@@ -415,6 +420,17 @@ async function main() {
     }
 
     log('');
+
+    // Étape 7 : Recharger le cache Redis
+    log('🔄 Step 7/7: Reloading Redis cache...');
+    const cacheResult = await CardCacheService.reloadCache();
+    if (cacheResult.success) {
+      log(`   ✓ Cache reloaded: ${cacheResult.stats.cardCount} cards cached`);
+    } else {
+      log('   ⚠ Cache reload failed');
+    }
+    log('');
+
     log('═══════════════════════════════════════════════════════════════');
 
   } catch (error) {
@@ -422,6 +438,7 @@ async function main() {
     process.exit(1);
   } finally {
     await prisma.$disconnect();
+    await redisClient.quit();
   }
 }
 
