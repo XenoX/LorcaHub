@@ -111,6 +111,16 @@ body {
   }
 }
 
+/* Card carousel scroll animation */
+@keyframes carousel-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
 /* Force initial opacity to 0 for fade-in elements */
 .animate-fade-in {
   opacity: 0;

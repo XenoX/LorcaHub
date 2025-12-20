@@ -113,7 +113,16 @@ function DecksPageContent() {
     if (!isInitialized) {
       setIsInitialized(true);
     }
-  }, [searchParams]); // Re-run when URL changes
+
+    // Check for create query param to open modal
+    if (searchParams.get('create') === 'true') {
+      setIsCreateModalOpen(true);
+      // Remove the create param from URL
+      const newParams = new URLSearchParams(searchParams);
+      newParams.delete('create');
+      setSearchParams(newParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]); // Re-run when URL changes
 
   // Update URL when filters change (avoid loop by comparing with current URL)
   useEffect(() => {

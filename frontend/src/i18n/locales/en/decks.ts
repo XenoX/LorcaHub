@@ -288,6 +288,7 @@ export const decks = {
   importDeck: 'Import deck',
   createTab: 'Create',
   importTab: 'Import',
+  importHint: 'Want to import an existing deck? Use the "Import" tab above!',
   importJSON: 'JSON File',
   importText: 'Card List',
   importSelectFile: 'Select JSON file',

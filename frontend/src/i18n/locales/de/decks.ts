@@ -288,6 +288,7 @@ export const decks = {
   importDeck: 'Deck importieren',
   createTab: 'Erstellen',
   importTab: 'Importieren',
+  importHint: 'Möchten Sie ein bestehendes Deck importieren? Verwenden Sie den Tab "Importieren" oben!',
   importJSON: 'JSON-Datei',
   importText: 'Kartenliste',
   importSelectFile: 'JSON-Datei auswählen',

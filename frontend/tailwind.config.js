@@ -149,6 +149,60 @@ export default {
           '0%, 100%': { opacity: '0.6', boxShadow: '0 0 10px currentColor' },
           '50%': { opacity: '1', boxShadow: '0 0 25px currentColor' },
         },
+        // Scroll storytelling animations
+        'scroll-fade-up': {
+          '0%': { opacity: '0', transform: 'translateY(40px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'scroll-fade-left': {
+          '0%': { opacity: '0', transform: 'translateX(-40px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        'scroll-fade-right': {
+          '0%': { opacity: '0', transform: 'translateX(40px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        'scroll-zoom-in': {
+          '0%': { opacity: '0', transform: 'scale(0.9)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        'bounce-down': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(10px)' },
+        },
+        // Premium/Luxe animations
+        'float': {
+          '0%, 100%': { transform: 'translateY(0) rotate(var(--rotation, 0deg))' },
+          '50%': { transform: 'translateY(-15px) rotate(var(--rotation, 0deg))' },
+        },
+        'float-slow': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-8px)' },
+        },
+        'gold-pulse': {
+          '0%, 100%': {
+            boxShadow: '0 0 20px rgba(255, 184, 0, 0.3), 0 0 40px rgba(255, 184, 0, 0.1)',
+            borderColor: 'rgba(255, 184, 0, 0.5)'
+          },
+          '50%': {
+            boxShadow: '0 0 30px rgba(255, 184, 0, 0.5), 0 0 60px rgba(255, 184, 0, 0.2)',
+            borderColor: 'rgba(255, 184, 0, 0.8)'
+          },
+        },
+        'gold-shine': {
+          '0%': { backgroundPosition: '-200% center' },
+          '100%': { backgroundPosition: '200% center' },
+        },
+        'particle-rise': {
+          '0%': { transform: 'translateY(0) scale(0)', opacity: '0' },
+          '10%': { opacity: '1' },
+          '90%': { opacity: '1' },
+          '100%': { transform: 'translateY(-100vh) scale(1)', opacity: '0' },
+        },
+        'carousel-scroll': {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 1s ease-out both',
@@ -177,6 +231,19 @@ export default {
         'pulse-glow-red': 'pulse-glow-red 1s ease-in-out infinite',
         'card-played': 'card-played 0.4s ease-out forwards',
         'separator-pulse': 'separator-pulse 2s ease-in-out infinite',
+        // Scroll storytelling animations
+        'scroll-fade-up': 'scroll-fade-up 0.8s ease-out forwards',
+        'scroll-fade-left': 'scroll-fade-left 0.8s ease-out forwards',
+        'scroll-fade-right': 'scroll-fade-right 0.8s ease-out forwards',
+        'scroll-zoom-in': 'scroll-zoom-in 0.8s ease-out forwards',
+        'bounce-down': 'bounce-down 2s ease-in-out infinite',
+        // Premium/Luxe animations
+        'float': 'float 6s ease-in-out infinite',
+        'float-slow': 'float-slow 8s ease-in-out infinite',
+        'gold-pulse': 'gold-pulse 3s ease-in-out infinite',
+        'gold-shine': 'gold-shine 3s ease-in-out infinite',
+        'particle-rise': 'particle-rise 10s linear infinite',
+        'carousel-scroll': 'carousel-scroll 30s linear infinite',
       },
     },
   },

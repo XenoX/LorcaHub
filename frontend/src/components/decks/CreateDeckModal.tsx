@@ -306,19 +306,36 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
           <button
             type="button"
             onClick={() => setActiveTab('import')}
-            className={`px-4 py-2 font-medium transition ${
+            className={`relative px-4 py-2 font-medium transition ${
               activeTab === 'import'
                 ? 'text-purple-400 border-b-2 border-purple-400'
                 : 'text-gray-400 hover:text-gray-300'
             }`}
           >
             {t.decks.importTab || 'Import'}
+            {activeTab !== 'import' && (
+              <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-purple-500"></span>
+              </span>
+            )}
           </button>
         </div>
 
         {/* Create Tab */}
         {activeTab === 'create' && (
           <>
+            {/* Import hint */}
+            <div
+              className="mb-6 p-3 bg-purple-900/30 border border-purple-500/30 rounded-lg flex items-center gap-3 cursor-pointer hover:bg-purple-900/40 transition-colors"
+              onClick={() => setActiveTab('import')}
+            >
+              <span className="text-purple-400 text-lg">💡</span>
+              <p className="text-sm text-purple-200">
+                {t.decks.importHint || 'Want to import an existing deck? Use the "Import" tab above!'}
+              </p>
+            </div>
+
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Deck name */}
               <div>
