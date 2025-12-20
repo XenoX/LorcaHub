@@ -130,7 +130,7 @@ async function main() {
     log('');
 
     // Étape 1 : Télécharger les fichiers JSON
-    log('📥 Step 1/4: Downloading CardMarket data files...');
+    log('📥 Step 1/6: Downloading CardMarket data files...');
     log('');
 
     const [catalog, priceGuide] = await Promise.all([
@@ -146,14 +146,91 @@ async function main() {
     log('');
 
     // Étape 2 : Créer les maps pour un accès rapide
-    log('🗺️  Step 2/5: Building price maps...');
+    log('🗺️  Step 2/6: Building price maps...');
     const priceMap = createPriceMap(priceGuide);
     const productNameMap = createProductNameMap(catalog);
     log(`   ✓ Price map ready with ${priceMap.size} entries`);
     log('');
 
-    // Étape 3 : Matcher les cartes sans productId avec le catalogue
-    log('🔗 Step 3/5: Matching cards with CardMarket catalog...');
+    // Étape 3 : Vérifier et corriger les productIds existants pour les cartes avec variantes
+    log('🔗 Step 3/6: Verifying existing productIds for variant cards...');
+
+    // Créer une map des noms qui ont plusieurs produits
+    const productsByName = new Map<string, typeof catalog>();
+    for (const product of catalog) {
+      const normalizedName = normalizeCardName(product.name);
+      if (!productsByName.has(normalizedName)) {
+        productsByName.set(normalizedName, []);
+      }
+      productsByName.get(normalizedName)!.push(product);
+    }
+
+    // Trouver les noms avec plusieurs produits (variantes)
+    const namesWithVariants = new Set<string>();
+    for (const [name, products] of productsByName) {
+      if (products.length > 1) {
+        namesWithVariants.add(name);
+      }
+    }
+    log(`   ✓ Found ${namesWithVariants.size} card names with multiple versions`);
+
+    // Vérifier les cartes existantes qui pourraient avoir un mauvais productId
+    const cardsToRecheck = await prisma.card.findMany({
+      where: {
+        cardMarketUrl: { not: null },
+        cardMarketProductId: { not: null },
+      },
+      select: {
+        id: true,
+        cardMarketUrl: true,
+        cardMarketProductId: true,
+        translations: {
+          where: { language: 'en' },
+          select: { fullName: true },
+        },
+      },
+    });
+
+    let correctedCount = 0;
+    for (const card of cardsToRecheck) {
+      const cardName = card.translations[0]?.fullName;
+      if (!cardName) continue;
+
+      const normalizedName = normalizeCardName(cardName);
+      const mappedName = CARD_NAME_MAPPINGS[normalizedName] || normalizedName;
+
+      // Vérifier si ce nom a plusieurs versions
+      if (!namesWithVariants.has(mappedName)) continue;
+
+      const matchingProducts = productsByName.get(mappedName)!;
+      matchingProducts.sort((a, b) => a.idProduct - b.idProduct);
+
+      const url = card.cardMarketUrl || '';
+      const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+
+      const correctProductId = isVariant
+        ? matchingProducts[matchingProducts.length - 1].idProduct
+        : matchingProducts[0].idProduct;
+
+      if (card.cardMarketProductId !== correctProductId) {
+        await prisma.card.update({
+          where: { id: card.id },
+          data: { cardMarketProductId: correctProductId },
+        });
+        log(`   ✓ Fixed ${cardName}: ${card.cardMarketProductId} → ${correctProductId}`);
+        correctedCount++;
+      }
+    }
+
+    if (correctedCount > 0) {
+      log(`   ✓ Corrected ${correctedCount} mismatched productIds`);
+    } else {
+      log('   ✓ All existing productIds are correct');
+    }
+    log('');
+
+    // Étape 4 : Matcher les cartes sans productId avec le catalogue
+    log('🔗 Step 4/6: Matching cards with CardMarket catalog...');
     log('   Finding cards without productId...');
 
     const cardsWithoutProductId = await prisma.card.findMany({
@@ -163,6 +240,7 @@ async function main() {
       },
       select: {
         id: true,
+        cardMarketUrl: true,
         translations: {
           where: { language: 'en' },
           select: { fullName: true },
@@ -191,9 +269,35 @@ async function main() {
         const normalizedCardName = normalizeCardName(cardName);
         // Vérifier si un mapping existe pour ce nom
         const mappedName = CARD_NAME_MAPPINGS[normalizedCardName] || normalizedCardName;
-        const catalogProduct = catalog.find(p =>
+
+        // Trouver TOUS les produits avec ce nom (il peut y avoir plusieurs versions)
+        const matchingProducts = catalog.filter(p =>
           normalizeCardName(p.name) === mappedName
         );
+
+        let catalogProduct = null;
+
+        if (matchingProducts.length === 1) {
+          // Un seul match, on le prend
+          catalogProduct = matchingProducts[0];
+        } else if (matchingProducts.length > 1) {
+          // Plusieurs produits avec le même nom (ex: version normale + enchantée)
+          // Vérifier l'URL pour déterminer quelle version prendre
+          const url = card.cardMarketUrl || '';
+          const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+
+          // Trier par idProduct (croissant)
+          matchingProducts.sort((a, b) => a.idProduct - b.idProduct);
+
+          if (isVariant) {
+            // C'est une version variante (V2, V3...), prendre le dernier (idProduct le plus élevé)
+            catalogProduct = matchingProducts[matchingProducts.length - 1];
+            log(`   ℹ ${cardName}: variant detected (${matchingProducts.length} versions), using idProduct ${catalogProduct.idProduct}`);
+          } else {
+            // Version de base, prendre le premier (idProduct le plus bas)
+            catalogProduct = matchingProducts[0];
+          }
+        }
 
         if (catalogProduct) {
           // Mettre à jour le productId
@@ -220,8 +324,8 @@ async function main() {
     }
     log('');
 
-    // Étape 4 : Récupérer toutes les cartes avec un productId
-    log('🔍 Step 4/5: Fetching cards from database...');
+    // Étape 5 : Récupérer toutes les cartes avec un productId
+    log('🔍 Step 5/6: Fetching cards from database...');
     const cards = await prisma.card.findMany({
       where: {
         cardMarketProductId: {
@@ -245,8 +349,8 @@ async function main() {
     log(`   ✓ Found ${cards.length} cards with CardMarket productId`);
     log('');
 
-    // Étape 5 : Importer les prix
-    log('💰 Step 5/5: Importing prices...');
+    // Étape 6 : Importer les prix
+    log('💰 Step 6/6: Importing prices...');
     log('   Languages: EN, FR, DE, IT');
     log('');
 
