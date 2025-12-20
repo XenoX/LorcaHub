@@ -288,6 +288,7 @@ export const decks = {
     importDeck: 'Importa mazzo',
     createTab: 'Crea',
     importTab: 'Importa',
+    importHint: 'Vuoi importare un mazzo esistente? Usa la scheda "Importa" qui sopra!',
     importJSON: 'File JSON',
     importText: 'Elenco carte',
     importSelectFile: 'Seleziona file JSON',

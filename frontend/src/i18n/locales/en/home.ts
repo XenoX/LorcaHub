@@ -40,9 +40,47 @@ export const home = {
   teamsTitle: 'Teams',
   teamsDesc: 'Create or join a team with your friends! Organize local tournaments, share decks, coordinate your collection, and connect with players in your area.',
   teamsCta: 'Discover teams',
+  // Duel mode (Beta)
+  duelTitle: 'Duel Mode',
+  duelDesc: 'Challenge your friends online in epic duels! Play with your decks in real-time, track the score, and experience Lorcana like never before. Beta feature - your feedback is welcome!',
+  duelCta: 'Start a duel',
   // Final CTA
-  finalCtaTitle: 'Ready to Build Your Perfect Deck?',
+  finalCtaTitle: 'Ready to Play?',
   finalCtaDesc: 'Join the community and start creating, testing, and sharing your Disney Lorcana decks today.',
   finalCtaStart: 'Start Building',
   finalCtaExplore: 'Explore Cards',
+  // Scroll sections
+  scrollDown: 'Scroll down',
+  // Card showcase
+  cardShowcase: 'Discover the Cards',
+  // Statistics
+  stats: {
+    cards: 'Cards Available',
+    decks: 'Decks Created',
+    users: 'Active Players',
+    tournaments: 'Tournaments Hosted',
+    teams: 'Teams',
+  },
+  sections: {
+    deckBuilder: {
+      title: 'Build your decks',
+      description: 'Create your decks with an intuitive editor. Detailed statistics, mana curve, and complete import/export/sharing system. Share your decks with your team members.',
+      cta: 'Create a deck',
+    },
+    collection: {
+      title: 'Manage your collection',
+      description: 'Track your cards, identify missing ones, and visualize your collection value. Share it publicly.',
+      cta: 'My collection',
+    },
+    tournaments: {
+      title: 'Organize tournaments',
+      description: 'Create Swiss or elimination tournaments. Automatic brackets, round timer, and live standings.',
+      cta: 'View tournaments',
+    },
+    simulator: {
+      title: 'Simulate your games',
+      description: 'Test your decks solo or against a friend. Hand draw, mulligan, and complete game simulation.',
+      cta: 'Start simulation',
+    },
+  },
 };

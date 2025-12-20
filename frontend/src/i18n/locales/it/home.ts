@@ -40,9 +40,47 @@ export const home = {
     teamsTitle: 'Squadre',
     teamsDesc: 'Crea o unisciti a una squadra con i tuoi amici! Organizza tornei locali, condividi mazzi, coordina la tua collezione e connettiti con i giocatori della tua zona.',
     teamsCta: 'Scopri le squadre',
+    // Duel mode (Beta)
+    duelTitle: 'Modalità Duello',
+    duelDesc: 'Sfida i tuoi amici online in duelli epici! Gioca con i tuoi mazzi in tempo reale, tieni traccia del punteggio e vivi l\'esperienza Lorcana come mai prima. Funzionalità in beta - i tuoi feedback sono benvenuti!',
+    duelCta: 'Inizia un duello',
     // Final CTA
-    finalCtaTitle: 'Pronto a costruire il tuo mazzo perfetto?',
+    finalCtaTitle: 'Pronto a giocare?',
     finalCtaDesc: 'Unisciti alla community e inizia a creare, testare e condividere i tuoi mazzi Disney Lorcana oggi stesso.',
     finalCtaStart: 'Inizia a costruire',
     finalCtaExplore: 'Esplora le carte',
+    // Scroll sections
+    scrollDown: 'Scorri verso il basso',
+    // Card showcase
+    cardShowcase: 'Scopri le carte',
+    // Statistics
+    stats: {
+      cards: 'Carte disponibili',
+      decks: 'Mazzi creati',
+      users: 'Giocatori attivi',
+      tournaments: 'Tornei organizzati',
+      teams: 'Squadre',
+    },
+    sections: {
+      deckBuilder: {
+        title: 'Costruisci i tuoi mazzi',
+        description: 'Crea i tuoi mazzi con un editor intuitivo. Statistiche dettagliate, curva del mana e sistema completo di import/export/condivisione. Condividi i tuoi mazzi con i membri del tuo team.',
+        cta: 'Crea un mazzo',
+      },
+      collection: {
+        title: 'Gestisci la tua collezione',
+        description: 'Traccia le tue carte, identifica quelle mancanti e visualizza il valore della tua collezione. Condividila pubblicamente.',
+        cta: 'La mia collezione',
+      },
+      tournaments: {
+        title: 'Organizza tornei',
+        description: 'Crea tornei Swiss o a eliminazione. Bracket automatici, timer di turno e classifiche in tempo reale.',
+        cta: 'Visualizza tornei',
+      },
+      simulator: {
+        title: 'Simula le tue partite',
+        description: 'Testa i tuoi mazzi da solo o contro un amico. Pescata mano, mulligan e simulazione completa del gioco.',
+        cta: 'Avvia simulazione',
+      },
+    },
   };

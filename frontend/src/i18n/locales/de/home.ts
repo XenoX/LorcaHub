@@ -40,9 +40,47 @@ export const home = {
   teamsTitle: 'Teams',
   teamsDesc: 'Erstellen oder treten Sie einem Team mit Ihren Freunden bei! Organisieren Sie lokale Turniere, teilen Sie Decks, koordinieren Sie Ihre Sammlung und verbinden Sie sich mit Spielern in Ihrer Region.',
   teamsCta: 'Teams entdecken',
+  // Duel mode (Beta)
+  duelTitle: 'Duell-Modus',
+  duelDesc: 'Fordern Sie Ihre Freunde online zu epischen Duellen heraus! Spielen Sie mit Ihren Decks in Echtzeit, verfolgen Sie den Punktestand und erleben Sie Lorcana wie nie zuvor. Beta-Funktion - Ihr Feedback ist willkommen!',
+  duelCta: 'Duell starten',
   // Final CTA
-  finalCtaTitle: 'Bereit, Ihr perfektes Deck zu bauen?',
+  finalCtaTitle: 'Bereit zu spielen?',
   finalCtaDesc: 'Treten Sie der Community bei und beginnen Sie noch heute mit dem Erstellen, Testen und Teilen Ihrer Disney Lorcana-Decks.',
   finalCtaStart: 'Mit dem Bauen beginnen',
   finalCtaExplore: 'Karten erkunden',
+  // Scroll sections
+  scrollDown: 'Nach unten scrollen',
+  // Card showcase
+  cardShowcase: 'Entdecken Sie die Karten',
+  // Statistics
+  stats: {
+    cards: 'Verfügbare Karten',
+    decks: 'Erstellte Decks',
+    users: 'Aktive Spieler',
+    tournaments: 'Gehostete Turniere',
+    teams: 'Teams',
+  },
+  sections: {
+    deckBuilder: {
+      title: 'Bauen Sie Ihre Decks',
+      description: 'Erstellen Sie Ihre Decks mit einem intuitiven Editor. Detaillierte Statistiken, Manakurve und vollständiges Import/Export/Teilen-System. Teilen Sie Ihre Decks mit Ihren Teammitgliedern.',
+      cta: 'Deck erstellen',
+    },
+    collection: {
+      title: 'Verwalten Sie Ihre Sammlung',
+      description: 'Verfolgen Sie Ihre Karten, identifizieren Sie fehlende und visualisieren Sie den Wert Ihrer Sammlung. Teilen Sie sie öffentlich.',
+      cta: 'Meine Sammlung',
+    },
+    tournaments: {
+      title: 'Organisieren Sie Turniere',
+      description: 'Erstellen Sie Swiss- oder Eliminierungsturniere. Automatische Brackets, Rundentimer und Live-Ranglisten.',
+      cta: 'Turniere ansehen',
+    },
+    simulator: {
+      title: 'Simulieren Sie Ihre Spiele',
+      description: 'Testen Sie Ihre Decks solo oder gegen einen Freund. Handziehung, Mulligan und vollständige Spielsimulation.',
+      cta: 'Simulation starten',
+    },
+  },
 };

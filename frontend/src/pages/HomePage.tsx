@@ -1,13 +1,78 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
 import { InstallAppPrompt } from '../components/common/InstallAppPrompt';
 import { useLanguage } from '../i18n/LanguageContext';
-import { Trophy } from 'lucide-react';
+import { GoldParticles } from '../components/home/GoldParticles';
+import { FeatureCard } from '../components/home/FeatureCard';
+import { CardCarousel } from '../components/home/CardCarousel';
+import { StatsGrid } from '../components/home/AnimatedCounter';
+import { ScrollSection } from '../components/home/ScrollSection';
+import { statsService, type HomepageStats } from '../services/statsService';
+import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, Swords } from 'lucide-react';
 
 export function HomePage() {
   const { t } = useLanguage();
+  const [stats, setStats] = useState<HomepageStats | null>(null);
+
+  useEffect(() => {
+    statsService.getHomepageStats().then(setStats);
+  }, []);
+
+  const features = [
+    {
+      icon: Layers,
+      title: t.home.sections?.deckBuilder?.title || t.home.deckBuilderTitle,
+      description: t.home.sections?.deckBuilder?.description || t.home.deckBuilderDesc,
+      href: '/decks?create=true',
+      ctaText: t.home.sections?.deckBuilder?.cta || t.home.deckBuilderCta,
+      previewImage: '/screenshots/deck.png',
+    },
+    {
+      icon: Play,
+      title: t.home.sections?.simulator?.title || t.home.gameSimulatorTitle,
+      description: t.home.sections?.simulator?.description || t.home.gameSimulatorDesc,
+      href: '/tools/simulator',
+      ctaText: t.home.sections?.simulator?.cta || t.home.gameSimulatorCta,
+      previewImage: '/screenshots/simulator.png',
+    },
+    {
+      icon: Trophy,
+      title: t.home.sections?.tournaments?.title || t.home.tournamentsTitle,
+      description: t.home.sections?.tournaments?.description || t.home.tournamentsDesc,
+      href: '/tournaments',
+      ctaText: t.home.sections?.tournaments?.cta || t.home.tournamentsCta,
+      previewImage: '/screenshots/bracket.png',
+    },
+    {
+      icon: Library,
+      title: t.home.sections?.collection?.title || t.home.collectionManagerTitle,
+      description: t.home.sections?.collection?.description || t.home.collectionManagerDesc,
+      href: '/collection',
+      ctaText: t.home.sections?.collection?.cta || t.home.collectionManagerCta,
+      previewImage: '/screenshots/collection.png',
+    },
+  ];
+
+  const duelFeature = {
+    icon: Swords,
+    title: t.home.duelTitle || 'Mode Duel',
+    description: t.home.duelDesc || 'Affrontez vos amis en ligne dans des duels épiques ! Jouez avec vos decks en temps réel, suivez le score et vivez l\'expérience Lorcana comme jamais auparavant.',
+    href: '/duel',
+    ctaText: t.home.duelCta || 'Lancer un duel',
+    previewImage: '/screenshots/duel.png',
+    wide: true,
+    beta: true,
+  };
+
+  const statsData = [
+    { end: stats?.cards || 0, label: t.home.stats?.cards || 'Cards', icon: LayoutGrid },
+    { end: stats?.decks || 0, label: t.home.stats?.decks || 'Decks', icon: Layers, suffix: '+' },
+    { end: stats?.tournaments || 0, label: t.home.stats?.tournaments || 'Tournaments', icon: Trophy },
+    { end: stats?.teams || 0, label: t.home.stats?.teams || 'Teams', icon: Users },
+  ];
 
   return (
     <div className="min-h-screen bg-gray-900 text-white flex flex-col">
@@ -20,295 +85,156 @@ export function HomePage() {
       <Header />
 
       {/* Hero Section */}
-      <div className="relative overflow-hidden">
-        {/* Background logo */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <img
-            src="/lorcahub_gold_logo.png"
-            alt=""
-            className="h-full w-auto opacity-10 select-none object-contain"
-          />
-        </div>
+      <section className="relative min-h-[calc(100vh-82px)] flex flex-col overflow-hidden bg-gray-900">
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center z-10">
-          {/* Title with shine animation */}
-          <h1 className="text-5xl md:text-7xl font-bold mb-4 animate-fade-in relative" style={{ animationDelay: '0.2s' }}>
-            <span className="relative inline-block">
-              <span className="bg-gradient-to-r from-amber-400 via-purple-500 to-pink-500 bg-clip-text text-transparent">
-                LorcaHub
-              </span>
+        {/* Background with card-back image */}
+        <div
+          className="absolute inset-0 opacity-5"
+          style={{
+            backgroundImage: 'url(/card-back.png)',
+            backgroundSize: '200px',
+            backgroundRepeat: 'repeat',
+          }}
+        />
+
+        {/* Gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-b from-gray-900 via-transparent to-gray-900" />
+
+        {/* Gold particles */}
+        <GoldParticles count={15} />
+
+        {/* Content */}
+        <div className="relative flex-1 flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 -mt-16">
+
+          {/* Title and subtitle */}
+          <div className="relative z-10 text-center max-w-4xl mx-auto">
+            {/* Main title with gold gradient and shine effect */}
+            <h1
+              className="text-6xl md:text-8xl lg:text-9xl font-extrabold mb-6 animate-fade-in"
+              style={{ animationDelay: '0.2s' }}
+            >
               <span
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent bg-clip-text text-transparent opacity-0 animate-shine"
+                className="relative inline-block bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent drop-shadow-[0_0_60px_rgba(255,184,0,0.4)]"
                 style={{
-                  backgroundSize: '200% 100%',
+                  backgroundSize: '200% auto',
+                  animation: 'gold-shine 3s linear infinite',
                 }}
               >
                 LorcaHub
               </span>
-            </span>
-          </h1>
+            </h1>
 
-          {/* Subtitle */}
-          <p className="text-xl md:text-2xl text-gray-300 mb-4 max-w-3xl mx-auto animate-fade-in" style={{ animationDelay: '0.2s' }}>
-            {t.home.subtitle}
-          </p>
+            {/* Subtitle */}
+            <p
+              className="text-xl md:text-2xl text-gray-300 mb-4 max-w-2xl mx-auto animate-fade-in leading-relaxed"
+              style={{ animationDelay: '0.4s' }}
+            >
+              {t.home.subtitle}
+            </p>
 
-          {/* Free Badge */}
-          <div className="mb-8 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-            <span className="inline-flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/50 rounded-full text-green-400 font-semibold text-sm md:text-base">
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-              </svg>
-              {t.home.freeBadge}
-            </span>
+            {/* Free Badge */}
+            <div className="mb-10 animate-fade-in" style={{ animationDelay: '0.5s' }}>
+              <span
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm md:text-base font-semibold"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1))',
+                  border: '1px solid rgba(16, 185, 129, 0.4)',
+                  color: '#6ee7b7',
+                }}
+              >
+                <Sparkles className="w-4 h-4" />
+                {t.home.freeBadge}
+              </span>
+            </div>
+
+            {/* CTA Buttons */}
+            <div
+              className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in"
+              style={{ animationDelay: '0.6s' }}
+            >
+              <Link
+                to="/cards"
+                className="px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 bg-amber-500 hover:bg-amber-400 text-gray-900"
+              >
+                {t.home.browseCards}
+              </Link>
+              <Link
+                to="/decks"
+                className="px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 border border-gray-600 hover:border-gray-500 text-gray-300 hover:text-white"
+              >
+                {t.home.exploreDecks}
+              </Link>
+            </div>
           </div>
 
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in" style={{ animationDelay: '0.5s' }}>
-            <Link
-              to="/cards"
-              className="px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 rounded-lg font-bold text-lg shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-200"
-            >
-              {t.home.browseCards}
-            </Link>
-            <Link
-              to="/decks"
-              className="px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 rounded-lg font-bold text-lg shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-200"
-            >
-              {t.home.exploreDecks}
-            </Link>
-          </div>
         </div>
-      </div>
+      </section>
 
       {/* Features Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold mb-4 bg-gradient-to-r from-amber-400 to-purple-500 bg-clip-text text-transparent animate-fade-in" style={{ animationDelay: '0.8s' }}>
-            {t.home.featuresTitle}
-          </h2>
-          <p className="text-xl text-gray-400 animate-fade-in" style={{ animationDelay: '0.8s' }}>
-            {t.home.featuresSubtitle}
-          </p>
-        </div>
-
-        {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {/* Feature 1: Deck Builder */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-amber-500 transition-all duration-300 hover:shadow-xl hover:shadow-amber-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-amber-500/10 to-purple-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-amber-400">{t.home.deckBuilderTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.deckBuilderDesc}
-            </p>
-            <Link
-              to="/decks"
-              className="text-amber-400 hover:text-amber-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-            >
-              {t.home.deckBuilderCta}
-              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
+      <section className="relative py-12 md:py-16 bg-gray-800">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Duel Feature - Full width */}
+          <div className="mb-6 lg:mb-8">
+            <ScrollSection animationType="fade-up" delay={0}>
+              <FeatureCard {...duelFeature} delay={0} />
+            </ScrollSection>
           </div>
 
-          {/* Feature 2: Game Simulator */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-purple-500 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-purple-400">{t.home.gameSimulatorTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.gameSimulatorDesc}
-            </p>
-            <Link
-              to="/tools/simulator"
-              className="text-purple-400 hover:text-purple-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-            >
-              {t.home.gameSimulatorCta}
-              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          </div>
-
-          {/* Feature 3: Deck Tracking */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-orange-500 transition-all duration-300 hover:shadow-xl hover:shadow-orange-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-orange-500/10 to-red-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-orange-400">{t.home.deckTrackingTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.deckTrackingDesc}
-            </p>
-            <div className="text-gray-400 text-sm mb-4">
-              ✓ {t.home.deckTrackingFeature1}<br />
-              ✓ {t.home.deckTrackingFeature2}<br />
-              ✓ {t.home.deckTrackingFeature3}<br />
-              ✓ {t.home.deckTrackingFeature4}
-            </div>
-            <Link
-              to="/tools/tracker"
-              className="text-orange-400 hover:text-orange-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-            >
-              {t.home.deckTrackingCta}
-              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          </div>
-
-          {/* Feature 4: Deck Comparison */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-blue-500 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-blue-500/10 to-cyan-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-blue-400">{t.home.deckComparisonTitle}</h3>
-            <p className="text-gray-300">
-              {t.home.deckComparisonDesc}
-            </p>
-          </div>
-
-          {/* Feature 4: Tournaments */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-yellow-500 transition-all duration-300 hover:shadow-xl hover:shadow-yellow-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-yellow-500/10 to-amber-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <Trophy size={96} className="text-yellow-400" />
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-yellow-400">{t.home.tournamentsTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.tournamentsDesc}
-            </p>
-            <Link
-              to="/tournaments"
-              className="text-yellow-400 hover:text-yellow-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-            >
-              {t.home.tournamentsCta}
-              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          </div>
-
-          {/* Feature 5: Collection Manager */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-green-500 transition-all duration-300 hover:shadow-xl hover:shadow-green-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-green-400">{t.home.collectionManagerTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.collectionManagerDesc}
-            </p>
-            <Link
-              to="/collection"
-              className="text-green-400 hover:text-green-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-            >
-              {t.home.collectionManagerCta}
-              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          </div>
-
-          {/* Feature 7: Mobile App */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-rose-500 transition-all duration-300 hover:shadow-xl hover:shadow-rose-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-rose-500/10 to-pink-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-rose-400">{t.home.mobileAppTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.mobileAppDesc}
-            </p>
-            <p className="text-gray-400 text-sm">
-              {t.home.mobileAppInstallInstructions}
-            </p>
-          </div>
-
-          {/* Feature 8: Proxy Generator */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-teal-500 transition-all duration-300 hover:shadow-xl hover:shadow-teal-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-teal-500/10 to-cyan-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-teal-400">{t.home.proxyGeneratorTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.proxyGeneratorDesc}
-            </p>
-            <Link
-              to="/tools/proxy"
-              className="text-teal-400 hover:text-teal-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-            >
-              {t.home.proxyGeneratorCta}
-              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
-          </div>
-
-          {/* Feature 9: Teams */}
-          <div className="group bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700 hover:border-indigo-500 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-500/20 transform hover:-translate-y-1 animate-fade-in" style={{ animationDelay: '1.1s' }}>
-            <div className="w-full h-48 bg-gradient-to-br from-indigo-500/10 to-violet-500/10 rounded-lg mb-4 flex items-center justify-center border border-gray-700">
-              <svg className="w-24 h-24 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold mb-3 text-indigo-400">{t.home.teamsTitle}</h3>
-            <p className="text-gray-300 mb-4">
-              {t.home.teamsDesc}
-            </p>
-            <Link
-              to="/teams"
-              className="text-indigo-400 hover:text-indigo-300 font-semibold inline-flex items-center group-hover:gap-2 transition-all"
-            >
-              {t.home.teamsCta}
-              <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </Link>
+          {/* Features grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+            {features.map((feature, index) => (
+              <ScrollSection
+                key={feature.href}
+                animationType={index % 2 === 0 ? 'fade-right' : 'fade-left'}
+                delay={(index + 1) * 100}
+              >
+                <FeatureCard {...feature} delay={(index + 1) * 100} />
+              </ScrollSection>
+            ))}
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Card Carousel Section */}
+      <section className="relative py-10 bg-gray-900">
+        <CardCarousel title={t.home.cardShowcase || 'Discover the Cards'} />
+      </section>
+
+      {/* Stats Section */}
+      <section className="relative py-12 bg-gray-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollSection animationType="fade-up">
+            <StatsGrid stats={statsData} />
+          </ScrollSection>
+        </div>
+      </section>
 
       {/* Final CTA Section */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-purple-500/10 to-pink-500/10 border-y border-amber-500/20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-          <h2 className="text-4xl font-bold mb-6 animate-fade-in" style={{ animationDelay: '1.4s' }}>
+      <section className="relative py-12 md:py-16 overflow-hidden bg-gray-900">
+        <ScrollSection animationType="zoom-in" className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-3xl md:text-4xl font-bold mb-6 text-amber-400">
             {t.home.finalCtaTitle}
           </h2>
-          <p className="text-xl text-gray-300 mb-8 max-w-2xl mx-auto animate-fade-in" style={{ animationDelay: '1.4s' }}>
+          <p className="text-lg text-gray-300 mb-10 max-w-2xl mx-auto leading-relaxed">
             {t.home.finalCtaDesc}
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in" style={{ animationDelay: '1.4s' }}>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Link
               to="/decks"
-              className="px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 rounded-lg font-bold text-lg shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-200"
+              className="px-10 py-4 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 bg-amber-500 hover:bg-amber-400 text-gray-900"
             >
               {t.home.finalCtaStart}
             </Link>
             <Link
               to="/cards"
-              className="px-8 py-4 bg-gray-700 hover:bg-gray-600 rounded-lg font-bold text-lg shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-200"
+              className="px-10 py-4 rounded-xl font-bold text-lg transition-all duration-300 hover:scale-105 border border-gray-600 hover:border-gray-500 text-gray-300 hover:text-white"
             >
               {t.home.finalCtaExplore}
             </Link>
           </div>
-        </div>
-      </div>
+        </ScrollSection>
+      </section>
 
       <Footer />
 

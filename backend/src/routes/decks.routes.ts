@@ -27,6 +27,17 @@ const createDeckSchema = z.object({
   sharedWithTeam: z.boolean().optional().default(true),
 });
 
+// Public route: Get total deck count (for homepage stats)
+router.get('/count', async (_req: Request, res: Response) => {
+  try {
+    const count = await prisma.deck.count();
+    res.json({ count });
+  } catch (error) {
+    console.error('Error fetching deck count:', error);
+    res.status(500).json({ error: 'Failed to fetch deck count' });
+  }
+});
+
 // Public route: Get public decks (no authentication required, but optional)
 router.get('/public', async (req: Request, res: Response) => {
   try {
