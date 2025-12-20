@@ -38,6 +38,9 @@ export const popularCards = {
   cardCount: '{count} cartes',
   cardCountSingular: '1 carte',
 
+  // Legend
+  percentageLegend: 'Le % indique la proportion de decks valides (dans ce format) contenant cette carte, parmi ceux ayant au moins une de ses couleurs.',
+
   // Loading
   loading: 'Chargement des cartes populaires...',
   loadMore: 'Charger plus',
