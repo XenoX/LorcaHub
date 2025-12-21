@@ -4,6 +4,8 @@ import { CardCacheService, CachedCard, CachedCardTranslation } from './CardCache
 
 export class CardService {
   private static readonly BASE_CACHE_TTL = 3600; // 1 hour
+  private static readonly ALTER_TARGETS_CACHE_PREFIX = 'alter-targets:';
+  private static readonly ALTER_TARGETS_CACHE_TTL = 1209600; // 14 days
 
   // Get cache TTL with jitter to prevent cache stampede
   private static getCacheTTL(): number {
@@ -1022,5 +1024,142 @@ export class CardService {
     }
 
     return cards;
+  }
+
+  /**
+   * Get all CHARACTER cards that can be targeted by a card with Alter ability
+   * (cards with the same base name, excluding the requesting card itself)
+   * Returns cards grouped by CORE/non-CORE legality
+   */
+  static async getAlterTargets(
+    cardId: string,
+    language = 'en'
+  ): Promise<{
+    coreCards: Array<{ id: string; setCode: string; number: number; variant: string | null }>;
+    otherCards: Array<{ id: string; setCode: string; number: number; variant: string | null }>;
+  }> {
+    const cacheKey = `${this.ALTER_TARGETS_CACHE_PREFIX}${cardId}:${language}`;
+
+    // Try to get from Redis cache first
+    try {
+      const cached = await redisClient.get(cacheKey);
+      if (cached) {
+        return JSON.parse(cached);
+      }
+    } catch (error) {
+      console.error('[CardService] Redis cache read error for alter targets:', error);
+    }
+
+    // 1. Get the base name from the requesting card
+    let baseName: string | null = null;
+
+    // Try cache first
+    const cachedCard = await CardCacheService.getCardById(cardId);
+    if (cachedCard) {
+      const translation = cachedCard.translations[language] || cachedCard.translations['en'];
+      baseName = translation?.name || null;
+    } else {
+      // Fallback to DB
+      const card = await prisma.card.findUnique({
+        where: { id: cardId },
+        include: {
+          translations: {
+            where: { language },
+          },
+        },
+      });
+      baseName = card?.translations[0]?.name || null;
+
+      // If no translation in requested language, try English
+      if (!baseName) {
+        const cardWithEn = await prisma.card.findUnique({
+          where: { id: cardId },
+          include: {
+            translations: {
+              where: { language: 'en' },
+            },
+          },
+        });
+        baseName = cardWithEn?.translations[0]?.name || null;
+      }
+    }
+
+    if (!baseName) {
+      return { coreCards: [], otherCards: [] };
+    }
+
+    // 2. Find all CHARACTER cards with the same base name (case-insensitive)
+    const alterTargets = await prisma.cardTranslation.findMany({
+      where: {
+        name: {
+          equals: baseName,
+          mode: 'insensitive',
+        },
+        language,
+        card: {
+          type: 'CHARACTER',
+          id: { not: cardId }, // Exclude the requesting card
+        },
+      },
+      include: {
+        card: {
+          select: {
+            id: true,
+            setCode: true,
+            number: true,
+            variant: true,
+            coreAllowed: true,
+          },
+        },
+      },
+      orderBy: [{ card: { setCode: 'asc' } }, { card: { number: 'asc' } }],
+    });
+
+    // 3. Group by CORE/non-CORE
+    const coreCards: Array<{ id: string; setCode: string; number: number; variant: string | null }> = [];
+    const otherCards: Array<{ id: string; setCode: string; number: number; variant: string | null }> = [];
+
+    for (const target of alterTargets) {
+      const cardInfo = {
+        id: target.card.id,
+        setCode: target.card.setCode,
+        number: target.card.number,
+        variant: target.card.variant,
+      };
+
+      if (target.card.coreAllowed) {
+        coreCards.push(cardInfo);
+      } else {
+        otherCards.push(cardInfo);
+      }
+    }
+
+    const result = { coreCards, otherCards };
+
+    // Cache the result
+    try {
+      await redisClient.setEx(cacheKey, this.ALTER_TARGETS_CACHE_TTL, JSON.stringify(result));
+    } catch (error) {
+      console.error('[CardService] Redis cache write error for alter targets:', error);
+    }
+
+    return result;
+  }
+
+  /**
+   * Invalidate all alter targets cache entries
+   * Called when cards are imported/updated
+   */
+  static async invalidateAlterTargetsCache(): Promise<{ keysDeleted: number }> {
+    try {
+      const keys = await redisClient.keys(`${this.ALTER_TARGETS_CACHE_PREFIX}*`);
+      if (keys.length > 0) {
+        await redisClient.del(keys);
+      }
+      return { keysDeleted: keys.length };
+    } catch (error) {
+      console.error('[CardService] Failed to invalidate alter targets cache:', error);
+      return { keysDeleted: 0 };
+    }
   }
 }

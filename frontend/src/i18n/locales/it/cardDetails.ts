@@ -41,4 +41,7 @@ export const cardDetails = {
     noDecksWithCard: 'Non utilizzata in nessun mazzo',
     zoomHint: 'Tocca per ingrandire',
     swipeToNavigate: 'Scorri per navigare',
+    alterTargets: 'Bersagli Alter',
+    coreFormat: 'CORE',
+    infinityOnly: 'Solo INFINITY',
   };

@@ -535,6 +535,12 @@ export async function importMergedData() {
       const { CollectionService } = await import('../services/collection/CollectionService');
       await CollectionService.invalidateSpecialCardsCache();
 
+      // Invalidate alter targets cache
+      console.log('🔄 Invalidating alter targets cache...');
+      const { CardService } = await import('../services/cards/CardService');
+      const alterCacheResult = await CardService.invalidateAlterTargetsCache();
+      console.log(`✅ Alter targets cache invalidated (${alterCacheResult.keysDeleted} keys deleted)`);
+
       // Invalidate and warm up popular cards cache
       console.log('🔄 Warming up popular cards cache...');
       const { PopularCardsService } = await import('../services/cards/PopularCardsService');
