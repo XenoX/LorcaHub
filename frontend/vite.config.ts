@@ -156,6 +156,12 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
       },
+      // Proxy for tournament JSON export (public API)
+      '^/tournaments/[^/]+/[^/]+\\.json$': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        rewrite: (path) => `/api${path}`,
+      },
     },
   },
 })
