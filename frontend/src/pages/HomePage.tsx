@@ -11,7 +11,7 @@ import { CardCarousel } from '../components/home/CardCarousel';
 import { StatsGrid } from '../components/home/AnimatedCounter';
 import { ScrollSection } from '../components/home/ScrollSection';
 import { statsService, type HomepageStats } from '../services/statsService';
-import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, Swords } from 'lucide-react';
+import { Layers, Library, Trophy, Play, Sparkles, LayoutGrid, Users, Swords, ChevronDown } from 'lucide-react';
 
 export function HomePage() {
   const { t } = useLanguage();
@@ -167,6 +167,11 @@ export function HomePage() {
             </div>
           </div>
 
+        </div>
+
+        {/* Scroll indicator */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce-down">
+          <ChevronDown className="w-8 h-8 text-amber-400/60" />
         </div>
       </section>
 
