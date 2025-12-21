@@ -12,6 +12,7 @@ import { SEO } from '../components/common/SEO';
 import { ColorIcons } from '../components/cards/ColorIcon';
 import { RarityIcon } from '../components/cards/RarityIcon';
 import { InkCost } from '../components/cards/InkCost';
+import { AlterTargets } from '../components/cards/AlterTargets';
 import { getProxiedImageUrl } from '../utils/imageProxy';
 import { formatSetReference } from '../utils/sets';
 
@@ -869,6 +870,14 @@ export function CardDetailPage() {
                   ))}
                 </div>
               </div>
+            )}
+
+            {/* Alter Targets Section */}
+            {activeTranslation.keywordAbilities && activeTranslation.keywordAbilities.length > 0 && (
+              <AlterTargets
+                cardId={card.id}
+                keywordAbilities={activeTranslation.keywordAbilities}
+              />
             )}
 
             {/* Collection Section */}

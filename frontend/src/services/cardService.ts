@@ -299,4 +299,24 @@ export const cardService = {
     const response = await api.get<PopularCardsWithCollectionResponse>('/popular-cards/with-collection', { params });
     return response.data;
   },
+
+  /**
+   * Get alter-compatible cards (CHARACTER cards with the same base name)
+   * Only applicable for cards with Alter keyword ability
+   */
+  async getAlterTargets(
+    cardId: string,
+    language = 'en'
+  ): Promise<{
+    coreCards: Array<{ id: string; setCode: string; number: number; variant: string | null }>;
+    otherCards: Array<{ id: string; setCode: string; number: number; variant: string | null }>;
+  }> {
+    const response = await api.get<{
+      coreCards: Array<{ id: string; setCode: string; number: number; variant: string | null }>;
+      otherCards: Array<{ id: string; setCode: string; number: number; variant: string | null }>;
+    }>(`/cards/${cardId}/alter-targets`, {
+      params: { language },
+    });
+    return response.data;
+  },
 };

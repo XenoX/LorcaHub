@@ -1,4 +1,5 @@
 import { useState, useMemo, createContext, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -125,29 +126,52 @@ function CardReference({ cardId }: CardReferenceProps) {
         {cardName}
       </span>
 
-      {/* Card image preview following cursor */}
-      {hoveredCard && (() => {
-        // Check if cursor is on the right side of the screen
-        const isOnRightSide = hoveredCard.x > window.innerWidth / 2;
-        // Image width (w-64 = 256px) + offset
-        const imageOffset = isOnRightSide ? -280 : 20;
+      {/* Card image preview following cursor - rendered via Portal to avoid modal transform issues */}
+      {hoveredCard && createPortal(
+        (() => {
+          // Image dimensions
+          const imageWidth = 256; // w-64
+          const imageHeight = 358; // 256px * 1.4 aspect ratio
 
-        return (
-          <div
-            className="fixed z-[100] pointer-events-none"
-            style={{
-              left: `${hoveredCard.x + imageOffset}px`,
-              top: `${hoveredCard.y - 150}px`,
-            }}
-          >
-            <img
-              src={hoveredCard.imageUrl}
-              alt={cardName}
-              className="w-64 rounded-lg shadow-2xl border-2 border-purple-500"
-            />
-          </div>
-        );
-      })()}
+          // Check available space on both sides
+          const spaceLeft = hoveredCard.x;
+          const spaceRight = window.innerWidth - hoveredCard.x;
+
+          // Prefer left, but use right if not enough space on left and enough on right
+          const canFitLeft = spaceLeft > imageWidth + 20;
+          const canFitRight = spaceRight > imageWidth + 20;
+          const showOnLeft = canFitLeft || !canFitRight;
+
+          // Calculate X position
+          let leftPos: number;
+          if (showOnLeft) {
+            leftPos = Math.max(10, hoveredCard.x - imageWidth - 20);
+          } else {
+            leftPos = Math.min(window.innerWidth - imageWidth - 10, hoveredCard.x + 20);
+          }
+
+          // If not enough space below, show above
+          const spaceBelow = window.innerHeight - hoveredCard.y;
+          const showBelow = spaceBelow > imageHeight + 20;
+
+          return (
+            <div
+              className="fixed z-[9999] pointer-events-none"
+              style={{
+                left: `${leftPos}px`,
+                top: showBelow ? `${hoveredCard.y + 20}px` : `${hoveredCard.y - imageHeight - 10}px`,
+              }}
+            >
+              <img
+                src={hoveredCard.imageUrl}
+                alt={cardName}
+                className="w-64 rounded-lg shadow-2xl border-2 border-purple-500"
+              />
+            </div>
+          );
+        })(),
+        document.body
+      )}
     </>
   );
 }
