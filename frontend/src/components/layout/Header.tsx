@@ -84,6 +84,8 @@ export function Header() {
               <img
                 src="/lorcahub_gold_logo.png"
                 alt="LorcaHub Logo"
+                width={40}
+                height={40}
                 className="w-10 h-10 transition-transform duration-300 group-hover:scale-110"
               />
               {/* Glow effect on hover */}

@@ -64,8 +64,8 @@ export function AnimatedCounter({
         </div>
       )}
 
-      {/* Counter */}
-      <div className="text-4xl md:text-5xl font-bold mb-2 text-amber-400">
+      {/* Counter - min-width prevents CLS when numbers change */}
+      <div className="text-4xl md:text-5xl font-bold mb-2 text-amber-400 min-w-[80px] md:min-w-[100px]">
         {prefix}{formatNumber(count)}{suffix}
       </div>
 
