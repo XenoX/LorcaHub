@@ -328,6 +328,107 @@ router.put('/:id/broadcast', authenticate, async (req: AuthRequest, res: Respons
   }
 });
 
+// Helper function for ordinal numbers
+function getOrdinal(n: number): string {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+// Public route: Export JSON for completed tournaments (API for external sites)
+router.get('/:id/:slug.json', async (req: AuthRequest, res: Response) => {
+  const { id } = req.params;
+  // slug is ignored, used only for SEO-friendly URLs
+
+  try {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      include: {
+        standings: {
+          include: {
+            participant: {
+              include: {
+                user: { select: { username: true, discordUsername: true } },
+                tournamentDeck: {
+                  include: {
+                    cards: {
+                      include: {
+                        card: {
+                          include: {
+                            translations: { where: { language: 'en' } }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          orderBy: [
+            { finalPlacement: 'asc' },
+            { matchPoints: 'desc' },
+            { omwPercent: 'desc' },
+            { gwPercent: 'desc' },
+            { ogwPercent: 'desc' }
+          ]
+        }
+      }
+    });
+
+    if (!tournament || tournament.status !== 'COMPLETED') {
+      return res.status(404).json({ error: 'Tournament not found or not completed' });
+    }
+
+    // Format response
+    const response = {
+      tournament: {
+        id: tournament.id,
+        name: tournament.name,
+        date: tournament.startDate,
+        format: tournament.format,
+        structure: tournament.structure,
+        playerCount: tournament.standings.length
+      },
+      standings: tournament.standings
+        .filter(s => s.participant?.tournamentDeck)
+        .map((standing, index) => {
+          const participant = standing.participant!;
+          const deck = participant.tournamentDeck!;
+          const playerName = participant.user.username || participant.user.discordUsername || 'Unknown';
+          const rank = standing.finalPlacement || index + 1;
+
+          // Format decklist as text
+          const cardLines = deck.cards
+            .filter(c => !c.isSideboard)
+            .map(c => {
+              const enTranslation = c.card.translations[0];
+              return `${c.quantity} ${enTranslation?.fullName || 'Unknown'}`;
+            })
+            .join('\n');
+
+          return {
+            rank,
+            player: playerName,
+            matchRecord: `${standing.matchWins}-${standing.matchLosses}-${standing.matchDraws}`,
+            deck: {
+              name: `${playerName} - ${getOrdinal(rank)} Place`,
+              format: deck.format,
+              colors: deck.colors,
+              cardCount: deck.cards.filter(c => !c.isSideboard).reduce((sum, c) => sum + c.quantity, 0),
+              cards: cardLines
+            }
+          };
+        })
+    };
+
+    res.json(response);
+  } catch (error) {
+    console.error('Error exporting tournament:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // Public route: Get tournament by ID (with optional authentication)
 router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
