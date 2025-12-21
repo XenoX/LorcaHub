@@ -665,6 +665,7 @@ export const tournaments = {
 
       // Table headers
       table: 'Tavolo',
+      match: 'Partita',
       player1: 'Giocatore 1',
       vs: 'VS',
       player2: 'Giocatore 2',
