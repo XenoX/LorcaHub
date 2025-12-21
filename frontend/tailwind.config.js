@@ -232,10 +232,10 @@ export default {
         'card-played': 'card-played 0.4s ease-out forwards',
         'separator-pulse': 'separator-pulse 2s ease-in-out infinite',
         // Scroll storytelling animations
-        'scroll-fade-up': 'scroll-fade-up 0.8s ease-out forwards',
-        'scroll-fade-left': 'scroll-fade-left 0.8s ease-out forwards',
-        'scroll-fade-right': 'scroll-fade-right 0.8s ease-out forwards',
-        'scroll-zoom-in': 'scroll-zoom-in 0.8s ease-out forwards',
+        'scroll-fade-up': 'scroll-fade-up 0.8s ease-out both',
+        'scroll-fade-left': 'scroll-fade-left 0.8s ease-out both',
+        'scroll-fade-right': 'scroll-fade-right 0.8s ease-out both',
+        'scroll-zoom-in': 'scroll-zoom-in 0.8s ease-out both',
         'bounce-down': 'bounce-down 2s ease-in-out infinite',
         // Premium/Luxe animations
         'float': 'float 6s ease-in-out infinite',
