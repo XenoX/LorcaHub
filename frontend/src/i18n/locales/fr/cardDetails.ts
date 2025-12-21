@@ -41,4 +41,7 @@ export const cardDetails = {
   noDecksWithCard: 'Utilisée dans aucun deck',
   zoomHint: 'Appuyez pour zoomer',
   swipeToNavigate: 'Glissez pour naviguer',
+  alterTargets: 'Cibles d\'Alter',
+  coreFormat: 'CORE',
+  infinityOnly: 'INFINITY uniquement',
 };

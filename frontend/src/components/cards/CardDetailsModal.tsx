@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ColorIcons } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
+import { AlterTargets } from './AlterTargets';
 import { formatSetReference } from '@/utils/sets';
 import { getProxiedImageUrl } from '@/utils/imageProxy';
 import type { Card } from '@/types/card.types';
@@ -908,6 +909,14 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                   ))}
                 </div>
               </div>
+            )}
+
+            {/* Alter Targets Section */}
+            {activeTranslation?.keywordAbilities && activeTranslation.keywordAbilities.length > 0 && (
+              <AlterTargets
+                cardId={card.id}
+                keywordAbilities={activeTranslation.keywordAbilities}
+              />
             )}
 
             {/* Collection Section */}

@@ -156,6 +156,20 @@ router.get('/:id/popularity', async (req: Request, res: Response) => {
   }
 });
 
+// Get alter targets for a card (CHARACTER cards with the same base name)
+router.get('/:id/alter-targets', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { language = 'en' } = req.query;
+
+    const alterTargets = await CardService.getAlterTargets(id, language as string);
+
+    res.json(alterTargets);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 /**
  * Get multiple cards by IDs in a single request
  * Used for bulk card fetching (e.g., decklist display)
