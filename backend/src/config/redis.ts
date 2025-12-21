@@ -37,11 +37,15 @@ export async function createSocketRedisClients() {
 
 // Graceful shutdown
 process.on('SIGINT', async () => {
-  await redisClient.quit();
+  if (redisClient.isOpen) {
+    await redisClient.quit();
+  }
   process.exit(0);
 });
 
 process.on('SIGTERM', async () => {
-  await redisClient.quit();
+  if (redisClient.isOpen) {
+    await redisClient.quit();
+  }
   process.exit(0);
 });
