@@ -29,8 +29,9 @@ export function ScrollSection({
   return (
     <div
       ref={ref}
-      className={`${className} ${isVisible ? animationClasses[animationType] : 'opacity-0'}`}
+      className={`${className} ${isVisible ? animationClasses[animationType] : ''}`}
       style={{
+        opacity: isVisible ? undefined : 0,
         animationDelay: delay ? `${delay}ms` : undefined,
       }}
     >
