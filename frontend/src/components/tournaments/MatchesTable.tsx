@@ -457,7 +457,7 @@ export function MatchesTable({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full min-w-max">
           <thead>
             <tr className="border-b border-gray-800">
               <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.matches.table}</th>
@@ -475,7 +475,7 @@ export function MatchesTable({
             {matches.map((match) => (
               <tr
                 key={match.id}
-                className={`border-b border-gray-800 hover:bg-gray-800/50 transition-colors ${hasUnresolvedIncidents(match) ? 'bg-orange-900/20 border-orange-700' : ''}`}
+                className={`border-b border-gray-800 hover:bg-gray-700/40 transition-colors ${hasUnresolvedIncidents(match) ? 'bg-orange-900/20 border-orange-700' : ''}`}
               >
                 {/* Table Number */}
                 <td className="py-3 px-4">
@@ -486,13 +486,14 @@ export function MatchesTable({
 
                 {/* Player 1 */}
                 <td className="py-3 px-4">
-                  <div className={`flex items-center gap-2 ${match.player1Id && duplicatePlayers.has(match.player1Id) ? 'px-2 py-1 bg-red-900/30 border border-red-600 rounded-lg' : ''}`}>
+                  <div className={`flex items-center gap-2 whitespace-nowrap ${match.player1Id && duplicatePlayers.has(match.player1Id) ? 'px-2 py-1 bg-red-900/30 border border-red-600 rounded-lg' : ''}`}>
                     {match.player1 ? (
                       <>
                         <Avatar
                           src={match.player1.avatar}
                           alt={match.player1.username || match.player1.discordUsername || 'Player 1'}
                           size="sm"
+                          className="shrink-0"
                         />
                         <button
                           onClick={(e) => {
@@ -523,13 +524,13 @@ export function MatchesTable({
                               e.stopPropagation();
                               handleViewDecklist(match.player1Id, match.player1?.username || match.player1?.discordUsername || 'Player 1');
                             }}
-                            className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity"
+                            className="flex items-center gap-0.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                           >
                             <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
                           </button>
                         )}
                         {match.winnerId === match.player1Id && (
-                          <Trophy size={16} className="text-yellow-400" />
+                          <Trophy size={16} className="text-yellow-400 shrink-0" />
                         )}
                         {match.player1Id && duplicatePlayers.has(match.player1Id) && (
                           <span className="text-red-400 text-xs font-semibold">⚠️</span>
@@ -564,11 +565,12 @@ export function MatchesTable({
                   {match.isBye ? (
                     <span className="text-gray-500 italic">{t.tournaments.matches.bye}</span>
                   ) : match.player2 ? (
-                    <div className={`flex items-center gap-2 ${match.player2Id && duplicatePlayers.has(match.player2Id) ? 'px-2 py-1 bg-red-900/30 border border-red-600 rounded-lg' : ''}`}>
+                    <div className={`flex items-center gap-2 whitespace-nowrap ${match.player2Id && duplicatePlayers.has(match.player2Id) ? 'px-2 py-1 bg-red-900/30 border border-red-600 rounded-lg' : ''}`}>
                       <Avatar
                         src={match.player2.avatar}
                         alt={match.player2.username || match.player2.discordUsername || 'Player 2'}
                         size="sm"
+                        className="shrink-0"
                       />
                       <button
                         onClick={(e) => {
@@ -599,13 +601,13 @@ export function MatchesTable({
                             e.stopPropagation();
                             handleViewDecklist(match.player2Id, match.player2?.username || match.player2?.discordUsername || 'Player 2');
                           }}
-                          className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity"
+                          className="flex items-center gap-0.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                         >
                           <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
                         </button>
                       )}
                       {match.winnerId === match.player2Id && (
-                        <Trophy size={16} className="text-yellow-400" />
+                        <Trophy size={16} className="text-yellow-400 shrink-0" />
                       )}
                       {match.player2Id && duplicatePlayers.has(match.player2Id) && (
                         <span className="text-red-400 text-xs font-semibold">⚠️</span>
