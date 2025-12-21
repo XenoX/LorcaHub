@@ -65,7 +65,30 @@ export function CardCarousel({ title, className = '' }: CardCarouselProps) {
   // Double the cards for seamless infinite scroll
   const displayCards = [...cards, ...cards];
 
-  if (isLoading || cards.length === 0) {
+  // Show skeleton placeholder during loading to prevent CLS
+  if (isLoading) {
+    return (
+      <section className={`relative overflow-hidden py-8 ${className}`}>
+        {title && (
+          <div className="text-center mb-6">
+            <h2 className="text-2xl md:text-3xl font-bold text-white">
+              {title}
+            </h2>
+          </div>
+        )}
+        <div className="flex gap-6 py-4 overflow-hidden">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div
+              key={i}
+              className="flex-shrink-0 w-32 h-[178px] rounded-xl bg-gray-800 animate-pulse"
+            />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (cards.length === 0) {
     return null;
   }
 
@@ -119,11 +142,13 @@ export function CardCarousel({ title, className = '' }: CardCarouselProps) {
               to={`/cards/${card.id}`}
               className="flex-shrink-0 w-32 group"
             >
-              <div className="relative rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105 shadow-lg shadow-black/40">
+              <div className="relative rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105 shadow-lg shadow-black/40 aspect-[5/7] bg-gray-800">
                 <img
                   src={card.imageUrl}
                   alt={card.name}
-                  className="w-full h-auto opacity-90 group-hover:opacity-100 transition-opacity duration-300"
+                  width={128}
+                  height={179}
+                  className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300"
                   loading="lazy"
                   decoding="async"
                   onError={() => handleImageError(card.id)}

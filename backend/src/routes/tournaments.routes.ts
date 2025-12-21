@@ -336,7 +336,8 @@ function getOrdinal(n: number): string {
 }
 
 // Public route: Export JSON for completed tournaments (API for external sites)
-router.get('/:id/:slug.json', async (req: AuthRequest, res: Response) => {
+// Using regex to match .json extension (Express doesn't handle dot in params well)
+router.get('/:id/:slug([^/]+\\.json)', async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
   // slug is ignored, used only for SEO-friendly URLs
 
@@ -366,7 +367,7 @@ router.get('/:id/:slug.json', async (req: AuthRequest, res: Response) => {
             }
           },
           orderBy: [
-            { finalPlacement: 'asc' },
+            { finalPlacement: { sort: 'asc', nulls: 'last' } },
             { matchPoints: 'desc' },
             { omwPercent: 'desc' },
             { gwPercent: 'desc' },
@@ -391,33 +392,33 @@ router.get('/:id/:slug.json', async (req: AuthRequest, res: Response) => {
         playerCount: tournament.standings.length
       },
       standings: tournament.standings
-        .filter(s => s.participant?.tournamentDeck)
+        .filter(s => s.participant)
         .map((standing, index) => {
           const participant = standing.participant!;
-          const deck = participant.tournamentDeck!;
+          const deck = participant.tournamentDeck;
           const playerName = participant.user.username || participant.user.discordUsername || 'Unknown';
           const rank = standing.finalPlacement || index + 1;
 
-          // Format decklist as text
-          const cardLines = deck.cards
-            .filter(c => !c.isSideboard)
-            .map(c => {
-              const enTranslation = c.card.translations[0];
-              return `${c.quantity} ${enTranslation?.fullName || 'Unknown'}`;
-            })
-            .join('\n');
+          // Format decklist as text (only if deck exists)
+          const deckData = deck ? {
+            name: `${playerName} - ${getOrdinal(rank)} Place`,
+            format: deck.format,
+            colors: deck.colors,
+            cardCount: deck.cards.filter(c => !c.isSideboard).reduce((sum, c) => sum + c.quantity, 0),
+            cards: deck.cards
+              .filter(c => !c.isSideboard)
+              .map(c => {
+                const enTranslation = c.card.translations[0];
+                return `${c.quantity} ${enTranslation?.fullName || 'Unknown'}`;
+              })
+              .join('\n')
+          } : null;
 
           return {
             rank,
             player: playerName,
             matchRecord: `${standing.matchWins}-${standing.matchLosses}-${standing.matchDraws}`,
-            deck: {
-              name: `${playerName} - ${getOrdinal(rank)} Place`,
-              format: deck.format,
-              colors: deck.colors,
-              cardCount: deck.cards.filter(c => !c.isSideboard).reduce((sum, c) => sum + c.quantity, 0),
-              cards: cardLines
-            }
+            deck: deckData
           };
         })
     };
