@@ -13,6 +13,7 @@ export class AdminAnalyticsService {
       totalTeams,
       totalTournaments,
       totalLikes,
+      usersWithCollection,
       recentUsers,
       recentDecks,
       recentTeams,
@@ -28,6 +29,10 @@ export class AdminAnalyticsService {
       prisma.tournament.count(),
       // Total likes
       prisma.deckLike.count(),
+      // Users with at least 1 card in collection
+      prisma.userCardCollection.groupBy({
+        by: ['userId'],
+      }).then(groups => groups.length),
       // Recent activity (last 7 days)
       prisma.user.count({
         where: {
@@ -66,6 +71,7 @@ export class AdminAnalyticsService {
         totalTeams,
         totalTournaments,
         totalLikes,
+        usersWithCollection,
       },
       recentActivity: {
         newUsersLast7Days: recentUsers,
