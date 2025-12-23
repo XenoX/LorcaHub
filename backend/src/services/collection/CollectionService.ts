@@ -81,8 +81,8 @@ export class CollectionService {
       return null;
     }
 
-    // Otherwise, upsert
-    const result = await prisma.userCardCollection.upsert({
+    // Otherwise, upsert (no need to include card data - response is lightweight)
+    await prisma.userCardCollection.upsert({
       where: {
         userId_cardId: {
           userId,
@@ -99,19 +99,80 @@ export class CollectionService {
         quantity,
         foilQuantity,
       },
-      include: {
-        card: {
-          include: {
-            translations: true,
-          },
-        },
-      },
     });
 
     // Invalidate stats cache after modification
     await this.invalidateStatsCache(userId);
 
-    return result;
+    return { success: true };
+  }
+
+  /**
+   * Batch update multiple cards quantities using deltas
+   * Used for +1/-1 buttons on all filtered cards
+   */
+  async batchUpdateQuantities(
+    userId: string,
+    updates: Array<{ cardId: string; delta: number; foilDelta: number }>
+  ): Promise<{ success: boolean; updatedCount: number }> {
+    if (updates.length === 0) {
+      return { success: true, updatedCount: 0 };
+    }
+
+    // Get current quantities for all cards
+    const cardIds = updates.map(u => u.cardId);
+    const existing = await prisma.userCardCollection.findMany({
+      where: { userId, cardId: { in: cardIds } }
+    });
+
+    const existingMap = new Map(existing.map(e => [e.cardId, e]));
+
+    // Prepare operations
+    const upsertOperations: any[] = [];
+    const deleteOperations: string[] = [];
+
+    for (const update of updates) {
+      const current = existingMap.get(update.cardId);
+      const newQuantity = Math.max(0, (current?.quantity || 0) + update.delta);
+      const newFoilQuantity = Math.max(0, (current?.foilQuantity || 0) + update.foilDelta);
+
+      if (newQuantity === 0 && newFoilQuantity === 0) {
+        // Mark for deletion if both quantities are 0
+        if (current) {
+          deleteOperations.push(update.cardId);
+        }
+      } else {
+        upsertOperations.push({
+          cardId: update.cardId,
+          quantity: newQuantity,
+          foilQuantity: newFoilQuantity,
+        });
+      }
+    }
+
+    // Execute in transaction
+    await prisma.$transaction(async (tx) => {
+      // Delete entries where both quantities are 0
+      if (deleteOperations.length > 0) {
+        await tx.userCardCollection.deleteMany({
+          where: { userId, cardId: { in: deleteOperations } }
+        });
+      }
+
+      // Upsert remaining entries
+      for (const op of upsertOperations) {
+        await tx.userCardCollection.upsert({
+          where: { userId_cardId: { userId, cardId: op.cardId } },
+          update: { quantity: op.quantity, foilQuantity: op.foilQuantity },
+          create: { userId, cardId: op.cardId, quantity: op.quantity, foilQuantity: op.foilQuantity }
+        });
+      }
+    });
+
+    // Invalidate stats cache after modification
+    await this.invalidateStatsCache(userId);
+
+    return { success: true, updatedCount: updates.length };
   }
 
   /**
@@ -413,6 +474,7 @@ export class CollectionService {
 
   /**
    * Get all cards from a chapter with user's collection quantities
+   * Optimized: only select fields needed by frontend
    */
   async getChapterCards(userId: string, setCode: string) {
     // Get set information with translations
@@ -423,12 +485,29 @@ export class CollectionService {
       },
     });
 
-    // Get all cards in this chapter
+    // Get all cards in this chapter (only needed fields)
     const cards = await prisma.card.findMany({
       where: { setCode },
-      include: {
-        translations: true,
-        cardMarketPrices: true,
+      select: {
+        id: true,
+        number: true,
+        variant: true,
+        colors: true,
+        rarity: true,
+        type: true,
+        cost: true,
+        hasNonFoil: true,
+        hasFoil: true,
+        imageUrl: true,
+        translations: {
+          select: {
+            language: true,
+            name: true,
+            version: true,
+            fullName: true,
+            imageUrl: true,
+          },
+        },
       },
       orderBy: {
         number: 'asc',

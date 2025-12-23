@@ -105,6 +105,10 @@ export const collection = {
   analyze: 'Analyze',
   importTimeWarning: 'Import may take several minutes depending on the size of your collection.',
   importNoContent: 'Please provide content to import.',
+  // Batch update
+  batchQuantity: 'Quantity',
+  batchFoil: 'Foil',
+  batchUpdateMessage: 'Modifies the {count} card(s) displayed below',
   // Special cards
   specialCategory: 'Specials',
   allSpecialCards: 'All special cards',
