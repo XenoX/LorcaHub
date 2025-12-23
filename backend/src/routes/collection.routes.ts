@@ -68,6 +68,41 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
 });
 
 /**
+ * PUT /api/collection/batch
+ * Batch update multiple cards quantities using deltas
+ * Used for +1/-1 buttons on all filtered cards
+ */
+router.put('/batch', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { updates } = req.body;
+
+    if (!Array.isArray(updates) || updates.length === 0) {
+      return res.status(400).json({ error: 'Updates array is required' });
+    }
+
+    // Validate each update
+    for (const update of updates) {
+      if (typeof update.cardId !== 'string' ||
+          typeof update.delta !== 'number' ||
+          typeof update.foilDelta !== 'number') {
+        return res.status(400).json({ error: 'Invalid update format' });
+      }
+    }
+
+    const result = await collectionService.batchUpdateQuantities(userId, updates);
+    res.json(result);
+  } catch (error) {
+    console.error('Error batch updating collection:', error);
+    res.status(500).json({ error: 'Failed to update collection' });
+  }
+});
+
+/**
  * PUT /api/collection/:cardId
  * Update card quantity in collection
  */
@@ -89,14 +124,14 @@ router.put('/:cardId', authenticate, async (req: AuthRequest, res: Response) => 
       return res.status(400).json({ error: 'Quantities cannot be negative' });
     }
 
-    const result = await collectionService.updateCardQuantity(
+    await collectionService.updateCardQuantity(
       userId,
       cardId,
       quantity,
       foilQuantity
     );
 
-    res.json(result);
+    res.json({ success: true });
   } catch (error) {
     console.error('Error updating collection:', error);
     res.status(500).json({ error: 'Failed to update collection' });
