@@ -401,7 +401,7 @@ export function AdminDashboard() {
               <CreditCard size={20} className="text-amber-400" />
             </div>
             <p className="text-2xl font-bold text-white">{totalCards.toLocaleString()}</p>
-            <p className="text-xs text-gray-500 mt-1">cartes en base</p>
+            <p className="text-xs text-amber-400 mt-1">{stats.overview.usersWithCollection.toLocaleString()} collectionneurs</p>
           </div>
         </div>
 

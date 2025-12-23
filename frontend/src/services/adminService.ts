@@ -60,6 +60,7 @@ export interface GlobalStats {
     totalTeams: number;
     totalTournaments: number;
     totalLikes: number;
+    usersWithCollection: number;
   };
   recentActivity: {
     newUsersLast7Days: number;
