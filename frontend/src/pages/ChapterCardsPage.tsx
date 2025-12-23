@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
@@ -21,6 +21,7 @@ export function ChapterCardsPage() {
   const { setCode } = useParams<{ setCode: string }>();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
+  const queryClient = useQueryClient();
   const [filters, setFilters, resetFilters] = useCollectionFilters('chapter');
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -37,6 +38,16 @@ export function ChapterCardsPage() {
 
   const allCards = chapterData?.cards;
   const set = chapterData?.set;
+
+  // Batch update mutation
+  const batchMutation = useMutation({
+    mutationFn: (updates: Array<{ cardId: string; delta: number; foilDelta: number }>) =>
+      collectionService.batchUpdateQuantities(updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chapterCards', setCode] });
+      queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
+    },
+  });
 
   // Calculate available cards (all cards matching filters except showMode)
   // This is used for the total count
@@ -161,6 +172,18 @@ export function ChapterCardsPage() {
     setSelectedCard(card);
   };
 
+  // Handler for batch +1/-1 on all filtered cards
+  const handleBatchUpdate = (amount: number, isFoil: boolean) => {
+    if (filteredCards.length === 0) return;
+
+    const updates = filteredCards.map(({ card }) => ({
+      cardId: card.id,
+      delta: isFoil ? 0 : amount,
+      foilDelta: isFoil ? amount : 0,
+    }));
+    batchMutation.mutate(updates);
+  };
+
   const handleCloseModal = () => {
     setSelectedCard(null);
   };
@@ -258,6 +281,59 @@ export function ChapterCardsPage() {
               isOpen={isFilterOpen}
               onOpenChange={setIsFilterOpen}
             />
+          </div>
+        )}
+
+        {/* Batch +1/-1 buttons */}
+        {filteredCards.length > 0 && (
+          <div className="mb-6 px-4 md:px-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-gray-800/50 rounded-lg border border-gray-700">
+              <div className="flex items-center gap-4">
+                {/* Normal quantity buttons */}
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => handleBatchUpdate(-1, false)}
+                    disabled={batchMutation.isPending}
+                    className="w-10 h-10 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-all flex items-center justify-center text-xl bg-gray-700 hover:bg-gray-600"
+                  >
+                    −
+                  </button>
+                  <span className="px-3 text-sm font-medium text-gray-300">
+                    {t.collection?.batchQuantity || 'Quantity'}
+                  </span>
+                  <button
+                    onClick={() => handleBatchUpdate(1, false)}
+                    disabled={batchMutation.isPending}
+                    className="w-10 h-10 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-all flex items-center justify-center text-xl bg-gray-700 hover:bg-gray-600"
+                  >
+                    +
+                  </button>
+                </div>
+                {/* Foil quantity buttons */}
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => handleBatchUpdate(-1, true)}
+                    disabled={batchMutation.isPending}
+                    className="w-10 h-10 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-all flex items-center justify-center text-xl bg-gradient-to-r from-purple-500/40 via-blue-500/40 to-emerald-500/40 hover:from-purple-500/50 hover:via-blue-500/50 hover:to-emerald-500/50"
+                  >
+                    −
+                  </button>
+                  <span className="px-3 text-sm font-medium text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400">
+                    {t.collection?.batchFoil || 'Foil'}
+                  </span>
+                  <button
+                    onClick={() => handleBatchUpdate(1, true)}
+                    disabled={batchMutation.isPending}
+                    className="w-10 h-10 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-all flex items-center justify-center text-xl bg-gradient-to-r from-purple-500/40 via-blue-500/40 to-emerald-500/40 hover:from-purple-500/50 hover:via-blue-500/50 hover:to-emerald-500/50"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              <p className="text-sm text-gray-400">
+                {(t.collection?.batchUpdateMessage || 'Modifies the {count} card(s) displayed below').replace('{count}', String(filteredCards.length))}
+              </p>
+            </div>
           </div>
         )}
 

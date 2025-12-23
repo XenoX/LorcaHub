@@ -62,10 +62,24 @@ class CollectionService {
     cardId: string,
     quantity: number,
     foilQuantity: number
-  ): Promise<UserCardCollection | null> {
-    const response = await api.put<UserCardCollection | null>(
+  ): Promise<{ success: boolean }> {
+    const response = await api.put<{ success: boolean }>(
       `/collection/${cardId}`,
       { quantity, foilQuantity }
+    );
+    return response.data;
+  }
+
+  /**
+   * Batch update multiple cards quantities using deltas
+   * Used for +1/-1 buttons on all filtered cards
+   */
+  async batchUpdateQuantities(
+    updates: Array<{ cardId: string; delta: number; foilDelta: number }>
+  ): Promise<{ success: boolean; updatedCount: number }> {
+    const response = await api.put<{ success: boolean; updatedCount: number }>(
+      '/collection/batch',
+      { updates }
     );
     return response.data;
   }

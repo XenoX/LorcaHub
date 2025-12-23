@@ -33,12 +33,18 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Sync local state with props when they change (e.g., after batch update)
+  useEffect(() => {
+    setQuantity(initialQuantity);
+    setFoilQuantity(initialFoilQuantity);
+  }, [initialQuantity, initialFoilQuantity]);
+
   const updateMutation = useMutation({
     mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {
       return collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
+      // Don't invalidate chapterCards - local state is sufficient and avoids 1.5MB refetch
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
       queryClient.invalidateQueries({ queryKey: ['specialCards'] });
       // Invalidate decks to refresh collection percentage
