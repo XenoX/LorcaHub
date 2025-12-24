@@ -424,131 +424,50 @@ export function ShareModal({ isOpen, onClose, deck, exportViewMode, onExportView
           )}
 
           {activeTab === 'image' && (
-            <div className="space-y-6">
-              {/* View mode selector */}
+            <div className="space-y-4">
+              {/* View Mode */}
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.chooseViewMode || 'Vue de l\'export'}
+                  {t.decks.viewMode}
                 </label>
-                <div className="flex items-center gap-2">
-                  {/* Stack view button */}
-                  <button
-                    onClick={() => handleViewModeChange('stack')}
-                    className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                      exportViewMode === 'stack'
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-                    }`}
-                    title={t.decks.viewModeStack || 'Vue empilée'}
-                  >
-                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                      <rect x="4" y="3" width="16" height="2.5" rx="0.5" />
-                      <rect x="4" y="7" width="16" height="2.5" rx="0.5" />
-                      <rect x="4" y="11" width="16" height="10" rx="1" />
-                    </svg>
-                    <span className="text-xs font-medium">{t.decks.viewModeStack || 'Empilée'}</span>
-                  </button>
-                  {/* Badge view button */}
-                  <button
-                    onClick={() => handleViewModeChange('badge')}
-                    className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                      exportViewMode === 'badge'
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-                    }`}
-                    title={t.decks.viewModeBadge || 'Vue avec badge'}
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                    </svg>
-                    <span className="text-xs font-medium">{t.decks.viewModeBadge || 'Badge'}</span>
-                  </button>
-                  {/* List view button */}
-                  <button
-                    onClick={() => handleViewModeChange('list')}
-                    className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                      exportViewMode === 'list'
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-                    }`}
-                    title={t.decks.viewModeList || 'Vue liste'}
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
-                    <span className="text-xs font-medium">{t.decks.viewModeList || 'Liste'}</span>
-                  </button>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['stack', 'badge', 'list'] as ExportViewMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      onClick={() => handleViewModeChange(mode)}
+                      className={`px-4 py-2 rounded-lg transition-colors font-medium ${
+                        exportViewMode === mode
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      }`}
+                    >
+                      {String(t.decks[`viewMode${mode.charAt(0).toUpperCase() + mode.slice(1)}` as keyof typeof t.decks])}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Sort mode selector */}
+              {/* Sort Mode */}
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.chooseSortMode || 'Tri des cartes'}
+                  {t.decks.sortMode}
                 </label>
-                <div className="flex items-center gap-2">
-                  {/* Sort by type button */}
-                  <button
-              onClick={() => onExportSortModeChange('type')}
-              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                exportSortMode === 'type'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-              }`}
-              title={t.decks.sortModeType || 'Par type'}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-              <span className="text-xs font-medium">{t.decks.sortModeType || 'Par type'}</span>
-            </button>
-            {/* Sort by cost button */}
-            <button
-              onClick={() => onExportSortModeChange('cost')}
-              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                exportSortMode === 'cost'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-              }`}
-              title={t.decks.sortModeCost || 'Par coût'}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
-              </svg>
-              <span className="text-xs font-medium">{t.decks.sortModeCost || 'Par coût'}</span>
-            </button>
-            {/* Sort by name button */}
-            <button
-              onClick={() => onExportSortModeChange('name')}
-              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                exportSortMode === 'name'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-              }`}
-              title={t.decks.sortModeName || 'Par nom'}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
-              </svg>
-              <span className="text-xs font-medium">{t.decks.sortModeName || 'Par nom'}</span>
-            </button>
-            {/* Sort by custom button */}
-            <button
-              onClick={() => onExportSortModeChange('custom')}
-              className={`flex-1 p-3 rounded transition flex flex-col items-center gap-2 ${
-                exportSortMode === 'custom'
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-              }`}
-              title={t.decks.sortByCustom || 'Personnalisé'}
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-              </svg>
-              <span className="text-xs font-medium">{t.decks.sortByCustom || 'Personnalisé'}</span>
-            </button>
-          </div>
-        </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {(['type', 'cost', 'name', 'custom'] as ExportSortMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      onClick={() => onExportSortModeChange(mode)}
+                      className={`px-4 py-2 rounded-lg transition-colors font-medium ${
+                        exportSortMode === mode
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      }`}
+                    >
+                      {String(t.decks[`sortMode${mode.charAt(0).toUpperCase() + mode.slice(1)}` as keyof typeof t.decks])}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
         {/* Columns selector */}
         {onExportColumnsChange && (

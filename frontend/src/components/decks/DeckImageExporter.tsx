@@ -7,8 +7,12 @@ import { translations } from '../../i18n/translations';
 import type { Language } from '../../i18n/translations';
 import inkwellIcon from '../../assets/icons/inkwell.svg';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
-import { CardStackIcon } from '../cards/CardStackIcon';
 import { sortColors } from '../cards/ColorIcon';
+import { useIsMobile } from '../../hooks/useIsMobile';
+
+// Canvas dimensions - reduced on mobile to prevent crashes
+const CANVAS_WIDTH_DESKTOP = 2400;
+const CANVAS_WIDTH_MOBILE = 1200;
 
 export type ExportViewMode = 'stack' | 'badge' | 'list';
 export type ExportSortMode = 'type' | 'cost' | 'name' | 'custom';
@@ -29,6 +33,14 @@ interface DeckImageExporterProps {
 export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode = 'cost', columns = 6, onExportComplete, collectionStats, exportOnlyMissing = false, includeSideboard = false, cropCards = false }: DeckImageExporterProps) {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const t = translations[language as Language] || translations.fr;
+  const isMobile = useIsMobile(768);
+
+  // Use reduced resolution on mobile to prevent memory crashes
+  const canvasWidth = isMobile ? CANVAS_WIDTH_MOBILE : CANVAS_WIDTH_DESKTOP;
+  const padding = isMobile ? 24 : 48; // p-6 on mobile, p-12 on desktop
+
+  // Scale factor for mobile (0.5 = half size)
+  const scale = isMobile ? 0.5 : 1;
 
   // Color to CSS color mapping for gradients
   const COLOR_MAP: Record<string, string> = {
@@ -45,13 +57,13 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
     const titleText = deck.name;
 
     // Reduce font size only for very long names (> 50 characters)
-    let fontSize = 96;
-    let svgHeight = 120;
-    let textY = 90;
+    let fontSize = 96 * scale;
+    let svgHeight = 120 * scale;
+    let textY = 90 * scale;
     if (titleText.length > 50) {
-      fontSize = 72;
-      svgHeight = 100;
-      textY = 75;
+      fontSize = 72 * scale;
+      svgHeight = 100 * scale;
+      textY = 75 * scale;
     }
 
     // Estimate width based on character count (approx 0.65 * fontSize per character)
@@ -208,7 +220,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         useCORS: true,
         allowTaint: true,
         logging: false,
-        scale: 1, // Preview is already 2400px wide for high quality
+        scale: 1, // Preview size is already optimized (2400px desktop, 1200px mobile)
       } as any);
 
       // Map view mode to filename
@@ -238,6 +250,23 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
   // Separate main deck and sideboard cards
   const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
   const sideboardCards = deck.deckCards.filter(dc => dc.isSideboard);
+
+  // Calculate cost curve data (costs 1-8, with 8+ grouped)
+  const costCurve = mainDeckCards.reduce((acc, dc) => {
+    const cost = Math.min(dc.card.cost, 8); // Group 8+ together
+    acc[cost] = (acc[cost] || 0) + dc.quantity;
+    return acc;
+  }, {} as Record<number, number>);
+
+  // Get max count for scaling the bars
+  const maxCostCount = Math.max(...Object.values(costCurve), 1);
+
+  // Calculate type counts
+  const typeCounts = mainDeckCards.reduce((acc, dc) => {
+    const type = dc.card.type;
+    acc[type] = (acc[type] || 0) + dc.quantity;
+    return acc;
+  }, {} as Record<string, number>);
 
   // Helper function to apply missing cards filter
   const applyMissingFilter = (cards: typeof deck.deckCards) => {
@@ -442,14 +471,6 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
             const cardName = translation?.fullName || translation?.name || 'Card';
             const quantity = deckCard.quantity;
 
-            const getBadgeColor = (qty: number) => {
-              if (qty === 1) return 'bg-blue-600';
-              if (qty === 2) return 'bg-purple-600';
-              if (qty === 3) return 'bg-violet-600';
-              if (qty >= 4) return 'bg-amber-600';
-              return 'bg-purple-600';
-            };
-
             return (
               <div key={deckCard.cardId} className="relative">
                 <div className="relative w-full overflow-hidden rounded-xl shadow-lg" style={{ paddingTop: cropCards ? '88%' : '140%' }}>
@@ -467,10 +488,18 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
                     }}
                   />
                 </div>
-                <div className={`absolute top-4 right-4 ${getBadgeColor(quantity)} text-white rounded-full w-20 h-20 shadow-lg`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span className="font-bold text-5xl" style={{ transform: 'translateY(-45%)' }}>
-                    {quantity}
-                  </span>
+                {/* Black rectangle badge with white quantity */}
+                <div
+                  className="absolute shadow-lg flex items-center"
+                  style={{
+                    top: `${-20 * scale}px`,
+                    right: `${-8 * scale}px`,
+                    backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                    borderRadius: `${12 * scale}px`,
+                    padding: `${2 * scale}px ${24 * scale}px ${44 * scale}px`,
+                  }}
+                >
+                  <span className="text-white font-bold" style={{ fontSize: `${64 * scale}px`, lineHeight: 1 }}>{quantity}</span>
                 </div>
               </div>
             );
@@ -481,7 +510,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
       // Stack view (default) - use columns parameter (min 4, max 8)
       const clampedColumns = Math.min(8, Math.max(4, columns));
       // Calculate stack offset as percentage of card width (approx 6% of card width)
-      const containerWidth = 2400 - 96; // 2400px - padding (p-12 = 48px * 2)
+      const containerWidth = canvasWidth - (padding * 2);
       const cardWidth = containerWidth / clampedColumns;
       const stackOffset = Math.round(cardWidth * 0.10); // 10% of card width
 
@@ -538,42 +567,110 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
 
   return (
     <>
-      {/* Hidden preview element for export - large size for high quality capture */}
-      <div id="deck-export-preview" className="fixed -left-[9999px] top-0 w-[2400px] relative">
+      {/* Hidden preview element for export - reduced size on mobile to prevent crashes */}
+      <div id="deck-export-preview" className="fixed -left-[9999px] top-0 relative" style={{ width: `${canvasWidth}px` }}>
         {/* Background gradient layer */}
         <div className="absolute inset-0" style={getImageBackgroundStyle()}></div>
         {/* Content layer */}
-        <div className="relative p-12">
+        <div className="relative" style={{ padding: `${padding}px` }}>
         <div className="mb-8 p-8 rounded-xl" style={getHeaderBackgroundStyle()}>
-          <div className="flex items-center justify-between gap-12">
-            {/* Left side: Title and infos */}
-            <div className="flex-1">
-              <div className="flex items-center gap-8 mb-6">
-                {renderGradientTitle()}
-              </div>
-              <div className="flex items-center gap-8 text-gray-200 text-4xl">
-                <span>{deck.format}</span>
-                <span>•</span>
-                {deck.user?.username && (
-                  <>
-                    <span>{deck.user.username}</span>
-                    <span>•</span>
-                  </>
-                )}
-                <span className="flex items-center gap-3">
-                  <span style={{ paddingTop: '35px' }}>
-                    <CardStackIcon className="w-12 h-12" />
-                  </span>
-                  {mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0)}
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-3">
-                  <img src={inkcostIcon} alt="Non-inkable" className="w-12 h-12" style={{ marginTop: '30px' }} />
-                  {mainDeckCards.filter(dc => !dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
-                </span>
-              </div>
+          {/* Row 1: Title and username */}
+          <div className="flex items-center gap-4 mb-6">
+            {renderGradientTitle()}
+            {deck.user?.username && (
+              <>
+                <span className="text-gray-400" style={{ fontSize: `${48 * scale}px` }}>✦</span>
+                <span className="text-gray-200 font-medium" style={{ fontSize: `${48 * scale}px` }}>{deck.user.username}</span>
+              </>
+            )}
+          </div>
+
+          {/* Row 2: Cost curve (left) | Stats (right) */}
+          <div className="flex items-center justify-between">
+            {/* Left section: Cost curve */}
+            <div className="flex items-end" style={{ gap: `${12 * scale}px` }}>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((cost) => {
+                const count = costCurve[cost] || 0;
+                const barHeight = count > 0 ? Math.max((count / maxCostCount) * (80 * scale), 8 * scale) : 4 * scale;
+                const colors = sortColors(deck.colors);
+                const barColor = colors.length > 0 ? COLOR_MAP[colors[0]] : '#6B7280';
+                return (
+                  <div key={cost} className="flex flex-col items-center" style={{ gap: `${4 * scale}px` }}>
+                    <div
+                      style={{
+                        width: `${40 * scale}px`,
+                        height: `${barHeight}px`,
+                        backgroundColor: count > 0 ? barColor : '#374151',
+                        borderRadius: `${4 * scale}px`,
+                        opacity: count > 0 ? 1 : 0.4,
+                      }}
+                    />
+                    <span className="text-gray-400 font-medium" style={{ fontSize: `${20 * scale}px` }}>
+                      {cost === 8 ? '8+' : cost}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
+            {/* Right section: All stats */}
+            <div className="flex items-center" style={{ gap: `${32 * scale}px` }}>
+              {/* Total cards */}
+              <div className="flex flex-col items-center">
+                <span className="text-white font-bold" style={{ fontSize: `${36 * scale}px` }}>
+                  {mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0)}
+                </span>
+                <span className="text-gray-400" style={{ fontSize: `${24 * scale}px` }}>{t.decks.totalCards}</span>
+              </div>
+
+              {/* Uninkables */}
+              <div className="flex flex-col items-center">
+                <span className="text-white font-bold" style={{ fontSize: `${36 * scale}px` }}>
+                  {mainDeckCards.filter(dc => !dc.card.inkwell).reduce((sum, dc) => sum + dc.quantity, 0)}
+                </span>
+                <span className="text-gray-400" style={{ fontSize: `${24 * scale}px` }}>{t.decks.nonInkableCards}</span>
+              </div>
+
+              {/* Characters */}
+              {(typeCounts['CHARACTER'] || 0) > 0 && (
+                <div className="flex flex-col items-center">
+                  <span className="text-white font-bold" style={{ fontSize: `${36 * scale}px` }}>
+                    {typeCounts['CHARACTER']}
+                  </span>
+                  <span className="text-gray-400" style={{ fontSize: `${24 * scale}px` }}>{t.decks.characters}</span>
+                </div>
+              )}
+
+              {/* Actions */}
+              {(typeCounts['ACTION'] || 0) > 0 && (
+                <div className="flex flex-col items-center">
+                  <span className="text-white font-bold" style={{ fontSize: `${36 * scale}px` }}>
+                    {typeCounts['ACTION']}
+                  </span>
+                  <span className="text-gray-400" style={{ fontSize: `${24 * scale}px` }}>{t.decks.actions}</span>
+                </div>
+              )}
+
+              {/* Items */}
+              {(typeCounts['ITEM'] || 0) > 0 && (
+                <div className="flex flex-col items-center">
+                  <span className="text-white font-bold" style={{ fontSize: `${36 * scale}px` }}>
+                    {typeCounts['ITEM']}
+                  </span>
+                  <span className="text-gray-400" style={{ fontSize: `${24 * scale}px` }}>{t.decks.items}</span>
+                </div>
+              )}
+
+              {/* Locations */}
+              {(typeCounts['LOCATION'] || 0) > 0 && (
+                <div className="flex flex-col items-center">
+                  <span className="text-white font-bold" style={{ fontSize: `${36 * scale}px` }}>
+                    {typeCounts['LOCATION']}
+                  </span>
+                  <span className="text-gray-400" style={{ fontSize: `${24 * scale}px` }}>{t.decks.locations}</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -600,16 +697,32 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         )}
 
         {/* Footer */}
-        <div className="mt-12 flex items-center justify-between">
-          <div className="text-gray-400 text-lg">
-            LorcaHub - {new Date().toLocaleDateString()}
-          </div>
-          {qrCodeDataUrl && (
+        <div className="flex items-center justify-between" style={{ marginTop: `${48 * scale}px` }}>
+          {/* Logo left */}
+          <img
+            src="/lorcahub_gold_logo.png"
+            alt="LorcaHub"
+            style={{ width: `${160 * scale}px`, height: `${160 * scale}px` }}
+          />
+
+          {/* Text center */}
+          <span className="text-gray-400 font-medium" style={{ fontSize: `${36 * scale}px` }}>
+            LorcaHub - {new Date().toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+          </span>
+
+          {/* QR code right */}
+          {qrCodeDataUrl ? (
             <img
               src={qrCodeDataUrl}
-              alt="QR Code to deck"
-              className="w-32 h-32 rounded-lg"
+              alt="QR Code"
+              style={{ width: `${160 * scale}px`, height: `${160 * scale}px`, borderRadius: `${8 * scale}px` }}
             />
+          ) : (
+            <div style={{ width: `${160 * scale}px` }} />
           )}
         </div>
         </div>
