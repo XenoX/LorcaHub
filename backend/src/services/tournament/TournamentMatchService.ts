@@ -4,6 +4,7 @@ import { SingleEliminationService } from './SingleEliminationService';
 import { TournamentStandingsService } from './TournamentStandingsService';
 import { TournamentHistoryService } from './TournamentHistoryService';
 import { TournamentSocketService } from './TournamentSocketService';
+import { TournamentDeckPlayService } from './TournamentDeckPlayService';
 import {
   TournamentMatchStatus,
   MatchResultType,
@@ -748,6 +749,11 @@ export class TournamentMatchService {
     );
     TournamentSocketService.emitStandingsUpdated(match.tournamentId);
 
+    // Add match to deck play sessions for both players
+    TournamentDeckPlayService.addMatchToSession(matchId).catch((error) => {
+      console.error('[TournamentMatchService] Error adding match to deck play session:', error);
+    });
+
     return match;
   }
 
@@ -951,6 +957,11 @@ export class TournamentMatchService {
       userId
     );
     TournamentSocketService.emitStandingsUpdated(match.tournamentId);
+
+    // Update deck play sessions with the new result
+    TournamentDeckPlayService.updateMatchFromOverride(matchId).catch((error) => {
+      console.error('[TournamentMatchService] Error updating deck play session from override:', error);
+    });
   }
 
   /**
