@@ -28,7 +28,7 @@ interface ImportResult {
 type ImportTab = 'single' | 'bulk';
 
 export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModalProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -198,7 +198,7 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
     setSingleImportResults([]);
 
     try {
-      const { cards, errors } = await parseDeckFromText(singleImportText);
+      const { cards, errors } = await parseDeckFromText(singleImportText, language);
       setSingleImportResults(cards);
       setSingleImportErrors(errors);
 
