@@ -142,14 +142,15 @@ export async function parseDeckFromText(
       const originalLine = parsedLines[i];
 
       if (result.found && result.card) {
-        // Get full name from translation if available
-        const translation = result.card.translations?.[0];
+        // Get full name from translation in the user's language (or fallback to first translation)
+        const translation = result.card.translations?.find(t => t.language === language)
+          || result.card.translations?.[0];
         const cardFullName = translation?.fullName || result.fullName;
 
         cards.push({
           cardId: result.card.id,
           quantity: result.quantity,
-          name: result.fullName,
+          name: cardFullName, // Use translated name for display
           found: true,
           colors: result.card.colors,
           coreAllowed: result.card.coreAllowed,
