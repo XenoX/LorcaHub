@@ -714,6 +714,9 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
               day: 'numeric',
               month: 'long',
               year: 'numeric',
+            })} {new Date().toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+              hour: '2-digit',
+              minute: '2-digit',
             })}
           </span>
 
