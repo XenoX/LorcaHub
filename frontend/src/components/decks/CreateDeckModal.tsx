@@ -25,7 +25,7 @@ interface CreateDeckModalProps {
 type TabType = 'create' | 'import';
 
 export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
 
   // Tab state
@@ -207,7 +207,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setImportResults([]);
 
     try {
-      const { cards, errors } = await parseDeckFromText(importText);
+      const { cards, errors } = await parseDeckFromText(importText, language);
       setImportResults(cards);
       setImportErrors(errors);
 
