@@ -573,6 +573,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         <div className="absolute inset-0" style={getImageBackgroundStyle()}></div>
         {/* Content layer */}
         <div className="relative" style={{ padding: `${padding}px` }}>
+        {!exportOnlyMissing && (
         <div className="mb-8 p-8 rounded-xl" style={getHeaderBackgroundStyle()}>
           {/* Row 1: Title and username */}
           <div className="flex items-center gap-4 mb-6">
@@ -673,6 +674,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
             </div>
           </div>
         </div>
+        )}
 
         {/* Cards display based on view mode */}
         {renderCards(sortedCards)}
@@ -697,6 +699,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         )}
 
         {/* Footer */}
+        {!exportOnlyMissing && (
         <div className="flex items-center justify-between" style={{ marginTop: `${48 * scale}px` }}>
           {/* Logo left */}
           <img
@@ -711,6 +714,9 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
               day: 'numeric',
               month: 'long',
               year: 'numeric',
+            })} {new Date().toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+              hour: '2-digit',
+              minute: '2-digit',
             })}
           </span>
 
@@ -725,6 +731,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
             <div style={{ width: `${160 * scale}px` }} />
           )}
         </div>
+        )}
         </div>
       </div>
 

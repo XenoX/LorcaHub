@@ -455,15 +455,21 @@ model DeckPlaySession {
   // Snapshot du deck au moment de la création de la session
   deckSnapshot Json    // Structure: { deckCards: [...], colors: [...], format: "..." }
 
+  // Lien optionnel vers un tournoi (si session générée depuis un tournoi)
+  tournamentId            String?
+  tournamentParticipantId String?
+
   // Relations
-  deck    Deck            @relation(fields: [deckId], references: [id], onDelete: Cascade)
-  matches DeckPlayMatch[]
+  deck       Deck            @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  tournament Tournament?     @relation("TournamentSessions", fields: [tournamentId], references: [id], onDelete: SetNull)
+  matches    DeckPlayMatch[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([deckId])
   @@index([createdAt])
+  @@index([tournamentId])
 }
 
 model DeckPlayMatch {
@@ -478,15 +484,20 @@ model DeckPlayMatch {
   // Format du match
   format MatchFormat
 
+  // Lien optionnel vers un match de tournoi (si généré depuis un tournoi)
+  tournamentMatchId String?
+
   // Relations
-  session DeckPlaySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  games   DeckPlayGame[]
+  session         DeckPlaySession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tournamentMatch TournamentMatch? @relation("TournamentPlayMatches", fields: [tournamentMatchId], references: [id], onDelete: SetNull)
+  games           DeckPlayGame[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([sessionId])
   @@index([createdAt])
+  @@index([tournamentMatchId])
 }
 
 model DeckPlayGame {
@@ -854,6 +865,7 @@ model Tournament {
   matches         TournamentMatch[]
   standings       TournamentStanding[]
   actionHistory   TournamentActionHistory[]
+  playSessions    DeckPlaySession[] @relation("TournamentSessions")
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -962,6 +974,7 @@ model TournamentMatch {
   resultOverrides TournamentMatchResultOverride[]
   incidents       TournamentMatchIncident[]
   chatMessages    MatchChatMessage[]
+  playMatches     DeckPlayMatch[] @relation("TournamentPlayMatches")
 
   @@index([roundId])
   @@index([tournamentId])

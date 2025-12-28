@@ -4,6 +4,7 @@ import { sanitizeTeamDescription } from '../../utils/sanitizeHtml';
 import { Decimal } from '@prisma/client/runtime/library';
 import { TournamentHistoryService } from './TournamentHistoryService';
 import { TournamentSocketService } from './TournamentSocketService';
+import { TournamentDeckPlayService } from './TournamentDeckPlayService';
 
 interface CreateTournamentData {
   name: string;
@@ -1189,6 +1190,11 @@ export class TournamentService {
 
     // Emit socket event
     TournamentSocketService.emitStatusChanged(tournamentId, TournamentStatus.ONGOING);
+
+    // Create deck play sessions for all eligible participants
+    TournamentDeckPlayService.createSessionsForTournament(tournamentId).catch((error) => {
+      console.error('[TournamentService] Error creating deck play sessions:', error);
+    });
 
     return {
       ...updated,

@@ -323,6 +323,7 @@ export function TournamentAdminPage() {
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
       queryClient.invalidateQueries({ queryKey: ['tournaments'] });
       showToast(t.tournaments.admin.tournamentStarted, 'success');
+      setActiveTab('rounds');
     },
     onError: (error: any) => {
       showToast(translateError(error.response?.data?.error, t.tournaments.admin.startError), 'error');
