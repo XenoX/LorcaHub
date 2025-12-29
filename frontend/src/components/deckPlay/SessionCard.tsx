@@ -58,7 +58,9 @@ export function SessionCard({ session, deckId, onClick, onEdit, readOnly = false
 
   return (
     <>
-      <div className="bg-gradient-to-br from-gray-800 to-gray-850 rounded-xl p-5 border border-gray-700 hover:border-purple-500/50 hover:shadow-lg hover:shadow-purple-500/10 transition-all duration-200 relative group">
+      <div className="bg-gradient-to-br from-gray-800 via-gray-850 to-gray-900 rounded-xl p-5 border border-gray-700/80 hover:border-purple-500/60 shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-purple-500/15 transition-all duration-300 relative group overflow-hidden">
+        {/* Top accent gradient bar */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber via-amethyst to-emerald opacity-60" />
         {/* Actions Menu Button - only show if not readOnly */}
         {!readOnly && (
           <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -138,19 +140,19 @@ export function SessionCard({ session, deckId, onClick, onEdit, readOnly = false
                       {t.deckPlay.winRate}
                     </span>
                     <span className={`text-lg font-bold ${
-                      winRate >= 60 ? 'text-green-400' :
-                      winRate >= 40 ? 'text-yellow-400' :
-                      'text-red-400'
+                      winRate >= 60 ? 'text-emerald' :
+                      winRate >= 40 ? 'text-amber' :
+                      'text-ruby'
                     }`}>
                       {winRate}%
                     </span>
                   </div>
-                  <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
+                  <div className="h-2.5 bg-gray-700/80 rounded-full overflow-hidden shadow-inner">
                     <div
                       className={`h-full transition-all duration-500 ${
-                        winRate >= 60 ? 'bg-gradient-to-r from-green-500 to-green-400' :
-                        winRate >= 40 ? 'bg-gradient-to-r from-yellow-500 to-yellow-400' :
-                        'bg-gradient-to-r from-red-500 to-red-400'
+                        winRate >= 60 ? 'bg-gradient-to-r from-emerald to-emerald-light' :
+                        winRate >= 40 ? 'bg-gradient-to-r from-amber to-amber-light' :
+                        'bg-gradient-to-r from-ruby to-ruby-light'
                       }`}
                       style={{ width: `${winRate}%` }}
                     />
@@ -159,23 +161,23 @@ export function SessionCard({ session, deckId, onClick, onEdit, readOnly = false
 
                 {/* Stats Summary */}
                 <div className="flex items-center justify-between pt-1">
-                  <div className="flex items-center gap-3 text-sm">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                      <span className="text-green-400 font-semibold">{wins}</span>
+                  <div className="flex items-center gap-2 text-sm">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald/15 rounded-lg border border-emerald/30">
+                      <div className="w-2 h-2 bg-emerald rounded-full"></div>
+                      <span className="text-emerald font-bold">{wins}</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 bg-red-400 rounded-full"></div>
-                      <span className="text-red-400 font-semibold">{losses}</span>
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-ruby/15 rounded-lg border border-ruby/30">
+                      <div className="w-2 h-2 bg-ruby rounded-full"></div>
+                      <span className="text-ruby font-bold">{losses}</span>
                     </div>
                     {draws > 0 && (
-                      <div className="flex items-center gap-1.5">
-                        <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                        <span className="text-gray-400 font-semibold">{draws}</span>
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-steel/15 rounded-lg border border-steel/30">
+                        <div className="w-2 h-2 bg-steel rounded-full"></div>
+                        <span className="text-steel font-bold">{draws}</span>
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 text-gray-400">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gray-700/50 rounded-lg border border-gray-600/50 text-gray-400">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                     </svg>
@@ -189,31 +191,31 @@ export function SessionCard({ session, deckId, onClick, onEdit, readOnly = false
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs text-gray-500">{t.deckPlay.games}</span>
                       <span className={`text-sm font-semibold ${
-                        gameWinRate >= 60 ? 'text-green-400' :
-                        gameWinRate >= 40 ? 'text-yellow-400' :
-                        'text-red-400'
+                        gameWinRate >= 60 ? 'text-emerald' :
+                        gameWinRate >= 40 ? 'text-amber' :
+                        'text-ruby'
                       }`}>
                         {gameWinRate}%
                       </span>
                     </div>
-                    <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden mb-1.5">
+                    <div className="h-1.5 bg-gray-700/80 rounded-full overflow-hidden shadow-inner mb-1.5">
                       <div
                         className={`h-full transition-all duration-500 ${
-                          gameWinRate >= 60 ? 'bg-gradient-to-r from-green-500/70 to-green-400/70' :
-                          gameWinRate >= 40 ? 'bg-gradient-to-r from-yellow-500/70 to-yellow-400/70' :
-                          'bg-gradient-to-r from-red-500/70 to-red-400/70'
+                          gameWinRate >= 60 ? 'bg-gradient-to-r from-emerald/70 to-emerald-light/70' :
+                          gameWinRate >= 40 ? 'bg-gradient-to-r from-amber/70 to-amber-light/70' :
+                          'bg-gradient-to-r from-ruby/70 to-ruby-light/70'
                         }`}
                         style={{ width: `${gameWinRate}%` }}
                       />
                     </div>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="text-green-400">{gameWins}</span>
+                      <span className="text-emerald">{gameWins}</span>
                       <span className="text-gray-500">-</span>
-                      <span className="text-red-400">{gameLosses}</span>
+                      <span className="text-ruby">{gameLosses}</span>
                       {gameDraws > 0 && (
                         <>
                           <span className="text-gray-500">-</span>
-                          <span className="text-gray-400">{gameDraws}</span>
+                          <span className="text-steel">{gameDraws}</span>
                         </>
                       )}
                       <span className="text-gray-500 ml-auto">{totalGames} {t.deckPlay.games}</span>
