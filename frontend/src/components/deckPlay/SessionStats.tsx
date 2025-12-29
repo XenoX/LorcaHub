@@ -8,31 +8,32 @@ interface SessionStatsProps {
   allStats?: SessionStatsType;
   filters?: MatchFilters;
   onFilterChange?: (filterType: keyof MatchFilters, value: string | null) => void;
+  maxColorsPerRow?: number;
 }
 
-export function SessionStats({ stats, allStats, filters, onFilterChange }: SessionStatsProps) {
+export function SessionStats({ stats, allStats, filters, onFilterChange, maxColorsPerRow }: SessionStatsProps) {
   // Use allStats for showing all available options, fall back to stats if not provided
   const displayStats = allStats || stats;
   const { t } = useLanguage();
 
   const matchWinRateColor =
     stats.matchWinRate >= 60
-      ? 'text-green-400'
+      ? 'text-emerald'
       : stats.matchWinRate >= 40
-      ? 'text-yellow-400'
-      : 'text-red-400';
+      ? 'text-amber'
+      : 'text-ruby';
 
   const gameWinRateColor =
     stats.gameWinRate >= 60
-      ? 'text-green-400'
+      ? 'text-emerald'
       : stats.gameWinRate >= 40
-      ? 'text-yellow-400'
-      : 'text-red-400';
+      ? 'text-amber'
+      : 'text-ruby';
 
   return (
     <div className="space-y-6">
       {/* Overall Stats */}
-      <div className="bg-gradient-to-br from-gray-800 to-gray-850 rounded-xl p-6 border border-gray-700">
+      <div className="sm:bg-gradient-to-br sm:from-gray-800 sm:to-gray-850 sm:rounded-xl sm:p-6 sm:border sm:border-gray-700">
         <h4 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-5 flex items-center gap-2">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -43,27 +44,27 @@ export function SessionStats({ stats, allStats, filters, onFilterChange }: Sessi
         <div className="mb-4">
           <h5 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">{t.deckPlay.matchStats}</h5>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+            <div className="bg-gradient-to-br from-gray-900/80 to-gray-900/40 rounded-xl p-4 border border-gray-700/50 shadow-inner">
               <div className="text-2xl font-bold text-white mb-1">{stats.totalMatches}</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.totalMatches}</div>
+              <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.totalMatches}</div>
             </div>
-            <div className="bg-gradient-to-br from-green-900/30 to-green-800/10 rounded-lg p-3 border border-green-600/30">
-              <div className="text-2xl font-bold text-green-400 mb-1">{stats.matchWins}</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.wins}</div>
+            <div className="bg-gradient-to-br from-emerald/15 to-emerald/5 rounded-xl p-4 border border-emerald/30 shadow-inner hover:border-emerald/50 transition-all">
+              <div className="text-2xl font-bold text-emerald mb-1">{stats.matchWins}</div>
+              <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.wins}</div>
             </div>
-            <div className="bg-gradient-to-br from-red-900/30 to-red-800/10 rounded-lg p-3 border border-red-600/30">
-              <div className="text-2xl font-bold text-red-400 mb-1">{stats.matchLosses}</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.losses}</div>
+            <div className="bg-gradient-to-br from-ruby/15 to-ruby/5 rounded-xl p-4 border border-ruby/30 shadow-inner hover:border-ruby/50 transition-all">
+              <div className="text-2xl font-bold text-ruby mb-1">{stats.matchLosses}</div>
+              <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.losses}</div>
             </div>
-            <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
-              <div className="text-2xl font-bold text-gray-400 mb-1">{stats.matchDraws}</div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.draws}</div>
+            <div className="bg-gradient-to-br from-steel/15 to-steel/5 rounded-xl p-4 border border-steel/30 shadow-inner hover:border-steel/50 transition-all">
+              <div className="text-2xl font-bold text-steel mb-1">{stats.matchDraws}</div>
+              <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.draws}</div>
             </div>
-            <div className="bg-gradient-to-br from-purple-900/30 to-purple-800/10 rounded-lg p-3 border border-purple-600/30">
+            <div className="bg-gradient-to-br from-amethyst/15 to-amethyst/5 rounded-xl p-4 border border-amethyst/30 shadow-inner hover:border-amethyst/50 transition-all">
               <div className={`text-2xl font-bold mb-1 ${matchWinRateColor}`}>
                 {stats.matchWinRate}%
               </div>
-              <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.winRate}</div>
+              <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.winRate}</div>
             </div>
           </div>
         </div>
@@ -73,44 +74,44 @@ export function SessionStats({ stats, allStats, filters, onFilterChange }: Sessi
           <div>
             <h5 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">{t.deckPlay.gameStats}</h5>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+              <div className="bg-gradient-to-br from-gray-900/80 to-gray-900/40 rounded-xl p-4 border border-gray-700/50 shadow-inner">
                 <div className="text-2xl font-bold text-white mb-1">{stats.totalGames}</div>
-                <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.totalGames}</div>
+                <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.totalGames}</div>
               </div>
-              <div className="bg-gradient-to-br from-green-900/30 to-green-800/10 rounded-lg p-3 border border-green-600/30">
-                <div className="text-2xl font-bold text-green-400 mb-1">{stats.gameWins}</div>
-                <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.wins}</div>
+              <div className="bg-gradient-to-br from-emerald/15 to-emerald/5 rounded-xl p-4 border border-emerald/30 shadow-inner hover:border-emerald/50 transition-all">
+                <div className="text-2xl font-bold text-emerald mb-1">{stats.gameWins}</div>
+                <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.wins}</div>
               </div>
-              <div className="bg-gradient-to-br from-red-900/30 to-red-800/10 rounded-lg p-3 border border-red-600/30">
-                <div className="text-2xl font-bold text-red-400 mb-1">{stats.gameLosses}</div>
-                <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.losses}</div>
+              <div className="bg-gradient-to-br from-ruby/15 to-ruby/5 rounded-xl p-4 border border-ruby/30 shadow-inner hover:border-ruby/50 transition-all">
+                <div className="text-2xl font-bold text-ruby mb-1">{stats.gameLosses}</div>
+                <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.losses}</div>
               </div>
-              <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
-                <div className="text-2xl font-bold text-gray-400 mb-1">{stats.gameDraws}</div>
-                <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.draws}</div>
+              <div className="bg-gradient-to-br from-steel/15 to-steel/5 rounded-xl p-4 border border-steel/30 shadow-inner hover:border-steel/50 transition-all">
+                <div className="text-2xl font-bold text-steel mb-1">{stats.gameDraws}</div>
+                <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.draws}</div>
               </div>
-              <div className="bg-gradient-to-br from-purple-900/30 to-purple-800/10 rounded-lg p-3 border border-purple-600/30">
+              <div className="bg-gradient-to-br from-amethyst/15 to-amethyst/5 rounded-xl p-4 border border-amethyst/30 shadow-inner hover:border-amethyst/50 transition-all">
                 <div className={`text-2xl font-bold mb-1 ${gameWinRateColor}`}>
                   {stats.gameWinRate}%
                 </div>
-                <div className="text-xs text-gray-400 uppercase tracking-wide">{t.deckPlay.winRate}</div>
+                <div className="text-xs text-gray-400 uppercase tracking-wide font-medium">{t.deckPlay.winRate}</div>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* By Format and Turn Order - Side by side on desktop */}
+      {/* By Format, Turn Order, and Archetypes (at 2xl) - Side by side on desktop */}
       {((displayStats.byFormat.BO1.wins + displayStats.byFormat.BO1.losses + displayStats.byFormat.BO1.draws > 0 ||
         displayStats.byFormat.BO3.wins + displayStats.byFormat.BO3.losses + displayStats.byFormat.BO3.draws > 0 ||
         displayStats.byFormat.BO5.wins + displayStats.byFormat.BO5.losses + displayStats.byFormat.BO5.draws > 0) ||
         (displayStats.byTurnOrder.first.total > 0 || displayStats.byTurnOrder.second.total > 0)) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-6 ${Object.keys(displayStats.matchupsByArchetype).length > 0 ? '2xl:grid-cols-3' : ''}`}>
           {/* By Format */}
           {(displayStats.byFormat.BO1.wins + displayStats.byFormat.BO1.losses + displayStats.byFormat.BO1.draws > 0 ||
             displayStats.byFormat.BO3.wins + displayStats.byFormat.BO3.losses + displayStats.byFormat.BO3.draws > 0 ||
             displayStats.byFormat.BO5.wins + displayStats.byFormat.BO5.losses + displayStats.byFormat.BO5.draws > 0) && (
-            <div className="bg-gradient-to-br from-gray-800 to-gray-850 rounded-xl p-6 border border-gray-700">
+            <div className="sm:bg-gradient-to-br sm:from-gray-800 sm:to-gray-850 sm:rounded-xl sm:p-6 sm:border sm:border-gray-700">
               <h4 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-5 flex items-center gap-2">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -330,22 +331,95 @@ export function SessionStats({ stats, allStats, filters, onFilterChange }: Sessi
               </div>
             </div>
           )}
+
+          {/* Matchups by Archetype - Only visible at 2xl in this grid */}
+          {Object.keys(displayStats.matchupsByArchetype).length > 0 && (
+            <div className="hidden 2xl:block bg-gradient-to-br from-gray-800 to-gray-850 rounded-xl p-6 border border-gray-700">
+              <h4 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-5 flex items-center gap-2">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+                {t.deckPlay.matchupsByArchetype}
+              </h4>
+              <div className="space-y-2">
+                {Object.entries(displayStats.matchupsByArchetype)
+                  .sort((a, b) => b[1].total - a[1].total)
+                  .map(([archetype, allMatchup]) => {
+                    const matchup = stats.matchupsByArchetype[archetype] || { wins: 0, losses: 0, draws: 0, total: 0, winRate: 0, gameWins: 0, gameLosses: 0, gameDraws: 0, totalGames: 0, gameWinRate: 0, wentFirstWins: 0, wentFirstLosses: 0, wentFirstTotal: 0, wentFirstWinRate: 0, wentSecondWins: 0, wentSecondLosses: 0, wentSecondTotal: 0, wentSecondWinRate: 0 };
+                    const hasData = matchup.total > 0;
+                    const winRateColor = !hasData ? 'text-gray-500' : matchup.winRate >= 60 ? 'text-green-400' : matchup.winRate >= 40 ? 'text-yellow-400' : 'text-red-400';
+                    const isSelected = filters?.archetypes.includes(archetype);
+
+                    return (
+                      <button
+                        key={archetype}
+                        onClick={() => onFilterChange?.('archetypes', archetype)}
+                        className={`w-full text-left bg-gray-900/50 rounded-lg p-3 border transition-all ${
+                          isSelected ? 'border-purple-500 ring-1 ring-purple-500/50' : 'border-gray-700/50 hover:border-purple-500/30'
+                        } ${onFilterChange ? 'cursor-pointer' : ''} ${!hasData ? 'opacity-50' : ''}`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-3">
+                            <div className={`text-sm font-semibold ${hasData ? 'text-white' : 'text-gray-500'}`}>{archetype}</div>
+                            <div className="text-xs text-gray-400">{matchup.total} {t.deckPlay.matches}</div>
+                          </div>
+                          <div className={`text-lg font-bold ${winRateColor}`}>{matchup.winRate}%</div>
+                        </div>
+                        <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden mb-2">
+                          <div
+                            className={`h-full transition-all duration-500 ${
+                              !hasData ? 'bg-gray-600' :
+                              matchup.winRate >= 60 ? 'bg-gradient-to-r from-green-500 to-green-400' :
+                              matchup.winRate >= 40 ? 'bg-gradient-to-r from-yellow-500 to-yellow-400' :
+                              'bg-gradient-to-r from-red-500 to-red-400'
+                            }`}
+                            style={{ width: `${matchup.winRate}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center gap-3 text-xs">
+                          <div className="flex items-center gap-1">
+                            <div className={`w-1.5 h-1.5 rounded-full ${hasData ? 'bg-green-400' : 'bg-gray-500'}`}></div>
+                            <span className={`font-semibold ${hasData ? 'text-green-400' : 'text-gray-500'}`}>{matchup.wins}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <div className={`w-1.5 h-1.5 rounded-full ${hasData ? 'bg-red-400' : 'bg-gray-500'}`}></div>
+                            <span className={`font-semibold ${hasData ? 'text-red-400' : 'text-gray-500'}`}>{matchup.losses}</span>
+                          </div>
+                          {(hasData ? matchup.draws : allMatchup.draws) > 0 && (
+                            <div className="flex items-center gap-1">
+                              <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+                              <span className="text-gray-400 font-semibold">{matchup.draws}</span>
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Matchups by Colors and Archetype - Side by side on desktop */}
+      {/* Matchups by Colors (full width at 2xl) and Archetype (hidden at 2xl) */}
       {(Object.keys(displayStats.matchupsByColors).length > 0 || Object.keys(displayStats.matchupsByArchetype).length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={Object.keys(displayStats.matchupsByArchetype).length > 0 ? "grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-1 gap-6" : ""}>
           {/* Matchups by Colors */}
           {Object.keys(displayStats.matchupsByColors).length > 0 && (
-            <div className="bg-gradient-to-br from-gray-800 to-gray-850 rounded-xl p-6 border border-gray-700">
+            <div className="sm:bg-gradient-to-br sm:from-gray-800 sm:to-gray-850 sm:rounded-xl sm:p-6 sm:border sm:border-gray-700">
               <h4 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-5 flex items-center gap-2">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
                 </svg>
                 {t.deckPlay.matchupsByColors}
               </h4>
-              <div className={Object.keys(displayStats.matchupsByColors).length >= 4 ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "space-y-2"}>
+              <div className={
+                maxColorsPerRow === 4
+                  ? "grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-4 gap-2"
+                  : Object.keys(displayStats.matchupsByArchetype).length > 0
+                  ? "grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-2"
+                  : "grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-2"
+              }>
                 {Object.entries(displayStats.matchupsByColors)
                   .sort((a, b) => b[1].total - a[1].total)
                   .map(([colors, allMatchup]) => {
@@ -491,16 +565,22 @@ export function SessionStats({ stats, allStats, filters, onFilterChange }: Sessi
             </div>
           )}
 
-          {/* Matchups by Archetype */}
+          {/* Matchups by Archetype - Hidden at 2xl (shown in Format/TurnOrder grid instead) */}
           {Object.keys(displayStats.matchupsByArchetype).length > 0 && (
-            <div className="bg-gradient-to-br from-gray-800 to-gray-850 rounded-xl p-6 border border-gray-700">
+            <div className="2xl:hidden bg-gradient-to-br from-gray-800 to-gray-850 rounded-xl p-6 border border-gray-700">
               <h4 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-5 flex items-center gap-2">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                 </svg>
                 {t.deckPlay.matchupsByArchetype}
               </h4>
-              <div className={Object.keys(displayStats.matchupsByArchetype).length >= 4 ? "grid grid-cols-1 sm:grid-cols-2 gap-2" : "space-y-2"}>
+              <div className={
+                Object.keys(displayStats.matchupsByArchetype).length >= 4
+                  ? maxColorsPerRow === 4
+                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2"
+                    : "grid grid-cols-1 sm:grid-cols-2 gap-2"
+                  : "space-y-2"
+              }>
                 {Object.entries(displayStats.matchupsByArchetype)
                   .sort((a, b) => b[1].total - a[1].total)
                   .map(([archetype, allMatchup]) => {

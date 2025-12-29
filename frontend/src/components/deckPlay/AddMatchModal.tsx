@@ -189,8 +189,14 @@ export function AddMatchModal({ isOpen, onClose, sessionId, match }: AddMatchMod
   const maxGames = getMaxGames(format);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 sm:p-4">
-      <div className="bg-gray-800 sm:rounded-lg shadow-xl max-w-2xl w-full h-full sm:h-auto sm:max-h-[90vh] flex flex-col">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-gray-800 sm:rounded-lg shadow-xl max-w-2xl w-full h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-700 flex-shrink-0">
           <h2 className="text-xl font-bold text-white">
