@@ -209,8 +209,11 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
         const colors = detectDeckColorsFromResults(foundCards);
         const format = detectDeckFormatFromResults(foundCards);
 
+        // Generate deck name (async - includes current chapter number)
+        const generatedName = singleDeckName.trim() || await generateDeckName(foundCards, t.color as ColorTranslations);
+
         setSingleImportedDeckData({
-          name: singleDeckName.trim() || generateDeckName(foundCards, t.color as ColorTranslations),
+          name: generatedName,
           format,
           colors,
           archetypes: [],
