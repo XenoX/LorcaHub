@@ -232,8 +232,11 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         const colors = Array.from(colorsSet).sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
         const format = allCoreAllowed ? 'CORE' : 'INFINITY';
 
+        // Generate deck name (async - includes current chapter number)
+        const generatedName = importDeckName.trim() || await generateDeckName(foundCards);
+
         setImportedDeckData({
-          name: importDeckName.trim() || generateDeckName(foundCards),
+          name: generatedName,
           format,
           colors,
           archetypes: [],
