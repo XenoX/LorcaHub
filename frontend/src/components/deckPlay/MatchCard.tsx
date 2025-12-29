@@ -51,29 +51,32 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
 
   const resultStyles = {
     WIN: {
-      bg: 'bg-gradient-to-br from-green-900/40 to-green-800/20',
-      border: 'border-green-500/50',
-      badge: 'bg-green-500/20 text-green-400 border-green-500/30',
-      glow: 'shadow-green-500/10',
+      bg: 'bg-gradient-to-br from-emerald/20 via-emerald/10 to-transparent',
+      border: 'border-emerald/50',
+      badge: 'bg-gradient-to-r from-emerald to-emerald-light text-white shadow-lg shadow-emerald/30',
+      glow: 'shadow-lg shadow-emerald/10',
+      accent: 'from-emerald to-emerald-light',
     },
     LOSS: {
-      bg: 'bg-gradient-to-br from-red-900/40 to-red-800/20',
-      border: 'border-red-500/50',
-      badge: 'bg-red-500/20 text-red-400 border-red-500/30',
-      glow: 'shadow-red-500/10',
+      bg: 'bg-gradient-to-br from-ruby/20 via-ruby/10 to-transparent',
+      border: 'border-ruby/50',
+      badge: 'bg-gradient-to-r from-ruby to-ruby-light text-white shadow-lg shadow-ruby/30',
+      glow: 'shadow-lg shadow-ruby/10',
+      accent: 'from-ruby to-ruby-light',
     },
     DRAW: {
-      bg: 'bg-gradient-to-br from-gray-900/40 to-gray-800/20',
-      border: 'border-gray-500/50',
-      badge: 'bg-gray-500/20 text-gray-400 border-gray-500/30',
-      glow: 'shadow-gray-500/10',
+      bg: 'bg-gradient-to-br from-steel/20 via-steel/10 to-transparent',
+      border: 'border-steel/50',
+      badge: 'bg-gradient-to-r from-steel to-steel-light text-white shadow-lg shadow-steel/30',
+      glow: 'shadow-lg shadow-steel/10',
+      accent: 'from-steel to-steel-light',
     },
   };
 
   const gameResultStyles = {
-    WIN: 'bg-green-500/20 text-green-400',
-    LOSS: 'bg-red-500/20 text-red-400',
-    DRAW: 'bg-gray-500/20 text-gray-400',
+    WIN: 'bg-emerald/20 text-emerald border border-emerald/30',
+    LOSS: 'bg-ruby/20 text-ruby border border-ruby/30',
+    DRAW: 'bg-steel/20 text-steel border border-steel/30',
   };
 
   const style = matchResult ? resultStyles[matchResult] : resultStyles.DRAW;
@@ -102,7 +105,9 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
 
   return (
     <>
-      <div className={`rounded-xl p-4 border ${style.bg} ${style.border} hover:shadow-lg ${style.glow} transition-all duration-200 relative group`}>
+      <div className={`rounded-lg p-3 border ${style.bg} ${style.border} hover:shadow-xl ${style.glow} transition-all duration-300 relative group overflow-hidden`}>
+        {/* Top accent line */}
+        <div className={`absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r ${style.accent}`} />
         {/* Actions Menu Button - only show if not readOnly */}
         {!readOnly && (
           <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -169,32 +174,28 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
 
         {/* Match Content */}
         <div className="flex flex-col h-full">
-          {/* Result Badge */}
-          <div className="flex items-center gap-2 mb-3 flex-wrap">
+          {/* Result Badge + Colors + Format - Compact header */}
+          <div className="flex items-center gap-2 mb-2 flex-wrap">
             {matchResult && (
-              <span className={`px-3 py-1 rounded-full text-sm font-bold border ${style.badge}`}>
+              <span className={`px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide ${style.badge}`}>
                 {t.deckPlay[matchResult.toLowerCase() as 'win' | 'loss' | 'draw']}
               </span>
             )}
             {/* Opponent Colors */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               {[...match.opponentColors]
                 .sort((a, b) => LORCANA_COLORS.indexOf(a as typeof LORCANA_COLORS[number]) - LORCANA_COLORS.indexOf(b as typeof LORCANA_COLORS[number]))
                 .map((color) => (
                   <ColorIcon key={color} color={color} size="sm" />
                 ))}
             </div>
-          </div>
-
-          {/* Format and Score */}
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">{match.format}</span>
+            <span className="text-xs font-semibold text-gray-400">{match.format}</span>
             {match.games.length > 0 && (
               <span className="text-xs text-gray-400">• {score}</span>
             )}
             {isInProgress && (
-              <span className="flex items-center gap-1 px-2 py-0.5 bg-yellow-500/20 text-yellow-400 text-xs font-medium rounded-full border border-yellow-500/30">
-                <span className="w-1.5 h-1.5 bg-yellow-400 rounded-full animate-pulse"></span>
+              <span className="flex items-center gap-1 px-1.5 py-0.5 bg-yellow-500/20 text-yellow-400 text-xs font-medium rounded-full border border-yellow-500/30">
+                <span className="w-1 h-1 bg-yellow-400 rounded-full animate-pulse"></span>
                 {match.games.length}/{maxGames}
               </span>
             )}
@@ -202,8 +203,8 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
 
           {/* Opponent Info */}
           {match.opponentName && (
-            <div className="text-sm text-white font-medium mb-2 flex items-center gap-1.5">
-              <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="text-xs text-white font-medium mb-1.5 flex items-center gap-1">
+              <svg className="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
               </svg>
               {match.opponentName}
@@ -212,11 +213,11 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
 
           {/* Opponent Archetypes */}
           {match.opponentArchetypes.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
+            <div className="flex flex-wrap gap-1 mb-1.5">
               {match.opponentArchetypes.map((archetype) => (
                 <span
                   key={archetype}
-                  className="px-2 py-0.5 text-xs bg-gray-700/50 text-gray-300 rounded-md border border-gray-600/50"
+                  className="px-1.5 py-0.5 text-xs bg-gray-700/50 text-gray-300 rounded border border-gray-600/50"
                 >
                   {archetype}
                 </span>
@@ -226,7 +227,7 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
 
           {/* Games */}
           {match.games.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-gray-700/50 space-y-2">
+            <div className="mt-2 pt-2 border-t border-gray-700/50 space-y-1">
               {match.games.map((game) => (
                 <div
                   key={game.id}
@@ -234,21 +235,15 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
                     e.stopPropagation();
                     if (onEditGame && !readOnly) onEditGame(game);
                   }}
-                  className={`flex items-start gap-2 ${onEditGame && !readOnly ? 'cursor-pointer hover:bg-gray-700/50 -mx-2 px-2 py-1 rounded transition' : ''}`}
+                  className={`flex items-center gap-1.5 ${onEditGame && !readOnly ? 'cursor-pointer hover:bg-gray-700/50 -mx-1.5 px-1.5 py-0.5 rounded transition' : ''}`}
                 >
-                  <span className={`px-2 py-0.5 text-xs font-medium rounded ${gameResultStyles[game.result]}`}>
+                  <span className={`px-1.5 py-0.5 text-xs font-medium rounded ${gameResultStyles[game.result]}`}>
                     G{game.gameNumber}
-                  </span>
-                  <span className={`text-xs font-medium ${
-                    game.result === DeckPlayGameResult.WIN ? 'text-green-400' :
-                    game.result === DeckPlayGameResult.LOSS ? 'text-red-400' : 'text-gray-400'
-                  }`}>
-                    {t.deckPlay[game.result.toLowerCase() as 'win' | 'loss' | 'draw']}
                   </span>
                   {game.wentFirst !== null && game.wentFirst !== undefined && (
                     <span
-                      className={`text-xs px-1.5 py-0.5 rounded ${
-                        game.wentFirst ? 'bg-blue-500/20 text-blue-400' : 'bg-orange-500/20 text-orange-400'
+                      className={`text-xs px-1 py-0.5 rounded ${
+                        game.wentFirst ? 'bg-sapphire/20 text-sapphire border border-sapphire/30' : 'bg-amber/20 text-amber border border-amber/30'
                       }`}
                       title={game.wentFirst ? t.deckPlay.wentFirst : t.deckPlay.wentSecond}
                     >
@@ -261,7 +256,7 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
                     </span>
                   )}
                   {onEditGame && !readOnly && (
-                    <svg className="w-3 h-3 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-2.5 h-2.5 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
                   )}
@@ -271,8 +266,8 @@ export function MatchCard({ match, sessionId, onEdit, onAddGame, onEditGame, rea
           )}
 
           {/* Date */}
-          <div className="flex items-center justify-end gap-1.5 text-xs text-gray-500 mt-auto pt-3">
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex items-center justify-end gap-1 text-xs text-gray-500 mt-auto pt-2">
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             {new Date(match.createdAt).toLocaleDateString(language, {

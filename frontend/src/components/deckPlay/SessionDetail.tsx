@@ -153,61 +153,74 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={onBack}
-            className="text-gray-400 hover:text-white transition"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <div
-            onClick={onBack}
-            className="cursor-pointer hover:opacity-80 transition"
-          >
-            <h2 className="text-2xl font-bold text-white">{sessionData.name}</h2>
-            {sessionData.description && (
-              <p className="text-gray-400 mt-1">{sessionData.description}</p>
-            )}
+      <div className="relative mb-2">
+        <div className="absolute inset-0 bg-gradient-to-r from-purple-900/20 via-transparent to-transparent rounded-xl -z-10" />
+        <div className="flex items-center justify-between py-4 px-1">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={onBack}
+              className="flex items-center justify-center w-10 h-10 rounded-lg bg-gray-700/50 hover:bg-gray-700 text-gray-400 hover:text-white transition-all border border-gray-600/50"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <div
+              onClick={onBack}
+              className="cursor-pointer group"
+            >
+              <h2 className="text-2xl font-bold text-white group-hover:text-purple-400 transition">{sessionData.name}</h2>
+              {sessionData.description && (
+                <p className="text-gray-400 text-sm mt-0.5">{sessionData.description}</p>
+              )}
+            </div>
           </div>
+          {!readOnly && (
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                onClick={() => onEdit(sessionData)}
+                className="p-2.5 sm:px-4 sm:py-2 bg-gray-700/50 hover:bg-gray-700 text-white rounded-lg transition-all border border-gray-600/50 flex items-center gap-2"
+              >
+                <svg className="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span className="hidden sm:inline">{t.deckPlay.editSession}</span>
+              </button>
+              <button
+                onClick={() => setIsAddMatchModalOpen(true)}
+                className="p-2.5 sm:px-4 sm:py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white rounded-lg font-semibold transition-all shadow-lg shadow-purple-500/20 flex items-center gap-2"
+              >
+                <svg className="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                <span className="hidden sm:inline">{t.deckPlay.addMatch}</span>
+              </button>
+            </div>
+          )}
         </div>
-        {!readOnly && (
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => onEdit(sessionData)}
-              className="p-3 sm:px-4 sm:py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition flex items-center gap-2"
-            >
-              <svg className="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
-              <span className="hidden sm:inline">{t.deckPlay.editSession}</span>
-            </button>
-            <button
-              onClick={() => setIsAddMatchModalOpen(true)}
-              className="p-3 sm:px-4 sm:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
-            >
-              <svg className="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              <span className="hidden sm:inline">{t.deckPlay.addMatch}</span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Deck Diff */}
       {deckDiff && <DeckDiffDisplay deckDiff={deckDiff} />}
 
       {/* Stats Toggle */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-white">{t.deckPlay.sessionStats}</h3>
+      <div className="flex items-center justify-between py-3 px-4 bg-gradient-to-r from-gray-800/80 to-gray-800/40 rounded-xl border border-gray-700/50">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-emerald/20 border border-emerald/30 flex items-center justify-center">
+            <svg className="w-4 h-4 text-emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <h3 className="text-base font-bold text-white">{t.deckPlay.sessionStats}</h3>
+        </div>
         <button
           onClick={() => setShowStats(!showStats)}
-          className="text-sm text-purple-400 hover:text-purple-300 transition"
+          className="flex items-center gap-2 text-sm text-purple-400 hover:text-purple-300 transition px-3 py-1.5 rounded-lg hover:bg-purple-500/10"
         >
           {showStats ? t.common.hide : t.common.show}
+          <svg className={`w-4 h-4 transition-transform ${showStats ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
         </button>
       </div>
 
@@ -283,10 +296,19 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
       )}
 
       {/* Matches */}
-      <div>
-        <h3 className="text-lg font-bold text-white mb-4">
-          {t.deckPlay.matches} ({filteredMatches.length}{hasActiveFilters ? ` / ${sessionData.matches.length}` : ''})
-        </h3>
+      <div className="mt-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-9 h-9 rounded-lg bg-ruby/20 border border-ruby/30 flex items-center justify-center">
+            <svg className="w-4 h-4 text-ruby" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-bold text-white">{t.deckPlay.matches}</h3>
+          <span className="px-2.5 py-1 bg-gray-700/50 rounded-full text-sm font-medium text-gray-300 border border-gray-600/50">
+            {filteredMatches.length}{hasActiveFilters ? ` / ${sessionData.matches.length}` : ''}
+          </span>
+          <div className="flex-1 h-px bg-gradient-to-r from-ruby/30 to-transparent" />
+        </div>
         {sessionData.matches.length === 0 ? (
           <div className="bg-gradient-to-br from-gray-800 to-gray-850 rounded-xl p-12 text-center border border-gray-700">
             <div className="flex justify-center mb-4">

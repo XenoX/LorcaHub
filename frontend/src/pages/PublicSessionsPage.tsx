@@ -228,7 +228,7 @@ export function PublicSessionsPage() {
                 <h2 className="text-lg font-bold text-white mb-4">
                   {t.deckPlay?.globalStats || 'Global Stats'}
                 </h2>
-                <SessionStats stats={globalStats} />
+                <SessionStats stats={globalStats} maxColorsPerRow={4} />
               </div>
             )}
 
@@ -260,7 +260,7 @@ export function PublicSessionsPage() {
                 )}
 
                 {/* Session Stats */}
-                {sessionStats && <SessionStats stats={sessionStats} />}
+                {sessionStats && <SessionStats stats={sessionStats} maxColorsPerRow={4} />}
 
                 {/* Matches */}
                 <div className="mt-6">
