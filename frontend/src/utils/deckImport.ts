@@ -1,5 +1,6 @@
 import type { Card } from '@/types/card.types';
 import { cardService } from '@/services/cardService';
+import { setService } from '@/services/setService';
 
 export interface DeckImportData {
   name: string;
@@ -18,7 +19,8 @@ export interface CardSearchResult {
   colors?: string[];
   coreAllowed?: boolean;
   cost?: number;
-  fullName?: string; // Full card name from translation
+  fullName?: string; // Full card name from translation (e.g., "Prince Philippe - Héros Audacieux")
+  shortName?: string; // Card name without version (e.g., "Prince Philippe")
 }
 
 /**
@@ -146,6 +148,7 @@ export async function parseDeckFromText(
         const translation = result.card.translations?.find(t => t.language === language)
           || result.card.translations?.[0];
         const cardFullName = translation?.fullName || result.fullName;
+        const cardShortName = translation?.name || cardFullName; // Just the name without version
 
         cards.push({
           cardId: result.card.id,
@@ -156,6 +159,7 @@ export async function parseDeckFromText(
           coreAllowed: result.card.coreAllowed,
           cost: result.card.cost,
           fullName: cardFullName,
+          shortName: cardShortName,
         });
       } else {
         cards.push({
@@ -247,18 +251,54 @@ export type ColorTranslations = {
 };
 
 /**
+ * Get the current chapter number based on set pre-release dates
+ * Returns the number of the latest set whose pre-release date has passed
+ */
+async function getCurrentChapterNumber(): Promise<number | null> {
+  try {
+    const sets = await setService.getAllSets();
+    const now = new Date();
+
+    // Filter to expansion sets and sort by setCode (chapter number) descending
+    // setCode is the actual chapter number (1, 2, 3, ..., 10)
+    const expansionSets = sets
+      .filter(set => set.type === 'expansion' && set.prereleaseDate && !isNaN(parseInt(set.setCode)))
+      .sort((a, b) => parseInt(b.setCode) - parseInt(a.setCode));
+
+    // Find the latest set whose pre-release date has passed
+    for (const set of expansionSets) {
+      if (set.prereleaseDate) {
+        const prereleaseDate = new Date(set.prereleaseDate);
+        if (prereleaseDate <= now) {
+          return parseInt(set.setCode);
+        }
+      }
+    }
+
+    // Fallback: return the highest set number if no pre-release date found
+    return expansionSets.length > 0 ? parseInt(expansionSets[0].setCode) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Generate a deck name based on colors and the highest cost card
- * Format: "Color1/Color2 - CardName" (e.g., "Ambre/Acier - Simba, Héritier Légitime")
+ * Format: "Set X - Color1/Color2 - CardName" (e.g., "Set 10 - Ambre/Acier - Prince Philippe")
  * Name is truncated to 60 characters maximum to match backend validation
  * @param cards - The cards in the deck
  * @param colorTranslations - Optional color translations for localized names
  */
-export function generateDeckName(cards: CardSearchResult[], colorTranslations?: ColorTranslations): string {
+export async function generateDeckName(cards: CardSearchResult[], colorTranslations?: ColorTranslations): Promise<string> {
   const MAX_NAME_LENGTH = 60;
   const foundCards = cards.filter((c) => c.found);
   if (foundCards.length === 0) {
     return 'Imported Deck';
   }
+
+  // Get current chapter number
+  const chapterNumber = await getCurrentChapterNumber();
+  const chapterPrefix = chapterNumber ? `Set ${chapterNumber} - ` : '';
 
   // Get colors and translate them if translations are provided
   const colors = detectDeckColorsFromResults(foundCards);
@@ -278,12 +318,12 @@ export function generateDeckName(cards: CardSearchResult[], colorTranslations?: 
     }
   }
 
-  // Generate name
+  // Generate name using shortName (just the card name, not the full name with version)
   let name: string;
-  if (highestCostCard && highestCostCard.fullName) {
-    name = `${colorString} - ${highestCostCard.fullName}`;
+  if (highestCostCard && highestCostCard.shortName) {
+    name = `${chapterPrefix}${colorString} - ${highestCostCard.shortName}`;
   } else {
-    name = `${colorString} Deck`;
+    name = `${chapterPrefix}${colorString} Deck`;
   }
 
   // Truncate to max length if needed
