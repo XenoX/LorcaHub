@@ -62,6 +62,12 @@ export const deckPlay = {
   winRate: 'Taux de victoire',
   matchupsByColors: 'Matchups par couleurs',
   matchupsByArchetype: 'Matchups par archétype',
+  matchupMatrix: 'Matrice de matchups',
+  matrixFirst: '1er',
+  matrixSecond: '2e',
+  matrixTotal: 'Total',
+  bestMatchup: 'Meilleur',
+  worstMatchup: 'Pire',
   byFormat: 'Par format',
 
   // Deck Diff
