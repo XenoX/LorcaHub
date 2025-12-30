@@ -38,6 +38,8 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
         role: true,
         createdAt: true,
       },
@@ -89,6 +91,8 @@ export class AuthService {
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
         isPublicCollection: user.isPublicCollection,
+        isPublicWishlist: user.isPublicWishlist,
+        isPublicForTrade: user.isPublicForTrade,
         role: user.role,
         createdAt: user.createdAt,
         displayName: this.getDisplayName(user),
@@ -152,6 +156,8 @@ export class AuthService {
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
         isPublicCollection: user.isPublicCollection,
+        isPublicWishlist: user.isPublicWishlist,
+        isPublicForTrade: user.isPublicForTrade,
         role: user.role,
         createdAt: user.createdAt,
         displayName: this.getDisplayName(user),
@@ -189,6 +195,8 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
         role: true,
         createdAt: true,
       },
@@ -218,6 +226,8 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
         role: true,
         createdAt: true,
       },
@@ -247,6 +257,70 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      ...user,
+      displayName: this.getDisplayName(user),
+    };
+  }
+
+  /**
+   * Toggle la visibilité publique de la wishlist
+   * @param userId - ID de l'utilisateur
+   * @param isPublic - Nouvelle valeur de visibilité
+   */
+  static async toggleWishlistVisibility(userId: string, isPublic: boolean) {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { isPublicWishlist: isPublic },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        discordId: true,
+        discordUsername: true,
+        avatar: true,
+        preferredLanguage: true,
+        isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      ...user,
+      displayName: this.getDisplayName(user),
+    };
+  }
+
+  /**
+   * Toggle la visibilité publique de la liste d'échange
+   * @param userId - ID de l'utilisateur
+   * @param isPublic - Nouvelle valeur de visibilité
+   */
+  static async toggleTradeVisibility(userId: string, isPublic: boolean) {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { isPublicForTrade: isPublic },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        discordId: true,
+        discordUsername: true,
+        avatar: true,
+        preferredLanguage: true,
+        isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
         role: true,
         createdAt: true,
       },
@@ -306,6 +380,8 @@ export class AuthService {
         avatar: true,
         preferredLanguage: true,
         isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
         role: true,
         createdAt: true,
       },
@@ -381,6 +457,8 @@ export class AuthService {
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
         isPublicCollection: user.isPublicCollection,
+        isPublicWishlist: user.isPublicWishlist,
+        isPublicForTrade: user.isPublicForTrade,
         role: user.role,
         createdAt: user.createdAt,
         displayName: this.getDisplayName(user),

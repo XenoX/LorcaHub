@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CollectionFilters as CollectionFiltersComponent } from '@/components/collection/CollectionFilters';
@@ -11,6 +11,8 @@ import { CollectionProgressBar } from '@/components/collection/CollectionProgres
 import { ShareCollectionModal } from '@/components/collection/ShareCollectionModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { ImportCollectionModal } from '@/components/collection/ImportCollectionModal';
+import { WishlistTab } from '@/components/collection/WishlistTab';
+import { ForTradeTab } from '@/components/collection/ForTradeTab';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -20,9 +22,12 @@ import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
 import { countActiveCollectionFilters } from '@/utils/collectionFiltersUtils';
 import specialIcon from '@/assets/icons/rarity/promo.webp';
 
+type CollectionTabType = 'collection' | 'wishlist' | 'trade';
+
 export function CollectionPage() {
   const { t, language } = useLanguage();
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters, resetFilters] = useCollectionFilters('collection');
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -30,6 +35,17 @@ export function CollectionPage() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const isMobile = useIsMobileDevice();
   const activeFiltersCount = countActiveCollectionFilters(filters);
+
+  // Tab state from URL
+  const activeTab: CollectionTabType = (searchParams.get('tab') as CollectionTabType) || 'collection';
+  const setActiveTab = (tab: CollectionTabType) => {
+    if (tab === 'collection') {
+      searchParams.delete('tab');
+    } else {
+      searchParams.set('tab', tab);
+    }
+    setSearchParams(searchParams);
+  };
 
   // Fetch collection stats
   const { data: stats, isLoading, isError, refetch } = useQuery({
@@ -76,25 +92,74 @@ export function CollectionPage() {
       <div className={`container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
         {/* Title and Overall Stats */}
         <div className="mb-6">
-          <div className="flex justify-between items-center gap-4">
+          <div className="flex justify-between items-center gap-4 min-h-[60px] md:min-h-[76px]">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
               {t.collection?.title || 'Ma collection'}
             </h1>
 
-            {/* Overall stats */}
-            <div className="text-right flex-shrink-0">
-              <div className="text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
-                {overallPercentage}%
+            {/* Overall stats - only show on collection tab */}
+            {activeTab === 'collection' && (
+              <div className="text-right flex-shrink-0">
+                <div className="text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+                  {overallPercentage}%
+                </div>
+                <p className="text-gray-400 text-xs md:text-sm">
+                  {totalOwned} / {totalCards} {t.collection?.cards || 'cartes'}
+                </p>
               </div>
-              <p className="text-gray-400 text-xs md:text-sm">
-                {totalOwned} / {totalCards} {t.collection?.cards || 'cartes'}
-              </p>
-            </div>
+            )}
           </div>
         </div>
 
-        {/* Import/Export and Collection Sharing Settings */}
+        {/* Tabs */}
         {user && (
+          <div className="mb-6">
+            <div className="flex gap-1 p-1 bg-gray-800/50 rounded-lg w-fit">
+              <button
+                onClick={() => setActiveTab('collection')}
+                className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${
+                  activeTab === 'collection'
+                    ? 'bg-purple-600 text-white shadow-lg'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
+                }`}
+              >
+                <svg className="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+                <span className="hidden sm:inline">{t.collection?.tabCollection || 'Collection'}</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('wishlist')}
+                className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${
+                  activeTab === 'wishlist'
+                    ? 'bg-pink-600 text-white shadow-lg'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
+                }`}
+              >
+                <svg className="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+                <span className="hidden sm:inline">{t.collection?.tabWishlist || 'Wishlist'}</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('trade')}
+                className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition-all flex items-center gap-2 ${
+                  activeTab === 'trade'
+                    ? 'bg-green-600 text-white shadow-lg'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-700/50'
+                }`}
+              >
+                <svg className="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                <span className="hidden sm:inline">{t.collection?.tabTrade || 'À échanger'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Import/Export and Collection Sharing Settings - only on collection tab */}
+        {user && activeTab === 'collection' && (
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
             {/* Import/Export buttons */}
             <div className="flex gap-2">
@@ -136,185 +201,196 @@ export function CollectionPage() {
           </div>
         )}
 
-        {/* Filters - Desktop only shows button here */}
-        {!isMobile && (
-          <div className="mb-6">
-            <CollectionFiltersComponent
-              filters={filters}
-              onChange={setFilters}
-              onReset={handleResetFilters}
-              isOpen={isFilterOpen}
-              onOpenChange={setIsFilterOpen}
-            />
-          </div>
-        )}
-
-        {/* Loading State */}
-        {isLoading && (
-          <div className="text-center py-12">
-            <LoadingSpinner size="lg" text={t.cardList.loading} />
-          </div>
-        )}
-
-        {/* Error State */}
-        {isError && (
-          <div className="text-center py-12">
-            <div className="text-red-400 text-xl mb-4">{t.cardList.error}</div>
-            <button
-              onClick={() => refetch()}
-              className="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold transition"
-            >
-              {t.cardList.refresh}
-            </button>
-          </div>
-        )}
-
-        {/* Collection Blocks */}
-        {stats && stats.length > 0 && (
+        {/* Collection Tab Content */}
+        {activeTab === 'collection' && (
           <>
-            {/* Regular Sets (non-Quest) - Only show sets with at least 1 card */}
-            {stats.filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
-                {stats
-                  .filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0))
-                  .sort((a, b) => b.setNumber - a.setNumber)
-                  .map((setStats) => (
-                    <SetCollectionBlock
-                      key={setStats.setCode}
-                      stats={setStats}
-                    />
-                  ))}
-
-                {/* Special Cards Category - Always last */}
-                <Link
-                  to="/collection/special"
-                  className="relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-purple-500/50 hover:shadow-purple-500/20 hover:shadow-2xl"
-                >
-                  {/* Background icon with blur effect */}
-                  <div
-                    className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none"
-                    aria-hidden="true"
-                  >
-                    <img
-                      src={specialIcon}
-                      alt=""
-                      className="h-48 w-auto opacity-10"
-                    />
-                  </div>
-
-                  {/* Dark overlay for readability */}
-                  <div className="absolute inset-0 bg-gradient-to-b from-gray-900/40 via-gray-900/20 to-gray-900/60" />
-
-                  {/* Content */}
-                  <div className="relative z-10 p-5 flex flex-col min-h-[180px]">
-                    {/* Header */}
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="min-w-0">
-                        <h3 className="text-base font-bold text-white drop-shadow-sm">
-                          {t.collection?.specialCategory || 'Spéciales'}
-                        </h3>
-                        <p className="text-xs text-gray-400 mt-0.5">
-                          {t.collection?.allSpecialCards || 'Toutes les cartes spéciales'}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Spacer */}
-                    <div className="flex-grow"></div>
-
-                    {/* Progress bar */}
-                    <div className="mt-3">
-                      <CollectionProgressBar
-                        owned={specialCardsOwned}
-                        total={specialCardsTotal}
-                        label={t.collection?.cards || 'Cartes'}
-                        color="purple"
-                      />
-                    </div>
-                  </div>
-                </Link>
+            {/* Filters - Desktop only shows button here */}
+            {!isMobile && (
+              <div className="mb-6">
+                <CollectionFiltersComponent
+                  filters={filters}
+                  onChange={setFilters}
+                  onReset={handleResetFilters}
+                  isOpen={isFilterOpen}
+                  onOpenChange={setIsFilterOpen}
+                />
               </div>
             )}
 
-            {/* Separator between regular sets and quests */}
-            {stats.filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 &&
-             stats.filter(s => s.setType === 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
-              <div className="my-8">
-                <hr className="border-gray-700" />
-                <div className="text-center -mt-4">
-                  <span className="bg-gray-900 px-4 py-2 text-gray-400 text-sm font-semibold">
-                    {t.collection?.quests || 'Quêtes'}
-                  </span>
+            {/* Loading State */}
+            {isLoading && (
+              <div className="text-center py-12">
+                <LoadingSpinner size="lg" text={t.cardList.loading} />
+              </div>
+            )}
+
+            {/* Error State */}
+            {isError && (
+              <div className="text-center py-12">
+                <div className="text-red-400 text-xl mb-4">{t.cardList.error}</div>
+                <button
+                  onClick={() => refetch()}
+                  className="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold transition"
+                >
+                  {t.cardList.refresh}
+                </button>
+              </div>
+            )}
+
+            {/* Collection Blocks */}
+            {stats && stats.length > 0 && (
+              <>
+                {/* Regular Sets (non-Quest) - Only show sets with at least 1 card */}
+                {stats.filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+                    {stats
+                      .filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0))
+                      .sort((a, b) => b.setNumber - a.setNumber)
+                      .map((setStats) => (
+                        <SetCollectionBlock
+                          key={setStats.setCode}
+                          stats={setStats}
+                        />
+                      ))}
+
+                    {/* Special Cards Category - Always last */}
+                    <Link
+                      to="/collection/special"
+                      className="relative block rounded-xl overflow-hidden shadow-xl border border-gray-700/50 transition-all duration-300 hover:scale-[1.03] hover:border-purple-500/50 hover:shadow-purple-500/20 hover:shadow-2xl"
+                    >
+                      {/* Background icon with blur effect */}
+                      <div
+                        className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none"
+                        aria-hidden="true"
+                      >
+                        <img
+                          src={specialIcon}
+                          alt=""
+                          className="h-48 w-auto opacity-10"
+                        />
+                      </div>
+
+                      {/* Dark overlay for readability */}
+                      <div className="absolute inset-0 bg-gradient-to-b from-gray-900/40 via-gray-900/20 to-gray-900/60" />
+
+                      {/* Content */}
+                      <div className="relative z-10 p-5 flex flex-col min-h-[180px]">
+                        {/* Header */}
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="min-w-0">
+                            <h3 className="text-base font-bold text-white drop-shadow-sm">
+                              {t.collection?.specialCategory || 'Spéciales'}
+                            </h3>
+                            <p className="text-xs text-gray-400 mt-0.5">
+                              {t.collection?.allSpecialCards || 'Toutes les cartes spéciales'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Spacer */}
+                        <div className="flex-grow"></div>
+
+                        {/* Progress bar */}
+                        <div className="mt-3">
+                          <CollectionProgressBar
+                            owned={specialCardsOwned}
+                            total={specialCardsTotal}
+                            label={t.collection?.cards || 'Cartes'}
+                            color="purple"
+                          />
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                )}
+
+                {/* Separator between regular sets and quests */}
+                {stats.filter(s => s.setType !== 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 &&
+                 stats.filter(s => s.setType === 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
+                  <div className="my-8">
+                    <hr className="border-gray-700" />
+                    <div className="text-center -mt-4">
+                      <span className="bg-gray-900 px-4 py-2 text-gray-400 text-sm font-semibold">
+                        {t.collection?.quests || 'Quêtes'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Quest Sets - Only show sets with at least 1 card */}
+                {stats.filter(s => s.setType === 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+                    {stats
+                      .filter(s => s.setType === 'quest' && (s.standardTotal > 0 || s.specialTotal > 0))
+                      .sort((a, b) => b.setNumber - a.setNumber)
+                      .map((setStats) => (
+                        <SetCollectionBlock
+                          key={setStats.setCode}
+                          stats={setStats}
+                        />
+                      ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Empty State */}
+            {stats && stats.length === 0 && (
+              <div className="text-center py-16">
+                <div className="text-gray-400 text-xl mb-4">
+                  {t.collection?.noSets || 'Aucun chapitre trouvé'}
                 </div>
               </div>
             )}
 
-            {/* Quest Sets - Only show sets with at least 1 card */}
-            {stats.filter(s => s.setType === 'quest' && (s.standardTotal > 0 || s.specialTotal > 0)).length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
-                {stats
-                  .filter(s => s.setType === 'quest' && (s.standardTotal > 0 || s.specialTotal > 0))
-                  .sort((a, b) => b.setNumber - a.setNumber)
-                  .map((setStats) => (
-                    <SetCollectionBlock
-                      key={setStats.setCode}
-                      stats={setStats}
-                    />
-                  ))}
-              </div>
-            )}
+            {/* Help Text */}
+            <div className="mt-12 bg-gray-800 rounded-xl p-6 border border-gray-700">
+              <h3 className="text-lg font-bold text-white mb-3">
+                {t.collection?.helpTitle || 'Comment ça marche ?'}
+              </h3>
+              <ul className="space-y-2 text-gray-300">
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-500 font-bold">•</span>
+                  <span>
+                    {t.collection?.helpMaster ||
+                      'Mode Master Set : Vous avez besoin d\'une seule carte pour la "valider"'}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-500 font-bold">•</span>
+                  <span>
+                    {t.collection?.helpPlay ||
+                      'Mode Play Set : Vous avez besoin de 4 cartes (ou un nombre personnalisé) pour la "valider"'}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-500 font-bold">•</span>
+                  <span>
+                    {t.collection?.helpStandard ||
+                      'Cartes standard : Common, Uncommon, Rare, Super Rare, Legendary'}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-amber-500 font-bold">•</span>
+                  <span>
+                    {t.collection?.helpSpecial ||
+                      'Cartes spéciales : Epic, Enchanted, Iconic, Special (inclut les versions foil)'}
+                  </span>
+                </li>
+              </ul>
+            </div>
           </>
         )}
 
-        {/* Empty State */}
-        {stats && stats.length === 0 && (
-          <div className="text-center py-16">
-            <div className="text-gray-400 text-xl mb-4">
-              {t.collection?.noSets || 'Aucun chapitre trouvé'}
-            </div>
-          </div>
-        )}
+        {/* Wishlist Tab Content */}
+        {activeTab === 'wishlist' && <WishlistTab />}
 
-        {/* Help Text */}
-        <div className="mt-12 bg-gray-800 rounded-xl p-6 border border-gray-700">
-          <h3 className="text-lg font-bold text-white mb-3">
-            {t.collection?.helpTitle || 'Comment ça marche ?'}
-          </h3>
-          <ul className="space-y-2 text-gray-300">
-            <li className="flex items-start gap-2">
-              <span className="text-amber-500 font-bold">•</span>
-              <span>
-                {t.collection?.helpMaster ||
-                  'Mode Master Set : Vous avez besoin d\'une seule carte pour la "valider"'}
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-amber-500 font-bold">•</span>
-              <span>
-                {t.collection?.helpPlay ||
-                  'Mode Play Set : Vous avez besoin de 4 cartes (ou un nombre personnalisé) pour la "valider"'}
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-amber-500 font-bold">•</span>
-              <span>
-                {t.collection?.helpStandard ||
-                  'Cartes standard : Common, Uncommon, Rare, Super Rare, Legendary'}
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-amber-500 font-bold">•</span>
-              <span>
-                {t.collection?.helpSpecial ||
-                  'Cartes spéciales : Epic, Enchanted, Iconic, Special (inclut les versions foil)'}
-              </span>
-            </li>
-          </ul>
-        </div>
+        {/* Trade Tab Content */}
+        {activeTab === 'trade' && <ForTradeTab />}
       </div>
 
-      {/* Mobile Filter Bar */}
-      {isMobile && (
+      {/* Mobile Filter Bar - only on collection tab */}
+      {isMobile && activeTab === 'collection' && (
         <>
           <MobileFilterBar
             searchQuery={filters.query || ''}

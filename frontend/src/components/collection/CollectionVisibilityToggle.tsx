@@ -27,6 +27,10 @@ export function CollectionVisibilityToggle({ className = '' }: CollectionVisibil
 
   return (
     <div className={`flex items-center gap-3 ${className}`}>
+      <label htmlFor="collection-visibility-toggle" className="text-gray-400 text-sm">
+        <span className="hidden sm:inline">{t.collection?.publicCollection || 'Public Collection'}</span>
+        <span className="sm:hidden">{t.collection?.public || 'Publique'}</span>
+      </label>
       <button
         id="collection-visibility-toggle"
         onClick={handleToggle}
@@ -42,10 +46,6 @@ export function CollectionVisibilityToggle({ className = '' }: CollectionVisibil
           }`}
         />
       </button>
-      <label htmlFor="collection-visibility-toggle" className="text-gray-300 text-sm">
-        <span className="hidden sm:inline">{t.collection?.publicCollection || 'Public Collection'}</span>
-        <span className="sm:hidden">{t.collection?.public || 'Publique'}</span>
-      </label>
     </div>
   );
 }

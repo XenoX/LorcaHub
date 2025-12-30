@@ -199,6 +199,8 @@ model User {
   // Préférences
   preferredLanguage String @default("en")
   isPublicCollection Boolean @default(false) // Collection partageable publiquement
+  isPublicWishlist   Boolean @default(false) // Wishlist partageable publiquement
+  isPublicForTrade   Boolean @default(false) // Liste d'échange partageable publiquement
 
   // Rôle d'administration
   role UserRole @default(USER)
@@ -577,9 +579,17 @@ model UserCardCollection {
   userId   String
   cardId   String
 
-  // Quantités
+  // Quantités (collection)
   quantity     Int @default(0) // Nombre de cartes non-foil
   foilQuantity Int @default(0) // Nombre de cartes foil
+
+  // Quantités (wishlist)
+  wishQuantity     Int @default(0) // Nombre de cartes non-foil souhaitées
+  wishFoilQuantity Int @default(0) // Nombre de cartes foil souhaitées
+
+  // Quantités (à échanger)
+  tradeQuantity     Int @default(0) // Nombre de cartes non-foil à échanger
+  tradeFoilQuantity Int @default(0) // Nombre de cartes foil à échanger
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)

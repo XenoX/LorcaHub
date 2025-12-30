@@ -89,13 +89,13 @@ function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, has
     },
   });
 
-  // Debounced update effect
+  // Debounced update effect (300ms to ensure updates are sent before page navigation)
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       if (quantity !== initialQuantity || foilQuantity !== initialFoilQuantity) {
         updateMutation.mutate({ newQuantity: quantity, newFoilQuantity: foilQuantity });
       }
-    }, 1000);
+    }, 300);
 
     return () => clearTimeout(timeoutId);
   }, [quantity, foilQuantity]);
@@ -136,6 +136,166 @@ function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, has
           <button
             onClick={() => setFoilQuantity(foilQuantity + 1)}
             className="w-6 h-6 flex items-center justify-center rounded text-white font-bold"
+          >
+            +
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Wishlist quantity control component
+interface WishlistQuantityControlProps {
+  cardId: string;
+  initialWishQuantity: number;
+  initialWishFoilQuantity: number;
+  hasNonFoil: boolean;
+  hasFoil: boolean;
+  queryClient: ReturnType<typeof useQueryClient>;
+}
+
+function WishlistQuantityControl({ cardId, initialWishQuantity, initialWishFoilQuantity, hasNonFoil, hasFoil, queryClient }: WishlistQuantityControlProps) {
+  const [wishQuantity, setWishQuantity] = useState(initialWishQuantity);
+  const [wishFoilQuantity, setWishFoilQuantity] = useState(initialWishFoilQuantity);
+
+  useEffect(() => {
+    setWishQuantity(initialWishQuantity);
+    setWishFoilQuantity(initialWishFoilQuantity);
+  }, [initialWishQuantity, initialWishFoilQuantity]);
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ newWishQuantity, newWishFoilQuantity }: { newWishQuantity: number; newWishFoilQuantity: number }) => {
+      return collectionService.updateWishlistQuantity(cardId, newWishQuantity, newWishFoilQuantity);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+      queryClient.invalidateQueries({ queryKey: ['cardCollection'] });
+    },
+  });
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (wishQuantity !== initialWishQuantity || wishFoilQuantity !== initialWishFoilQuantity) {
+        updateMutation.mutate({ newWishQuantity: wishQuantity, newWishFoilQuantity: wishFoilQuantity });
+      }
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [wishQuantity, wishFoilQuantity]);
+
+  return (
+    <div className="flex gap-2">
+      {hasNonFoil && (
+        <div className="flex items-center gap-1 bg-pink-900/30 rounded-lg px-2 py-1 border border-pink-500/30">
+          <button
+            onClick={() => setWishQuantity(Math.max(0, wishQuantity - 1))}
+            disabled={wishQuantity === 0}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-pink-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-white">{wishQuantity}</span>
+          <button
+            onClick={() => setWishQuantity(wishQuantity + 1)}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-pink-600/30 text-white font-bold"
+          >
+            +
+          </button>
+        </div>
+      )}
+      {hasFoil && (
+        <div className="flex items-center gap-1 bg-pink-900/30 rounded-lg px-2 py-1 border border-yellow-500/30">
+          <button
+            onClick={() => setWishFoilQuantity(Math.max(0, wishFoilQuantity - 1))}
+            disabled={wishFoilQuantity === 0}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-pink-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-yellow-400 font-bold"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-yellow-400">{wishFoilQuantity}</span>
+          <button
+            onClick={() => setWishFoilQuantity(wishFoilQuantity + 1)}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-pink-600/30 text-yellow-400 font-bold"
+          >
+            +
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Trade quantity control component
+interface TradeQuantityControlProps {
+  cardId: string;
+  initialTradeQuantity: number;
+  initialTradeFoilQuantity: number;
+  hasNonFoil: boolean;
+  hasFoil: boolean;
+  queryClient: ReturnType<typeof useQueryClient>;
+}
+
+function TradeQuantityControl({ cardId, initialTradeQuantity, initialTradeFoilQuantity, hasNonFoil, hasFoil, queryClient }: TradeQuantityControlProps) {
+  const [tradeQuantity, setTradeQuantity] = useState(initialTradeQuantity);
+  const [tradeFoilQuantity, setTradeFoilQuantity] = useState(initialTradeFoilQuantity);
+
+  useEffect(() => {
+    setTradeQuantity(initialTradeQuantity);
+    setTradeFoilQuantity(initialTradeFoilQuantity);
+  }, [initialTradeQuantity, initialTradeFoilQuantity]);
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ newTradeQuantity, newTradeFoilQuantity }: { newTradeQuantity: number; newTradeFoilQuantity: number }) => {
+      return collectionService.updateTradeQuantity(cardId, newTradeQuantity, newTradeFoilQuantity);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tradeList'] });
+      queryClient.invalidateQueries({ queryKey: ['cardCollection'] });
+    },
+  });
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (tradeQuantity !== initialTradeQuantity || tradeFoilQuantity !== initialTradeFoilQuantity) {
+        updateMutation.mutate({ newTradeQuantity: tradeQuantity, newTradeFoilQuantity: tradeFoilQuantity });
+      }
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [tradeQuantity, tradeFoilQuantity]);
+
+  return (
+    <div className="flex gap-2">
+      {hasNonFoil && (
+        <div className="flex items-center gap-1 bg-green-900/30 rounded-lg px-2 py-1 border border-green-500/30">
+          <button
+            onClick={() => setTradeQuantity(Math.max(0, tradeQuantity - 1))}
+            disabled={tradeQuantity === 0}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-green-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-white">{tradeQuantity}</span>
+          <button
+            onClick={() => setTradeQuantity(tradeQuantity + 1)}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-green-600/30 text-white font-bold"
+          >
+            +
+          </button>
+        </div>
+      )}
+      {hasFoil && (
+        <div className="flex items-center gap-1 bg-green-900/30 rounded-lg px-2 py-1 border border-yellow-500/30">
+          <button
+            onClick={() => setTradeFoilQuantity(Math.max(0, tradeFoilQuantity - 1))}
+            disabled={tradeFoilQuantity === 0}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-green-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-yellow-400 font-bold"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm font-semibold text-yellow-400">{tradeFoilQuantity}</span>
+          <button
+            onClick={() => setTradeFoilQuantity(tradeFoilQuantity + 1)}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-green-600/30 text-yellow-400 font-bold"
           >
             +
           </button>
@@ -882,8 +1042,13 @@ export function CardDetailPage() {
 
             {/* Collection Section */}
             {isAuthenticated ? (
-              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.myCollection}</h3>
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-purple-500/30">
+                <h3 className="text-sm font-semibold text-purple-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                  </svg>
+                  {t.cardDetails.myCollection}
+                </h3>
                 <div className="space-y-2">
                   {reprints && reprints.length > 0 ? (
                     reprints.map((reprint, index) => {
@@ -943,11 +1108,154 @@ export function CardDetailPage() {
                 </div>
               </div>
             ) : (
-              <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700">
-                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">{t.cardDetails.myCollection}</h3>
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-purple-500/30">
+                <h3 className="text-sm font-semibold text-purple-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                  </svg>
+                  {t.cardDetails.myCollection}
+                </h3>
                 <p className="text-sm text-gray-400 italic">
                   {t.cardDetails.signInToManageCollection}
                 </p>
+              </div>
+            )}
+
+            {/* Wishlist Section */}
+            {isAuthenticated && (
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-pink-500/30">
+                <h3 className="text-sm font-semibold text-pink-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                  {t.collection?.tabWishlist || 'Wishlist'}
+                </h3>
+                <div className="space-y-2">
+                  {reprints && reprints.length > 0 ? (
+                    reprints.map((reprint, index) => {
+                      const query = reprintCollectionQueries[index];
+                      const collectionInfo = query?.data;
+                      const isCurrentCard = reprint.setCode === card.setCode &&
+                                           reprint.number === card.number &&
+                                           (reprint.variant || '') === (card.variant || '');
+
+                      return (
+                        <div key={`wishlist-${index}`} className={`flex items-center justify-between rounded-lg p-2 ${
+                          isCurrentCard
+                            ? 'bg-pink-500/20 border border-pink-500/30'
+                            : 'bg-gray-700/50'
+                        }`}>
+                          {isCurrentCard ? (
+                            <span className="text-sm font-mono flex items-center gap-2">
+                              {formatSetReference(reprint.setCode)}{' '}
+                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            </span>
+                          ) : (
+                            <Link
+                              to={`/cards/${reprint.id}`}
+                              className="text-sm font-mono flex items-center gap-2 hover:text-pink-400 transition-colors"
+                            >
+                              {formatSetReference(reprint.setCode)}{' '}
+                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            </Link>
+                          )}
+                          <WishlistQuantityControl
+                            cardId={reprint.id}
+                            initialWishQuantity={collectionInfo?.wishQuantity || 0}
+                            initialWishFoilQuantity={collectionInfo?.wishFoilQuantity || 0}
+                            hasNonFoil={reprint.hasNonFoil}
+                            hasFoil={reprint.hasFoil}
+                            queryClient={queryClient}
+                          />
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
+                      <span className="text-sm font-mono">
+                        {formatSetReference(card.setCode)}{' '}
+                        <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
+                      </span>
+                      <WishlistQuantityControl
+                        cardId={card.id}
+                        initialWishQuantity={0}
+                        initialWishFoilQuantity={0}
+                        hasNonFoil={card.hasNonFoil}
+                        hasFoil={card.hasFoil}
+                        queryClient={queryClient}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Trade Section */}
+            {isAuthenticated && (
+              <div className="bg-gray-800/50 rounded-xl p-4 border border-green-500/30">
+                <h3 className="text-sm font-semibold text-green-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                  </svg>
+                  {t.collection?.tabTrade || 'Trade / Sale'}
+                </h3>
+                <div className="space-y-2">
+                  {reprints && reprints.length > 0 ? (
+                    reprints.map((reprint, index) => {
+                      const query = reprintCollectionQueries[index];
+                      const collectionInfo = query?.data;
+                      const isCurrentCard = reprint.setCode === card.setCode &&
+                                           reprint.number === card.number &&
+                                           (reprint.variant || '') === (card.variant || '');
+
+                      return (
+                        <div key={`trade-${index}`} className={`flex items-center justify-between rounded-lg p-2 ${
+                          isCurrentCard
+                            ? 'bg-green-500/20 border border-green-500/30'
+                            : 'bg-gray-700/50'
+                        }`}>
+                          {isCurrentCard ? (
+                            <span className="text-sm font-mono flex items-center gap-2">
+                              {formatSetReference(reprint.setCode)}{' '}
+                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            </span>
+                          ) : (
+                            <Link
+                              to={`/cards/${reprint.id}`}
+                              className="text-sm font-mono flex items-center gap-2 hover:text-green-400 transition-colors"
+                            >
+                              {formatSetReference(reprint.setCode)}{' '}
+                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            </Link>
+                          )}
+                          <TradeQuantityControl
+                            cardId={reprint.id}
+                            initialTradeQuantity={collectionInfo?.tradeQuantity || 0}
+                            initialTradeFoilQuantity={collectionInfo?.tradeFoilQuantity || 0}
+                            hasNonFoil={reprint.hasNonFoil}
+                            hasFoil={reprint.hasFoil}
+                            queryClient={queryClient}
+                          />
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
+                      <span className="text-sm font-mono">
+                        {formatSetReference(card.setCode)}{' '}
+                        <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
+                      </span>
+                      <TradeQuantityControl
+                        cardId={card.id}
+                        initialTradeQuantity={0}
+                        initialTradeFoilQuantity={0}
+                        hasNonFoil={card.hasNonFoil}
+                        hasFoil={card.hasFoil}
+                        queryClient={queryClient}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 

@@ -30,6 +30,8 @@ import { SpecialCardsPage } from './pages/SpecialCardsPage'
 import { PublicCollectionPage } from './pages/PublicCollectionPage'
 import { PublicChapterCardsPage } from './pages/PublicChapterCardsPage'
 import { PublicSpecialCardsPage } from './pages/PublicSpecialCardsPage'
+import { PublicWishlistPage } from './pages/PublicWishlistPage'
+import { PublicForTradePage } from './pages/PublicForTradePage'
 import { CollectionNotFoundPage } from './pages/CollectionNotFoundPage'
 import { LegalNoticePage } from './pages/LegalNoticePage'
 import { TermsOfServicePage } from './pages/TermsOfServicePage'
@@ -177,6 +179,14 @@ function App() {
                 <Route
                   path="/collection/public/:userId/special"
                   element={<PublicSpecialCardsPage />}
+                />
+                <Route
+                  path="/collection/public/:userId/wishlist"
+                  element={<PublicWishlistPage />}
+                />
+                <Route
+                  path="/collection/public/:userId/trade"
+                  element={<PublicForTradePage />}
                 />
                 <Route
                   path="/collection/not-found"
