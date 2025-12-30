@@ -47,6 +47,8 @@ describe('Users Routes', () => {
       discordUsername: 'DiscordUser#1234',
       avatar: 'avatar-hash-123',
       isPublicCollection: true,
+      isPublicWishlist: false,
+      isPublicForTrade: false,
     };
 
     it('should return public profile with custom username', async () => {
@@ -72,6 +74,8 @@ describe('Users Routes', () => {
           discordId: true,
           avatar: true,
           isPublicCollection: true,
+          isPublicWishlist: true,
+          isPublicForTrade: true,
           createdAt: true,
         },
       });
@@ -80,6 +84,8 @@ describe('Users Routes', () => {
         displayName: 'customusername',
         avatar: 'avatar-hash-123',
         isPublicCollection: true,
+        isPublicWishlist: false,
+        isPublicForTrade: false,
         createdAt: undefined,
         authProvider: 'email',
       });
@@ -108,6 +114,8 @@ describe('Users Routes', () => {
         displayName: 'DiscordUser#1234',
         avatar: 'avatar-hash-123',
         isPublicCollection: true,
+        isPublicWishlist: false,
+        isPublicForTrade: false,
         createdAt: undefined,
         authProvider: 'email',
       });
@@ -137,6 +145,8 @@ describe('Users Routes', () => {
         displayName: 'Unknown User',
         avatar: 'avatar-hash-123',
         isPublicCollection: true,
+        isPublicWishlist: false,
+        isPublicForTrade: false,
         createdAt: undefined,
         authProvider: 'email',
       });
