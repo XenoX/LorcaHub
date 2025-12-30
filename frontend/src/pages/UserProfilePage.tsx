@@ -140,18 +140,42 @@ export function UserProfilePage() {
                 </div>
               </div>
 
-              {/* Public Collection Link */}
-              {userProfile.isPublicCollection && (
-                <div className="mt-4">
-                  <Link
-                    to={`/collection/public/${userProfile.id}`}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-amber-600 hover:bg-amber-700 rounded-lg font-semibold transition"
-                  >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                    {t.userProfile?.viewPublicCollection || 'View Public Collection'}
-                  </Link>
+              {/* Public Collection Links */}
+              {(userProfile.isPublicCollection || userProfile.isPublicWishlist || userProfile.isPublicForTrade) && (
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {userProfile.isPublicCollection && (
+                    <Link
+                      to={`/collection/public/${userProfile.id}`}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg font-semibold transition"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                      {t.userProfile?.viewPublicCollection || 'Collection'}
+                    </Link>
+                  )}
+                  {userProfile.isPublicWishlist && (
+                    <Link
+                      to={`/collection/public/${userProfile.id}/wishlist`}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-pink-600 hover:bg-pink-700 rounded-lg font-semibold transition"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                      </svg>
+                      {t.userProfile?.viewPublicWishlist || 'Wishlist'}
+                    </Link>
+                  )}
+                  {userProfile.isPublicForTrade && (
+                    <Link
+                      to={`/collection/public/${userProfile.id}/trade`}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg font-semibold transition"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                      </svg>
+                      {t.userProfile?.viewPublicForTrade || 'Trade'}
+                    </Link>
+                  )}
                 </div>
               )}
             </div>

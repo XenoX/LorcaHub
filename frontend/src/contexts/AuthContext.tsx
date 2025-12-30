@@ -13,6 +13,8 @@ interface User {
   avatar: string | null;
   preferredLanguage: string;
   isPublicCollection: boolean;
+  isPublicWishlist: boolean;
+  isPublicForTrade: boolean;
   displayName: string;
   createdAt: string;
   role: UserRole;
@@ -28,6 +30,9 @@ interface AuthContextType {
   updateUsername: (username: string | null) => Promise<void>;
   updateLanguage: (language: string) => Promise<void>;
   toggleCollectionVisibility: (isPublic: boolean) => Promise<void>;
+  toggleWishlistVisibility: (isPublic: boolean) => Promise<void>;
+  toggleTradeVisibility: (isPublic: boolean) => Promise<void>;
+  refreshUser: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   isAuthenticated: boolean;
   isAdmin: boolean;
@@ -153,6 +158,49 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  // Toggle wishlist visibility
+  const toggleWishlistVisibility = async (isPublic: boolean) => {
+    try {
+      const response = await axios.patch<User>(`${API_URL}/api/auth/wishlist-visibility`, {
+        isPublic,
+      });
+
+      setUser(response.data);
+    } catch (error) {
+      console.error('Error toggling wishlist visibility:', error);
+      throw error;
+    }
+  };
+
+  // Toggle trade list visibility
+  const toggleTradeVisibility = async (isPublic: boolean) => {
+    try {
+      const response = await axios.patch<User>(`${API_URL}/api/auth/trade-visibility`, {
+        isPublic,
+      });
+
+      setUser(response.data);
+    } catch (error) {
+      console.error('Error toggling trade list visibility:', error);
+      throw error;
+    }
+  };
+
+  // Refresh user data
+  const refreshUser = async () => {
+    if (!token) return;
+    try {
+      const response = await axios.get<User>(`${API_URL}/api/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      setUser(response.data);
+    } catch (error) {
+      console.error('Error refreshing user:', error);
+    }
+  };
+
   // Delete account (GDPR - Right to erasure)
   const deleteAccount = async () => {
     try {
@@ -175,6 +223,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     updateUsername,
     updateLanguage,
     toggleCollectionVisibility,
+    toggleWishlistVisibility,
+    toggleTradeVisibility,
+    refreshUser,
     deleteAccount,
     isAuthenticated: !!user && !!token,
     isAdmin: user?.role === 'ADMIN',

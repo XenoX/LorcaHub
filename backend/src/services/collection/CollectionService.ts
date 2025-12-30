@@ -1,6 +1,7 @@
 import { PrismaClient, CardRarity } from '@prisma/client';
 import { redisClient } from '../../config/redis';
 import { CardCacheService } from '../cards/CardCacheService';
+import { ReferenceDataCacheService } from '../cards/ReferenceDataCacheService';
 
 const prisma = new PrismaClient();
 
@@ -68,15 +69,20 @@ export class CollectionService {
     quantity: number,
     foilQuantity: number
   ) {
-    // If both quantities are 0, delete the entry
-    if (quantity === 0 && foilQuantity === 0) {
+    // Get existing entry to check other quantities
+    const existing = await prisma.userCardCollection.findUnique({
+      where: { userId_cardId: { userId, cardId } },
+    });
+
+    // If all quantities would be 0, delete the entry
+    const hasOtherQuantities = existing &&
+      (existing.wishQuantity > 0 || existing.wishFoilQuantity > 0 ||
+       existing.tradeQuantity > 0 || existing.tradeFoilQuantity > 0);
+
+    if (quantity === 0 && foilQuantity === 0 && !hasOtherQuantities) {
       await prisma.userCardCollection.deleteMany({
-        where: {
-          userId,
-          cardId,
-        },
+        where: { userId, cardId },
       });
-      // Invalidate stats cache after modification
       await this.invalidateStatsCache(userId);
       return null;
     }
@@ -98,6 +104,10 @@ export class CollectionService {
         cardId,
         quantity,
         foilQuantity,
+        wishQuantity: 0,
+        wishFoilQuantity: 0,
+        tradeQuantity: 0,
+        tradeFoilQuantity: 0,
       },
     });
 
@@ -469,7 +479,237 @@ export class CollectionService {
       card,
       quantity: collectionItem?.quantity || 0,
       foilQuantity: collectionItem?.foilQuantity || 0,
+      wishQuantity: collectionItem?.wishQuantity || 0,
+      wishFoilQuantity: collectionItem?.wishFoilQuantity || 0,
+      tradeQuantity: collectionItem?.tradeQuantity || 0,
+      tradeFoilQuantity: collectionItem?.tradeFoilQuantity || 0,
     };
+  }
+
+  /**
+   * Update wishlist quantities for a card
+   */
+  async updateWishlistQuantity(
+    userId: string,
+    cardId: string,
+    wishQuantity: number,
+    wishFoilQuantity: number
+  ) {
+    // Get existing entry to check other quantities
+    const existing = await prisma.userCardCollection.findUnique({
+      where: { userId_cardId: { userId, cardId } },
+    });
+
+    // If all quantities would be 0, delete the entry
+    const hasOtherQuantities = existing &&
+      (existing.quantity > 0 || existing.foilQuantity > 0 ||
+       existing.tradeQuantity > 0 || existing.tradeFoilQuantity > 0);
+
+    if (wishQuantity === 0 && wishFoilQuantity === 0 && !hasOtherQuantities) {
+      await prisma.userCardCollection.deleteMany({
+        where: { userId, cardId },
+      });
+      await this.invalidateStatsCache(userId);
+      return null;
+    }
+
+    await prisma.userCardCollection.upsert({
+      where: { userId_cardId: { userId, cardId } },
+      update: { wishQuantity, wishFoilQuantity },
+      create: {
+        userId,
+        cardId,
+        quantity: 0,
+        foilQuantity: 0,
+        wishQuantity,
+        wishFoilQuantity,
+        tradeQuantity: 0,
+        tradeFoilQuantity: 0,
+      },
+    });
+
+    await this.invalidateStatsCache(userId);
+    return { success: true };
+  }
+
+  /**
+   * Update trade quantities for a card
+   */
+  async updateTradeQuantity(
+    userId: string,
+    cardId: string,
+    tradeQuantity: number,
+    tradeFoilQuantity: number
+  ) {
+    // Get existing entry to check other quantities
+    const existing = await prisma.userCardCollection.findUnique({
+      where: { userId_cardId: { userId, cardId } },
+    });
+
+    // If all quantities would be 0, delete the entry
+    const hasOtherQuantities = existing &&
+      (existing.quantity > 0 || existing.foilQuantity > 0 ||
+       existing.wishQuantity > 0 || existing.wishFoilQuantity > 0);
+
+    if (tradeQuantity === 0 && tradeFoilQuantity === 0 && !hasOtherQuantities) {
+      await prisma.userCardCollection.deleteMany({
+        where: { userId, cardId },
+      });
+      await this.invalidateStatsCache(userId);
+      return null;
+    }
+
+    await prisma.userCardCollection.upsert({
+      where: { userId_cardId: { userId, cardId } },
+      update: { tradeQuantity, tradeFoilQuantity },
+      create: {
+        userId,
+        cardId,
+        quantity: 0,
+        foilQuantity: 0,
+        wishQuantity: 0,
+        wishFoilQuantity: 0,
+        tradeQuantity,
+        tradeFoilQuantity,
+      },
+    });
+
+    await this.invalidateStatsCache(userId);
+    return { success: true };
+  }
+
+  /**
+   * Get user's wishlist
+   * Uses CardCacheService to get card data from Redis instead of DB
+   */
+  async getUserWishlist(userId: string) {
+    // Get collection entries without card includes
+    const collectionEntries = await prisma.userCardCollection.findMany({
+      where: {
+        userId,
+        OR: [
+          { wishQuantity: { gt: 0 } },
+          { wishFoilQuantity: { gt: 0 } },
+        ],
+      },
+    });
+
+    if (collectionEntries.length === 0) {
+      return [];
+    }
+
+    // Get card IDs and fetch from Redis cache
+    const cardIds = collectionEntries.map(entry => entry.cardId);
+    const cachedCards = await CardCacheService.getCardsByIds(cardIds);
+
+    // Create a map for quick lookup
+    const cardMap = new Map(cachedCards.map(card => [card.id, card]));
+
+    // Merge collection entries with card data
+    return collectionEntries.map(entry => {
+      const cachedCard = cardMap.get(entry.cardId);
+      // Convert cached card translations from Record to array format
+      const translations = cachedCard
+        ? Object.values(cachedCard.translations)
+        : [];
+
+      return {
+        ...entry,
+        card: cachedCard ? {
+          ...cachedCard,
+          translations,
+        } : null,
+      };
+    }).filter(entry => entry.card !== null);
+  }
+
+  /**
+   * Get user's trade list
+   * Uses CardCacheService to get card data from Redis instead of DB
+   */
+  async getUserTradeList(userId: string) {
+    // Get collection entries without card includes
+    const collectionEntries = await prisma.userCardCollection.findMany({
+      where: {
+        userId,
+        OR: [
+          { tradeQuantity: { gt: 0 } },
+          { tradeFoilQuantity: { gt: 0 } },
+        ],
+      },
+    });
+
+    if (collectionEntries.length === 0) {
+      return [];
+    }
+
+    // Get card IDs and fetch from Redis cache
+    const cardIds = collectionEntries.map(entry => entry.cardId);
+    const cachedCards = await CardCacheService.getCardsByIds(cardIds);
+
+    // Create a map for quick lookup
+    const cardMap = new Map(cachedCards.map(card => [card.id, card]));
+
+    // Merge collection entries with card data
+    return collectionEntries.map(entry => {
+      const cachedCard = cardMap.get(entry.cardId);
+      // Convert cached card translations from Record to array format
+      const translations = cachedCard
+        ? Object.values(cachedCard.translations)
+        : [];
+
+      return {
+        ...entry,
+        card: cachedCard ? {
+          ...cachedCard,
+          translations,
+        } : null,
+      };
+    }).filter(entry => entry.card !== null);
+  }
+
+  /**
+   * Check if a user's wishlist is public
+   */
+  async isWishlistPublic(userId: string): Promise<boolean> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { isPublicWishlist: true },
+    });
+    return user?.isPublicWishlist || false;
+  }
+
+  /**
+   * Check if a user's trade list is public
+   */
+  async isTradeListPublic(userId: string): Promise<boolean> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { isPublicForTrade: true },
+    });
+    return user?.isPublicForTrade || false;
+  }
+
+  /**
+   * Get public wishlist
+   */
+  async getPublicWishlist(userId: string) {
+    const isPublic = await this.isWishlistPublic(userId);
+    if (!isPublic) {
+      throw new Error('Wishlist is not public');
+    }
+    return this.getUserWishlist(userId);
+  }
+
+  /**
+   * Get public trade list
+   */
+  async getPublicTradeList(userId: string) {
+    const isPublic = await this.isTradeListPublic(userId);
+    if (!isPublic) {
+      throw new Error('Trade list is not public');
+    }
+    return this.getUserTradeList(userId);
   }
 
   /**
@@ -477,42 +717,32 @@ export class CollectionService {
    * Optimized: only select fields needed by frontend
    */
   async getChapterCards(userId: string, setCode: string) {
-    // Get set information with translations
-    const set = await prisma.set.findUnique({
-      where: { setCode },
-      include: {
-        translations: true,
-      },
-    });
+    // Get set information from Redis cache
+    const set = await ReferenceDataCacheService.getSetByCodeWithTranslations(setCode);
 
-    // Get all cards in this chapter (only needed fields)
-    const cards = await prisma.card.findMany({
-      where: { setCode },
-      select: {
-        id: true,
-        number: true,
-        variant: true,
-        colors: true,
-        rarity: true,
-        type: true,
-        cost: true,
-        hasNonFoil: true,
-        hasFoil: true,
-        imageUrl: true,
-        translations: {
-          select: {
-            language: true,
-            name: true,
-            version: true,
-            fullName: true,
-            imageUrl: true,
-          },
-        },
-      },
-      orderBy: {
-        number: 'asc',
-      },
-    });
+    // Get all cards in this chapter from Redis cache
+    const cachedCards = await CardCacheService.getCardsBySetCode(setCode);
+
+    // Transform cached cards to expected format with translations as array
+    const cards = cachedCards.map(cachedCard => ({
+      id: cachedCard.id,
+      number: cachedCard.number,
+      variant: cachedCard.variant,
+      colors: cachedCard.colors,
+      rarity: cachedCard.rarity,
+      type: cachedCard.type,
+      cost: cachedCard.cost,
+      hasNonFoil: cachedCard.hasNonFoil,
+      hasFoil: cachedCard.hasFoil,
+      imageUrl: cachedCard.imageUrl,
+      translations: Object.values(cachedCard.translations).map(t => ({
+        language: t.language,
+        name: t.name,
+        version: t.version,
+        fullName: t.fullName,
+        imageUrl: t.imageUrl,
+      })),
+    }));
 
     // Sort cards: non-SPECIAL cards first by number, then SPECIAL cards by number
     cards.sort((a, b) => {
@@ -550,6 +780,10 @@ export class CollectionService {
           card,
           quantity: collectionItem?.quantity || 0,
           foilQuantity: collectionItem?.foilQuantity || 0,
+          wishQuantity: collectionItem?.wishQuantity || 0,
+          wishFoilQuantity: collectionItem?.wishFoilQuantity || 0,
+          tradeQuantity: collectionItem?.tradeQuantity || 0,
+          tradeFoilQuantity: collectionItem?.tradeFoilQuantity || 0,
         };
       }),
     };
@@ -644,6 +878,10 @@ export class CollectionService {
           card: cardData.card,
           quantity: collectionItem?.quantity || 0,
           foilQuantity: collectionItem?.foilQuantity || 0,
+          wishQuantity: collectionItem?.wishQuantity || 0,
+          wishFoilQuantity: collectionItem?.wishFoilQuantity || 0,
+          tradeQuantity: collectionItem?.tradeQuantity || 0,
+          tradeFoilQuantity: collectionItem?.tradeFoilQuantity || 0,
         };
       }),
     }));

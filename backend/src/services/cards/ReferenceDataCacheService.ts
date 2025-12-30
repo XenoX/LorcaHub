@@ -410,6 +410,73 @@ export class ReferenceDataCacheService {
     return this.fetchSetByCodeFromDb(setCode, language);
   }
 
+  /**
+   * Get a set by code from cache with all translations
+   * Returns the full CachedSet with translations as array (for API responses)
+   */
+  static async getSetByCodeWithTranslations(
+    setCode: string
+  ): Promise<{
+    id: string;
+    number: number;
+    setCode: string;
+    type: string;
+    releaseDate: string | null;
+    prereleaseDate: string | null;
+    hasAllCards: boolean;
+    coreAllowed: boolean;
+    infinityAllowed: boolean;
+    translations: Array<{ language: string; name: string }>;
+  } | null> {
+    try {
+      const cached = await redisClient.get(`${KEYS.SET_BY_CODE}${setCode}`);
+      if (cached) {
+        const set: CachedSet = JSON.parse(cached);
+        return {
+          id: set.id,
+          number: set.number,
+          setCode: set.setCode,
+          type: set.type,
+          releaseDate: set.releaseDate,
+          prereleaseDate: set.prereleaseDate,
+          hasAllCards: set.hasAllCards,
+          coreAllowed: set.coreAllowed,
+          infinityAllowed: set.infinityAllowed,
+          translations: Object.values(set.translations).map(t => ({
+            language: t.language,
+            name: t.name,
+          })),
+        };
+      }
+    } catch (error) {
+      console.error('[RefDataCache] Error reading set from cache:', error);
+    }
+
+    // Fallback to database
+    const set = await prisma.set.findUnique({
+      where: { setCode },
+      include: { translations: true },
+    });
+
+    if (!set) return null;
+
+    return {
+      id: set.id,
+      number: set.number,
+      setCode: set.setCode,
+      type: set.type,
+      releaseDate: set.releaseDate?.toISOString() || null,
+      prereleaseDate: set.prereleaseDate?.toISOString() || null,
+      hasAllCards: set.hasAllCards,
+      coreAllowed: set.coreAllowed,
+      infinityAllowed: set.infinityAllowed,
+      translations: set.translations.map(t => ({
+        language: t.language,
+        name: t.name,
+      })),
+    };
+  }
+
   private static async fetchSetsFromDb(language: string) {
     const sets = await prisma.set.findMany({
       include: {

@@ -136,6 +136,40 @@ router.patch('/collection-visibility', authenticate, async (req: AuthRequest, re
   }
 });
 
+// Toggle wishlist visibility
+router.patch('/wishlist-visibility', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { isPublic } = toggleCollectionVisibilitySchema.parse(req.body);
+
+    const user = await AuthService.toggleWishlistVisibility(req.userId, isPublic);
+
+    res.json(user);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Toggle trade list visibility
+router.patch('/trade-visibility', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { isPublic } = toggleCollectionVisibilitySchema.parse(req.body);
+
+    const user = await AuthService.toggleTradeVisibility(req.userId, isPublic);
+
+    res.json(user);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // ============================================
 // DISCORD OAUTH2 ROUTES
 // ============================================

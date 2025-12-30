@@ -115,9 +115,23 @@ export function PublicCollectionPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
             </svg>
-            {userProfile?.displayName
-              ? `${t.collection?.publicViewOf || 'Public Collection of'} ${userProfile.displayName} (${t.collection?.readOnly || 'Read-Only'})`
-              : (t.collection?.publicView || 'Public Collection (Read-Only)')}
+            {userProfile?.displayName ? (
+              <>
+                {t.collection?.publicViewOf || 'Public Collection of'}
+                {' '}
+                <Link to={`/profile/${userId}`} className="inline-flex items-center gap-1.5 hover:underline">
+                  {userProfile.avatar ? (
+                    <img src={userProfile.avatar} alt="" className="w-5 h-5 rounded-full" />
+                  ) : (
+                    <span className="w-5 h-5 rounded-full bg-purple-600 flex items-center justify-center text-xs text-white">
+                      {userProfile.displayName.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  {userProfile.displayName}
+                </Link>
+                {' '}({t.collection?.readOnly || 'Read-Only'})
+              </>
+            ) : (t.collection?.publicView || 'Public Collection (Read-Only)')}
           </span>
         </div>
 

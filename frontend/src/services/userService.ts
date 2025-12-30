@@ -5,6 +5,8 @@ export interface PublicUserProfile {
   displayName: string;
   avatar: string | null;
   isPublicCollection: boolean;
+  isPublicWishlist: boolean;
+  isPublicForTrade: boolean;
   createdAt: string;
   authProvider: 'discord' | 'email';
 }
