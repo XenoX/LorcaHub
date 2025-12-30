@@ -294,7 +294,7 @@ describe('Collection Routes', () => {
       mockUpdateCardQuantity.mockResolvedValue({ success: true });
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[3]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[7]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -313,7 +313,7 @@ describe('Collection Routes', () => {
       mockRequest.body = { quantity: 3, foilQuantity: 1 };
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[3]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[7]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -332,7 +332,7 @@ describe('Collection Routes', () => {
       mockRequest.body = { quantity: 'invalid', foilQuantity: 1 };
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[3]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[7]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -352,7 +352,7 @@ describe('Collection Routes', () => {
       mockRequest.body = { quantity: -1, foilQuantity: 1 };
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[3]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[7]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -380,7 +380,7 @@ describe('Collection Routes', () => {
       mockGetCardWithCollectionInfo.mockResolvedValue(mockCardInfo);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[4]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[8]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -399,7 +399,7 @@ describe('Collection Routes', () => {
       mockGetCardWithCollectionInfo.mockResolvedValue(null);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[4]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[8]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -425,7 +425,7 @@ describe('Collection Routes', () => {
       mockGetChapterCards.mockResolvedValue(mockChapterCards);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[6]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[10]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -443,7 +443,7 @@ describe('Collection Routes', () => {
       mockRequest.params = { setCode: '1' };
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[6]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[10]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -476,7 +476,7 @@ describe('Collection Routes', () => {
       mockPreviewImport.mockResolvedValue(mockPreviewResult);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[7]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[11]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -500,7 +500,7 @@ describe('Collection Routes', () => {
       mockPreviewImport.mockResolvedValue(mockPreviewResult);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[7]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[11]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -518,7 +518,7 @@ describe('Collection Routes', () => {
       mockRequest.body = { format: 'json' };
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[7]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[11]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -537,7 +537,7 @@ describe('Collection Routes', () => {
       mockRequest.body = { format: 'json', data: [] };
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[7]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[11]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -570,7 +570,7 @@ describe('Collection Routes', () => {
       mockConfirmImport.mockResolvedValue(mockConfirmResult);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[8]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[12]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -595,7 +595,7 @@ describe('Collection Routes', () => {
       mockConfirmImport.mockResolvedValue(mockConfirmResult);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[8]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[12]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -617,7 +617,7 @@ describe('Collection Routes', () => {
       };
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[8]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[12]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -636,7 +636,7 @@ describe('Collection Routes', () => {
       mockRequest.body = { mode: 'merge', format: 'json' };
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[8]?.route?.stack[1]?.handle;
+      const routeHandler = router.stack[12]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -662,7 +662,7 @@ describe('Collection Routes', () => {
       mockGetPublicCollectionStats.mockResolvedValue(mockStats);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[9]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[13]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -680,7 +680,7 @@ describe('Collection Routes', () => {
       mockGetPublicCollectionStats.mockRejectedValue(new Error('Collection is not public'));
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[9]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[13]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -704,7 +704,7 @@ describe('Collection Routes', () => {
       mockGetPublicChapterCards.mockResolvedValue(mockCards);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[11]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[17]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -722,7 +722,7 @@ describe('Collection Routes', () => {
       mockGetPublicChapterCards.mockRejectedValue(new Error('Collection is not public'));
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[11]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[17]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -746,7 +746,7 @@ describe('Collection Routes', () => {
       mockGetPublicUserCollection.mockResolvedValue(mockCollection);
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[12]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[18]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -764,7 +764,7 @@ describe('Collection Routes', () => {
       mockGetPublicUserCollection.mockRejectedValue(new Error('Collection is not public'));
 
       const { default: router } = await import('./collection.routes');
-      const routeHandler = router.stack[12]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[18]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(

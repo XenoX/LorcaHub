@@ -611,7 +611,7 @@ describe('Auth Routes', () => {
       mockGetAuthorizationUrl.mockReturnValue(mockAuthUrl);
 
       const { default: router } = await import('./auth.routes');
-      const routeHandler = router.stack[6]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[8]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -637,7 +637,7 @@ describe('Auth Routes', () => {
       });
 
       const { default: router } = await import('./auth.routes');
-      const routeHandler = router.stack[6]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[8]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -678,7 +678,7 @@ describe('Auth Routes', () => {
       mockLoginOrRegisterWithDiscord.mockResolvedValue(mockAuthResult);
 
       const { default: router } = await import('./auth.routes');
-      const routeHandler = router.stack[7]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[9]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -699,7 +699,7 @@ describe('Auth Routes', () => {
       mockRequest.query = { state: 'some-state' };
 
       const { default: router } = await import('./auth.routes');
-      const routeHandler = router.stack[7]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[9]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -717,7 +717,7 @@ describe('Auth Routes', () => {
       mockRequest.query = { code: 'some-code' };
 
       const { default: router } = await import('./auth.routes');
-      const routeHandler = router.stack[7]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[9]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -736,7 +736,7 @@ describe('Auth Routes', () => {
       mockRequest.cookies = { oauth_state: 'state-2' };
 
       const { default: router } = await import('./auth.routes');
-      const routeHandler = router.stack[7]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[9]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -755,7 +755,7 @@ describe('Auth Routes', () => {
       mockRequest.cookies = {};
 
       const { default: router } = await import('./auth.routes');
-      const routeHandler = router.stack[7]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[9]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -778,7 +778,7 @@ describe('Auth Routes', () => {
       mockHandleCallback.mockRejectedValue(new Error('Discord API error'));
 
       const { default: router } = await import('./auth.routes');
-      const routeHandler = router.stack[7]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[9]?.route?.stack[0]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
