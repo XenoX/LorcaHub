@@ -247,7 +247,7 @@ export function MatchupMatrix({ allMatchupsByColors, stats, matches, onColorClic
           </tbody>
           <tfoot>
             <tr className="border-t-2 border-gray-600 bg-gray-800/30">
-              <td className="py-3 px-4 text-gray-300 font-semibold">Total</td>
+              <td className="py-3 px-4 text-gray-300 font-semibold">{t.deckPlay.matrixTotal}</td>
               <td className={`text-center py-3 px-4 font-mono text-sm font-semibold ${
                 formatCell(totals.firstWins, totals.firstTotal).color
               }`}>
@@ -402,7 +402,7 @@ export function MatchupMatrix({ allMatchupsByColors, stats, matches, onColorClic
         {/* Mobile Total */}
         <div className="bg-gray-800/50 rounded-lg p-3 border-2 border-gray-600">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-semibold text-gray-300">Total</span>
+            <span className="font-semibold text-gray-300">{t.deckPlay.matrixTotal}</span>
             <span className={`font-bold font-mono ${formatCell(totals.totalWins, totals.totalGames).color}`}>
               {formatCell(totals.totalWins, totals.totalGames).text}
             </span>
