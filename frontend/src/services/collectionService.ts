@@ -92,6 +92,76 @@ class CollectionService {
     return response.data;
   }
 
+  // ============================================
+  // WISHLIST
+  // ============================================
+
+  /**
+   * Get user's wishlist
+   */
+  async getUserWishlist(): Promise<UserCardCollection[]> {
+    const response = await api.get<UserCardCollection[]>('/collection/wishlist');
+    return response.data;
+  }
+
+  /**
+   * Update wishlist quantities for a card
+   */
+  async updateWishlistQuantity(
+    cardId: string,
+    wishQuantity: number,
+    wishFoilQuantity: number
+  ): Promise<{ success: boolean }> {
+    const response = await api.put<{ success: boolean }>(
+      `/collection/wishlist/${cardId}`,
+      { wishQuantity, wishFoilQuantity }
+    );
+    return response.data;
+  }
+
+  /**
+   * Get public wishlist
+   */
+  async getPublicWishlist(userId: string): Promise<UserCardCollection[]> {
+    const response = await api.get<UserCardCollection[]>(`/collection/public/${userId}/wishlist`);
+    return response.data;
+  }
+
+  // ============================================
+  // TRADE LIST
+  // ============================================
+
+  /**
+   * Get user's trade list
+   */
+  async getUserTradeList(): Promise<UserCardCollection[]> {
+    const response = await api.get<UserCardCollection[]>('/collection/trade');
+    return response.data;
+  }
+
+  /**
+   * Update trade quantities for a card
+   */
+  async updateTradeQuantity(
+    cardId: string,
+    tradeQuantity: number,
+    tradeFoilQuantity: number
+  ): Promise<{ success: boolean }> {
+    const response = await api.put<{ success: boolean }>(
+      `/collection/trade/${cardId}`,
+      { tradeQuantity, tradeFoilQuantity }
+    );
+    return response.data;
+  }
+
+  /**
+   * Get public trade list
+   */
+  async getPublicTradeList(userId: string): Promise<UserCardCollection[]> {
+    const response = await api.get<UserCardCollection[]>(`/collection/public/${userId}/trade`);
+    return response.data;
+  }
+
   /**
    * Get all cards from a chapter with user's collection quantities
    */

@@ -102,6 +102,126 @@ router.put('/batch', authenticate, async (req: AuthRequest, res: Response) => {
   }
 });
 
+// ============================================
+// WISHLIST ROUTES
+// IMPORTANT: These routes must come BEFORE /:cardId to avoid conflicts
+// ============================================
+
+/**
+ * GET /api/collection/wishlist
+ * Get user's wishlist
+ */
+router.get('/wishlist', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const wishlist = await collectionService.getUserWishlist(userId);
+    res.json(wishlist);
+  } catch (error) {
+    console.error('Error fetching wishlist:', error);
+    res.status(500).json({ error: 'Failed to fetch wishlist' });
+  }
+});
+
+/**
+ * PUT /api/collection/wishlist/:cardId
+ * Update wishlist quantities for a card
+ */
+router.put('/wishlist/:cardId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { cardId } = req.params;
+    const { wishQuantity, wishFoilQuantity } = req.body;
+
+    if (typeof wishQuantity !== 'number' || typeof wishFoilQuantity !== 'number') {
+      return res.status(400).json({ error: 'Invalid quantity values' });
+    }
+
+    if (wishQuantity < 0 || wishFoilQuantity < 0) {
+      return res.status(400).json({ error: 'Quantities cannot be negative' });
+    }
+
+    await collectionService.updateWishlistQuantity(
+      userId,
+      cardId,
+      wishQuantity,
+      wishFoilQuantity
+    );
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error updating wishlist:', error);
+    res.status(500).json({ error: 'Failed to update wishlist' });
+  }
+});
+
+// ============================================
+// TRADE LIST ROUTES
+// IMPORTANT: These routes must come BEFORE /:cardId to avoid conflicts
+// ============================================
+
+/**
+ * GET /api/collection/trade
+ * Get user's trade list
+ */
+router.get('/trade', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const tradeList = await collectionService.getUserTradeList(userId);
+    res.json(tradeList);
+  } catch (error) {
+    console.error('Error fetching trade list:', error);
+    res.status(500).json({ error: 'Failed to fetch trade list' });
+  }
+});
+
+/**
+ * PUT /api/collection/trade/:cardId
+ * Update trade quantities for a card
+ */
+router.put('/trade/:cardId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { cardId } = req.params;
+    const { tradeQuantity, tradeFoilQuantity } = req.body;
+
+    if (typeof tradeQuantity !== 'number' || typeof tradeFoilQuantity !== 'number') {
+      return res.status(400).json({ error: 'Invalid quantity values' });
+    }
+
+    if (tradeQuantity < 0 || tradeFoilQuantity < 0) {
+      return res.status(400).json({ error: 'Quantities cannot be negative' });
+    }
+
+    await collectionService.updateTradeQuantity(
+      userId,
+      cardId,
+      tradeQuantity,
+      tradeFoilQuantity
+    );
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error updating trade list:', error);
+    res.status(500).json({ error: 'Failed to update trade list' });
+  }
+});
+
 /**
  * PUT /api/collection/:cardId
  * Update card quantity in collection
@@ -310,6 +430,48 @@ router.get('/public/:userId/stats', async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Collection is not public' });
     }
     res.status(500).json({ error: 'Failed to fetch public collection stats' });
+  }
+});
+
+/**
+ * GET /api/collection/public/:userId/wishlist
+ * Get user's public wishlist
+ * IMPORTANT: This route must come BEFORE /public/:userId
+ */
+router.get('/public/:userId/wishlist', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+
+    const wishlist = await collectionService.getPublicWishlist(userId);
+
+    res.json(wishlist);
+  } catch (error: any) {
+    console.error('Error fetching public wishlist:', error);
+    if (error.message === 'Wishlist is not public') {
+      return res.status(403).json({ error: 'Wishlist is not public' });
+    }
+    res.status(500).json({ error: 'Failed to fetch public wishlist' });
+  }
+});
+
+/**
+ * GET /api/collection/public/:userId/trade
+ * Get user's public trade list
+ * IMPORTANT: This route must come BEFORE /public/:userId
+ */
+router.get('/public/:userId/trade', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+
+    const tradeList = await collectionService.getPublicTradeList(userId);
+
+    res.json(tradeList);
+  } catch (error: any) {
+    console.error('Error fetching public trade list:', error);
+    if (error.message === 'Trade list is not public') {
+      return res.status(403).json({ error: 'Trade list is not public' });
+    }
+    res.status(500).json({ error: 'Failed to fetch public trade list' });
   }
 });
 

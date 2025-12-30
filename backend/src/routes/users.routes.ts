@@ -70,6 +70,8 @@ router.get('/:userId/public-profile', async (req: Request, res: Response) => {
         discordId: true,
         avatar: true,
         isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
         createdAt: true,
       },
     });
@@ -89,6 +91,8 @@ router.get('/:userId/public-profile', async (req: Request, res: Response) => {
       displayName,
       avatar: user.avatar,
       isPublicCollection: user.isPublicCollection,
+      isPublicWishlist: user.isPublicWishlist,
+      isPublicForTrade: user.isPublicForTrade,
       createdAt: user.createdAt,
       authProvider,
     });

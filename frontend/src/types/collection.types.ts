@@ -28,6 +28,10 @@ export interface UserCardCollection {
   cardId: string;
   quantity: number;
   foilQuantity: number;
+  wishQuantity: number;
+  wishFoilQuantity: number;
+  tradeQuantity: number;
+  tradeFoilQuantity: number;
   card: Card;
   createdAt: Date;
   updatedAt: Date;
@@ -74,6 +78,10 @@ export interface CardWithCollectionInfo {
   card: Card;
   quantity: number;
   foilQuantity: number;
+  wishQuantity?: number;
+  wishFoilQuantity?: number;
+  tradeQuantity?: number;
+  tradeFoilQuantity?: number;
 }
 
 export interface ChapterCardsResponse {

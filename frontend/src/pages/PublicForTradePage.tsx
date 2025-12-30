@@ -1,0 +1,252 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Header } from '@/components/layout/Header';
+import { Footer } from '@/components/layout/Footer';
+import { collectionService } from '@/services/collectionService';
+import { userService } from '@/services/userService';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { UserCardCollection } from '@/types/collection.types';
+import { sortColors } from '@/components/cards/ColorIcon';
+
+export function PublicForTradePage() {
+  const { userId } = useParams<{ userId: string }>();
+  const navigate = useNavigate();
+  const { t, language } = useLanguage();
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Fetch public user profile
+  const { data: userProfile } = useQuery({
+    queryKey: ['publicUserProfile', userId],
+    queryFn: () => {
+      if (!userId) throw new Error('User ID is required');
+      return userService.getPublicProfile(userId);
+    },
+    enabled: !!userId,
+    retry: false,
+  });
+
+  // Fetch public trade list
+  const { data: tradeList, isLoading, isError } = useQuery({
+    queryKey: ['publicTradeList', userId],
+    queryFn: () => {
+      if (!userId) throw new Error('User ID is required');
+      return collectionService.getPublicTradeList(userId);
+    },
+    staleTime: 30000,
+    enabled: !!userId,
+    retry: false,
+  });
+
+  // Get card display info
+  const getCardInfo = (item: UserCardCollection) => {
+    const translation = item.card.translations?.find(t => t.language === language) || item.card.translations?.[0];
+    return {
+      name: translation?.name || 'Unknown',
+      fullName: translation?.fullName || translation?.name || 'Unknown',
+      imageUrl: translation?.imageUrl || item.card.imageUrl,
+    };
+  };
+
+  // Get color hex for border
+  const getColorHex = (color: string): string => {
+    const colorMap: Record<string, string> = {
+      'Amber': '#FFB800',
+      'Amethyst': '#9B59B6',
+      'Emerald': '#27AE60',
+      'Ruby': '#E74C3C',
+      'Sapphire': '#3498DB',
+      'Steel': '#95A5A6',
+    };
+    return colorMap[color] || '#FFB800';
+  };
+
+  // Filter trade list by search query
+  const filteredTradeList = tradeList?.filter((item: UserCardCollection) => {
+    if (!searchQuery) return true;
+    const cardInfo = getCardInfo(item);
+    return cardInfo.name.toLowerCase().includes(searchQuery.toLowerCase());
+  }) || [];
+
+  // Redirect on error
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+        <Header />
+        <div className="container mx-auto px-4 py-16 text-center flex-1">
+          <div className="text-6xl mb-4">
+            <svg className="w-16 h-16 mx-auto text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+          </div>
+          <h1 className="text-2xl font-bold text-white mb-4">
+            {t.collection?.tradeNotFound || 'Trade list not found'}
+          </h1>
+          <p className="text-gray-400 mb-8">
+            {t.collection?.tradeNotFoundMessage || 'This trade list is either private or doesn\'t exist.'}
+          </p>
+          <button
+            onClick={() => navigate('/')}
+            className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition"
+          >
+            {t.collection?.goHome || 'Go Home'}
+          </button>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
+      <Header />
+
+      <div className="container mx-auto px-4 py-8 flex-1">
+        {/* Public Badge */}
+        <div className="mb-4 flex items-center gap-2">
+          <span className="inline-flex items-center gap-2 px-3 py-1 bg-green-600 bg-opacity-30 border border-green-500 rounded-lg text-green-200 text-sm font-semibold">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            {userProfile?.displayName ? (
+              <>
+                {t.collection?.publicForTradeOf || 'Trade list of'}
+                {' '}
+                <Link to={`/profile/${userId}`} className="inline-flex items-center gap-1.5 hover:underline">
+                  {userProfile.avatar ? (
+                    <img src={userProfile.avatar} alt="" className="w-5 h-5 rounded-full" />
+                  ) : (
+                    <span className="w-5 h-5 rounded-full bg-green-600 flex items-center justify-center text-xs text-white">
+                      {userProfile.displayName.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  {userProfile.displayName}
+                </Link>
+                {' '}({t.collection?.readOnly || 'Read-Only'})
+              </>
+            ) : (t.collection?.publicForTradeTitle || 'Public Trade List')}
+          </span>
+        </div>
+
+        {/* Title */}
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-cyan-600">
+            {t.collection?.publicForTradeTitle || 'Public Trade List'}
+          </h1>
+          <p className="text-xl text-gray-400 mt-2">
+            {t.collection?.publicForTradeSubtitle || 'View this user\'s cards for trade'}
+          </p>
+        </div>
+
+        {/* Search */}
+        <div className="mb-6">
+          <div className="relative max-w-md">
+            <input
+              type="text"
+              placeholder={t.collection?.searchCards || 'Search cards...'}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full px-4 py-2 pl-10 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-green-500"
+            />
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+
+        {/* Loading */}
+        {isLoading && (
+          <div className="text-center py-12">
+            <LoadingSpinner size="lg" text={t.cardList?.loading} />
+          </div>
+        )}
+
+        {/* Stats - above grid */}
+        {!isLoading && tradeList && tradeList.length > 0 && (
+          <div className="mb-4 flex flex-wrap gap-4 text-sm text-gray-400">
+            <span>
+              {t.collection?.totalCards || 'Total cartes'}: <span className="text-white font-semibold">{tradeList.reduce((sum: number, item: UserCardCollection) => sum + item.tradeQuantity + item.tradeFoilQuantity, 0)}</span>
+            </span>
+            <span>
+              {t.collection?.uniqueCards || 'Cartes uniques'}: <span className="text-white font-semibold">{tradeList.length}</span>
+            </span>
+          </div>
+        )}
+
+        {/* Empty state */}
+        {!isLoading && filteredTradeList.length === 0 && (
+          <div className="text-center py-16">
+            <div className="text-6xl mb-4">
+              <svg className="w-16 h-16 mx-auto text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+              </svg>
+            </div>
+            <div className="text-gray-400 text-xl mb-2">
+              {searchQuery
+                ? (t.collection?.noSearchResults || 'No cards match your search')
+                : (t.collection?.noForTradeItems || 'This trade list is empty')}
+            </div>
+          </div>
+        )}
+
+        {/* Card grid */}
+        {!isLoading && filteredTradeList.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            {filteredTradeList.map((item: UserCardCollection) => {
+              const cardInfo = getCardInfo(item);
+              const colors = item.card.colors && item.card.colors.length > 0 ? sortColors(item.card.colors) : ['Amber'];
+              const isMultiColor = colors.length > 1;
+
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-xl overflow-hidden"
+                  style={{
+                    background: isMultiColor
+                      ? `linear-gradient(135deg, ${colors.map(getColorHex).join(', ')})`
+                      : getColorHex(colors[0]),
+                    padding: '3px',
+                  }}
+                >
+                  <div className="bg-gray-800 rounded-lg overflow-hidden">
+                    <Link to={`/cards/${item.card.id}`} className="block group">
+                      <img
+                        src={cardInfo.imageUrl}
+                        alt={cardInfo.name}
+                        className="w-full aspect-[5/7] object-cover transition-transform duration-300 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    </Link>
+                    {/* Card name and read-only quantity display below card */}
+                    <div className="p-2">
+                      <p className="text-white text-xs font-medium truncate mb-2" title={cardInfo.fullName}>
+                        {cardInfo.fullName}
+                      </p>
+                      <div className="flex items-center justify-between">
+                        {/* Normal quantity */}
+                        <div className="flex items-center gap-1 bg-gray-700/50 rounded px-2 py-1">
+                          <span className="text-gray-400 text-xs">{t.collection?.normalQuantity || 'Normal'}:</span>
+                          <span className="text-white text-sm font-bold">{item.tradeQuantity}</span>
+                        </div>
+                        {/* Foil quantity */}
+                        <div className="flex items-center gap-1 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 rounded px-2 py-1">
+                          <span className="text-gray-300 text-xs">{t.collection?.foil || 'Foil'}:</span>
+                          <span className="text-white text-sm font-bold">{item.tradeFoilQuantity}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+      </div>
+
+      <Footer />
+    </div>
+  );
+}
