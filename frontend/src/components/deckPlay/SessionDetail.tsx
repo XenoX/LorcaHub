@@ -231,6 +231,7 @@ export function SessionDetail({ session, onBack, onEdit, readOnly = false }: Ses
           allStats={allMatchesStats}
           filters={filters}
           onFilterChange={handleFilterChange}
+          matches={sessionData.matches}
         />
       )}
 

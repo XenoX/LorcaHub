@@ -325,6 +325,7 @@ export function SessionsTab({ deckId, readOnly = false }: SessionsTabProps) {
               allStats={allMatchesStats}
               filters={filters}
               onFilterChange={handleFilterChange}
+              matches={allMatches.map(m => m.match)}
             />
           )}
 

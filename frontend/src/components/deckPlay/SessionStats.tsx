@@ -1,7 +1,8 @@
 import { ColorIcon } from '../cards/ColorIcon';
 import { useLanguage } from '../../i18n/LanguageContext';
-import type { SessionStats as SessionStatsType } from '../../types/deckPlay.types';
+import type { SessionStats as SessionStatsType, DeckPlayMatch } from '../../types/deckPlay.types';
 import type { MatchFilters } from './SessionDetail';
+import { MatchupMatrix } from './MatchupMatrix';
 
 interface SessionStatsProps {
   stats: SessionStatsType;
@@ -9,9 +10,10 @@ interface SessionStatsProps {
   filters?: MatchFilters;
   onFilterChange?: (filterType: keyof MatchFilters, value: string | null) => void;
   maxColorsPerRow?: number;
+  matches?: DeckPlayMatch[];
 }
 
-export function SessionStats({ stats, allStats, filters, onFilterChange, maxColorsPerRow }: SessionStatsProps) {
+export function SessionStats({ stats, allStats, filters, onFilterChange, maxColorsPerRow, matches }: SessionStatsProps) {
   // Use allStats for showing all available options, fall back to stats if not provided
   const displayStats = allStats || stats;
   const { t } = useLanguage();
@@ -100,6 +102,17 @@ export function SessionStats({ stats, allStats, filters, onFilterChange, maxColo
           </div>
         )}
       </div>
+
+      {/* Matchup Matrix */}
+      {Object.keys(displayStats.matchupsByColors).length > 0 && (
+        <MatchupMatrix
+          allMatchupsByColors={displayStats.matchupsByColors}
+          stats={stats}
+          matches={matches}
+          onColorClick={(colors) => onFilterChange?.('colors', colors)}
+          selectedColors={filters?.colors}
+        />
+      )}
 
       {/* By Format, Turn Order, and Archetypes (at 2xl) - Side by side on desktop */}
       {((displayStats.byFormat.BO1.wins + displayStats.byFormat.BO1.losses + displayStats.byFormat.BO1.draws > 0 ||
