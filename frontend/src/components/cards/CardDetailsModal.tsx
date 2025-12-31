@@ -799,19 +799,19 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                         <div className="text-amber-400 font-bold">{formatPrice(currentLanguagePrices.avg)}</div>
                       </div>
                     )}
-                    {currentLanguagePrices.trend !== null && (
+                    {displayCard.hasNonFoil && currentLanguagePrices.trend !== null && (
                       <div className="bg-gray-700/50 p-2 rounded">
                         <div className="text-gray-400 text-xs">{t.cardDetails.priceTrend}</div>
                         <div className="text-blue-400 font-bold">{formatPrice(currentLanguagePrices.trend)}</div>
                       </div>
                     )}
-                    {currentLanguagePrices.low !== null && (
+                    {displayCard.hasNonFoil && currentLanguagePrices.low !== null && (
                       <div className="bg-gray-700/50 p-2 rounded">
                         <div className="text-gray-400 text-xs">{t.cardDetails.priceLow}</div>
                         <div className="text-green-400 font-bold">{formatPrice(currentLanguagePrices.low)}</div>
                       </div>
                     )}
-                    {currentLanguagePrices.lowExPlus !== null && (
+                    {displayCard.hasNonFoil && currentLanguagePrices.lowExPlus !== null && (
                       <div className="bg-gray-700/50 p-2 rounded">
                         <div className="text-gray-400 text-xs">{t.cardDetails.priceLowExPlus}</div>
                         <div className="text-green-400 font-bold">{formatPrice(currentLanguagePrices.lowExPlus)}</div>

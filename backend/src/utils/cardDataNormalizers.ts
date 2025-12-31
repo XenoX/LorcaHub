@@ -255,3 +255,25 @@ export function extractCardNumber(cardIdentifier?: string | null): number | null
   const result = extractCardNumberAndVariant(cardIdentifier);
   return result ? result.number : null;
 }
+
+/**
+ * Normalizes CardMarket URLs to fix known inconsistencies from data sources
+ * Fixes issues like "The-Reign-of-Jafar" → "Reign-of-Jafar"
+ * @param url - CardMarket URL from LorcanaJSON
+ * @returns Normalized URL or null
+ */
+export function normalizeCardMarketUrl(url: string | null): string | null {
+  if (!url) return null;
+
+  // Known expansion slug fixes (incorrect → correct)
+  const expansionFixes: Record<string, string> = {
+    'The-Reign-of-Jafar': 'Reign-of-Jafar',
+  };
+
+  let normalizedUrl = url;
+  for (const [incorrect, correct] of Object.entries(expansionFixes)) {
+    normalizedUrl = normalizedUrl.replace(incorrect, correct);
+  }
+
+  return normalizedUrl;
+}

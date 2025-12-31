@@ -83,6 +83,8 @@ export const collection = {
   noSearchResults: 'Keine Karten entsprechen Ihrer Suche',
   totalCards: 'Gesamtkarten',
   uniqueCards: 'Einzigartige Karten',
+  totalPrice: 'Gesamt',
+  totalPriceTooltip: 'Geschätzter Preis basierend auf CardMarket-Trendpreisen (oder Mindestpreis, wenn Trend nicht verfügbar). Versandkosten nicht inbegriffen.',
   publicWishlistTitle: 'Öffentliche Wunschliste',
   publicWishlistOf: 'Wunschliste von',
   publicWishlistSubtitle: 'Die Wunschliste dieses Benutzers ansehen',
