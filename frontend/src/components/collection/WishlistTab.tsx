@@ -8,7 +8,9 @@ import { ShareModal } from '@/components/common/ShareModal';
 import { UserCardCollection } from '@/types/collection.types';
 import { sortColors } from '@/components/cards/ColorIcon';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
-import type { Card } from '@/types/card.types';
+import { BulkAddModal } from '@/components/collection/BulkAddModal';
+import { RaritiesFilter } from '@/components/collection/filters/RaritiesFilter';
+import { Card, CardRarity } from '@/types/card.types';
 
 // Component for a single card with loading state
 function WishlistCardItem({
@@ -26,16 +28,22 @@ function WishlistCardItem({
 }) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const cardInfo = getCardInfo(item);
-  const colors = item.card.colors && item.card.colors.length > 0 ? sortColors(item.card.colors) : ['Amber'];
+  const hasColors = item.card.colors && item.card.colors.length > 0;
+  const colors = hasColors ? sortColors(item.card.colors) : [];
   const isMultiColor = colors.length > 1;
+
+  // Determine border color: black if no colors, otherwise card color(s)
+  const getBorderStyle = () => {
+    if (!hasColors) return '#000000';
+    if (isMultiColor) return `linear-gradient(135deg, ${colors.map(getColorHex).join(', ')})`;
+    return getColorHex(colors[0]);
+  };
 
   return (
     <div
       className="rounded-xl overflow-hidden"
       style={{
-        background: isMultiColor
-          ? `linear-gradient(135deg, ${colors.map(getColorHex).join(', ')})`
-          : getColorHex(colors[0]),
+        background: getBorderStyle(),
         padding: '3px',
       }}
     >
@@ -120,8 +128,12 @@ export function WishlistTab() {
   const { user, toggleWishlistVisibility } = useAuth();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRarities, setSelectedRarities] = useState<CardRarity[]>([]);
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isBulkAddModalOpen, setIsBulkAddModalOpen] = useState(false);
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
 
   const wishlistUrl = user ? `${window.location.origin}/collection/public/${user.id}/wishlist` : '';
@@ -137,6 +149,15 @@ export function WishlistTab() {
   const updateMutation = useMutation({
     mutationFn: ({ cardId, wishQuantity, wishFoilQuantity }: { cardId: string; wishQuantity: number; wishFoilQuantity: number }) =>
       collectionService.updateWishlistQuantity(cardId, wishQuantity, wishFoilQuantity),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+    },
+  });
+
+  // Mutation for batch updating wishlist quantities
+  const batchMutation = useMutation({
+    mutationFn: (updates: Array<{ cardId: string; delta: number; foilDelta: number }>) =>
+      collectionService.batchUpdateWishlistQuantities(updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['wishlist'] });
     },
@@ -177,11 +198,22 @@ export function WishlistTab() {
     return colorMap[color] || '#FFB800';
   };
 
-  // Filter wishlist by search query
+  // Filter wishlist by search query and rarity
   const filteredWishlist = wishlist?.filter((item: UserCardCollection) => {
-    if (!searchQuery) return true;
-    const cardInfo = getCardInfo(item);
-    return cardInfo.name.toLowerCase().includes(searchQuery.toLowerCase());
+    // Search filter
+    if (searchQuery) {
+      const cardInfo = getCardInfo(item);
+      if (!cardInfo.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+    }
+    // Rarity filter
+    if (selectedRarities.length > 0) {
+      if (!selectedRarities.includes(item.card.rarity as CardRarity)) {
+        return false;
+      }
+    }
+    return true;
   }) || [];
 
   // Handle quantity change
@@ -195,69 +227,207 @@ export function WishlistTab() {
     });
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header with visibility toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <input
-            type="text"
-            placeholder={t.collection?.searchCards || 'Search cards...'}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-2 pl-10 pr-10 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-500"
-          />
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 hover:text-white transition-colors"
-            >
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          )}
-        </div>
+  // Handler for batch +1/-1 on all filtered cards
+  const handleBatchUpdate = (amount: number, isFoil: boolean) => {
+    if (filteredWishlist.length === 0) return;
 
-        {/* Visibility toggle and share */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-gray-400">
-              {t.collection?.publicWishlist || 'Wishlist publique'}
-            </span>
-            <button
-              onClick={handleToggleVisibility}
-              disabled={isTogglingVisibility}
-              className={`relative w-12 h-6 rounded-full transition-colors ${
-                user?.isPublicWishlist ? 'bg-pink-600' : 'bg-gray-600'
-              } ${isTogglingVisibility ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              <div
-                className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${
-                  user?.isPublicWishlist ? 'left-7' : 'left-1'
-                }`}
+    const updates = filteredWishlist.map((item: UserCardCollection) => ({
+      cardId: item.card.id,
+      delta: isFoil ? 0 : amount,
+      foilDelta: isFoil ? amount : 0,
+    }));
+    batchMutation.mutate(updates);
+  };
+
+  // Handle clear wishlist
+  const handleClearWishlist = async () => {
+    try {
+      setIsClearing(true);
+      await collectionService.clearWishlist();
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+      setIsClearConfirmOpen(false);
+    } catch (error) {
+      console.error('Error clearing wishlist:', error);
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
+  const hasCards = wishlist && wishlist.length > 0;
+
+  return (
+    <div className="space-y-4">
+      {/* SECTION 1: Stats + Actions */}
+      {hasCards && (
+        <div className="bg-gray-800/50 rounded-lg p-4 border border-gray-700">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            {/* Stats à gauche */}
+            <div className="text-sm text-gray-400">
+              <span className="text-white font-semibold">
+                {wishlist.reduce((sum: number, item: UserCardCollection) => sum + item.wishQuantity + item.wishFoilQuantity, 0)}
+              </span> {t.collection?.cards || 'cartes'} (<span className="text-white font-semibold">{wishlist.length}</span> {t.collection?.uniqueCards || 'uniques'})
+            </div>
+
+            {/* Actions à droite */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* Boutons d'action */}
+              <button
+                onClick={() => setIsBulkAddModalOpen(true)}
+                className="flex items-center gap-2 px-2 lg:px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-700 hover:to-purple-700 text-white"
+                title={t.collection?.bulkAdd?.buttonWishlist || 'Add cards'}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                <span className="hidden lg:inline">{t.collection?.bulkAdd?.buttonWishlist || 'Add cards'}</span>
+              </button>
+
+              <button
+                onClick={() => setIsClearConfirmOpen(true)}
+                className="flex items-center gap-2 px-2 lg:px-3 py-1.5 rounded-lg text-sm font-semibold transition border-2 border-pink-600 text-pink-400 hover:bg-pink-600 hover:text-white"
+                title={t.collection?.clearWishlist || 'Clear'}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span className="hidden lg:inline">{t.collection?.clearWishlist || 'Clear'}</span>
+              </button>
+
+              {/* Séparateur vertical */}
+              <div className="h-6 w-px bg-gray-600 hidden sm:block" />
+
+              {/* Visibilité */}
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-400 hidden sm:inline">
+                  {t.collection?.public || 'Public'}
+                </span>
+                <button
+                  onClick={handleToggleVisibility}
+                  disabled={isTogglingVisibility}
+                  className={`relative w-12 h-6 rounded-full transition-colors ${
+                    user?.isPublicWishlist ? 'bg-pink-600' : 'bg-gray-600'
+                  } ${isTogglingVisibility ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  <div
+                    className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                      user?.isPublicWishlist ? 'left-7' : 'left-1'
+                    }`}
+                  />
+                </button>
+                {user?.isPublicWishlist && (
+                  <button
+                    onClick={() => setIsShareModalOpen(true)}
+                    className="flex items-center gap-2 px-2 lg:px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-pink-600 hover:bg-pink-700 text-white"
+                    title={t.collection?.shareButton || 'Share'}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                    <span className="hidden lg:inline">{t.collection?.shareButton || 'Share'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 2: Filtres + Batch */}
+      {hasCards && (
+        <div className="space-y-3">
+          {/* Recherche + Raretés */}
+          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+            {/* Recherche */}
+            <div className="relative flex-shrink-0 lg:w-64">
+              <input
+                type="text"
+                placeholder={t.collection?.searchCards || 'Search cards...'}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full px-4 py-2 pl-10 pr-10 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-500"
               />
-            </button>
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 hover:text-white transition-colors"
+                >
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            {/* Raretés */}
+            <div className="flex items-center gap-3 flex-wrap">
+              <RaritiesFilter
+                value={selectedRarities}
+                onChange={setSelectedRarities}
+              />
+              {(selectedRarities.length > 0 || searchQuery) && (
+                <button
+                  onClick={() => { setSelectedRarities([]); setSearchQuery(''); }}
+                  className="text-xs text-gray-400 hover:text-white transition"
+                >
+                  {t.collection?.bulkAdd?.deselectAll || 'Clear'}
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Share button - only visible when public */}
-          {user?.isPublicWishlist && (
-            <button
-              onClick={() => setIsShareModalOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-pink-600 hover:bg-pink-700 text-white"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              {t.collection?.shareButton || 'Partager'}
-            </button>
-          )}
+          {/* Batch controls */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-gray-700/50">
+            <span className="text-sm text-gray-400">
+              {(t.collection?.batchUpdateMessage || 'Modifies the {count} card(s) displayed below').replace('{count}', String(filteredWishlist.length))}
+            </span>
+            <div className="flex items-center gap-4">
+              {/* Normal quantity buttons */}
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handleBatchUpdate(-1, false)}
+                  disabled={batchMutation.isPending}
+                  className="w-8 h-8 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-all flex items-center justify-center text-xl bg-gray-700 hover:bg-gray-600"
+                >
+                  −
+                </button>
+                <span className="px-2 text-xs font-medium text-gray-300">
+                  {t.collection?.batchQuantity || 'Qty'}
+                </span>
+                <button
+                  onClick={() => handleBatchUpdate(1, false)}
+                  disabled={batchMutation.isPending}
+                  className="w-8 h-8 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-all flex items-center justify-center text-xl bg-gray-700 hover:bg-gray-600"
+                >
+                  +
+                </button>
+              </div>
+              {/* Foil quantity buttons */}
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handleBatchUpdate(-1, true)}
+                  disabled={batchMutation.isPending}
+                  className="w-8 h-8 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-all flex items-center justify-center text-xl bg-gradient-to-r from-purple-500/40 via-blue-500/40 to-emerald-500/40 hover:from-purple-500/50 hover:via-blue-500/50 hover:to-emerald-500/50"
+                >
+                  −
+                </button>
+                <span className="px-2 text-xs font-medium text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400">
+                  {t.collection?.batchFoil || 'Foil'}
+                </span>
+                <button
+                  onClick={() => handleBatchUpdate(1, true)}
+                  disabled={batchMutation.isPending}
+                  className="w-8 h-8 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-all flex items-center justify-center text-xl bg-gradient-to-r from-purple-500/40 via-blue-500/40 to-emerald-500/40 hover:from-purple-500/50 hover:via-blue-500/50 hover:to-emerald-500/50"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Loading */}
       {isLoading && (
@@ -279,8 +449,8 @@ export function WishlistTab() {
         </div>
       )}
 
-      {/* Empty state */}
-      {!isLoading && !isError && filteredWishlist.length === 0 && (
+      {/* Empty state - list is empty */}
+      {!isLoading && !isError && !hasCards && (
         <div className="text-center py-16">
           <div className="text-6xl mb-4">
             <svg className="w-16 h-16 mx-auto text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -288,29 +458,41 @@ export function WishlistTab() {
             </svg>
           </div>
           <div className="text-gray-400 text-xl mb-2">
-            {searchQuery
-              ? (t.cardList?.noResults || 'Aucun résultat')
-              : (t.collection?.emptyWishlist || 'Votre wishlist est vide')}
+            {t.collection?.emptyWishlist || 'Votre liste de souhaits est vide'}
+          </div>
+          <p className="text-gray-500 text-sm mb-6">
+            {t.collection?.wishlistHint || 'Ajoutez des cartes depuis une page de chapitre'}
+          </p>
+          <button
+            onClick={() => setIsBulkAddModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-700 hover:to-purple-700 text-white"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            {t.collection?.bulkAdd?.buttonWishlist || 'Add cards'}
+          </button>
+        </div>
+      )}
+
+      {/* No results state - list has cards but filter returns nothing */}
+      {!isLoading && !isError && hasCards && filteredWishlist.length === 0 && (
+        <div className="text-center py-16">
+          <div className="text-6xl mb-4">
+            <svg className="w-16 h-16 mx-auto text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <div className="text-gray-400 text-xl mb-2">
+            {t.collection?.noSearchResults || 'No cards match your search'}
           </div>
           <p className="text-gray-500 text-sm">
-            {t.collection?.wishlistHint || 'Ajoutez des cartes depuis une page de chapitre'}
+            {t.filters?.search?.noResults || 'Try different filters'}
           </p>
         </div>
       )}
 
-      {/* Stats - above grid */}
-      {!isLoading && !isError && wishlist && wishlist.length > 0 && (
-        <div className="flex flex-wrap gap-4 text-sm text-gray-400">
-          <span>
-            {t.collection?.totalCards || 'Total cartes'}: <span className="text-white font-semibold">{wishlist.reduce((sum: number, item: UserCardCollection) => sum + item.wishQuantity + item.wishFoilQuantity, 0)}</span>
-          </span>
-          <span>
-            {t.collection?.uniqueCards || 'Cartes uniques'}: <span className="text-white font-semibold">{wishlist.length}</span>
-          </span>
-        </div>
-      )}
-
-      {/* Card grid */}
+      {/* SECTION 3: Card grid */}
       {!isLoading && !isError && filteredWishlist.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
           {filteredWishlist.map((item: UserCardCollection) => (
@@ -340,6 +522,44 @@ export function WishlistTab() {
         cards={wishlist}
         listType="wishlist"
       />
+
+      {/* Bulk Add Modal */}
+      <BulkAddModal
+        isOpen={isBulkAddModalOpen}
+        onClose={() => setIsBulkAddModalOpen(false)}
+        mode="wishlist"
+        onSuccess={() => refetch()}
+      />
+
+      {/* Clear Confirmation Modal */}
+      {isClearConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700">
+            <h3 className="text-xl font-bold text-white mb-4">
+              {t.collection?.clearConfirmTitle || 'Clear the list?'}
+            </h3>
+            <p className="text-gray-300 mb-6">
+              {t.collection?.clearConfirmWishlist || 'Are you sure you want to clear your wishlist? This action cannot be undone.'}
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setIsClearConfirmOpen(false)}
+                disabled={isClearing}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-700 hover:bg-gray-600 text-white transition"
+              >
+                {t.collection?.bulkAdd?.cancel || 'Cancel'}
+              </button>
+              <button
+                onClick={handleClearWishlist}
+                disabled={isClearing}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition disabled:opacity-50"
+              >
+                {isClearing ? (t.collection?.clearing || 'Clearing...') : (t.collection?.confirm || 'Confirm')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
