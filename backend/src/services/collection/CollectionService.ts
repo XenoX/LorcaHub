@@ -22,6 +22,24 @@ export interface CollectionFilters {
   costs?: number[];
 }
 
+export interface BulkAddOptions {
+  threshold: number;
+  setCodes?: string[];
+  rarities?: CardRarity[];
+  foilMode: 'all' | 'foil' | 'non-foil';
+}
+
+export interface BulkPreviewResult {
+  uniqueCards: number;
+  totalQuantity: number;
+}
+
+export interface BulkExecuteResult {
+  added: number;
+  updated: number;
+  totalQuantity: number;
+}
+
 export interface SetCollectionStats {
   setCode: string;
   setNumber: number;
@@ -181,6 +199,122 @@ export class CollectionService {
 
     // Invalidate stats cache after modification
     await this.invalidateStatsCache(userId);
+
+    return { success: true, updatedCount: updates.length };
+  }
+
+  /**
+   * Batch update wishlist quantities using deltas
+   * Used for +1/-1 buttons on all filtered cards in wishlist tab
+   */
+  async batchUpdateWishlistQuantities(
+    userId: string,
+    updates: Array<{ cardId: string; delta: number; foilDelta: number }>
+  ): Promise<{ success: boolean; updatedCount: number }> {
+    if (updates.length === 0) {
+      return { success: true, updatedCount: 0 };
+    }
+
+    // Get current quantities for all cards
+    const cardIds = updates.map(u => u.cardId);
+    const existing = await prisma.userCardCollection.findMany({
+      where: { userId, cardId: { in: cardIds } }
+    });
+
+    const existingMap = new Map(existing.map(e => [e.cardId, e]));
+
+    // Prepare operations
+    const upsertOperations: any[] = [];
+
+    for (const update of updates) {
+      const current = existingMap.get(update.cardId);
+      const newWishQuantity = Math.max(0, (current?.wishQuantity || 0) + update.delta);
+      const newWishFoilQuantity = Math.max(0, (current?.wishFoilQuantity || 0) + update.foilDelta);
+
+      upsertOperations.push({
+        cardId: update.cardId,
+        wishQuantity: newWishQuantity,
+        wishFoilQuantity: newWishFoilQuantity,
+      });
+    }
+
+    // Execute in transaction
+    await prisma.$transaction(async (tx) => {
+      for (const op of upsertOperations) {
+        await tx.userCardCollection.upsert({
+          where: { userId_cardId: { userId, cardId: op.cardId } },
+          update: { wishQuantity: op.wishQuantity, wishFoilQuantity: op.wishFoilQuantity },
+          create: {
+            userId,
+            cardId: op.cardId,
+            quantity: 0,
+            foilQuantity: 0,
+            wishQuantity: op.wishQuantity,
+            wishFoilQuantity: op.wishFoilQuantity,
+            tradeQuantity: 0,
+            tradeFoilQuantity: 0,
+          }
+        });
+      }
+    });
+
+    return { success: true, updatedCount: updates.length };
+  }
+
+  /**
+   * Batch update trade list quantities using deltas
+   * Used for +1/-1 buttons on all filtered cards in trade tab
+   */
+  async batchUpdateTradeQuantities(
+    userId: string,
+    updates: Array<{ cardId: string; delta: number; foilDelta: number }>
+  ): Promise<{ success: boolean; updatedCount: number }> {
+    if (updates.length === 0) {
+      return { success: true, updatedCount: 0 };
+    }
+
+    // Get current quantities for all cards
+    const cardIds = updates.map(u => u.cardId);
+    const existing = await prisma.userCardCollection.findMany({
+      where: { userId, cardId: { in: cardIds } }
+    });
+
+    const existingMap = new Map(existing.map(e => [e.cardId, e]));
+
+    // Prepare operations
+    const upsertOperations: any[] = [];
+
+    for (const update of updates) {
+      const current = existingMap.get(update.cardId);
+      const newTradeQuantity = Math.max(0, (current?.tradeQuantity || 0) + update.delta);
+      const newTradeFoilQuantity = Math.max(0, (current?.tradeFoilQuantity || 0) + update.foilDelta);
+
+      upsertOperations.push({
+        cardId: update.cardId,
+        tradeQuantity: newTradeQuantity,
+        tradeFoilQuantity: newTradeFoilQuantity,
+      });
+    }
+
+    // Execute in transaction
+    await prisma.$transaction(async (tx) => {
+      for (const op of upsertOperations) {
+        await tx.userCardCollection.upsert({
+          where: { userId_cardId: { userId, cardId: op.cardId } },
+          update: { tradeQuantity: op.tradeQuantity, tradeFoilQuantity: op.tradeFoilQuantity },
+          create: {
+            userId,
+            cardId: op.cardId,
+            quantity: 0,
+            foilQuantity: 0,
+            wishQuantity: 0,
+            wishFoilQuantity: 0,
+            tradeQuantity: op.tradeQuantity,
+            tradeFoilQuantity: op.tradeFoilQuantity,
+          }
+        });
+      }
+    });
 
     return { success: true, updatedCount: updates.length };
   }
@@ -669,6 +803,48 @@ export class CollectionService {
   }
 
   /**
+   * Clear user's wishlist (set all wishQuantity and wishFoilQuantity to 0)
+   */
+  async clearWishlist(userId: string) {
+    const result = await prisma.userCardCollection.updateMany({
+      where: {
+        userId,
+        OR: [
+          { wishQuantity: { gt: 0 } },
+          { wishFoilQuantity: { gt: 0 } },
+        ],
+      },
+      data: {
+        wishQuantity: 0,
+        wishFoilQuantity: 0,
+      },
+    });
+
+    return { cleared: result.count };
+  }
+
+  /**
+   * Clear user's trade list (set all tradeQuantity and tradeFoilQuantity to 0)
+   */
+  async clearTradeList(userId: string) {
+    const result = await prisma.userCardCollection.updateMany({
+      where: {
+        userId,
+        OR: [
+          { tradeQuantity: { gt: 0 } },
+          { tradeFoilQuantity: { gt: 0 } },
+        ],
+      },
+      data: {
+        tradeQuantity: 0,
+        tradeFoilQuantity: 0,
+      },
+    });
+
+    return { cleared: result.count };
+  }
+
+  /**
    * Check if a user's wishlist is public
    */
   async isWishlistPublic(userId: string): Promise<boolean> {
@@ -710,6 +886,417 @@ export class CollectionService {
       throw new Error('Trade list is not public');
     }
     return this.getUserTradeList(userId);
+  }
+
+  /**
+   * Helper method to get cards from Redis cache with filters
+   * Uses CardCacheService for optimized retrieval
+   */
+  private async getCardsFromCacheWithFilters(options: BulkAddOptions): Promise<Array<{ id: string; rarity: string; hasNonFoil: boolean; hasFoil: boolean }>> {
+    const { setCodes, rarities } = options;
+
+    let cachedCards;
+
+    // Get cards from cache - by set codes or all
+    if (setCodes && setCodes.length > 0) {
+      // Get cards for specific sets
+      const cardsBySet = await Promise.all(
+        setCodes.map(setCode => CardCacheService.getCardsBySetCode(setCode))
+      );
+      cachedCards = cardsBySet.flat();
+    } else {
+      // Get all cards
+      cachedCards = await CardCacheService.getAllCards();
+    }
+
+    // Filter by rarity in memory (fast operation)
+    if (rarities && rarities.length > 0) {
+      const raritySet = new Set(rarities);
+      cachedCards = cachedCards.filter(card => raritySet.has(card.rarity as CardRarity));
+    }
+
+    return cachedCards.map(card => ({
+      id: card.id,
+      rarity: card.rarity,
+      hasNonFoil: card.hasNonFoil,
+      hasFoil: card.hasFoil,
+    }));
+  }
+
+  /**
+   * Preview bulk add to wishlist
+   * Returns count of cards that would be added based on filters
+   * Optimized: uses Redis cache for card data
+   */
+  async previewWishlistBulk(userId: string, options: BulkAddOptions): Promise<BulkPreviewResult> {
+    const { threshold, foilMode } = options;
+
+    // Get cards from Redis cache (optimized)
+    const cards = await this.getCardsFromCacheWithFilters(options);
+
+    if (cards.length === 0) {
+      return { uniqueCards: 0, totalQuantity: 0 };
+    }
+
+    const cardIds = cards.map(c => c.id);
+
+    // Get user's collection for these cards
+    const userCollection = await prisma.userCardCollection.findMany({
+      where: {
+        userId,
+        cardId: { in: cardIds },
+      },
+      select: {
+        cardId: true,
+        quantity: true,
+        foilQuantity: true,
+      },
+    });
+
+    const collectionMap = new Map(
+      userCollection.map(item => [item.cardId, item])
+    );
+
+    let uniqueCards = 0;
+    let totalQuantity = 0;
+
+    for (const card of cards) {
+      const collectionItem = collectionMap.get(card.id);
+      let owned = 0;
+
+      if (collectionItem) {
+        if (foilMode === 'all') {
+          owned = collectionItem.quantity + collectionItem.foilQuantity;
+        } else if (foilMode === 'foil') {
+          owned = collectionItem.foilQuantity;
+        } else {
+          owned = collectionItem.quantity;
+        }
+      }
+
+      // Wishlist: add cards where owned < threshold
+      if (owned < threshold) {
+        const quantityToAdd = threshold - owned;
+        uniqueCards++;
+        totalQuantity += quantityToAdd;
+      }
+    }
+
+    return { uniqueCards, totalQuantity };
+  }
+
+  /**
+   * Execute bulk add to wishlist
+   * Adds cards to wishlist based on filters, replacing existing quantities
+   * Optimized: uses Redis cache for card data
+   */
+  async executeWishlistBulk(userId: string, options: BulkAddOptions): Promise<BulkExecuteResult> {
+    const { threshold, foilMode } = options;
+
+    // Get cards from Redis cache (optimized)
+    const cards = await this.getCardsFromCacheWithFilters(options);
+
+    if (cards.length === 0) {
+      return { added: 0, updated: 0, totalQuantity: 0 };
+    }
+
+    const cardIds = cards.map(c => c.id);
+
+    // Get user's collection for these cards
+    const userCollection = await prisma.userCardCollection.findMany({
+      where: {
+        userId,
+        cardId: { in: cardIds },
+      },
+    });
+
+    const collectionMap = new Map(
+      userCollection.map(item => [item.cardId, item])
+    );
+
+    const cardMap = new Map(
+      cards.map(card => [card.id, card])
+    );
+
+    const updates: Array<{ cardId: string; wishQuantity: number; wishFoilQuantity: number }> = [];
+
+    for (const card of cards) {
+      const collectionItem = collectionMap.get(card.id);
+      let owned = 0;
+
+      if (collectionItem) {
+        if (foilMode === 'all') {
+          owned = collectionItem.quantity + collectionItem.foilQuantity;
+        } else if (foilMode === 'foil') {
+          owned = collectionItem.foilQuantity;
+        } else {
+          owned = collectionItem.quantity;
+        }
+      }
+
+      // Wishlist: add cards where owned < threshold
+      if (owned < threshold) {
+        const quantityToAdd = threshold - owned;
+
+        // Determine where to add based on card availability and foilMode
+        let wishQuantity = 0;
+        let wishFoilQuantity = 0;
+
+        if (foilMode === 'foil') {
+          // User wants foil only
+          if (card.hasFoil) {
+            wishFoilQuantity = quantityToAdd;
+          }
+        } else if (foilMode === 'non-foil') {
+          // User wants non-foil only
+          if (card.hasNonFoil) {
+            wishQuantity = quantityToAdd;
+          }
+        } else {
+          // foilMode === 'all' - prefer non-foil, fallback to foil
+          if (card.hasNonFoil) {
+            wishQuantity = quantityToAdd;
+          } else if (card.hasFoil) {
+            wishFoilQuantity = quantityToAdd;
+          }
+        }
+
+        if (wishQuantity > 0 || wishFoilQuantity > 0) {
+          updates.push({ cardId: card.id, wishQuantity, wishFoilQuantity });
+        }
+      }
+    }
+
+    if (updates.length === 0) {
+      return { added: 0, updated: 0, totalQuantity: 0 };
+    }
+
+    // Execute updates in batches
+    let added = 0;
+    let updated = 0;
+    let totalQuantity = 0;
+
+    const BATCH_SIZE = 50;
+
+    for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+      const batch = updates.slice(i, i + BATCH_SIZE);
+
+      await prisma.$transaction(
+        batch.map(update => {
+          const existing = collectionMap.get(update.cardId);
+          if (existing) {
+            updated++;
+          } else {
+            added++;
+          }
+          totalQuantity += update.wishQuantity + update.wishFoilQuantity;
+
+          return prisma.userCardCollection.upsert({
+            where: { userId_cardId: { userId, cardId: update.cardId } },
+            update: { wishQuantity: update.wishQuantity, wishFoilQuantity: update.wishFoilQuantity },
+            create: {
+              userId,
+              cardId: update.cardId,
+              quantity: 0,
+              foilQuantity: 0,
+              wishQuantity: update.wishQuantity,
+              wishFoilQuantity: update.wishFoilQuantity,
+              tradeQuantity: 0,
+              tradeFoilQuantity: 0,
+            },
+          });
+        })
+      );
+
+      // Small delay between batches
+      if (i + BATCH_SIZE < updates.length) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    }
+
+    await this.invalidateStatsCache(userId);
+
+    return { added, updated, totalQuantity };
+  }
+
+  /**
+   * Preview bulk add to trade list
+   * Returns count of cards that would be added based on filters
+   * Optimized: uses Redis cache for card data
+   */
+  async previewTradeBulk(userId: string, options: BulkAddOptions): Promise<BulkPreviewResult> {
+    const { threshold, foilMode } = options;
+
+    // Get cards from Redis cache (optimized)
+    const cards = await this.getCardsFromCacheWithFilters(options);
+
+    if (cards.length === 0) {
+      return { uniqueCards: 0, totalQuantity: 0 };
+    }
+
+    const cardIds = cards.map(c => c.id);
+
+    // Get user's collection for these cards
+    const userCollection = await prisma.userCardCollection.findMany({
+      where: {
+        userId,
+        cardId: { in: cardIds },
+      },
+      select: {
+        cardId: true,
+        quantity: true,
+        foilQuantity: true,
+      },
+    });
+
+    const collectionMap = new Map(
+      userCollection.map(item => [item.cardId, item])
+    );
+
+    let uniqueCards = 0;
+    let totalQuantity = 0;
+
+    for (const card of cards) {
+      const collectionItem = collectionMap.get(card.id);
+      if (!collectionItem) continue; // No collection = nothing to trade
+
+      let owned = 0;
+      if (foilMode === 'all') {
+        owned = collectionItem.quantity + collectionItem.foilQuantity;
+      } else if (foilMode === 'foil') {
+        owned = collectionItem.foilQuantity;
+      } else {
+        owned = collectionItem.quantity;
+      }
+
+      // Trade list: add cards where owned > threshold
+      if (owned > threshold) {
+        const quantityToAdd = owned - threshold;
+        uniqueCards++;
+        totalQuantity += quantityToAdd;
+      }
+    }
+
+    return { uniqueCards, totalQuantity };
+  }
+
+  /**
+   * Execute bulk add to trade list
+   * Adds cards to trade list based on filters, replacing existing quantities
+   * Optimized: uses Redis cache for card data
+   */
+  async executeTradeBulk(userId: string, options: BulkAddOptions): Promise<BulkExecuteResult> {
+    const { threshold, foilMode } = options;
+
+    // Get cards from Redis cache (optimized)
+    const cards = await this.getCardsFromCacheWithFilters(options);
+
+    if (cards.length === 0) {
+      return { added: 0, updated: 0, totalQuantity: 0 };
+    }
+
+    const cardIds = cards.map(c => c.id);
+
+    // Get user's collection for these cards
+    const userCollection = await prisma.userCardCollection.findMany({
+      where: {
+        userId,
+        cardId: { in: cardIds },
+      },
+    });
+
+    const collectionMap = new Map(
+      userCollection.map(item => [item.cardId, item])
+    );
+
+    const cardMap = new Map(
+      cards.map(card => [card.id, card])
+    );
+
+    const updates: Array<{ cardId: string; tradeQuantity: number; tradeFoilQuantity: number }> = [];
+
+    for (const card of cards) {
+      const collectionItem = collectionMap.get(card.id);
+      if (!collectionItem) continue; // No collection = nothing to trade
+
+      let tradeQuantity = 0;
+      let tradeFoilQuantity = 0;
+
+      if (foilMode === 'foil') {
+        // User wants to trade foil only
+        if (card.hasFoil && collectionItem.foilQuantity > threshold) {
+          tradeFoilQuantity = collectionItem.foilQuantity - threshold;
+        }
+      } else if (foilMode === 'non-foil') {
+        // User wants to trade non-foil only
+        if (card.hasNonFoil && collectionItem.quantity > threshold) {
+          tradeQuantity = collectionItem.quantity - threshold;
+        }
+      } else {
+        // foilMode === 'all' - calculate surplus for each type separately
+        if (card.hasNonFoil && collectionItem.quantity > threshold) {
+          tradeQuantity = collectionItem.quantity - threshold;
+        }
+        if (card.hasFoil && collectionItem.foilQuantity > threshold) {
+          tradeFoilQuantity = collectionItem.foilQuantity - threshold;
+        }
+      }
+
+      if (tradeQuantity > 0 || tradeFoilQuantity > 0) {
+        updates.push({ cardId: card.id, tradeQuantity, tradeFoilQuantity });
+      }
+    }
+
+    if (updates.length === 0) {
+      return { added: 0, updated: 0, totalQuantity: 0 };
+    }
+
+    // Execute updates in batches
+    let added = 0;
+    let updated = 0;
+    let totalQuantity = 0;
+
+    const BATCH_SIZE = 50;
+
+    for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+      const batch = updates.slice(i, i + BATCH_SIZE);
+
+      await prisma.$transaction(
+        batch.map(update => {
+          const existing = collectionMap.get(update.cardId);
+          if (existing && (existing.tradeQuantity > 0 || existing.tradeFoilQuantity > 0)) {
+            updated++;
+          } else {
+            added++;
+          }
+          totalQuantity += update.tradeQuantity + update.tradeFoilQuantity;
+
+          return prisma.userCardCollection.upsert({
+            where: { userId_cardId: { userId, cardId: update.cardId } },
+            update: { tradeQuantity: update.tradeQuantity, tradeFoilQuantity: update.tradeFoilQuantity },
+            create: {
+              userId,
+              cardId: update.cardId,
+              quantity: 0,
+              foilQuantity: 0,
+              wishQuantity: 0,
+              wishFoilQuantity: 0,
+              tradeQuantity: update.tradeQuantity,
+              tradeFoilQuantity: update.tradeFoilQuantity,
+            },
+          });
+        })
+      );
+
+      // Small delay between batches
+      if (i + BATCH_SIZE < updates.length) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+    }
+
+    await this.invalidateStatsCache(userId);
+
+    return { added, updated, totalQuantity };
   }
 
   /**

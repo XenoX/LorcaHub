@@ -127,6 +127,42 @@ router.get('/wishlist', authenticate, async (req: AuthRequest, res: Response) =>
 });
 
 /**
+ * PUT /api/collection/wishlist/batch
+ * Batch update wishlist quantities using deltas
+ * Used for +1/-1 buttons on all filtered cards
+ * NOTE: This route must be defined BEFORE /wishlist/:cardId to avoid matching "batch" as cardId
+ */
+router.put('/wishlist/batch', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { updates } = req.body;
+
+    if (!Array.isArray(updates) || updates.length === 0) {
+      return res.status(400).json({ error: 'Updates array is required' });
+    }
+
+    // Validate each update
+    for (const update of updates) {
+      if (typeof update.cardId !== 'string' ||
+          typeof update.delta !== 'number' ||
+          typeof update.foilDelta !== 'number') {
+        return res.status(400).json({ error: 'Invalid update format' });
+      }
+    }
+
+    const result = await collectionService.batchUpdateWishlistQuantities(userId, updates);
+    res.json(result);
+  } catch (error) {
+    console.error('Error batch updating wishlist:', error);
+    res.status(500).json({ error: 'Failed to batch update wishlist' });
+  }
+});
+
+/**
  * PUT /api/collection/wishlist/:cardId
  * Update wishlist quantities for a card
  */
@@ -162,6 +198,89 @@ router.put('/wishlist/:cardId', authenticate, async (req: AuthRequest, res: Resp
   }
 });
 
+/**
+ * DELETE /api/collection/wishlist
+ * Clear user's wishlist
+ */
+router.delete('/wishlist', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const result = await collectionService.clearWishlist(userId);
+    res.json(result);
+  } catch (error) {
+    console.error('Error clearing wishlist:', error);
+    res.status(500).json({ error: 'Failed to clear wishlist' });
+  }
+});
+
+/**
+ * POST /api/collection/wishlist/bulk/preview
+ * Preview bulk add to wishlist
+ */
+router.post('/wishlist/bulk/preview', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { threshold, setCodes, rarities, foilMode } = req.body;
+
+    if (typeof threshold !== 'number' || threshold < 0) {
+      return res.status(400).json({ error: 'Invalid threshold value' });
+    }
+
+    const options = {
+      threshold,
+      setCodes: setCodes || undefined,
+      rarities: rarities || undefined,
+      foilMode: foilMode || 'all',
+    };
+
+    const result = await collectionService.previewWishlistBulk(userId, options);
+    res.json(result);
+  } catch (error) {
+    console.error('Error previewing wishlist bulk add:', error);
+    res.status(500).json({ error: 'Failed to preview wishlist bulk add' });
+  }
+});
+
+/**
+ * POST /api/collection/wishlist/bulk
+ * Execute bulk add to wishlist
+ */
+router.post('/wishlist/bulk', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { threshold, setCodes, rarities, foilMode } = req.body;
+
+    if (typeof threshold !== 'number' || threshold < 0) {
+      return res.status(400).json({ error: 'Invalid threshold value' });
+    }
+
+    const options = {
+      threshold,
+      setCodes: setCodes || undefined,
+      rarities: rarities || undefined,
+      foilMode: foilMode || 'all',
+    };
+
+    const result = await collectionService.executeWishlistBulk(userId, options);
+    res.json(result);
+  } catch (error) {
+    console.error('Error executing wishlist bulk add:', error);
+    res.status(500).json({ error: 'Failed to execute wishlist bulk add' });
+  }
+});
+
 // ============================================
 // TRADE LIST ROUTES
 // IMPORTANT: These routes must come BEFORE /:cardId to avoid conflicts
@@ -183,6 +302,42 @@ router.get('/trade', authenticate, async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error('Error fetching trade list:', error);
     res.status(500).json({ error: 'Failed to fetch trade list' });
+  }
+});
+
+/**
+ * PUT /api/collection/trade/batch
+ * Batch update trade list quantities using deltas
+ * Used for +1/-1 buttons on all filtered cards
+ * NOTE: This route must be defined BEFORE /trade/:cardId to avoid matching "batch" as cardId
+ */
+router.put('/trade/batch', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { updates } = req.body;
+
+    if (!Array.isArray(updates) || updates.length === 0) {
+      return res.status(400).json({ error: 'Updates array is required' });
+    }
+
+    // Validate each update
+    for (const update of updates) {
+      if (typeof update.cardId !== 'string' ||
+          typeof update.delta !== 'number' ||
+          typeof update.foilDelta !== 'number') {
+        return res.status(400).json({ error: 'Invalid update format' });
+      }
+    }
+
+    const result = await collectionService.batchUpdateTradeQuantities(userId, updates);
+    res.json(result);
+  } catch (error) {
+    console.error('Error batch updating trade list:', error);
+    res.status(500).json({ error: 'Failed to batch update trade list' });
   }
 });
 
@@ -219,6 +374,89 @@ router.put('/trade/:cardId', authenticate, async (req: AuthRequest, res: Respons
   } catch (error) {
     console.error('Error updating trade list:', error);
     res.status(500).json({ error: 'Failed to update trade list' });
+  }
+});
+
+/**
+ * DELETE /api/collection/trade
+ * Clear user's trade list
+ */
+router.delete('/trade', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const result = await collectionService.clearTradeList(userId);
+    res.json(result);
+  } catch (error) {
+    console.error('Error clearing trade list:', error);
+    res.status(500).json({ error: 'Failed to clear trade list' });
+  }
+});
+
+/**
+ * POST /api/collection/trade/bulk/preview
+ * Preview bulk add to trade list
+ */
+router.post('/trade/bulk/preview', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { threshold, setCodes, rarities, foilMode } = req.body;
+
+    if (typeof threshold !== 'number' || threshold < 0) {
+      return res.status(400).json({ error: 'Invalid threshold value' });
+    }
+
+    const options = {
+      threshold,
+      setCodes: setCodes || undefined,
+      rarities: rarities || undefined,
+      foilMode: foilMode || 'all',
+    };
+
+    const result = await collectionService.previewTradeBulk(userId, options);
+    res.json(result);
+  } catch (error) {
+    console.error('Error previewing trade bulk add:', error);
+    res.status(500).json({ error: 'Failed to preview trade bulk add' });
+  }
+});
+
+/**
+ * POST /api/collection/trade/bulk
+ * Execute bulk add to trade list
+ */
+router.post('/trade/bulk', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { threshold, setCodes, rarities, foilMode } = req.body;
+
+    if (typeof threshold !== 'number' || threshold < 0) {
+      return res.status(400).json({ error: 'Invalid threshold value' });
+    }
+
+    const options = {
+      threshold,
+      setCodes: setCodes || undefined,
+      rarities: rarities || undefined,
+      foilMode: foilMode || 'all',
+    };
+
+    const result = await collectionService.executeTradeBulk(userId, options);
+    res.json(result);
+  } catch (error) {
+    console.error('Error executing trade bulk add:', error);
+    res.status(500).json({ error: 'Failed to execute trade bulk add' });
   }
 });
 
