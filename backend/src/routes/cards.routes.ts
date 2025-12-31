@@ -37,7 +37,8 @@ router.get('/search', async (req: Request, res: Response) => {
       minimal,
     } = req.query;
 
-    const result = await CardService.searchCards({
+    // Use cache-based search (no database queries)
+    const result = await CardService.searchCardsFromCache({
       query: query as string,
       keyword: keyword as string,
       language: language as string,
