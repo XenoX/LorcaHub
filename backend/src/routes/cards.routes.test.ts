@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 
 // Mock CardService
 const mockSearchCards = vi.fn();
+const mockSearchCardsFromCache = vi.fn();
 const mockGetAllCards = vi.fn();
 const mockGetCardById = vi.fn();
 const mockGetCardReprints = vi.fn();
@@ -12,6 +13,7 @@ const mockSearchCardsByFullName = vi.fn();
 vi.mock('../services/cards/CardService', () => ({
   CardService: {
     searchCards: mockSearchCards,
+    searchCardsFromCache: mockSearchCardsFromCache,
     getAllCards: mockGetAllCards,
     getCardById: mockGetCardById,
     getCardReprints: mockGetCardReprints,
@@ -69,7 +71,7 @@ describe('Cards Routes', () => {
     };
 
     it('should search cards with default parameters', async () => {
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -81,7 +83,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith({
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith({
         query: undefined,
         language: undefined,
         color: undefined,
@@ -115,7 +117,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with query parameter', async () => {
       mockRequest.query = { query: 'Mickey', language: 'fr' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -127,7 +129,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           query: 'Mickey',
           language: 'fr',
@@ -138,7 +140,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with color filter', async () => {
       mockRequest.query = { color: 'Amber' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -150,7 +152,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           color: 'Amber',
         })
@@ -159,7 +161,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with type filter', async () => {
       mockRequest.query = { type: 'CHARACTER' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -171,7 +173,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'CHARACTER',
         })
@@ -180,7 +182,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with rarity filter', async () => {
       mockRequest.query = { rarity: 'LEGENDARY' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -192,7 +194,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           rarity: 'LEGENDARY',
         })
@@ -201,7 +203,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with cost filter', async () => {
       mockRequest.query = { cost: '5' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -213,7 +215,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           cost: 5,
         })
@@ -222,7 +224,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with inkwell filter true', async () => {
       mockRequest.query = { inkwell: 'true' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -234,7 +236,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           inkwell: true,
         })
@@ -243,7 +245,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with inkwell filter false', async () => {
       mockRequest.query = { inkwell: 'false' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -255,7 +257,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           inkwell: false,
         })
@@ -264,7 +266,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with set code filter', async () => {
       mockRequest.query = { setCode: '1' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -276,7 +278,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           setCode: '1',
         })
@@ -285,7 +287,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with subtype filter', async () => {
       mockRequest.query = { subtype: 'Queen' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -297,7 +299,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           subtype: 'Queen',
         })
@@ -306,7 +308,7 @@ describe('Cards Routes', () => {
 
     it('should search cards including songs', async () => {
       mockRequest.query = { includeSongs: 'true' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -318,7 +320,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           includeSongs: true,
         })
@@ -327,7 +329,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with format filter', async () => {
       mockRequest.query = { format: 'CORE' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -339,7 +341,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           format: 'CORE',
         })
@@ -348,7 +350,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with strength filter', async () => {
       mockRequest.query = { strengthOperator: 'min', strengthValue: '3' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -360,7 +362,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           strengthOperator: 'min',
           strengthValue: 3,
@@ -370,7 +372,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with willpower filter', async () => {
       mockRequest.query = { willpowerOperator: 'max', willpowerValue: '5' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -382,7 +384,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           willpowerOperator: 'max',
           willpowerValue: 5,
@@ -392,7 +394,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with lore filter', async () => {
       mockRequest.query = { loreOperator: 'equal', loreValue: '2' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -404,7 +406,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           loreOperator: 'equal',
           loreValue: 2,
@@ -414,7 +416,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with pagination', async () => {
       mockRequest.query = { limit: '20', offset: '40' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -426,7 +428,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           limit: 20,
           offset: 40,
@@ -436,7 +438,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with sort order', async () => {
       mockRequest.query = { sortOrder: 'ASC' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -448,7 +450,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           sortOrder: 'ASC',
         })
@@ -457,7 +459,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with search mode', async () => {
       mockRequest.query = { searchMode: 'full' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -469,7 +471,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           searchMode: 'full',
         })
@@ -478,7 +480,7 @@ describe('Cards Routes', () => {
 
     it('should search cards with deduplicate', async () => {
       mockRequest.query = { deduplicate: 'true' };
-      mockSearchCards.mockResolvedValue(mockSearchResult);
+      mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
@@ -490,7 +492,7 @@ describe('Cards Routes', () => {
         vi.fn()
       );
 
-      expect(mockSearchCards).toHaveBeenCalledWith(
+      expect(mockSearchCardsFromCache).toHaveBeenCalledWith(
         expect.objectContaining({
           deduplicate: true,
         })
@@ -499,7 +501,7 @@ describe('Cards Routes', () => {
 
     it('should handle search errors', async () => {
       const error = new Error('Database error');
-      mockSearchCards.mockRejectedValue(error);
+      mockSearchCardsFromCache.mockRejectedValue(error);
 
       const { default: router } = await import('./cards.routes');
       const routeHandler = router.stack[0]?.route?.stack[0]?.handle;

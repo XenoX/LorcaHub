@@ -24,6 +24,8 @@ export interface CachedCard {
   id: string;
   globalId: number;
   setCode: string;
+  setNumber: number; // Set's number for sorting (set.number)
+  setType: string; // Set's type for filtering (expansion, quest, promo, etc.)
   number: number;
   variant: string | null;
   type: string;
@@ -140,11 +142,17 @@ export class CardCacheService {
    * Uses batched processing to reduce CPU load
    */
   private static async loadAllCardsToCache(): Promise<void> {
-    // Fetch all cards with translations
+    // Fetch all cards with translations and set info
     const cards = await prisma.card.findMany({
       include: {
         translations: true,
         cardMarketPrices: true,
+        set: {
+          select: {
+            number: true,
+            type: true,
+          },
+        },
       },
     });
 
@@ -224,7 +232,7 @@ export class CardCacheService {
    * Transform Prisma card to cached format
    */
   private static transformCardForCache(
-    card: Card & { translations: CardTranslation[]; cardMarketPrices?: CardMarketPrice[] }
+    card: Card & { translations: CardTranslation[]; cardMarketPrices?: CardMarketPrice[]; set?: { number: number; type: string } | null }
   ): CachedCard {
     // Group translations by language
     const translations: Record<string, CachedCardTranslation> = {};
@@ -251,6 +259,8 @@ export class CardCacheService {
       id: card.id,
       globalId: card.globalId,
       setCode: card.setCode,
+      setNumber: card.set?.number ?? 0,
+      setType: card.set?.type ?? 'expansion',
       number: card.number,
       variant: card.variant,
       type: card.type,
@@ -453,7 +463,11 @@ export class CardCacheService {
   private static async fetchCardFromDbAndCache(cardId: string): Promise<CachedCard | null> {
     const card = await prisma.card.findUnique({
       where: { id: cardId },
-      include: { translations: true, cardMarketPrices: true },
+      include: {
+        translations: true,
+        cardMarketPrices: true,
+        set: { select: { number: true, type: true } },
+      },
     });
 
     if (!card) return null;
@@ -469,7 +483,11 @@ export class CardCacheService {
   private static async fetchCardsFromDbAndCache(cardIds: string[]): Promise<CachedCard[]> {
     const cards = await prisma.card.findMany({
       where: { id: { in: cardIds } },
-      include: { translations: true, cardMarketPrices: true },
+      include: {
+        translations: true,
+        cardMarketPrices: true,
+        set: { select: { number: true, type: true } },
+      },
     });
 
     const cachedCards = cards.map(card => this.transformCardForCache(card));
