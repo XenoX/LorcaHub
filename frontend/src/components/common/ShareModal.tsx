@@ -15,6 +15,17 @@ interface ShareModalProps {
   listType?: 'wishlist' | 'trade';
 }
 
+// Maximum cards allowed for image export
+const MAX_CARDS_FOR_IMAGE = 80;
+
+// Calculate columns based on number of cards (between 4 and 7)
+function calculateColumns(cardCount: number): number {
+  if (cardCount <= 16) return 4;
+  if (cardCount <= 30) return 5;
+  if (cardCount <= 54) return 6;
+  return 7;
+}
+
 export function ShareModal({ isOpen, onClose, url, title, shareMessage, accentColor = 'purple', cards, listType }: ShareModalProps) {
   const { t, language } = useLanguage();
   const [copied, setCopied] = useState(false);
@@ -26,6 +37,11 @@ export function ShareModal({ isOpen, onClose, url, title, shareMessage, accentCo
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
   const exporterRef = useRef<CollectionListImageExporterRef>(null);
+
+  // Limit cards and calculate columns
+  const hasExceededLimit = cards && cards.length > MAX_CARDS_FOR_IMAGE;
+  const limitedCards = cards ? cards.slice(0, MAX_CARDS_FOR_IMAGE) : [];
+  const columns = calculateColumns(limitedCards.length);
 
   const colorClasses = {
     purple: {
@@ -71,7 +87,7 @@ export function ShareModal({ isOpen, onClose, url, title, shareMessage, accentCo
 
   // Generate preview when modal opens with cards
   useEffect(() => {
-    if (isOpen && cards && cards.length > 0 && listType && exporterRef.current) {
+    if (isOpen && limitedCards.length > 0 && listType && exporterRef.current) {
       setIsGeneratingPreview(true);
       // Small delay to ensure the exporter is rendered
       const timer = setTimeout(async () => {
@@ -83,7 +99,7 @@ export function ShareModal({ isOpen, onClose, url, title, shareMessage, accentCo
     } else {
       setPreviewUrl(null);
     }
-  }, [isOpen, cards, listType]);
+  }, [isOpen, limitedCards.length, listType]);
 
   if (!isOpen) return null;
 
@@ -306,11 +322,22 @@ export function ShareModal({ isOpen, onClose, url, title, shareMessage, accentCo
         </div>
 
         {/* Image preview and actions - only if cards are provided */}
-        {cards && cards.length > 0 && listType && (
+        {limitedCards.length > 0 && listType && (
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-300 mb-2">
               {t.collection?.imagePreview || 'Image Preview'}
             </label>
+
+            {/* Warning if too many cards */}
+            {hasExceededLimit && (
+              <div className="mb-3 bg-yellow-900/30 border border-yellow-600 rounded-lg p-3">
+                <p className="text-sm text-yellow-200">
+                  {(t.collection?.tooManyCardsWarning || 'Too many unique cards to generate an image. Only the first {max} cards are shown.')
+                    .replace('{max}', String(MAX_CARDS_FOR_IMAGE))
+                    .replace('{total}', String(cards?.length || 0))}
+                </p>
+              </div>
+            )}
 
             {/* Preview */}
             <div className="mb-3 bg-gray-900 rounded-lg p-2 max-h-64 overflow-auto">
@@ -406,17 +433,17 @@ export function ShareModal({ isOpen, onClose, url, title, shareMessage, accentCo
       </div>
 
       {/* Image exporter (hidden, used for generating images) */}
-      {cards && cards.length > 0 && listType && (
+      {limitedCards.length > 0 && listType && (
         <CollectionListImageExporter
           ref={exporterRef}
-          cards={cards}
+          cards={limitedCards}
           language={language}
           listType={listType}
           title={listType === 'wishlist'
             ? (t.collection?.wishlistExportTitle || 'Cartes que je recherche')
             : (t.collection?.tradeExportTitle || 'Cartes à échanger / vendre')
           }
-          columns={6}
+          columns={columns}
         />
       )}
     </div>

@@ -8,6 +8,24 @@ import {
   SpecialCardsSection,
 } from '../types/collection.types';
 
+export interface BulkAddOptions {
+  threshold: number;
+  setCodes?: string[];
+  rarities?: string[];
+  foilMode: 'all' | 'foil' | 'non-foil';
+}
+
+export interface BulkPreviewResult {
+  uniqueCards: number;
+  totalQuantity: number;
+}
+
+export interface BulkExecuteResult {
+  added: number;
+  updated: number;
+  totalQuantity: number;
+}
+
 class CollectionService {
   /**
    * Get user's collection
@@ -127,6 +145,44 @@ class CollectionService {
     return response.data;
   }
 
+  /**
+   * Preview bulk add to wishlist
+   */
+  async previewWishlistBulk(options: BulkAddOptions): Promise<BulkPreviewResult> {
+    const response = await api.post<BulkPreviewResult>('/collection/wishlist/bulk/preview', options);
+    return response.data;
+  }
+
+  /**
+   * Execute bulk add to wishlist
+   */
+  async executeWishlistBulk(options: BulkAddOptions): Promise<BulkExecuteResult> {
+    const response = await api.post<BulkExecuteResult>('/collection/wishlist/bulk', options);
+    return response.data;
+  }
+
+  /**
+   * Clear user's wishlist
+   */
+  async clearWishlist(): Promise<{ cleared: number }> {
+    const response = await api.delete<{ cleared: number }>('/collection/wishlist');
+    return response.data;
+  }
+
+  /**
+   * Batch update wishlist quantities using deltas
+   * Used for +1/-1 buttons on all filtered cards
+   */
+  async batchUpdateWishlistQuantities(
+    updates: Array<{ cardId: string; delta: number; foilDelta: number }>
+  ): Promise<{ success: boolean; updatedCount: number }> {
+    const response = await api.put<{ success: boolean; updatedCount: number }>(
+      '/collection/wishlist/batch',
+      { updates }
+    );
+    return response.data;
+  }
+
   // ============================================
   // TRADE LIST
   // ============================================
@@ -159,6 +215,44 @@ class CollectionService {
    */
   async getPublicTradeList(userId: string): Promise<UserCardCollection[]> {
     const response = await api.get<UserCardCollection[]>(`/collection/public/${userId}/trade`);
+    return response.data;
+  }
+
+  /**
+   * Preview bulk add to trade list
+   */
+  async previewTradeBulk(options: BulkAddOptions): Promise<BulkPreviewResult> {
+    const response = await api.post<BulkPreviewResult>('/collection/trade/bulk/preview', options);
+    return response.data;
+  }
+
+  /**
+   * Execute bulk add to trade list
+   */
+  async executeTradeBulk(options: BulkAddOptions): Promise<BulkExecuteResult> {
+    const response = await api.post<BulkExecuteResult>('/collection/trade/bulk', options);
+    return response.data;
+  }
+
+  /**
+   * Clear user's trade list
+   */
+  async clearTradeList(): Promise<{ cleared: number }> {
+    const response = await api.delete<{ cleared: number }>('/collection/trade');
+    return response.data;
+  }
+
+  /**
+   * Batch update trade list quantities using deltas
+   * Used for +1/-1 buttons on all filtered cards
+   */
+  async batchUpdateTradeQuantities(
+    updates: Array<{ cardId: string; delta: number; foilDelta: number }>
+  ): Promise<{ success: boolean; updatedCount: number }> {
+    const response = await api.put<{ success: boolean; updatedCount: number }>(
+      '/collection/trade/batch',
+      { updates }
+    );
     return response.data;
   }
 
