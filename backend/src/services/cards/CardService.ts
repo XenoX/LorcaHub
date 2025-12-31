@@ -517,6 +517,292 @@ export class CardService {
     return { cards: processedCards, total, limit, offset };
   }
 
+  /**
+   * Search cards using Redis cache only (no database queries)
+   * This is the optimized version that filters all cards in memory
+   */
+  static async searchCardsFromCache(params: {
+    query?: string;
+    keyword?: string;
+    language?: string;
+    color?: string | string[];
+    bicolorOnly?: boolean;
+    type?: string | string[];
+    rarity?: string | string[];
+    cost?: number | number[];
+    inkwell?: boolean;
+    setCode?: string | string[];
+    setType?: string | string[];
+    subtype?: string | string[];
+    includeSongs?: boolean;
+    format?: 'CORE' | 'INFINITY';
+    strengthOperator?: 'min' | 'max' | 'equal';
+    strengthValue?: number;
+    willpowerOperator?: 'min' | 'max' | 'equal';
+    willpowerValue?: number;
+    loreOperator?: 'min' | 'max' | 'equal';
+    loreValue?: number;
+    limit?: number;
+    offset?: number;
+    sortOrder?: 'ASC' | 'DESC';
+    sortBy?: 'set' | 'name' | 'cost' | 'color';
+    searchMode?: 'name' | 'full';
+    deduplicate?: boolean;
+    minimal?: boolean;
+  }): Promise<{ cards: any[]; total: number; limit: number; offset: number }> {
+    const {
+      query,
+      keyword,
+      language = 'en',
+      color,
+      bicolorOnly = false,
+      type,
+      rarity,
+      cost,
+      inkwell,
+      setCode,
+      setType,
+      subtype,
+      includeSongs,
+      format,
+      strengthOperator,
+      strengthValue,
+      willpowerOperator,
+      willpowerValue,
+      loreOperator,
+      loreValue,
+      limit = 50,
+      offset = 0,
+      sortOrder = 'ASC',
+      sortBy = 'set',
+      searchMode = 'full',
+      deduplicate = false,
+      minimal = false,
+    } = params;
+
+    const startTime = Date.now();
+
+    // Get all cards from cache
+    const allCachedCards = await CardCacheService.getAllCards();
+
+    if (allCachedCards.length === 0) {
+      console.log('[CardService] Cache is empty, falling back to database');
+      return this.searchCards(params);
+    }
+
+    // Prepare filter values
+    const selectedColors = color ? (Array.isArray(color) ? color : [color]) : [];
+    const selectedTypes = type ? (Array.isArray(type) ? type : [type]) : [];
+    const selectedRarities = rarity ? (Array.isArray(rarity) ? rarity : [rarity]) : [];
+    const selectedCosts = cost !== undefined ? (Array.isArray(cost) ? cost : [cost]) : [];
+    const selectedSetCodes = setCode ? (Array.isArray(setCode) ? setCode : [setCode]) : [];
+    const selectedSetTypes = setType ? (Array.isArray(setType) ? setType : [setType]) : [];
+    const selectedSubtypes = subtype ? (Array.isArray(subtype) ? subtype : [subtype]) : [];
+    const searchQuery = query?.toLowerCase();
+    const searchKeyword = keyword?.toLowerCase();
+    const sortDirection = sortOrder.toLowerCase() as 'asc' | 'desc';
+
+    // Filter cards in memory
+    let filteredCards = allCachedCards.filter((card) => {
+      // Format filter
+      if (format === 'CORE' && !card.coreAllowed) return false;
+      if (format === 'INFINITY' && !card.infinityAllowed) return false;
+
+      // Color filter
+      if (selectedColors.length > 0) {
+        if (bicolorOnly) {
+          if (selectedColors.length === 1) {
+            if (!(card.colors.length === 2 && card.colors.some(c => selectedColors.includes(c)))) return false;
+          } else {
+            if (!(card.colors.length === 2 && card.colors.every(c => selectedColors.includes(c)))) return false;
+          }
+        } else {
+          if (!(card.colors.length > 0 && card.colors.every(c => selectedColors.includes(c)))) return false;
+        }
+      } else if (bicolorOnly) {
+        if (card.colors.length !== 2) return false;
+      }
+
+      // Type filter (with song handling)
+      if (includeSongs && selectedTypes.length > 0) {
+        const cardIsSong = card.type === 'ACTION' && Object.values(card.translations).some(
+          t => t.subtypes?.some(s => s.toLowerCase() === 'song')
+        );
+        if (!selectedTypes.includes(card.type) && !cardIsSong) return false;
+      } else if (includeSongs) {
+        const cardIsSong = card.type === 'ACTION' && Object.values(card.translations).some(
+          t => t.subtypes?.some(s => s.toLowerCase() === 'song')
+        );
+        if (!cardIsSong) return false;
+      } else if (selectedTypes.length > 0) {
+        if (!selectedTypes.includes(card.type)) return false;
+      }
+
+      // Rarity filter
+      if (selectedRarities.length > 0 && !selectedRarities.includes(card.rarity)) return false;
+
+      // Cost filter
+      if (selectedCosts.length > 0 && !selectedCosts.includes(card.cost)) return false;
+
+      // Inkwell filter
+      if (inkwell !== undefined && card.inkwell !== inkwell) return false;
+
+      // Set code filter
+      if (selectedSetCodes.length > 0 && !selectedSetCodes.includes(card.setCode)) return false;
+
+      // Set type filter (using setType from cached card)
+      if (selectedSetTypes.length > 0 && !selectedSetTypes.includes(card.setType)) return false;
+
+      // Numeric filters
+      if (strengthOperator && strengthValue !== undefined) {
+        if (card.strength === null) return false;
+        if (strengthOperator === 'min' && card.strength < strengthValue) return false;
+        if (strengthOperator === 'max' && card.strength > strengthValue) return false;
+        if (strengthOperator === 'equal' && card.strength !== strengthValue) return false;
+      }
+
+      if (willpowerOperator && willpowerValue !== undefined) {
+        if (card.willpower === null) return false;
+        if (willpowerOperator === 'min' && card.willpower < willpowerValue) return false;
+        if (willpowerOperator === 'max' && card.willpower > willpowerValue) return false;
+        if (willpowerOperator === 'equal' && card.willpower !== willpowerValue) return false;
+      }
+
+      if (loreOperator && loreValue !== undefined) {
+        if (card.lore === null) return false;
+        if (loreOperator === 'min' && card.lore < loreValue) return false;
+        if (loreOperator === 'max' && card.lore > loreValue) return false;
+        if (loreOperator === 'equal' && card.lore !== loreValue) return false;
+      }
+
+      // Text search in translations
+      if (searchQuery) {
+        const queryWords = searchQuery.split(/\s+/).filter(word => word.length > 0);
+        const matchesSearch = Object.values(card.translations).some((trans) => {
+          if (searchMode === 'name') {
+            const nameText = `${trans.name} ${trans.fullName}`.toLowerCase();
+            return queryWords.every(word => nameText.includes(word));
+          } else {
+            const fullText = `${trans.name} ${trans.fullName} ${trans.text}`.toLowerCase();
+            const subtypesText = trans.subtypes?.join(' ').toLowerCase() || '';
+            return queryWords.every(word => fullText.includes(word) || subtypesText.includes(word));
+          }
+        });
+        if (!matchesSearch) return false;
+      }
+
+      // Keyword search
+      if (searchKeyword) {
+        const matchesKeyword = Object.values(card.translations).some((trans) => {
+          const keywordsText = trans.keywordAbilities?.join(' ').toLowerCase() || '';
+          return keywordsText.includes(searchKeyword);
+        });
+        if (!matchesKeyword) return false;
+      }
+
+      // Subtype filter
+      if (selectedSubtypes.length > 0) {
+        const matchesSubtype = Object.values(card.translations).some((trans) => {
+          const cardSubtypes = trans.subtypes || [];
+          return selectedSubtypes.every(selectedSub =>
+            cardSubtypes.some(cardSub => cardSub.toLowerCase() === selectedSub.toLowerCase())
+          );
+        });
+        if (!matchesSubtype) return false;
+      }
+
+      return true;
+    });
+
+    let total = filteredCards.length;
+
+    // Deduplicate if requested
+    if (deduplicate) {
+      const uniqueCards = new Map<string, CachedCard>();
+      filteredCards.forEach((card) => {
+        const translation = card.translations[language] || card.translations['en'] || Object.values(card.translations)[0];
+        if (translation) {
+          const fullNameKey = translation.fullName.toLowerCase();
+          const existing = uniqueCards.get(fullNameKey);
+          if (!existing || card.setCode > existing.setCode) {
+            uniqueCards.set(fullNameKey, card);
+          }
+        }
+      });
+      filteredCards = Array.from(uniqueCards.values());
+      total = filteredCards.length;
+    }
+
+    // Sort cards
+    const collator = new Intl.Collator(language, { sensitivity: 'base' });
+
+    if (sortBy === 'name') {
+      filteredCards.sort((a, b) => {
+        const aName = (a.translations[language] || a.translations['en'] || Object.values(a.translations)[0])?.fullName || '';
+        const bName = (b.translations[language] || b.translations['en'] || Object.values(b.translations)[0])?.fullName || '';
+        const comparison = collator.compare(aName, bName);
+        return sortDirection === 'asc' ? comparison : -comparison;
+      });
+    } else if (sortBy === 'color') {
+      const colorOrder: Record<string, number> = {
+        'Amber': 1, 'Amethyst': 2, 'Emerald': 3, 'Ruby': 4, 'Sapphire': 5, 'Steel': 6,
+      };
+      filteredCards.sort((a, b) => {
+        const aOrder = colorOrder[a.colors[0]] || 999;
+        const bOrder = colorOrder[b.colors[0]] || 999;
+        if (aOrder !== bOrder) {
+          return sortDirection === 'asc' ? aOrder - bOrder : bOrder - aOrder;
+        }
+        const aName = (a.translations[language] || a.translations['en'] || Object.values(a.translations)[0])?.fullName || '';
+        const bName = (b.translations[language] || b.translations['en'] || Object.values(b.translations)[0])?.fullName || '';
+        return collator.compare(aName, bName);
+      });
+    } else if (sortBy === 'cost') {
+      filteredCards.sort((a, b) => {
+        const costDiff = sortDirection === 'asc' ? a.cost - b.cost : b.cost - a.cost;
+        if (costDiff !== 0) return costDiff;
+        const setDiff = sortDirection === 'asc' ? a.setNumber - b.setNumber : b.setNumber - a.setNumber;
+        if (setDiff !== 0) return setDiff;
+        return sortDirection === 'asc' ? a.number - b.number : b.number - a.number;
+      });
+    } else {
+      // Default: sort by set (setNumber, then card number)
+      filteredCards.sort((a, b) => {
+        const setDiff = sortDirection === 'asc' ? a.setNumber - b.setNumber : b.setNumber - a.setNumber;
+        if (setDiff !== 0) return setDiff;
+        return sortDirection === 'asc' ? a.number - b.number : b.number - a.number;
+      });
+    }
+
+    // Paginate
+    const paginatedCards = filteredCards.slice(offset, offset + limit);
+
+    // Transform to API format
+    const processedCards = paginatedCards.map((card) => {
+      const requestedLangTranslation = card.translations[language];
+      const englishTranslation = card.translations['en'];
+      const primaryTranslation = requestedLangTranslation || englishTranslation || Object.values(card.translations)[0];
+
+      if (minimal) {
+        return {
+          id: card.id,
+          colors: card.colors,
+          translations: primaryTranslation ? [{
+            imageUrl: primaryTranslation.imageUrl,
+            fullName: primaryTranslation.fullName,
+          }] : [],
+        };
+      }
+
+      return this.transformCachedCardToApiFormat(card, language);
+    });
+
+    const duration = Date.now() - startTime;
+    console.log(`[CardService] searchCardsFromCache: ${total} results in ${duration}ms (returned ${processedCards.length})`);
+
+    return { cards: processedCards, total, limit, offset };
+  }
+
   static async getCardById(cardId: string, language?: string) {
     // Try to get from cache first
     const cachedCard = await CardCacheService.getCardById(cardId);
@@ -648,130 +934,91 @@ export class CardService {
   /**
    * Get all reprints of a card (cards with the same fullName)
    * Returns array of {setCode, number} for each reprint
+   * Uses Redis cache exclusively (no database queries)
    */
   static async getCardReprints(cardId: string, language = 'en') {
-    // Try to get the card from cache first
+    // Get the card from cache
     const cachedCard = await CardCacheService.getCardById(cardId);
-    let fullName: string | null = null;
-
-    if (cachedCard) {
-      const translation = cachedCard.translations[language] || cachedCard.translations['en'];
-      fullName = translation?.fullName || null;
-    } else {
-      // Fallback to DB
-      const card = await prisma.card.findUnique({
-        where: { id: cardId },
-        include: {
-          translations: {
-            where: { language },
-          },
-        },
-      });
-      fullName = card?.translations[0]?.fullName || null;
+    if (!cachedCard) {
+      return [];
     }
 
+    const translation = cachedCard.translations[language] || cachedCard.translations['en'];
+    const fullName = translation?.fullName;
     if (!fullName) {
       return [];
     }
 
-    // Find all cards with the same fullName (case-insensitive)
-    const reprints = await prisma.cardTranslation.findMany({
-      where: {
-        fullName: {
-          equals: fullName,
-          mode: 'insensitive',
-        },
-        language,
-      },
-      include: {
-        card: {
-          select: {
-            id: true,
-            setCode: true,
-            number: true,
-            variant: true,
-            hasNonFoil: true,
-            hasFoil: true,
-          },
-        },
-      },
-      orderBy: {
-        card: {
-          setCode: 'asc',
-        },
-      },
-    });
+    const fullNameLower = fullName.toLowerCase();
+
+    // Get all cards from cache and find reprints (same fullName, case-insensitive)
+    const allCards = await CardCacheService.getAllCards();
+    const reprints = allCards
+      .filter((card) => {
+        // Check if any translation has matching fullName
+        return Object.values(card.translations).some(
+          (t) => t.fullName.toLowerCase() === fullNameLower
+        );
+      })
+      .sort((a, b) => {
+        // Sort by setNumber then card number
+        if (a.setNumber !== b.setNumber) return a.setNumber - b.setNumber;
+        return a.number - b.number;
+      });
 
     // Return card info with ID, image, and fullName for direct use
-    return reprints.map((r) => ({
-      id: r.card.id,
-      setCode: r.card.setCode,
-      number: r.card.number,
-      variant: r.card.variant,
-      hasNonFoil: r.card.hasNonFoil,
-      hasFoil: r.card.hasFoil,
-      imageUrl: r.imageUrl,
-      fullName: r.fullName,
-    }));
+    return reprints.map((card) => {
+      const cardTranslation = card.translations[language] || card.translations['en'] || Object.values(card.translations)[0];
+      return {
+        id: card.id,
+        setCode: card.setCode,
+        number: card.number,
+        variant: card.variant,
+        hasNonFoil: card.hasNonFoil,
+        hasFoil: card.hasFoil,
+        imageUrl: cardTranslation?.imageUrl || card.imageUrl,
+        fullName: cardTranslation?.fullName || fullName,
+      };
+    });
   }
 
   /**
    * Get card popularity index
    * Returns how many decks contain this card (and its reprints)
    * Only counts non-official decks with matching colors
+   * Uses Redis cache for card data (deck counts require DB)
    */
   static async getCardPopularity(cardId: string) {
-    // Try to get card data from cache first
+    // Get card data from cache
     const cachedCard = await CardCacheService.getCardById(cardId);
-    let fullName: string | null = null;
-    let cardColors: string[] = [];
-    let coreAllowed = true;
-
-    if (cachedCard) {
-      const translation = cachedCard.translations['en'];
-      fullName = translation?.fullName || null;
-      cardColors = cachedCard.colors;
-      coreAllowed = cachedCard.coreAllowed;
-    } else {
-      // Fallback to DB
-      const card = await prisma.card.findUnique({
-        where: { id: cardId },
-        include: {
-          translations: {
-            where: { language: 'en' },
-            select: { fullName: true },
-          },
-        },
-      });
-      fullName = card?.translations[0]?.fullName || null;
-      cardColors = card?.colors || [];
-      coreAllowed = card?.coreAllowed ?? true;
+    if (!cachedCard) {
+      return { deckCount: 0, totalDecks: 0, percentage: 0 };
     }
 
+    const translation = cachedCard.translations['en'];
+    const fullName = translation?.fullName;
     if (!fullName) {
       return { deckCount: 0, totalDecks: 0, percentage: 0 };
     }
+
+    const cardColors = cachedCard.colors;
+    const coreAllowed = cachedCard.coreAllowed;
 
     // Determine which deck format to count against:
     // - CORE cards: count against valid CORE decks
     // - INFINITY-only cards: count against valid INFINITY decks
     const targetDeckFormat = coreAllowed ? 'CORE' : 'INFINITY';
 
-    // Find all reprints (cards with the same fullName)
-    const reprints = await prisma.cardTranslation.findMany({
-      where: {
-        fullName: {
-          equals: fullName,
-          mode: 'insensitive',
-        },
-        language: 'en',
-      },
-      select: {
-        cardId: true,
-      },
-    });
-
-    const reprintCardIds = reprints.map((r) => r.cardId);
+    // Find all reprints from cache (cards with the same fullName)
+    const fullNameLower = fullName.toLowerCase();
+    const allCards = await CardCacheService.getAllCards();
+    const reprintCardIds = allCards
+      .filter((card) => {
+        return Object.values(card.translations).some(
+          (t) => t.fullName.toLowerCase() === fullNameLower
+        );
+      })
+      .map((card) => card.id);
 
     // Count decks containing this card or its reprints
     // Only count non-official, valid decks with matching format and at least one matching color
@@ -828,7 +1075,7 @@ export class CardService {
 
   /**
    * Batch search cards by full name
-   * Searches for multiple cards in a single query for deck import optimization
+   * Searches for multiple cards using Redis cache for deck import optimization
    * Returns best match for each card name (prioritizing non-promo, common rarity, recent sets)
    */
   static async searchCardsByFullName(
@@ -850,39 +1097,29 @@ export class CardService {
       quantity: c.quantity,
     }));
 
-    // Get unique normalized names for query
-    const uniqueNames = [...new Set(normalizedNames.map(n => n.normalized))];
+    // Get unique normalized names for lookup
+    const uniqueNames = new Set(normalizedNames.map(n => n.normalized));
 
-    // Search for all cards with matching fullName in any language
-    const languages = ['en', 'fr', 'de', 'it'];
-    const allTranslations = await prisma.cardTranslation.findMany({
-      where: {
-        language: { in: languages },
-        fullName: {
-          in: uniqueNames,
-          mode: 'insensitive',
-        },
-      },
-      include: {
-        card: {
-          include: {
-            translations: {
-              where: { language },
-            },
-            set: true,
-          },
-        },
-      },
-    });
+    // Get all cards from cache
+    const allCachedCards = await CardCacheService.getAllCards();
 
-    // Group cards by normalized fullName
-    const cardsByName = new Map<string, typeof allTranslations>();
-    for (const translation of allTranslations) {
-      const normalizedName = translation.fullName.toLowerCase().trim();
-      if (!cardsByName.has(normalizedName)) {
-        cardsByName.set(normalizedName, []);
+    // Build index: normalized fullName -> cards
+    const cardsByName = new Map<string, CachedCard[]>();
+    for (const card of allCachedCards) {
+      // Check all translations for matching fullName
+      for (const trans of Object.values(card.translations)) {
+        const normalizedFullName = trans.fullName.toLowerCase().trim();
+        if (uniqueNames.has(normalizedFullName)) {
+          if (!cardsByName.has(normalizedFullName)) {
+            cardsByName.set(normalizedFullName, []);
+          }
+          // Only add card once per fullName
+          const existing = cardsByName.get(normalizedFullName)!;
+          if (!existing.find(c => c.id === card.id)) {
+            existing.push(card);
+          }
+        }
       }
-      cardsByName.get(normalizedName)!.push(translation);
     }
 
     // Rarity priority for selection (higher = better)
@@ -912,16 +1149,8 @@ export class CardService {
         };
       }
 
-      // Get unique cards (a card may have multiple translations)
-      const uniqueCards = new Map<string, typeof matches[0]['card']>();
-      for (const match of matches) {
-        if (!uniqueCards.has(match.cardId)) {
-          uniqueCards.set(match.cardId, match.card);
-        }
-      }
-
       // Sort cards by priority
-      const sortedCards = Array.from(uniqueCards.values()).sort((a, b) => {
+      const sortedCards = [...matches].sort((a, b) => {
         // Prefer non-promo variants
         const aIsPromo = !!a.variant;
         const bIsPromo = !!b.variant;
@@ -936,11 +1165,9 @@ export class CardService {
           return bRarity - aRarity;
         }
 
-        // Prefer higher setCode (more recent)
-        const aSetCode = parseInt(a.setCode, 10) || 0;
-        const bSetCode = parseInt(b.setCode, 10) || 0;
-        if (aSetCode !== bSetCode) {
-          return bSetCode - aSetCode;
+        // Prefer higher setNumber (more recent)
+        if (a.setNumber !== b.setNumber) {
+          return b.setNumber - a.setNumber;
         }
 
         // Prefer lower card number
@@ -948,6 +1175,7 @@ export class CardService {
       });
 
       const bestCard = sortedCards[0];
+      const cardTranslation = bestCard.translations[language] || bestCard.translations['en'] || Object.values(bestCard.translations)[0];
 
       // Format card response
       return {
@@ -964,7 +1192,7 @@ export class CardService {
           cost: bestCard.cost,
           variant: bestCard.variant,
           coreAllowed: bestCard.coreAllowed,
-          translations: bestCard.translations,
+          translations: cardTranslation ? [cardTranslation] : [],
         },
         found: true,
       };
@@ -1050,84 +1278,50 @@ export class CardService {
       console.error('[CardService] Redis cache read error for alter targets:', error);
     }
 
-    // 1. Get the base name from the requesting card
-    let baseName: string | null = null;
-
-    // Try cache first
+    // 1. Get the base name from the requesting card (from cache)
     const cachedCard = await CardCacheService.getCardById(cardId);
-    if (cachedCard) {
-      const translation = cachedCard.translations[language] || cachedCard.translations['en'];
-      baseName = translation?.name || null;
-    } else {
-      // Fallback to DB
-      const card = await prisma.card.findUnique({
-        where: { id: cardId },
-        include: {
-          translations: {
-            where: { language },
-          },
-        },
-      });
-      baseName = card?.translations[0]?.name || null;
-
-      // If no translation in requested language, try English
-      if (!baseName) {
-        const cardWithEn = await prisma.card.findUnique({
-          where: { id: cardId },
-          include: {
-            translations: {
-              where: { language: 'en' },
-            },
-          },
-        });
-        baseName = cardWithEn?.translations[0]?.name || null;
-      }
+    if (!cachedCard) {
+      return { coreCards: [], otherCards: [] };
     }
 
+    const translation = cachedCard.translations[language] || cachedCard.translations['en'];
+    const baseName = translation?.name;
     if (!baseName) {
       return { coreCards: [], otherCards: [] };
     }
 
-    // 2. Find all CHARACTER cards with the same base name (case-insensitive)
-    const alterTargets = await prisma.cardTranslation.findMany({
-      where: {
-        name: {
-          equals: baseName,
-          mode: 'insensitive',
-        },
-        language,
-        card: {
-          type: 'CHARACTER',
-          id: { not: cardId }, // Exclude the requesting card
-        },
-      },
-      include: {
-        card: {
-          select: {
-            id: true,
-            setCode: true,
-            number: true,
-            variant: true,
-            coreAllowed: true,
-          },
-        },
-      },
-      orderBy: [{ card: { setCode: 'asc' } }, { card: { number: 'asc' } }],
-    });
+    const baseNameLower = baseName.toLowerCase();
+
+    // 2. Find all CHARACTER cards with the same base name from cache
+    const allCards = await CardCacheService.getAllCards();
+    const alterTargets = allCards
+      .filter((card) => {
+        // Must be CHARACTER type and not the requesting card
+        if (card.type !== 'CHARACTER' || card.id === cardId) return false;
+        // Check if any translation has matching base name
+        return Object.values(card.translations).some(
+          (t) => t.name.toLowerCase() === baseNameLower
+        );
+      })
+      .sort((a, b) => {
+        // Sort by setNumber then card number
+        if (a.setNumber !== b.setNumber) return a.setNumber - b.setNumber;
+        return a.number - b.number;
+      });
 
     // 3. Group by CORE/non-CORE
     const coreCards: Array<{ id: string; setCode: string; number: number; variant: string | null }> = [];
     const otherCards: Array<{ id: string; setCode: string; number: number; variant: string | null }> = [];
 
-    for (const target of alterTargets) {
+    for (const card of alterTargets) {
       const cardInfo = {
-        id: target.card.id,
-        setCode: target.card.setCode,
-        number: target.card.number,
-        variant: target.card.variant,
+        id: card.id,
+        setCode: card.setCode,
+        number: card.number,
+        variant: card.variant,
       };
 
-      if (target.card.coreAllowed) {
+      if (card.coreAllowed) {
         coreCards.push(cardInfo);
       } else {
         otherCards.push(cardInfo);
