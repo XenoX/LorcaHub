@@ -18,6 +18,7 @@ import {
   sortColors,
   extractCardNumber,
   extractCardNumberAndVariant,
+  normalizeCardMarketUrl,
 } from '../../utils/cardDataNormalizers';
 import { selectBestImage } from './ImageSelector';
 
@@ -373,8 +374,8 @@ export async function mergeCardData(
   const coreAllowed = deriveCoreAllowed(officialCard.set_rotation_state);
   const infinityAllowed = deriveInfinityAllowed(officialCard.set_rotation_state);
 
-  // CardMarket URL only from LorcanaJSON
-  const cardMarketUrl = lorcanaCard?.externalLinks?.cardmarketUrl || null;
+  // CardMarket URL only from LorcanaJSON (with normalization for known issues)
+  const cardMarketUrl = normalizeCardMarketUrl(lorcanaCard?.externalLinks?.cardmarketUrl || null);
 
   // Determine if card has non-foil and foil versions
   let hasNonFoil = deriveHasNonFoil(lorcanaCard, officialCard);

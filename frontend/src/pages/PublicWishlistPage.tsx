@@ -9,12 +9,15 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { UserCardCollection } from '@/types/collection.types';
 import { sortColors } from '@/components/cards/ColorIcon';
+import { RaritiesFilter } from '@/components/collection/filters/RaritiesFilter';
+import { CardRarity } from '@/types/card.types';
 
 export function PublicWishlistPage() {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRarities, setSelectedRarities] = useState<CardRarity[]>([]);
 
   // Fetch public user profile
   const { data: userProfile } = useQuery({
@@ -62,11 +65,22 @@ export function PublicWishlistPage() {
     return colorMap[color] || '#FFB800';
   };
 
-  // Filter wishlist by search query
+  // Filter wishlist by search query and rarity
   const filteredWishlist = wishlist?.filter((item: UserCardCollection) => {
-    if (!searchQuery) return true;
-    const cardInfo = getCardInfo(item);
-    return cardInfo.name.toLowerCase().includes(searchQuery.toLowerCase());
+    // Search filter
+    if (searchQuery) {
+      const cardInfo = getCardInfo(item);
+      if (!cardInfo.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+    }
+    // Rarity filter
+    if (selectedRarities.length > 0) {
+      if (!selectedRarities.includes(item.card.rarity as CardRarity)) {
+        return false;
+      }
+    }
+    return true;
   }) || [];
 
   // Redirect on error
@@ -140,19 +154,38 @@ export function PublicWishlistPage() {
           </p>
         </div>
 
-        {/* Search */}
-        <div className="mb-6">
-          <div className="relative max-w-md">
-            <input
-              type="text"
-              placeholder={t.collection?.searchCards || 'Search cards...'}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2 pl-10 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-500"
-            />
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+        {/* Filters */}
+        <div className="mb-6 space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+            {/* Search */}
+            <div className="relative flex-shrink-0 lg:w-64">
+              <input
+                type="text"
+                placeholder={t.collection?.searchCards || 'Search cards...'}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full px-4 py-2 pl-10 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-pink-500"
+              />
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+
+            {/* Rarities */}
+            <div className="flex items-center gap-3 flex-wrap">
+              <RaritiesFilter
+                value={selectedRarities}
+                onChange={setSelectedRarities}
+              />
+              {(selectedRarities.length > 0 || searchQuery) && (
+                <button
+                  onClick={() => { setSelectedRarities([]); setSearchQuery(''); }}
+                  className="text-xs text-gray-400 hover:text-white transition"
+                >
+                  {t.collection?.bulkAdd?.deselectAll || 'Clear'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

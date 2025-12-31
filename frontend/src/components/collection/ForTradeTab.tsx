@@ -12,6 +12,40 @@ import { BulkAddModal } from '@/components/collection/BulkAddModal';
 import { RaritiesFilter } from '@/components/collection/filters/RaritiesFilter';
 import { Card, CardRarity } from '@/types/card.types';
 
+// Helper to format price
+const formatPrice = (price: number | null) =>
+  price !== null ? `€${Number(price).toFixed(2)}` : null;
+
+// Helper to get card trend prices for a language (with fallback to low prices if trend is 0)
+const getCardPrices = (card: Card, language: string) => {
+  const prices = card.cardMarketPrices?.find(p => p.language === language) || card.cardMarketPrices?.[0];
+  const trend = prices?.trend ?? null;
+  const trendFoil = prices?.trendFoil ?? null;
+  const low = prices?.low ?? null;
+  const lowFoil = prices?.lowFoil ?? null;
+
+  return {
+    trend: (trend !== null && Number(trend) > 0) ? trend : low,
+    trendFoil: (trendFoil !== null && Number(trendFoil) > 0) ? trendFoil : lowFoil,
+  };
+};
+
+// CardMarket language codes
+const CARDMARKET_LANGUAGE_CODES: Record<string, number> = {
+  en: 1,
+  fr: 2,
+  de: 3,
+  it: 5,
+};
+
+// Helper to get CardMarket URL with language parameter
+const getCardMarketUrlWithLanguage = (url: string, language: string): string => {
+  const langCode = CARDMARKET_LANGUAGE_CODES[language] || 1;
+  const urlObj = new URL(url);
+  urlObj.searchParams.set('language', langCode.toString());
+  return urlObj.toString();
+};
+
 // Component for a single card with loading state
 function TradeCardItem({
   item,
@@ -19,12 +53,14 @@ function TradeCardItem({
   onQuantityChange,
   getCardInfo,
   getColorHex,
+  language,
 }: {
   item: UserCardCollection;
   onCardClick: (card: Card) => void;
   onQuantityChange: (item: UserCardCollection, delta: number, isFoil: boolean) => void;
   getCardInfo: (item: UserCardCollection) => { name: string; fullName: string; imageUrl: string };
   getColorHex: (color: string) => string;
+  language: string;
 }) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const cardInfo = getCardInfo(item);
@@ -65,6 +101,34 @@ function TradeCardItem({
             onClick={() => onCardClick(item.card)}
             onLoad={() => setImageLoaded(true)}
           />
+          {/* Price badge */}
+          {(() => {
+            const prices = getCardPrices(item.card, language);
+            const normalTotal = prices.trend !== null && item.tradeQuantity > 0 ? prices.trend * item.tradeQuantity : null;
+            const foilTotal = prices.trendFoil !== null && item.tradeFoilQuantity > 0 ? prices.trendFoil * item.tradeFoilQuantity : null;
+            const cardTotal = (normalTotal || 0) + (foilTotal || 0);
+            if (cardTotal > 0) {
+              return item.card.cardMarketUrl ? (
+                <a
+                  href={getCardMarketUrlWithLanguage(item.card.cardMarketUrl, language)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 bg-black/75 backdrop-blur-sm rounded-md text-sm text-amber-400 font-semibold hover:bg-black/90 transition-colors"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {formatPrice(cardTotal)}
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              ) : (
+                <span className="absolute top-1.5 right-1.5 px-2 py-1 bg-black/75 backdrop-blur-sm rounded-md text-sm text-amber-400 font-semibold">
+                  {formatPrice(cardTotal)}
+                </span>
+              );
+            }
+            return null;
+          })()}
         </div>
 
         {/* Card name and quantity controls below card */}
@@ -262,10 +326,32 @@ export function ForTradeTab() {
         <div className="bg-gray-800/50 rounded-lg p-4 border border-gray-700">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             {/* Stats à gauche */}
-            <div className="text-sm text-gray-400">
-              <span className="text-white font-semibold">
-                {tradeList.reduce((sum: number, item: UserCardCollection) => sum + item.tradeQuantity + item.tradeFoilQuantity, 0)}
-              </span> {t.collection?.cards || 'cartes'} (<span className="text-white font-semibold">{tradeList.length}</span> {t.collection?.uniqueCards || 'uniques'})
+            <div className="flex items-center gap-4 text-sm text-gray-400">
+              <span>
+                <span className="text-white font-semibold">
+                  {tradeList.reduce((sum: number, item: UserCardCollection) => sum + item.tradeQuantity + item.tradeFoilQuantity, 0)}
+                </span> {t.collection?.cards || 'cartes'} (<span className="text-white font-semibold">{tradeList.length}</span> {t.collection?.uniqueCards || 'uniques'})
+              </span>
+              {/* Prix total */}
+              {(() => {
+                const totalPrice = tradeList.reduce((sum: number, item: UserCardCollection) => {
+                  const prices = getCardPrices(item.card, language);
+                  const normalTotal = prices.trend !== null && item.tradeQuantity > 0 ? prices.trend * item.tradeQuantity : 0;
+                  const foilTotal = prices.trendFoil !== null && item.tradeFoilQuantity > 0 ? prices.trendFoil * item.tradeFoilQuantity : 0;
+                  return sum + normalTotal + foilTotal;
+                }, 0);
+                if (totalPrice > 0) {
+                  return (
+                    <span
+                      className="text-amber-400 font-semibold cursor-help border-b border-dashed border-amber-400/50"
+                      title={t.collection?.totalPriceTooltip || 'Estimated price based on CardMarket trend prices (or minimum price if trend unavailable). Shipping fees not included.'}
+                    >
+                      {t.collection?.totalPrice || 'Total'} : {formatPrice(totalPrice)}
+                    </span>
+                  );
+                }
+                return null;
+              })()}
             </div>
 
             {/* Actions à droite */}
@@ -503,6 +589,7 @@ export function ForTradeTab() {
               onQuantityChange={handleQuantityChange}
               getCardInfo={getCardInfo}
               getColorHex={getColorHex}
+              language={language}
             />
           ))}
         </div>

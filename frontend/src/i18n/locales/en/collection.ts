@@ -83,6 +83,8 @@ export const collection = {
   noSearchResults: 'No cards match your search',
   totalCards: 'Total cards',
   uniqueCards: 'Unique cards',
+  totalPrice: 'Total',
+  totalPriceTooltip: 'Estimated price based on CardMarket trend prices (or minimum price if trend unavailable). Shipping fees not included.',
   publicWishlistTitle: 'Public Wishlist',
   publicWishlistOf: 'Wishlist of',
   publicWishlistSubtitle: 'View this user\'s wishlist',
