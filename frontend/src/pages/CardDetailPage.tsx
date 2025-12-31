@@ -766,13 +766,13 @@ export function CardDetailPage() {
                           <div className="text-white font-semibold">{Number(currentLanguagePrices.avg).toFixed(2)}€</div>
                         </div>
                       )}
-                      {currentLanguagePrices.trend !== null && (
+                      {card.hasNonFoil && currentLanguagePrices.trend !== null && (
                         <div>
                           <div className="text-xs text-gray-400">{t.cardDetails.priceTrend}</div>
                           <div className="text-white font-semibold">{Number(currentLanguagePrices.trend).toFixed(2)}€</div>
                         </div>
                       )}
-                      {currentLanguagePrices.low !== null && (
+                      {card.hasNonFoil && currentLanguagePrices.low !== null && (
                         <div>
                           <div className="text-xs text-gray-400">{t.cardDetails.priceLow}</div>
                           <div className="text-white font-semibold">{Number(currentLanguagePrices.low).toFixed(2)}€</div>
