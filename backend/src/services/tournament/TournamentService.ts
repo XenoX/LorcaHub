@@ -49,6 +49,7 @@ interface UpdateTournamentData {
   entryFee?: number;
   format?: 'CORE' | 'INFINITY';
   proxiesAllowed?: boolean;
+  allowedProxySets?: string[];
   streamUrl?: string | null;
   isPublic?: boolean;
   publicDecklists?: boolean;
@@ -700,6 +701,7 @@ export class TournamentService {
     if (filteredData.entryFee !== undefined) updateData.entryFee = filteredData.entryFee ? new Decimal(filteredData.entryFee) : null;
     if (filteredData.format) updateData.format = filteredData.format as TournamentFormat;
     if (filteredData.proxiesAllowed !== undefined) updateData.proxiesAllowed = filteredData.proxiesAllowed;
+    if (filteredData.allowedProxySets !== undefined) updateData.allowedProxySets = filteredData.allowedProxySets;
     if (filteredData.streamUrl !== undefined) updateData.streamUrl = filteredData.streamUrl;
     if (filteredData.isPublic !== undefined) updateData.isPublic = filteredData.isPublic;
     if (filteredData.publicDecklists !== undefined) updateData.publicDecklists = filteredData.publicDecklists;

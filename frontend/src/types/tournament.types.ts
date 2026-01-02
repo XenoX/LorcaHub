@@ -81,6 +81,7 @@ export interface Tournament {
   entryFee?: number;
   format: TournamentFormat;
   proxiesAllowed: boolean;
+  allowedProxySets?: string[];
   streamUrl?: string;
   isPublic: boolean;
   status: TournamentStatus;
@@ -146,6 +147,7 @@ export interface CreateTournamentData {
   entryFee?: number;
   format: TournamentFormat;
   proxiesAllowed?: boolean;
+  allowedProxySets?: string[];
   streamUrl?: string;
   isPublic?: boolean;
   organizedBy?: string;
@@ -181,6 +183,7 @@ export interface UpdateTournamentData {
   entryFee?: number;
   format?: TournamentFormat;
   proxiesAllowed?: boolean;
+  allowedProxySets?: string[];
   streamUrl?: string | null;
   isPublic?: boolean;
   organizedBy?: string | null;

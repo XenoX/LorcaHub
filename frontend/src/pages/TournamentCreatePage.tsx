@@ -9,6 +9,7 @@ import { RichTextEditor } from '../components/common/RichTextEditor';
 import { AddressAutocomplete } from '../components/common/AddressAutocomplete';
 import { UserAutocomplete } from '../components/common/UserAutocomplete';
 import { TournamentBannerUpload } from '../components/tournaments/TournamentBannerUpload';
+import { ProxyChapterSelector } from '../components/tournaments/ProxyChapterSelector';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -45,6 +46,7 @@ export function TournamentCreatePage() {
     entryFee: 0,
     format: TournamentFormat.CORE,
     proxiesAllowed: false,
+    allowedProxySets: [] as string[],
     streamUrl: '',
     isPublic: true,
     organizedBy: '',
@@ -800,15 +802,25 @@ export function TournamentCreatePage() {
                     <div className="bg-gray-900/30 rounded-lg p-4 border border-gray-700 space-y-4">
                       <h4 className="text-sm font-medium text-gray-300">{t.tournaments.form.gameRules}</h4>
 
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={formData.proxiesAllowed}
-                          onChange={(e) => setFormData({ ...formData, proxiesAllowed: e.target.checked })}
-                          className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
-                        />
-                        <span className="text-gray-300">{t.tournaments.form.proxiesAllowed}</span>
-                      </label>
+                      <div>
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={formData.proxiesAllowed}
+                            onChange={(e) => setFormData({ ...formData, proxiesAllowed: e.target.checked, allowedProxySets: [] })}
+                            className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+                          />
+                          <span className="text-gray-300">{t.tournaments.form.proxiesAllowed}</span>
+                        </label>
+
+                        {formData.proxiesAllowed && (
+                          <ProxyChapterSelector
+                            selectedSets={formData.allowedProxySets}
+                            onChange={(sets) => setFormData({ ...formData, allowedProxySets: sets })}
+                            format={formData.format}
+                          />
+                        )}
+                      </div>
 
                       <div className="flex items-start gap-3">
                         <input
