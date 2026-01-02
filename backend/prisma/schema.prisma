@@ -828,6 +828,7 @@ model Tournament {
   entryFee        Decimal?           @db.Decimal(10, 2) // PAF en euros
   format          TournamentFormat
   proxiesAllowed  Boolean            @default(false)
+  allowedProxySets String[]         @default([]) // Chapitres autorisés en proxy (ex: ["1", "10"]). Si vide, tous autorisés.
   streamUrl       String?            // Lien stream principal (si renseigné par créateur)
   isPublic        Boolean            @default(true)
   publicDecklists Boolean            @default(false) // Si true, les decklists sont visibles par tous

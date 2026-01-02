@@ -2279,9 +2279,29 @@ export function TournamentDetailPage() {
                       <Printer size={20} className="text-indigo-400" />
                       <div>
                         <p className="text-sm text-gray-400">{t.tournaments.detail.proxies}</p>
-                        <p className={`font-semibold ${tournament.proxiesAllowed ? 'text-green-400' : 'text-red-400'}`}>
-                          {tournament.proxiesAllowed ? t.tournaments.detail.allowed : t.tournaments.detail.forbidden}
-                        </p>
+                        {tournament.proxiesAllowed ? (
+                          tournament.allowedProxySets && tournament.allowedProxySets.length > 0 ? (
+                            <div>
+                              <p className="font-semibold text-green-400">
+                                {t.tournaments.detail.allowedForChapters || 'Autorisés pour'}
+                              </p>
+                              <p className="text-sm text-gray-300">
+                                {[...tournament.allowedProxySets]
+                                  .sort((a, b) => parseInt(a) - parseInt(b))
+                                  .map(setCode => `Ch. ${setCode}`)
+                                  .join(', ')}
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="font-semibold text-green-400">
+                              {t.tournaments.detail.allowed} ({t.tournaments.detail.allChapters || 'tous les chapitres'})
+                            </p>
+                          )
+                        ) : (
+                          <p className="font-semibold text-red-400">
+                            {t.tournaments.detail.forbidden}
+                          </p>
+                        )}
                       </div>
                     </div>
 

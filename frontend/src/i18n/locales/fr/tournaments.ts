@@ -232,6 +232,8 @@ export const tournaments = {
     proxies: 'Proxies',
     allowed: 'Autorisés',
     forbidden: 'Interdits',
+    allowedForChapters: 'Autorisés pour',
+    allChapters: 'tous les chapitres',
     entryFee: 'PAF',
     free: 'Gratuit',
     location: 'Lieu',
@@ -452,6 +454,10 @@ export const tournaments = {
     streamUrlPlaceholder: 'https://twitch.tv/...',
 
     proxiesAllowed: 'Proxies autorisées',
+    proxyChaptersLabel: 'Chapitres autorisés en proxy',
+    proxyChaptersHelp: 'Sélectionnez les chapitres pour lesquels les proxies sont autorisées. Si aucun n\'est sélectionné, les proxies sont autorisées pour tous les chapitres.',
+    proxyAllChapters: 'Tous les chapitres',
+    proxyChaptersSelected: 'chapitres sélectionnés',
 
     isPublic: 'Tournoi public',
     isPublicHelp: 'Le tournoi sera visible par tous dans la liste des tournois du site (une fois publié)',
