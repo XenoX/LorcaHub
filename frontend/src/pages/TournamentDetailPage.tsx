@@ -596,6 +596,10 @@ export function TournamentDetailPage() {
 
   const getTournamentImage = (tournament: any) => {
     if (tournament.imageUrl) {
+      // Handle local uploads by prepending API URL
+      if (tournament.imageUrl.startsWith('/uploads/')) {
+        return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${tournament.imageUrl}`;
+      }
       return tournament.imageUrl;
     }
     // Use default banner based on tournament start date and current set

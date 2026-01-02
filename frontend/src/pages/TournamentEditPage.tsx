@@ -8,6 +8,7 @@ import { SEO } from '../components/common/SEO';
 import { RichTextEditor } from '../components/common/RichTextEditor';
 import { AddressAutocomplete } from '../components/common/AddressAutocomplete';
 import { UserAutocomplete } from '../components/common/UserAutocomplete';
+import { TournamentBannerUpload } from '../components/tournaments/TournamentBannerUpload';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
@@ -71,8 +72,10 @@ export function TournamentEditPage() {
     checkInEndMinutes: 0,
   });
 
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [_fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [pendingBanner, setPendingBanner] = useState<Blob | null>(null);
+  const [shouldDeleteBanner, setShouldDeleteBanner] = useState(false);
 
   // Fetch tournament data
   const { data: tournament, isLoading } = useQuery({
@@ -182,7 +185,7 @@ export function TournamentEditPage() {
       const startDateTime = `${formData.startDate}T${formData.startTime}`;
       const endDateTime = formData.endDate ? `${formData.endDate}T${formData.endTime}` : null;
 
-      const { requireDeckRegistration, requireApproval, startTime, endTime, ...restFormData } = formData;
+      const { requireDeckRegistration, requireApproval, startTime, endTime, imageUrl: _imageUrl, ...restFormData } = formData;
       return tournamentService.updateTournament(id!, {
         ...restFormData,
         startDate: convertLocalDateToTimezoneUTC(startDateTime, formData.timezone),
@@ -193,7 +196,8 @@ export function TournamentEditPage() {
         description: formData.description || null,
         organizedBy: formData.organizedBy || null,
         timezone: formData.timezone,
-        imageUrl: formData.imageUrl || null,
+        // Don't send imageUrl - banner changes are handled via separate endpoints (POST/DELETE banner)
+        // This avoids validation issues with local paths like /uploads/...
         tournamentOrganizerId: formData.tournamentOrganizerId || undefined,
         headJudgeId: formData.headJudgeId || undefined,
         structure: formData.structure,
@@ -211,7 +215,19 @@ export function TournamentEditPage() {
         checkInEndMinutes: formData.checkInEndMinutes,
       });
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Handle banner changes
+      try {
+        if (shouldDeleteBanner && !pendingBanner) {
+          await tournamentService.deleteBanner(id!);
+        }
+        if (pendingBanner) {
+          await tournamentService.uploadBanner(id!, pendingBanner);
+        }
+      } catch (error) {
+        console.error('Error updating banner:', error);
+        // Don't block navigation, banner update failure is not critical
+      }
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
       queryClient.invalidateQueries({ queryKey: ['tournaments'] });
       showToast(t.tournaments.form.updateSuccess, 'success');
@@ -1259,55 +1275,22 @@ export function TournamentEditPage() {
                     />
                   </div>
 
-                  {/* Image URL */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      {t.tournaments.form.imageUrl} <span className="text-gray-500">({t.common.optional})</span>
-                    </label>
-                    <input
-                      type="url"
-                      value={formData.imageUrl}
-                      onChange={(e) => {
-                        setFormData({ ...formData, imageUrl: e.target.value });
-                        if (fieldErrors.imageUrl) {
-                          setFieldErrors({ ...fieldErrors, imageUrl: '' });
-                        }
-                      }}
-                      className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none focus:ring-2 ${
-                        fieldErrors.imageUrl
-                          ? 'border-red-500 focus:ring-red-500'
-                          : 'border-gray-600 focus:ring-purple-500'
-                      }`}
-                      placeholder="https://i.imgur.com/example.jpg"
-                    />
-                    {fieldErrors.imageUrl && (
-                      <p className="text-xs text-red-400 mt-1">
-                        {fieldErrors.imageUrl}
-                      </p>
-                    )}
-
-                    {/* Allowed services - Nested details */}
-                    <details className="mt-2">
-                      <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-300">
-                        {t.tournaments.form.allowedServices}
-                      </summary>
-                      <div className="mt-1 text-xs text-gray-400 pl-4">
-                        <a href="https://imgur.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">Imgur</a>,{' '}
-                        <a href="https://discord.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">Discord</a>,{' '}
-                        <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">Unsplash</a>,{' '}
-                        <a href="https://cloudinary.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">Cloudinary</a>,{' '}
-                        <a href="https://imagekit.io" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">ImageKit</a>,{' '}
-                        <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">GitHub</a>
-                      </div>
-                    </details>
-
-                    <p className="text-xs text-gray-500 mt-1">
-                      {t.tournaments.form.imageHelp}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {t.tournaments.form.imageSizeInfo}
-                    </p>
-                  </div>
+                  {/* Banner Upload */}
+                  <TournamentBannerUpload
+                    currentBannerUrl={tournament?.imageUrl}
+                    onBannerChange={(blob) => {
+                      setPendingBanner(blob);
+                      if (blob === null) {
+                        setShouldDeleteBanner(true);
+                      } else {
+                        setShouldDeleteBanner(false);
+                      }
+                    }}
+                    onDelete={() => {
+                      setShouldDeleteBanner(true);
+                      setPendingBanner(null);
+                    }}
+                  />
 
                   {/* Stream URL */}
                   <div>
@@ -1324,15 +1307,23 @@ export function TournamentEditPage() {
                   </div>
 
                   {/* Public Tournament */}
-                  <label className="flex items-center gap-3 cursor-pointer">
+                  <div className="flex items-start gap-3">
                     <input
                       type="checkbox"
+                      id="isPublic"
                       checked={formData.isPublic}
                       onChange={(e) => setFormData({ ...formData, isPublic: e.target.checked })}
-                      className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+                      className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
                     />
-                    <span className="text-gray-300">{t.tournaments.form.isPublic}</span>
-                  </label>
+                    <div>
+                      <label htmlFor="isPublic" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                        {t.tournaments.form.isPublic}
+                      </label>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {t.tournaments.form.isPublicHelp}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </details>
 

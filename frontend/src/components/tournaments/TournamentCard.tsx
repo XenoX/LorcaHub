@@ -136,7 +136,16 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
   };
 
   const canManage = tournament.userRoles.includes('creator') || tournament.userRoles.includes('organizer');
-  const imageUrl = tournament.imageUrl || defaultImageUrl;
+
+  const getImageUrl = (url: string | undefined | null): string | undefined => {
+    if (!url) return undefined;
+    if (url.startsWith('/uploads/')) {
+      return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${url}`;
+    }
+    return url;
+  };
+
+  const imageUrl = getImageUrl(tournament.imageUrl) || defaultImageUrl;
 
   return (
     <div className="relative bg-gray-800 rounded-lg border border-gray-700 hover:border-purple-500 transition-all overflow-hidden">
