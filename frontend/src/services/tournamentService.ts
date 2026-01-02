@@ -70,6 +70,26 @@ export const tournamentService = {
   },
 
   /**
+   * Upload tournament banner (creator/TO/admin only)
+   */
+  async uploadBanner(tournamentId: string, bannerBlob: Blob): Promise<Tournament> {
+    const formData = new FormData();
+    formData.append('banner', bannerBlob, 'banner.webp');
+    const response = await api.post<Tournament>(`/tournaments/${tournamentId}/banner`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  /**
+   * Delete tournament banner (creator/TO/admin only)
+   */
+  async deleteBanner(tournamentId: string): Promise<Tournament> {
+    const response = await api.delete<Tournament>(`/tournaments/${tournamentId}/banner`);
+    return response.data;
+  },
+
+  /**
    * Register for tournament
    */
   async registerForTournament(id: string, data: RegisterParticipantData): Promise<TournamentParticipant> {

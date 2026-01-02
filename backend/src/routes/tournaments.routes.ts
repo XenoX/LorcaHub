@@ -8,6 +8,8 @@ import { TournamentStandingsService } from '../services/tournament/TournamentSta
 import { TournamentHistoryService } from '../services/tournament/TournamentHistoryService';
 import { TournamentSocketService } from '../services/tournament/TournamentSocketService';
 import { MatchChatService } from '../services/tournament/MatchChatService';
+import { UploadService } from '../services/upload/UploadService';
+import { upload } from '../config/multer';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { MatchResultType } from '@prisma/client';
 import { sanitizeNestedUsers } from '../utils/userSanitizer';
@@ -491,6 +493,122 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
     res.json({ success: true });
   } catch (error: any) {
     return handleTournamentError(error, res, { UNAUTHORIZED: 'UNAUTHORIZED_TOURNAMENT_DELETE' });
+  }
+});
+
+// ============================================
+// BANNER UPLOAD
+// ============================================
+
+// Protected route: Upload tournament banner (creator/TO/admin only)
+router.post('/:id/banner', authenticate, upload.single('banner'), async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    // Get tournament to check permissions
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: {
+        creatorId: true,
+        tournamentOrganizerId: true,
+        imageUrl: true,
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+
+    // Check if user is creator, TO, or admin
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    const isCreator = tournament.creatorId === userId;
+    const isTO = tournament.tournamentOrganizerId === userId;
+    const isAdmin = user?.role === 'ADMIN';
+
+    if (!isCreator && !isTO && !isAdmin) {
+      return res.status(403).json({ error: 'NO_PERMISSION' });
+    }
+
+    // Check if file was uploaded
+    if (!req.file) {
+      return res.status(400).json({ error: 'NO_FILE_UPLOADED' });
+    }
+
+    // Delete old banner if it's a local file
+    if (tournament.imageUrl) {
+      await UploadService.deleteTournamentBanner(tournament.imageUrl);
+    }
+
+    // Process and save banner
+    const bannerUrl = await UploadService.processTournamentBanner(req.file);
+
+    // Update tournament with new banner URL
+    const updatedTournament = await prisma.tournament.update({
+      where: { id },
+      data: { imageUrl: bannerUrl },
+    });
+
+    res.json(updatedTournament);
+  } catch (error: any) {
+    console.error('Error uploading tournament banner:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Protected route: Delete tournament banner (creator/TO/admin only)
+router.delete('/:id/banner', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+
+    // Get tournament to check permissions
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: {
+        creatorId: true,
+        tournamentOrganizerId: true,
+        imageUrl: true,
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
+    }
+
+    // Check if user is creator, TO, or admin
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+
+    const isCreator = tournament.creatorId === userId;
+    const isTO = tournament.tournamentOrganizerId === userId;
+    const isAdmin = user?.role === 'ADMIN';
+
+    if (!isCreator && !isTO && !isAdmin) {
+      return res.status(403).json({ error: 'NO_PERMISSION' });
+    }
+
+    // Delete banner file if it's a local file
+    if (tournament.imageUrl) {
+      await UploadService.deleteTournamentBanner(tournament.imageUrl);
+    }
+
+    // Update tournament to remove banner URL
+    const updatedTournament = await prisma.tournament.update({
+      where: { id },
+      data: { imageUrl: null },
+    });
+
+    res.json(updatedTournament);
+  } catch (error: any) {
+    console.error('Error deleting tournament banner:', error);
+    res.status(500).json({ error: error.message });
   }
 });
 

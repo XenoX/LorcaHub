@@ -7,24 +7,54 @@ interface ImageCropModalProps {
   imageFile: File | null;
   onCrop: (blob: Blob) => void;
   onCancel: () => void;
+  mode?: 'avatar' | 'banner';
 }
 
-export function ImageCropModal({ isOpen, imageFile, onCrop, onCancel }: ImageCropModalProps) {
+// Banner output dimensions
+const BANNER_OUTPUT_WIDTH = 1200;
+const BANNER_OUTPUT_HEIGHT = 400;
+
+export function ImageCropModal({ isOpen, imageFile, onCrop, onCancel, mode = 'avatar' }: ImageCropModalProps) {
   const { t } = useLanguage();
   const editorRef = useRef<AvatarEditor>(null);
   const [scale, setScale] = useState(1);
   const [rotate, setRotate] = useState(0);
 
+  const isAvatarMode = mode === 'avatar';
+
+  // Editor dimensions based on mode
+  const editorWidth = isAvatarMode ? 300 : 450;
+  const editorHeight = isAvatarMode ? 300 : 150;
+  const borderRadius = isAvatarMode ? 150 : 0;
+
   const handleCrop = useCallback(async () => {
     if (editorRef.current) {
       const canvas = editorRef.current.getImage();
-      canvas.toBlob((blob) => {
-        if (blob) {
-          onCrop(blob);
+
+      if (isAvatarMode) {
+        // Avatar mode: use canvas directly
+        canvas.toBlob((blob) => {
+          if (blob) {
+            onCrop(blob);
+          }
+        }, 'image/webp', 0.9);
+      } else {
+        // Banner mode: scale up to 1200x400
+        const scaledCanvas = document.createElement('canvas');
+        scaledCanvas.width = BANNER_OUTPUT_WIDTH;
+        scaledCanvas.height = BANNER_OUTPUT_HEIGHT;
+        const ctx = scaledCanvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(canvas, 0, 0, BANNER_OUTPUT_WIDTH, BANNER_OUTPUT_HEIGHT);
+          scaledCanvas.toBlob((blob) => {
+            if (blob) {
+              onCrop(blob);
+            }
+          }, 'image/webp', 0.85);
         }
-      }, 'image/webp', 0.9);
+      }
     }
-  }, [onCrop]);
+  }, [onCrop, isAvatarMode]);
 
   if (!isOpen || !imageFile) return null;
 
@@ -46,15 +76,15 @@ export function ImageCropModal({ isOpen, imageFile, onCrop, onCancel }: ImageCro
         </div>
 
         {/* Editor */}
-        <div className="flex justify-center bg-gray-900 rounded-lg p-4">
+        <div className="flex justify-center bg-gray-900 rounded-lg p-4 overflow-x-auto">
           <AvatarEditor
             ref={editorRef}
             image={imageFile}
-            width={300}
-            height={300}
+            width={editorWidth}
+            height={editorHeight}
             border={50}
-            borderRadius={150} // Circular crop
-            color={[0, 0, 0, 0.6]} // Semi-transparent black overlay
+            borderRadius={borderRadius}
+            color={[0, 0, 0, 0.6]}
             scale={scale}
             rotate={rotate}
           />

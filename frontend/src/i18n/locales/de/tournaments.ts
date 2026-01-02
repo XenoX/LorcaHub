@@ -435,20 +435,18 @@ export const tournaments = {
     timezoneRequired: 'Zeitzone *',
     timezoneWarning: '⚠️ Turnierdaten werden in dieser Zeitzone interpretiert',
 
-    imageUrl: 'Turnierbild-URL',
-    imageUrlPlaceholder: 'https://...',
-    imageError: '❌ URL muss auf ein Bild zeigen, das auf einem der folgenden Dienste gehostet wird:',
-    allowedServices: 'Zugelassene Dienste:',
-    imageServices: [
-      'Imgur (imgur.com)',
-      'Discord (cdn.discordapp.com)',
-      'Imgbb (i.ibb.co)',
-      'Google Drive (drive.google.com)',
-      'Dropbox (dropbox.com)',
-      'Cloudinary (res.cloudinary.com)'
-    ],
-    imageHelp: 'Falls nicht angegeben, wird ein Standardbild angezeigt',
-    imageSizeInfo: 'Optimale Größe: 1534×320 Pixel. Bei abweichender Größe wird das Bild automatisch angepasst, wobei Teile abgeschnitten werden können.',
+    // Banner upload
+    banner: {
+      label: 'Turnierbanner',
+      upload: 'Banner hochladen',
+      change: 'Banner ändern',
+      delete: 'Löschen',
+      noBanner: 'Kein Banner hochgeladen',
+      help: 'Max 2MB • PNG, JPG, WEBP • Min 600x200px • Verhältnis 3:1',
+      errorSize: 'Dateigröße muss unter 2MB liegen',
+      errorType: 'Ungültiger Dateityp. Nur JPEG, PNG und WEBP sind erlaubt.',
+      errorDimensions: 'Bildabmessungen müssen mindestens 600x200px betragen',
+    },
 
     streamUrl: 'Stream-Link',
     streamUrlPlaceholder: 'https://twitch.tv/...',
@@ -456,6 +454,7 @@ export const tournaments = {
     proxiesAllowed: 'Proxies erlaubt',
 
     isPublic: 'Öffentliches Turnier',
+    isPublicHelp: 'Das Turnier wird für alle in der Turnierliste der Website sichtbar sein (nach Veröffentlichung)',
 
     // Buttons
     cancel: 'Abbrechen',

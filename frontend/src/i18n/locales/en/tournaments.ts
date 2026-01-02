@@ -435,20 +435,18 @@ export const tournaments = {
     timezoneRequired: 'Timezone *',
     timezoneWarning: '⚠️ Tournament dates will be interpreted in this timezone',
 
-    imageUrl: 'Tournament Image URL',
-    imageUrlPlaceholder: 'https://...',
-    imageError: '❌ URL must point to an image hosted on one of the following services:',
-    allowedServices: 'Allowed services:',
-    imageServices: [
-      'Imgur (imgur.com)',
-      'Discord (cdn.discordapp.com)',
-      'Imgbb (i.ibb.co)',
-      'Google Drive (drive.google.com)',
-      'Dropbox (dropbox.com)',
-      'Cloudinary (res.cloudinary.com)'
-    ],
-    imageHelp: 'If not specified, a default image will be displayed',
-    imageSizeInfo: 'Optimal size: 1534×320 pixels. If the image has a different size, it will automatically adapt but some parts may be cropped.',
+    // Banner upload
+    banner: {
+      label: 'Tournament Banner',
+      upload: 'Upload Banner',
+      change: 'Change Banner',
+      delete: 'Delete',
+      noBanner: 'No banner uploaded',
+      help: 'Max 2MB • PNG, JPG, WEBP • Min 600x200px • Ratio 3:1',
+      errorSize: 'File size must be less than 2MB',
+      errorType: 'Invalid file type. Only JPEG, PNG and WEBP are allowed.',
+      errorDimensions: 'Image dimensions must be at least 600x200px',
+    },
 
     streamUrl: 'Stream Link',
     streamUrlPlaceholder: 'https://twitch.tv/...',
@@ -456,6 +454,7 @@ export const tournaments = {
     proxiesAllowed: 'Proxies Allowed',
 
     isPublic: 'Public Tournament',
+    isPublicHelp: 'The tournament will be visible to everyone in the site\'s tournament list (once published)',
 
     // Buttons
     cancel: 'Cancel',
