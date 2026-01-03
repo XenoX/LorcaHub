@@ -106,13 +106,14 @@ export function MyTournamentsPage() {
 
   // Count tournaments by role
   const roleCounts = useMemo(() => {
-    if (!tournaments) return { all: 0, creator: 0, organizer: 0, headJudge: 0, participant: 0 };
+    if (!tournaments) return { all: 0, creator: 0, admin: 0, headJudge: 0, judge: 0, participant: 0 };
 
     return {
       all: tournaments.length,
       creator: tournaments.filter((t) => t.userRoles.includes('creator')).length,
-      organizer: tournaments.filter((t) => t.userRoles.includes('organizer')).length,
+      admin: tournaments.filter((t) => t.userRoles.includes('admin')).length,
       headJudge: tournaments.filter((t) => t.userRoles.includes('headJudge')).length,
+      judge: tournaments.filter((t) => t.userRoles.includes('judge')).length,
       participant: tournaments.filter((t) => t.userRoles.includes('participant')).length,
     };
   }, [tournaments]);
@@ -176,8 +177,9 @@ export function MyTournamentsPage() {
               >
                 <option value="all">{t.tournaments.myTournaments.allRoles} ({roleCounts.all})</option>
                 <option value="creator">{t.tournaments.myTournaments.created} ({roleCounts.creator})</option>
-                <option value="organizer">{t.tournaments.myTournaments.organizer} ({roleCounts.organizer})</option>
+                <option value="admin">{t.tournaments.roles.admin || 'Admin'} ({roleCounts.admin})</option>
                 <option value="headJudge">{t.tournaments.myTournaments.headJudge} ({roleCounts.headJudge})</option>
+                <option value="judge">{t.tournaments.roles.judge} ({roleCounts.judge})</option>
                 <option value="participant">{t.tournaments.myTournaments.participant} ({roleCounts.participant})</option>
               </select>
             </div>

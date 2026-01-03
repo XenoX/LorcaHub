@@ -1,8 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Info, Gavel, Video } from 'lucide-react';
+import { X, Info, Video } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
-import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { tournamentService } from '../../services/tournamentService';
 import { DeckSelector } from './DeckSelector';
@@ -43,11 +42,7 @@ interface TournamentRegistrationModalProps {
 export function TournamentRegistrationModal({ tournament, onClose }: TournamentRegistrationModalProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const { user } = useAuth();
   const t = useTranslation();
-
-  // Check if user is head judge
-  const isHeadJudge = tournament.headJudgeId === user?.id;
 
   // Check if tournament is completely full (including waitlist)
   const isPlayerRoleFull = useMemo(() => {
@@ -76,17 +71,9 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
   }, [tournament, inCheckInPeriod]);
 
   const [selectedRole, setSelectedRole] = useState<ParticipantRole>(() => {
-    // If player role is full and user is head judge, default to STREAMER
-    if (isPlayerRoleFull && isHeadJudge) {
-      return ParticipantRole.STREAMER;
-    }
-    // If player role is full but user is not head judge, default to JUDGE
+    // If player role is full, default to STREAMER
     if (isPlayerRoleFull) {
-      return ParticipantRole.JUDGE;
-    }
-    // If user is head judge but player role not full, default to PLAYER
-    if (isHeadJudge) {
-      return ParticipantRole.PLAYER;
+      return ParticipantRole.STREAMER;
     }
     // Default to PLAYER
     return ParticipantRole.PLAYER;
@@ -134,7 +121,6 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
 
   const roles = [
     { value: ParticipantRole.PLAYER, label: t.tournaments.registrationModal.playerRole, description: t.tournaments.registrationModal.playerDescription },
-    { value: ParticipantRole.JUDGE, label: t.tournaments.registrationModal.judgeRole, description: t.tournaments.registrationModal.judgeDescription },
     { value: ParticipantRole.STREAMER, label: t.tournaments.registrationModal.streamerRole, description: t.tournaments.registrationModal.streamerDescription },
   ];
 
@@ -188,18 +174,9 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
                 </p>
               </div>
             )}
-            {isHeadJudge && (
-              <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-3 mb-2">
-                <p className="text-amber-300 text-sm">
-                  <strong>{t.tournaments.registrationModal.headJudgeWarningStrong}</strong> {t.tournaments.registrationModal.headJudgeWarning}
-                </p>
-              </div>
-            )}
             <div className="flex flex-wrap gap-2">
               {roles.map((role) => {
-                const isDisabled =
-                  (role.value === ParticipantRole.PLAYER && isPlayerRoleFull) ||
-                  (role.value === ParticipantRole.JUDGE && isHeadJudge);
+                const isDisabled = role.value === ParticipantRole.PLAYER && isPlayerRoleFull;
                 return (
                   <button
                     key={role.value}
@@ -237,12 +214,10 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
                         )}
                       </div>
                       <span className={`font-medium flex items-center gap-1.5 ${isDisabled ? 'text-gray-600' : 'text-white'}`}>
-                        {role.value === ParticipantRole.JUDGE && <Gavel size={14} className={isDisabled ? 'text-gray-600' : 'text-red-400'} />}
                         {role.value === ParticipantRole.STREAMER && <Video size={14} className={isDisabled ? 'text-gray-600' : 'text-purple-400'} />}
                         {role.label}
                       </span>
                       {isDisabled && role.value === ParticipantRole.PLAYER && <span className="text-xs text-gray-500">({t.tournaments.registrationModal.fullBadge})</span>}
-                      {isDisabled && role.value === ParticipantRole.JUDGE && <span className="text-xs text-gray-500">({t.tournaments.registrationModal.headJudgeBadge})</span>}
                     </div>
                   </button>
                 );

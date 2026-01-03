@@ -11,7 +11,7 @@ import { MatchChatService } from '../services/tournament/MatchChatService';
 import { UploadService } from '../services/upload/UploadService';
 import { upload } from '../config/multer';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
-import { MatchResultType } from '@prisma/client';
+import { MatchResultType, TournamentRole } from '@prisma/client';
 import { sanitizeNestedUsers } from '../utils/userSanitizer';
 
 const router = Router();
@@ -146,8 +146,6 @@ const createTournamentSchema = z.object({
   organizedBy: z.string().max(100).optional(),
   timezone: z.string().min(1).max(100),
   imageUrl: imageUrlSchema.optional().nullable(),
-  tournamentOrganizerId: z.string().optional(),
-  headJudgeId: z.string().optional(),
   structure: z.enum(['SWISS', 'SINGLE_ELIMINATION', 'HYBRID']).optional().default('SWISS'),
   numberOfRounds: z.number().int().min(1).max(15).optional(),
   matchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional().default('BO3'),
@@ -184,8 +182,6 @@ const updateTournamentSchema = z.object({
   organizedBy: z.string().max(100).optional().nullable(),
   timezone: z.string().min(1).max(100).optional(),
   imageUrl: imageUrlSchema.optional().nullable(),
-  tournamentOrganizerId: z.string().optional().nullable(),
-  headJudgeId: z.string().optional().nullable(),
   status: z.enum(['DRAFT', 'PUBLISHED', 'ONGOING', 'COMPLETED', 'CANCELLED']).optional(),
   structure: z.enum(['SWISS', 'SINGLE_ELIMINATION', 'HYBRID']).optional(),
   numberOfRounds: z.number().int().min(1).max(15).optional().nullable(),
@@ -206,7 +202,7 @@ const updateTournamentSchema = z.object({
 });
 
 const registerParticipantSchema = z.object({
-  role: z.enum(['PLAYER', 'JUDGE', 'STREAMER']),
+  role: z.enum(['PLAYER', 'STREAMER']),
   deckId: z.string().optional(),
   streamUrl: z.string().url().optional(),
   notes: z.string().max(500).optional(),
@@ -301,7 +297,9 @@ router.put('/:id/broadcast', authenticate, async (req: AuthRequest, res: Respons
       where: { id },
       select: {
         creatorId: true,
-        tournamentOrganizerId: true,
+        staff: {
+          where: { userId, role: 'ADMIN' },
+        },
       },
     });
 
@@ -309,17 +307,17 @@ router.put('/:id/broadcast', authenticate, async (req: AuthRequest, res: Respons
       return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
     }
 
-    // Check if user is creator, TO, or admin
+    // Check if user is creator, staff admin, or LH admin
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { role: true },
     });
 
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isAdmin = user?.role === 'ADMIN';
+    const isStaffAdmin = tournament.staff.length > 0;
+    const isLHAdmin = user?.role === 'ADMIN';
 
-    if (!isCreator && !isTO && !isAdmin) {
+    if (!isCreator && !isStaffAdmin && !isLHAdmin) {
       return res.status(403).json({ error: 'NO_PERMISSION' });
     }
 
@@ -513,7 +511,9 @@ router.post('/:id/banner', authenticate, upload.single('banner'), async (req: Au
       where: { id },
       select: {
         creatorId: true,
-        tournamentOrganizerId: true,
+        staff: {
+          where: { userId, role: 'ADMIN' },
+        },
         imageUrl: true,
       },
     });
@@ -522,17 +522,17 @@ router.post('/:id/banner', authenticate, upload.single('banner'), async (req: Au
       return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
     }
 
-    // Check if user is creator, TO, or admin
+    // Check if user is creator, staff admin, or LH admin
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { role: true },
     });
 
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isAdmin = user?.role === 'ADMIN';
+    const isStaffAdmin = tournament.staff.length > 0;
+    const isLHAdmin = user?.role === 'ADMIN';
 
-    if (!isCreator && !isTO && !isAdmin) {
+    if (!isCreator && !isStaffAdmin && !isLHAdmin) {
       return res.status(403).json({ error: 'NO_PERMISSION' });
     }
 
@@ -562,7 +562,7 @@ router.post('/:id/banner', authenticate, upload.single('banner'), async (req: Au
   }
 });
 
-// Protected route: Delete tournament banner (creator/TO/admin only)
+// Protected route: Delete tournament banner (creator/staff admin/LH admin only)
 router.delete('/:id/banner', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -573,7 +573,9 @@ router.delete('/:id/banner', authenticate, async (req: AuthRequest, res: Respons
       where: { id },
       select: {
         creatorId: true,
-        tournamentOrganizerId: true,
+        staff: {
+          where: { userId, role: 'ADMIN' },
+        },
         imageUrl: true,
       },
     });
@@ -582,17 +584,17 @@ router.delete('/:id/banner', authenticate, async (req: AuthRequest, res: Respons
       return res.status(404).json({ error: 'TOURNAMENT_NOT_FOUND' });
     }
 
-    // Check if user is creator, TO, or admin
+    // Check if user is creator, staff admin, or LH admin
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { role: true },
     });
 
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isAdmin = user?.role === 'ADMIN';
+    const isStaffAdmin = tournament.staff.length > 0;
+    const isLHAdmin = user?.role === 'ADMIN';
 
-    if (!isCreator && !isTO && !isAdmin) {
+    if (!isCreator && !isStaffAdmin && !isLHAdmin) {
       return res.status(403).json({ error: 'NO_PERMISSION' });
     }
 
@@ -924,8 +926,9 @@ router.post('/:id/rounds/:roundId/start-timer', authenticate, async (req: AuthRe
       where: { id },
       select: {
         creatorId: true,
-        tournamentOrganizerId: true,
-        headJudgeId: true,
+        staff: {
+          where: { userId },
+        },
       },
     });
 
@@ -939,11 +942,10 @@ router.post('/:id/rounds/:roundId/start-timer', authenticate, async (req: AuthRe
     });
 
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isHeadJudge = tournament.headJudgeId === userId;
-    const isAdmin = user?.role === 'ADMIN';
+    const isStaff = tournament.staff.length > 0;
+    const isLHAdmin = user?.role === 'ADMIN';
 
-    if (!isCreator && !isTO && !isHeadJudge && !isAdmin) {
+    if (!isCreator && !isStaff && !isLHAdmin) {
       return res.status(403).json({ error: 'NO_PERMISSION' });
     }
 
@@ -1193,8 +1195,9 @@ router.post('/:id/matches/:matchId/time-extension', authenticate, async (req: Au
       where: { id },
       select: {
         creatorId: true,
-        tournamentOrganizerId: true,
-        headJudgeId: true,
+        staff: {
+          where: { userId },
+        },
       },
     });
 
@@ -1208,21 +1211,10 @@ router.post('/:id/matches/:matchId/time-extension', authenticate, async (req: Au
     });
 
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isHeadJudge = tournament.headJudgeId === userId;
-    const isAdmin = user?.role === 'ADMIN';
+    const isStaff = tournament.staff.length > 0;
+    const isLHAdmin = user?.role === 'ADMIN';
 
-    // Vérifier si c'est un judge approuvé
-    const isApprovedJudge = await prisma.tournamentParticipant.findFirst({
-      where: {
-        tournamentId: id,
-        userId,
-        role: 'JUDGE',
-        status: 'APPROVED',
-      },
-    });
-
-    if (!isCreator && !isTO && !isHeadJudge && !isAdmin && !isApprovedJudge) {
+    if (!isCreator && !isStaff && !isLHAdmin) {
       return res.status(403).json({ error: 'NO_PERMISSION' });
     }
 
@@ -1280,10 +1272,16 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
     const { id } = req.params;
     const userId = req.userId;
 
-    // Get tournament with head judge info
+    // Get tournament with staff info
     const tournament = await prisma.tournament.findUnique({
       where: { id },
-      select: { status: true, publicDecklists: true, headJudgeId: true },
+      select: {
+        status: true,
+        publicDecklists: true,
+        staff: userId ? {
+          where: { userId },
+        } : false,
+      },
     });
 
     if (!tournament) {
@@ -1293,28 +1291,17 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
     const standings = await TournamentStandingsService.getStandings(id);
 
     // Check if user can view decks
-    // Decks are visible if: tournament is completed, publicDecklists is enabled, user is head judge, or user is approved judge
+    // Decks are visible if: tournament is completed, publicDecklists is enabled, or user is a staff judge
     let canViewDecks = tournament.status === 'COMPLETED' || tournament.publicDecklists;
 
     if (userId && !canViewDecks) {
-      // Head Judge can view decks
-      if (tournament.headJudgeId === userId) {
+      // Staff judges (HEAD_JUDGE or JUDGE) can view decks
+      const staffArray = tournament.staff as any[];
+      const isStaffJudge = staffArray && staffArray.some(
+        (s: any) => s.role === 'HEAD_JUDGE' || s.role === 'JUDGE'
+      );
+      if (isStaffJudge) {
         canViewDecks = true;
-      }
-
-      // Check if user is an approved judge
-      if (!canViewDecks) {
-        const judgeParticipation = await prisma.tournamentParticipant.findFirst({
-          where: {
-            tournamentId: id,
-            userId,
-            role: 'JUDGE',
-            status: 'APPROVED',
-          },
-        });
-        if (judgeParticipation) {
-          canViewDecks = true;
-        }
       }
     }
 
@@ -1349,8 +1336,9 @@ router.post('/:id/standings/recalculate', authenticate, async (req: AuthRequest,
       where: { id },
       select: {
         creatorId: true,
-        tournamentOrganizerId: true,
-        headJudgeId: true,
+        staff: {
+          where: { userId },
+        },
       },
     });
 
@@ -1359,11 +1347,10 @@ router.post('/:id/standings/recalculate', authenticate, async (req: AuthRequest,
     }
 
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isHeadJudge = tournament.headJudgeId === userId;
-    const isAdmin = userRole === 'ADMIN';
+    const isStaff = tournament.staff.length > 0;
+    const isLHAdmin = userRole === 'ADMIN';
 
-    if (!isCreator && !isTO && !isHeadJudge && !isAdmin) {
+    if (!isCreator && !isStaff && !isLHAdmin) {
       return res.status(403).json({ error: 'UNAUTHORIZED' });
     }
 
@@ -1411,6 +1398,301 @@ router.get('/:id/history', async (req: AuthRequest, res: Response) => {
 
     const history = await TournamentHistoryService.getHistory(id);
     res.json(sanitizeNestedUsers(history));
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================
+// STAFF MANAGEMENT ROUTES
+// ============================================
+
+// Zod schema for staff management
+const addStaffSchema = z.object({
+  userId: z.string().min(1),
+  role: z.enum(['ADMIN', 'HEAD_JUDGE', 'JUDGE']),
+});
+
+const updateStaffSchema = z.object({
+  role: z.enum(['ADMIN', 'HEAD_JUDGE', 'JUDGE']),
+});
+
+// Get tournament staff
+router.get('/:id/staff', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.userId!;
+
+    // Check if user can manage tournament
+    const [tournament, user] = await Promise.all([
+      prisma.tournament.findUnique({
+        where: { id },
+        select: {
+          creatorId: true,
+          staff: {
+            where: { userId, role: TournamentRole.ADMIN },
+          },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      }),
+    ]);
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    const isLHAdmin = user?.role === 'ADMIN';
+    const isCreator = tournament.creatorId === userId;
+    const isStaffAdmin = tournament.staff.length > 0;
+
+    if (!isLHAdmin && !isCreator && !isStaffAdmin) {
+      return res.status(403).json({ error: 'Permission denied' });
+    }
+
+    // Fetch all staff members
+    const staff = await prisma.tournamentStaff.findMany({
+      where: { tournamentId: id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+      orderBy: [
+        { role: 'asc' },
+        { createdAt: 'asc' },
+      ],
+    });
+
+    res.json(sanitizeNestedUsers(staff));
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Add staff member to tournament
+router.post('/:id/staff', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.userId!;
+
+    const validatedData = addStaffSchema.parse(req.body);
+
+    // Check if user can manage tournament
+    const [tournament, user] = await Promise.all([
+      prisma.tournament.findUnique({
+        where: { id },
+        select: {
+          creatorId: true,
+          staff: {
+            where: { userId, role: TournamentRole.ADMIN },
+          },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      }),
+    ]);
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    const isLHAdmin = user?.role === 'ADMIN';
+    const isCreator = tournament.creatorId === userId;
+    const isStaffAdmin = tournament.staff.length > 0;
+
+    if (!isLHAdmin && !isCreator && !isStaffAdmin) {
+      return res.status(403).json({ error: 'Permission denied' });
+    }
+
+    // Check if user to add exists
+    const targetUser = await prisma.user.findUnique({
+      where: { id: validatedData.userId },
+    });
+
+    if (!targetUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    // Check if user is already staff
+    const existingStaff = await prisma.tournamentStaff.findUnique({
+      where: {
+        tournamentId_userId: {
+          tournamentId: id,
+          userId: validatedData.userId,
+        },
+      },
+    });
+
+    if (existingStaff) {
+      return res.status(400).json({ error: 'User is already a staff member' });
+    }
+
+    // Create staff entry
+    const staff = await prisma.tournamentStaff.create({
+      data: {
+        tournamentId: id,
+        userId: validatedData.userId,
+        role: validatedData.role as TournamentRole,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    res.status(201).json(sanitizeNestedUsers(staff));
+  } catch (error: any) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Update staff member role
+router.patch('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, staffId } = req.params;
+    const userId = req.userId!;
+
+    const validatedData = updateStaffSchema.parse(req.body);
+
+    // Check if user can manage tournament
+    const [tournament, user] = await Promise.all([
+      prisma.tournament.findUnique({
+        where: { id },
+        select: {
+          creatorId: true,
+          staff: {
+            where: { userId, role: TournamentRole.ADMIN },
+          },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      }),
+    ]);
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    const isLHAdmin = user?.role === 'ADMIN';
+    const isCreator = tournament.creatorId === userId;
+    const isStaffAdmin = tournament.staff.length > 0;
+
+    if (!isLHAdmin && !isCreator && !isStaffAdmin) {
+      return res.status(403).json({ error: 'Permission denied' });
+    }
+
+    // Check if staff entry exists
+    const existingStaff = await prisma.tournamentStaff.findUnique({
+      where: { id: staffId },
+    });
+
+    if (!existingStaff || existingStaff.tournamentId !== id) {
+      return res.status(404).json({ error: 'Staff member not found' });
+    }
+
+    // Update staff role
+    const staff = await prisma.tournamentStaff.update({
+      where: { id: staffId },
+      data: {
+        role: validatedData.role as TournamentRole,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+      },
+    });
+
+    res.json(sanitizeNestedUsers(staff));
+  } catch (error: any) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Remove staff member from tournament
+router.delete('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, staffId } = req.params;
+    const userId = req.userId!;
+
+    // Check if user can manage tournament
+    const [tournament, user] = await Promise.all([
+      prisma.tournament.findUnique({
+        where: { id },
+        select: {
+          creatorId: true,
+          staff: {
+            where: { userId, role: TournamentRole.ADMIN },
+          },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      }),
+    ]);
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    const isLHAdmin = user?.role === 'ADMIN';
+    const isCreator = tournament.creatorId === userId;
+    const isStaffAdmin = tournament.staff.length > 0;
+
+    if (!isLHAdmin && !isCreator && !isStaffAdmin) {
+      return res.status(403).json({ error: 'Permission denied' });
+    }
+
+    // Check if staff entry exists
+    const existingStaff = await prisma.tournamentStaff.findUnique({
+      where: { id: staffId },
+    });
+
+    if (!existingStaff || existingStaff.tournamentId !== id) {
+      return res.status(404).json({ error: 'Staff member not found' });
+    }
+
+    // Prevent removing the tournament creator (they're not in staff but let's be safe)
+    if (existingStaff.userId === tournament.creatorId) {
+      return res.status(400).json({ error: 'Cannot remove the tournament creator from staff' });
+    }
+
+    // Delete staff entry
+    await prisma.tournamentStaff.delete({
+      where: { id: staffId },
+    });
+
+    res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

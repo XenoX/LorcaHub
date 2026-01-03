@@ -9,7 +9,7 @@ import { MatchIncidentModal } from './MatchIncidentModal';
 import { DecklistViewModal } from './DecklistViewModal';
 import { TimeExtensionModal } from './TimeExtensionModal';
 import type { TournamentMatch, Tournament, TournamentRound } from '../../types/tournament.types';
-import { TournamentMatchStatus, TournamentStatus, MatchResultType, MatchFormat, RoundType, TournamentStructure, ParticipantRole } from '../../types/tournament.types';
+import { TournamentMatchStatus, TournamentStatus, MatchResultType, MatchFormat, RoundType, TournamentStructure, TournamentRole, ParticipantRole } from '../../types/tournament.types';
 import { tournamentService } from '../../services/tournamentService';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -236,12 +236,13 @@ export function MatchesTable({
     // ADMIN can always override
     if (currentUserRole === 'ADMIN') return true;
 
-    // Only Creator, TO, and Head Judge can override (NOT regular judges)
+    // Only Creator and staff ADMIN/HEAD_JUDGE can override (NOT regular judges)
     const isCreator = tournament.creatorId === currentUserId;
-    const isTO = tournament.tournamentOrganizerId === currentUserId;
-    const isHeadJudge = tournament.headJudgeId === currentUserId;
+    const staffEntry = tournament.staff?.find(s => s.userId === currentUserId);
+    const isStaffAdmin = staffEntry?.role === TournamentRole.ADMIN;
+    const isStaffHeadJudge = staffEntry?.role === TournamentRole.HEAD_JUDGE;
 
-    return isCreator || isTO || isHeadJudge;
+    return isCreator || isStaffAdmin || isStaffHeadJudge;
   };
 
   const getResultBadge = (match: TournamentMatch) => {

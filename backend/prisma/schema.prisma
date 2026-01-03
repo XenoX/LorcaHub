@@ -221,8 +221,7 @@ model User {
   teamApplications TeamApplication[]
   teamInvitesCreated TeamInvite[]
   tournaments       Tournament[] @relation("TournamentCreator")
-  tournamentsAsTO   Tournament[] @relation("TournamentOrganizer")
-  tournamentsAsJudge Tournament[] @relation("TournamentHeadJudge")
+  tournamentStaffMemberships TournamentStaff[]
   tournamentParticipations TournamentParticipant[]
   participantCheckIns      TournamentParticipant[] @relation("ParticipantCheckedInBy")
 
@@ -735,8 +734,13 @@ enum TournamentFormat {
 
 enum ParticipantRole {
   PLAYER
-  JUDGE
   STREAMER
+}
+
+enum TournamentRole {
+  ADMIN
+  HEAD_JUDGE
+  JUDGE
 }
 
 enum ParticipantStatus {
@@ -863,13 +867,10 @@ model Tournament {
 
   // Rôles officiels
   creatorId       String
-  tournamentOrganizerId String?       // TO (peut être différent du créateur)
-  headJudgeId     String?            // Head Judge
 
   // Relations
   creator         User @relation("TournamentCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  tournamentOrganizer User? @relation("TournamentOrganizer", fields: [tournamentOrganizerId], references: [id])
-  headJudge       User? @relation("TournamentHeadJudge", fields: [headJudgeId], references: [id])
+  staff           TournamentStaff[]
 
   participants    TournamentParticipant[]
   rounds          TournamentRound[]
@@ -883,8 +884,6 @@ model Tournament {
 
   @@index([status, isPublic, startDate])
   @@index([creatorId])
-  @@index([tournamentOrganizerId])
-  @@index([headJudgeId])
 }
 
 model TournamentParticipant {
@@ -1072,6 +1071,23 @@ model TournamentActionHistory {
   @@index([tournamentId, createdAt])
   @@index([userId])
   @@index([actionType])
+}
+
+model TournamentStaff {
+  id           String         @id @default(cuid())
+  tournamentId String
+  userId       String
+  role         TournamentRole
+
+  // Relations
+  tournament   Tournament     @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime       @default(now())
+
+  @@unique([tournamentId, userId])
+  @@index([tournamentId])
+  @@index([userId])
 }
 
 model TournamentMatchIncident {
