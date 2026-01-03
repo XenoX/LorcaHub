@@ -2401,13 +2401,12 @@ export function DeckBuilderPage() {
                                     const isFullyOwned = totalOwned >= required;
                                     const isPartiallyOwned = totalOwned > 0 && totalOwned < required;
 
-                                    // Calculate badge color based on quantity
-                                    const getBadgeColor = (qty: number) => {
-                                      if (qty === 1) return 'bg-blue-600';
-                                      if (qty === 2) return 'bg-purple-600';
-                                      if (qty === 3) return 'bg-violet-600';
-                                      if (qty >= 4) return 'bg-amber-600';
-                                      return 'bg-purple-600';
+                                    // Get badge text color based on quantity
+                                    const getBadgeTextColor = (qty: number) => {
+                                      if (qty === 1) return '#60A5FA'; // blue-400
+                                      if (qty === 2) return '#A78BFA'; // violet-400
+                                      if (qty === 3) return '#F472B6'; // pink-400
+                                      return '#FBBF24'; // amber-400 for 4+
                                     };
 
                                     if (viewMode === 'stack') {
@@ -2622,8 +2621,17 @@ export function DeckBuilderPage() {
                                               />
                                             </div>
                                             {/* Quantity badge - hide on hover/touch for owners */}
-                                            <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg ${isOwner && !isEditingOrder ? `group-hover/badge:opacity-0 ${activeActionWheel === deckCard.id ? 'opacity-0' : ''}` : ''} transition-opacity`}>
-                                              {quantity}
+                                            <div
+                                              className={`absolute shadow-lg z-20 flex items-center ${isOwner && !isEditingOrder ? `group-hover/badge:opacity-0 ${activeActionWheel === deckCard.id ? 'opacity-0' : ''}` : ''} transition-opacity`}
+                                              style={{
+                                                top: '-8px',
+                                                right: '-4px',
+                                                backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                                                borderRadius: '8px',
+                                                padding: '1px 8px 6px',
+                                              }}
+                                            >
+                                              <span className="font-bold text-2xl" style={{ color: getBadgeTextColor(quantity) }}>{quantity}</span>
                                             </div>
 
                                             {/* Action wheel - only for owner */}
@@ -2900,13 +2908,12 @@ export function DeckBuilderPage() {
                                 const cardName = translation?.name ?? 'Card';
                                 const quantity = deckCard.quantity;
 
-                                // Calculate badge color based on quantity
-                                const getBadgeColor = (qty: number) => {
-                                  if (qty === 1) return 'bg-blue-600';
-                                  if (qty === 2) return 'bg-purple-600';
-                                  if (qty === 3) return 'bg-violet-600';
-                                  if (qty >= 4) return 'bg-amber-600';
-                                  return 'bg-purple-600';
+                                // Get badge text color based on quantity
+                                const getBadgeTextColor = (qty: number) => {
+                                  if (qty === 1) return '#60A5FA'; // blue-400
+                                  if (qty === 2) return '#A78BFA'; // violet-400
+                                  if (qty === 3) return '#F472B6'; // pink-400
+                                  return '#FBBF24'; // amber-400 for 4+
                                 };
 
                                 if (viewMode === 'stack') {
@@ -3074,8 +3081,17 @@ export function DeckBuilderPage() {
                                         />
                                       </div>
                                       {/* Quantity badge - hide on hover/touch for owners */}
-                                      <div className={`absolute top-2 right-2 ${getBadgeColor(quantity)} text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg z-20 text-lg ${isOwner ? `group-hover/badge-sb:opacity-0 ${activeActionWheel === `sb-${deckCard.id}` ? 'opacity-0' : ''}` : ''} transition-opacity`}>
-                                        {quantity}
+                                      <div
+                                        className={`absolute shadow-lg z-20 flex items-center ${isOwner ? `group-hover/badge-sb:opacity-0 ${activeActionWheel === `sb-${deckCard.id}` ? 'opacity-0' : ''}` : ''} transition-opacity`}
+                                        style={{
+                                          top: '-8px',
+                                          right: '-4px',
+                                          backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                                          borderRadius: '8px',
+                                          padding: '1px 8px 6px',
+                                        }}
+                                      >
+                                        <span className="font-bold text-2xl" style={{ color: getBadgeTextColor(quantity) }}>{quantity}</span>
                                       </div>
 
                                       {/* Action wheel - only for owner */}
