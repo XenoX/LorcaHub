@@ -1,13 +1,12 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
 import { RichTextEditor } from '../components/common/RichTextEditor';
 import { AddressAutocomplete } from '../components/common/AddressAutocomplete';
-import { UserAutocomplete } from '../components/common/UserAutocomplete';
 import { TournamentBannerUpload } from '../components/tournaments/TournamentBannerUpload';
 import { ProxyChapterSelector } from '../components/tournaments/ProxyChapterSelector';
 import { useAuth } from '../contexts/AuthContext';
@@ -52,8 +51,6 @@ export function TournamentCreatePage() {
     organizedBy: '',
     timezone: 'Europe/Paris',
     imageUrl: '',
-    tournamentOrganizerId: '',
-    headJudgeId: '',
     structure: TournamentStructure.SWISS,
     topCutSize: null as number | null,
     topCutMatchFormat: null as MatchFormat | null,
@@ -89,8 +86,6 @@ export function TournamentCreatePage() {
       organizedBy: formData.organizedBy || undefined,
       timezone: formData.timezone,
       imageUrl: formData.imageUrl || null,
-      tournamentOrganizerId: formData.tournamentOrganizerId || undefined,
-      headJudgeId: formData.headJudgeId || undefined,
       structure: formData.structure,
       topCutSize: formData.topCutSize || undefined,
       topCutMatchFormat: formData.topCutMatchFormat || undefined,
@@ -994,48 +989,11 @@ export function TournamentCreatePage() {
                         </p>
                       </div>
 
-                      {/* Tournament Organizer */}
-                      <div>
-                        <UserAutocomplete
-                          label={<>{t.tournaments.form.organizer} <span className="text-gray-500">({t.common.optional})</span></>}
-                          value={formData.tournamentOrganizerId}
-                          onChange={(userId) => setFormData({ ...formData, tournamentOrganizerId: userId })}
-                          placeholder={t.tournaments.form.organizerPlaceholder}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
-                        <p className="text-xs text-gray-400 mt-1">
-                          {t.tournaments.form.organizerHelp}
-                        </p>
-                      </div>
-
-                      {/* Head Judge */}
-                      <div>
-                        <UserAutocomplete
-                          label={<>{t.tournaments.form.headJudge} <span className="text-gray-500">({t.common.optional})</span></>}
-                          value={formData.headJudgeId}
-                          onChange={(userId) => setFormData({ ...formData, headJudgeId: userId })}
-                          placeholder={t.tournaments.form.organizerPlaceholder}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
-                        <p className="text-xs text-gray-400 mt-1">
-                          {t.tournaments.form.headJudgeHelp}
-                        </p>
-                      </div>
-
-                      {/* Permissions Info */}
+                      {/* Staff Info */}
                       <div className="bg-blue-900/20 border border-blue-700/50 rounded-lg p-3 flex items-start gap-3">
                         <Info size={18} className="text-blue-400 flex-shrink-0 mt-0.5" />
                         <p className="text-sm text-blue-200">
-                          {t.tournaments.form.permissionsInfo || 'Un tableau détaillé des permissions est disponible dans le'}{' '}
-                          <Link
-                            to="/tournaments/guide#permissions"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-400 hover:text-blue-300 underline inline-flex items-center gap-1"
-                          >
-                            {t.tournaments.form.permissionsGuideLink || 'guide des tournois'}
-                            <ExternalLink size={14} />
-                          </Link>
+                          {t.tournaments.form.staffInfo || 'Après la création du tournoi, vous pourrez ajouter des administrateurs et juges depuis la page d\'édition.'}
                         </p>
                       </div>
                     </div>

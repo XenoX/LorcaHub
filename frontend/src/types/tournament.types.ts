@@ -24,8 +24,27 @@ export enum MatchFormat {
 
 export enum ParticipantRole {
   PLAYER = 'PLAYER',
-  JUDGE = 'JUDGE',
   STREAMER = 'STREAMER',
+}
+
+export enum TournamentRole {
+  ADMIN = 'ADMIN',
+  HEAD_JUDGE = 'HEAD_JUDGE',
+  JUDGE = 'JUDGE',
+}
+
+export interface TournamentStaff {
+  id: string;
+  tournamentId: string;
+  userId: string;
+  role: TournamentRole;
+  createdAt: Date;
+  user: {
+    id: string;
+    username: string | null;
+    discordUsername?: string | null;
+    avatar: string | null;
+  };
 }
 
 export enum ParticipantStatus {
@@ -106,26 +125,13 @@ export interface Tournament {
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
   creatorId: string;
-  tournamentOrganizerId?: string;
-  headJudgeId?: string;
   creator: {
     id: string;
     username: string | null;
     discordUsername?: string | null;
     avatar: string | null;
   };
-  tournamentOrganizer?: {
-    id: string;
-    username: string | null;
-    discordUsername?: string | null;
-    avatar: string | null;
-  };
-  headJudge?: {
-    id: string;
-    username: string | null;
-    discordUsername?: string | null;
-    avatar: string | null;
-  };
+  staff?: TournamentStaff[];
   participants?: TournamentParticipant[];
   approvedPlayers?: number;
   userParticipation?: TournamentParticipant;
@@ -153,8 +159,6 @@ export interface CreateTournamentData {
   organizedBy?: string;
   timezone: string;
   imageUrl?: string | null;
-  tournamentOrganizerId?: string;
-  headJudgeId?: string;
   numberOfRounds?: number;
   matchFormat?: MatchFormat;
   roundDurationMinutes?: number;
@@ -189,8 +193,6 @@ export interface UpdateTournamentData {
   organizedBy?: string | null;
   timezone?: string;
   imageUrl?: string | null;
-  tournamentOrganizerId?: string;
-  headJudgeId?: string;
   status?: TournamentStatus;
   numberOfRounds?: number | null;
   matchFormat?: MatchFormat;
@@ -450,7 +452,7 @@ export interface ChatMessage {
 // MY TOURNAMENTS PAGE TYPES
 // ============================================
 
-export type UserTournamentRole = 'creator' | 'organizer' | 'headJudge' | 'participant';
+export type UserTournamentRole = 'creator' | 'admin' | 'headJudge' | 'judge' | 'participant';
 
 export interface MyTournamentWithRoles {
   id: string;

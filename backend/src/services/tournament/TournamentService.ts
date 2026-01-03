@@ -1,5 +1,5 @@
 import { prisma } from '../../config/database';
-import { TournamentFormat, TournamentPlayType, TournamentStatus, ParticipantRole, ParticipantStatus, UserRole, TournamentActionType } from '@prisma/client';
+import { TournamentFormat, TournamentPlayType, TournamentStatus, ParticipantRole, ParticipantStatus, UserRole, TournamentActionType, TournamentRole } from '@prisma/client';
 import { sanitizeTeamDescription } from '../../utils/sanitizeHtml';
 import { Decimal } from '@prisma/client/runtime/library';
 import { TournamentHistoryService } from './TournamentHistoryService';
@@ -22,8 +22,6 @@ interface CreateTournamentData {
   organizedBy?: string;
   timezone: string;
   imageUrl?: string | null;
-  tournamentOrganizerId?: string;
-  headJudgeId?: string;
   structure?: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID';
   numberOfRounds?: number;
   matchFormat?: 'BO1' | 'BO3' | 'BO5';
@@ -56,8 +54,6 @@ interface UpdateTournamentData {
   organizedBy?: string | null;
   timezone?: string;
   imageUrl?: string | null;
-  tournamentOrganizerId?: string | null;
-  headJudgeId?: string | null;
   status?: 'DRAFT' | 'PUBLISHED' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
   structure?: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID';
   numberOfRounds?: number | null;
@@ -86,7 +82,7 @@ interface TournamentFilters {
 }
 
 interface RegisterParticipantData {
-  role: 'PLAYER' | 'JUDGE' | 'STREAMER';
+  role: 'PLAYER' | 'STREAMER';
   deckId?: string; // ID of user's deck to create tournament deck snapshot from
   streamUrl?: string;
   notes?: string;
@@ -94,8 +90,8 @@ interface RegisterParticipantData {
 
 export class TournamentService {
   /**
-   * Check if user has permission to manage tournament (creator, TO, or ADMIN)
-   * Head Judge does NOT have management permissions (only rounds/results)
+   * Check if user has permission to manage tournament (creator, staff ADMIN, or LH ADMIN)
+   * Head Judge and Judge do NOT have management permissions (only rounds/results)
    */
   private static async canManageTournament(tournamentId: string, userId: string): Promise<boolean> {
     const [tournament, user] = await Promise.all([
@@ -103,7 +99,9 @@ export class TournamentService {
         where: { id: tournamentId },
         select: {
           creatorId: true,
-          tournamentOrganizerId: true,
+          staff: {
+            where: { userId, role: TournamentRole.ADMIN },
+          },
         },
       }),
       prisma.user.findUnique({
@@ -114,17 +112,18 @@ export class TournamentService {
 
     if (!tournament) return false;
 
-    // ADMIN users can manage any tournament
+    // LH ADMIN users can manage any tournament
     if (user?.role === UserRole.ADMIN) return true;
 
-    return (
-      tournament.creatorId === userId ||
-      tournament.tournamentOrganizerId === userId
-    );
+    // Creator can manage
+    if (tournament.creatorId === userId) return true;
+
+    // Staff with ADMIN role can manage
+    return tournament.staff.length > 0;
   }
 
   /**
-   * Check if user is creator or ADMIN
+   * Check if user is creator or LH ADMIN
    */
   private static async isCreator(tournamentId: string, userId: string): Promise<boolean> {
     const [tournament, user] = await Promise.all([
@@ -138,10 +137,40 @@ export class TournamentService {
       }),
     ]);
 
-    // ADMIN users have creator permissions
+    // LH ADMIN users have creator permissions
     if (user?.role === UserRole.ADMIN) return true;
 
     return tournament?.creatorId === userId;
+  }
+
+  /**
+   * Check if user is a HEAD_JUDGE for the tournament
+   */
+  private static async isHeadJudge(tournamentId: string, userId: string): Promise<boolean> {
+    const staffEntry = await prisma.tournamentStaff.findFirst({
+      where: {
+        tournamentId,
+        userId,
+        role: TournamentRole.HEAD_JUDGE,
+      },
+    });
+    return !!staffEntry;
+  }
+
+  /**
+   * Check if user is a JUDGE (any level) for the tournament
+   */
+  private static async isJudge(tournamentId: string, userId: string): Promise<boolean> {
+    const staffEntry = await prisma.tournamentStaff.findFirst({
+      where: {
+        tournamentId,
+        userId,
+        role: {
+          in: [TournamentRole.HEAD_JUDGE, TournamentRole.JUDGE],
+        },
+      },
+    });
+    return !!staffEntry;
   }
 
   /**
@@ -208,16 +237,17 @@ export class TournamentService {
     };
 
     // If user is authenticated, also show their own tournaments (regardless of status/visibility)
-    // and tournaments where they are registered as a participant, TO, or head judge
+    // and tournaments where they are registered as a participant or staff member
     if (filters.userId) {
       where.OR.push({
         creatorId: filters.userId,
       });
       where.OR.push({
-        tournamentOrganizerId: filters.userId,
-      });
-      where.OR.push({
-        headJudgeId: filters.userId,
+        staff: {
+          some: {
+            userId: filters.userId,
+          },
+        },
       });
       where.OR.push({
         participants: {
@@ -270,15 +300,20 @@ export class TournamentService {
 
   /**
    * Get user's tournaments with their roles
-   * Returns all tournaments where user is creator, TO, head judge, or participant
+   * Returns all tournaments where user is creator, staff member, or participant
    */
   static async getMyTournaments(userId: string) {
     const tournaments = await prisma.tournament.findMany({
       where: {
         OR: [
           { creatorId: userId },
-          { tournamentOrganizerId: userId },
-          { headJudgeId: userId },
+          {
+            staff: {
+              some: {
+                userId: userId,
+              },
+            },
+          },
           {
             participants: {
               some: {
@@ -295,6 +330,14 @@ export class TournamentService {
             username: true,
             discordUsername: true,
             avatar: true,
+          },
+        },
+        staff: {
+          where: {
+            userId: userId,
+          },
+          select: {
+            role: true,
           },
         },
         participants: {
@@ -329,12 +372,16 @@ export class TournamentService {
         userRoles.push('creator');
       }
 
-      if (tournament.tournamentOrganizerId === userId) {
-        userRoles.push('organizer');
-      }
-
-      if (tournament.headJudgeId === userId) {
-        userRoles.push('headJudge');
+      // Add staff roles
+      const staffEntry = tournament.staff[0];
+      if (staffEntry) {
+        if (staffEntry.role === TournamentRole.ADMIN) {
+          userRoles.push('admin');
+        } else if (staffEntry.role === TournamentRole.HEAD_JUDGE) {
+          userRoles.push('headJudge');
+        } else if (staffEntry.role === TournamentRole.JUDGE) {
+          userRoles.push('judge');
+        }
       }
 
       const participation = tournament.participants[0];
@@ -383,21 +430,21 @@ export class TournamentService {
             avatar: true,
           },
         },
-        tournamentOrganizer: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-            avatar: true,
+        staff: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                username: true,
+                discordUsername: true,
+                avatar: true,
+              },
+            },
           },
-        },
-        headJudge: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-            avatar: true,
-          },
+          orderBy: [
+            { role: 'asc' }, // ADMIN first, then HEAD_JUDGE, then JUDGE
+            { createdAt: 'asc' },
+          ],
         },
         participants: {
           where: {
@@ -464,16 +511,14 @@ export class TournamentService {
     }
 
     // Check if user can view decks
-    // Decks are visible if: tournament is completed, publicDecklists is enabled, user is head judge, or user is approved judge
+    // Decks are visible if: tournament is completed, publicDecklists is enabled, user is head judge, or user is judge
     let canViewDecks = tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists;
     if (userId && !canViewDecks) {
-      // Head Judge can view decks
-      if (tournament.headJudgeId === userId) {
-        canViewDecks = true;
-      }
-
-      // Judges can view decks
-      if (userParticipation?.role === ParticipantRole.JUDGE && userParticipation?.status === ParticipantStatus.APPROVED) {
+      // Staff judges (HEAD_JUDGE or JUDGE) can view decks
+      const isStaffJudge = tournament.staff.some(
+        s => s.userId === userId && (s.role === TournamentRole.HEAD_JUDGE || s.role === TournamentRole.JUDGE)
+      );
+      if (isStaffJudge) {
         canViewDecks = true;
       }
     }
@@ -535,8 +580,6 @@ export class TournamentService {
         timezone: data.timezone,
         imageUrl: data.imageUrl,
         creatorId: userId,
-        tournamentOrganizerId: data.tournamentOrganizerId,
-        headJudgeId: data.headJudgeId,
         structure: data.structure as any,
         numberOfRounds: data.numberOfRounds,
         matchFormat: data.matchFormat as any,
@@ -585,7 +628,7 @@ export class TournamentService {
     }
 
     // Check if user is Head Judge (can only update publicDecklists)
-    const isHeadJudge = tournament.headJudgeId === userId;
+    const isHeadJudge = await this.isHeadJudge(tournamentId, userId);
 
     // Check permissions
     const canManage = await this.canManageTournament(tournamentId, userId);
@@ -613,9 +656,8 @@ export class TournamentService {
     const isAdmin = user?.role === UserRole.ADMIN;
 
     // Define fields that can be updated even when tournament has started (ongoing or completed)
+    // Note: Staff management is handled separately via dedicated routes
     const allowedStartedFields = [
-      'headJudgeId',
-      'tournamentOrganizerId',
       'streamUrl',
       'imageUrl',
       'description',
@@ -708,8 +750,6 @@ export class TournamentService {
     if (filteredData.organizedBy !== undefined) updateData.organizedBy = filteredData.organizedBy;
     if (filteredData.timezone !== undefined) updateData.timezone = filteredData.timezone;
     if (filteredData.imageUrl !== undefined) updateData.imageUrl = filteredData.imageUrl;
-    if (filteredData.tournamentOrganizerId !== undefined) updateData.tournamentOrganizerId = filteredData.tournamentOrganizerId;
-    if (filteredData.headJudgeId !== undefined) updateData.headJudgeId = filteredData.headJudgeId;
     if (filteredData.status !== undefined) updateData.status = filteredData.status as TournamentStatus;
     if (filteredData.structure !== undefined) updateData.structure = filteredData.structure as any;
     if (filteredData.numberOfRounds !== undefined) updateData.numberOfRounds = filteredData.numberOfRounds;
@@ -941,8 +981,8 @@ export class TournamentService {
     // Determine initial status based on role and tournament settings
     let status: ParticipantStatus;
 
-    if (data.role === 'JUDGE' || data.role === 'STREAMER') {
-      // Judges and streamers always require approval
+    if (data.role === 'STREAMER') {
+      // Streamers always require approval
       status = ParticipantStatus.PENDING;
     } else if (data.role === 'PLAYER') {
       // For players, check if they should be waitlisted or pending/approved
@@ -1372,48 +1412,41 @@ export class TournamentService {
   static async getParticipants(tournamentId: string, userId: string) {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
+      include: {
+        staff: {
+          where: { userId },
+        },
+      },
     });
 
     if (!tournament) {
       throw new Error('TOURNAMENT_NOT_FOUND');
     }
 
-    // Check permissions (creator, TO, Head Judge, approved Judge, or ADMIN)
+    // Check permissions (creator, staff member, or LH ADMIN)
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { role: true },
     });
 
-    // Check if user is an approved judge
-    const userParticipation = await prisma.tournamentParticipant.findFirst({
-      where: {
-        tournamentId,
-        userId,
-        role: ParticipantRole.JUDGE,
-        status: ParticipantStatus.APPROVED,
-      },
-    });
+    // Check if user is a staff member
+    const userStaffEntry = tournament.staff[0];
 
     const canView =
       user?.role === UserRole.ADMIN ||
       tournament.creatorId === userId ||
-      tournament.tournamentOrganizerId === userId ||
-      tournament.headJudgeId === userId ||
-      !!userParticipation;
+      !!userStaffEntry;
 
     if (!canView) {
       throw new Error('UNAUTHORIZED');
     }
 
     // Check if user can see tournament decks
-    // Visible if: approved judge, head judge, or publicDecklists is enabled
-    const isApprovedJudge = userParticipation &&
-      userParticipation.role === ParticipantRole.JUDGE &&
-      userParticipation.status === ParticipantStatus.APPROVED;
+    // Visible if: staff judge (HEAD_JUDGE or JUDGE), or publicDecklists is enabled
+    const isStaffJudge = userStaffEntry &&
+      (userStaffEntry.role === TournamentRole.HEAD_JUDGE || userStaffEntry.role === TournamentRole.JUDGE);
 
-    const isHeadJudge = tournament.headJudgeId === userId;
-
-    const canViewDecks = isApprovedJudge || isHeadJudge || tournament.publicDecklists;
+    const canViewDecks = isStaffJudge || tournament.publicDecklists;
 
     const participants = await prisma.tournamentParticipant.findMany({
       where: { tournamentId },
@@ -1782,8 +1815,9 @@ export class TournamentService {
           where: { id: tournamentId },
           select: {
             creatorId: true,
-            tournamentOrganizerId: true,
-            headJudgeId: true,
+            staff: {
+              where: { userId },
+            },
           },
         }),
         prisma.user.findUnique({
@@ -1793,28 +1827,18 @@ export class TournamentService {
       ]);
 
       if (tournament) {
-        // Admins can access unpublished rounds
+        // LH Admins can access unpublished rounds
         if (user?.role === UserRole.ADMIN) {
           canAccessUnpublishedRounds = true;
         }
 
-        // Creator, TO, and Head Judge can access unpublished rounds
-        if (tournament.creatorId === userId ||
-            tournament.tournamentOrganizerId === userId ||
-            tournament.headJudgeId === userId) {
+        // Creator can access unpublished rounds
+        if (tournament.creatorId === userId) {
           canAccessUnpublishedRounds = true;
         }
 
-        // Judges can access unpublished rounds
-        const judgeParticipant = await prisma.tournamentParticipant.findFirst({
-          where: {
-            tournamentId,
-            userId,
-            role: ParticipantRole.JUDGE,
-            status: ParticipantStatus.APPROVED,
-          },
-        });
-        if (judgeParticipant) {
+        // Staff members (ADMIN, HEAD_JUDGE, JUDGE) can access unpublished rounds
+        if (tournament.staff.length > 0) {
           canAccessUnpublishedRounds = true;
         }
       }

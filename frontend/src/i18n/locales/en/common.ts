@@ -19,4 +19,5 @@ export const common = {
   delete: 'Delete',
   undo: 'Undo',
   clearAll: 'Clear all',
+  loading: 'Loading...',
 };

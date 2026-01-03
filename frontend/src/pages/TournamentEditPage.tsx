@@ -1,22 +1,22 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
 import { RichTextEditor } from '../components/common/RichTextEditor';
 import { AddressAutocomplete } from '../components/common/AddressAutocomplete';
-import { UserAutocomplete } from '../components/common/UserAutocomplete';
 import { TournamentBannerUpload } from '../components/tournaments/TournamentBannerUpload';
 import { ProxyChapterSelector } from '../components/tournaments/ProxyChapterSelector';
+import { StaffManager } from '../components/tournaments/StaffManager';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { TournamentFormat, TournamentPlayType, TournamentStatus, MatchFormat, TournamentStructure } from '../types/tournament.types';
-import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, Info, ExternalLink, Ban } from 'lucide-react';
+import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, Ban } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC, convertUTCToTimezoneLocal } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
 import { useApiError } from '../utils/apiErrors';
@@ -57,8 +57,6 @@ export function TournamentEditPage() {
     organizedBy: '',
     timezone: 'Europe/Paris',
     imageUrl: '',
-    tournamentOrganizerId: '',
-    headJudgeId: '',
     structure: TournamentStructure.SWISS,
     topCutSize: null as number | null,
     topCutMatchFormat: null as MatchFormat | null,
@@ -87,9 +85,10 @@ export function TournamentEditPage() {
   });
 
   // Check permissions
+  const isStaffAdmin = tournament?.staff?.some(s => s.userId === user?.id && s.role === 'ADMIN');
   const canManage = tournament && user && (
     tournament.creatorId === user.id ||
-    tournament.tournamentOrganizerId === user.id ||
+    isStaffAdmin ||
     user.role === 'ADMIN'
   );
 
@@ -163,8 +162,6 @@ export function TournamentEditPage() {
         organizedBy: tournament.organizedBy || '',
         timezone: tournamentTimezone,
         imageUrl: tournament.imageUrl || '',
-        tournamentOrganizerId: tournament.tournamentOrganizerId || '',
-        headJudgeId: tournament.headJudgeId || '',
         structure: tournament.structure || TournamentStructure.SWISS,
         topCutSize: tournament.topCutSize || null,
         topCutMatchFormat: tournament.topCutMatchFormat || null,
@@ -201,8 +198,6 @@ export function TournamentEditPage() {
         timezone: formData.timezone,
         // Don't send imageUrl - banner changes are handled via separate endpoints (POST/DELETE banner)
         // This avoids validation issues with local paths like /uploads/...
-        tournamentOrganizerId: formData.tournamentOrganizerId || undefined,
-        headJudgeId: formData.headJudgeId || undefined,
         structure: formData.structure,
         topCutSize: formData.topCutSize || null,
         topCutMatchFormat: formData.topCutMatchFormat || null,
@@ -1159,50 +1154,12 @@ export function TournamentEditPage() {
                         </p>
                       </div>
 
-                      {/* Tournament Organizer */}
-                      <div>
-                        <UserAutocomplete
-                          label={<>{t.tournaments.form.organizer} <span className="text-gray-500">({t.common.optional})</span></>}
-                          value={formData.tournamentOrganizerId}
-                          onChange={(userId) => setFormData({ ...formData, tournamentOrganizerId: userId })}
-                          placeholder={t.tournaments.form.organizerPlaceholder}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
-                        <p className="text-xs text-gray-400 mt-1">
-                          {t.tournaments.form.organizerHelp}
-                        </p>
-                      </div>
-
-                      {/* Head Judge */}
-                      <div>
-                        <UserAutocomplete
-                          label={<>{t.tournaments.form.headJudge} <span className="text-gray-500">({t.common.optional})</span></>}
-                          value={formData.headJudgeId}
-                          onChange={(userId) => setFormData({ ...formData, headJudgeId: userId })}
-                          placeholder={t.tournaments.form.organizerPlaceholder}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
-                        <p className="text-xs text-gray-400 mt-1">
-                          {t.tournaments.form.headJudgeHelp}
-                        </p>
-                      </div>
-
-                      {/* Permissions Info */}
-                      <div className="bg-blue-900/20 border border-blue-700/50 rounded-lg p-3 flex items-start gap-3">
-                        <Info size={18} className="text-blue-400 flex-shrink-0 mt-0.5" />
-                        <p className="text-sm text-blue-200">
-                          {t.tournaments.form.permissionsInfo || 'Un tableau détaillé des permissions est disponible dans le'}{' '}
-                          <Link
-                            to="/tournaments/guide#permissions"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-400 hover:text-blue-300 underline inline-flex items-center gap-1"
-                          >
-                            {t.tournaments.form.permissionsGuideLink || 'guide des tournois'}
-                            <ExternalLink size={14} />
-                          </Link>
-                        </p>
-                      </div>
+                      {/* Staff Management */}
+                      {tournament && (
+                        <div className="bg-gray-900/30 rounded-lg p-4 border border-gray-700">
+                          <StaffManager tournament={tournament} canEdit={true} />
+                        </div>
+                      )}
                     </div>
 
                     {/* Player Capacity */}

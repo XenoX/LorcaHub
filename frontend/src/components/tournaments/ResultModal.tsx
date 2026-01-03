@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { Avatar } from '../common/Avatar';
 import type { TournamentMatch, Tournament } from '../../types/tournament.types';
-import { MatchResultType, RoundType } from '../../types/tournament.types';
+import { MatchResultType, RoundType, TournamentRole } from '../../types/tournament.types';
 
 interface ResultModalProps {
   match: TournamentMatch;
@@ -43,11 +43,12 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
   const [bo3Games, setBo3Games] = useState<(string | null)[]>([null, null, null]);
   const [bo5Games, setBo5Games] = useState<(string | null)[]>([null, null, null, null, null]);
 
-  // Check if user can override results (Creator, TO, Head Judge, ADMIN only - NOT regular judges)
+  // Check if user can override results (Creator, Admin Staff, Head Judge, LH Admin only - NOT regular judges)
+  const userStaffEntry = tournament.staff?.find(s => s.userId === user?.id);
   const canOverride = user && (
     tournament.creatorId === user.id ||
-    tournament.tournamentOrganizerId === user.id ||
-    tournament.headJudgeId === user.id ||
+    userStaffEntry?.role === TournamentRole.ADMIN ||
+    userStaffEntry?.role === TournamentRole.HEAD_JUDGE ||
     user.role === 'ADMIN'
   );
 
@@ -57,13 +58,11 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
   // Check if match can be overridden (backend determines this based on tournament type and next round status)
   const canBeOverridden = match.canBeOverridden;
 
-  // Determine if user is an arbiter (creator, judge, or admin)
+  // Determine if user is an arbiter (creator, any staff member, or LH admin)
   const isArbiter = user && (
     tournament.creatorId === user.id ||
-    tournament.tournamentOrganizerId === user.id ||
-    tournament.headJudgeId === user.id ||
-    user.role === 'ADMIN' ||
-    tournament.userParticipation?.role === 'JUDGE'
+    !!userStaffEntry ||
+    user.role === 'ADMIN'
   );
 
   // Calculate if timer is expired

@@ -14,6 +14,31 @@ export const tournaments = {
     judge: 'Judge',
     headJudge: 'Head Judge',
     streamer: 'Streamer',
+    admin: 'Admin',
+  },
+
+  // Staff manager
+  staffManager: {
+    title: 'Tournament Staff',
+    addStaff: 'Add Staff',
+    addStaffTitle: 'Add Staff Member',
+    searchUser: 'Search User',
+    searchPlaceholder: 'Search by username...',
+    selectRole: 'Select Role',
+    add: 'Add',
+    changeRole: 'Change role',
+    remove: 'Remove',
+    confirmRemove: 'Remove this staff member?',
+    creator: 'Creator',
+    creatorRole: 'Tournament Creator',
+    noStaff: 'No staff members yet',
+    addStaffHint: 'Click "Add Staff" to add admins or judges',
+    addSuccess: 'Staff member added successfully',
+    addError: 'Failed to add staff member',
+    updateSuccess: 'Role updated successfully',
+    updateError: 'Failed to update role',
+    removeSuccess: 'Staff member removed',
+    removeError: 'Failed to remove staff member',
   },
 
   // Participant statuses
@@ -313,6 +338,7 @@ export const tournaments = {
     matchSettings: 'Match Settings',
     gameRules: 'Game Rules',
     playerCapacity: 'Player Capacity',
+    staffInfo: 'After creating the tournament, you can add admins and judges from the edit page.',
     locationTitle: 'Location',
     organizationTitle: 'Organization',
 
@@ -1048,10 +1074,19 @@ export const tournaments = {
     permissionsNoteText: 'The permissions shown above are based on the current code analysis. Judges have read-only access to the tournament admin page.',
     permissionsTable: {
       action: 'Action',
-      creator: 'Creator',
-      to: 'Tournament Organizer',
+      creatorAdmin: 'Creator / Admin',
       headJudge: 'Head Judge',
       judge: 'Judge',
+      // Simplified permissions
+      fullManagement: 'Full management (edit, publish, start, cancel, delete, manage staff & participants)',
+      roundsAndMatches: 'Manage rounds and edit matches',
+      publishDecklistsAndTimer: 'Publish decklists, start timer',
+      resultsAndOverride: 'Enter and modify results',
+      reportResultsOnly: 'Enter results (without modifying)',
+      timeExtension: 'Add time extension',
+      viewDecklistsDuringTournament: 'View decklists (during tournament)',
+      viewAdminPage: 'Access admin page, history, standings',
+      // Legacy keys kept for compatibility
       tournamentManagement: 'Tournament Management',
       createTournament: 'Create tournament',
       editTournament: 'Edit tournament',
@@ -1063,6 +1098,7 @@ export const tournaments = {
       cancelStart: 'Cancel start',
       editPublishStart: 'Edit, publish, start, cancel tournament',
       publishDecklists: 'Publish decklists',
+      manageStaff: 'Manage staff (add/remove)',
       participantManagement: 'Participant Management',
       manageParticipants: 'Approve, reject, remove, drop, check-in',
       approveParticipant: 'Approve participant',
@@ -1085,11 +1121,9 @@ export const tournaments = {
       overrideResults: 'Override completed results',
       consultation: 'Consultation',
       viewDecklists: 'View decklists',
-      viewDecklistsDuringTournament: 'View decklists (during tournament)',
       viewDecklistsCompleted: 'View decklists (completed tournament)',
       viewHistory: 'View history',
       viewStandings: 'View standings',
-      viewAdminPage: 'Access admin page',
       viewAll: 'History, standings, decklists (post-tournament), admin page',
     },
   },
@@ -1400,8 +1434,8 @@ export const tournaments = {
           description: 'Book the venue, calculate estimated duration (50min per round in BO3), prepare prize announcements, and ensure you have necessary equipment.',
         },
         {
-          title: 'Prepare Judging Team',
-          description: 'For large tournaments, designate a head judge and floor judges. Ensure they know the official Lorcana rules.',
+          title: 'Build Your Team (Staff)',
+          description: 'For important tournaments, build a staff team: Admins (can manage the tournament like you), Head Judge (manages rulings and can view decklists), and Judges (assist the head judge). Ensure they know the official Lorcana rules.',
         },
       ],
     },
@@ -1430,22 +1464,25 @@ export const tournaments = {
         },
         {
           title: 'Location and Organization',
-          description: 'Specify location (physical address or Discord link for online tournaments), organizer, and judging team.',
+          description: 'Specify location (physical address or Discord link for online tournaments), organizer, and manage your staff team.',
           tips: [
             'For physical tournaments, use complete address',
             'For remote tournaments, provide Discord link',
             'Enter association/store name if applicable',
-            'Designate a head judge for competitive tournaments',
+            'Add staff members: Admins, Head Judges, Judges',
+            'Admins have the same rights as you on the tournament',
+            'Head Judges can view decklists and manage incidents',
           ],
         },
         {
           title: 'Capacity and Participation',
-          description: 'Set maximum number of players, entry fee, registration approval, and whether proxies are allowed.',
+          description: 'Set maximum number of players, entry fee, registration approval, and configure proxies.',
           tips: [
             'Limit players based on your available space',
             'Entry fee is optional and does not affect registration approval',
             'Enable "Require approval" if you want to manually validate each registration',
-            'Clearly indicate if proxies are allowed or not',
+            'For proxies, you can forbid them, allow them for all chapters, or select specific chapters',
+            'For example, allow proxies only for recent chapters that players might not have yet',
           ],
         },
         {
@@ -1471,8 +1508,10 @@ export const tournaments = {
         },
         {
           title: 'Presentation and Visibility',
-          description: 'Add detailed description, image, stream link, and set tournament visibility.',
+          description: 'Add detailed description, custom banner, stream link, and set tournament visibility.',
           tips: [
+            'Upload a custom banner to give your tournament a visual identity',
+            'You can crop the image after upload for optimal display',
             'Include prize information in the description',
             'Mention specific house rules if applicable',
             'Add stream link for major tournaments',
@@ -1623,7 +1662,11 @@ export const tournaments = {
         },
         {
           term: 'Proxies',
-          definition: 'Printed replacement cards representing official cards. The organizer decides to allow them or not.',
+          definition: 'Printed replacement cards representing official cards. The organizer can forbid them, allow them for all chapters, or select specific chapters (e.g., allow proxies only for recent chapters).',
+        },
+        {
+          term: 'Tournament Staff',
+          definition: 'Team managing the tournament. Includes the creator (full rights), Admins (same rights as creator), Head Judges (manage rulings, view decklists), and Judges (assist the head judge).',
         },
         {
           term: 'Check-in',

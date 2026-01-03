@@ -16,6 +16,7 @@ import {
   ParticipantStatus,
   RoundType,
   UserRole,
+  TournamentRole,
 } from '@prisma/client';
 
 export class TournamentMatchService {
@@ -557,9 +558,8 @@ export class TournamentMatchService {
     const tournament = await prisma.tournament.findUnique({
       where: { id: match.tournamentId },
       include: {
-        participants: {
+        staff: {
           where: { userId },
-          select: { role: true, status: true },
         },
       },
     });
@@ -573,16 +573,14 @@ export class TournamentMatchService {
       where: { id: userId },
       select: { role: true },
     });
-    const isAdmin = user?.role === 'ADMIN';
+    const isLHAdmin = user?.role === 'ADMIN';
 
-    // Déterminer si l'utilisateur est un arbitre (admin, créateur, TO, headJudge, Judge approuvé)
-    const userParticipation = tournament.participants[0];
+    // Déterminer si l'utilisateur est un arbitre (admin LH, créateur, ou staff)
+    const isStaff = tournament.staff.length > 0;
     const isArbiter =
-      isAdmin ||
+      isLHAdmin ||
       tournament.creatorId === userId ||
-      tournament.tournamentOrganizerId === userId ||
-      tournament.headJudgeId === userId ||
-      (userParticipation?.role === ParticipantRole.JUDGE && userParticipation?.status === ParticipantStatus.APPROVED);
+      isStaff;
 
     // Déterminer le format du match (BO1, BO3, BO5)
     const isEliminationRound = match.round.roundType === RoundType.ELIMINATION;
@@ -1209,12 +1207,14 @@ export class TournamentMatchService {
       select: {
         id: true,
         creatorId: true,
-        tournamentOrganizerId: true,
         currentRound: true,
         rounds: {
           where: { roundNumber: { gt: 0 } },
           orderBy: { roundNumber: 'desc' },
           take: 1,
+        },
+        staff: {
+          where: { userId: actorUserId, role: TournamentRole.ADMIN },
         },
       },
     });
@@ -1223,7 +1223,7 @@ export class TournamentMatchService {
       throw new Error('Tournament not found');
     }
 
-    // Vérifier que l'acteur est admin du tournoi (créateur, TO, ou admin global)
+    // Vérifier que l'acteur est admin du tournoi (créateur, staff ADMIN, ou admin global)
     const actorUser = await prisma.user.findUnique({
       where: { id: actorUserId },
       select: { role: true },
@@ -1231,9 +1231,9 @@ export class TournamentMatchService {
 
     const isGlobalAdmin = actorUser?.role === UserRole.ADMIN;
     const isCreator = tournament.creatorId === actorUserId;
-    const isOrganizer = tournament.tournamentOrganizerId === actorUserId;
+    const isStaffAdmin = tournament.staff.length > 0;
 
-    if (!isGlobalAdmin && !isCreator && !isOrganizer) {
+    if (!isGlobalAdmin && !isCreator && !isStaffAdmin) {
       throw new Error('Only tournament admins can undrop players');
     }
 

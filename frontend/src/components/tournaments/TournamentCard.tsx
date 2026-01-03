@@ -16,10 +16,12 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
     switch (role) {
       case 'creator':
         return 'bg-purple-600';
-      case 'organizer':
+      case 'admin':
         return 'bg-blue-600';
       case 'headJudge':
         return 'bg-orange-600';
+      case 'judge':
+        return 'bg-yellow-600';
       case 'participant':
         return 'bg-green-600';
       default:
@@ -31,10 +33,12 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
     switch (role) {
       case 'creator':
         return t.tournaments.myTournaments.created;
-      case 'organizer':
-        return 'TO';
+      case 'admin':
+        return t.tournaments.roles.admin || 'Admin';
       case 'headJudge':
         return t.tournaments.myTournaments.headJudge;
+      case 'judge':
+        return t.tournaments.roles.judge;
       case 'participant':
         return getParticipantRoleName(tournament.participantRole);
       default:
@@ -47,8 +51,6 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
     switch (role) {
       case 'PLAYER':
         return t.tournaments.roles.player;
-      case 'JUDGE':
-        return t.tournaments.roles.judge;
       case 'STREAMER':
         return t.tournaments.roles.streamer;
       default:
@@ -135,7 +137,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
     });
   };
 
-  const canManage = tournament.userRoles.includes('creator') || tournament.userRoles.includes('organizer');
+  const canManage = tournament.userRoles.includes('creator') || tournament.userRoles.includes('admin');
 
   const getImageUrl = (url: string | undefined | null): string | undefined => {
     if (!url) return undefined;
