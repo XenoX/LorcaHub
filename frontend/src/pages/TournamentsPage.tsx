@@ -76,24 +76,37 @@ export function TournamentsPage() {
     staleTime: 1000 * 60 * 60, // 1 hour
   });
 
-  // Sort tournaments: COMPLETED tournaments go last, sorted by most recent first
+  // Sort tournaments: DRAFT first, then active (PUBLISHED/ONGOING), COMPLETED last
   const sortedTournaments = useMemo(() => {
     if (!tournamentsData?.tournaments) return [];
 
     return [...tournamentsData.tournaments].sort((a, b) => {
-      // COMPLETED tournaments go to the end
-      if (a.status === TournamentStatus.COMPLETED && b.status !== TournamentStatus.COMPLETED) {
-        return 1;
+      // Priority order: DRAFT (0), ONGOING (1), PUBLISHED (2), CANCELLED (3), COMPLETED (4)
+      const getPriority = (status: TournamentStatus) => {
+        switch (status) {
+          case TournamentStatus.DRAFT: return 0;
+          case TournamentStatus.ONGOING: return 1;
+          case TournamentStatus.PUBLISHED: return 2;
+          case TournamentStatus.CANCELLED: return 3;
+          case TournamentStatus.COMPLETED: return 4;
+          default: return 5;
+        }
+      };
+
+      const priorityA = getPriority(a.status);
+      const priorityB = getPriority(b.status);
+
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB;
       }
-      if (a.status !== TournamentStatus.COMPLETED && b.status === TournamentStatus.COMPLETED) {
-        return -1;
-      }
-      // Among COMPLETED tournaments, sort by startDate descending (most recent first)
-      if (a.status === TournamentStatus.COMPLETED && b.status === TournamentStatus.COMPLETED) {
+
+      // Within same priority, sort by startDate
+      // For COMPLETED: most recent first (descending)
+      // For others: upcoming first (ascending)
+      if (a.status === TournamentStatus.COMPLETED) {
         return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
       }
-      // Keep original order for other tournaments
-      return 0;
+      return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
     });
   }, [tournamentsData]);
 
@@ -107,6 +120,10 @@ export function TournamentsPage() {
 
   const getTournamentImage = (tournament: any) => {
     if (tournament.imageUrl) {
+      // Handle local uploads by prepending API URL
+      if (tournament.imageUrl.startsWith('/uploads/')) {
+        return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${tournament.imageUrl}`;
+      }
       return tournament.imageUrl;
     }
     // Use default banner based on tournament start date and current set

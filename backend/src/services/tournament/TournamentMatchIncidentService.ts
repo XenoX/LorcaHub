@@ -82,11 +82,8 @@ export class TournamentMatchIncidentService {
       where: { id: tournamentId },
       include: {
         creator: true,
-        participants: {
-          where: {
-            userId,
-            role: { in: ['JUDGE'] },
-          },
+        staff: {
+          where: { userId },
         },
       },
     });
@@ -99,13 +96,11 @@ export class TournamentMatchIncidentService {
       where: { id: userId },
     });
 
-    const isAdmin = user?.role === 'ADMIN';
+    const isLHAdmin = user?.role === 'ADMIN';
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isHeadJudge = tournament.headJudgeId === userId;
-    const isJudge = tournament.participants.length > 0;
+    const isStaff = tournament.staff.length > 0;
 
-    if (!isAdmin && !isCreator && !isTO && !isHeadJudge && !isJudge) {
+    if (!isLHAdmin && !isCreator && !isStaff) {
       throw new Error('Permission denied');
     }
 
@@ -146,11 +141,8 @@ export class TournamentMatchIncidentService {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
       include: {
-        participants: {
-          where: {
-            userId,
-            role: { in: ['JUDGE'] },
-          },
+        staff: {
+          where: { userId },
         },
       },
     });
@@ -163,13 +155,11 @@ export class TournamentMatchIncidentService {
       where: { id: userId },
     });
 
-    const isAdmin = user?.role === 'ADMIN';
+    const isLHAdmin = user?.role === 'ADMIN';
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isHeadJudge = tournament.headJudgeId === userId;
-    const isJudge = tournament.participants.length > 0;
+    const isStaff = tournament.staff.length > 0;
 
-    if (!isAdmin && !isCreator && !isTO && !isHeadJudge && !isJudge) {
+    if (!isLHAdmin && !isCreator && !isStaff) {
       throw new Error('Permission denied');
     }
 
@@ -240,11 +230,8 @@ export class TournamentMatchIncidentService {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
       include: {
-        participants: {
-          where: {
-            userId,
-            role: { in: ['JUDGE'] },
-          },
+        staff: {
+          where: { userId },
         },
       },
     });
@@ -257,13 +244,11 @@ export class TournamentMatchIncidentService {
       where: { id: userId },
     });
 
-    const isAdmin = user?.role === 'ADMIN';
+    const isLHAdmin = user?.role === 'ADMIN';
     const isCreator = tournament.creatorId === userId;
-    const isTO = tournament.tournamentOrganizerId === userId;
-    const isHeadJudge = tournament.headJudgeId === userId;
-    const isJudge = tournament.participants.length > 0;
+    const isStaff = tournament.staff.length > 0;
 
-    if (!isAdmin && !isCreator && !isTO && !isHeadJudge && !isJudge) {
+    if (!isLHAdmin && !isCreator && !isStaff) {
       throw new Error('Permission denied');
     }
 

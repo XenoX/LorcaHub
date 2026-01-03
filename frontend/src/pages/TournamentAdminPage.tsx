@@ -30,6 +30,7 @@ import {
   ParticipantRole,
   ParticipantStatus,
   RoundType,
+  TournamentRole,
   type TournamentParticipant,
 } from '../types/tournament.types';
 import {
@@ -41,7 +42,6 @@ import {
   Eye,
   Clock,
   Users,
-  Award,
   Video,
   Edit,
   RefreshCw,
@@ -61,6 +61,7 @@ import {
   FileX,
   Download,
   Settings,
+  Crown,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -125,20 +126,19 @@ export function TournamentAdminPage() {
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
   });
 
-  // Check if user is an approved judge
-  const userParticipation = tournament?.userParticipation;
-  const isApprovedJudge = userParticipation &&
-    userParticipation.role === ParticipantRole.JUDGE &&
-    userParticipation.status === ParticipantStatus.APPROVED;
+  // Get user's staff role
+  const userStaffEntry = tournament?.staff?.find(s => s.userId === user?.id);
+  const isStaffAdmin = userStaffEntry?.role === TournamentRole.ADMIN;
+  const isStaffHeadJudge = userStaffEntry?.role === TournamentRole.HEAD_JUDGE;
+  const isStaffJudge = userStaffEntry?.role === TournamentRole.JUDGE;
+  const isAnyStaff = !!userStaffEntry;
 
   // Check permissions (judges can only view)
   // Can access the admin page (view)
   const canManage = tournament && user && (
     tournament.creatorId === user.id ||
-    tournament.tournamentOrganizerId === user.id ||
-    tournament.headJudgeId === user.id ||
-    user.role === 'ADMIN' ||
-    isApprovedJudge
+    isAnyStaff ||
+    user.role === 'ADMIN'
   );
 
   // Fetch rounds to check if any rounds have been generated
@@ -158,30 +158,25 @@ export function TournamentAdminPage() {
   });
 
   // Can edit tournament settings (edit, publish, start, cancel, manage participants)
-  // Head Judge does NOT have these permissions
+  // Only admins (creator, staff ADMIN, or LH admin)
   const canEditTournament = tournament && user && (
     tournament.creatorId === user.id ||
-    tournament.tournamentOrganizerId === user.id ||
+    isStaffAdmin ||
     user.role === 'ADMIN'
   );
 
   // Determine if user is only a judge (read-only access)
-  // Head Judge and regular judges both have read-only access
-  const isJudgeOnly = (isApprovedJudge || tournament?.headJudgeId === user?.id) && !(
-    tournament?.creatorId === user?.id ||
-    tournament?.tournamentOrganizerId === user?.id ||
-    user?.role === 'ADMIN'
-  );
+  // HEAD_JUDGE and JUDGE both have read-only access (can't edit tournament)
+  const isJudgeOnly = (isStaffHeadJudge || isStaffJudge) && !canEditTournament;
 
-  // Check if user can view decklists (approved judge or head judge)
-  const isHeadJudge = tournament?.headJudgeId === user?.id;
-  const canViewDecklists = isApprovedJudge || isHeadJudge;
+  // Check if user can view decklists (any judge - HEAD_JUDGE or JUDGE)
+  const canViewDecklists = isStaffHeadJudge || isStaffJudge;
 
-  // Can start the round timer (TO, creator, admin, or head judge)
-  const canStartTimer = canEditTournament || isHeadJudge;
+  // Can start the round timer (admin, creator, staff ADMIN, or staff HEAD_JUDGE)
+  const canStartTimer = canEditTournament || isStaffHeadJudge;
 
-  // Can add time extension to matches (TO, creator, admin, head judge, or approved judges)
-  const canAddTimeExtension = canEditTournament || isHeadJudge || isApprovedJudge;
+  // Can add time extension to matches (any staff member or admin)
+  const canAddTimeExtension = canEditTournament || isAnyStaff;
 
   // Redirect if no permission
   useEffect(() => {
@@ -590,8 +585,6 @@ export function TournamentAdminPage() {
     switch (role) {
       case ParticipantRole.PLAYER:
         return <Users size={18} className="text-cyan-400" />;
-      case ParticipantRole.JUDGE:
-        return <Award size={18} className="text-yellow-400" />;
       case ParticipantRole.STREAMER:
         return <Video size={18} className="text-pink-400" />;
       default:
@@ -619,7 +612,6 @@ export function TournamentAdminPage() {
   const getRoleLabel = (role: ParticipantRole) => {
     const labels = {
       [ParticipantRole.PLAYER]: t.tournaments.roles.player,
-      [ParticipantRole.JUDGE]: t.tournaments.roles.judge,
       [ParticipantRole.STREAMER]: t.tournaments.roles.streamer,
     };
     return labels[role];
@@ -790,7 +782,7 @@ export function TournamentAdminPage() {
               <span className="hidden md:inline">{t.tournaments.admin.historyTab}</span>
             </button>
             {/* Settings tab - visible for TO/creator/admin/judges */}
-            {(canEditTournament || isHeadJudge || isApprovedJudge) && (
+            {(canEditTournament || isStaffHeadJudge || isStaffJudge) && (
               <button
                 onClick={() => setActiveTab('settings')}
                 className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
@@ -1238,7 +1230,7 @@ export function TournamentAdminPage() {
           )}
 
           {/* Settings Tab Content */}
-          {activeTab === 'settings' && (canEditTournament || isHeadJudge || isApprovedJudge) && (
+          {activeTab === 'settings' && (canEditTournament || isStaffHeadJudge || isStaffJudge) && (
             <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700 space-y-6">
               <h2 className="text-2xl font-bold text-white flex items-center gap-2">
                 <Settings size={24} className="text-purple-400" />
@@ -1324,15 +1316,15 @@ export function TournamentAdminPage() {
               )}
 
               {/* Tools Section */}
-              {((canEditTournament || isHeadJudge) && tournament.status === TournamentStatus.ONGOING) ||
+              {((canEditTournament || isStaffHeadJudge) && tournament.status === TournamentStatus.ONGOING) ||
                (tournament.requireDeckRegistration &&
                 (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
-                (isHeadJudge || isApprovedJudge)) ? (
+                (isStaffHeadJudge || isStaffJudge)) ? (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.tools || 'Outils'}</h3>
                   <div className="flex flex-wrap gap-3">
                     {/* Recalculate Standings Button */}
-                    {(canEditTournament || isHeadJudge) && tournament.status === TournamentStatus.ONGOING && (
+                    {(canEditTournament || isStaffHeadJudge) && tournament.status === TournamentStatus.ONGOING && (
                       <button
                         onClick={() => recalculateStandingsMutation.mutate()}
                         disabled={recalculateStandingsMutation.isPending}
@@ -1347,7 +1339,7 @@ export function TournamentAdminPage() {
                     {/* Export Decks Button */}
                     {tournament.requireDeckRegistration &&
                      (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
-                     (isHeadJudge || isApprovedJudge) && (
+                     (isStaffHeadJudge || isStaffJudge) && (
                       <button
                         onClick={() => setShowExportDecksModal(true)}
                         className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
@@ -1374,7 +1366,7 @@ export function TournamentAdminPage() {
               )}
 
               {/* Quick Options Section */}
-              {(canEditTournament || (isHeadJudge && tournament.requireDeckRegistration)) && (
+              {(canEditTournament || (isStaffHeadJudge && tournament.requireDeckRegistration)) && (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.quickOptions || 'Options rapides'}</h3>
 
@@ -1403,7 +1395,7 @@ export function TournamentAdminPage() {
                   )}
 
                   {/* Public Decklists Toggle (Creator, TO, Head Judge, Admin - only if deck registration is required) */}
-                  {tournament.requireDeckRegistration && (canEditTournament || isHeadJudge) && (
+                  {tournament.requireDeckRegistration && (canEditTournament || isStaffHeadJudge) && (
                     <div className="flex items-start justify-between gap-4 p-4 bg-gray-700/50 rounded-lg">
                       <div className="flex-1">
                         <h4 className="text-base font-medium text-white">
@@ -1429,110 +1421,95 @@ export function TournamentAdminPage() {
               )}
 
               {/* Staff Section */}
-              {(tournament.tournamentOrganizer || tournament.headJudge) && (
-                <div className="space-y-4">
-                  <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.staffTab}</h3>
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.staffTab}</h3>
 
-                  <div className={`grid gap-4 ${
-                    tournament.tournamentOrganizer && tournament.headJudge
-                      ? 'md:grid-cols-2'
-                      : 'md:grid-cols-1'
-                  }`}>
-                    {/* Tournament Organizer */}
-                    {tournament.tournamentOrganizer && (
-                      <div className="p-4 bg-gray-700/50 rounded-lg">
-                        <h4 className="text-base font-medium text-white mb-3 flex items-center gap-2">
-                          <Trophy size={18} className="text-blue-400" />
-                          {t.tournaments.admin.tournamentOrganizerTitle}
-                        </h4>
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={tournament.tournamentOrganizer.avatar}
-                            username={tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername}
-                            size="md"
-                          />
-                          <div>
-                            <p className="font-semibold text-white">
-                              {tournament.tournamentOrganizer.username || tournament.tournamentOrganizer.discordUsername || 'Unknown'}
-                              {tournament.tournamentOrganizerId === user?.id && (
-                                <span className="text-xs text-purple-400 ml-2">{t.tournaments.admin.you}</span>
-                              )}
-                            </p>
-                            <p className="text-xs text-gray-400">
-                              {t.tournaments.admin.organizerResponsibilities}
-                            </p>
-                          </div>
-                        </div>
+                {/* Staff by role */}
+                {(() => {
+                  const admins = tournament.staff?.filter(s => s.role === TournamentRole.ADMIN) || [];
+                  const headJudges = tournament.staff?.filter(s => s.role === TournamentRole.HEAD_JUDGE) || [];
+                  const judges = tournament.staff?.filter(s => s.role === TournamentRole.JUDGE) || [];
+
+                  const getRoleLabel = (role: TournamentRole) => {
+                    switch (role) {
+                      case TournamentRole.ADMIN:
+                        return t.tournaments.roles?.admin || 'Admin';
+                      case TournamentRole.HEAD_JUDGE:
+                        return t.tournaments.roles?.headJudge || 'Head Judge';
+                      case TournamentRole.JUDGE:
+                        return t.tournaments.roles?.judge || 'Judge';
+                      default:
+                        return role;
+                    }
+                  };
+
+                  const getRoleIcon = (role: TournamentRole) => {
+                    switch (role) {
+                      case TournamentRole.ADMIN:
+                        return <Trophy size={18} className="text-blue-400" />;
+                      case TournamentRole.HEAD_JUDGE:
+                        return <Gavel size={18} className="text-amber-400" />;
+                      case TournamentRole.JUDGE:
+                        return <Gavel size={18} className="text-gray-400" />;
+                      default:
+                        return null;
+                    }
+                  };
+
+                  const renderStaffMember = (staffMember: { id: string; userId: string; user: { avatar?: string | null; username?: string | null; discordUsername?: string | null } }, isCreator?: boolean) => (
+                    <div key={staffMember.id} className={`flex items-center gap-2 p-2 rounded-lg ${isCreator ? 'bg-purple-900/30 border border-purple-700' : 'bg-gray-600/50'}`}>
+                      <Avatar
+                        src={staffMember.user.avatar}
+                        username={staffMember.user.username || staffMember.user.discordUsername}
+                        size="sm"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-white truncate">
+                          {staffMember.user.username || staffMember.user.discordUsername || 'Unknown'}
+                          {staffMember.userId === user?.id && (
+                            <span className="text-xs text-purple-400 ml-1">{t.tournaments.admin.you}</span>
+                          )}
+                        </p>
+                        {isCreator && (
+                          <p className="text-xs text-purple-300 flex items-center gap-1">
+                            <Crown size={12} />
+                            {t.tournaments.staffManager?.creatorRole || 'Tournament Creator'}
+                          </p>
+                        )}
                       </div>
-                    )}
+                    </div>
+                  );
 
-                    {/* Head Judge */}
-                    {tournament.headJudge && (
-                      <div className="p-4 bg-gray-700/50 rounded-lg">
-                        <h4 className="text-base font-medium text-white mb-3 flex items-center gap-2">
-                          <Gavel size={18} className="text-amber-400" />
-                          {t.tournaments.admin.headJudgeTitle}
-                        </h4>
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={tournament.headJudge.avatar}
-                            username={tournament.headJudge.username || tournament.headJudge.discordUsername}
-                            size="md"
-                          />
-                          <div>
-                            <p className="font-semibold text-white">
-                              {tournament.headJudge.username || tournament.headJudge.discordUsername || 'Unknown'}
-                              {tournament.headJudgeId === user?.id && (
-                                <span className="text-xs text-purple-400 ml-2">{t.tournaments.admin.you}</span>
-                              )}
-                            </p>
-                            <p className="text-xs text-gray-400">
-                              {t.tournaments.admin.headJudgeResponsibilities}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Approved Judges */}
-                  {(() => {
-                    const approvedJudges = participants?.filter(
-                      p => p.role === ParticipantRole.JUDGE && p.status === ParticipantStatus.APPROVED
-                    ) || [];
-
-                    if (approvedJudges.length === 0) return null;
-
+                  const renderStaffSection = (staffList: typeof admins, title: string, role: TournamentRole, includeCreator?: boolean) => {
+                    const totalCount = includeCreator ? staffList.length + 1 : staffList.length;
+                    if (totalCount === 0) return null;
                     return (
                       <div className="p-4 bg-gray-700/50 rounded-lg">
                         <h4 className="text-base font-medium text-white mb-3 flex items-center gap-2">
-                          <Gavel size={18} className="text-gray-400" />
-                          {t.tournaments.admin.judgesTitle || 'Arbitres'} ({approvedJudges.length})
+                          {getRoleIcon(role)}
+                          {title} ({totalCount})
                         </h4>
                         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                          {approvedJudges.map((judge) => (
-                            <div key={judge.id} className="flex items-center gap-2 p-2 bg-gray-600/50 rounded-lg">
-                              <Avatar
-                                src={judge.user.avatar}
-                                username={judge.user.username || judge.user.discordUsername}
-                                size="sm"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-white truncate">
-                                  {judge.user.username || judge.user.discordUsername || 'Unknown'}
-                                  {judge.userId === user?.id && (
-                                    <span className="text-xs text-purple-400 ml-1">{t.tournaments.admin.you}</span>
-                                  )}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
+                          {includeCreator && renderStaffMember({
+                            id: 'creator',
+                            userId: tournament.creatorId,
+                            user: tournament.creator
+                          }, true)}
+                          {staffList.map((staff) => renderStaffMember(staff))}
                         </div>
                       </div>
                     );
-                  })()}
-                </div>
-              )}
+                  };
+
+                  return (
+                    <div className="space-y-4">
+                      {renderStaffSection(admins, getRoleLabel(TournamentRole.ADMIN), TournamentRole.ADMIN, true)}
+                      {renderStaffSection(headJudges, getRoleLabel(TournamentRole.HEAD_JUDGE), TournamentRole.HEAD_JUDGE)}
+                      {renderStaffSection(judges, getRoleLabel(TournamentRole.JUDGE), TournamentRole.JUDGE)}
+                    </div>
+                  );
+                })()}
+              </div>
 
               {/* Permissions Section */}
               <div className="space-y-4">

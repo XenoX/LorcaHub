@@ -14,6 +14,31 @@ export const tournaments = {
     judge: 'Schiedsrichter',
     headJudge: 'Hauptschiedsrichter',
     streamer: 'Streamer',
+    admin: 'Admin',
+  },
+
+  // Staff manager
+  staffManager: {
+    title: 'Turnier-Staff',
+    addStaff: 'Staff hinzufügen',
+    addStaffTitle: 'Staff-Mitglied hinzufügen',
+    searchUser: 'Benutzer suchen',
+    searchPlaceholder: 'Nach Benutzername suchen...',
+    selectRole: 'Rolle auswählen',
+    add: 'Hinzufügen',
+    changeRole: 'Rolle ändern',
+    remove: 'Entfernen',
+    confirmRemove: 'Dieses Staff-Mitglied entfernen?',
+    creator: 'Ersteller',
+    creatorRole: 'Turnier-Ersteller',
+    noStaff: 'Noch keine Staff-Mitglieder',
+    addStaffHint: 'Klicken Sie auf "Staff hinzufügen" um Admins oder Schiedsrichter hinzuzufügen',
+    addSuccess: 'Staff-Mitglied erfolgreich hinzugefügt',
+    addError: 'Fehler beim Hinzufügen des Staff-Mitglieds',
+    updateSuccess: 'Rolle erfolgreich aktualisiert',
+    updateError: 'Fehler beim Aktualisieren der Rolle',
+    removeSuccess: 'Staff-Mitglied entfernt',
+    removeError: 'Fehler beim Entfernen des Staff-Mitglieds',
   },
 
   // Participant statuses
@@ -232,6 +257,8 @@ export const tournaments = {
     proxies: 'Proxies',
     allowed: 'Erlaubt',
     forbidden: 'Verboten',
+    allowedForChapters: 'Erlaubt für',
+    allChapters: 'alle Kapitel',
     entryFee: 'Eintritt',
     free: 'Kostenlos',
     location: 'Ort',
@@ -311,6 +338,7 @@ export const tournaments = {
     matchSettings: 'Match-Einstellungen',
     gameRules: 'Spielregeln',
     playerCapacity: 'Spielerkapazität',
+    staffInfo: 'Nach der Erstellung des Turniers können Sie Administratoren und Schiedsrichter auf der Bearbeitungsseite hinzufügen.',
     locationTitle: 'Standort',
     organizationTitle: 'Organisation',
 
@@ -435,27 +463,30 @@ export const tournaments = {
     timezoneRequired: 'Zeitzone *',
     timezoneWarning: '⚠️ Turnierdaten werden in dieser Zeitzone interpretiert',
 
-    imageUrl: 'Turnierbild-URL',
-    imageUrlPlaceholder: 'https://...',
-    imageError: '❌ URL muss auf ein Bild zeigen, das auf einem der folgenden Dienste gehostet wird:',
-    allowedServices: 'Zugelassene Dienste:',
-    imageServices: [
-      'Imgur (imgur.com)',
-      'Discord (cdn.discordapp.com)',
-      'Imgbb (i.ibb.co)',
-      'Google Drive (drive.google.com)',
-      'Dropbox (dropbox.com)',
-      'Cloudinary (res.cloudinary.com)'
-    ],
-    imageHelp: 'Falls nicht angegeben, wird ein Standardbild angezeigt',
-    imageSizeInfo: 'Optimale Größe: 1534×320 Pixel. Bei abweichender Größe wird das Bild automatisch angepasst, wobei Teile abgeschnitten werden können.',
+    // Banner upload
+    banner: {
+      label: 'Turnierbanner',
+      upload: 'Banner hochladen',
+      change: 'Banner ändern',
+      delete: 'Löschen',
+      noBanner: 'Kein Banner hochgeladen',
+      help: 'Max 2MB • PNG, JPG, WEBP • Min 600x200px • Verhältnis 3:1',
+      errorSize: 'Dateigröße muss unter 2MB liegen',
+      errorType: 'Ungültiger Dateityp. Nur JPEG, PNG und WEBP sind erlaubt.',
+      errorDimensions: 'Bildabmessungen müssen mindestens 600x200px betragen',
+    },
 
     streamUrl: 'Stream-Link',
     streamUrlPlaceholder: 'https://twitch.tv/...',
 
     proxiesAllowed: 'Proxies erlaubt',
+    proxyChaptersLabel: 'Proxy-erlaubte Kapitel',
+    proxyChaptersHelp: 'Wählen Sie Kapitel, für die Proxies erlaubt sind. Wenn keine ausgewählt, sind Proxies für alle Kapitel erlaubt.',
+    proxyAllChapters: 'Alle Kapitel',
+    proxyChaptersSelected: 'Kapitel ausgewählt',
 
     isPublic: 'Öffentliches Turnier',
+    isPublicHelp: 'Das Turnier wird für alle in der Turnierliste der Website sichtbar sein (nach Veröffentlichung)',
 
     // Buttons
     cancel: 'Abbrechen',
@@ -1043,10 +1074,19 @@ export const tournaments = {
     permissionsNoteText: 'Die oben gezeigten Berechtigungen basieren auf der aktuellen Code-Analyse. Schiedsrichter haben nur Lesezugriff auf die Turnierverwaltungsseite.',
     permissionsTable: {
       action: 'Aktion',
-      creator: 'Ersteller',
-      to: 'Turnierorganisator',
+      creatorAdmin: 'Ersteller / Admin',
       headJudge: 'Hauptschiedsrichter',
       judge: 'Schiedsrichter',
+      // Simplified permissions
+      fullManagement: 'Volle Verwaltung (bearbeiten, veröffentlichen, starten, abbrechen, löschen, Staff & Teilnehmer verwalten)',
+      roundsAndMatches: 'Runden verwalten und Matches bearbeiten',
+      publishDecklistsAndTimer: 'Decklisten veröffentlichen, Timer starten',
+      resultsAndOverride: 'Ergebnisse eingeben und ändern',
+      reportResultsOnly: 'Ergebnisse eingeben (ohne Änderung)',
+      timeExtension: 'Zeitverlängerung hinzufügen',
+      viewDecklistsDuringTournament: 'Decklisten ansehen (während des Turniers)',
+      viewAdminPage: 'Admin-Seite, Verlauf, Rangliste ansehen',
+      // Legacy keys kept for compatibility
       tournamentManagement: 'Turnierverwaltung',
       createTournament: 'Turnier erstellen',
       editTournament: 'Turnier bearbeiten',
@@ -1058,6 +1098,7 @@ export const tournaments = {
       cancelStart: 'Start abbrechen',
       editPublishStart: 'Turnier bearbeiten, veröffentlichen, starten, abbrechen',
       publishDecklists: 'Decklisten veröffentlichen',
+      manageStaff: 'Staff verwalten (hinzufügen/entfernen)',
       participantManagement: 'Teilnehmerverwaltung',
       manageParticipants: 'Genehmigen, ablehnen, entfernen, aufgeben, einchecken',
       approveParticipant: 'Teilnehmer genehmigen',
@@ -1080,11 +1121,9 @@ export const tournaments = {
       overrideResults: 'Abgeschlossene Ergebnisse überschreiben',
       consultation: 'Konsultation',
       viewDecklists: 'Decklisten anzeigen',
-      viewDecklistsDuringTournament: 'Decklisten anzeigen (während des Turniers)',
       viewDecklistsCompleted: 'Decklisten anzeigen (abgeschlossenes Turnier)',
       viewHistory: 'Verlauf anzeigen',
       viewStandings: 'Rangliste anzeigen',
-      viewAdminPage: 'Verwaltungsseite aufrufen',
       viewAll: 'Verlauf, Rangliste, Decklisten (nach Turnier), Verwaltungsseite',
     },
   },
@@ -1379,17 +1418,17 @@ export const tournaments = {
         { title: 'Struktur bestimmen', description: 'Schweizer Runden, Single Elimination oder Hybrid.' },
         { title: 'Match-Format wählen', description: 'Best of 1, 3 oder 5.' },
         { title: 'Logistik planen', description: 'Venue buchen, Dauer berechnen.' },
-        { title: 'Schiedsrichterteam vorbereiten', description: 'Head Judge und Floor Judges bestimmen.' }
+        { title: 'Team aufbauen (Staff)', description: 'Admins (volle Turnierrechte), Head Judge (Regeln und Decklisten), Judges (unterstützen Head Judge).' }
       ],
     },
     creating: {
       steps: [
         { title: 'Allgemeine Informationen', description: 'Basisinformationen eingeben.', tips: ['Beschreibenden Namen wählen'] },
         { title: 'Turnierkonfiguration', description: 'Spieleinstellungen konfigurieren.', tips: ['Empfehlungstabelle verwenden'] },
-        { title: 'Ort und Organisation', description: 'Ort und Team angeben.', tips: ['Vollständige Adresse verwenden'] },
-        { title: 'Kapazität', description: 'Max. Spieler und Teilnahmegebühr.', tips: ['Spieler begrenzen'] },
+        { title: 'Ort und Organisation', description: 'Ort und Staff-Team angeben.', tips: ['Vollständige Adresse verwenden', 'Staff hinzufügen: Admins, Head Judges, Judges'] },
+        { title: 'Kapazität und Proxies', description: 'Max. Spieler, Teilnahmegebühr und Proxy-Regeln.', tips: ['Spieler begrenzen', 'Proxies pro Kapitel konfigurieren'] },
         { title: 'Hybrid-Konfiguration', description: 'Top Cut Größe konfigurieren.', tips: ['Top Cut muss Potenz von 2 sein'] },
-        { title: 'Präsentation', description: 'Beschreibung und Bild hinzufügen.', tips: ['Preisinformationen einbeziehen'] },
+        { title: 'Präsentation', description: 'Beschreibung und Banner hinzufügen.', tips: ['Banner hochladen für visuelle Identität', 'Preisinformationen einbeziehen'] },
         { title: 'Veröffentlichung', description: 'Turnier veröffentlichen.', tips: ['Alle Einstellungen prüfen'] }
       ],
     },
@@ -1427,7 +1466,8 @@ export const tournaments = {
         { term: 'Best of 5 (BO5)', definition: 'Erster mit 3 Siegen gewinnt.' },
         { term: 'CORE', definition: 'Nur reguläre Set-Karten.' },
         { term: 'INFINITY', definition: 'Alle verfügbaren Karten.' },
-        { term: 'Proxies', definition: 'Ersatzkarten.' },
+        { term: 'Proxies', definition: 'Ersatzkarten. Organisator kann sie verbieten, für alle Kapitel erlauben, oder bestimmte Kapitel auswählen.' },
+        { term: 'Turnier-Staff', definition: 'Team: Ersteller (volle Rechte), Admins (gleiche Rechte), Head Judges (Regeln, Decklisten), Judges (unterstützen).' },
         { term: 'Drop', definition: 'Spieler zieht sich zurück.' },
         { term: 'Vorfall', definition: 'Ereignis erfordert Schiedsrichter.' },
         { term: 'Game Loss', definition: 'Strafe: Spielverlust.' },

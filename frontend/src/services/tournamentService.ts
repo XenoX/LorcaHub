@@ -18,7 +18,9 @@ import type {
   CreateIncidentData,
   MyTournamentWithRoles,
   ChatMessage,
+  TournamentStaff,
 } from '../types/tournament.types';
+import { TournamentRole } from '../types/tournament.types';
 
 export const tournamentService = {
   /**
@@ -66,6 +68,26 @@ export const tournamentService = {
    */
   async deleteTournament(id: string): Promise<{ success: boolean }> {
     const response = await api.delete<{ success: boolean }>(`/tournaments/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Upload tournament banner (creator/TO/admin only)
+   */
+  async uploadBanner(tournamentId: string, bannerBlob: Blob): Promise<Tournament> {
+    const formData = new FormData();
+    formData.append('banner', bannerBlob, 'banner.webp');
+    const response = await api.post<Tournament>(`/tournaments/${tournamentId}/banner`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  /**
+   * Delete tournament banner (creator/TO/admin only)
+   */
+  async deleteBanner(tournamentId: string): Promise<Tournament> {
+    const response = await api.delete<Tournament>(`/tournaments/${tournamentId}/banner`);
     return response.data;
   },
 
@@ -498,6 +520,59 @@ export const tournamentService = {
     const response = await api.post<ChatMessage>(
       `/tournaments/${tournamentId}/matches/${matchId}/chat`,
       { content }
+    );
+    return response.data;
+  },
+
+  // ============ Staff Management ============
+
+  /**
+   * Get tournament staff
+   */
+  async getStaff(tournamentId: string): Promise<TournamentStaff[]> {
+    const response = await api.get<TournamentStaff[]>(`/tournaments/${tournamentId}/staff`);
+    return response.data;
+  },
+
+  /**
+   * Add staff member to tournament
+   */
+  async addStaff(
+    tournamentId: string,
+    userId: string,
+    role: TournamentRole
+  ): Promise<TournamentStaff> {
+    const response = await api.post<TournamentStaff>(
+      `/tournaments/${tournamentId}/staff`,
+      { userId, role }
+    );
+    return response.data;
+  },
+
+  /**
+   * Update staff member role
+   */
+  async updateStaffRole(
+    tournamentId: string,
+    staffId: string,
+    role: TournamentRole
+  ): Promise<TournamentStaff> {
+    const response = await api.patch<TournamentStaff>(
+      `/tournaments/${tournamentId}/staff/${staffId}`,
+      { role }
+    );
+    return response.data;
+  },
+
+  /**
+   * Remove staff member from tournament
+   */
+  async removeStaff(
+    tournamentId: string,
+    staffId: string
+  ): Promise<{ success: boolean }> {
+    const response = await api.delete<{ success: boolean }>(
+      `/tournaments/${tournamentId}/staff/${staffId}`
     );
     return response.data;
   },

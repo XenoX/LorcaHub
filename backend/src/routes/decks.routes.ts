@@ -219,29 +219,27 @@ router.get('/tournament/:tournamentDeckId', async (req: Request, res: Response) 
     }
 
     // Check if user has permission to view this deck
-    // User must be: approved judge, head judge, tournament creator, organizer, or admin
-    const userParticipation = await prisma.tournamentParticipant.findFirst({
-      where: {
-        tournamentId: tournament.id,
-        userId: userId,
-      },
-    });
+    // User must be: staff judge (HEAD_JUDGE or JUDGE), tournament creator, staff admin, or LH admin
+    const [staffEntry, user] = await Promise.all([
+      prisma.tournamentStaff.findFirst({
+        where: {
+          tournamentId: tournament.id,
+          userId: userId,
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      }),
+    ]);
 
-    const isApprovedJudge = userParticipation &&
-      userParticipation.role === 'JUDGE' &&
-      userParticipation.status === 'APPROVED';
+    const isStaffJudge = staffEntry &&
+      (staffEntry.role === 'HEAD_JUDGE' || staffEntry.role === 'JUDGE');
 
-    const isCreatorOrOrganizer = tournament.creatorId === userId || tournament.tournamentOrganizerId === userId;
-    const isHeadJudge = tournament.headJudgeId === userId;
+    const isCreatorOrAdmin = tournament.creatorId === userId || (staffEntry?.role === 'ADMIN');
+    const isLHAdmin = user?.role === 'ADMIN';
 
-    // Check if user is admin
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    const isAdmin = user?.role === 'ADMIN';
-
-    if (!isApprovedJudge && !isCreatorOrOrganizer && !isHeadJudge && !isAdmin) {
+    if (!isStaffJudge && !isCreatorOrAdmin && !isLHAdmin) {
       return res.status(403).json({ error: 'You do not have permission to view this deck' });
     }
 

@@ -14,6 +14,31 @@ export const tournaments = {
     judge: 'Arbitre',
     headJudge: 'Arbitre Principal',
     streamer: 'Streamer',
+    admin: 'Admin',
+  },
+
+  // Staff manager
+  staffManager: {
+    title: 'Staff du tournoi',
+    addStaff: 'Ajouter Staff',
+    addStaffTitle: 'Ajouter un Membre du Staff',
+    searchUser: 'Rechercher un Utilisateur',
+    searchPlaceholder: 'Rechercher par nom d\'utilisateur...',
+    selectRole: 'Sélectionner le Rôle',
+    add: 'Ajouter',
+    changeRole: 'Changer le rôle',
+    remove: 'Supprimer',
+    confirmRemove: 'Supprimer ce membre du staff ?',
+    creator: 'Créateur',
+    creatorRole: 'Créateur du Tournoi',
+    noStaff: 'Aucun membre du staff',
+    addStaffHint: 'Cliquez sur "Ajouter Staff" pour ajouter des admins ou des arbitres',
+    addSuccess: 'Membre du staff ajouté avec succès',
+    addError: 'Échec de l\'ajout du membre du staff',
+    updateSuccess: 'Rôle mis à jour avec succès',
+    updateError: 'Échec de la mise à jour du rôle',
+    removeSuccess: 'Membre du staff supprimé',
+    removeError: 'Échec de la suppression du membre du staff',
   },
 
   // Participant statuses
@@ -232,6 +257,8 @@ export const tournaments = {
     proxies: 'Proxies',
     allowed: 'Autorisés',
     forbidden: 'Interdits',
+    allowedForChapters: 'Autorisés pour',
+    allChapters: 'tous les chapitres',
     entryFee: 'PAF',
     free: 'Gratuit',
     location: 'Lieu',
@@ -311,6 +338,7 @@ export const tournaments = {
     matchSettings: 'Paramètres de match',
     gameRules: 'Règles du jeu',
     playerCapacity: 'Capacité de joueurs',
+    staffInfo: 'Après la création du tournoi, vous pourrez ajouter des administrateurs et des arbitres depuis la page d\'édition.',
     locationTitle: 'Lieu',
     organizationTitle: 'Organisation',
 
@@ -435,27 +463,30 @@ export const tournaments = {
     timezoneRequired: 'Fuseau horaire *',
     timezoneWarning: '⚠️ Les dates du tournoi seront interprétées dans ce fuseau horaire',
 
-    imageUrl: 'URL de l\'image du tournoi',
-    imageUrlPlaceholder: 'https://...',
-    imageError: '❌ L\'URL doit pointer vers une image hébergée sur l\'un des services suivants :',
-    allowedServices: 'Services autorisés :',
-    imageServices: [
-      'Imgur (imgur.com)',
-      'Discord (cdn.discordapp.com)',
-      'Imgbb (i.ibb.co)',
-      'Google Drive (drive.google.com)',
-      'Dropbox (dropbox.com)',
-      'Cloudinary (res.cloudinary.com)'
-    ],
-    imageHelp: 'Si non renseignée, une image par défaut sera affichée',
-    imageSizeInfo: 'Taille optimale : 1534×320 pixels. Si l\'image a une taille différente, elle s\'adaptera automatiquement mais certaines parties pourraient être rognées.',
+    // Banner upload
+    banner: {
+      label: 'Bannière du tournoi',
+      upload: 'Charger une bannière',
+      change: 'Changer la bannière',
+      delete: 'Supprimer',
+      noBanner: 'Aucune bannière',
+      help: 'Max 2Mo • PNG, JPG, WEBP • Min 600x200px • Ratio 3:1',
+      errorSize: 'Le fichier doit faire moins de 2Mo',
+      errorType: 'Type de fichier invalide. Seuls JPEG, PNG et WEBP sont autorisés.',
+      errorDimensions: 'Les dimensions de l\'image doivent être d\'au moins 600x200px',
+    },
 
     streamUrl: 'Lien du stream',
     streamUrlPlaceholder: 'https://twitch.tv/...',
 
     proxiesAllowed: 'Proxies autorisées',
+    proxyChaptersLabel: 'Chapitres autorisés en proxy',
+    proxyChaptersHelp: 'Sélectionnez les chapitres pour lesquels les proxies sont autorisées. Si aucun n\'est sélectionné, les proxies sont autorisées pour tous les chapitres.',
+    proxyAllChapters: 'Tous les chapitres',
+    proxyChaptersSelected: 'chapitres sélectionnés',
 
     isPublic: 'Tournoi public',
+    isPublicHelp: 'Le tournoi sera visible par tous dans la liste des tournois du site (une fois publié)',
 
     // Buttons
     cancel: 'Annuler',
@@ -1043,10 +1074,19 @@ export const tournaments = {
     permissionsNoteText: 'Les permissions indiquées ci-dessus sont basées sur l\'analyse du code actuel. Les juges ont un accès en lecture seule à la page admin du tournoi.',
     permissionsTable: {
       action: 'Action',
-      creator: 'Créateur',
-      to: 'Organisateur',
-      headJudge: 'Arbitre principal',
-      judge: 'Arbitre',
+      creatorAdmin: 'Créateur / Admin',
+      headJudge: 'Juge en chef',
+      judge: 'Juge',
+      // Simplified permissions
+      fullManagement: 'Gestion complète (modifier, publier, démarrer, annuler, supprimer, gérer staff et participants)',
+      roundsAndMatches: 'Gérer les rondes et modifier les matchs',
+      publishDecklistsAndTimer: 'Publier les decklists, lancer le timer',
+      resultsAndOverride: 'Saisir et modifier les résultats',
+      reportResultsOnly: 'Saisir les résultats (sans modifier)',
+      timeExtension: 'Ajouter une extension de temps',
+      viewDecklistsDuringTournament: 'Voir les decklists (pendant le tournoi)',
+      viewAdminPage: 'Accéder à la page admin, historique, classement',
+      // Legacy keys kept for compatibility
       tournamentManagement: 'Gestion du tournoi',
       createTournament: 'Créer un tournoi',
       editTournament: 'Modifier le tournoi',
@@ -1058,6 +1098,7 @@ export const tournaments = {
       cancelStart: 'Annuler le démarrage',
       editPublishStart: 'Modifier, publier, démarrer, annuler le tournoi',
       publishDecklists: 'Publier les decklists',
+      manageStaff: 'Gérer le staff (ajouter/retirer)',
       participantManagement: 'Gestion des participants',
       manageParticipants: 'Approuver, refuser, retirer, drop, check-in',
       approveParticipant: 'Approuver un participant',
@@ -1080,11 +1121,9 @@ export const tournaments = {
       overrideResults: 'Modifier les résultats terminés',
       consultation: 'Consultation',
       viewDecklists: 'Voir les decklists',
-      viewDecklistsDuringTournament: 'Voir les decklists (pendant le tournoi)',
       viewDecklistsCompleted: 'Voir les decklists (tournoi terminé)',
       viewHistory: 'Voir l\'historique',
       viewStandings: 'Voir le classement',
-      viewAdminPage: 'Accéder à la page admin',
       viewAll: 'Historique, classement, decklists (après tournoi), page admin',
     },
   },
@@ -1395,8 +1434,8 @@ export const tournaments = {
           description: 'Réservez le lieu, calculez la durée estimée (50min par ronde en BO3), préparez les annonces de lots/prix, et assurez-vous d\'avoir l\'équipement nécessaire.',
         },
         {
-          title: 'Préparez l\'équipe d\'arbitrage',
-          description: 'Pour les tournois importants, désignez un arbitre principal et des arbitres de table. Assurez-vous qu\'ils connaissent les règles officielles Lorcana.',
+          title: 'Constituez votre équipe (Staff)',
+          description: 'Pour les tournois importants, constituez une équipe de staff : Admins (peuvent gérer le tournoi comme vous), Juge en chef (gère les arbitrages et voit les decklists), et Juges (assistent le juge en chef). Assurez-vous qu\'ils connaissent les règles officielles Lorcana.',
         },
       ],
     },
@@ -1425,22 +1464,25 @@ export const tournaments = {
         },
         {
           title: 'Lieu et Organisation',
-          description: 'Indiquez le lieu (adresse physique ou lien Discord pour les tournois en ligne), l\'organisateur, et l\'équipe d\'arbitrage.',
+          description: 'Indiquez le lieu (adresse physique ou lien Discord pour les tournois en ligne), l\'organisateur, et gérez votre équipe de staff.',
           tips: [
             'Pour les tournois physiques, utilisez l\'adresse complète',
             'Pour les tournois remote, fournissez le lien Discord',
             'Renseignez le nom de l\'association/boutique si applicable',
-            'Désignez un arbitre principal pour les tournois compétitifs',
+            'Ajoutez des membres au staff : Admins, Juges en chef, Juges',
+            'Les Admins ont les mêmes droits que vous sur le tournoi',
+            'Les Juges en chef peuvent voir les decklists et gérer les incidents',
           ],
         },
         {
           title: 'Capacité et participation',
-          description: 'Définissez le nombre maximum de joueurs, le prix d\'entrée (PAF), l\'approbation des inscriptions, et si les proxies sont autorisés.',
+          description: 'Définissez le nombre maximum de joueurs, le prix d\'entrée (PAF), l\'approbation des inscriptions, et configurez les proxies.',
           tips: [
             'Limitez le nombre de joueurs en fonction de votre espace disponible',
             'Le prix d\'entrée (PAF) est optionnel et n\'affecte pas l\'approbation des inscriptions',
             'Activez "Approbation requise" si vous souhaitez valider manuellement chaque inscription',
-            'Indiquez clairement si les proxies sont autorisés ou non',
+            'Pour les proxies, vous pouvez les interdire, les autoriser pour tous les chapitres, ou sélectionner des chapitres spécifiques',
+            'Par exemple, autorisez uniquement les proxies pour les chapitres récents que les joueurs n\'ont pas encore',
           ],
         },
         {
@@ -1466,8 +1508,10 @@ export const tournaments = {
         },
         {
           title: 'Présentation et visibilité',
-          description: 'Ajoutez une description détaillée, une image, un lien de stream, et définissez la visibilité du tournoi.',
+          description: 'Ajoutez une description détaillée, une bannière personnalisée, un lien de stream, et définissez la visibilité du tournoi.',
           tips: [
+            'Uploadez une bannière personnalisée pour donner une identité visuelle à votre tournoi',
+            'Vous pouvez recadrer l\'image après l\'upload pour un rendu optimal',
             'Incluez les informations sur les lots et prix dans la description',
             'Mentionnez les règles spécifiques de la maison si applicable',
             'Ajoutez un lien stream pour les tournois importants',
@@ -1618,7 +1662,11 @@ export const tournaments = {
         },
         {
           term: 'Proxies',
-          definition: 'Cartes de remplacement imprimées représentant des cartes officielles. L\'organisateur décide de les autoriser ou non.',
+          definition: 'Cartes de remplacement imprimées représentant des cartes officielles. L\'organisateur peut les interdire, les autoriser pour tous les chapitres, ou sélectionner des chapitres spécifiques (ex: autoriser les proxies uniquement pour les chapitres récents).',
+        },
+        {
+          term: 'Staff du tournoi',
+          definition: 'Équipe gérant le tournoi. Comprend le créateur (droits complets), les Admins (mêmes droits que le créateur), les Juges en chef (gèrent les arbitrages, voient les decklists), et les Juges (assistent le juge en chef).',
         },
         {
           term: 'Check-in',

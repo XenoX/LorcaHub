@@ -1,5 +1,5 @@
 import { prisma } from '../config/database';
-import { TournamentStatus, TournamentPlayType, TournamentFormat, ParticipantRole, ParticipantStatus, DeckFormat, UserRole, TournamentStructure, MatchFormat } from '@prisma/client';
+import { TournamentStatus, TournamentPlayType, TournamentFormat, ParticipantRole, ParticipantStatus, DeckFormat, UserRole, TournamentStructure, MatchFormat, TournamentRole } from '@prisma/client';
 import bcrypt from 'bcrypt';
 
 async function seedTournaments() {
@@ -23,6 +23,7 @@ async function seedTournaments() {
   await prisma.tournamentDeckCard.deleteMany();
   await prisma.tournamentDeck.deleteMany();
   await prisma.tournamentParticipant.deleteMany();
+  await prisma.tournamentStaff.deleteMany();
   await prisma.tournament.deleteMany();
 
   // Create test users
@@ -435,8 +436,6 @@ async function seedTournaments() {
       isPublic: true,
       status: TournamentStatus.PUBLISHED,
       creatorId: organizer.id,
-      tournamentOrganizerId: organizer.id,
-      headJudgeId: judges[0].id,
       timezone: 'Europe/Paris',
       structure: TournamentStructure.SWISS,
       numberOfRounds: 4,
@@ -444,6 +443,15 @@ async function seedTournaments() {
       requireDeckRegistration: false,
       roundDurationMinutes: 50,
       imageUrl: tournamentBannerUrl,
+    },
+  });
+
+  // Add staff
+  await prisma.tournamentStaff.create({
+    data: {
+      tournamentId: pubWithT1.id,
+      userId: judges[0].id,
+      role: TournamentRole.HEAD_JUDGE,
     },
   });
 
@@ -497,8 +505,6 @@ async function seedTournaments() {
       isPublic: true,
       status: TournamentStatus.PUBLISHED,
       creatorId: admin.id,
-      tournamentOrganizerId: organizer.id,
-      headJudgeId: judges[0].id,
       timezone: 'Europe/Paris',
       organizedBy: 'Lorcana France Championship',
       streamUrl: 'https://twitch.tv/lorcana_championship',
@@ -510,6 +516,16 @@ async function seedTournaments() {
       checkInEnabled: false,
       imageUrl: tournamentBannerUrl,
     },
+  });
+
+  // Add staff for pubWithT2
+  await prisma.tournamentStaff.createMany({
+    data: [
+      { tournamentId: pubWithT2.id, userId: organizer.id, role: TournamentRole.ADMIN },
+      { tournamentId: pubWithT2.id, userId: judges[0].id, role: TournamentRole.HEAD_JUDGE },
+      { tournamentId: pubWithT2.id, userId: judges[1].id, role: TournamentRole.JUDGE },
+      { tournamentId: pubWithT2.id, userId: judges[2].id, role: TournamentRole.JUDGE },
+    ],
   });
 
   // Add 40 approved players (INFINITY format)
@@ -530,25 +546,7 @@ async function seedTournaments() {
     });
   }
 
-  // Add judges and streamers
-  await prisma.tournamentParticipant.create({
-    data: {
-      tournamentId: pubWithT2.id,
-      userId: judges[1].id,
-      role: ParticipantRole.JUDGE,
-      status: ParticipantStatus.APPROVED,
-    },
-  });
-
-  await prisma.tournamentParticipant.create({
-    data: {
-      tournamentId: pubWithT2.id,
-      userId: judges[2].id,
-      role: ParticipantRole.JUDGE,
-      status: ParticipantStatus.APPROVED,
-    },
-  });
-
+  // Add streamer
   await prisma.tournamentParticipant.create({
     data: {
       tournamentId: pubWithT2.id,
@@ -1136,8 +1134,6 @@ async function seedTournaments() {
       isPublic: true,
       status: TournamentStatus.PUBLISHED,
       creatorId: admin.id,
-      tournamentOrganizerId: organizer.id,
-      headJudgeId: judges[0].id,
       timezone: 'Europe/Paris',
       organizedBy: 'Lorcana France Championship Series',
       streamUrl: 'https://twitch.tv/lorcana_championship',
@@ -1152,6 +1148,16 @@ async function seedTournaments() {
       checkInEnabled: false,
       imageUrl: tournamentBannerUrl,
     },
+  });
+
+  // Add staff for pubWithT5
+  await prisma.tournamentStaff.createMany({
+    data: [
+      { tournamentId: pubWithT5.id, userId: organizer.id, role: TournamentRole.ADMIN },
+      { tournamentId: pubWithT5.id, userId: judges[0].id, role: TournamentRole.HEAD_JUDGE },
+      { tournamentId: pubWithT5.id, userId: judges[1].id, role: TournamentRole.JUDGE },
+      { tournamentId: pubWithT5.id, userId: judges[2].id, role: TournamentRole.JUDGE },
+    ],
   });
 
   // Add 200 approved players with decks (CORE format)
@@ -1171,25 +1177,6 @@ async function seedTournaments() {
       },
     });
   }
-
-  // Add additional judges for large event
-  await prisma.tournamentParticipant.create({
-    data: {
-      tournamentId: pubWithT5.id,
-      userId: judges[1].id,
-      role: ParticipantRole.JUDGE,
-      status: ParticipantStatus.APPROVED,
-    },
-  });
-
-  await prisma.tournamentParticipant.create({
-    data: {
-      tournamentId: pubWithT5.id,
-      userId: judges[2].id,
-      role: ParticipantRole.JUDGE,
-      status: ParticipantStatus.APPROVED,
-    },
-  });
 
   // Add streamer
   await prisma.tournamentParticipant.create({

@@ -1,13 +1,14 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
 import { RichTextEditor } from '../components/common/RichTextEditor';
 import { AddressAutocomplete } from '../components/common/AddressAutocomplete';
-import { UserAutocomplete } from '../components/common/UserAutocomplete';
+import { TournamentBannerUpload } from '../components/tournaments/TournamentBannerUpload';
+import { ProxyChapterSelector } from '../components/tournaments/ProxyChapterSelector';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -44,13 +45,12 @@ export function TournamentCreatePage() {
     entryFee: 0,
     format: TournamentFormat.CORE,
     proxiesAllowed: false,
+    allowedProxySets: [] as string[],
     streamUrl: '',
     isPublic: true,
     organizedBy: '',
     timezone: 'Europe/Paris',
     imageUrl: '',
-    tournamentOrganizerId: '',
-    headJudgeId: '',
     structure: TournamentStructure.SWISS,
     topCutSize: null as number | null,
     topCutMatchFormat: null as MatchFormat | null,
@@ -66,7 +66,8 @@ export function TournamentCreatePage() {
     checkInEndMinutes: 0,
   });
 
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [_fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [pendingBanner, setPendingBanner] = useState<Blob | null>(null);
 
   const createMutation = useMutation({
     mutationFn: () => {
@@ -85,8 +86,6 @@ export function TournamentCreatePage() {
       organizedBy: formData.organizedBy || undefined,
       timezone: formData.timezone,
       imageUrl: formData.imageUrl || null,
-      tournamentOrganizerId: formData.tournamentOrganizerId || undefined,
-      headJudgeId: formData.headJudgeId || undefined,
       structure: formData.structure,
       topCutSize: formData.topCutSize || undefined,
       topCutMatchFormat: formData.topCutMatchFormat || undefined,
@@ -102,7 +101,16 @@ export function TournamentCreatePage() {
       checkInEndMinutes: formData.checkInEndMinutes,
     });
     },
-    onSuccess: (tournament) => {
+    onSuccess: async (tournament) => {
+      // Upload banner if pending
+      if (pendingBanner) {
+        try {
+          await tournamentService.uploadBanner(tournament.id, pendingBanner);
+        } catch (error) {
+          console.error('Error uploading banner:', error);
+          // Don't block navigation, banner upload failure is not critical
+        }
+      }
       queryClient.invalidateQueries({ queryKey: ['tournaments'] });
       showToast(t.tournaments.form.createSuccess, 'success');
       navigate(`/tournaments/${tournament.id}/${slugify(tournament.name)}`);
@@ -789,15 +797,25 @@ export function TournamentCreatePage() {
                     <div className="bg-gray-900/30 rounded-lg p-4 border border-gray-700 space-y-4">
                       <h4 className="text-sm font-medium text-gray-300">{t.tournaments.form.gameRules}</h4>
 
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={formData.proxiesAllowed}
-                          onChange={(e) => setFormData({ ...formData, proxiesAllowed: e.target.checked })}
-                          className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
-                        />
-                        <span className="text-gray-300">{t.tournaments.form.proxiesAllowed}</span>
-                      </label>
+                      <div>
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={formData.proxiesAllowed}
+                            onChange={(e) => setFormData({ ...formData, proxiesAllowed: e.target.checked, allowedProxySets: [] })}
+                            className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+                          />
+                          <span className="text-gray-300">{t.tournaments.form.proxiesAllowed}</span>
+                        </label>
+
+                        {formData.proxiesAllowed && (
+                          <ProxyChapterSelector
+                            selectedSets={formData.allowedProxySets}
+                            onChange={(sets) => setFormData({ ...formData, allowedProxySets: sets })}
+                            format={formData.format}
+                          />
+                        )}
+                      </div>
 
                       <div className="flex items-start gap-3">
                         <input
@@ -971,48 +989,11 @@ export function TournamentCreatePage() {
                         </p>
                       </div>
 
-                      {/* Tournament Organizer */}
-                      <div>
-                        <UserAutocomplete
-                          label={<>{t.tournaments.form.organizer} <span className="text-gray-500">({t.common.optional})</span></>}
-                          value={formData.tournamentOrganizerId}
-                          onChange={(userId) => setFormData({ ...formData, tournamentOrganizerId: userId })}
-                          placeholder={t.tournaments.form.organizerPlaceholder}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
-                        <p className="text-xs text-gray-400 mt-1">
-                          {t.tournaments.form.organizerHelp}
-                        </p>
-                      </div>
-
-                      {/* Head Judge */}
-                      <div>
-                        <UserAutocomplete
-                          label={<>{t.tournaments.form.headJudge} <span className="text-gray-500">({t.common.optional})</span></>}
-                          value={formData.headJudgeId}
-                          onChange={(userId) => setFormData({ ...formData, headJudgeId: userId })}
-                          placeholder={t.tournaments.form.organizerPlaceholder}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
-                        <p className="text-xs text-gray-400 mt-1">
-                          {t.tournaments.form.headJudgeHelp}
-                        </p>
-                      </div>
-
-                      {/* Permissions Info */}
+                      {/* Staff Info */}
                       <div className="bg-blue-900/20 border border-blue-700/50 rounded-lg p-3 flex items-start gap-3">
                         <Info size={18} className="text-blue-400 flex-shrink-0 mt-0.5" />
                         <p className="text-sm text-blue-200">
-                          {t.tournaments.form.permissionsInfo || 'Un tableau détaillé des permissions est disponible dans le'}{' '}
-                          <Link
-                            to="/tournaments/guide#permissions"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-400 hover:text-blue-300 underline inline-flex items-center gap-1"
-                          >
-                            {t.tournaments.form.permissionsGuideLink || 'guide des tournois'}
-                            <ExternalLink size={14} />
-                          </Link>
+                          {t.tournaments.form.staffInfo || 'Après la création du tournoi, vous pourrez ajouter des administrateurs et juges depuis la page d\'édition.'}
                         </p>
                       </div>
                     </div>
@@ -1096,55 +1077,10 @@ export function TournamentCreatePage() {
                     />
                   </div>
 
-                  {/* Image URL */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      {t.tournaments.form.imageUrl} <span className="text-gray-500">({t.common.optional})</span>
-                    </label>
-                    <input
-                      type="url"
-                      value={formData.imageUrl}
-                      onChange={(e) => {
-                        setFormData({ ...formData, imageUrl: e.target.value });
-                        if (fieldErrors.imageUrl) {
-                          setFieldErrors({ ...fieldErrors, imageUrl: '' });
-                        }
-                      }}
-                      className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none focus:ring-2 ${
-                        fieldErrors.imageUrl
-                          ? 'border-red-500 focus:ring-red-500'
-                          : 'border-gray-600 focus:ring-purple-500'
-                      }`}
-                      placeholder="https://i.imgur.com/example.jpg"
-                    />
-                    {fieldErrors.imageUrl && (
-                      <p className="text-xs text-red-400 mt-1">
-                        {fieldErrors.imageUrl}
-                      </p>
-                    )}
-
-                    {/* Allowed services - Nested details */}
-                    <details className="mt-2">
-                      <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-300">
-                        {t.tournaments.form.allowedServices}
-                      </summary>
-                      <div className="mt-1 text-xs text-gray-400 pl-4">
-                        <a href="https://imgur.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">Imgur</a>,{' '}
-                        <a href="https://discord.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">Discord</a>,{' '}
-                        <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">Unsplash</a>,{' '}
-                        <a href="https://cloudinary.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">Cloudinary</a>,{' '}
-                        <a href="https://imagekit.io" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">ImageKit</a>,{' '}
-                        <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 hover:underline">GitHub</a>
-                      </div>
-                    </details>
-
-                    <p className="text-xs text-gray-500 mt-1">
-                      {t.tournaments.form.imageHelp}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {t.tournaments.form.imageSizeInfo}
-                    </p>
-                  </div>
+                  {/* Banner Upload */}
+                  <TournamentBannerUpload
+                    onBannerChange={(blob) => setPendingBanner(blob)}
+                  />
 
                   {/* Stream URL */}
                   <div>
@@ -1161,15 +1097,23 @@ export function TournamentCreatePage() {
                   </div>
 
                   {/* Public Tournament */}
-                  <label className="flex items-center gap-3 cursor-pointer">
+                  <div className="flex items-start gap-3">
                     <input
                       type="checkbox"
+                      id="isPublic"
                       checked={formData.isPublic}
                       onChange={(e) => setFormData({ ...formData, isPublic: e.target.checked })}
-                      className="w-4 h-4 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500"
+                      className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
                     />
-                    <span className="text-gray-300">{t.tournaments.form.isPublic}</span>
-                  </label>
+                    <div>
+                      <label htmlFor="isPublic" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                        {t.tournaments.form.isPublic}
+                      </label>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {t.tournaments.form.isPublicHelp}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </details>
 

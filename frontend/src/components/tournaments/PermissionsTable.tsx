@@ -1,8 +1,7 @@
-import React from 'react';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext';
 
-type Permission = [boolean, boolean, boolean, boolean, boolean]; // [Creator, TO, HeadJudge, Judge, Admin]
+type Permission = [boolean, boolean, boolean]; // [Creator/Admin, HeadJudge, Judge]
 
 interface PermissionRow {
   labelKey: string;
@@ -10,105 +9,49 @@ interface PermissionRow {
   permissions: Permission;
 }
 
-interface PermissionGroup {
-  titleKey: string;
-  titleFallback: string;
-  rows: PermissionRow[];
-}
-
 export function PermissionsTable() {
   const t = useTranslation();
 
-  const permissionGroups: PermissionGroup[] = [
+  const permissionRows: PermissionRow[] = [
     {
-      titleKey: 'tournamentManagement',
-      titleFallback: 'Gestion du tournoi',
-      rows: [
-        {
-          labelKey: 'editPublishStart',
-          fallback: 'Modifier, publier, démarrer, annuler le tournoi',
-          permissions: [true, true, false, false, true],
-        },
-        {
-          labelKey: 'deleteTournament',
-          fallback: 'Supprimer le tournoi',
-          permissions: [true, false, false, false, true],
-        },
-        {
-          labelKey: 'cancelTournamentOngoing',
-          fallback: 'Annuler un tournoi en cours',
-          permissions: [false, false, false, false, true],
-        },
-        {
-          labelKey: 'publishDecklists',
-          fallback: 'Publier les decklists',
-          permissions: [true, true, true, false, true],
-        },
-      ],
+      labelKey: 'fullManagement',
+      fallback: 'Gestion complète (modifier, publier, démarrer, annuler, supprimer, gérer staff et participants)',
+      permissions: [true, false, false],
     },
     {
-      titleKey: 'participantManagement',
-      titleFallback: 'Gestion des participants',
-      rows: [
-        {
-          labelKey: 'manageParticipants',
-          fallback: 'Approuver, refuser, retirer, drop, check-in',
-          permissions: [true, true, false, false, true],
-        },
-      ],
+      labelKey: 'roundsAndMatches',
+      fallback: 'Gérer les rondes et modifier les matchs',
+      permissions: [true, false, false],
     },
     {
-      titleKey: 'roundManagement',
-      titleFallback: 'Gestion des rondes',
-      rows: [
-        {
-          labelKey: 'manageRounds',
-          fallback: 'Générer, publier, supprimer les rondes, modifier les matchs',
-          permissions: [true, true, false, false, true],
-        },
-        {
-          labelKey: 'startTimer',
-          fallback: 'Lancer le timer',
-          permissions: [true, true, true, false, true],
-        },
-        {
-          labelKey: 'addTimeExtension',
-          fallback: 'Ajouter une extension de temps',
-          permissions: [true, true, true, true, true],
-        },
-      ],
+      labelKey: 'publishDecklistsAndTimer',
+      fallback: 'Publier les decklists, lancer le timer',
+      permissions: [true, true, false],
     },
     {
-      titleKey: 'resultReporting',
-      titleFallback: 'Saisie des résultats',
-      rows: [
-        {
-          labelKey: 'reportResults',
-          fallback: 'Saisir les résultats',
-          permissions: [true, true, true, true, true],
-        },
-        {
-          labelKey: 'overrideResults',
-          fallback: 'Modifier les résultats terminés',
-          permissions: [true, true, true, false, true],
-        },
-      ],
+      labelKey: 'resultsAndOverride',
+      fallback: 'Saisir et modifier les résultats',
+      permissions: [true, true, false],
     },
     {
-      titleKey: 'consultation',
-      titleFallback: 'Consultation',
-      rows: [
-        {
-          labelKey: 'viewDecklistsDuringTournament',
-          fallback: 'Voir les decklists (pendant le tournoi)',
-          permissions: [false, false, true, true, false],
-        },
-        {
-          labelKey: 'viewAll',
-          fallback: 'Historique, classement, decklists (après tournoi), page admin',
-          permissions: [true, true, true, true, true],
-        },
-      ],
+      labelKey: 'reportResultsOnly',
+      fallback: 'Saisir les résultats (sans modifier)',
+      permissions: [true, true, true],
+    },
+    {
+      labelKey: 'timeExtension',
+      fallback: 'Ajouter une extension de temps',
+      permissions: [true, true, true],
+    },
+    {
+      labelKey: 'viewDecklistsDuringTournament',
+      fallback: 'Voir les decklists (pendant le tournoi)',
+      permissions: [false, true, true],
+    },
+    {
+      labelKey: 'viewAdminPage',
+      fallback: 'Accéder à la page admin, historique, classement',
+      permissions: [true, true, true],
     },
   ];
 
@@ -128,41 +71,28 @@ export function PermissionsTable() {
               {t.tournaments.admin.permissionsTable.action || 'Action'}
             </th>
             <th className="text-center py-2 px-2 text-gray-300 font-semibold whitespace-nowrap">
-              {t.tournaments.admin.permissionsTable.creator || 'Créateur'}
+              {t.tournaments.admin.permissionsTable.creatorAdmin || 'Créateur / Admin'}
             </th>
             <th className="text-center py-2 px-2 text-gray-300 font-semibold whitespace-nowrap">
-              {t.tournaments.admin.permissionsTable.to || 'TO'}
+              {t.tournaments.admin.permissionsTable.headJudge || 'Juge en chef'}
             </th>
             <th className="text-center py-2 px-2 text-gray-300 font-semibold whitespace-nowrap">
-              {t.tournaments.admin.permissionsTable.headJudge || 'HJ'}
+              {t.tournaments.admin.permissionsTable.judge || 'Juge'}
             </th>
-            <th className="text-center py-2 px-2 text-gray-300 font-semibold whitespace-nowrap">
-              {t.tournaments.admin.permissionsTable.judge || 'Arbitre'}
-            </th>
-            <th className="text-center py-2 px-2 text-gray-300 font-semibold whitespace-nowrap">Admin</th>
           </tr>
         </thead>
         <tbody className="text-gray-300">
-          {permissionGroups.map((group) => (
-            <React.Fragment key={group.titleKey}>
-              <tr className="border-b border-gray-600/50">
-                <td colSpan={6} className="py-2 px-3 bg-gray-600/30 font-semibold text-white text-xs">
-                  {(t.tournaments.admin.permissionsTable as any)[group.titleKey] || group.titleFallback}
+          {permissionRows.map((row) => (
+            <tr key={row.labelKey} className="border-b border-gray-700/30 hover:bg-gray-700/20">
+              <td className="py-2 px-3 text-gray-300">
+                {(t.tournaments.admin.permissionsTable as any)[row.labelKey] || row.fallback}
+              </td>
+              {row.permissions.map((allowed, idx) => (
+                <td key={idx} className="text-center py-2 px-2">
+                  <PermissionIcon allowed={allowed} />
                 </td>
-              </tr>
-              {group.rows.map((row) => (
-                <tr key={row.labelKey} className="border-b border-gray-700/30 hover:bg-gray-700/20">
-                  <td className="py-1.5 px-3 text-gray-300">
-                    {(t.tournaments.admin.permissionsTable as any)[row.labelKey] || row.fallback}
-                  </td>
-                  {row.permissions.map((allowed, idx) => (
-                    <td key={idx} className="text-center py-1.5 px-2">
-                      <PermissionIcon allowed={allowed} />
-                    </td>
-                  ))}
-                </tr>
               ))}
-            </React.Fragment>
+            </tr>
           ))}
         </tbody>
       </table>

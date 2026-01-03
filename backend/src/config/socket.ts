@@ -66,6 +66,9 @@ export function setupSocketHandlers(io: Server) {
             participants: {
               where: { userId: socket.userId },
             },
+            staff: {
+              where: { userId: socket.userId },
+            },
           },
         });
 
@@ -83,11 +86,10 @@ export function setupSocketHandlers(io: Server) {
           socket.join(`tournament:${tournamentId}:participant`);
         }
 
-        // Join admin room if user can manage tournament
+        // Join admin room if user can manage tournament (creator, staff member, or LH ADMIN)
         const canManage =
           tournament.creatorId === socket.userId ||
-          tournament.tournamentOrganizerId === socket.userId ||
-          tournament.headJudgeId === socket.userId ||
+          tournament.staff.length > 0 ||
           socket.userRole === 'ADMIN';
 
         if (canManage) {
