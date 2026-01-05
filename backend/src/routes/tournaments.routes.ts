@@ -1326,7 +1326,7 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
   }
 });
 
-// Get team standings for inter-team tournaments
+// Get team standings for tournaments (teams with 2+ participants)
 router.get('/:id/team-standings', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -1334,7 +1334,6 @@ router.get('/:id/team-standings', async (req: AuthRequest, res: Response) => {
     const tournament = await prisma.tournament.findUnique({
       where: { id },
       select: {
-        isInterTeam: true,
         structure: true,
         status: true,
       },
@@ -1342,10 +1341,6 @@ router.get('/:id/team-standings', async (req: AuthRequest, res: Response) => {
 
     if (!tournament) {
       return res.status(404).json({ error: 'Tournament not found' });
-    }
-
-    if (!tournament.isInterTeam) {
-      return res.status(400).json({ error: 'Not an inter-team tournament' });
     }
 
     const teamStandings = await TournamentStandingsService.calculateTeamStandings(
