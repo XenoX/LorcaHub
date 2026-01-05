@@ -79,6 +79,7 @@ const ExportDeckModal = ({
 
   // Image preview states
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
 
   // Proxy export states
@@ -116,7 +117,7 @@ const ExportDeckModal = ({
         await new Promise(resolve => setTimeout(resolve, 500));
 
         const canvas = await html2canvas(exportElement, {
-          backgroundColor: null,
+          backgroundColor: '#1F2937',
           useCORS: true,
           allowTaint: true,
           logging: false,
@@ -126,6 +127,7 @@ const ExportDeckModal = ({
           if (blob) {
             const url = URL.createObjectURL(blob);
             setPreviewImageUrl(url);
+            setPreviewBlob(blob);
           }
           setIsGeneratingPreview(false);
         });
@@ -145,6 +147,7 @@ const ExportDeckModal = ({
         }
         return null;
       });
+      setPreviewBlob(null);
     };
   }, [isOpen, activeTab, exportViewMode, exportSortMode, exportColumns, exportOnlyMissing, exportIncludeSideboard, exportCropCards]);
 
@@ -176,8 +179,28 @@ const ExportDeckModal = ({
 
   const handleExportImage = () => {
     try {
-      triggerDeckImageExport();
-      showMessage(t.decks.exportImageSuccess);
+      if (previewBlob) {
+        // Use the already generated preview blob
+        const url = URL.createObjectURL(previewBlob);
+        const link = document.createElement('a');
+        link.href = url;
+
+        // Map view mode to filename
+        const viewModeNames: Record<ExportViewMode, string> = {
+          stack: 'empilee',
+          badge: 'badge',
+          list: 'liste',
+        };
+
+        link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[exportViewMode]}_deck.png`;
+        link.click();
+        URL.revokeObjectURL(url);
+        showMessage(t.decks.exportImageSuccess);
+      } else {
+        // Fallback to old method if no preview available
+        triggerDeckImageExport();
+        showMessage(t.decks.exportImageSuccess);
+      }
     } catch (error) {
       console.error('Error exporting image:', error);
       showMessage(t.decks.exportError, 'error');
