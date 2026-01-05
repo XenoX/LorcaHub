@@ -273,8 +273,9 @@ export class SingleEliminationService {
     teamMembershipMap?: Map<string, string>
   ): BracketStructure {
     // If team map is provided, adjust seeding to separate teammates
+    // Apply team separation regardless of seeding type (random or ordered)
     let adjustedPlayerIds = playerIds;
-    if (teamMembershipMap && teamMembershipMap.size > 0 && !isRandomSeeded) {
+    if (teamMembershipMap && teamMembershipMap.size > 0) {
       adjustedPlayerIds = this.adjustBracketForTeamSeparation(playerIds, teamMembershipMap);
     }
 
