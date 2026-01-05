@@ -238,7 +238,7 @@ export const decks = {
     exportAsImage: 'Esporta come immagine',
     exportImage: 'Esporta come immagine',
     exportAsImageDesc: 'Immagine condivisibile del mazzo',
-    exportImageDesc: 'Scarica un\'immagine PNG del tuo mazzo',
+    exportImageDesc: 'Scarica un\'immagine JPG del tuo mazzo',
     exportImageButton: 'Scarica immagine',
     exportOnlyMissing: 'Esporta solo carte mancanti',
     exportOnlyMissingHint: 'Perfetto per condividere la tua lista desideri',

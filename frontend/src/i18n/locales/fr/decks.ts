@@ -238,7 +238,7 @@ export const decks = {
   exportAsImage: 'Exporter en image',
   exportImage: 'Exporter en image',
   exportAsImageDesc: 'Image partageable du deck',
-  exportImageDesc: 'Téléchargez une image PNG de votre deck',
+  exportImageDesc: 'Téléchargez une image JPG de votre deck',
   exportImageButton: 'Télécharger l\'image',
   exportOnlyMissing: 'Exporter uniquement les cartes manquantes',
   exportOnlyMissingHint: 'Parfait pour partager votre liste de recherche',
