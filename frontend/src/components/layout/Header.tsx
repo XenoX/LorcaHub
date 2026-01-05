@@ -635,13 +635,6 @@ export function Header() {
                       >
                         {t.nav.communityDecks}
                       </Link>
-                      <Link
-                        to="/decks?tab=official"
-                        onClick={() => closeMobileMenu()}
-                        className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
-                      >
-                        {t.nav.officialDecks}
-                      </Link>
                       <button
                         onClick={() => {
                           closeMobileMenu();
