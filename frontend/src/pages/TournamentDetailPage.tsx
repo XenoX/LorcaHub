@@ -81,6 +81,7 @@ import { StandingsView } from '../components/tournaments/StandingsView';
 import { ReportButton } from '../components/reports/ReportButton';
 import { BracketView } from '../components/tournaments/BracketView';
 import { Podium } from '../components/tournaments/Podium';
+import { TeamPodium } from '../components/tournaments/TeamPodium';
 import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
@@ -305,6 +306,13 @@ export function TournamentDetailPage() {
   const { data: standings = [] } = useQuery({
     queryKey: ['standings', id],
     queryFn: () => tournamentService.getStandings(id!),
+    enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
+  });
+
+  // Fetch team standings for all tournaments that are ONGOING or COMPLETED
+  const { data: teamStandings = [] } = useQuery({
+    queryKey: ['team-standings', id],
+    queryFn: () => tournamentService.getTeamStandings(id!),
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
   });
 
@@ -1872,6 +1880,8 @@ export function TournamentDetailPage() {
                   onViewDecklist={handleViewDecklist}
                   showDecklistButton={(tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists) && tournament.requireDeckRegistration}
                   publicDecklists={tournament.publicDecklists}
+                  teamStandings={teamStandings}
+                  defaultToTeams={tournament.isInterTeam}
                 />
               ) : (
                 <div className="text-center py-12">
@@ -1886,6 +1896,11 @@ export function TournamentDetailPage() {
           {/* Info Tab Content (or default for non-ONGOING/COMPLETED tournaments) */}
           {(activeTab === 'info' || (tournament.status !== TournamentStatus.ONGOING && tournament.status !== TournamentStatus.COMPLETED)) && (
             <>
+              {/* Team Podium - Only show for inter-team tournaments when completed */}
+              {tournament.status === TournamentStatus.COMPLETED && tournament.isInterTeam && teamStandings.length > 0 && (
+                <TeamPodium teamStandings={teamStandings} />
+              )}
+
               {/* Podium - Only show when tournament is completed */}
               {tournament.status === TournamentStatus.COMPLETED && standings.length > 0 && (
                 <Podium standings={standings} tournamentStructure={tournament.structure} />

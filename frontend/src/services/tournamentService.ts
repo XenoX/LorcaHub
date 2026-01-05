@@ -10,6 +10,7 @@ import type {
   TournamentRound,
   TournamentMatch,
   TournamentStanding,
+  TeamStanding,
   TournamentActionHistory,
   ReportResultData,
   OverrideResultData,
@@ -359,6 +360,14 @@ export const tournamentService = {
    */
   async recalculateStandings(tournamentId: string): Promise<{ success: boolean }> {
     const response = await api.post<{ success: boolean }>(`/tournaments/${tournamentId}/standings/recalculate`);
+    return response.data;
+  },
+
+  /**
+   * Get team standings (inter-team tournaments only)
+   */
+  async getTeamStandings(tournamentId: string): Promise<TeamStanding[]> {
+    const response = await api.get<TeamStanding[]>(`/tournaments/${tournamentId}/team-standings`);
     return response.data;
   },
 

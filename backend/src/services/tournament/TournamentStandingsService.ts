@@ -819,4 +819,176 @@ export class TournamentStandingsService {
 
     return standings;
   }
+
+  /**
+   * Calcule le classement par équipe pour les tournois inter-équipes
+   * Seules les équipes avec 2+ membres participants apparaissent
+   */
+  static async calculateTeamStandings(tournamentId: string, tournamentStructure: 'SWISS' | 'SINGLE_ELIMINATION' | 'HYBRID') {
+    // Récupérer tous les standings avec infos user
+    const standings = await prisma.tournamentStanding.findMany({
+      where: { tournamentId },
+      include: {
+        participant: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                username: true,
+                discordUsername: true,
+                avatar: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: [
+        { finalPlacement: { sort: 'asc', nulls: 'last' } },
+        { matchPoints: 'desc' },
+        { omwPercent: 'desc' },
+        { gwPercent: 'desc' },
+        { ogwPercent: 'desc' },
+      ],
+    });
+
+    // Calculer les rangs des joueurs
+    const playerRanks = new Map<string, number>();
+    standings.forEach((s, index) => {
+      playerRanks.set(s.participant.userId, index + 1);
+    });
+
+    // Récupérer les appartenances aux équipes pour tous les utilisateurs participants
+    const userIds = standings.map(s => s.participant.userId);
+    const teamMemberships = await prisma.teamMember.findMany({
+      where: {
+        userId: { in: userIds },
+      },
+      include: {
+        team: {
+          select: {
+            id: true,
+            name: true,
+            tag: true,
+            tagNumber: true,
+            logoUrl: true,
+          },
+        },
+      },
+    });
+
+    // Map userId -> team
+    const userTeamMap = new Map<string, typeof teamMemberships[0]['team']>();
+    teamMemberships.forEach(tm => {
+      userTeamMap.set(tm.userId, tm.team);
+    });
+
+    // Grouper les standings par équipe
+    const teamDataMap = new Map<string, {
+      team: typeof teamMemberships[0]['team'];
+      members: typeof standings;
+    }>();
+
+    standings.forEach(standing => {
+      const team = userTeamMap.get(standing.participant.userId);
+      if (!team) return; // Joueur sans équipe
+
+      if (!teamDataMap.has(team.id)) {
+        teamDataMap.set(team.id, { team, members: [] });
+      }
+      teamDataMap.get(team.id)!.members.push(standing);
+    });
+
+    // Calculer les classements d'équipe (seulement équipes avec 2+ membres)
+    const teamStandings: {
+      teamId: string;
+      teamName: string;
+      teamTag: string;
+      teamTagNumber: number;
+      teamLogoUrl: string | null;
+      memberCount: number;
+      averagePlacement: number;
+      averageMatchPoints: number;
+      averageOmwPercent: number;
+      averageGwPercent: number;
+      averageOgwPercent: number;
+      bestPlacement: number;
+      members: Array<{
+        rank: number;
+        userId: string;
+        username: string | null;
+        discordUsername: string | null;
+        avatar: string | null;
+        matchPoints: number;
+        finalPlacement: number | null;
+      }>;
+    }[] = [];
+
+    teamDataMap.forEach((data, teamId) => {
+      if (data.members.length < 2) return; // Filtrer équipes avec moins de 2 membres
+
+      const ranks = data.members.map(m => playerRanks.get(m.participant.userId) || 999);
+      const avgPlacement = ranks.reduce((a, b) => a + b, 0) / ranks.length;
+      const bestPlacement = Math.min(...ranks);
+
+      // Calculer les moyennes des tiebreakers
+      const avgMatchPoints = data.members.reduce((sum, m) => sum + m.matchPoints, 0) / data.members.length;
+      const avgOmw = data.members.reduce((sum, m) => sum + m.omwPercent, 0) / data.members.length;
+      const avgGw = data.members.reduce((sum, m) => sum + m.gwPercent, 0) / data.members.length;
+      const avgOgw = data.members.reduce((sum, m) => sum + m.ogwPercent, 0) / data.members.length;
+
+      teamStandings.push({
+        teamId,
+        teamName: data.team.name,
+        teamTag: data.team.tag,
+        teamTagNumber: data.team.tagNumber,
+        teamLogoUrl: data.team.logoUrl,
+        memberCount: data.members.length,
+        averagePlacement: avgPlacement,
+        averageMatchPoints: avgMatchPoints,
+        averageOmwPercent: avgOmw,
+        averageGwPercent: avgGw,
+        averageOgwPercent: avgOgw,
+        bestPlacement,
+        members: data.members.map(m => ({
+          rank: playerRanks.get(m.participant.userId) || 999,
+          userId: m.participant.userId,
+          username: m.participant.user.username,
+          discordUsername: m.participant.user.discordUsername,
+          avatar: m.participant.user.avatar,
+          matchPoints: m.matchPoints,
+          finalPlacement: m.finalPlacement,
+        })).sort((a, b) => a.rank - b.rank),
+      });
+    });
+
+    // Trier les équipes
+    if (tournamentStructure === 'SINGLE_ELIMINATION') {
+      // Pour les tournois d'élimination, utiliser le meilleur membre comme critère principal
+      teamStandings.sort((a, b) => {
+        if (a.bestPlacement !== b.bestPlacement) {
+          return a.bestPlacement - b.bestPlacement;
+        }
+        return a.averagePlacement - b.averagePlacement;
+      });
+    } else {
+      // Pour Swiss/Hybrid, utiliser le placement moyen avec tiebreakers
+      teamStandings.sort((a, b) => {
+        if (Math.abs(a.averagePlacement - b.averagePlacement) > 0.001) {
+          return a.averagePlacement - b.averagePlacement;
+        }
+        if (Math.abs(a.averageMatchPoints - b.averageMatchPoints) > 0.001) {
+          return b.averageMatchPoints - a.averageMatchPoints;
+        }
+        if (Math.abs(a.averageOmwPercent - b.averageOmwPercent) > 0.001) {
+          return b.averageOmwPercent - a.averageOmwPercent;
+        }
+        if (Math.abs(a.averageGwPercent - b.averageGwPercent) > 0.001) {
+          return b.averageGwPercent - a.averageGwPercent;
+        }
+        return b.averageOgwPercent - a.averageOgwPercent;
+      });
+    }
+
+    return teamStandings;
+  }
 }

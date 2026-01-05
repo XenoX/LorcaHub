@@ -120,6 +120,7 @@ export interface Tournament {
   topCutRoundDurationMinutes?: number | null;
   eliminationStartRound?: number | null;
   thirdPlaceMatch: boolean;
+  isInterTeam: boolean;
   broadcastMessage?: string | null;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
@@ -171,6 +172,7 @@ export interface CreateTournamentData {
   topCutMatchFormat?: MatchFormat;
   topCutRoundDurationMinutes?: number;
   thirdPlaceMatch?: boolean;
+  isInterTeam?: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
@@ -202,6 +204,7 @@ export interface UpdateTournamentData {
   topCutMatchFormat?: MatchFormat | null;
   topCutRoundDurationMinutes?: number | null;
   thirdPlaceMatch?: boolean;
+  isInterTeam?: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
@@ -381,6 +384,32 @@ export interface TournamentStanding {
   createdAt: Date;
   updatedAt: Date;
   participant?: TournamentParticipant;
+}
+
+export interface TeamStanding {
+  teamId: string;
+  teamName: string;
+  teamTag: string;
+  teamTagNumber: number;
+  teamLogoUrl: string | null;
+  memberCount: number;
+  averagePlacement: number;
+  averageMatchPoints: number;
+  averageOmwPercent: number;
+  averageGwPercent: number;
+  averageOgwPercent: number;
+  bestPlacement: number;
+  members: Array<{
+    rank: number;
+    odcId: string | null;
+    odcUsername: string | null;
+    userId: string;
+    username: string | null;
+    discordUsername: string | null;
+    avatar: string | null;
+    matchPoints: number;
+    finalPlacement: number | null;
+  }>;
 }
 
 export interface TournamentActionHistory {
