@@ -85,17 +85,24 @@ export function ProxyChapterSelector({ selectedSets, onChange, format }: ProxyCh
           </span>
           <div className="flex items-center gap-2">
             {selectedSets.length > 0 && (
-              <button
-                type="button"
+              <span
+                role="button"
+                tabIndex={0}
                 onClick={(e) => {
                   e.stopPropagation();
                   clearSelection();
                 }}
-                className="p-1 hover:bg-gray-600 rounded-full transition"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.stopPropagation();
+                    clearSelection();
+                  }
+                }}
+                className="p-1 hover:bg-gray-600 rounded-full transition cursor-pointer"
                 title={t.common?.clearAll || 'Effacer'}
               >
                 <X size={14} className="text-gray-400 hover:text-white" />
-              </button>
+              </span>
             )}
             <ChevronDown
               size={18}
