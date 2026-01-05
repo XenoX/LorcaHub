@@ -149,7 +149,19 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
     };
   };
 
-  // Generate background gradient for the entire image based on deck colors
+  // Helper to blend a color with dark background (simulates alpha on #1F2937)
+  const blendWithBackground = (hexColor: string, alpha: number): string => {
+    const bg = { r: 31, g: 41, b: 55 }; // #1F2937
+    const r = parseInt(hexColor.slice(1, 3), 16);
+    const g = parseInt(hexColor.slice(3, 5), 16);
+    const b = parseInt(hexColor.slice(5, 7), 16);
+    const blendedR = Math.round(r * alpha + bg.r * (1 - alpha));
+    const blendedG = Math.round(g * alpha + bg.g * (1 - alpha));
+    const blendedB = Math.round(b * alpha + bg.b * (1 - alpha));
+    return `#${blendedR.toString(16).padStart(2, '0')}${blendedG.toString(16).padStart(2, '0')}${blendedB.toString(16).padStart(2, '0')}`;
+  };
+
+  // Generate background gradient for the entire image based on deck colors (opaque colors for JPEG)
   const getImageBackgroundStyle = () => {
     if (deck.colors.length === 0) {
       return {
@@ -159,13 +171,15 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
 
     if (deck.colors.length === 1) {
       const color = COLOR_MAP[deck.colors[0]] || '#6B7280';
+      const color40 = blendWithBackground(color, 0.25); // 40 hex = ~25%
+      const color20 = blendWithBackground(color, 0.125); // 20 hex = ~12.5%
       return {
-        background: `linear-gradient(135deg, ${color}40, ${color}20, #1F2937)`,
+        background: `linear-gradient(135deg, ${color40}, ${color20}, #1F2937)`,
       };
     }
 
-    // Multiple colors: create gradient using all deck colors
-    const colorStops = sortColors(deck.colors).map(c => `${COLOR_MAP[c] || '#6B7280'}40`).join(', ');
+    // Multiple colors: create gradient using all deck colors (opaque)
+    const colorStops = sortColors(deck.colors).map(c => blendWithBackground(COLOR_MAP[c] || '#6B7280', 0.25)).join(', ');
     return {
       background: `linear-gradient(135deg, ${colorStops}, #1F2937)`,
     };
@@ -216,12 +230,25 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
       await new Promise(resolve => setTimeout(resolve, 500));
 
       const canvas = await html2canvas(exportElement, {
-        backgroundColor: null, // Let the element's background show through
+        backgroundColor: '#1F2937', // Solid background for JPEG compatibility (no transparency)
         useCORS: true,
         allowTaint: true,
         logging: false,
         scale: 1 / window.devicePixelRatio, // Force scale 1 regardless of Retina display
       } as any);
+
+      // Create a new canvas with opaque background to ensure JPEG export works
+      const opaqueCanvas = document.createElement('canvas');
+      opaqueCanvas.width = canvas.width;
+      opaqueCanvas.height = canvas.height;
+      const ctx = opaqueCanvas.getContext('2d');
+      if (ctx) {
+        // Fill with solid background color first
+        ctx.fillStyle = '#1F2937';
+        ctx.fillRect(0, 0, opaqueCanvas.width, opaqueCanvas.height);
+        // Draw the original canvas on top
+        ctx.drawImage(canvas, 0, 0);
+      }
 
       // Map view mode to filename
       const viewModeNames: Record<ExportViewMode, string> = {
@@ -230,18 +257,26 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         list: 'liste',
       };
 
-      // Convert to blob and download as JPEG (smaller file size than PNG)
-      canvas.toBlob((blob) => {
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[viewMode]}_deck.jpg`;
-          link.click();
-          URL.revokeObjectURL(url);
-          onExportComplete?.();
-        }
-      }, 'image/jpeg', 1.0);
+      // Convert to JPEG using toDataURL (more reliable than toBlob on Safari/iOS)
+      const dataUrl = (ctx ? opaqueCanvas : canvas).toDataURL('image/jpeg', 1.0);
+
+      // Convert data URL to blob
+      const byteString = atob(dataUrl.split(',')[1]);
+      const mimeType = 'image/jpeg';
+      const arrayBuffer = new ArrayBuffer(byteString.length);
+      const uint8Array = new Uint8Array(arrayBuffer);
+      for (let i = 0; i < byteString.length; i++) {
+        uint8Array[i] = byteString.charCodeAt(i);
+      }
+      const blob = new Blob([uint8Array], { type: mimeType });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[viewMode]}_deck.jpg`;
+      link.click();
+      URL.revokeObjectURL(url);
+      onExportComplete?.();
     } catch (error) {
       console.error('Error exporting deck image:', error);
     }
@@ -494,7 +529,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
                   style={{
                     top: `${-20 * scale}px`,
                     right: `${-8 * scale}px`,
-                    backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                    backgroundColor: '#0a0a0a',
                     borderRadius: `${12 * scale}px`,
                     padding: `${2 * scale}px ${24 * scale}px ${44 * scale}px`,
                   }}
