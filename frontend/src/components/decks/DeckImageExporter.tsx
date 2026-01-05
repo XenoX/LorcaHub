@@ -220,7 +220,7 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         useCORS: true,
         allowTaint: true,
         logging: false,
-        scale: 1, // Preview size is already optimized (2400px desktop, 1200px mobile)
+        scale: 1 / window.devicePixelRatio, // Force scale 1 regardless of Retina display
       } as any);
 
       // Map view mode to filename
@@ -230,18 +230,18 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
         list: 'liste',
       };
 
-      // Convert to blob and download
+      // Convert to blob and download as JPEG (smaller file size than PNG)
       canvas.toBlob((blob) => {
         if (blob) {
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[viewMode]}_deck.png`;
+          link.download = `${deck.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${viewModeNames[viewMode]}_deck.jpg`;
           link.click();
           URL.revokeObjectURL(url);
           onExportComplete?.();
         }
-      });
+      }, 'image/jpeg', 1.0);
     } catch (error) {
       console.error('Error exporting deck image:', error);
     }
