@@ -1661,11 +1661,30 @@ export class TournamentMatchService {
       throw new Error('At least 4 players required for Single Elimination');
     }
 
+    // Pour les tournois inter-équipes, récupérer les appartenances aux équipes
+    let teamMembershipMap: Map<string, string> | undefined;
+    if (tournament.isInterTeam) {
+      const teamMembers = await prisma.teamMember.findMany({
+        where: {
+          userId: { in: playerIds },
+        },
+        select: {
+          userId: true,
+          teamId: true,
+        },
+      });
+
+      if (teamMembers.length > 0) {
+        teamMembershipMap = new Map(teamMembers.map(tm => [tm.userId, tm.teamId]));
+      }
+    }
+
     // Générer le bracket
     const bracket = SingleEliminationService.generateBracket(
       playerIds,
       isRandomSeeded,
-      tournament.thirdPlaceMatch
+      tournament.thirdPlaceMatch,
+      teamMembershipMap
     );
 
     // Déterminer le format de match (utiliser topCutMatchFormat si défini, sinon matchFormat)
