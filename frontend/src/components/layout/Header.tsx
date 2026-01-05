@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Trophy } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMobileMenu } from '@/contexts/MobileMenuContext';
@@ -658,12 +659,13 @@ export function Header() {
                   <Link
                     to="/tournaments"
                     onClick={() => closeMobileMenu()}
-                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
                       isActivePath('/tournaments')
                         ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                         : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
+                    <Trophy size={16} />
                     {t.nav.tournaments}
                   </Link>
 
