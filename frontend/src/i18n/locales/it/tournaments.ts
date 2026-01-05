@@ -415,6 +415,8 @@ export const tournaments = {
       topCutRoundDurationHelp: 'Durata del turno in minuti per il Top Cut (predefinito: uguale ai turni svizzeri)',
       thirdPlaceMatch: 'Finale 3° posto',
       thirdPlaceMatchHelp: 'Includi una partita tra i perdenti delle semifinali per determinare il 3° posto',
+      isInterTeam: 'Torneo Inter-Team',
+      isInterTeamHelp: 'Evita gli scontri tra compagni di squadra e mostra la classifica per team',
 
       maxPlayers: 'Numero Massimo di Giocatori',
       maxPlayersRequired: 'Numero Massimo di Giocatori *',
@@ -810,9 +812,14 @@ export const tournaments = {
 
       // Tabs (for Hybrid tournaments)
       roundsStandingsTab: 'Classifica dei Round',
+      roundsStandingsTabShort: 'Round',
       playoffStandingsTab: 'Classifica Playoff',
+      playoffStandingsTabShort: 'Playoff',
       finalStandingsTab: 'Classifica Finale',
+      finalStandingsTabShort: 'Finale',
       remainingStandings: 'Resto della Classifica',
+      individualStandingsTab: 'Classifica Individuale',
+      individualStandingsTabShort: 'Giocatori',
 
       // Headers
       rank: 'Posizione',
@@ -844,6 +851,19 @@ export const tournaments = {
       gwDescription: 'Percentuale partite vinte (minimo 33,33%)',
       ogwDescription: 'Percentuale di vittorie delle partite dei tuoi avversari',
       tiebreakOrder: 'In caso di parità di punti, la classifica è determinata da OMW%, poi GW%, poi OGW%',
+    },
+
+    // Team standings (for inter-team tournaments)
+    teamStandings: {
+      team: 'Team',
+      members: 'Partecipanti',
+      avgPlacement: 'Piazzamento Medio',
+      avgPoints: 'Punti Medi',
+      noTeams: 'Nessun team con 2+ membri partecipanti',
+      tab: 'Classifica Team',
+      tabShort: 'Team',
+      podiumTitle: 'Podio dei Team',
+      minParticipantsNote: 'Vengono visualizzati solo i team con almeno 2 partecipanti al torneo.',
     },
 
     // Match incidents component

@@ -31,6 +31,7 @@ interface CreateTournamentData {
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5';
   topCutRoundDurationMinutes?: number;
   thirdPlaceMatch?: boolean;
+  isInterTeam?: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
@@ -64,6 +65,7 @@ interface UpdateTournamentData {
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5' | null;
   topCutRoundDurationMinutes?: number | null;
   thirdPlaceMatch?: boolean;
+  isInterTeam?: boolean;
   checkInEnabled?: boolean;
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
@@ -589,6 +591,7 @@ export class TournamentService {
         topCutMatchFormat: data.topCutMatchFormat as any,
         topCutRoundDurationMinutes: data.topCutRoundDurationMinutes,
         thirdPlaceMatch: data.thirdPlaceMatch ?? true,
+        isInterTeam: data.isInterTeam ?? false,
       },
       include: {
         creator: {
@@ -760,6 +763,7 @@ export class TournamentService {
     if (filteredData.topCutMatchFormat !== undefined) updateData.topCutMatchFormat = filteredData.topCutMatchFormat as any;
     if (filteredData.topCutRoundDurationMinutes !== undefined) updateData.topCutRoundDurationMinutes = filteredData.topCutRoundDurationMinutes;
     if (filteredData.thirdPlaceMatch !== undefined) updateData.thirdPlaceMatch = filteredData.thirdPlaceMatch;
+    if (filteredData.isInterTeam !== undefined) updateData.isInterTeam = filteredData.isInterTeam;
     if (filteredData.checkInEnabled !== undefined) updateData.checkInEnabled = filteredData.checkInEnabled;
     if (filteredData.checkInStartMinutes !== undefined) updateData.checkInStartMinutes = filteredData.checkInStartMinutes;
     if (filteredData.checkInEndMinutes !== undefined) updateData.checkInEndMinutes = filteredData.checkInEndMinutes;

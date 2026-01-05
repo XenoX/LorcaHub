@@ -177,19 +177,114 @@ export class SingleEliminationService {
   }
 
   /**
+   * Adjust bracket seeding to separate teammates in early rounds
+   * Tries to swap players so that teammates meet as late as possible
+   */
+  static adjustBracketForTeamSeparation(
+    playerIds: string[],
+    teamMembershipMap: Map<string, string>
+  ): string[] {
+    const bracketSize = this.calculateBracketSize(playerIds.length);
+    const seedOrder = this.generateBracketSeedOrder(bracketSize);
+    const adjustedPlayerIds = [...playerIds];
+
+    // Pad with nulls for BYEs
+    while (adjustedPlayerIds.length < bracketSize) {
+      adjustedPlayerIds.push('');
+    }
+
+    // Check first round matchups and try to swap if same team
+    const firstRoundMatchCount = bracketSize / 2;
+
+    for (let i = 0; i < firstRoundMatchCount; i++) {
+      const seed1Index = seedOrder[i * 2] - 1;
+      const seed2Index = seedOrder[i * 2 + 1] - 1;
+
+      if (seed1Index >= playerIds.length || seed2Index >= playerIds.length) continue;
+
+      const player1 = adjustedPlayerIds[seed1Index];
+      const player2 = adjustedPlayerIds[seed2Index];
+
+      if (!player1 || !player2) continue;
+
+      const team1 = teamMembershipMap.get(player1);
+      const team2 = teamMembershipMap.get(player2);
+
+      // If same team, try to find a swap
+      if (team1 && team2 && team1 === team2) {
+        // Look for a swap candidate in other matches
+        for (let j = i + 1; j < firstRoundMatchCount; j++) {
+          const swapSeed1Index = seedOrder[j * 2] - 1;
+          const swapSeed2Index = seedOrder[j * 2 + 1] - 1;
+
+          // Try swapping player2 with swapMatch's player2
+          if (swapSeed2Index < playerIds.length) {
+            const swapPlayer = adjustedPlayerIds[swapSeed2Index];
+            if (!swapPlayer) continue;
+
+            const swapTeam = teamMembershipMap.get(swapPlayer);
+            const swapPartnerTeam = swapSeed1Index < playerIds.length
+              ? teamMembershipMap.get(adjustedPlayerIds[swapSeed1Index])
+              : undefined;
+
+            // Check if swap improves both matches
+            if (swapTeam !== team1 && (!swapPartnerTeam || swapPartnerTeam !== team2)) {
+              // Perform swap
+              [adjustedPlayerIds[seed2Index], adjustedPlayerIds[swapSeed2Index]] =
+                [adjustedPlayerIds[swapSeed2Index], adjustedPlayerIds[seed2Index]];
+              break;
+            }
+          }
+
+          // Try swapping player2 with swapMatch's player1
+          if (swapSeed1Index < playerIds.length) {
+            const swapPlayer = adjustedPlayerIds[swapSeed1Index];
+            if (!swapPlayer) continue;
+
+            const swapTeam = teamMembershipMap.get(swapPlayer);
+            const swapPartnerTeam = swapSeed2Index < playerIds.length
+              ? teamMembershipMap.get(adjustedPlayerIds[swapSeed2Index])
+              : undefined;
+
+            // Check if swap improves both matches
+            if (swapTeam !== team1 && (!swapPartnerTeam || swapPartnerTeam !== team2)) {
+              // Perform swap
+              [adjustedPlayerIds[seed2Index], adjustedPlayerIds[swapSeed1Index]] =
+                [adjustedPlayerIds[swapSeed1Index], adjustedPlayerIds[seed2Index]];
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // Remove padding and return
+    return adjustedPlayerIds.filter(id => id !== '');
+  }
+
+  /**
    * Generate complete bracket structure
+   * @param teamMembershipMap Optional team map for inter-team tournaments to adjust seeding
    */
   static generateBracket(
     playerIds: string[],
     isRandomSeeded: boolean = true,
-    includeThirdPlaceMatch: boolean = true
+    includeThirdPlaceMatch: boolean = true,
+    teamMembershipMap?: Map<string, string>
   ): BracketStructure {
-    const playerCount = playerIds.length;
+    // If team map is provided, adjust seeding to separate teammates
+    // Apply team separation regardless of seeding type (random or ordered)
+    let adjustedPlayerIds = playerIds;
+    if (teamMembershipMap && teamMembershipMap.size > 0) {
+      adjustedPlayerIds = this.adjustBracketForTeamSeparation(playerIds, teamMembershipMap);
+    }
+
+    const playerCount = adjustedPlayerIds.length;
     const bracketSize = this.calculateBracketSize(playerCount);
     const totalRounds = this.calculateRounds(bracketSize);
 
     // Generate seeded players
-    const seededPlayers = this.generateSeeding(playerIds, isRandomSeeded);
+    const seededPlayers = this.generateSeeding(adjustedPlayerIds, isRandomSeeded);
 
     // If fewer players than bracket size, add BYEs to top seeds
     const playersWithByes: BracketPlayer[] = [];

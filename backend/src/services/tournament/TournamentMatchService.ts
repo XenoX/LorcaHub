@@ -221,7 +221,8 @@ export class TournamentMatchService {
     const pairings = await SwissPairingService.generatePairings(
       tournamentId,
       nextRoundNumber,
-      maxRounds
+      maxRounds,
+      tournament.isInterTeam
     );
 
     // Assigner les numéros de tables
@@ -1660,11 +1661,30 @@ export class TournamentMatchService {
       throw new Error('At least 4 players required for Single Elimination');
     }
 
+    // Pour les tournois inter-équipes, récupérer les appartenances aux équipes
+    let teamMembershipMap: Map<string, string> | undefined;
+    if (tournament.isInterTeam) {
+      const teamMembers = await prisma.teamMember.findMany({
+        where: {
+          userId: { in: playerIds },
+        },
+        select: {
+          userId: true,
+          teamId: true,
+        },
+      });
+
+      if (teamMembers.length > 0) {
+        teamMembershipMap = new Map(teamMembers.map(tm => [tm.userId, tm.teamId]));
+      }
+    }
+
     // Générer le bracket
     const bracket = SingleEliminationService.generateBracket(
       playerIds,
       isRandomSeeded,
-      tournament.thirdPlaceMatch
+      tournament.thirdPlaceMatch,
+      teamMembershipMap
     );
 
     // Déterminer le format de match (utiliser topCutMatchFormat si défini, sinon matchFormat)
@@ -1752,10 +1772,29 @@ export class TournamentMatchService {
     // Générer le bracket avec seeding basé sur les standings
     const playerIds = standings.map(s => s.participant.userId);
 
+    // Pour les tournois inter-équipes, récupérer les appartenances aux équipes
+    let teamMembershipMap: Map<string, string> | undefined;
+    if (tournament.isInterTeam) {
+      const teamMembers = await prisma.teamMember.findMany({
+        where: {
+          userId: { in: playerIds },
+        },
+        select: {
+          userId: true,
+          teamId: true,
+        },
+      });
+
+      if (teamMembers.length > 0) {
+        teamMembershipMap = new Map(teamMembers.map(tm => [tm.userId, tm.teamId]));
+      }
+    }
+
     const bracket = SingleEliminationService.generateBracket(
       playerIds,
       false, // Pas aléatoire, utiliser l'ordre des standings
-      tournament.thirdPlaceMatch
+      tournament.thirdPlaceMatch,
+      teamMembershipMap
     );
 
     // Déterminer le format de match pour le top cut

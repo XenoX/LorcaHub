@@ -159,6 +159,7 @@ const createTournamentSchema = z.object({
   topCutMatchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional(),
   topCutRoundDurationMinutes: z.number().int().min(1).max(600).optional(),
   thirdPlaceMatch: z.boolean().optional().default(true),
+  isInterTeam: z.boolean().optional().default(false),
   checkInEnabled: z.boolean().optional().default(true),
   checkInStartMinutes: z.number().int().min(0).max(1440).optional().default(60),
   checkInEndMinutes: z.number().int().min(0).max(1440).optional().default(0),
@@ -196,6 +197,7 @@ const updateTournamentSchema = z.object({
   topCutMatchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional().nullable(),
   topCutRoundDurationMinutes: z.number().int().min(1).max(600).optional().nullable(),
   thirdPlaceMatch: z.boolean().optional(),
+  isInterTeam: z.boolean().optional(),
   checkInEnabled: z.boolean().optional(),
   checkInStartMinutes: z.number().int().min(0).max(1440).optional(),
   checkInEndMinutes: z.number().int().min(0).max(1440).optional(),
@@ -1319,6 +1321,34 @@ router.get('/:id/standings', optionalAuthenticate, async (req: AuthRequest, res:
     }
 
     res.json(sanitizeNestedUsers(standings));
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get team standings for tournaments (teams with 2+ participants)
+router.get('/:id/team-standings', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      select: {
+        structure: true,
+        status: true,
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    const teamStandings = await TournamentStandingsService.calculateTeamStandings(
+      id,
+      tournament.structure
+    );
+
+    res.json(teamStandings);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

@@ -62,6 +62,7 @@ export function TournamentEditPage() {
     topCutMatchFormat: null as MatchFormat | null,
     topCutRoundDurationMinutes: null as number | null,
     thirdPlaceMatch: true,
+    isInterTeam: false,
     numberOfRounds: null as number | null,
     matchFormat: MatchFormat.BO3,
     roundDurationMinutes: null as number | null,
@@ -167,6 +168,7 @@ export function TournamentEditPage() {
         topCutMatchFormat: tournament.topCutMatchFormat || null,
         topCutRoundDurationMinutes: tournament.topCutRoundDurationMinutes || null,
         thirdPlaceMatch: tournament.thirdPlaceMatch ?? true,
+        isInterTeam: tournament.isInterTeam ?? false,
         numberOfRounds: tournament.numberOfRounds || null,
         matchFormat: tournament.matchFormat || MatchFormat.BO3,
         roundDurationMinutes: tournament.roundDurationMinutes || null,
@@ -203,6 +205,7 @@ export function TournamentEditPage() {
         topCutMatchFormat: formData.topCutMatchFormat || null,
         topCutRoundDurationMinutes: formData.topCutRoundDurationMinutes || null,
         thirdPlaceMatch: formData.thirdPlaceMatch,
+        isInterTeam: formData.isInterTeam,
         numberOfRounds: formData.numberOfRounds || null,
         matchFormat: formData.matchFormat,
         roundDurationMinutes: formData.roundDurationMinutes || null,
@@ -714,6 +717,26 @@ export function TournamentEditPage() {
                       </div>
                     </div>
                   )}
+
+                  {/* Inter-Team Tournament */}
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      id="isInterTeam"
+                      checked={formData.isInterTeam}
+                      onChange={(e) => setFormData({ ...formData, isInterTeam: e.target.checked })}
+                      className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={(tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED) && !isAdmin}
+                    />
+                    <div>
+                      <label htmlFor="isInterTeam" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                        {t.tournaments.form.isInterTeam || 'Inter-Team Tournament'}
+                      </label>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {t.tournaments.form.isInterTeamHelp || 'Avoid same-team matchups and display team rankings'}
+                      </p>
+                    </div>
+                  </div>
 
                   {/* Dates */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -98,6 +98,15 @@ export function TeamDetailPage() {
     queryFn: () => deckService.getTeamDecks(id!, language),
     enabled: !!id && !!user && !!isMember,
   });
+
+  // Fetch user's teams to check if they already have a team
+  const { data: userTeams } = useQuery({
+    queryKey: ['userTeams'],
+    queryFn: () => teamService.getUserTeams(),
+    enabled: !!user && !isMember,
+  });
+  const hasAnyTeam = !!(userTeams?.createdTeam || (userTeams?.memberTeams && userTeams.memberTeams.length > 0));
+
   const userApplication = user && team?.applications && team.applications.length > 0 ? team.applications[0] : null;
   const hasApplied = !!userApplication;
 
@@ -423,15 +432,15 @@ export function TeamDetailPage() {
                     {t.teams.deleteTeam}
                   </button>
                 )}
-                {/* Apply button - for non-members when team is recruiting */}
-                {user && !isMember && team.isRecruiting && !hasApplied ? (
+                {/* Apply button - for non-members when team is recruiting and user has no team */}
+                {user && !isMember && !hasAnyTeam && team.isRecruiting && !hasApplied ? (
                   <button
                     onClick={() => setShowApplicationModal(true)}
                     className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
                   >
                     {t.teams.applyToTeam}
                   </button>
-                ) : !isMember && hasApplied ? (
+                ) : !isMember && !hasAnyTeam && hasApplied ? (
                   <button
                     onClick={() => {
                       setApplicationMessage(userApplication?.message || '');
