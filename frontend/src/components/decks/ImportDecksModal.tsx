@@ -369,14 +369,13 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
 
   return (
     <div
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
       onClick={handleClose}
     >
       <div
-        className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+        className="bg-gray-800 rounded-none md:rounded-lg p-4 md:p-6 w-full h-full md:h-auto md:max-w-2xl md:mx-4 md:max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-6">
           {/* Header */}
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-white">
@@ -759,7 +758,6 @@ export function ImportDecksModal({ isOpen, onClose, onSuccess }: ImportDecksModa
               </div>
             </div>
           )}
-        </div>
       </div>
     </div>
   );

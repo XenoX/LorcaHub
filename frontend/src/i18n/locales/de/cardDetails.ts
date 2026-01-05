@@ -9,7 +9,7 @@ export const cardDetails = {
   flavorText: 'Geschmackstext',
   keywords: 'Schlüsselwörter',
   rarity: 'Seltenheit',
-  myCollection: 'Meine Sammlung',
+  myCollection: 'Meine Sammlungen',
   signInToManageCollection: 'Anmelden, um Ihre Sammlung zu verwalten',
   set: 'Set(s)',
   cardIdentifier: 'Kartenkennung',

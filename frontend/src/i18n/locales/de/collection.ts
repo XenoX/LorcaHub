@@ -1,5 +1,5 @@
 export const collection = {
-  title: 'Meine Sammlung',
+  title: 'Meine Sammlungen',
   subtitle: 'Verfolgen Sie Ihren Fortschritt durch alle Kapitel',
   filters: 'Filter',
   activeFilter: 'aktiver Filter',

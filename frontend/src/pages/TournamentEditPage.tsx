@@ -449,16 +449,14 @@ export function TournamentEditPage() {
 
           {/* Form */}
           <div>
-            <h1 className="text-3xl font-bold mb-6 flex items-center gap-2">
-              <Trophy className="text-amber-400" size={32} />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600">
-                {t.tournaments.form.editTitle}
-              </span>
+            <h1 className="text-2xl font-bold mb-6 flex items-center gap-2 text-white">
+              <Trophy className="text-amber-400" size={28} />
+              {t.tournaments.form.editTitle}
             </h1>
 
             <form onSubmit={handleSubmit} className="space-y-8">
               {/* Section 1: Tournament Information (Full Width) */}
-              <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+              <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                 <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-4">
                   <Trophy size={20} className="text-purple-400" />
                   {t.tournaments.form.generalInfo || 'Tournament Information'}
@@ -808,7 +806,7 @@ export function TournamentEditPage() {
               {/* Two-column layout for Sections 2 & 3 */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Section 2: Tournament Configuration */}
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                   <h3 className="text-lg font-semibold text-white flex items-center gap-2 mb-3">
                     <Settings size={18} className="text-indigo-400" />
                     {t.tournaments.form.tournamentConfiguration}
@@ -1065,7 +1063,7 @@ export function TournamentEditPage() {
                 </div>
 
                 {/* Section 3: Location & Organization */}
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                <div className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                   <h3 className="text-lg font-semibold text-white flex items-center gap-2 mb-3">
                     <MapPin size={18} className="text-green-400" />
                     {t.tournaments.form.locationOrganization}
@@ -1226,7 +1224,7 @@ export function TournamentEditPage() {
               </div>
 
               {/* Section 4: Presentation & Visibility (Full Width - Collapsible) */}
-              <details open className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+              <details open className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                 <summary className="text-lg font-semibold text-white flex items-center gap-2 cursor-pointer mb-4">
                   <ImageIcon size={18} className="text-pink-400" />
                   Présentation (Optionnel)
