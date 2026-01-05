@@ -238,7 +238,7 @@ export const decks = {
   exportAsImage: 'Als Bild exportieren',
   exportImage: 'Als Bild exportieren',
   exportAsImageDesc: 'Teilbares Deck-Bild',
-  exportImageDesc: 'PNG-Bild Ihres Decks herunterladen',
+  exportImageDesc: 'JPG-Bild Ihres Decks herunterladen',
   exportImageButton: 'Bild herunterladen',
   exportOnlyMissing: 'Nur fehlende Karten exportieren',
   exportOnlyMissingHint: 'Perfekt zum Teilen Ihrer Wunschliste',
