@@ -56,6 +56,7 @@ export function TournamentCreatePage() {
     topCutMatchFormat: null as MatchFormat | null,
     topCutRoundDurationMinutes: null as number | null,
     thirdPlaceMatch: true,
+    isInterTeam: false,
     numberOfRounds: null as number | null,
     matchFormat: MatchFormat.BO3,
     roundDurationMinutes: null as number | null,
@@ -91,6 +92,7 @@ export function TournamentCreatePage() {
       topCutMatchFormat: formData.topCutMatchFormat || undefined,
       topCutRoundDurationMinutes: formData.topCutRoundDurationMinutes || undefined,
       thirdPlaceMatch: formData.thirdPlaceMatch,
+      isInterTeam: formData.isInterTeam,
       numberOfRounds: formData.numberOfRounds || undefined,
       matchFormat: formData.matchFormat,
       roundDurationMinutes: formData.roundDurationMinutes || undefined,
@@ -560,6 +562,27 @@ export function TournamentCreatePage() {
                         </label>
                         <p className="text-xs text-gray-400 mt-1">
                           {t.tournaments.form.thirdPlaceMatchHelp || 'Add a match between semifinal losers to determine 3rd place'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Inter-Team Tournament (for Swiss and Hybrid) */}
+                  {(formData.structure === TournamentStructure.SWISS || formData.structure === TournamentStructure.HYBRID) && (
+                    <div className="flex items-start gap-3 animate-in fade-in duration-300">
+                      <input
+                        type="checkbox"
+                        id="isInterTeam"
+                        checked={formData.isInterTeam}
+                        onChange={(e) => setFormData({ ...formData, isInterTeam: e.target.checked })}
+                        className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
+                      />
+                      <div>
+                        <label htmlFor="isInterTeam" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                          {t.tournaments.form.isInterTeam || 'Inter-Team Tournament'}
+                        </label>
+                        <p className="text-xs text-gray-400 mt-1">
+                          {t.tournaments.form.isInterTeamHelp || 'Avoid same-team matchups and display team rankings'}
                         </p>
                       </div>
                     </div>

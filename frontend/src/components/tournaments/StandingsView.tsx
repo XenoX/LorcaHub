@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, X, Users, Layers, GitBranch, Crown } from 'lucide-react';
 import { StandingsTable } from './StandingsTable';
-import type { TournamentStanding, TournamentStatus, TournamentStructure } from '../../types/tournament.types';
+import { TeamStandingsTable } from './TeamStandingsTable';
+import type { TournamentStanding, TournamentStatus, TournamentStructure, TeamStanding } from '../../types/tournament.types';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 interface StandingsViewProps {
@@ -11,6 +12,8 @@ interface StandingsViewProps {
   onViewDecklist?: (tournamentDeckId: string, playerName: string, playerAvatar?: string | null) => void;
   showDecklistButton?: boolean;
   publicDecklists?: boolean;
+  teamStandings?: TeamStanding[];
+  defaultToTeams?: boolean;
 }
 
 // Search input component to avoid repetition
@@ -65,14 +68,19 @@ function computeOriginalRanks(sortedStandings: TournamentStanding[]): Map<string
   return ranksMap;
 }
 
-export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton, publicDecklists }: StandingsViewProps) {
+export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton, publicDecklists, teamStandings = [], defaultToTeams = false }: StandingsViewProps) {
   const t = useTranslation();
   const isHybrid = tournamentStructure === 'HYBRID';
   const hasTopCutStarted = standings.some(s => s.finalPlacement !== null);
 
-  // Default to 'final' tab if tournament is HYBRID and COMPLETED, otherwise 'rounds'
-  const defaultTab = isHybrid && tournamentStatus === 'COMPLETED' && hasTopCutStarted ? 'final' : 'rounds';
-  const [activeTab, setActiveTab] = useState<'rounds' | 'playoff' | 'final'>(defaultTab);
+  // Default to 'teams' tab if defaultToTeams is true and there are team standings
+  // Otherwise, default to 'final' tab if tournament is HYBRID and COMPLETED, otherwise 'rounds'
+  const getDefaultTab = (): 'rounds' | 'playoff' | 'final' | 'teams' => {
+    if (defaultToTeams && teamStandings.length > 0) return 'teams';
+    if (isHybrid && tournamentStatus === 'COMPLETED' && hasTopCutStarted) return 'final';
+    return 'rounds';
+  };
+  const [activeTab, setActiveTab] = useState<'rounds' | 'playoff' | 'final' | 'teams'>(getDefaultTab());
 
   // Separate search queries for each tab
   const [roundsSearchQuery, setRoundsSearchQuery] = useState('');
@@ -143,35 +151,56 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
         <div className="flex border-b border-gray-700">
           <button
             onClick={() => setActiveTab('rounds')}
-            className={`px-6 py-3 font-medium transition-colors relative ${
+            className={`flex-1 px-3 md:px-6 py-3 font-medium transition-colors relative flex items-center justify-center gap-2 ${
               activeTab === 'rounds'
                 ? 'text-indigo-400 border-b-2 border-indigo-400'
                 : 'text-gray-400 hover:text-gray-300'
             }`}
           >
-            {t.tournaments.standings.roundsStandingsTab}
+            <Layers size={16} />
+            <span className="hidden md:inline lg:hidden">{t.tournaments.standings.roundsStandingsTabShort || 'Rondes'}</span>
+            <span className="hidden lg:inline">{t.tournaments.standings.roundsStandingsTab}</span>
           </button>
           <button
             onClick={() => setActiveTab('playoff')}
-            className={`px-6 py-3 font-medium transition-colors relative ${
+            className={`flex-1 px-3 md:px-6 py-3 font-medium transition-colors relative flex items-center justify-center gap-2 ${
               activeTab === 'playoff'
                 ? 'text-purple-400 border-b-2 border-purple-400'
                 : 'text-gray-400 hover:text-gray-300'
             }`}
           >
-            {t.tournaments.standings.playoffStandingsTab || 'Classement Playoff'}
+            <GitBranch size={16} />
+            <span className="hidden md:inline lg:hidden">{t.tournaments.standings.playoffStandingsTabShort || 'Playoff'}</span>
+            <span className="hidden lg:inline">{t.tournaments.standings.playoffStandingsTab || 'Classement Playoff'}</span>
           </button>
           {/* Only show final standings tab when tournament is completed */}
           {tournamentStatus === 'COMPLETED' && (
             <button
               onClick={() => setActiveTab('final')}
-              className={`px-6 py-3 font-medium transition-colors relative ${
+              className={`flex-1 px-3 md:px-6 py-3 font-medium transition-colors relative flex items-center justify-center gap-2 ${
                 activeTab === 'final'
                   ? 'text-amber-400 border-b-2 border-amber-400'
                   : 'text-gray-400 hover:text-gray-300'
               }`}
             >
-              {t.tournaments.standings.finalStandingsTab}
+              <Crown size={16} />
+              <span className="hidden md:inline lg:hidden">{t.tournaments.standings.finalStandingsTabShort || 'Final'}</span>
+              <span className="hidden lg:inline">{t.tournaments.standings.finalStandingsTab}</span>
+            </button>
+          )}
+          {/* Team standings tab - show when there are team standings */}
+          {teamStandings.length > 0 && (
+            <button
+              onClick={() => setActiveTab('teams')}
+              className={`flex-1 px-3 md:px-6 py-3 font-medium transition-colors relative flex items-center justify-center gap-2 ${
+                activeTab === 'teams'
+                  ? 'text-green-400 border-b-2 border-green-400'
+                  : 'text-gray-400 hover:text-gray-300'
+              }`}
+            >
+              <Users size={16} />
+              <span className="hidden md:inline lg:hidden">{t.tournaments.teamStandings?.tabShort || 'Équipes'}</span>
+              <span className="hidden lg:inline">{t.tournaments.teamStandings?.tab || 'Team Rankings'}</span>
             </button>
           )}
         </div>
@@ -213,6 +242,8 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
               publicDecklists={publicDecklists}
             />
           </div>
+        ) : activeTab === 'teams' ? (
+          <TeamStandingsTable teamStandings={teamStandings} />
         ) : (
           <div className="space-y-8">
             <StandingsSearchInput
@@ -292,6 +323,64 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
       return b.ogwPercent - a.ogwPercent;
     });
   }, [standings, tournamentStructure]);
+
+  // For tournaments with team standings, show tabs (players + teams)
+  if (teamStandings.length > 0) {
+    return (
+      <div className="space-y-6">
+        {/* Tabs */}
+        <div className="flex border-b border-gray-700">
+          <button
+            onClick={() => setActiveTab('rounds')}
+            className={`flex-1 px-3 md:px-6 py-3 font-medium transition-colors relative flex items-center justify-center gap-2 ${
+              activeTab === 'rounds'
+                ? 'text-indigo-400 border-b-2 border-indigo-400'
+                : 'text-gray-400 hover:text-gray-300'
+            }`}
+          >
+            <Layers size={16} />
+            <span className="hidden md:inline lg:hidden">{t.tournaments.standings.individualStandingsTabShort || 'Joueurs'}</span>
+            <span className="hidden lg:inline">{t.tournaments.standings.individualStandingsTab || 'Individual Rankings'}</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('teams')}
+            className={`flex-1 px-3 md:px-6 py-3 font-medium transition-colors relative flex items-center justify-center gap-2 ${
+              activeTab === 'teams'
+                ? 'text-green-400 border-b-2 border-green-400'
+                : 'text-gray-400 hover:text-gray-300'
+            }`}
+          >
+            <Users size={16} />
+            <span className="hidden md:inline lg:hidden">{t.tournaments.teamStandings?.tabShort || 'Équipes'}</span>
+            <span className="hidden lg:inline">{t.tournaments.teamStandings?.tab || 'Team Rankings'}</span>
+          </button>
+        </div>
+
+        {/* Tab Content */}
+        {activeTab === 'rounds' ? (
+          <div>
+            <StandingsSearchInput
+              value={simpleSearchQuery}
+              onChange={setSimpleSearchQuery}
+              placeholder={t.tournaments.admin.searchParticipants || 'Search participants...'}
+            />
+            <StandingsTable
+              standings={filterStandings(sortedStandings, simpleSearchQuery)}
+              tournamentStatus={tournamentStatus}
+              tournamentStructure={tournamentStructure}
+              disableSort={true}
+              onViewDecklist={onViewDecklist}
+              showDecklistButton={showDecklistButton}
+              originalRanks={simpleSearchQuery.trim() ? computeOriginalRanks(sortedStandings) : undefined}
+              publicDecklists={publicDecklists}
+            />
+          </div>
+        ) : activeTab === 'teams' ? (
+          <TeamStandingsTable teamStandings={teamStandings} />
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div>

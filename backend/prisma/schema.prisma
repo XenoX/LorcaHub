@@ -856,6 +856,7 @@ model Tournament {
   topCutRoundDurationMinutes Int?    // Durée des rondes en minutes pour le top cut (optionnel, par défaut = roundDurationMinutes)
   eliminationStartRound Int?         // Numéro de ronde où l'élimination commence (mode HYBRID)
   thirdPlaceMatch Boolean            @default(true) // Si true, créer un match pour la 3e place
+  isInterTeam     Boolean            @default(false) // Si true, éviter les matchs entre coéquipiers et afficher classement équipes
 
   // Broadcast message
   broadcastMessage String?           @db.Text // Message visible par tous les participants
