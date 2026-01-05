@@ -13,7 +13,7 @@ export const nav = {
   // Dropdown menus
   cardsMenu: 'Carte',
   allCards: 'Tutte le carte',
-  myCollection: 'La mia collezione',
+  myCollection: 'Le mie collezioni',
   decksMenu: 'Mazzi',
   communityDecks: 'Community',
   officialDecks: 'Ufficiali',

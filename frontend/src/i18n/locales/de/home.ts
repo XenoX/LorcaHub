@@ -70,7 +70,7 @@ export const home = {
     collection: {
       title: 'Verwalten Sie Ihre Sammlung',
       description: 'Verfolgen Sie Ihre Karten, identifizieren Sie fehlende und visualisieren Sie den Wert Ihrer Sammlung. Teilen Sie sie öffentlich.',
-      cta: 'Meine Sammlung',
+      cta: 'Meine Sammlungen',
     },
     tournaments: {
       title: 'Organisieren Sie Turniere',

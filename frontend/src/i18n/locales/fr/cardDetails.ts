@@ -9,7 +9,7 @@ export const cardDetails = {
   flavorText: 'Texte d\'ambiance',
   keywords: 'Mots-clés',
   rarity: 'Rareté',
-  myCollection: 'Ma collection',
+  myCollection: 'Mes collections',
   signInToManageCollection: 'Connectez-vous pour gérer votre collection',
   set: 'Set(s)',
   cardIdentifier: 'Identifiant',
