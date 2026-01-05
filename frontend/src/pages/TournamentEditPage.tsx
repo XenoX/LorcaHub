@@ -23,7 +23,7 @@ import { useApiError } from '../utils/apiErrors';
 
 export function TournamentEditPage() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -99,13 +99,13 @@ export function TournamentEditPage() {
   // Tournament is started (ongoing or completed) - most fields cannot be changed
   const isStarted = tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED;
 
-  // Redirect if no permission
+  // Redirect if no permission (wait for auth to finish loading)
   useEffect(() => {
-    if (tournament && !canManage) {
+    if (!authLoading && tournament && !canManage) {
       showToast(t.tournaments.form.noPermission, 'error');
       navigate(`/tournaments/${id}/${slugify(tournament.name)}`);
     }
-  }, [tournament, canManage, navigate, id, showToast, t]);
+  }, [authLoading, tournament, canManage, navigate, id, showToast, t]);
 
   // Initialize form data when tournament is loaded
   useEffect(() => {
