@@ -18,6 +18,7 @@ router.get('/image', async (req: Request, res: Response) => {
       'cdn.ravensburger.com',
       'www.disneylorcana.com',
       'backblazeb2.com', // Backblaze B2 storage
+      'images.lorcahub.com', // Cloudflare CDN for card images
     ];
 
     const urlObj = new URL(url);
