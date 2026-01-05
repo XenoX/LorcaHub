@@ -18,6 +18,7 @@ export function mapTeamError(errorCode: string | undefined, t: TranslationKeys):
     TEAM_NOT_FOUND: t.teams.teamNotFound,
     TEAM_NOT_RECRUITING: t.teams.teamNotRecruiting,
     ALREADY_MEMBER: t.teams.alreadyMember,
+    ALREADY_MEMBER_OF_TEAM: t.teams.alreadyMemberOfTeam,
     APPLICATION_COOLDOWN: t.teams.applicationCooldown,
     LEAVE_COOLDOWN: t.teams.leaveCooldown,
     INVALID_DATA: t.teams.invalidData,

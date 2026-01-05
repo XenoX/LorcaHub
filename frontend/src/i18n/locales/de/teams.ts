@@ -118,6 +118,7 @@ export const teams = {
   tagTooLong: 'Tag darf maximal 4 Zeichen lang sein',
   teamNotRecruiting: 'Dieses Team rekrutiert nicht',
   alreadyMember: 'Du bist bereits Mitglied dieses Teams',
+  alreadyMemberOfTeam: 'Du bist bereits Mitglied eines Teams. Verlasse es zuerst, um einem anderen beizutreten.',
   applicationCooldown: 'Du musst 24 Stunden nach Ablehnung warten, bevor du dich erneut bewerben kannst',
   leaveCooldown: 'Du musst 24 Stunden nach Verlassen eines Teams warten, bevor du einem anderen beitreten kannst',
   invalidData: 'Ungültige Daten angegeben',

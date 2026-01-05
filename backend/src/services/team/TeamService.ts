@@ -531,6 +531,15 @@ export class TeamService {
       throw new Error('ALREADY_MEMBER');
     }
 
+    // Check if user is already a member of any team (one team per user)
+    const existingMembership = await prisma.teamMember.findFirst({
+      where: { userId },
+    });
+
+    if (existingMembership) {
+      throw new Error('ALREADY_MEMBER_OF_TEAM');
+    }
+
     // Check for existing application
     const existingApp = await prisma.teamApplication.findUnique({
       where: {
@@ -649,6 +658,15 @@ export class TeamService {
 
     if (application.status !== TeamApplicationStatus.PENDING) {
       throw new Error('APPLICATION_NOT_PENDING');
+    }
+
+    // Check if applicant is already a member of any team (one team per user)
+    const existingMembership = await prisma.teamMember.findFirst({
+      where: { userId: application.userId },
+    });
+
+    if (existingMembership) {
+      throw new Error('ALREADY_MEMBER_OF_TEAM');
     }
 
     // Accept application and add member in transaction
@@ -936,7 +954,7 @@ export class TeamService {
       throw new Error('INVITE_EXPIRED');
     }
 
-    // Check if user is already a member
+    // Check if user is already a member of this team
     const existingMember = await prisma.teamMember.findUnique({
       where: {
         teamId_userId: {
@@ -948,6 +966,15 @@ export class TeamService {
 
     if (existingMember) {
       throw new Error('ALREADY_MEMBER');
+    }
+
+    // Check if user is already a member of any other team (one team per user)
+    const existingMembership = await prisma.teamMember.findFirst({
+      where: { userId },
+    });
+
+    if (existingMembership) {
+      throw new Error('ALREADY_MEMBER_OF_TEAM');
     }
 
     // Add member (keep the invite valid for other users)
