@@ -189,19 +189,18 @@ export function UserProfilePage() {
               <svg className="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
               </svg>
-              {t.teams?.myTeams || 'Teams'}
+              {t.teams?.myTeam || 'Team'}
             </h2>
 
             {isLoadingTeams ? (
               <div className="text-white text-center py-8">{t.auth.loading}</div>
             ) : (
               <div className="space-y-4">
-                {/* Created Team */}
-                {userTeams.createdTeam && (() => {
-                  const team = userTeams.createdTeam;
+                {/* User's Team */}
+                {(() => {
+                  const team = userTeams.createdTeam || userTeams.memberTeams?.[0];
+                  if (!team) return null;
                   return (
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-400 mb-3">{t.teams?.createdTeam || 'Created Team'}</h3>
                     <button
                       onClick={() => navigate(getTeamUrl(team.id, team.name))}
                       className="w-full bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 hover:from-gray-700 hover:via-gray-700 hover:to-gray-600 rounded-xl p-6 border border-purple-500/30 hover:border-purple-500/50 transition-all text-left"
@@ -259,73 +258,8 @@ export function UserProfilePage() {
                         </div>
                       </div>
                     </button>
-                  </div>
                   );
                 })()}
-
-                {/* Member Teams */}
-                {userTeams.memberTeams && userTeams.memberTeams.length > 0 && (
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-400 mb-3">{t.teams?.memberOfTeams || 'Member Of'}</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {userTeams.memberTeams.map((team) => (
-                        <button
-                          key={team.id}
-                          onClick={() => navigate(getTeamUrl(team.id, team.name))}
-                          className="bg-gradient-to-br from-gray-800 via-gray-800 to-gray-700 hover:from-gray-700 hover:via-gray-700 hover:to-gray-600 rounded-xl p-5 border border-purple-500/30 hover:border-purple-500/50 transition-all text-left"
-                        >
-                          <div className="flex items-start gap-3 mb-2">
-                            {/* Team Logo */}
-                            <div className="w-12 h-12 rounded-full bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden border-2 border-gray-600">
-                              {team.logoUrl ? (
-                                <img
-                                  src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${team.logoUrl}`}
-                                  alt={`${team.name} logo`}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <span className="text-lg font-bold text-gray-400">
-                                  {team.tag}
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Team Info */}
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="text-white font-bold">
-                                  {getTeamTag(team)} {team.name}
-                                </span>
-                                {team.isRecruiting && (
-                                  <span className="px-2 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold rounded-full flex-shrink-0">
-                                    {t.teams?.recruiting || 'Recruiting'}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-4 text-sm text-gray-400">
-                                <span className="flex items-center gap-1">
-                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                                  </svg>
-                                  {team._count?.members || 0} {team._count?.members === 1 ? t.teams?.member : t.teams?.members}
-                                </span>
-                                {team.location && (
-                                  <span className="flex items-center gap-1">
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                    {team.location}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             )}
           </div>
