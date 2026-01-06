@@ -610,11 +610,12 @@ export function DuelGamePage() {
         }
       },
       onRoomStatusChanged: (status) => {
-        // Reset mulligan ready states when game starts
-        if (status === 'IN_PROGRESS') {
+        // Reset mulligan ready states when a new game is being set up, not when game starts
+        // This prevents the modal from flashing when transitioning from mulligan to playing
+        if (status === 'WAITING') {
           setMyMulliganReady(false);
           setOpponentMulliganReady(false);
-          // Note: showMulliganCountdown is reset by onGameStart callback from modal
+          setShowMulliganCountdown(false);
         }
       },
       onError: (err) => {
