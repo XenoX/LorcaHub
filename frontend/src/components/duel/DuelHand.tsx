@@ -32,6 +32,8 @@ interface DuelHandProps {
   chosenByOpponentIndices?: number[];
   newlyDrawnCardId?: string | null;
   sidePanelOpen?: boolean;
+  sidePanelWidth?: number;
+  sidebarExpanded?: boolean;
   shortcuts?: ShortcutConfig[];
   onCardSelectionChange?: (hasSelection: boolean) => void;
 }
@@ -47,6 +49,8 @@ export function DuelHand({
   chosenByOpponentIndices,
   newlyDrawnCardId,
   sidePanelOpen = false,
+  sidePanelWidth = 320,
+  sidebarExpanded = true,
   shortcuts = [],
   onCardSelectionChange,
 }: DuelHandProps) {
@@ -283,9 +287,10 @@ export function DuelHand({
 
   return (
     <div
-      className={`fixed bottom-0 left-0 bg-gray-800 border-t border-gray-700 flex flex-col z-40 transition-all duration-300 ${
-        isExpanded ? 'h-72' : 'h-28'
-      } ${sidePanelOpen ? 'right-80' : 'right-0'}`}
+      className={`fixed bottom-0 bg-gray-800 border-t border-gray-700 flex flex-col z-40 transition-all duration-300 ${
+        sidebarExpanded ? 'left-44' : 'left-20'
+      } ${isExpanded ? 'h-72' : 'h-28'}`}
+      style={{ right: sidePanelOpen ? sidePanelWidth : 0 }}
     >
       {/* Expand/Collapse button */}
       <button

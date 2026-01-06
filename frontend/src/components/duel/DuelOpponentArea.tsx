@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import type { OpponentState, PlayerState, SpectatorGameState, CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { DuelCard } from './DuelCard';
-import { DuelInkZone } from './DuelInkZone';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
@@ -49,8 +48,8 @@ interface DuelOpponentAreaProps {
   chosenBoardCardIds?: string[];
   revealedHandCards?: RevealedHandCard[];
   opponentJustDrew?: boolean;
-  inkedThisTurn?: number;
   onViewStackedCards?: (card: CardInGame) => void;
+  showLoreOnCards?: boolean;
 }
 
 export function DuelOpponentArea({
@@ -66,8 +65,8 @@ export function DuelOpponentArea({
   chosenBoardCardIds,
   revealedHandCards,
   opponentJustDrew = false,
-  inkedThisTurn = 0,
   onViewStackedCards,
+  showLoreOnCards = false,
 }: DuelOpponentAreaProps) {
   const { t, language } = useLanguage();
   const [showDiscardPile, setShowDiscardPile] = useState(false);
@@ -191,7 +190,7 @@ export function DuelOpponentArea({
   );
 
   return (
-    <div className="h-[35vh] flex flex-col bg-gray-900/30 rotate-180">
+    <div className="h-[30vh] flex flex-col bg-gray-900/30 rotate-180">
       <div className="rotate-180 h-full flex flex-col">
         {/* Hand (hidden or visible for spectators) */}
         <div className="h-12 bg-gray-800/50 border-b border-gray-700 flex items-center justify-center px-4 gap-1 overflow-x-auto relative flex-shrink-0">
@@ -225,9 +224,6 @@ export function DuelOpponentArea({
                 </button>
               </>
             )}
-            <div className="bg-gray-700 px-2 py-0.5 rounded-full text-xs text-gray-300">
-              {t.duel.opponentArea.hand} <span className="font-bold text-white">{handCount}</span>
-            </div>
           </div>
           {canSeeHand && !isOpponentState ? (
             // Spectator can see opponent's hand
@@ -355,16 +351,6 @@ export function DuelOpponentArea({
 
           {/* Board - Center */}
           <div className="flex-1 flex flex-col gap-2">
-            {/* Ink zone */}
-            <DuelInkZone
-              inkZone={isOpponentState
-                ? opponentState.inkZone.map(c => c.card ? c as any : { ...c, card: { imageUrl: '' } })
-                : opponentState.inkZone
-              }
-              isOpponent
-              inkedThisTurn={inkedThisTurn}
-            />
-
             {/* Board zones container - column on mobile, row on desktop when locations exist */}
             <div className={`flex-1 flex min-h-0 gap-2 ${locationCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
               {/* Cards on board - Main zone for Characters/Items */}
@@ -422,6 +408,7 @@ export function DuelOpponentArea({
                         card={card}
                         size="large"
                         cropped
+                        hideLore={!showLoreOnCards}
                         isOpponent
                         disableZoom={isSelectingBoard}
                         onViewStackedCards={() => onViewStackedCards?.(card)}

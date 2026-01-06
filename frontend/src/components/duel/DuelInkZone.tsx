@@ -75,9 +75,9 @@ export function DuelInkZone({
       <div className="flex items-center gap-1">
         <Droplet className="w-4 h-4 text-cyan-400" />
         <span className="text-cyan-400 text-sm font-medium">
-          <span className="text-gray-400">{tappedCount}</span>
-          <span className="text-gray-500">/</span>
           <span className="text-cyan-300">{untappedCount}</span>
+          <span className="text-gray-500">/</span>
+          <span className="text-gray-400">{inkZone.length}</span>
         </span>
         {/* Inked this turn counter */}
         <span

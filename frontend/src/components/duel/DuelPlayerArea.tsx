@@ -9,8 +9,6 @@ import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtil
 import {
   Layers,
   Trash2,
-  Plus,
-  Minus,
   ChevronRight,
   ZoomIn,
   Hand,
@@ -53,7 +51,6 @@ interface DuelPlayerAreaProps {
   onRevealInk: () => void;
   onShuffle: () => void;
   onNextTurn: () => void;
-  onUpdateLore: (delta: number) => void;
   // Discard to zone actions
   onMoveFromDiscardToHand?: (card: CardInGame) => void;
   onMoveFromDiscardToInk?: (card: CardInGame) => void;
@@ -80,6 +77,8 @@ interface DuelPlayerAreaProps {
   targetedBoardCardIds?: string[];
   // Ink tracking
   inkedThisTurn?: number;
+  // Display options
+  showLoreOnCards?: boolean;
 }
 
 export function DuelPlayerArea({
@@ -99,7 +98,6 @@ export function DuelPlayerArea({
   onRevealInk,
   onShuffle,
   onNextTurn,
-  onUpdateLore,
   onMoveFromDiscardToHand,
   onMoveFromDiscardToInk,
   onMoveFromDiscardToDeck,
@@ -119,6 +117,7 @@ export function DuelPlayerArea({
   revealedCard,
   targetedBoardCardIds,
   inkedThisTurn = 0,
+  showLoreOnCards = false,
 }: DuelPlayerAreaProps) {
   const { t, language } = useLanguage();
   const [showDeckMenu, setShowDeckMenu] = useState(false);
@@ -126,6 +125,7 @@ export function DuelPlayerArea({
   const [selectedDiscardCard, setSelectedDiscardCard] = useState<CardInGame | null>(null);
   const [showDiscardDeckSubmenu, setShowDiscardDeckSubmenu] = useState(false);
   const [scryCount, setScryCount] = useState(1);
+  const deckMenuRef = useRef<HTMLDivElement>(null);
   const [zoomCard, setZoomCard] = useState<{ url: string; isLocation: boolean } | null>(null);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -144,6 +144,20 @@ export function DuelPlayerArea({
       setZoomPosition({ x: 0, y: 0 });
     }
   }, [zoomCard]);
+
+  // Close deck menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (deckMenuRef.current && !deckMenuRef.current.contains(e.target as Node)) {
+        setShowDeckMenu(false);
+      }
+    };
+
+    if (showDeckMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showDeckMenu]);
 
   const handleZoomMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -272,7 +286,8 @@ export function DuelPlayerArea({
 
   // Bulk actions - use async/await with small delay to ensure backend processes each action
   const handleBulkTap = useCallback(async () => {
-    const cardsToProcess = [...selectedCardObjects];
+    // Only tap cards that are not already tapped
+    const cardsToProcess = selectedCardObjects.filter(c => !c.isTapped);
     clearSelection();
     for (const card of cardsToProcess) {
       onTapCard(card);
@@ -360,7 +375,7 @@ export function DuelPlayerArea({
   } : null;
 
   return (
-    <div className="h-[35vh] flex flex-col bg-gray-900/50">
+    <div className="h-[30vh] flex flex-col bg-gray-900/50">
       {/* Board area */}
       <div className="flex-1 p-2 flex gap-2 min-h-0">
         {/* Last played & Revealed cards - Left side */}
@@ -568,6 +583,7 @@ export function DuelPlayerArea({
                       card={card}
                       size="large"
                       cropped
+                      hideLore={!showLoreOnCards}
                       onClick={() => {
                         if (selectedCards.size === 0) {
                           onTapCard(card);
@@ -792,7 +808,7 @@ export function DuelPlayerArea({
         {/* Right sidebar - Deck & Discard */}
         <div className="w-20 flex flex-col gap-2">
           {/* Deck */}
-          <div className="relative">
+          <div className="relative" ref={deckMenuRef}>
             <button
               onClick={() => setShowDeckMenu(!showDeckMenu)}
               className="w-full aspect-[2.5/3.5] bg-gray-800 rounded border-2 border-purple-900/50 hover:border-purple-500 transition-colors flex flex-col items-center justify-center relative overflow-hidden"
@@ -887,34 +903,6 @@ export function DuelPlayerArea({
               <span className="text-sm font-bold text-white">{playerState.discard.length}</span>
             </div>
           </button>
-
-          {/* Lore counter */}
-          <div className="bg-gray-800 rounded p-1.5 border border-gray-700">
-            <div className="text-center">
-              <span className="text-xl font-bold text-yellow-400">{playerState.lore}</span>
-              <span className="text-[10px] text-gray-500 block">{t.duel.playerArea.lore}</span>
-            </div>
-            <div className="flex gap-0.5 mt-1">
-              <button
-                onClick={() => onUpdateLore(-1)}
-                className="flex-1 py-0.5 bg-gray-700 hover:bg-gray-600 rounded text-white"
-                title={t.duel.playerArea.decreaseLore}
-              >
-                <Minus className="w-3 h-3 mx-auto" />
-              </button>
-              <button
-                onClick={() => onUpdateLore(1)}
-                className="flex-1 py-0.5 bg-gray-700 hover:bg-gray-600 rounded text-white"
-                title={t.duel.playerArea.increaseLore}
-              >
-                <Plus className="w-3 h-3 mx-auto" />
-              </button>
-            </div>
-            <div className="flex justify-center gap-1 mt-1">
-              <kbd className="text-[8px] bg-gray-600 px-1 rounded">-</kbd>
-              <kbd className="text-[8px] bg-gray-600 px-1 rounded">+</kbd>
-            </div>
-          </div>
 
           {/* End turn button */}
           <button

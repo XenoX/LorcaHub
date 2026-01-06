@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search } from 'lucide-react';
+import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   ShortcutConfig,
   DuelShortcutAction,
@@ -8,24 +8,37 @@ import {
 } from '../../config/duelKeyboardShortcuts';
 import { useLanguage } from '../../i18n/LanguageContext';
 
-interface DuelKeyboardShortcutsModalProps {
+export interface DuelOptions {
+  showLoreOnCards: boolean;
+}
+
+export const DEFAULT_DUEL_OPTIONS: DuelOptions = {
+  showLoreOnCards: false,
+};
+
+interface DuelOptionsModalProps {
   isOpen: boolean;
   onClose: () => void;
   shortcuts: ShortcutConfig[];
   onUpdateShortcut: (action: DuelShortcutAction, shortcut: KeyboardShortcut) => void;
   onResetToDefaults: () => void;
+  options: DuelOptions;
+  onUpdateOptions: (options: DuelOptions) => void;
 }
 
-export function DuelKeyboardShortcutsModal({
+export function DuelOptionsModal({
   isOpen,
   onClose,
   shortcuts,
   onUpdateShortcut,
   onResetToDefaults,
-}: DuelKeyboardShortcutsModalProps) {
+  options,
+  onUpdateOptions,
+}: DuelOptionsModalProps) {
   const { t } = useLanguage();
   const [editingAction, setEditingAction] = useState<DuelShortcutAction | null>(null);
   const [pendingShortcut, setPendingShortcut] = useState<KeyboardShortcut | null>(null);
+  const [shortcutsExpanded, setShortcutsExpanded] = useState(false);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (!editingAction) return;
@@ -104,6 +117,12 @@ export function DuelKeyboardShortcutsModal({
       ? formatShortcut(pendingShortcut)
       : formatShortcut(config.shortcut);
 
+    // Get translated label and description
+    const labels = t.duel.shortcuts.labels as Record<string, string>;
+    const descriptions = t.duel.shortcuts.descriptions as Record<string, string>;
+    const label = labels[config.action] || config.label;
+    const description = descriptions[config.action] || config.description;
+
     return (
       <div
         key={config.action}
@@ -112,8 +131,8 @@ export function DuelKeyboardShortcutsModal({
         }`}
       >
         <div className="flex-1">
-          <div className="text-white text-sm font-medium">{config.label}</div>
-          <div className="text-gray-500 text-xs">{config.description}</div>
+          <div className="text-white text-sm font-medium">{label}</div>
+          <div className="text-gray-500 text-xs">{description}</div>
         </div>
         <div className="flex items-center gap-2">
           {isEditing ? (
@@ -162,6 +181,8 @@ export function DuelKeyboardShortcutsModal({
     </div>
   );
 
+  const optionsTranslations = t.duel.options as Record<string, string> | undefined;
+
   return (
     <div
       className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"
@@ -174,43 +195,101 @@ export function DuelKeyboardShortcutsModal({
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-700">
           <div className="flex items-center gap-3">
-            <Keyboard className="w-5 h-5 text-purple-400" />
-            <h2 className="text-lg font-semibold text-white">{t.duel.shortcuts.title}</h2>
+            <Settings className="w-5 h-5 text-purple-400" />
+            <h2 className="text-lg font-semibold text-white">{optionsTranslations?.title || 'Options'}</h2>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleResetAll}
-              className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-gray-700 rounded transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {t.duel.shortcuts.resetAll}
-            </button>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-white transition-colors p-1"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-white transition-colors p-1"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          <p className="text-gray-400 text-sm mb-6 bg-gray-800/30 rounded-lg p-3 border border-gray-700/30">
-            {t.duel.shortcuts.instructions}
-          </p>
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* Display Options Section */}
+          <div className="bg-gray-800/50 rounded-xl border border-gray-700/50 p-4">
+            <h4 className="flex items-center gap-2 text-purple-400 text-sm font-semibold uppercase tracking-wider mb-4">
+              <Eye className="w-4 h-4" />
+              {optionsTranslations?.displaySection || 'Display'}
+            </h4>
+            <div className="space-y-3">
+              <label className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-gray-700/50 cursor-pointer">
+                <div className="flex-1">
+                  <div className="text-white text-sm font-medium">
+                    {optionsTranslations?.showLoreOnCards || 'Show Lore on cards'}
+                  </div>
+                  <div className="text-gray-500 text-xs">
+                    {optionsTranslations?.showLoreOnCardsDesc || 'Display the Lore value on character cards on the board'}
+                  </div>
+                </div>
+                <button
+                  onClick={() => onUpdateOptions({ ...options, showLoreOnCards: !options.showLoreOnCards })}
+                  className={`relative w-11 h-6 rounded-full transition-colors ${
+                    options.showLoreOnCards ? 'bg-purple-600' : 'bg-gray-600'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                      options.showLoreOnCards ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </label>
+            </div>
+          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="space-y-4">
-              {renderCategory(t.duel.shortcuts.inkManagement, inkShortcuts, <Droplet className="w-4 h-4" />)}
-              {renderCategory(t.duel.shortcuts.cardActions, cardShortcuts, <Layers className="w-4 h-4" />)}
-              {renderCategory(t.duel.shortcuts.gameActions, gameShortcuts, <Gamepad2 className="w-4 h-4" />)}
-              {renderCategory(t.duel.shortcuts.scryModalActions, scryModalShortcuts, <Search className="w-4 h-4" />)}
-            </div>
-            <div className="space-y-4">
-              {renderCategory(t.duel.shortcuts.scryActions, scryShortcuts, <Eye className="w-4 h-4" />)}
-              {renderCategory(t.duel.shortcuts.handActions, handShortcuts, <Hand className="w-4 h-4" />)}
-            </div>
+          {/* Keyboard Shortcuts Section - Collapsible */}
+          <div className="bg-gray-800/50 rounded-xl border border-gray-700/50">
+            <button
+              onClick={() => setShortcutsExpanded(!shortcutsExpanded)}
+              className="w-full flex items-center justify-between p-4 text-left hover:bg-gray-700/30 transition-colors rounded-xl"
+            >
+              <div className="flex items-center gap-2">
+                <Keyboard className="w-4 h-4 text-purple-400" />
+                <h4 className="text-purple-400 text-sm font-semibold uppercase tracking-wider">
+                  {t.duel.shortcuts.title}
+                </h4>
+              </div>
+              <div className="flex items-center gap-2">
+                {shortcutsExpanded && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleResetAll(); }}
+                    className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-700 rounded transition-colors"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    {t.duel.shortcuts.resetAll}
+                  </button>
+                )}
+                {shortcutsExpanded ? (
+                  <ChevronUp className="w-5 h-5 text-gray-400" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 text-gray-400" />
+                )}
+              </div>
+            </button>
+
+            {shortcutsExpanded && (
+              <div className="px-4 pb-4">
+                <p className="text-gray-400 text-sm mb-4 bg-gray-800/30 rounded-lg p-3 border border-gray-700/30">
+                  {t.duel.shortcuts.instructions}
+                </p>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="space-y-4">
+                    {renderCategory(t.duel.shortcuts.inkManagement, inkShortcuts, <Droplet className="w-4 h-4" />)}
+                    {renderCategory(t.duel.shortcuts.cardActions, cardShortcuts, <Layers className="w-4 h-4" />)}
+                    {renderCategory(t.duel.shortcuts.gameActions, gameShortcuts, <Gamepad2 className="w-4 h-4" />)}
+                    {renderCategory(t.duel.shortcuts.scryModalActions, scryModalShortcuts, <Search className="w-4 h-4" />)}
+                  </div>
+                  <div className="space-y-4">
+                    {renderCategory(t.duel.shortcuts.scryActions, scryShortcuts, <Eye className="w-4 h-4" />)}
+                    {renderCategory(t.duel.shortcuts.handActions, handShortcuts, <Hand className="w-4 h-4" />)}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

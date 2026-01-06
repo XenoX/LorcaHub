@@ -126,7 +126,7 @@ export function DuelHeader({
           <button
             onClick={onOpenShortcuts}
             className="p-2 text-gray-400 hover:text-white transition-colors"
-            title={t.duel.header.keyboardShortcuts}
+            title={t.duel.header.options}
           >
             <Keyboard className="w-5 h-5" />
           </button>
