@@ -1,19 +1,74 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { CardInGame } from '../../types/duel.types';
 import { DuelCard } from './DuelCard';
 import { Play, X, Loader2, Check } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
+
+// Hook to get responsive values based on screen size
+function useResponsiveCardLayout() {
+  const [layout, setLayout] = useState({ overlap: -40, zigzag: 25 });
+
+  useEffect(() => {
+    const updateLayout = () => {
+      const width = window.innerWidth;
+      if (width >= 1024) {
+        // lg: xlarge cards
+        setLayout({ overlap: -60, zigzag: 35 });
+      } else if (width >= 768) {
+        // md: large cards
+        setLayout({ overlap: -50, zigzag: 30 });
+      } else {
+        // mobile: medium cards
+        setLayout({ overlap: -40, zigzag: 25 });
+      }
+    };
+
+    updateLayout();
+    window.addEventListener('resize', updateLayout);
+    return () => window.removeEventListener('resize', updateLayout);
+  }, []);
+
+  return layout;
+}
 
 interface DuelMulliganModalProps {
   hand: CardInGame[];
   isWaitingForOpponent: boolean;
   opponentReady: boolean;
   onComplete: (decision: 'keep_all' | 'mulligan_all' | 'mulligan_partial', cardIds?: string[]) => void;
+  onGameStart?: () => void;
 }
 
-export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, onComplete }: DuelMulliganModalProps) {
+export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, onComplete, onGameStart }: DuelMulliganModalProps) {
   const { t } = useLanguage();
   const [selectedCards, setSelectedCards] = useState<string[]>([]);
+  const [originalCardIds] = useState<Set<string>>(() => new Set(hand.map(c => c.instanceId)));
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const { overlap, zigzag } = useResponsiveCardLayout();
+
+  // Check if a card is new (replaced after mulligan)
+  const isNewCard = (instanceId: string) => !originalCardIds.has(instanceId);
+
+  // Both players are ready - start countdown
+  const bothReady = isWaitingForOpponent && opponentReady;
+
+  useEffect(() => {
+    if (bothReady && countdown === null) {
+      setCountdown(3);
+    }
+  }, [bothReady, countdown]);
+
+  useEffect(() => {
+    if (countdown === null) return;
+
+    if (countdown > 0) {
+      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+      return () => clearTimeout(timer);
+    } else {
+      // Countdown finished, start the game
+      onGameStart?.();
+    }
+  }, [countdown, onGameStart]);
 
   const handleCardToggle = (card: CardInGame) => {
     if (isWaitingForOpponent) return; // Can't change selection while waiting
@@ -37,36 +92,36 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
 
   return (
     <div className="fixed inset-0 bg-black/90 md:bg-black/70 flex items-center justify-center z-50 p-0 md:p-4">
-      <div className="bg-gray-800 md:rounded-xl p-4 md:p-10 w-full h-full md:h-auto md:max-w-7xl border-0 md:border border-gray-700 flex flex-col">
-        <h2 className="text-2xl md:text-3xl font-bold text-white text-center mb-2">
+      <div className="bg-gray-800 md:rounded-xl p-3 md:p-10 w-full h-full md:h-auto md:max-w-7xl border-0 md:border border-gray-700 flex flex-col overflow-hidden">
+        <h2 className="text-xl md:text-3xl font-bold text-white text-center mb-1 md:mb-2">
           {t.duel.mulligan.title}
         </h2>
 
         {/* Status indicators */}
-        <div className="flex justify-center gap-6 mb-4">
-          <div className="flex items-center gap-2">
+        <div className="flex justify-center gap-4 md:gap-6 mb-2 md:mb-4">
+          <div className="flex items-center gap-1 md:gap-2">
             {isWaitingForOpponent ? (
-              <Check className="w-5 h-5 text-green-500" />
+              <Check className="w-4 h-4 md:w-5 md:h-5 text-green-500" />
             ) : (
-              <div className="w-5 h-5 rounded-full border-2 border-gray-500" />
+              <div className="w-4 h-4 md:w-5 md:h-5 rounded-full border-2 border-gray-500" />
             )}
-            <span className={`text-sm ${isWaitingForOpponent ? 'text-green-400' : 'text-gray-400'}`}>
+            <span className={`text-xs md:text-sm ${isWaitingForOpponent ? 'text-green-400' : 'text-gray-400'}`}>
               {t.duel.mulligan.you} {isWaitingForOpponent ? t.duel.mulligan.ready : ''}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 md:gap-2">
             {opponentReady ? (
-              <Check className="w-5 h-5 text-green-500" />
+              <Check className="w-4 h-4 md:w-5 md:h-5 text-green-500" />
             ) : (
-              <div className="w-5 h-5 rounded-full border-2 border-gray-500" />
+              <div className="w-4 h-4 md:w-5 md:h-5 rounded-full border-2 border-gray-500" />
             )}
-            <span className={`text-sm ${opponentReady ? 'text-green-400' : 'text-gray-400'}`}>
+            <span className={`text-xs md:text-sm ${opponentReady ? 'text-green-400' : 'text-gray-400'}`}>
               {t.duel.mulligan.opponent} {opponentReady ? t.duel.mulligan.ready : ''}
             </span>
           </div>
         </div>
 
-        <p className="text-gray-400 text-center mb-6 md:mb-8 text-sm md:text-base">
+        <p className="text-gray-400 text-center mb-3 md:mb-8 text-xs md:text-base">
           {isWaitingForOpponent
             ? t.duel.mulligan.waitingForOpponent
             : selectedCards.length === 0
@@ -74,26 +129,47 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
               : t.duel.mulligan.cardsToReplace.replace('{{count}}', String(selectedCards.length))}
         </p>
 
-        {/* Show hand with selection */}
-        <div className="flex-1 flex items-center justify-center overflow-auto py-4">
-          <div className="flex flex-wrap justify-center gap-3 md:gap-4">
-            {hand.map((card) => (
+        {/* Show hand with selection - cards in a single row with overlap */}
+        <div className="flex-1 min-h-0 flex items-center justify-center py-6 md:py-8 overflow-visible">
+          <div className="flex justify-center items-center px-2 md:px-8">
+            {hand.map((card, index) => (
               <div
                 key={card.instanceId}
                 onClick={() => handleCardToggle(card)}
-                className={`transition-all relative ${
-                  isWaitingForOpponent ? 'cursor-default opacity-75' : 'cursor-pointer'
+                style={{
+                  marginLeft: index === 0 ? 0 : `${overlap}px`,
+                  transform: `translateY(${index % 2 === 1 ? `${zigzag}px` : '0'})`,
+                }}
+                className={`transition-all duration-200 relative flex-shrink-0 ${
+                  isWaitingForOpponent ? 'cursor-default' : 'cursor-pointer hover:scale-110 hover:z-50'
                 } ${
                   selectedCards.includes(card.instanceId)
-                    ? 'ring-2 md:ring-4 ring-red-500 z-10 scale-105 rounded-lg'
-                    : isWaitingForOpponent ? '' : 'hover:scale-105 hover:z-10'
+                    ? 'z-30 scale-110 rounded-lg'
+                    : ''
                 }`}
               >
-                <DuelCard card={card} size="xlarge" />
+                {/* Responsive card sizes: medium on mobile, large on tablet, xlarge on desktop */}
+                <div className="block md:hidden">
+                  <DuelCard card={card} size="medium" />
+                </div>
+                <div className="hidden md:block lg:hidden">
+                  <DuelCard card={card} size="large" />
+                </div>
+                <div className="hidden lg:block">
+                  <DuelCard card={card} size="xlarge" />
+                </div>
+                {/* Highlight new cards (replacements) with green glow */}
+                {isNewCard(card.instanceId) && (
+                  <div className="absolute inset-0 ring-2 md:ring-4 ring-green-500 rounded-lg pointer-events-none animate-pulse" />
+                )}
+                {/* Show X overlay for cards selected for mulligan */}
                 {selectedCards.includes(card.instanceId) && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-red-500/40 rounded-lg">
-                    <X className="w-10 h-10 md:w-20 md:h-20 text-red-500" />
-                  </div>
+                  <>
+                    <div className="absolute inset-0 ring-2 md:ring-4 ring-red-500 rounded-lg pointer-events-none" />
+                    <div className="absolute inset-0 flex items-center justify-center bg-red-500/40 rounded-lg">
+                      <X className="w-8 h-8 md:w-16 md:h-16 text-red-500" />
+                    </div>
+                  </>
                 )}
               </div>
             ))}
@@ -101,19 +177,24 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
         </div>
 
         {/* Confirm button or waiting indicator */}
-        <div className="flex justify-center mt-6 md:mt-10">
-          {isWaitingForOpponent ? (
-            <div className="px-10 py-4 bg-gray-700 text-gray-300 rounded-lg flex items-center gap-3 text-lg">
-              <Loader2 className="w-6 h-6 animate-spin" />
+        <div className="flex justify-center mt-2 md:mt-6 pb-2 md:pb-0 flex-shrink-0">
+          {bothReady && countdown !== null ? (
+            <div className="px-6 py-3 md:px-8 md:py-4 bg-green-600 text-white rounded-lg flex items-center gap-3 text-base md:text-lg font-bold">
+              <Play className="w-5 h-5 md:w-6 md:h-6" />
+              {t.duel.mulligan.gameStarting || 'Début de la partie dans'} {countdown}...
+            </div>
+          ) : isWaitingForOpponent ? (
+            <div className="px-4 py-2 md:px-6 md:py-3 bg-gray-700 text-gray-300 rounded-lg flex items-center gap-2 text-sm md:text-base">
+              <Loader2 className="w-4 h-4 md:w-5 md:h-5 animate-spin" />
               {t.duel.mulligan.waiting}
             </div>
           ) : (
             <button
               onClick={handleStart}
-              className="px-10 py-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium flex items-center gap-2 text-lg"
+              className="px-4 py-2 md:px-6 md:py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium flex items-center gap-2 text-sm md:text-base"
             >
-              <Play className="w-6 h-6" />
-              {selectedCards.length === 0 ? t.duel.mulligan.keepHand : t.duel.mulligan.mulliganAndStart}
+              <Play className="w-4 h-4 md:w-5 md:h-5" />
+              {selectedCards.length === 0 ? t.duel.mulligan.keepHand : t.duel.mulligan.confirmReady}
             </button>
           )}
         </div>

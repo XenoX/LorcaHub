@@ -11,7 +11,7 @@ import { useDuelChat } from '../hooks/useDuelChat';
 import { useDuelKeyboardShortcuts } from '../hooks/useDuelKeyboardShortcuts';
 import { getTranslatedCardName, getTranslatedCardNameAsync, prefetchCardNames } from '../hooks/useCardName';
 import { getLocalizedImageUrl } from '../utils/cardImageUtils';
-import { DuelHeader } from '../components/duel/DuelHeader';
+import { DuelSidebar } from '../components/duel/DuelSidebar';
 import { DuelPlayerArea } from '../components/duel/DuelPlayerArea';
 import { DuelOpponentArea } from '../components/duel/DuelOpponentArea';
 import { DuelHand } from '../components/duel/DuelHand';
@@ -22,7 +22,7 @@ import { DuelScryPanel } from '../components/duel/DuelScryPanel';
 import { DuelVictoryModal } from '../components/duel/DuelVictoryModal';
 import { DuelMarkerModal } from '../components/duel/DuelMarkerModal';
 import { StackedCardsModal } from '../components/duel/StackedCardsModal';
-import { DuelKeyboardShortcutsModal } from '../components/duel/DuelKeyboardShortcutsModal';
+import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../components/duel/DuelKeyboardShortcutsModal';
 import { DuelCardReference } from '../components/duel/DuelCardReference';
 import { Confetti } from '../components/ui/Confetti';
 import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
@@ -55,6 +55,8 @@ export function DuelGamePage() {
   // UI state
   const [showChat, setShowChat] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [sidePanelWidth, setSidePanelWidth] = useState(320); // Default w-80 = 320px
+  const isResizingRef = useRef(false);
   const [showVictoryModal, setShowVictoryModal] = useState(false);
   const [victoryClaimBy, setVictoryClaimBy] = useState<1 | 2 | null>(null);
   const [showMarkerModal, setShowMarkerModal] = useState(false);
@@ -77,6 +79,9 @@ export function DuelGamePage() {
   const [zoomedInkCard, setZoomedInkCard] = useState<string | null>(null);
   const [myMulliganReady, setMyMulliganReady] = useState(false);
   const [opponentMulliganReady, setOpponentMulliganReady] = useState(false);
+  const [showMulliganCountdown, setShowMulliganCountdown] = useState(false);
+  const myMulliganReadyRef = useRef(myMulliganReady);
+  myMulliganReadyRef.current = myMulliganReady;
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState<string | null>(null);
   const [opponentJustDrew, setOpponentJustDrew] = useState(false);
   const [myInkedThisTurn, setMyInkedThisTurn] = useState(0);
@@ -88,6 +93,66 @@ export function DuelGamePage() {
   const [alterTargetCard, setAlterTargetCard] = useState<CardInGame | null>(null);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [handCardSelected, setHandCardSelected] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [duelOptions, setDuelOptions] = useState<DuelOptions>(() => {
+    const saved = localStorage.getItem('duelOptions');
+    if (saved) {
+      try {
+        return { ...DEFAULT_DUEL_OPTIONS, ...JSON.parse(saved) };
+      } catch {
+        return DEFAULT_DUEL_OPTIONS;
+      }
+    }
+    return DEFAULT_DUEL_OPTIONS;
+  });
+
+  // Save options to localStorage when they change
+  const handleUpdateOptions = useCallback((newOptions: DuelOptions) => {
+    setDuelOptions(newOptions);
+    localStorage.setItem('duelOptions', JSON.stringify(newOptions));
+  }, []);
+
+  // Responsive sidebar: collapse on smaller screens
+  useEffect(() => {
+    const handleResize = () => {
+      setSidebarExpanded(window.innerWidth >= 1024);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Side panel resize handlers
+  const handleResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizingRef.current = true;
+    document.body.style.cursor = 'ew-resize';
+    document.body.style.userSelect = 'none';
+  }, []);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isResizingRef.current) return;
+      const newWidth = window.innerWidth - e.clientX;
+      // Min 240px, Max 480px
+      setSidePanelWidth(Math.min(480, Math.max(240, newWidth)));
+    };
+
+    const handleMouseUp = () => {
+      if (isResizingRef.current) {
+        isResizingRef.current = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+      }
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
 
   // Opponent scry state (when they reveal their scry)
   const [opponentScryState, setOpponentScryState] = useState<{ playerNumber: 1 | 2; scryState: ScryState } | null>(null);
@@ -215,7 +280,8 @@ export function DuelGamePage() {
         }
         // Show toast for shuffle
         if (action.type === 'SHUFFLE_DECK') {
-          showToast(t.duel.notifications.shuffledDeck.replace('{{player}}', String(action.playerNumber)), 'info', 3000);
+          const shufflePlayerName = action.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
+          showToast(t.duel.notifications.shuffledDeck.replace('{{player}}', shufflePlayerName || `Player ${action.playerNumber}`), 'info', 3000);
         }
         // Show toast for card movements
         const card = action.data?.card as CardInGame | undefined;
@@ -537,13 +603,19 @@ export function DuelGamePage() {
         // Track when opponent is ready for mulligan
         if (data.playerNumber !== myPlayerNumber) {
           setOpponentMulliganReady(true);
+          // If we're already ready, show countdown (use ref to get current value)
+          if (myMulliganReadyRef.current) {
+            setShowMulliganCountdown(true);
+          }
         }
       },
       onRoomStatusChanged: (status) => {
-        // Reset mulligan ready states when game starts
-        if (status === 'IN_PROGRESS') {
+        // Reset mulligan ready states when a new game is being set up, not when game starts
+        // This prevents the modal from flashing when transitioning from mulligan to playing
+        if (status === 'WAITING') {
           setMyMulliganReady(false);
           setOpponentMulliganReady(false);
+          setShowMulliganCountdown(false);
         }
       },
       onError: (err) => {
@@ -600,11 +672,9 @@ export function DuelGamePage() {
       const result = await finishMulligan();
       setMyMulliganReady(true);
 
-      // If both players are ready, the game will start automatically via state sync
+      // If both players are ready, show countdown before starting
       if (result.bothReady) {
-        // Reset mulligan states for next game
-        setMyMulliganReady(false);
-        setOpponentMulliganReady(false);
+        setShowMulliganCountdown(true);
       }
     } catch {
       // Error handled by hook
@@ -1144,16 +1214,18 @@ export function DuelGamePage() {
   }
 
   return (
-    <div className="h-screen bg-gray-900 flex flex-col overflow-hidden">
+    <div className="h-screen bg-gray-900 flex overflow-hidden">
       <SEO title={`Duel - ${code}`} description="Playing duel" path={`/duel/${code}/game`} />
 
-      {/* Header */}
-      <DuelHeader
+      {/* Left Sidebar */}
+      <DuelSidebar
         room={room}
         gameState={gameState}
         isConnected={isConnected}
         isMyTurn={isMyTurn}
         myPlayerNumber={myPlayerNumber}
+        isExpanded={sidebarExpanded}
+        onToggleExpanded={() => setSidebarExpanded(!sidebarExpanded)}
         onSurrender={surrender}
         onDeclareVictory={declareVictory}
         onToggleChat={() => {
@@ -1173,10 +1245,17 @@ export function DuelGamePage() {
           }
         }}
         onOpenShortcuts={() => setShowShortcutsModal(true)}
+        onUpdateLore={updateLore}
+        onRevealFullHand={handleRevealFullHand}
+        shortcuts={shortcuts}
+        myInkedThisTurn={myInkedThisTurn}
+        opponentInkedThisTurn={opponentInkedThisTurn}
       />
 
-      {/* Main game area */}
-      <main className="flex-1 flex overflow-hidden">
+      {/* Main content area */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Main game area */}
+        <main className="flex-1 flex overflow-hidden">
         {/* Game board */}
         <div className="flex-1 flex flex-col">
           {/* Opponent area */}
@@ -1192,8 +1271,8 @@ export function DuelGamePage() {
             chosenBoardCardIds={chosenBoardCardIds}
             revealedHandCards={opponentRevealedHandCards}
             opponentJustDrew={opponentJustDrew}
-            inkedThisTurn={opponentInkedThisTurn}
             onViewStackedCards={handleViewOpponentStackedCards}
+            showLoreOnCards={duelOptions.showLoreOnCards}
           />
 
           {/* Separator - green when it's my turn */}
@@ -1233,11 +1312,11 @@ export function DuelGamePage() {
               onRevealInk={revealInkCards}
               onShuffle={shuffleDeck}
               onNextTurn={nextTurn}
-              onUpdateLore={updateLore}
               lastPlayedCard={(myPlayerNumber === 1 ? lastPlayedByPlayer1 : lastPlayedByPlayer2) ?? undefined}
               revealedCard={(myPlayerNumber === 1 ? revealedByPlayer1 : revealedByPlayer2) ?? undefined}
               targetedBoardCardIds={targetedBoardCardIds}
               inkedThisTurn={myInkedThisTurn}
+              showLoreOnCards={duelOptions.showLoreOnCards}
             />
           )}
 
@@ -1247,13 +1326,22 @@ export function DuelGamePage() {
               opponentState={(gameState as SpectatorGameState)?.player2State}
               isSpectator={true}
               isPlayer2={true}
+              showLoreOnCards={duelOptions.showLoreOnCards}
             />
           )}
         </div>
 
         {/* Side panels */}
         {(showChat || showHistory) && (
-          <div className="w-80 bg-gray-800 border-l border-gray-700 flex flex-col">
+          <div
+            className="bg-gray-800 border-l border-gray-700 flex flex-col relative"
+            style={{ width: sidePanelWidth }}
+          >
+            {/* Resize handle */}
+            <div
+              onMouseDown={handleResizeStart}
+              className="absolute left-0 top-0 bottom-0 w-1 cursor-ew-resize hover:bg-purple-500/50 transition-colors z-10"
+            />
             {/* Tabs */}
             <div className="flex border-b border-gray-700">
               <button
@@ -1308,23 +1396,25 @@ export function DuelGamePage() {
           onInkCard={handleInkCard}
           onDiscardCard={handleDiscardCard}
           onRevealCard={handleRevealCard}
-          onRevealFullHand={handleRevealFullHand}
           onMoveToDeck={handleMoveFromHandToDeck}
           chosenByOpponentIndices={chosenHandCardIndices}
           newlyDrawnCardId={newlyDrawnCardId}
           sidePanelOpen={showChat || showHistory}
+          sidePanelWidth={sidePanelWidth}
+          sidebarExpanded={sidebarExpanded}
           shortcuts={shortcuts}
           onCardSelectionChange={setHandCardSelected}
         />
       )}
 
       {/* Mulligan modal */}
-      {phase === 'mulligan' && myState && (
+      {(phase === 'mulligan' || showMulliganCountdown) && myState && (
         <DuelMulliganModal
           hand={myState.hand}
           isWaitingForOpponent={myMulliganReady}
           opponentReady={opponentMulliganReady}
           onComplete={handleMulligan}
+          onGameStart={() => setShowMulliganCountdown(false)}
         />
       )}
 
@@ -1391,13 +1481,15 @@ export function DuelGamePage() {
         />
       )}
 
-      {/* Keyboard shortcuts modal */}
-      <DuelKeyboardShortcutsModal
+      {/* Options modal */}
+      <DuelOptionsModal
         isOpen={showShortcutsModal}
         onClose={() => setShowShortcutsModal(false)}
         shortcuts={shortcuts}
         onUpdateShortcut={updateShortcut}
         onResetToDefaults={resetToDefaults}
+        options={duelOptions}
+        onUpdateOptions={handleUpdateOptions}
       />
 
       {/* Boost from hand selection modal */}
@@ -1886,6 +1978,7 @@ export function DuelGamePage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 export { DuelCard } from './DuelCard';
 export { DuelChat } from './DuelChat';
 export { DuelHeader } from './DuelHeader';
+export { DuelSidebar } from './DuelSidebar';
 export { DuelHand } from './DuelHand';
 export { DuelHistory } from './DuelHistory';
 export { DuelInkZone } from './DuelInkZone';
