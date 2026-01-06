@@ -126,6 +126,7 @@ export const duel = {
     title: 'Hand',
     empty: 'Deine Hand ist leer',
     revealAll: 'Alle aufdecken',
+    revealAllConfirm: 'Hand aufdecken?',
     revealAllDesc: 'Deine gesamte Hand dem Gegner zeigen',
     play: 'Spielen',
     ink: 'Tinten',

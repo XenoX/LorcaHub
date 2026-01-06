@@ -280,7 +280,8 @@ export function DuelGamePage() {
         }
         // Show toast for shuffle
         if (action.type === 'SHUFFLE_DECK') {
-          showToast(t.duel.notifications.shuffledDeck.replace('{{player}}', String(action.playerNumber)), 'info', 3000);
+          const shufflePlayerName = action.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
+          showToast(t.duel.notifications.shuffledDeck.replace('{{player}}', shufflePlayerName || `Player ${action.playerNumber}`), 'info', 3000);
         }
         // Show toast for card movements
         const card = action.data?.card as CardInGame | undefined;
@@ -1244,6 +1245,7 @@ export function DuelGamePage() {
         }}
         onOpenShortcuts={() => setShowShortcutsModal(true)}
         onUpdateLore={updateLore}
+        onRevealFullHand={handleRevealFullHand}
         shortcuts={shortcuts}
         myInkedThisTurn={myInkedThisTurn}
         opponentInkedThisTurn={opponentInkedThisTurn}
@@ -1393,7 +1395,6 @@ export function DuelGamePage() {
           onInkCard={handleInkCard}
           onDiscardCard={handleDiscardCard}
           onRevealCard={handleRevealCard}
-          onRevealFullHand={handleRevealFullHand}
           onMoveToDeck={handleMoveFromHandToDeck}
           chosenByOpponentIndices={chosenHandCardIndices}
           newlyDrawnCardId={newlyDrawnCardId}

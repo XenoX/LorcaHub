@@ -46,6 +46,7 @@ interface DuelSidebarProps {
   onToggleHistory: () => void;
   onOpenShortcuts: () => void;
   onUpdateLore?: (delta: number) => void;
+  onRevealFullHand?: () => void;
   shortcuts?: ShortcutConfig[];
   myInkedThisTurn?: number;
   opponentInkedThisTurn?: number;
@@ -64,6 +65,7 @@ export function DuelSidebar({
   onToggleHistory,
   onOpenShortcuts,
   onUpdateLore,
+  onRevealFullHand,
   shortcuts = [],
   myInkedThisTurn = 0,
   opponentInkedThisTurn = 0,
@@ -72,6 +74,7 @@ export function DuelSidebar({
   const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
+  const [showRevealConfirm, setShowRevealConfirm] = useState(false);
 
   // Get configured shortcuts for lore buttons
   const increaseLoreShortcut = shortcuts.find(s => s.action === 'increaseLore');
@@ -260,7 +263,18 @@ export function DuelSidebar({
                   {isExpanded && (
                     <span className="text-[10px] text-purple-500/70 flex items-center gap-0.5"><CardStackIcon className="w-3 h-3" />Main</span>
                   )}
-                  <span className="text-lg font-bold text-purple-400">{myHandCount}</span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-lg font-bold text-purple-400">{myHandCount}</span>
+                    {onRevealFullHand && (
+                      <button
+                        onClick={() => setShowRevealConfirm(true)}
+                        className="p-1 text-yellow-500 hover:text-yellow-400 hover:bg-yellow-900/30 rounded transition-colors"
+                        title={t.duel.hand.revealAllDesc}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -299,7 +313,13 @@ export function DuelSidebar({
 
             {/* Menu dropdown - opens to the right */}
             {showMenu && (
-              <div className="absolute left-full bottom-0 ml-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 min-w-[220px]">
+              <>
+                {/* Backdrop to close menu on click outside */}
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowMenu(false)}
+                />
+                <div className="absolute left-full bottom-0 ml-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 min-w-[220px]">
                 <button
                   onClick={() => { setShowMenu(false); navigate('/duel'); }}
                   className="w-full px-4 py-3 flex items-center gap-3 text-gray-300 hover:bg-gray-700 transition-colors rounded-t-lg"
@@ -332,7 +352,8 @@ export function DuelSidebar({
                     </button>
                   </>
                 )}
-              </div>
+                </div>
+              </>
             )}
           </div>
 
@@ -374,6 +395,35 @@ export function DuelSidebar({
                 className="flex-1 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
               >
                 {t.duel.header.surrender}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reveal hand confirmation modal */}
+      {showRevealConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700">
+            <h3 className="text-xl font-bold text-white mb-4">{t.duel.hand.revealAllConfirm}</h3>
+            <p className="text-gray-400 mb-6">
+              {t.duel.hand.revealAllDesc}
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowRevealConfirm(false)}
+                className="flex-1 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
+              >
+                {t.duel.lobby.cancel}
+              </button>
+              <button
+                onClick={() => {
+                  setShowRevealConfirm(false);
+                  onRevealFullHand?.();
+                }}
+                className="flex-1 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
+              >
+                {t.duel.hand.revealAll}
               </button>
             </div>
           </div>
