@@ -295,14 +295,38 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
         })),
       })),
       // Collection
-      collection: user.collection.map((uc) => ({
-        cardId: uc.card.globalId,
-        cardName: uc.card.translations[0]?.name || 'Unknown',
-        quantity: uc.quantity,
-        foilQuantity: uc.foilQuantity,
-        addedAt: uc.createdAt,
-        updatedAt: uc.updatedAt,
-      })),
+      collection: user.collection
+        .filter((uc) => uc.quantity > 0 || uc.foilQuantity > 0)
+        .map((uc) => ({
+          cardId: uc.card.globalId,
+          cardName: uc.card.translations[0]?.name || 'Unknown',
+          quantity: uc.quantity,
+          foilQuantity: uc.foilQuantity,
+          addedAt: uc.createdAt,
+          updatedAt: uc.updatedAt,
+        })),
+      // Wishlist
+      wishlist: user.collection
+        .filter((uc) => uc.wishQuantity > 0 || uc.wishFoilQuantity > 0)
+        .map((uc) => ({
+          cardId: uc.card.globalId,
+          cardName: uc.card.translations[0]?.name || 'Unknown',
+          quantity: uc.wishQuantity,
+          foilQuantity: uc.wishFoilQuantity,
+          addedAt: uc.createdAt,
+          updatedAt: uc.updatedAt,
+        })),
+      // Tradelist
+      tradelist: user.collection
+        .filter((uc) => uc.tradeQuantity > 0 || uc.tradeFoilQuantity > 0)
+        .map((uc) => ({
+          cardId: uc.card.globalId,
+          cardName: uc.card.translations[0]?.name || 'Unknown',
+          quantity: uc.tradeQuantity,
+          foilQuantity: uc.tradeFoilQuantity,
+          addedAt: uc.createdAt,
+          updatedAt: uc.updatedAt,
+        })),
       // Liked decks
       likedDecks: user.deckLikes.map((like) => ({
         deckId: like.deck.id,
@@ -335,17 +359,32 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
           role: 'CREATOR',
           createdAt: tournament.createdAt,
         })),
-        asStaff: user.tournamentStaffMemberships.map((membership) => ({
-          id: membership.tournament.id,
-          name: membership.tournament.name,
-          description: membership.tournament.description,
-          format: membership.tournament.format,
-          status: membership.tournament.status,
-          startDate: membership.tournament.startDate,
-          endDate: membership.tournament.endDate,
-          role: membership.role,
-          createdAt: membership.tournament.createdAt,
-        })),
+        asTO: user.tournamentStaffMemberships
+          .filter((membership) => membership.role === 'ADMIN')
+          .map((membership) => ({
+            id: membership.tournament.id,
+            name: membership.tournament.name,
+            description: membership.tournament.description,
+            format: membership.tournament.format,
+            status: membership.tournament.status,
+            startDate: membership.tournament.startDate,
+            endDate: membership.tournament.endDate,
+            role: membership.role,
+            createdAt: membership.tournament.createdAt,
+          })),
+        asHeadJudge: user.tournamentStaffMemberships
+          .filter((membership) => membership.role === 'HEAD_JUDGE' || membership.role === 'JUDGE')
+          .map((membership) => ({
+            id: membership.tournament.id,
+            name: membership.tournament.name,
+            description: membership.tournament.description,
+            format: membership.tournament.format,
+            status: membership.tournament.status,
+            startDate: membership.tournament.startDate,
+            endDate: membership.tournament.endDate,
+            role: membership.role,
+            createdAt: membership.tournament.createdAt,
+          })),
         asParticipant: user.tournamentParticipations.map((participation) => ({
           id: participation.tournament.id,
           name: participation.tournament.name,
@@ -361,7 +400,7 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
       },
       // Export metadata
       exportedAt: new Date().toISOString(),
-      exportVersion: '1.2',
+      exportVersion: '1.3',
     };
 
     res.json(personalData);

@@ -55,6 +55,22 @@ export interface PersonalDataExport {
     addedAt: string;
     updatedAt: string;
   }>;
+  wishlist: Array<{
+    cardId: string;
+    cardName: string;
+    quantity: number;
+    foilQuantity: number;
+    addedAt: string;
+    updatedAt: string;
+  }>;
+  tradelist: Array<{
+    cardId: string;
+    cardName: string;
+    quantity: number;
+    foilQuantity: number;
+    addedAt: string;
+    updatedAt: string;
+  }>;
   likedDecks: Array<{
     deckId: string;
     deckName: string;
@@ -194,6 +210,22 @@ class UserService {
     csv += '=== COLLECTION ===\n';
     csv += 'Card ID,Card Name,Normal Quantity,Foil Quantity,Added At\n';
     data.collection.forEach((item) => {
+      csv += `${item.cardId},"${item.cardName}",${item.quantity},${item.foilQuantity},${new Date(item.addedAt).toLocaleDateString()}\n`;
+    });
+    csv += '\n';
+
+    // Wishlist section
+    csv += '=== WISHLIST ===\n';
+    csv += 'Card ID,Card Name,Normal Quantity,Foil Quantity,Added At\n';
+    data.wishlist.forEach((item) => {
+      csv += `${item.cardId},"${item.cardName}",${item.quantity},${item.foilQuantity},${new Date(item.addedAt).toLocaleDateString()}\n`;
+    });
+    csv += '\n';
+
+    // Tradelist section
+    csv += '=== TRADELIST ===\n';
+    csv += 'Card ID,Card Name,Normal Quantity,Foil Quantity,Added At\n';
+    data.tradelist.forEach((item) => {
       csv += `${item.cardId},"${item.cardName}",${item.quantity},${item.foilQuantity},${new Date(item.addedAt).toLocaleDateString()}\n`;
     });
     csv += '\n';
