@@ -20,6 +20,7 @@ import { DeckCard } from '../components/decks/DeckCard';
 import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { RoleManagementModal } from '../components/teams/RoleManagementModal';
+import { ApplicationQuestionsManager } from '../components/teams/ApplicationQuestionsManager';
 import type { Team, TeamMember } from '../types/team.types';
 import { TeamMemberRole, hasMinimumRole, canManageMember } from '../types/team.types';
 
@@ -43,6 +44,8 @@ export function TeamDetailPage() {
   const [applicationToReject, setApplicationToReject] = useState<string | null>(null);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [memberToManageRole, setMemberToManageRole] = useState<TeamMember | null>(null);
+  const [showQuestionsModal, setShowQuestionsModal] = useState(false);
+  const [applicationAnswers, setApplicationAnswers] = useState<Record<string, string>>({});
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -103,20 +106,38 @@ export function TeamDetailPage() {
   const { data: userTeams } = useQuery({
     queryKey: ['userTeams'],
     queryFn: () => teamService.getUserTeams(),
-    enabled: !!user && !isMember,
+    enabled: !!user,
   });
   const hasAnyTeam = !!(userTeams?.createdTeam || (userTeams?.memberTeams && userTeams.memberTeams.length > 0));
+
+  // Fetch team questions for application form
+  const { data: teamQuestions = [] } = useQuery({
+    queryKey: ['teamQuestions', id],
+    queryFn: () => teamService.getTeamQuestions(id!),
+    enabled: !!id && !!user && !isMember && team?.isRecruiting,
+  });
 
   const userApplication = user && team?.applications && team.applications.length > 0 ? team.applications[0] : null;
   const hasApplied = !!userApplication;
 
   // Mutations
   const applyMutation = useMutation({
-    mutationFn: () => teamService.applyToTeam(id!, applicationMessage),
+    mutationFn: () => {
+      // Build answers array from the answers state
+      const answers = Object.entries(applicationAnswers)
+        .filter(([, answer]) => answer.trim() !== '')
+        .map(([questionId, answer]) => ({ questionId, answer: answer.trim() }));
+
+      return teamService.applyToTeam(id!, {
+        message: applicationMessage || undefined,
+        answers: answers.length > 0 ? answers : undefined,
+      });
+    },
     onSuccess: () => {
       showToast(t.teams.applicationSentSuccess, 'success');
       setShowApplicationModal(false);
       setApplicationMessage('');
+      setApplicationAnswers({});
       queryClient.invalidateQueries({ queryKey: ['team', id] });
     },
     onError: (error: any) => {
@@ -413,6 +434,15 @@ export function TeamDetailPage() {
                     {t.teams.editTeam}
                   </button>
                 )}
+                {/* Questions button - RECRUITER+ */}
+                {canManageApplications && (
+                  <button
+                    onClick={() => setShowQuestionsModal(true)}
+                    className="px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
+                  >
+                    {t.teams?.manageQuestions || 'Questions'}
+                  </button>
+                )}
                 {/* Invite button - RECRUITER+ */}
                 {canManageInvites && (
                   <button
@@ -444,6 +474,14 @@ export function TeamDetailPage() {
                   <button
                     onClick={() => {
                       setApplicationMessage(userApplication?.message || '');
+                      // Pre-fill answers from existing application
+                      if (userApplication?.answers) {
+                        const answersMap: Record<string, string> = {};
+                        userApplication.answers.forEach((answer) => {
+                          answersMap[answer.questionId] = answer.answer;
+                        });
+                        setApplicationAnswers(answersMap);
+                      }
                       setShowApplicationModal(true);
                     }}
                     className="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg text-sm font-semibold transition-all transform hover:scale-105 shadow-lg"
@@ -565,6 +603,23 @@ export function TeamDetailPage() {
                       </div>
                     </div>
                     {app.message && <p className="text-gray-300 text-sm mt-2">{app.message}</p>}
+
+                    {/* Show answers if any */}
+                    {app.answers && app.answers.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-gray-600 space-y-2">
+                        {app.answers.map((answer) => (
+                          <div key={answer.id} className="text-sm">
+                            <p className="text-gray-400 font-medium">
+                              {answer.question?.text}
+                              {answer.question?.isRequired && (
+                                <span className="text-red-400 ml-1">*</span>
+                              )}
+                            </p>
+                            <p className="text-gray-200">{answer.answer}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -815,26 +870,62 @@ export function TeamDetailPage() {
 
       {/* Application Modal */}
       {showApplicationModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700 shadow-2xl">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-lg w-full border border-gray-700 shadow-2xl my-8">
             <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-4">
               {hasApplied
                 ? t.teams.editApplicationTitle.replace('{teamName}', team.name)
                 : t.teams.applicationTitle.replace('{teamName}', team.name)
               }
             </h2>
-            <textarea
-              value={applicationMessage}
-              onChange={(e) => setApplicationMessage(e.target.value)}
-              placeholder={t.teams.applicationMessagePlaceholder}
-              className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 mb-4"
-              rows={4}
-            />
+
+            {/* Custom questions */}
+            {teamQuestions.length > 0 && (
+              <div className="space-y-4 mb-4">
+                {teamQuestions.map((question) => (
+                  <div key={question.id}>
+                    <label className="block text-sm font-medium text-gray-300 mb-1">
+                      {question.text}
+                      {!question.isRequired && (
+                        <span className="text-gray-500 ml-1">({t.common.optional})</span>
+                      )}
+                    </label>
+                    <textarea
+                      value={applicationAnswers[question.id] || ''}
+                      onChange={(e) => setApplicationAnswers(prev => ({
+                        ...prev,
+                        [question.id]: e.target.value
+                      }))}
+                      placeholder={t.teams?.answerPlaceholder || 'Your answer...'}
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      rows={2}
+                      maxLength={1000}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Free message */}
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-300 mb-1">
+                {t.teams?.applicationMessage || 'Message'} <span className="text-gray-500">({t.common.optional})</span>
+              </label>
+              <textarea
+                value={applicationMessage}
+                onChange={(e) => setApplicationMessage(e.target.value)}
+                placeholder={t.teams.applicationMessagePlaceholder}
+                className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                rows={3}
+              />
+            </div>
+
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => {
                   setShowApplicationModal(false);
                   setApplicationMessage('');
+                  setApplicationAnswers({});
                 }}
                 className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
               >
@@ -842,7 +933,7 @@ export function TeamDetailPage() {
               </button>
               <button
                 onClick={() => applyMutation.mutate()}
-                disabled={applyMutation.isPending}
+                disabled={applyMutation.isPending || teamQuestions.some(q => q.isRequired && !applicationAnswers[q.id]?.trim())}
                 className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg disabled:opacity-50 transition-all transform hover:scale-105 shadow-lg"
               >
                 {t.teams.sendApplication}
@@ -1029,6 +1120,15 @@ export function TeamDetailPage() {
           member={memberToManageRole}
           currentUserRole={currentUserRole}
           isCreator={!!isCreator}
+        />
+      )}
+
+      {/* Application Questions Manager Modal */}
+      {showQuestionsModal && team && (
+        <ApplicationQuestionsManager
+          isOpen={showQuestionsModal}
+          onClose={() => setShowQuestionsModal(false)}
+          teamId={team.id}
         />
       )}
 

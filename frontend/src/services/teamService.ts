@@ -9,6 +9,11 @@ import type {
   TeamMember,
   TeamInvite,
   UserTeamsResponse,
+  TeamApplicationQuestion,
+  CreateQuestionData,
+  UpdateQuestionData,
+  ReorderQuestionsData,
+  ApplyToTeamData,
 } from '../types/team.types';
 import { TeamMemberRole } from '../types/team.types';
 
@@ -56,8 +61,8 @@ export const teamService = {
   /**
    * Apply to join a team
    */
-  async applyToTeam(id: string, message?: string): Promise<TeamApplication> {
-    const response = await api.post<TeamApplication>(`/teams/${id}/apply`, { message });
+  async applyToTeam(id: string, data?: ApplyToTeamData): Promise<TeamApplication> {
+    const response = await api.post<TeamApplication>(`/teams/${id}/apply`, data || {});
     return response.data;
   },
 
@@ -196,6 +201,65 @@ export const teamService = {
    */
   async deleteTeamLogo(teamId: string): Promise<Team> {
     const response = await api.delete<Team>(`/teams/${teamId}/logo`);
+    return response.data;
+  },
+
+  // =====================
+  // Application Questions
+  // =====================
+
+  /**
+   * Get team application questions
+   */
+  async getTeamQuestions(teamId: string): Promise<TeamApplicationQuestion[]> {
+    const response = await api.get<TeamApplicationQuestion[]>(`/teams/${teamId}/questions`);
+    return response.data;
+  },
+
+  /**
+   * Create application question (RECRUITER+)
+   */
+  async createQuestion(teamId: string, data: CreateQuestionData): Promise<TeamApplicationQuestion> {
+    const response = await api.post<TeamApplicationQuestion>(`/teams/${teamId}/questions`, data);
+    return response.data;
+  },
+
+  /**
+   * Update application question (RECRUITER+)
+   */
+  async updateQuestion(
+    teamId: string,
+    questionId: string,
+    data: UpdateQuestionData
+  ): Promise<TeamApplicationQuestion> {
+    const response = await api.patch<TeamApplicationQuestion>(
+      `/teams/${teamId}/questions/${questionId}`,
+      data
+    );
+    return response.data;
+  },
+
+  /**
+   * Delete application question (RECRUITER+)
+   */
+  async deleteQuestion(teamId: string, questionId: string): Promise<{ success: boolean }> {
+    const response = await api.delete<{ success: boolean }>(
+      `/teams/${teamId}/questions/${questionId}`
+    );
+    return response.data;
+  },
+
+  /**
+   * Reorder application questions (RECRUITER+)
+   */
+  async reorderQuestions(
+    teamId: string,
+    data: ReorderQuestionsData
+  ): Promise<TeamApplicationQuestion[]> {
+    const response = await api.put<TeamApplicationQuestion[]>(
+      `/teams/${teamId}/questions/reorder`,
+      data
+    );
     return response.data;
   },
 };

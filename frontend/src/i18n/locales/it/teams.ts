@@ -74,7 +74,7 @@ export const teams = {
     // Application Modal
     applicationTitle: 'Candidati a {teamName}',
     editApplicationTitle: 'Modifica la mia candidatura a {teamName}',
-    applicationMessage: 'Messaggio di Candidatura (opzionale)',
+    applicationMessage: 'Messaggio di Candidatura',
     applicationMessagePlaceholder: 'Perché vuoi unirti a questa squadra?',
     sendApplication: 'Invia Candidatura',
     applicationSent: 'Candidatura Inviata',
@@ -190,4 +190,26 @@ export const teams = {
 
     // Deck filters
     deckSearchPlaceholder: 'Nome, creatore...',
+
+    // Application Questions
+    manageQuestions: 'Domande',
+    manageQuestionsDescription: 'Configura domande personalizzate per il modulo di candidatura.',
+    addQuestion: 'Aggiungi una domanda',
+    questionPlaceholder: 'Inserisci la tua domanda...',
+    requiredQuestion: 'Obbligatorio',
+    required: 'Obbligatorio',
+    add: 'Aggiungi',
+    currentQuestions: 'Domande attuali',
+    noQuestions: 'Nessuna domanda configurata.',
+    questionCreated: 'Domanda aggiunta',
+    questionUpdated: 'Domanda aggiornata',
+    questionDeleted: 'Domanda eliminata',
+    moveUp: 'Sposta su',
+    moveDown: 'Sposta giù',
+    edit: 'Modifica',
+    delete: 'Elimina',
+    save: 'Salva',
+    freeMessage: 'Messaggio (opzionale)',
+    answerPlaceholder: 'La tua risposta...',
+    missingRequiredAnswer: 'Si prega di rispondere a tutte le domande obbligatorie',
   };

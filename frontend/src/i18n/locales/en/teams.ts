@@ -74,7 +74,7 @@ export const teams = {
   // Application Modal
   applicationTitle: 'Apply to {teamName}',
   editApplicationTitle: 'Edit my application to {teamName}',
-  applicationMessage: 'Application Message (optional)',
+  applicationMessage: 'Application Message',
   applicationMessagePlaceholder: 'Why do you want to join this team?',
   sendApplication: 'Send Application',
   applicationSent: 'Application Sent',
@@ -190,4 +190,26 @@ export const teams = {
 
   // Deck filters
   deckSearchPlaceholder: 'Name, creator...',
+
+  // Application Questions
+  manageQuestions: 'Questions',
+  manageQuestionsDescription: 'Configure custom questions for the application form.',
+  addQuestion: 'Add a question',
+  questionPlaceholder: 'Enter your question...',
+  requiredQuestion: 'Required',
+  required: 'Required',
+  add: 'Add',
+  currentQuestions: 'Current questions',
+  noQuestions: 'No questions configured yet.',
+  questionCreated: 'Question added',
+  questionUpdated: 'Question updated',
+  questionDeleted: 'Question deleted',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  edit: 'Edit',
+  delete: 'Delete',
+  save: 'Save',
+  freeMessage: 'Message (optional)',
+  answerPlaceholder: 'Your answer...',
+  missingRequiredAnswer: 'Please answer all required questions',
 };
