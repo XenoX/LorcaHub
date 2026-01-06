@@ -103,6 +103,7 @@ export interface Team {
   location?: string;
   locationLat?: number;
   locationLng?: number;
+  countryCode?: string;
   isRecruiting: boolean;
   creatorId: string;
   creator: {
@@ -129,6 +130,7 @@ export interface CreateTeamData {
   location?: string;
   locationLat?: number;
   locationLng?: number;
+  countryCode?: string;
   isRecruiting?: boolean;
 }
 
@@ -140,6 +142,7 @@ export interface UpdateTeamData {
   location?: string;
   locationLat?: number;
   locationLng?: number;
+  countryCode?: string;
   isRecruiting?: boolean;
 }
 

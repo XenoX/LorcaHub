@@ -30,6 +30,7 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
     location: '',
     locationLat: undefined as number | undefined,
     locationLng: undefined as number | undefined,
+    countryCode: undefined as string | undefined,
     isRecruiting: true,
   });
 
@@ -111,6 +112,7 @@ export function CreateTeamModal({ isOpen, onClose }: CreateTeamModalProps) {
       location: locationData.text,
       locationLat: locationData.lat,
       locationLng: locationData.lng,
+      countryCode: locationData.countryCode,
     });
   };
 

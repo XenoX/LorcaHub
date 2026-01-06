@@ -29,6 +29,7 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
     location: team.location || '',
     locationLat: team.locationLat,
     locationLng: team.locationLng,
+    countryCode: team.countryCode,
     isRecruiting: team.isRecruiting,
   });
 
@@ -44,6 +45,7 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
       location: team.location || '',
       locationLat: team.locationLat,
       locationLng: team.locationLng,
+      countryCode: team.countryCode,
       isRecruiting: team.isRecruiting,
     });
   }, [team]);
@@ -144,6 +146,7 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
       location: locationData.text,
       locationLat: locationData.lat,
       locationLng: locationData.lng,
+      countryCode: locationData.countryCode,
     });
   };
 

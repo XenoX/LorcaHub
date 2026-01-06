@@ -127,6 +127,7 @@ export interface PlaceDetails {
     southwest: { lat: number; lng: number };
   };
   placeType?: string;
+  countryCode?: string; // ISO 3166-1 alpha-2 country code (e.g., "FR")
 }
 
 // Helper function to get place details (coordinates + viewport) from a placeId
@@ -139,7 +140,7 @@ export async function fetchPlaceDetails(
 
   try {
     const response = await fetch(
-      `https://places.googleapis.com/v1/places/${placeId}?fields=location,formattedAddress,viewport,types&languageCode=fr`,
+      `https://places.googleapis.com/v1/places/${placeId}?fields=location,formattedAddress,viewport,types,addressComponents&languageCode=fr`,
       {
         method: 'GET',
         headers: {
@@ -177,6 +178,16 @@ export async function fetchPlaceDetails(
       // Get the primary place type
       if (data.types && data.types.length > 0) {
         result.placeType = data.types[0];
+      }
+
+      // Extract country code from address components
+      if (data.addressComponents) {
+        const countryComponent = data.addressComponents.find(
+          (component: any) => component.types?.includes('country')
+        );
+        if (countryComponent?.shortText) {
+          result.countryCode = countryComponent.shortText;
+        }
       }
 
       return result;

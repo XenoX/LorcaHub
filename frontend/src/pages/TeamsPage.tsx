@@ -96,6 +96,15 @@ export function TeamsPage() {
     );
   };
 
+  // Convert ISO 3166-1 alpha-2 country code to flag emoji
+  const getCountryFlag = (countryCode: string) => {
+    const codePoints = countryCode
+      .toUpperCase()
+      .split('')
+      .map(char => 127397 + char.charCodeAt(0));
+    return String.fromCodePoint(...codePoints);
+  };
+
   // Get user's team IDs for highlighting
   const userTeamIds = new Set<string>();
   if (userTeams?.createdTeam) {
@@ -355,28 +364,32 @@ export function TeamsPage() {
 
                     {/* Bottom Info - Location and Members */}
                     <div className="flex items-center justify-between gap-4 text-sm text-gray-400 mt-auto">
-                      {/* Location */}
+                      {/* Location with flag */}
                       {team.location && (
                         <div className="flex items-center gap-2">
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                            />
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                          </svg>
+                          {team.countryCode ? (
+                            <span className="text-base">{getCountryFlag(team.countryCode)}</span>
+                          ) : (
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                              />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                              />
+                            </svg>
+                          )}
                           {team.location}
                         </div>
                       )}
