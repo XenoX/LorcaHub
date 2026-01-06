@@ -46,6 +46,25 @@ export interface TeamMember {
   };
 }
 
+export interface TeamApplicationQuestion {
+  id: string;
+  teamId: string;
+  text: string;
+  isRequired: boolean;
+  order: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TeamApplicationAnswer {
+  id: string;
+  applicationId: string;
+  questionId: string;
+  answer: string;
+  question?: TeamApplicationQuestion;
+  createdAt: Date;
+}
+
 export interface TeamApplication {
   id: string;
   teamId: string;
@@ -61,6 +80,7 @@ export interface TeamApplication {
     discordUsername: string | null;
     avatar: string | null;
   };
+  answers?: TeamApplicationAnswer[];
 }
 
 export interface TeamInvite {
@@ -146,4 +166,24 @@ export interface TeamsResponse {
 export interface UserTeamsResponse {
   createdTeam: Team | null;
   memberTeams: Team[];
+}
+
+// Application Questions
+export interface CreateQuestionData {
+  text: string;
+  isRequired?: boolean;
+}
+
+export interface UpdateQuestionData {
+  text?: string;
+  isRequired?: boolean;
+}
+
+export interface ReorderQuestionsData {
+  questions: Array<{ id: string; order: number }>;
+}
+
+export interface ApplyToTeamData {
+  message?: string;
+  answers?: Array<{ questionId: string; answer: string }>;
 }

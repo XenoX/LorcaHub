@@ -33,6 +33,27 @@ const updateTeamSchema = z.object({
 
 const applyToTeamSchema = z.object({
   message: z.string().max(500).optional(),
+  answers: z.array(z.object({
+    questionId: z.string(),
+    answer: z.string().max(1000),
+  })).optional(),
+});
+
+const createQuestionSchema = z.object({
+  text: z.string().min(1).max(500),
+  isRequired: z.boolean().optional(),
+});
+
+const updateQuestionSchema = z.object({
+  text: z.string().min(1).max(500).optional(),
+  isRequired: z.boolean().optional(),
+});
+
+const reorderQuestionsSchema = z.object({
+  questions: z.array(z.object({
+    id: z.string(),
+    order: z.number().int().min(0),
+  })),
 });
 
 const createInviteSchema = z.object({
@@ -161,7 +182,12 @@ router.post('/:id/apply', authenticate, async (req: AuthRequest, res: Response) 
     const validatedData = applyToTeamSchema.parse(req.body);
     const userId = req.user!.id;
 
-    const application = await TeamService.applyToTeam(id, userId, validatedData.message);
+    const application = await TeamService.applyToTeam(
+      id,
+      userId,
+      validatedData.message,
+      validatedData.answers
+    );
 
     res.status(201).json(application);
   } catch (error: any) {
@@ -176,6 +202,12 @@ router.post('/:id/apply', authenticate, async (req: AuthRequest, res: Response) 
     }
     if (error.message === 'APPLICATION_COOLDOWN') {
       return res.status(400).json({ error: 'APPLICATION_COOLDOWN' });
+    }
+    if (error.message === 'MISSING_REQUIRED_ANSWER') {
+      return res.status(400).json({ error: 'MISSING_REQUIRED_ANSWER' });
+    }
+    if (error.message === 'INVALID_QUESTION_ID') {
+      return res.status(400).json({ error: 'INVALID_QUESTION_ID' });
     }
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
@@ -517,6 +549,127 @@ router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) =
     res.json(decks);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
+  }
+});
+
+// =====================
+// Application Questions
+// =====================
+
+// Public route: Get team application questions
+router.get('/:id/questions', async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const questions = await TeamService.getTeamQuestions(id);
+
+    res.json(questions);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Create application question (RECRUITER+)
+router.post('/:id/questions', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const validatedData = createQuestionSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const question = await TeamService.createQuestion(id, userId, validatedData);
+
+    res.status(201).json(question);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Update application question (RECRUITER+)
+router.patch('/:id/questions/:questionId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, questionId } = req.params;
+    const validatedData = updateQuestionSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const question = await TeamService.updateQuestion(id, questionId, userId, validatedData);
+
+    res.json(question);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'QUESTION_NOT_FOUND') {
+      return res.status(404).json({ error: 'QUESTION_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Delete application question (RECRUITER+)
+router.delete('/:id/questions/:questionId', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id, questionId } = req.params;
+    const userId = req.user!.id;
+
+    await TeamService.deleteQuestion(id, questionId, userId);
+
+    res.json({ success: true });
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'QUESTION_NOT_FOUND') {
+      return res.status(404).json({ error: 'QUESTION_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Reorder application questions (RECRUITER+)
+router.put('/:id/questions/reorder', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const validatedData = reorderQuestionsSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const questions = await TeamService.reorderQuestions(id, userId, validatedData.questions);
+
+    res.json(questions);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'INVALID_QUESTION_IDS') {
+      return res.status(400).json({ error: 'INVALID_QUESTION_IDS' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
   }
 });
 

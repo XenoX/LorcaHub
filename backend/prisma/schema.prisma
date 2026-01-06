@@ -288,6 +288,7 @@ model Team {
   members      TeamMember[]
   applications TeamApplication[]
   invites      TeamInvite[]
+  applicationQuestions TeamApplicationQuestion[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -324,8 +325,9 @@ model TeamApplication {
   // Cooldown tracking
   rejectedAt DateTime? // Timestamp when application was rejected (for 24h cooldown)
 
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team    Team                     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user    User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers TeamApplicationAnswer[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -350,6 +352,38 @@ model TeamInvite {
 
   @@index([code])
   @@index([teamId])
+}
+
+model TeamApplicationQuestion {
+  id         String  @id @default(cuid())
+  teamId     String
+  text       String  @db.Text // The question text
+  isRequired Boolean @default(false)
+  order      Int     // Display order
+
+  team    Team                    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  answers TeamApplicationAnswer[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([teamId, order])
+}
+
+model TeamApplicationAnswer {
+  id            String @id @default(cuid())
+  applicationId String
+  questionId    String
+  answer        String @db.Text // The applicant's answer
+
+  application TeamApplication         @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  question    TeamApplicationQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([applicationId, questionId]) // One answer per question per application
+  @@index([applicationId])
+  @@index([questionId])
 }
 
 enum TeamMemberRole {
