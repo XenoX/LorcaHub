@@ -126,6 +126,7 @@ export const duel = {
     title: 'Main',
     empty: 'Votre main est vide',
     revealAll: 'Révéler tout',
+    revealAllConfirm: 'Révéler votre main ?',
     revealAllDesc: 'Révéler toute votre main à l\'adversaire',
     play: 'Jouer',
     ink: 'Encrer',

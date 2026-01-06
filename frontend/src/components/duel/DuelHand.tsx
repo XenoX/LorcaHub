@@ -9,8 +9,6 @@ import {
   Trash2,
   Eye,
   EyeOff,
-  ChevronUp,
-  ChevronDown,
   Hand,
   ZoomIn,
   Layers,
@@ -27,7 +25,6 @@ interface DuelHandProps {
   onInkCard: (card: CardInGame, reveal?: boolean) => void;
   onDiscardCard: (card: CardInGame) => void;
   onRevealCard: (card: CardInGame) => void;
-  onRevealFullHand: () => void;
   onMoveToDeck?: (card: CardInGame, position: 'top' | 'bottom' | 'shuffle') => void;
   chosenByOpponentIndices?: number[];
   newlyDrawnCardId?: string | null;
@@ -44,7 +41,6 @@ export function DuelHand({
   onInkCard,
   onDiscardCard,
   onRevealCard,
-  onRevealFullHand,
   onMoveToDeck,
   chosenByOpponentIndices,
   newlyDrawnCardId,
@@ -58,9 +54,9 @@ export function DuelHand({
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
   const [showInkOptions, setShowInkOptions] = useState(false);
   const [showDeckOptions, setShowDeckOptions] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
   const [highlightedIndices, setHighlightedIndices] = useState<number[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   // Zoom state (same as DuelCard's internal zoom)
   const [zoomCard, setZoomCard] = useState<{ url: string; isLocation: boolean } | null>(null);
@@ -105,8 +101,6 @@ export function DuelHand({
   useEffect(() => {
     if (chosenByOpponentIndices && chosenByOpponentIndices.length > 0) {
       setHighlightedIndices(chosenByOpponentIndices);
-      // Auto-expand to show the selection
-      setIsExpanded(true);
       // Clear highlight after 5 seconds
       const timer = setTimeout(() => {
         setHighlightedIndices([]);
@@ -114,6 +108,30 @@ export function DuelHand({
       return () => clearTimeout(timer);
     }
   }, [chosenByOpponentIndices]);
+
+  // Calculate fan transform for each card
+  const getFanTransform = (index: number, total: number, isHovered: boolean, isSelected: boolean, isFocused: boolean) => {
+    // Max angle based on number of cards (more cards = smaller individual angles)
+    const maxAngle = Math.min(12, total * 1.5);
+
+    // Position normalized from -1 to 1 (0 at center)
+    const normalizedPos = total > 1 ? (index - (total - 1) / 2) / ((total - 1) / 2) : 0;
+
+    // Rotation angle
+    const rotation = normalizedPos * maxAngle;
+
+    // Horizontal spread
+    const spreadX = normalizedPos * 20;
+
+    // Vertical offset (20% hidden by default, lifted when active)
+    const isActive = isHovered || isSelected || isFocused;
+    const translateY = isActive ? -20 : 20; // percentage for hidden, pixels for lift
+
+    return {
+      transform: `translateY(${isActive ? translateY + 'px' : translateY + '%'}) translateX(${spreadX}px) rotate(${rotation}deg)`,
+      transformOrigin: 'center bottom',
+    };
+  };
 
   const handleCardClick = (card: CardInGame) => {
     if (selectedCard?.instanceId === card.instanceId) {
@@ -254,6 +272,7 @@ export function DuelHand({
       } else if (cancelShortcut && matchesShortcut(e, cancelShortcut.shortcut)) {
         e.preventDefault();
         setSelectedCard(null);
+        setFocusedIndex(null);
         setShowInkOptions(false);
         setShowDeckOptions(false);
       }
@@ -285,41 +304,49 @@ export function DuelHand({
     onCardSelectionChange?.(!!selectedCard);
   }, [selectedCard, onCardSelectionChange]);
 
-  return (
-    <div
-      className={`fixed bottom-0 bg-gray-800 border-t border-gray-700 flex flex-col z-40 transition-all duration-300 ${
-        sidebarExpanded ? 'left-44' : 'left-20'
-      } ${isExpanded ? 'h-72' : 'h-28'}`}
-      style={{ right: sidePanelOpen ? sidePanelWidth : 0 }}
-    >
-      {/* Expand/Collapse button */}
-      <button
-        onClick={() => setIsExpanded(!isExpanded)}
-        className="absolute -top-6 left-1/2 -translate-x-1/2 bg-gray-800 border border-gray-700 border-b-0 rounded-t-lg px-4 py-1 flex items-center gap-1 text-gray-400 hover:text-white transition-colors"
-      >
-        {isExpanded ? (
-          <ChevronDown className="w-4 h-4" />
-        ) : (
-          <ChevronUp className="w-4 h-4" />
-        )}
-        <span className="text-xs">{t.duel.hand.title} ({hand.length})</span>
-      </button>
+  // Handle click outside to deselect card
+  const handleBackdropClick = () => {
+    setSelectedCard(null);
+    setFocusedIndex(null);
+    setShowInkOptions(false);
+    setShowDeckOptions(false);
+  };
 
-      {/* Reveal All button */}
-      {hand.length > 0 && (
-        <button
-          onClick={onRevealFullHand}
-          className="absolute -top-6 right-4 bg-yellow-600 hover:bg-yellow-700 border border-yellow-500 rounded-t-lg px-3 py-1 flex items-center gap-1 text-white transition-colors text-xs"
-          title={t.duel.hand.revealAllDesc}
-        >
-          <Eye className="w-3 h-3" />
-          {t.duel.hand.revealAll}
-        </button>
+  // Determine card size based on hand count
+  const getCardSize = (): 'small' | 'medium' | 'large' | 'xlarge' => {
+    if (hand.length > 12) return 'large';
+    return 'xlarge';
+  };
+
+  // Determine card overlap based on hand count
+  const getCardOverlap = (): string => {
+    if (hand.length > 12) return '-70px';
+    if (hand.length > 9) return '-80px';
+    return '-75px';
+  };
+
+  const cardSize = getCardSize();
+  const cardOverlap = getCardOverlap();
+
+  return (
+    <>
+      {/* Backdrop to capture clicks outside when card is selected */}
+      {selectedCard && (
+        <div
+          className="fixed inset-0 z-30"
+          onClick={handleBackdropClick}
+        />
       )}
 
-      {/* Action bar when card is selected - positioned above the hand */}
-      {selectedCard && (
-        <div className="absolute -top-16 left-1/2 -translate-x-1/2 bg-gray-700 rounded-lg shadow-xl flex items-center gap-2 px-4 py-2 z-50">
+      <div
+        className={`fixed bottom-0 flex items-end justify-center z-40 pointer-events-none ${
+          sidebarExpanded ? 'left-44' : 'left-20'
+        }`}
+        style={{ right: sidePanelOpen ? sidePanelWidth : 0 }}
+      >
+        {/* Action bar when card is selected - positioned above the cards */}
+        {selectedCard && (
+        <div className="absolute bottom-56 left-1/2 -translate-x-1/2 bg-gray-700/70 rounded-lg shadow-xl flex items-center gap-2 px-4 py-2 z-[60] pointer-events-auto">
           <span className="text-white text-sm font-medium mr-2 truncate max-w-48">
             {getLocalizedCardName(selectedCard.card, language)}
           </span>
@@ -457,7 +484,7 @@ export function DuelHand({
           </button>
 
           <button
-            onClick={() => setSelectedCard(null)}
+            onClick={handleBackdropClick}
             className="px-2 py-1 border border-gray-500 text-gray-300 rounded hover:bg-gray-600 flex items-center gap-1 text-xs"
             title={`${t.duel.lobby.cancel} (${getShortcut('handCancel') ? formatShortcut(getShortcut('handCancel')!.shortcut) : 'Esc'})`}
           >
@@ -469,32 +496,33 @@ export function DuelHand({
         </div>
       )}
 
-      {/* Hand cards */}
-      <div className="flex-1 flex items-center justify-center px-4 gap-1 overflow-x-auto">
+      {/* Hand cards with fan effect */}
+      <div className="flex items-end justify-center pointer-events-auto pb-0">
         {hand.map((card, index) => {
           const isNewlyDrawn = card.instanceId === newlyDrawnCardId;
           const isFocused = focusedIndex === index;
           const isSelected = selectedCard?.instanceId === card.instanceId;
+          const isHovered = hoveredIndex === index;
+          const isHighlighted = highlightedIndices.includes(index);
+          const isActive = isSelected || isFocused || isHovered || isHighlighted || isNewlyDrawn;
+
+          const fanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted || isNewlyDrawn);
+
           return (
             <div
               key={card.instanceId}
-              className={`transition-transform relative ${
-                isSelected
-                  ? '-translate-y-6 scale-110'
-                  : isFocused
-                  ? '-translate-y-4 scale-105'
-                  : highlightedIndices.includes(index)
-                  ? '-translate-y-4 scale-105'
-                  : isNewlyDrawn
-                  ? '-translate-y-4 scale-105'
-                  : 'hover:-translate-y-3'
-              } ${isNewlyDrawn ? 'animate-draw-card' : ''}`}
+              className={`relative transition-all duration-200 ease-out cursor-pointer ${
+                isActive ? 'scale-110' : 'hover:scale-105'
+              }`}
               style={{
-                marginLeft: index > 0 ? (isExpanded ? '-8px' : '-4px') : '0',
-                zIndex: isSelected ? 50 : isFocused ? 49 : highlightedIndices.includes(index) ? 40 : isNewlyDrawn ? 45 : index,
+                ...fanStyle,
+                marginLeft: index > 0 ? cardOverlap : '0',
+                zIndex: isSelected ? 50 : isFocused ? 49 : isHovered ? 48 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
               }}
+              onMouseEnter={() => setHoveredIndex(index)}
+              onMouseLeave={() => setHoveredIndex(null)}
             >
-              {highlightedIndices.includes(index) && (
+              {isHighlighted && (
                 <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
                   <Hand className="w-3 h-3 text-white" />
                 </div>
@@ -504,12 +532,12 @@ export function DuelHand({
                   <Eye className="w-3 h-3 text-white" />
                 </div>
               )}
-              <div className={`${highlightedIndices.includes(index) ? 'ring-2 ring-red-500 ring-offset-2 ring-offset-gray-800 rounded-lg animate-pulse' : ''} ${card.isRevealed ? 'ring-2 ring-yellow-500 rounded-lg' : ''} ${isNewlyDrawn ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-gray-800 rounded-lg' : ''} ${isFocused && !isSelected ? 'ring-2 ring-purple-400 ring-offset-1 ring-offset-gray-800 rounded-lg' : ''}`}>
+              <div className={`${isHighlighted ? 'ring-2 ring-red-500 ring-offset-2 ring-offset-transparent rounded-lg animate-pulse' : ''} ${card.isRevealed ? 'ring-2 ring-yellow-500 rounded-lg' : ''} ${isNewlyDrawn ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isFocused && !isSelected ? 'ring-2 ring-purple-400 ring-offset-1 ring-offset-transparent rounded-lg' : ''}`}>
                 <DuelCard
                   card={card}
-                  size={isExpanded ? 'large' : 'small'}
-                  cropped={!isExpanded}
-                  hideLore={!isExpanded}
+                  size={cardSize}
+                  cropped={false}
+                  hideLore
                   onClick={() => handleCardClick(card)}
                 />
               </div>
@@ -517,7 +545,7 @@ export function DuelHand({
           );
         })}
         {hand.length === 0 && (
-          <span className="text-gray-500 text-sm">{t.duel.hand.empty}</span>
+          <span className="text-gray-500 text-sm pointer-events-none">{t.duel.hand.empty}</span>
         )}
       </div>
 
@@ -545,6 +573,7 @@ export function DuelHand({
           />
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

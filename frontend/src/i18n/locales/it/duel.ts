@@ -126,6 +126,7 @@ export const duel = {
     title: 'Mano',
     empty: 'La tua mano è vuota',
     revealAll: 'Rivela tutto',
+    revealAllConfirm: 'Rivelare la mano?',
     revealAllDesc: 'Rivela tutta la tua mano all\'avversario',
     play: 'Gioca',
     ink: 'Inchiostro',

@@ -90,7 +90,7 @@ export function DuelInkZone({
         </span>
       </div>
 
-      <div className="flex-1 flex items-center gap-1 overflow-x-auto">
+      <div className="flex-1 flex items-center gap-2 overflow-x-auto">
         {inkZone.map((card) => (
           <button
             key={card.instanceId}
