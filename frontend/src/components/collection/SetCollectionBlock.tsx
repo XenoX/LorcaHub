@@ -25,9 +25,18 @@ const SET_LOGO_MAP: Record<string, { code: string; logoNumber: number } | null> 
   'quest2': null, // Pas de logo pour les quêtes
 };
 
+// Helper to format price (rounded to nearest euro, with thousands separator)
+const formatPrice = (price: number | null, language: string) => {
+  if (price === null) return null;
+  const rounded = Math.round(Number(price));
+  const separator = language === 'en' ? '.' : ' ';
+  const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+  return `€ ${formatted}`;
+};
+
 export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   const { t, language } = useLanguage();
-  const { setName, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed } =
+  const { setName, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed, totalPrice } =
     stats;
 
   // Construire le chemin du logo en se basant sur setCode
@@ -99,6 +108,11 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
               <p className="text-xs text-gray-300 mt-0.5 [text-shadow:_-1px_-1px_0_rgb(0_0_0_/_50%),_1px_-1px_0_rgb(0_0_0_/_50%),_-1px_1px_0_rgb(0_0_0_/_50%),_1px_1px_0_rgb(0_0_0_/_50%)]">
               {totalOwned}/{totalCards} {t.collection?.cards || 'cartes'}
             </p>
+            {totalPrice !== null && totalPrice > 0 && (
+              <p className="text-xs text-amber-400 font-medium mt-0.5 [text-shadow:_-1px_-1px_0_rgb(0_0_0_/_50%),_1px_-1px_0_rgb(0_0_0_/_50%),_-1px_1px_0_rgb(0_0_0_/_50%),_1px_1px_0_rgb(0_0_0_/_50%)]">
+                {formatPrice(totalPrice, language)}
+              </p>
+            )}
           </div>
           <div className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 flex-shrink-0 [filter:_drop-shadow(0_2px_4px_rgb(0_0_0_/_50%))]">
             {completionPercentage}%

@@ -977,7 +977,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
                     // "OH, JE SURVIVRAI Tant qu'il y a..."
                     // "DÉBUTS MUSICAUX Lorsque..."
                     // "ET DEUX FOIS RIEN ! Lorsque..."
-                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ][a-zàâäéèêëïîôöùûüÿç].+)$/s);
+                    const matchSimple = ability.match(/^([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ…',.]+)*?)\s*([!?.:;…]?)\s+([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ](?:[a-zàâäéèêëïîôöùûüÿç]|\s+[a-zàâäéèêëïîôöùûüÿç]).+)$/s);
 
                     if (matchWithParens) {
                       // Ex: "Mélomane 5 (Ce personnage...)" ou "Boost 1 ⬡ (Une fois...)"
