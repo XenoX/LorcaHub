@@ -276,6 +276,7 @@ model Team {
   location    String?  // Location name (e.g., "Paris, France")
   locationLat Decimal? @db.Decimal(10, 8) // Latitude for distance calculations
   locationLng Decimal? @db.Decimal(11, 8) // Longitude for distance calculations
+  countryCode String?  @db.VarChar(2) // ISO 3166-1 alpha-2 country code (e.g., "FR")
 
   // Status
   isRecruiting Boolean @default(true) // Whether team is accepting applications
