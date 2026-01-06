@@ -475,6 +475,10 @@ async function main() {
     } else {
       log('   ⚠ Cache reload failed');
     }
+
+    // Invalidate special cards sections cache (contains card prices)
+    await redisClient.del('collection:special-cards-sections');
+    log('   ✓ Special cards cache invalidated');
     log('');
 
     log('═══════════════════════════════════════════════════════════════');
