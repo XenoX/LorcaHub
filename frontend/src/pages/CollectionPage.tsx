@@ -78,6 +78,20 @@ export function CollectionPage() {
 
   const overallPercentage = totalCards > 0 ? Math.round((totalOwned / totalCards) * 100) : 0;
 
+  // Calculate total price of collection
+  const totalPrice = stats?.reduce(
+    (acc, set) => acc + (set.totalPrice || 0),
+    0
+  ) || 0;
+
+  // Helper to format price (rounded to nearest euro, with thousands separator)
+  const formatPrice = (price: number) => {
+    const rounded = Math.round(price);
+    const separator = language === 'en' ? '.' : ' ';
+    const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+    return `€ ${formatted}`;
+  };
+
   // Calculate special cards stats
   const specialCardsTotal = specialCards?.reduce((acc, section) => acc + section.cards.length, 0) || 0;
   const specialCardsOwned = specialCards?.reduce(
@@ -106,6 +120,28 @@ export function CollectionPage() {
                 <p className="text-gray-400 text-xs md:text-sm">
                   {totalOwned} / {totalCards} {t.collection?.cards || 'cartes'}
                 </p>
+                {totalPrice > 0 && (
+                  <div className="flex items-center justify-end gap-1">
+                    <p className="text-amber-400 text-xs md:text-sm font-medium">
+                      {formatPrice(totalPrice)}
+                    </p>
+                    <div className="relative group">
+                      <svg
+                        className="w-3.5 h-3.5 text-gray-400 hover:text-gray-300 cursor-help"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-gray-800 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                        <p className="text-xs text-gray-300">
+                          {t.collection?.totalPriceTooltip}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

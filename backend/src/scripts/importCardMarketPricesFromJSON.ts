@@ -21,6 +21,24 @@ const CARD_NAME_MAPPINGS: Record<string, string> = {
 };
 
 /**
+ * Mapping des setCode LorcaHub vers les idExpansion CardMarket
+ * Ceci permet d'éviter de confondre les cartes standards avec les promos
+ */
+const SET_TO_EXPANSION_MAP: Record<string, number> = {
+  '1': 5434,      // The First Chapter
+  '2': 5502,      // Rise of the Floodborn
+  '3': 5567,      // Into the Inklands
+  '4': 5697,      // Ursula's Return
+  '5': 5792,      // Shimmering Skies
+  '6': 5895,      // Azurite Sea
+  '7': 6013,      // Archazia's Island
+  '8': 6087,      // Return of the Jester
+  '9': 6170,      // Fabled
+  '10': 6339,     // World Wonders
+  'gateway1': 5823, // Gateway Set
+};
+
+/**
  * Normalise un nom de carte pour la comparaison
  * - Remplace les différents types de tirets par le tiret standard
  * - Remplace les différents types d'apostrophes par l'apostrophe standard
@@ -187,6 +205,7 @@ async function main() {
       },
       select: {
         id: true,
+        setCode: true,
         cardMarketUrl: true,
         cardMarketProductId: true,
         translations: {
@@ -208,21 +227,34 @@ async function main() {
       if (!namesWithVariants.has(mappedName)) continue;
 
       const matchingProducts = productsByName.get(mappedName)!;
-      matchingProducts.sort((a, b) => a.idProduct - b.idProduct);
 
-      const url = card.cardMarketUrl || '';
-      const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+      // Priorité 1: Filtrer par expansion si on connaît le set de la carte
+      const expectedExpansion = SET_TO_EXPANSION_MAP[card.setCode];
+      let correctProduct = null;
 
-      const correctProductId = isVariant
-        ? matchingProducts[matchingProducts.length - 1].idProduct
-        : matchingProducts[0].idProduct;
+      if (expectedExpansion) {
+        // Chercher le produit dans l'expansion correspondante
+        correctProduct = matchingProducts.find(p => p.idExpansion === expectedExpansion);
+      }
+
+      // Priorité 2: Fallback sur la logique URL si pas de match par expansion
+      if (!correctProduct) {
+        matchingProducts.sort((a, b) => a.idProduct - b.idProduct);
+        const url = card.cardMarketUrl || '';
+        const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+        correctProduct = isVariant
+          ? matchingProducts[matchingProducts.length - 1]
+          : matchingProducts[0];
+      }
+
+      const correctProductId = correctProduct.idProduct;
 
       if (card.cardMarketProductId !== correctProductId) {
         await prisma.card.update({
           where: { id: card.id },
           data: { cardMarketProductId: correctProductId },
         });
-        log(`   ✓ Fixed ${cardName}: ${card.cardMarketProductId} → ${correctProductId}`);
+        log(`   ✓ Fixed ${cardName} (set ${card.setCode}): ${card.cardMarketProductId} → ${correctProductId}`);
         correctedCount++;
       }
     }
@@ -245,6 +277,7 @@ async function main() {
       },
       select: {
         id: true,
+        setCode: true,
         cardMarketUrl: true,
         translations: {
           where: { language: 'en' },
@@ -286,21 +319,34 @@ async function main() {
           // Un seul match, on le prend
           catalogProduct = matchingProducts[0];
         } else if (matchingProducts.length > 1) {
-          // Plusieurs produits avec le même nom (ex: version normale + enchantée)
-          // Vérifier l'URL pour déterminer quelle version prendre
-          const url = card.cardMarketUrl || '';
-          const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+          // Plusieurs produits avec le même nom (ex: version normale + enchantée + promo)
 
-          // Trier par idProduct (croissant)
-          matchingProducts.sort((a, b) => a.idProduct - b.idProduct);
+          // Priorité 1: Filtrer par expansion si on connaît le set de la carte
+          const expectedExpansion = SET_TO_EXPANSION_MAP[card.setCode];
+          if (expectedExpansion) {
+            const expansionMatch = matchingProducts.find(p => p.idExpansion === expectedExpansion);
+            if (expansionMatch) {
+              catalogProduct = expansionMatch;
+              log(`   ℹ ${cardName}: matched by expansion ${expectedExpansion} → idProduct ${catalogProduct.idProduct}`);
+            }
+          }
 
-          if (isVariant) {
-            // C'est une version variante (V2, V3...), prendre le dernier (idProduct le plus élevé)
-            catalogProduct = matchingProducts[matchingProducts.length - 1];
-            log(`   ℹ ${cardName}: variant detected (${matchingProducts.length} versions), using idProduct ${catalogProduct.idProduct}`);
-          } else {
-            // Version de base, prendre le premier (idProduct le plus bas)
-            catalogProduct = matchingProducts[0];
+          // Priorité 2: Fallback sur la logique URL si pas de match par expansion
+          if (!catalogProduct) {
+            const url = card.cardMarketUrl || '';
+            const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+
+            // Trier par idProduct (croissant)
+            matchingProducts.sort((a, b) => a.idProduct - b.idProduct);
+
+            if (isVariant) {
+              // C'est une version variante (V2, V3...), prendre le dernier (idProduct le plus élevé)
+              catalogProduct = matchingProducts[matchingProducts.length - 1];
+              log(`   ℹ ${cardName}: variant detected (${matchingProducts.length} versions), using idProduct ${catalogProduct.idProduct}`);
+            } else {
+              // Version de base, prendre le premier (idProduct le plus bas)
+              catalogProduct = matchingProducts[0];
+            }
           }
         }
 

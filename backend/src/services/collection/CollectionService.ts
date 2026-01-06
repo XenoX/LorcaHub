@@ -59,6 +59,9 @@ export interface SetCollectionStats {
 
   // Flag if this set matches search/filters
   isActive: boolean;
+
+  // Total price of owned cards in this set (CardMarket trend prices)
+  totalPrice: number | null;
 }
 
 export class CollectionService {
@@ -430,10 +433,16 @@ export class CollectionService {
       return a.number - b.number;
     });
 
-    // Get user's collection
+    // Get user's collection with card prices
     const userCollection = await prisma.userCardCollection.findMany({
       where: { userId },
-      include: { card: true },
+      include: {
+        card: {
+          include: {
+            cardMarketPrices: true,
+          },
+        },
+      },
     });
 
     // Create a map for quick lookup
@@ -497,15 +506,60 @@ export class CollectionService {
         return false;
       });
 
-      // Calculate owned counts based on filters
+      // Calculate owned counts and total price based on filters
       let standardOwned = 0;
       let specialOwned = 0;
+      let setTotalPrice = 0;
 
       const requiredQuantity = collectionMode === 'master' ? 1 : playsetQuantity;
+
+      // Helper to get card prices with fallback (trend -> low if trend is 0)
+      const getCardPrices = (collectionItem: typeof userCollection[0]) => {
+        const prices = collectionItem.card.cardMarketPrices?.find(p => p.language === language)
+          || collectionItem.card.cardMarketPrices?.[0];
+
+        const trend = prices?.trend ?? null;
+        const trendFoil = prices?.trendFoil ?? null;
+        const low = prices?.low ?? null;
+        const lowFoil = prices?.lowFoil ?? null;
+
+        return {
+          trend: (trend !== null && Number(trend) > 0) ? Number(trend) : (low !== null ? Number(low) : null),
+          trendFoil: (trendFoil !== null && Number(trendFoil) > 0) ? Number(trendFoil) : (lowFoil !== null ? Number(lowFoil) : null),
+        };
+      };
+
+      // Helper to calculate price for a collection item based on foilMode
+      const calculateItemPrice = (collectionItem: typeof userCollection[0]): number => {
+        const prices = getCardPrices(collectionItem);
+        let itemPrice = 0;
+
+        if (foilMode === 'all') {
+          if (prices.trend !== null && collectionItem.quantity > 0) {
+            itemPrice += prices.trend * collectionItem.quantity;
+          }
+          if (prices.trendFoil !== null && collectionItem.foilQuantity > 0) {
+            itemPrice += prices.trendFoil * collectionItem.foilQuantity;
+          }
+        } else if (foilMode === 'foil') {
+          if (prices.trendFoil !== null && collectionItem.foilQuantity > 0) {
+            itemPrice += prices.trendFoil * collectionItem.foilQuantity;
+          }
+        } else { // non-foil
+          if (prices.trend !== null && collectionItem.quantity > 0) {
+            itemPrice += prices.trend * collectionItem.quantity;
+          }
+        }
+
+        return itemPrice;
+      };
 
       for (const card of allStandardCards) {
         const collectionItem = collectionMap.get(card.id);
         if (!collectionItem) continue;
+
+        // Calculate price for this card
+        setTotalPrice += calculateItemPrice(collectionItem);
 
         if (foilMode === 'all') {
           if (collectionItem.quantity + collectionItem.foilQuantity >= requiredQuantity) {
@@ -525,6 +579,9 @@ export class CollectionService {
       for (const card of allSpecialCards) {
         const collectionItem = collectionMap.get(card.id);
         if (!collectionItem) continue;
+
+        // Calculate price for this card
+        setTotalPrice += calculateItemPrice(collectionItem);
 
         if (foilMode === 'all') {
           if (collectionItem.quantity + collectionItem.foilQuantity >= requiredQuantity) {
@@ -560,6 +617,7 @@ export class CollectionService {
         specialOwned,
         specialTotal,
         isActive,
+        totalPrice: setTotalPrice > 0 ? Math.round(setTotalPrice * 100) / 100 : null,
       });
     }
 

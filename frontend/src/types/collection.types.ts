@@ -56,6 +56,9 @@ export interface SetCollectionStats {
 
   // Flag if this set matches search/filters
   isActive: boolean;
+
+  // Total price of owned cards in this set (CardMarket trend prices)
+  totalPrice: number | null;
 }
 
 export type FoilMode = 'all' | 'foil' | 'non-foil';
