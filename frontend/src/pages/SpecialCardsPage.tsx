@@ -154,6 +154,38 @@ export function SpecialCardsPage() {
   const totalCards = allCards?.length || 0;
   const percentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
 
+  // Helper to format price (rounded to nearest euro, with thousands separator)
+  const formatPrice = (price: number) => {
+    const rounded = Math.round(price);
+    const separator = language === 'en' ? '.' : ' ';
+    const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+    return `€ ${formatted}`;
+  };
+
+  // Helper to get card prices with fallback (trendFoil -> lowFoil)
+  const getCardFoilPrice = (card: Card): number | null => {
+    const prices = card.cardMarketPrices?.find(p => p.language === language)
+      || card.cardMarketPrices?.[0];
+
+    const trendFoil = prices?.trendFoil ?? null;
+    const lowFoil = prices?.lowFoil ?? null;
+
+    if (trendFoil !== null && Number(trendFoil) > 0) return Number(trendFoil);
+    if (lowFoil !== null) return Number(lowFoil);
+    return null;
+  };
+
+  // Calculate total price of owned special cards (foil only)
+  const totalPrice = useMemo(() => {
+    if (!allCards) return 0;
+    return allCards.reduce((sum, cardInfo) => {
+      if (cardInfo.foilQuantity <= 0) return sum;
+      const price = getCardFoilPrice(cardInfo.card);
+      if (price === null) return sum;
+      return sum + (price * cardInfo.foilQuantity);
+    }, 0);
+  }, [allCards, language]);
+
   // Convert chapter filters to collection filters for export
   const collectionFilters: CollectionFilters = {
     foilMode: 'foil', // Special cards are always foil
@@ -224,6 +256,23 @@ export function SpecialCardsPage() {
                   <p className="text-gray-400 text-sm">
                     {ownedCards} / {totalCards} {t.collection?.cards || 'cartes'}
                   </p>
+                  {totalPrice > 0 && (
+                    <div className="flex items-center justify-end gap-1.5 mt-1">
+                      <p className="text-amber-400 text-sm font-medium">
+                        {formatPrice(totalPrice)}
+                      </p>
+                      <div className="relative group">
+                        <svg className="w-4 h-4 text-gray-500 cursor-help" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div className="absolute bottom-full right-0 mb-2 hidden group-hover:block z-50">
+                          <div className="bg-gray-800 text-white text-xs rounded-lg py-2 px-3 whitespace-nowrap shadow-lg border border-gray-700">
+                            {t.collection?.totalPriceTooltip || 'Prix basé sur CardMarket (trend price)'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
