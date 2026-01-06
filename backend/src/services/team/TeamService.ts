@@ -272,6 +272,13 @@ export class TeamService {
             userId,
             status: TeamApplicationStatus.PENDING,
           },
+          include: {
+            answers: {
+              include: {
+                question: true,
+              },
+            },
+          },
         } : false,
         _count: {
           select: {
@@ -503,7 +510,12 @@ export class TeamService {
   /**
    * Apply to join a team
    */
-  static async applyToTeam(teamId: string, userId: string, message?: string) {
+  static async applyToTeam(
+    teamId: string,
+    userId: string,
+    message?: string,
+    answers?: Array<{ questionId: string; answer: string }>
+  ) {
     // Check if team exists and is recruiting
     const team = await prisma.team.findUnique({
       where: { id: teamId },
@@ -515,6 +527,30 @@ export class TeamService {
 
     if (!team.isRecruiting) {
       throw new Error('TEAM_NOT_RECRUITING');
+    }
+
+    // Get team questions to validate required ones
+    const questions = await prisma.teamApplicationQuestion.findMany({
+      where: { teamId },
+    });
+
+    // Validate required questions have answers
+    const requiredQuestions = questions.filter(q => q.isRequired);
+    for (const required of requiredQuestions) {
+      const answer = answers?.find(a => a.questionId === required.id);
+      if (!answer || !answer.answer.trim()) {
+        throw new Error('MISSING_REQUIRED_ANSWER');
+      }
+    }
+
+    // Validate all provided answers reference valid questions
+    if (answers) {
+      const questionIds = new Set(questions.map(q => q.id));
+      for (const answer of answers) {
+        if (!questionIds.has(answer.questionId)) {
+          throw new Error('INVALID_QUESTION_ID');
+        }
+      }
     }
 
     // Check if user is already a member
@@ -558,42 +594,73 @@ export class TeamService {
       }
     }
 
-    // Create or update application
-    const application = await prisma.teamApplication.upsert({
-      where: {
-        teamId_userId: {
-          teamId,
-          userId,
-        },
-      },
-      create: {
-        teamId,
-        userId,
-        message,
-        status: TeamApplicationStatus.PENDING,
-      },
-      update: {
-        message,
-        status: TeamApplicationStatus.PENDING,
-        rejectedAt: null,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            username: true,
-            discordUsername: true,
-            avatar: true,
+    // Create or update application with answers in a transaction
+    const application = await prisma.$transaction(async (tx) => {
+      // Upsert the application
+      const app = await tx.teamApplication.upsert({
+        where: {
+          teamId_userId: {
+            teamId,
+            userId,
           },
         },
-      },
+        create: {
+          teamId,
+          userId,
+          message,
+          status: TeamApplicationStatus.PENDING,
+        },
+        update: {
+          message,
+          status: TeamApplicationStatus.PENDING,
+          rejectedAt: null,
+        },
+      });
+
+      // Delete existing answers if re-applying
+      if (existingApp) {
+        await tx.teamApplicationAnswer.deleteMany({
+          where: { applicationId: app.id },
+        });
+      }
+
+      // Create new answers
+      if (answers && answers.length > 0) {
+        await tx.teamApplicationAnswer.createMany({
+          data: answers.map(a => ({
+            applicationId: app.id,
+            questionId: a.questionId,
+            answer: a.answer,
+          })),
+        });
+      }
+
+      // Return application with user and answers
+      return tx.teamApplication.findUnique({
+        where: { id: app.id },
+        include: {
+          user: {
+            select: {
+              id: true,
+              username: true,
+              discordUsername: true,
+              avatar: true,
+            },
+          },
+          answers: {
+            include: {
+              question: true,
+            },
+          },
+        },
+      });
     });
 
     return application;
   }
 
   /**
-   * Get pending applications for a team (creator only)
+   * Get pending applications for a team (RECRUITER+)
    */
   static async getTeamApplications(teamId: string, userId: string) {
     // Check if user can manage applications (RECRUITER+)
@@ -621,6 +688,16 @@ export class TeamService {
             username: true,
             discordUsername: true,
             avatar: true,
+          },
+        },
+        answers: {
+          include: {
+            question: true,
+          },
+          orderBy: {
+            question: {
+              order: 'asc',
+            },
           },
         },
       },
@@ -1084,7 +1161,7 @@ export class TeamService {
       prisma.teamMember.findMany({
         where: {
           userId,
-          role: TeamMemberRole.MEMBER, // Only non-creator memberships
+          role: { not: TeamMemberRole.CREATOR }, // All memberships except creator (already fetched above)
         },
         include: {
           team: {
@@ -1338,5 +1415,200 @@ export class TeamService {
     });
 
     return !!member;
+  }
+
+  // =====================
+  // Application Questions
+  // =====================
+
+  /**
+   * Get application questions for a team (public)
+   */
+  static async getTeamQuestions(teamId: string) {
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+      select: { id: true },
+    });
+
+    if (!team) {
+      throw new Error('TEAM_NOT_FOUND');
+    }
+
+    const questions = await prisma.teamApplicationQuestion.findMany({
+      where: { teamId },
+      orderBy: { order: 'asc' },
+    });
+
+    return questions;
+  }
+
+  /**
+   * Create an application question (RECRUITER+)
+   */
+  static async createQuestion(
+    teamId: string,
+    userId: string,
+    data: { text: string; isRequired?: boolean }
+  ) {
+    // Check if user can manage applications (RECRUITER+)
+    const canManage = await this.canManageApplications(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Get the next order value
+    const maxOrderQuestion = await prisma.teamApplicationQuestion.findFirst({
+      where: { teamId },
+      orderBy: { order: 'desc' },
+      select: { order: true },
+    });
+
+    const nextOrder = (maxOrderQuestion?.order ?? -1) + 1;
+
+    const question = await prisma.teamApplicationQuestion.create({
+      data: {
+        teamId,
+        text: data.text,
+        isRequired: data.isRequired ?? false,
+        order: nextOrder,
+      },
+    });
+
+    return question;
+  }
+
+  /**
+   * Update an application question (RECRUITER+)
+   */
+  static async updateQuestion(
+    teamId: string,
+    questionId: string,
+    userId: string,
+    data: { text?: string; isRequired?: boolean }
+  ) {
+    // Check if user can manage applications (RECRUITER+)
+    const canManage = await this.canManageApplications(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Check if question exists and belongs to this team
+    const question = await prisma.teamApplicationQuestion.findUnique({
+      where: { id: questionId },
+    });
+
+    if (!question || question.teamId !== teamId) {
+      throw new Error('QUESTION_NOT_FOUND');
+    }
+
+    const updatedQuestion = await prisma.teamApplicationQuestion.update({
+      where: { id: questionId },
+      data: {
+        text: data.text,
+        isRequired: data.isRequired,
+      },
+    });
+
+    return updatedQuestion;
+  }
+
+  /**
+   * Delete an application question (RECRUITER+)
+   */
+  static async deleteQuestion(teamId: string, questionId: string, userId: string) {
+    // Check if user can manage applications (RECRUITER+)
+    const canManage = await this.canManageApplications(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Check if question exists and belongs to this team
+    const question = await prisma.teamApplicationQuestion.findUnique({
+      where: { id: questionId },
+    });
+
+    if (!question || question.teamId !== teamId) {
+      throw new Error('QUESTION_NOT_FOUND');
+    }
+
+    await prisma.teamApplicationQuestion.delete({
+      where: { id: questionId },
+    });
+
+    return { success: true };
+  }
+
+  /**
+   * Reorder application questions (RECRUITER+)
+   */
+  static async reorderQuestions(
+    teamId: string,
+    userId: string,
+    questionOrders: Array<{ id: string; order: number }>
+  ) {
+    // Check if user can manage applications (RECRUITER+)
+    const canManage = await this.canManageApplications(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Verify all questions belong to this team
+    const questionIds = questionOrders.map(q => q.id);
+    const questions = await prisma.teamApplicationQuestion.findMany({
+      where: {
+        id: { in: questionIds },
+        teamId,
+      },
+    });
+
+    if (questions.length !== questionIds.length) {
+      throw new Error('INVALID_QUESTION_IDS');
+    }
+
+    // Update all orders in a transaction
+    await prisma.$transaction(
+      questionOrders.map(({ id, order }) =>
+        prisma.teamApplicationQuestion.update({
+          where: { id },
+          data: { order },
+        })
+      )
+    );
+
+    // Return updated questions
+    const updatedQuestions = await prisma.teamApplicationQuestion.findMany({
+      where: { teamId },
+      orderBy: { order: 'asc' },
+    });
+
+    return updatedQuestions;
   }
 }
