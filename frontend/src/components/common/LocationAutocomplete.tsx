@@ -9,6 +9,7 @@ export interface LocationData {
     northeast: { lat: number; lng: number };
     southwest: { lat: number; lng: number };
   };
+  countryCode?: string;
 }
 
 interface LocationAutocompleteProps {
@@ -115,6 +116,7 @@ export function LocationAutocomplete({
           lat: details.lat,
           lng: details.lng,
           viewport: details.viewport,
+          countryCode: details.countryCode,
         });
       } else {
         onLocationChange({ text: suggestion.description });

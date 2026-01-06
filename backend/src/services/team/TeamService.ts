@@ -11,6 +11,7 @@ interface CreateTeamData {
   location?: string;
   locationLat?: number;
   locationLng?: number;
+  countryCode?: string; // ISO 3166-1 alpha-2 country code (e.g., "FR")
   isRecruiting?: boolean;
 }
 
@@ -22,6 +23,7 @@ interface UpdateTeamData {
   location?: string;
   locationLat?: number;
   locationLng?: number;
+  countryCode?: string; // ISO 3166-1 alpha-2 country code (e.g., "FR")
   isRecruiting?: boolean;
 }
 
@@ -193,6 +195,7 @@ export class TeamService {
         location: data.location,
         locationLat: data.locationLat,
         locationLng: data.locationLng,
+        countryCode: data.countryCode,
         isRecruiting: data.isRecruiting ?? true,
         creatorId: userId,
         members: {
