@@ -64,6 +64,10 @@ export const cardService = {
       filters.subtypes.forEach((subtype) => params.append('subtype', subtype));
     }
 
+    if (filters.licenses && filters.licenses.length > 0) {
+      filters.licenses.forEach((license) => params.append('license', license));
+    }
+
     if (filters.includeSongs) {
       params.append('includeSongs', 'true');
     }
@@ -171,10 +175,10 @@ export const cardService = {
   },
 
   /**
-   * Autocomplete search for cards, abilities, and subtypes
+   * Autocomplete search for cards, abilities, subtypes, and licenses
    */
-  async autocomplete(query: string, language = 'en'): Promise<{ cards: string[]; abilities: string[]; subtypes: string[] }> {
-    const response = await api.get<{ cards: string[]; abilities: string[]; subtypes: string[] }>('/cards/autocomplete', {
+  async autocomplete(query: string, language = 'en'): Promise<{ cards: string[]; abilities: string[]; subtypes: string[]; licenses: string[] }> {
+    const response = await api.get<{ cards: string[]; abilities: string[]; subtypes: string[]; licenses: string[] }>('/cards/autocomplete', {
       params: { query, language },
     });
     return response.data;

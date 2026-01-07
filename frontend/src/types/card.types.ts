@@ -123,6 +123,7 @@ export interface CardFilters {
   types?: CardType[];
   format?: DeckFormat;
   subtypes?: string[];
+  licenses?: string[];
   includeSongs?: boolean;
 
   // Filtres numériques avancés

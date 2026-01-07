@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { X, FileText, Zap, Tag } from 'lucide-react';
+import { X, FileText, Zap, Tag, Film } from 'lucide-react';
 import { useCardAutocomplete } from '../../hooks/useCardAutocomplete';
 import { useLanguage } from '../../i18n/LanguageContext';
 
-export type FilterType = 'name' | 'ability' | 'subtype' | 'text';
+export type FilterType = 'name' | 'ability' | 'subtype' | 'license' | 'text';
 
 export interface SelectedFilter {
   type: FilterType;
@@ -58,7 +58,7 @@ export function CardSearchAutocomplete({
 
   // Show suggestions when we have results
   useEffect(() => {
-    if (suggestions && (suggestions.cards.length > 0 || suggestions.abilities.length > 0 || suggestions.subtypes.length > 0)) {
+    if (suggestions && (suggestions.cards.length > 0 || suggestions.abilities.length > 0 || suggestions.subtypes.length > 0 || suggestions.licenses.length > 0)) {
       setIsOpen(true);
       setHighlightedIndex(-1);
     } else if (debouncedQuery.length >= 2) {
@@ -124,6 +124,14 @@ export function CardSearchAutocomplete({
       }
     });
 
+    // Filter out licenses that are already selected
+    suggestions.licenses.forEach(license => {
+      const isSelected = selectedFilters.some(f => f.type === 'license' && f.value === license);
+      if (!isSelected) {
+        items.push({ type: 'license', value: license });
+      }
+    });
+
     return items;
   }, [suggestions, selectedFilters]);
 
@@ -179,6 +187,13 @@ export function CardSearchAutocomplete({
           border: 'border-green-500/30',
           text: 'text-green-300',
           hoverText: 'hover:text-green-200',
+        };
+      case 'license':
+        return {
+          bg: 'bg-cyan-600/20',
+          border: 'border-cyan-500/30',
+          text: 'text-cyan-300',
+          hoverText: 'hover:text-cyan-200',
         };
       case 'text':
         return {
@@ -241,6 +256,10 @@ export function CardSearchAutocomplete({
     subtype => !selectedFilters.some(f => f.type === 'subtype' && f.value === subtype)
   ) || [];
 
+  const filteredLicenses = suggestions?.licenses.filter(
+    license => !selectedFilters.some(f => f.type === 'license' && f.value === license)
+  ) || [];
+
   return (
     <div className="relative">
       {/* Input container with chips */}
@@ -294,7 +313,7 @@ export function CardSearchAutocomplete({
           )}
 
           {/* No results */}
-          {!isLoading && filteredCards.length === 0 && filteredAbilities.length === 0 && filteredSubtypes.length === 0 && (
+          {!isLoading && filteredCards.length === 0 && filteredAbilities.length === 0 && filteredSubtypes.length === 0 && filteredLicenses.length === 0 && (
             <div className="px-3 py-4 text-center text-gray-400 text-sm">
               {t.filters.search.noResults}
             </div>
@@ -372,6 +391,32 @@ export function CardSearchAutocomplete({
                   >
                     <Tag className="mr-2 text-green-400" size={18} />
                     <span className="text-gray-100">{subtype}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Licenses section */}
+          {filteredLicenses.length > 0 && (
+            <div>
+              <div className="px-3 py-2 text-xs font-semibold text-gray-400 bg-gray-900 border-t border-gray-700 sticky top-0">
+                {t.filters.categories.licenses} ({filteredLicenses.length})
+              </div>
+              {filteredLicenses.map((license, idx) => {
+                const globalIndex = filteredCards.length + filteredAbilities.length + filteredSubtypes.length + idx;
+                return (
+                  <button
+                    key={`license-${idx}`}
+                    type="button"
+                    className={`w-full px-3 py-2 flex items-center text-left hover:bg-gray-700 transition-colors ${
+                      highlightedIndex === globalIndex ? 'bg-purple-600/30' : ''
+                    }`}
+                    onClick={() => addFilter('license', license)}
+                    onMouseEnter={() => setHighlightedIndex(globalIndex)}
+                  >
+                    <Film className="mr-2 text-cyan-400" size={18} />
+                    <span className="text-gray-100">{license}</span>
                   </button>
                 );
               })}
