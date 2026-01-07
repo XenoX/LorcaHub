@@ -4,6 +4,7 @@ import { teamService } from '../../services/teamService';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { LocationAutocomplete, LocationData } from '../common/LocationAutocomplete';
+import { fetchPlaceAutocomplete, fetchPlaceDetails, generateSessionToken } from '../../hooks/useGooglePlaces';
 import { RichTextEditor } from '../common/RichTextEditor';
 import { TeamLogoUpload } from './TeamLogoUpload';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
@@ -49,6 +50,33 @@ export function EditTeamModal({ isOpen, onClose, team }: EditTeamModalProps) {
       isRecruiting: team.isRecruiting,
     });
   }, [team]);
+
+  // Geocode existing location if countryCode is missing
+  useEffect(() => {
+    const geocodeExistingLocation = async () => {
+      if (!isOpen || !team.location || team.countryCode) return;
+
+      try {
+        const sessionToken = generateSessionToken();
+        const results = await fetchPlaceAutocomplete(team.location, sessionToken);
+        if (results.length > 0) {
+          const details = await fetchPlaceDetails(results[0].placeId);
+          if (details?.countryCode) {
+            setFormData((prev) => ({
+              ...prev,
+              locationLat: details.lat,
+              locationLng: details.lng,
+              countryCode: details.countryCode,
+            }));
+          }
+        }
+      } catch (error) {
+        // Silently fail - countryCode is optional
+      }
+    };
+
+    geocodeExistingLocation();
+  }, [isOpen, team.location, team.countryCode]);
 
   const updateMutation = useMutation({
     mutationFn: () => {
