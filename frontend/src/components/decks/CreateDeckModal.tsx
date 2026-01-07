@@ -14,6 +14,7 @@ import {
   generateDeckName,
   type DeckImportData,
   type CardSearchResult,
+  type ColorTranslations,
 } from '@/utils/deckImport';
 
 interface CreateDeckModalProps {
@@ -233,7 +234,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         const format = allCoreAllowed ? 'CORE' : 'INFINITY';
 
         // Generate deck name (async - includes current chapter number)
-        const generatedName = importDeckName.trim() || await generateDeckName(foundCards);
+        const generatedName = importDeckName.trim() || await generateDeckName(foundCards, t.color as ColorTranslations);
 
         setImportedDeckData({
           name: generatedName,
