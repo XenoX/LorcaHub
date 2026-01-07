@@ -59,6 +59,9 @@ export interface DeckWithCards extends Deck {
   collectionPercentage?: number;
   canViewSessions?: boolean;
   sessionsShareToken?: string | null;
+  // Session and match counts (only if canViewSessions)
+  sessionCount?: number;
+  matchCount?: number;
 }
 
 /**
@@ -89,6 +92,9 @@ export interface DeckSummary {
   isValidCore: boolean;
   isValidInfinity: boolean;
   collectionPercentage?: number;
+  // Session and match counts (for myDecks and teamDecks tabs)
+  sessionCount?: number;
+  matchCount?: number;
 }
 
 export interface TeamDecksResponse {

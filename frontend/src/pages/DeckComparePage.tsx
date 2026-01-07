@@ -7,11 +7,18 @@ import { SEO } from '../components/common/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { DeckCompareView } from '../components/decks/DeckCompareView';
+import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
 
-export function DeckComparePage() {
+function DeckComparePageContent() {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { clearSelection } = useDeckCompare();
+
+  const handleBack = () => {
+    clearSelection();
+    navigate(-1);
+  };
 
   const deck1Id = searchParams.get('deck1');
   const deck2Id = searchParams.get('deck2');
@@ -45,7 +52,7 @@ export function DeckComparePage() {
       <div className="container mx-auto px-4 md:px-0 py-8 flex-1">
         {/* Back button */}
         <button
-          onClick={() => navigate('/decks')}
+          onClick={handleBack}
           className="mb-6 flex items-center gap-2 text-gray-400 hover:text-white transition"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -70,7 +77,7 @@ export function DeckComparePage() {
               {t.decks.compare.errorLoading || 'Erreur lors du chargement des decks'}
             </div>
             <button
-              onClick={() => navigate('/decks')}
+              onClick={handleBack}
               className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition"
             >
               {t.common.cancel || 'Retour'}
@@ -83,5 +90,14 @@ export function DeckComparePage() {
 
       <Footer />
     </div>
+  );
+}
+
+// Wrapper component with DeckCompareProvider
+export function DeckComparePage() {
+  return (
+    <DeckCompareProvider>
+      <DeckComparePageContent />
+    </DeckCompareProvider>
   );
 }

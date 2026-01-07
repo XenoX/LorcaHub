@@ -55,6 +55,7 @@ import { AddCardsPanel } from '../components/decks/AddCardsPanel';
 import inkwellIcon from '../assets/icons/inkwell.svg';
 import inkcostIcon from '../assets/icons/inkcost.svg';
 import inkIcon from '../assets/icons/ink.svg';
+import { Pencil, Calendar, Swords } from 'lucide-react';
 
 // Color map for ink colors (hex values)
 const INK_COLOR_MAP: Record<string, string> = {
@@ -1369,13 +1370,22 @@ export function DeckBuilderPage() {
 
           <div>
             <div>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+              <div
+                className={`flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2 group/title ${isOwner ? 'cursor-pointer' : ''}`}
+                onClick={isOwner ? handleOpenEditModal : undefined}
+              >
                 <h1
                   className="text-3xl font-semibold text-transparent bg-clip-text w-fit"
                   style={getTitleGradientStyle(deck.colors)}
                 >{deck.name}</h1>
                 {deck.colors.length > 0 && (
                   <ColorIcons colors={deck.colors} size="md" />
+                )}
+                {isOwner && (
+                  <Pencil
+                    size={18}
+                    className="text-gray-500 opacity-0 group-hover/title:opacity-100 transition-opacity"
+                  />
                 )}
               </div>
               <div className="space-y-2">
@@ -1406,6 +1416,22 @@ export function DeckBuilderPage() {
                     <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
                     <span>{nonInkableCount}</span>
                   </div>
+
+                  {/* Session count - only shown if canViewSessions and > 0 */}
+                  {canViewSessions && deck.sessionCount !== undefined && deck.sessionCount > 0 && (
+                    <div className="flex items-center gap-1 text-gray-400" title={t.decks.sessions}>
+                      <Calendar className="w-4 h-4" />
+                      <span>{deck.sessionCount}</span>
+                    </div>
+                  )}
+
+                  {/* Match count - only shown if canViewSessions and > 0 */}
+                  {canViewSessions && deck.matchCount !== undefined && deck.matchCount > 0 && (
+                    <div className="flex items-center gap-1 text-gray-400" title={t.decks.matches}>
+                      <Swords className="w-4 h-4" />
+                      <span>{deck.matchCount}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Format validity + Archetypes */}
