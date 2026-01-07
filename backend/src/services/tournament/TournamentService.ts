@@ -5,6 +5,7 @@ import { Decimal } from '@prisma/client/runtime/library';
 import { TournamentHistoryService } from './TournamentHistoryService';
 import { TournamentSocketService } from './TournamentSocketService';
 import { TournamentDeckPlayService } from './TournamentDeckPlayService';
+import { DeckValidator } from '../deck/DeckValidator';
 
 interface CreateTournamentData {
   name: string;
@@ -915,13 +916,21 @@ export class TournamentService {
 
       // Process deck if provided
       if (data.deckId) {
-        // Verify deck exists and belongs to user (include cards for snapshot)
+        // Verify deck exists and belongs to user (include cards for snapshot and validation)
         const deck = await prisma.deck.findUnique({
           where: { id: data.deckId },
           include: {
             deckCards: {
+              where: { isSideboard: false },
               include: {
-                card: true,
+                card: {
+                  include: {
+                    translations: {
+                      where: { language: 'en' },
+                      select: { language: true, name: true },
+                    },
+                  },
+                },
               },
             },
           },
@@ -947,26 +956,26 @@ export class TournamentService {
           throw new Error('DECK_FORMAT_MISMATCH');
         }
 
-        // Verify deck is valid
-        if (!deck.isValid) {
+        // Re-validate deck contents (don't trust isValid flag alone)
+        if (!DeckValidator.validateDeck(deck)) {
           throw new Error('INVALID_DECK');
         }
 
         // Store original deck reference for information
         originalDeckId = deck.id;
 
-        // Create a snapshot of the deck for the tournament (exclude sideboard cards)
+        // Create a snapshot of the deck for the tournament
         // This ensures that modifications to the original deck won't affect the tournament
-        const mainDeckCards = deck.deckCards.filter((dc) => !dc.isSideboard);
+        // Note: deckCards already filtered to main deck only (isSideboard: false) in query
         const tournamentDeck = await prisma.tournamentDeck.create({
           data: {
             name: deck.name,
             format: deck.format,
             colors: deck.colors,
-            isValid: deck.isValid,
+            isValid: true, // We just validated above
             originalDeckId: deck.id,
             cards: {
-              create: mainDeckCards.map((deckCard) => ({
+              create: deck.deckCards.map((deckCard) => ({
                 cardId: deckCard.cardId,
                 quantity: deckCard.quantity,
               })),
@@ -2379,11 +2388,26 @@ export class TournamentService {
       return updatedParticipant;
     }
 
-    // Verify the new deck exists and belongs to user
+    // Verify the new deck exists and belongs to user (include cards for validation)
     const newDeck = await prisma.deck.findFirst({
       where: {
         id: newDeckId,
         userId,
+      },
+      include: {
+        deckCards: {
+          where: { isSideboard: false },
+          include: {
+            card: {
+              include: {
+                translations: {
+                  where: { language: 'en' },
+                  select: { language: true, name: true },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -2396,17 +2420,10 @@ export class TournamentService {
       throw new Error('INVALID_DECK_FORMAT');
     }
 
-    if (!newDeck.isValid) {
+    // Re-validate deck contents (don't trust isValid flag alone)
+    if (!DeckValidator.validateDeck(newDeck)) {
       throw new Error('INVALID_DECK');
     }
-
-    // Create a copy of the new deck for the tournament (exclude sideboard cards)
-    const deckCards = await prisma.deckCard.findMany({
-      where: {
-        deckId: newDeckId,
-        isSideboard: false,
-      },
-    });
 
     // Delete the old tournament deck if it exists
     if (participant.tournamentDeckId) {
@@ -2418,16 +2435,17 @@ export class TournamentService {
       });
     }
 
-    // Create new tournament deck
+    // Create new tournament deck snapshot
+    // Note: deckCards already filtered to main deck only (isSideboard: false) in query
     const tournamentDeck = await prisma.tournamentDeck.create({
       data: {
         name: newDeck.name,
         format: newDeck.format,
         colors: newDeck.colors,
-        isValid: newDeck.isValid,
+        isValid: true, // We just validated above
         originalDeckId: newDeckId,
         cards: {
-          create: deckCards.map(dc => ({
+          create: newDeck.deckCards.map(dc => ({
             cardId: dc.cardId,
             quantity: dc.quantity,
           })),

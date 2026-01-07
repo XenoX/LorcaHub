@@ -12,7 +12,7 @@ import { deckService } from '../services/deckService';
 import * as duelService from '../services/duelService';
 import type { DuelRoom, TossResult } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
-import type { DeckCard, DeckWithCards } from '../types/deck.types';
+import type { DeckSummary } from '../types/deck.types';
 import { DeckFormat } from '../types/deck.types';
 import {
   Loader2,
@@ -186,12 +186,11 @@ export function DuelRoomPage() {
   });
 
   // Filter decks by room format
-  const eligibleDecks = userDecksResponse?.decks?.filter((deck: DeckWithCards) => {
+  const eligibleDecks = userDecksResponse?.decks?.filter((deck: DeckSummary) => {
     if (!room) return false;
     if (room.format === DeckFormat.CORE) {
-      const mainDeckCount = deck.deckCards?.reduce((sum: number, c: DeckCard) =>
-        sum + (c.isSideboard ? 0 : c.quantity), 0) || 0;
-      return mainDeckCount >= 60;
+      // Use pre-calculated totalCards from DeckSummary
+      return (deck.totalCards ?? 0) >= 60;
     }
     return true;
   }) || [];

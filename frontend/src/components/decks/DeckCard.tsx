@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { DeckWithCards } from '../../types/deck.types';
+import type { DeckWithCards, DeckSummary } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { ColorIcon, sortColors } from '../cards/ColorIcon';
@@ -13,8 +13,13 @@ import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
 import { GitCompare } from 'lucide-react';
 
+// Type guard to check if deck has pre-calculated stats (DeckSummary)
+function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
+  return 'totalCards' in deck && 'nonInkableCount' in deck && 'isValidCore' in deck;
+}
+
 interface DeckCardProps {
-  deck: DeckWithCards;
+  deck: DeckWithCards | DeckSummary;
   onDelete?: (deckId: string) => void;
   showCreator?: boolean;
   // Comparison mode
@@ -109,20 +114,32 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
   const [optimisticLiked, setOptimisticLiked] = useState<boolean | null>(null);
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
 
-  // Calculate total cards from deckCards (excluding sideboard)
-  const mainDeckCards = deck.deckCards?.filter(dc => !dc.isSideboard) ?? [];
-  const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+  // Use pre-calculated stats if available (DeckSummary), otherwise calculate from deckCards
+  let totalCards: number;
+  let nonInkableCount: number;
+  let coreValid: boolean;
+  let infinityValid: boolean;
 
-  // Calculate non-inkable cards count
-  const nonInkableCount = mainDeckCards
-    .filter(dc => !dc.card.inkwell)
-    .reduce((sum, dc) => sum + dc.quantity, 0);
+  if (isDeckSummary(deck)) {
+    // Use pre-calculated stats from server
+    totalCards = deck.totalCards;
+    nonInkableCount = deck.nonInkableCount;
+    coreValid = deck.isValidCore;
+    infinityValid = deck.isValidInfinity;
+  } else {
+    // Calculate from deckCards (original behavior)
+    const mainDeckCards = deck.deckCards?.filter(dc => !dc.isSideboard) ?? [];
+    totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+    nonInkableCount = mainDeckCards
+      .filter(dc => !dc.card.inkwell)
+      .reduce((sum, dc) => sum + dc.quantity, 0);
+    const validity = calculateDeckFormatValidity(deck);
+    coreValid = validity.coreValid;
+    infinityValid = validity.infinityValid;
+  }
 
   // Get border style based on deck colors
   const borderStyle = getCardBorderStyle(deck.colors);
-
-  // Calculate validity in both formats
-  const { coreValid, infinityValid } = calculateDeckFormatValidity(deck);
 
   // Check if user has liked this deck (use optimistic state if available)
   const hasLiked = optimisticLiked !== null ? optimisticLiked : (deck.likes && deck.likes.length > 0);
@@ -304,8 +321,8 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
               <span className="font-medium">{nonInkableCount}</span>
             </div>
 
-            {/* Collection percentage */}
-            {deck.collectionPercentage !== undefined && user && (
+            {/* Collection percentage - only available on DeckWithCards */}
+            {'collectionPercentage' in deck && deck.collectionPercentage !== undefined && user && (
               <div
                 className={`px-2 py-0.5 rounded text-xs font-semibold ${
                   deck.collectionPercentage === 100

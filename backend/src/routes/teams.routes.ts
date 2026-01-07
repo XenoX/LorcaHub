@@ -532,12 +532,18 @@ router.delete('/:id/logo', authenticate, async (req: AuthRequest, res: Response)
   }
 });
 
-// Get team decks (members only)
+// Get team decks (members only) - with pagination and filters
 router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id: teamId } = req.params;
     const userId = req.userId!;
-    const language = (req.query.language as string) || 'en';
+
+    // Parse query params
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 12;
+    const search = req.query.search as string | undefined;
+    const colorsParam = req.query.colors as string | undefined;
+    const colors = colorsParam ? colorsParam.split(',').filter(Boolean) : undefined;
 
     // Check if user is a member of the team
     const isMember = await TeamService.isTeamMember(teamId, userId);
@@ -545,10 +551,15 @@ router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) =
       return res.status(403).json({ error: 'NOT_A_TEAM_MEMBER' });
     }
 
-    // Get team decks
-    const decks = await DeckService.getTeamDecks(teamId, language);
+    // Get team decks with pagination and filters
+    const result = await DeckService.getTeamDecks(teamId, userId, {
+      page,
+      limit,
+      search,
+      colors,
+    });
 
-    res.json(decks);
+    res.json(result);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
