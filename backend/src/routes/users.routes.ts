@@ -436,6 +436,13 @@ router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
       const deckIds = userDecks.map((deck) => deck.id);
 
       if (deckIds.length > 0) {
+        // Delete DuelGameState entries that reference user's decks
+        await tx.duelGameState.deleteMany({
+          where: {
+            OR: [{ player1DeckId: { in: deckIds } }, { player2DeckId: { in: deckIds } }],
+          },
+        });
+
         await tx.deckCard.deleteMany({
           where: { deckId: { in: deckIds } },
         });
@@ -445,6 +452,10 @@ router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
           where: { deckId: { in: deckIds } },
         });
       }
+
+      // Note: We keep DuelRooms to preserve match history for opponents
+      // The DuelGameState is deleted above (needed to allow deck deletion due to RESTRICT constraint)
+      // The rooms will still show up in history but without deck information
 
       // Delete user decks
       await tx.deck.deleteMany({

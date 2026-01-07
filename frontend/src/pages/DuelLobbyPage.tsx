@@ -9,7 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import * as duelService from '../services/duelService';
 import type { DuelRoom, CreateRoomDto } from '../types/duel.types';
-import { getPlayerDisplayName } from '../types/duel.types';
+import { getPlayerDisplayName, isDeletedUser } from '../types/duel.types';
 import { DeckFormat } from '../types/deck.types';
 import {
   Swords,
@@ -24,9 +24,10 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { ColorIcons } from '../components/cards/ColorIcon';
+import { formatRelativeDateTime } from '../utils/dateUtils';
 
 export function DuelLobbyPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -255,9 +256,9 @@ export function DuelLobbyPage() {
                       <span className="text-gray-400 text-sm">
                         {room.host.id === user?.id
                           ? room.guest
-                            ? `${t.duel.lobby.vs} ${getPlayerDisplayName(room.guest, t.duel.lobby.unknown)}`
+                            ? `${t.duel.lobby.vs} ${getPlayerDisplayName(room.guest, t.duel.lobby.unknown, t.duel.lobby.deletedUser)}`
                             : t.duel.lobby.waitingForOpponent
-                          : `${t.duel.lobby.vs} ${getPlayerDisplayName(room.host, t.duel.lobby.unknown)}`}
+                          : `${t.duel.lobby.vs} ${getPlayerDisplayName(room.host, t.duel.lobby.unknown, t.duel.lobby.deletedUser)}`}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-gray-400">
@@ -295,9 +296,7 @@ export function DuelLobbyPage() {
                       {getStatusBadge(room.status)}
                     </div>
                     <div className="text-gray-500 text-sm">
-                      {room.completedAt
-                        ? new Date(room.completedAt).toLocaleDateString()
-                        : new Date(room.createdAt).toLocaleDateString()}
+                      {formatRelativeDateTime(room.completedAt || room.createdAt, t, language)}
                     </div>
                   </div>
                   {/* Players with decks - current user always first */}
@@ -307,13 +306,21 @@ export function DuelLobbyPage() {
                     const myDeck = isUserHost ? room.hostDeck : room.guestDeck;
                     const opponent = isUserHost ? room.guest : room.host;
                     const opponentDeck = isUserHost ? room.guestDeck : room.hostDeck;
+                    // firstPlayer: 1 = host started, 2 = guest started
+                    const myPlayerNumber = isUserHost ? 1 : 2;
+                    const iWentFirst = room.firstPlayer === myPlayerNumber;
 
                     return (
                       <div className="mt-3 flex items-center gap-2 text-sm">
                         <div className="flex items-center gap-2">
-                          <span className={room.winner?.id === myPlayer?.id ? 'text-green-400 font-medium' : 'text-gray-400'}>
-                            {getPlayerDisplayName(myPlayer, t.duel.lobby.unknown)}
+                          <span className={`${room.winner?.id === myPlayer?.id ? 'text-green-400 font-medium' : 'text-gray-400'} ${isDeletedUser(myPlayer) ? 'italic' : ''}`}>
+                            {getPlayerDisplayName(myPlayer, t.duel.lobby.unknown, t.duel.lobby.deletedUser)}
                           </span>
+                          {room.firstPlayer && (
+                            <span className={`text-xs px-1.5 py-0.5 rounded ${iWentFirst ? 'bg-blue-500/20 text-blue-400' : 'bg-gray-700 text-gray-500'}`}>
+                              {iWentFirst ? t.duel.lobby.wentFirst : t.duel.lobby.wentSecond}
+                            </span>
+                          )}
                           {myDeck && (
                             <span className="flex items-center gap-1 text-gray-500">
                               <ColorIcons colors={myDeck.colors} size="sm" />
@@ -323,9 +330,14 @@ export function DuelLobbyPage() {
                         </div>
                         <span className="text-gray-600">{t.duel.lobby.vs}</span>
                         <div className="flex items-center gap-2">
-                          <span className={room.winner?.id === opponent?.id ? 'text-green-400 font-medium' : 'text-gray-400'}>
-                            {getPlayerDisplayName(opponent, t.duel.lobby.unknown)}
+                          <span className={`${room.winner?.id === opponent?.id ? 'text-green-400 font-medium' : 'text-gray-400'} ${isDeletedUser(opponent) ? 'italic' : ''}`}>
+                            {getPlayerDisplayName(opponent, t.duel.lobby.unknown, t.duel.lobby.deletedUser)}
                           </span>
+                          {room.firstPlayer && (
+                            <span className={`text-xs px-1.5 py-0.5 rounded ${!iWentFirst ? 'bg-blue-500/20 text-blue-400' : 'bg-gray-700 text-gray-500'}`}>
+                              {!iWentFirst ? t.duel.lobby.wentFirst : t.duel.lobby.wentSecond}
+                            </span>
+                          )}
                           {opponentDeck && (
                             <span className="flex items-center gap-1 text-gray-500">
                               <ColorIcons colors={opponentDeck.colors} size="sm" />
@@ -335,14 +347,6 @@ export function DuelLobbyPage() {
                       </div>
                     );
                   })()}
-                  {room.winner && (
-                    <div className="mt-2 text-sm">
-                      <span className="text-gray-400">{t.duel.lobby.winner}: </span>
-                      <span className={room.winner.id === user?.id ? 'text-green-400' : 'text-red-400'}>
-                        {getPlayerDisplayName(room.winner, t.duel.lobby.unknown)}
-                      </span>
-                    </div>
-                  )}
                 </div>
               ))}
             </div>

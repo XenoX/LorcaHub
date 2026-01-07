@@ -263,14 +263,13 @@ router.post('/restore-account', authenticate, async (req: AuthRequest, res: Resp
       return res.status(400).json({ error: 'Account is not deleted' });
     }
 
-    // Restore the account - update discordUsername and avatar from current Discord data
-    // The token already has the user ID, so we just need to restore the account
-    const restoredUser = await prisma.user.update({
+    // Restore the account
+    // Discord info (discordUsername, avatar, email) was already updated during login
+    await prisma.user.update({
       where: { id: userId },
       data: {
         isDeleted: false,
         deletedAt: null,
-        email: null, // Clear the placeholder email, they can set a new one if needed
       },
     });
 
@@ -288,9 +287,12 @@ router.post('/restore-account', authenticate, async (req: AuthRequest, res: Resp
       });
     }
 
+    // Get user data with displayName (same format as /me endpoint)
+    const restoredUser = await AuthService.getUserById(userId);
+
     res.json({
       message: 'Account restored successfully',
-      user: sanitizeUser(restoredUser),
+      user: restoredUser,
     });
   } catch (error: any) {
     console.error('Error restoring account:', error);
