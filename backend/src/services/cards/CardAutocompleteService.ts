@@ -5,6 +5,7 @@ export interface AutocompleteResult {
   cards: string[];
   abilities: string[];
   subtypes: string[];
+  licenses: string[];
 }
 
 /**
@@ -49,13 +50,13 @@ export async function autocomplete(
   language: string = 'en'
 ): Promise<AutocompleteResult> {
   if (!query || query.length < 2) {
-    return { cards: [], abilities: [], subtypes: [] };
+    return { cards: [], abilities: [], subtypes: [], licenses: [] };
   }
 
   const searchPattern = query.toLowerCase();
 
-  // Execute queries in parallel - cards from DB, abilities/subtypes from cache
-  const [cardsRaw, abilities, subtypes] = await Promise.all([
+  // Execute queries in parallel - cards from DB, abilities/subtypes from cache, licenses from DB
+  const [cardsRaw, abilities, subtypes, licensesRaw] = await Promise.all([
     // Search card names (DISTINCT, fetch more to allow sorting)
     prisma.cardTranslation.findMany({
       where: {
@@ -76,6 +77,21 @@ export async function autocomplete(
 
     // Search subtypes from cache (max 3)
     ReferenceDataCacheService.searchSubtypes(query, language, 3),
+
+    // Search licenses/franchises (story field)
+    prisma.cardTranslation.findMany({
+      where: {
+        language,
+        story: {
+          not: null,
+          contains: searchPattern,
+          mode: 'insensitive',
+        },
+      },
+      select: { story: true },
+      distinct: ['story'],
+      take: 20, // Fetch more to sort properly
+    }),
   ]);
 
   // Sort cards: prioritize names that start with the query
@@ -98,9 +114,30 @@ export async function autocomplete(
   // Deduplicate similar names (e.g., "Hades" vs "Hadès"), keeping accented version
   const deduplicatedCards = deduplicateNames(sortedCards).slice(0, 5);
 
+  // Sort licenses: prioritize names that start with the query
+  const sortedLicenses = licensesRaw
+    .map((c) => c.story!)
+    .sort((a, b) => {
+      const aLower = a.toLowerCase();
+      const bLower = b.toLowerCase();
+      const aStarts = aLower.startsWith(searchPattern);
+      const bStarts = bLower.startsWith(searchPattern);
+
+      // Prioritize licenses that start with the query
+      if (aStarts && !bStarts) return -1;
+      if (!aStarts && bStarts) return 1;
+
+      // Otherwise, sort alphabetically
+      return a.localeCompare(b);
+    });
+
+  // Deduplicate similar licenses
+  const deduplicatedLicenses = deduplicateNames(sortedLicenses).slice(0, 3);
+
   return {
     cards: deduplicatedCards,
     abilities,
     subtypes,
+    licenses: deduplicatedLicenses,
   };
 }

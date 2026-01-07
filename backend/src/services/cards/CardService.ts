@@ -95,6 +95,7 @@ export class CardService {
     setCode?: string | string[];
     setType?: string | string[];
     subtype?: string | string[];
+    license?: string | string[];
     includeSongs?: boolean;
     format?: 'INFINITY' | 'CORE';
     // Filtres numériques avancés
@@ -128,6 +129,7 @@ export class CardService {
       setCode,
       setType,
       subtype,
+      license,
       includeSongs,
       format,
       strengthOperator,
@@ -252,7 +254,7 @@ export class CardService {
 
     // Determine if we need post-filtering (Prisma doesn't support these filters natively)
     // Also need post-filtering for 'name' and 'color' sorts (JS-based)
-    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || subtype || includeSongs || bicolorOnly || sortBy === 'name' || sortBy === 'color';
+    const needsPostFiltering = selectedColors.length > 0 || searchQuery || searchKeyword || subtype || license || includeSongs || bicolorOnly || sortBy === 'name' || sortBy === 'color';
 
     let filteredCards: any[];
     let total: number;
@@ -354,6 +356,22 @@ export class CardService {
                 cardSubtypes.some((cardSubtype: string) =>
                   cardSubtype.toLowerCase() === selectedSubtype.toLowerCase()
                 )
+              );
+            });
+          });
+        }
+      }
+
+      // Post-filter: license filter (filter cards by story/franchise)
+      if (license) {
+        const licenses = Array.isArray(license) ? license : [license];
+        if (licenses.length > 0) {
+          filteredCards = filteredCards.filter(card => {
+            // Check if the card's story matches any of the selected licenses
+            return card.translations.some((trans: any) => {
+              const cardStory = trans.story?.toLowerCase() || '';
+              return licenses.some(selectedLicense =>
+                cardStory === selectedLicense.toLowerCase()
               );
             });
           });
@@ -534,6 +552,7 @@ export class CardService {
     setCode?: string | string[];
     setType?: string | string[];
     subtype?: string | string[];
+    license?: string | string[];
     includeSongs?: boolean;
     format?: 'CORE' | 'INFINITY';
     strengthOperator?: 'min' | 'max' | 'equal';
@@ -563,6 +582,7 @@ export class CardService {
       setCode,
       setType,
       subtype,
+      license,
       includeSongs,
       format,
       strengthOperator,
@@ -598,6 +618,7 @@ export class CardService {
     const selectedSetCodes = setCode ? (Array.isArray(setCode) ? setCode : [setCode]) : [];
     const selectedSetTypes = setType ? (Array.isArray(setType) ? setType : [setType]) : [];
     const selectedSubtypes = subtype ? (Array.isArray(subtype) ? subtype : [subtype]) : [];
+    const selectedLicenses = license ? (Array.isArray(license) ? license : [license]) : [];
     const searchQuery = query?.toLowerCase();
     const searchKeyword = keyword?.toLowerCase();
     const sortDirection = sortOrder.toLowerCase() as 'asc' | 'desc';
@@ -709,6 +730,17 @@ export class CardService {
           );
         });
         if (!matchesSubtype) return false;
+      }
+
+      // License filter (matches story field)
+      if (selectedLicenses.length > 0) {
+        const matchesLicense = Object.values(card.translations).some((trans) => {
+          const cardStory = trans.story?.toLowerCase() || '';
+          return selectedLicenses.some(selectedLicense =>
+            cardStory === selectedLicense.toLowerCase()
+          );
+        });
+        if (!matchesLicense) return false;
       }
 
       return true;

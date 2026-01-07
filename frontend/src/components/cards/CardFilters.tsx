@@ -68,6 +68,17 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
     });
   }
 
+  // Convert licenses to license filters
+  if (filters.licenses && filters.licenses.length > 0) {
+    filters.licenses.forEach(license => {
+      selected.push({
+        type: 'license',
+        value: license,
+        displayLabel: `${filterTypes?.license || 'License'}: ${license}`,
+      });
+    });
+  }
+
   return selected;
 }
 
@@ -88,7 +99,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     if (currentValues !== newValues) {
       setSelectedFilters(newSelectedFilters);
     }
-  }, [filters.query, filters.keyword, filters.subtypes?.join(','), filters.searchMode, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filters.query, filters.keyword, filters.subtypes?.join(','), filters.licenses?.join(','), filters.searchMode, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Charger les sets au montage du composant
   useEffect(() => {
@@ -160,6 +171,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     const names: string[] = [];
     const abilities: string[] = [];
     const subtypes: string[] = [];
+    const licenses: string[] = [];
     const textQueries: string[] = [];
 
     newFilters.forEach(filter => {
@@ -172,6 +184,9 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
           break;
         case 'subtype':
           subtypes.push(filter.value);
+          break;
+        case 'license':
+          licenses.push(filter.value);
           break;
         case 'text':
           textQueries.push(filter.value);
@@ -197,6 +212,7 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
       query: textQueries.length > 0 ? textQueries.join(' ') : names.length > 0 ? names.join(' ') : undefined,
       keyword: abilities.length > 0 ? abilities.join(' ') : undefined,
       subtypes: subtypes.length > 0 ? subtypes : undefined,
+      licenses: licenses.length > 0 ? licenses : undefined,
       searchMode,
     });
   };
