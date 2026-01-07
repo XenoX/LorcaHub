@@ -210,4 +210,9 @@ export const collection = {
     clearSuccess: '{count} carta/e rimossa/e',
     clearing: 'Svuotamento...',
     confirm: 'Conferma',
+    // View mode
+    viewMode: {
+      list: 'Vista elenco',
+      image: 'Vista immagini',
+    },
   };

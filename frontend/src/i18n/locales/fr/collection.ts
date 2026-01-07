@@ -210,4 +210,9 @@ export const collection = {
   clearSuccess: '{count} carte(s) supprimée(s)',
   clearing: 'Suppression...',
   confirm: 'Confirmer',
+  // View mode
+  viewMode: {
+    list: 'Vue liste',
+    image: 'Vue image',
+  },
 };

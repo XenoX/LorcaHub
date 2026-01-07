@@ -210,4 +210,9 @@ export const collection = {
   clearSuccess: '{count} card(s) removed',
   clearing: 'Clearing...',
   confirm: 'Confirm',
+  // View mode
+  viewMode: {
+    list: 'List view',
+    image: 'Image view',
+  },
 };
