@@ -210,4 +210,9 @@ export const collection = {
   clearSuccess: '{count} Karte(n) entfernt',
   clearing: 'Wird geleert...',
   confirm: 'Bestätigen',
+  // View mode
+  viewMode: {
+    list: 'Listenansicht',
+    image: 'Bildansicht',
+  },
 };

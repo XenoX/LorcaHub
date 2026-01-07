@@ -1,9 +1,11 @@
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { List, LayoutGrid } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ChapterCardItem } from '@/components/collection/ChapterCardItem';
+import { ChapterCardImageItem } from '@/components/collection/ChapterCardImageItem';
 import { ChapterFilters } from '@/components/collection/ChapterFilters';
 import { MobileFilterBar } from '@/components/collection/MobileFilterBar';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
@@ -17,6 +19,8 @@ import { countActiveChapterFilters } from '@/utils/collectionFiltersUtils';
 import type { Card } from '@/types/card.types';
 import type { CollectionFilters } from '@/types/collection.types';
 
+type ViewMode = 'list' | 'image';
+
 export function ChapterCardsPage() {
   const { setCode } = useParams<{ setCode: string }>();
   const navigate = useNavigate();
@@ -26,7 +30,16 @@ export function ChapterCardsPage() {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    const saved = localStorage.getItem('chapterViewMode');
+    return (saved === 'list' || saved === 'image') ? saved : 'list';
+  });
   const isMobile = useIsMobileDevice();
+
+  const handleViewModeChange = (mode: ViewMode) => {
+    setViewMode(mode);
+    localStorage.setItem('chapterViewMode', mode);
+  };
   const activeFiltersCount = countActiveChapterFilters(filters);
 
   // Load all cards once
@@ -246,6 +259,32 @@ export function ChapterCardsPage() {
 
             {allCards && (
               <div className="flex items-center gap-4 self-end md:self-auto">
+                {/* View mode toggle */}
+                <div className="flex items-center gap-1 bg-gray-700 rounded-lg p-1">
+                  <button
+                    onClick={() => handleViewModeChange('list')}
+                    className={`p-1.5 rounded transition ${
+                      viewMode === 'list'
+                        ? 'bg-gray-600 text-white'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+                    title={t.collection?.viewMode?.list || 'List view'}
+                  >
+                    <List className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleViewModeChange('image')}
+                    className={`p-1.5 rounded transition ${
+                      viewMode === 'image'
+                        ? 'bg-gray-600 text-white'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+                    title={t.collection?.viewMode?.image || 'Image view'}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
+                </div>
+
                 {/* Export button */}
                 <button
                   onClick={() => setIsExportModalOpen(true)}
@@ -359,11 +398,19 @@ export function ChapterCardsPage() {
 
         {/* Cards Grid */}
         {filteredCards.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-0.5">
-            {filteredCards.map((cardInfo) => (
-              <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
-            ))}
-          </div>
+          viewMode === 'list' ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-0.5">
+              {filteredCards.map((cardInfo) => (
+                <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 px-4 md:px-0">
+              {filteredCards.map((cardInfo) => (
+                <ChapterCardImageItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
+              ))}
+            </div>
+          )
         )}
 
         {/* Empty State */}
