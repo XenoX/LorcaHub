@@ -39,6 +39,32 @@ const SET_TO_EXPANSION_MAP: Record<string, number> = {
 };
 
 /**
+ * Mapping des variants promo vers les idExpansion CardMarket Promos
+ * Les cartes promo ont un variant (p1, p2, p3, c1, c2, d23) qui indique le type de promo
+ */
+const PROMO_VARIANT_TO_EXPANSION: Record<string, number> = {
+  'p1': 5853,     // Promos Year 1
+  'p2': 5844,     // Promos Year 2
+  'p3': 6208,     // Promos Year 3
+  'c1': 5823,     // Challenge Promos (same as Gateway Set)
+  'c2': 5823,     // Challenge Promos (same as Gateway Set)
+  'd23': 5853,    // D23 Expo 2024 Collectors Set (same expansion as Promos Year 1)
+};
+
+/**
+ * Détermine l'expansion CardMarket pour une carte
+ * Priorité: variant promo > setCode standard
+ */
+function getExpansionForCard(card: { setCode: string; variant?: string | null }): number | undefined {
+  // Si c'est une carte promo (variant p1, p2, p3, c1, c2, d23...), utiliser l'expansion promo
+  if (card.variant && PROMO_VARIANT_TO_EXPANSION[card.variant]) {
+    return PROMO_VARIANT_TO_EXPANSION[card.variant];
+  }
+  // Sinon, utiliser l'expansion standard basée sur setCode
+  return SET_TO_EXPANSION_MAP[card.setCode];
+}
+
+/**
  * Normalise un nom de carte pour la comparaison
  * - Remplace les différents types de tirets par le tiret standard
  * - Remplace les différents types d'apostrophes par l'apostrophe standard
@@ -206,6 +232,7 @@ async function main() {
       select: {
         id: true,
         setCode: true,
+        variant: true,
         cardMarketUrl: true,
         cardMarketProductId: true,
         translations: {
@@ -228,13 +255,34 @@ async function main() {
 
       const matchingProducts = productsByName.get(mappedName)!;
 
-      // Priorité 1: Filtrer par expansion si on connaît le set de la carte
-      const expectedExpansion = SET_TO_EXPANSION_MAP[card.setCode];
+      // Priorité 1: Filtrer par expansion (promo ou standard) si on connaît le set/variant de la carte
+      const expectedExpansion = getExpansionForCard(card);
       let correctProduct = null;
 
       if (expectedExpansion) {
-        // Chercher le produit dans l'expansion correspondante
-        correctProduct = matchingProducts.find(p => p.idExpansion === expectedExpansion);
+        // Chercher TOUS les produits dans l'expansion correspondante
+        const expansionMatches = matchingProducts.filter(p => p.idExpansion === expectedExpansion);
+
+        if (expansionMatches.length === 1) {
+          correctProduct = expansionMatches[0];
+        } else if (expansionMatches.length > 1) {
+          // Plusieurs produits dans la même expansion (ex: Rare + Enchanted)
+          // Utiliser le pattern URL pour choisir le bon
+          expansionMatches.sort((a, b) => a.idProduct - b.idProduct);
+          const url = card.cardMarketUrl || '';
+          const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+          correctProduct = isVariant
+            ? expansionMatches[expansionMatches.length - 1]  // V2/V3 = productId le plus élevé
+            : expansionMatches[0];  // V1 = productId le plus bas
+
+          if (isVariant) {
+            log(`   ℹ ${cardName}: variant V2/V3 in expansion ${expectedExpansion} → idProduct ${correctProduct.idProduct}`);
+          }
+        }
+
+        if (correctProduct && card.variant && PROMO_VARIANT_TO_EXPANSION[card.variant]) {
+          log(`   ℹ ${cardName}: promo variant ${card.variant} → expansion ${expectedExpansion}`);
+        }
       }
 
       // Priorité 2: Fallback sur la logique URL si pas de match par expansion
@@ -278,6 +326,7 @@ async function main() {
       select: {
         id: true,
         setCode: true,
+        variant: true,
         cardMarketUrl: true,
         translations: {
           where: { language: 'en' },
@@ -321,13 +370,30 @@ async function main() {
         } else if (matchingProducts.length > 1) {
           // Plusieurs produits avec le même nom (ex: version normale + enchantée + promo)
 
-          // Priorité 1: Filtrer par expansion si on connaît le set de la carte
-          const expectedExpansion = SET_TO_EXPANSION_MAP[card.setCode];
+          // Priorité 1: Filtrer par expansion (promo ou standard) si on connaît le set/variant de la carte
+          const expectedExpansion = getExpansionForCard(card);
           if (expectedExpansion) {
-            const expansionMatch = matchingProducts.find(p => p.idExpansion === expectedExpansion);
-            if (expansionMatch) {
-              catalogProduct = expansionMatch;
-              log(`   ℹ ${cardName}: matched by expansion ${expectedExpansion} → idProduct ${catalogProduct.idProduct}`);
+            // Chercher TOUS les produits dans l'expansion correspondante
+            const expansionMatches = matchingProducts.filter(p => p.idExpansion === expectedExpansion);
+
+            if (expansionMatches.length === 1) {
+              catalogProduct = expansionMatches[0];
+              if (card.variant && PROMO_VARIANT_TO_EXPANSION[card.variant]) {
+                log(`   ℹ ${cardName}: promo variant ${card.variant} → expansion ${expectedExpansion} → idProduct ${catalogProduct.idProduct}`);
+              }
+            } else if (expansionMatches.length > 1) {
+              // Plusieurs produits dans la même expansion (ex: Rare + Enchanted)
+              // Utiliser le pattern URL pour choisir le bon
+              expansionMatches.sort((a, b) => a.idProduct - b.idProduct);
+              const url = card.cardMarketUrl || '';
+              const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+              catalogProduct = isVariant
+                ? expansionMatches[expansionMatches.length - 1]  // V2/V3 = productId le plus élevé
+                : expansionMatches[0];  // V1 = productId le plus bas
+
+              if (isVariant) {
+                log(`   ℹ ${cardName}: variant V2/V3 in expansion ${expectedExpansion} → idProduct ${catalogProduct.idProduct}`);
+              }
             }
           }
 
