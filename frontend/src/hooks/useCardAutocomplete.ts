@@ -5,6 +5,7 @@ export interface AutocompleteResult {
   cards: string[];
   abilities: string[];
   subtypes: string[];
+  licenses: string[];
 }
 
 export function useCardAutocomplete(query: string, language: string = 'en') {

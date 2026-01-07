@@ -3,7 +3,7 @@ export const filters = {
   reset: 'Reset',
   search: {
     label: 'Search',
-    placeholder: 'Search cards, abilities, classifications...',
+    placeholder: 'Search cards, abilities, classifications, licenses...',
     loading: 'Loading...',
     noResults: 'No results found',
   },
@@ -33,11 +33,13 @@ export const filters = {
     cards: 'Cards',
     abilities: 'Abilities',
     subtypes: 'Classifications',
+    licenses: 'Licenses',
   },
   filterTypes: {
     name: 'Name',
     ability: 'Ability',
     subtype: 'Classification',
+    license: 'License',
     text: 'Text',
   },
 };
