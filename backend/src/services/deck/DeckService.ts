@@ -177,7 +177,7 @@ export class DeckService {
     colors?: string[],
     archetypes?: string[],
     offset: number = 0,
-    limit: number = 20,
+    limit: number = 18,
     sortBy: 'createdAt' | 'updatedAt' = 'updatedAt',
     sortOrder: 'asc' | 'desc' = 'desc'
   ) {
@@ -221,18 +221,24 @@ export class DeckService {
     // Get total count for pagination
     const total = await prisma.deck.count({ where });
 
-    // Get paginated decks
+    // Lightweight select for DeckSummary
     const decks = await prisma.deck.findMany({
       where,
-      include: {
-        deckCards: {
-          include: {
-            card: {
-              include: {
-                translations: true,
-                cardMarketPrices: true,
-              },
-            },
+      select: {
+        id: true,
+        name: true,
+        colors: true,
+        youtubeUrl: true,
+        isPublic: true,
+        isValid: true,
+        updatedAt: true,
+        format: true,
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
           },
         },
         _count: {
@@ -241,11 +247,20 @@ export class DeckService {
           },
         },
         likes: {
-          where: {
-            userId,
-          },
+          where: { userId },
+          select: { id: true },
+        },
+        // Minimal deck card data for stats calculation
+        deckCards: {
           select: {
-            id: true,
+            quantity: true,
+            isSideboard: true,
+            card: {
+              select: {
+                inkwell: true,
+                coreAllowed: true,
+              },
+            },
           },
         },
       },
@@ -254,17 +269,42 @@ export class DeckService {
       take: limit,
     });
 
-    // Add collection percentage for each deck
-    const deckIds = decks.map((d) => d.id);
-    const percentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
+    // Calculate collection percentages
+    const deckIds = decks.map(d => d.id);
+    const collectionPercentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
 
-    const decksWithPercentage = decks.map((deck) => ({
-      ...deck,
-      collectionPercentage: percentages.get(deck.id) ?? 0,
-    }));
+    // Calculate stats for each deck and build DeckSummary
+    const decksWithStats = decks.map(deck => {
+      const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+      const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+      const nonInkableCount = mainDeckCards
+        .filter(dc => !dc.card.inkwell)
+        .reduce((sum, dc) => sum + dc.quantity, 0);
+
+      // Use stored isValid from DB (complete validation including copy limits, color limits, etc.)
+      // isValidCore: deck is valid AND all cards are core-legal
+      const hasIllegalCoreCard = mainDeckCards.some(dc => !dc.card.coreAllowed);
+      const isValidCore = deck.isValid && !hasIllegalCoreCard;
+      const isValidInfinity = deck.isValid;
+
+      // Get collection percentage for this deck
+      const collectionPercentage = collectionPercentages.get(deck.id);
+
+      // Remove deckCards and isValid from response (we only needed them for stats)
+      const { deckCards, isValid, ...deckWithoutCards } = deck;
+
+      return {
+        ...deckWithoutCards,
+        totalCards,
+        nonInkableCount,
+        isValidCore,
+        isValidInfinity,
+        collectionPercentage,
+      };
+    });
 
     return {
-      decks: decksWithPercentage,
+      decks: decksWithStats,
       total,
       hasMore: offset + decks.length < total,
     };
@@ -274,7 +314,7 @@ export class DeckService {
     userId: string,
     format?: 'INFINITY' | 'CORE',
     offset: number = 0,
-    limit: number = 20
+    limit: number = 18
   ) {
     const where: any = {
       userId,
@@ -335,7 +375,7 @@ export class DeckService {
     userId: string,
     format?: 'INFINITY' | 'CORE',
     offset: number = 0,
-    limit: number = 20
+    limit: number = 18
   ) {
     const where: any = {
       isPublic: true,
@@ -398,10 +438,22 @@ export class DeckService {
   }
 
   /**
-   * Get all decks shared with a team
-   * Returns decks from all team members where sharedWithTeam is true
+   * Get all decks shared with a team (optimized with pagination and filters)
+   * Returns lightweight deck summaries with pre-calculated stats
    */
-  static async getTeamDecks(teamId: string, language: string = 'en') {
+  static async getTeamDecks(
+    teamId: string,
+    userId: string,
+    options: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      colors?: string[];
+    } = {}
+  ) {
+    const { page = 1, limit = 12, search, colors } = options;
+    const skip = (page - 1) * limit;
+
     // Get all team members
     const teamMembers = await prisma.teamMember.findMany({
       where: { teamId },
@@ -410,23 +462,41 @@ export class DeckService {
 
     const memberIds = teamMembers.map(m => m.userId);
 
-    // Get all decks from team members where sharedWithTeam is true
+    // Build where clause with filters
+    const whereClause: any = {
+      userId: { in: memberIds },
+      sharedWithTeam: true,
+    };
+
+    // Search filter (name or creator)
+    if (search) {
+      whereClause.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { user: { username: { contains: search, mode: 'insensitive' } } },
+        { user: { discordUsername: { contains: search, mode: 'insensitive' } } },
+      ];
+    }
+
+    // Colors filter (deck must have ALL specified colors)
+    if (colors && colors.length > 0) {
+      whereClause.colors = { hasEvery: colors };
+    }
+
+    // Get total count for pagination
+    const total = await prisma.deck.count({ where: whereClause });
+
+    // Get decks with lightweight data
     const decks = await prisma.deck.findMany({
-      where: {
-        userId: { in: memberIds },
-        sharedWithTeam: true,
-      },
-      include: {
-        deckCards: {
-          include: {
-            card: {
-              include: {
-                translations: true,
-                cardMarketPrices: true,
-              },
-            },
-          },
-        },
+      where: whereClause,
+      select: {
+        id: true,
+        name: true,
+        colors: true,
+        youtubeUrl: true,
+        isPublic: true,
+        isValid: true,
+        updatedAt: true,
+        format: true,
         user: {
           select: {
             id: true,
@@ -440,13 +510,217 @@ export class DeckService {
             likes: true,
           },
         },
+        // Get likes for the current user to know if they liked it
+        likes: {
+          where: { id: userId },
+          select: { id: true },
+        },
+        // Get deck cards with minimal info for stats calculation
+        deckCards: {
+          select: {
+            quantity: true,
+            isSideboard: true,
+            card: {
+              select: {
+                inkwell: true,
+                coreAllowed: true,
+              },
+            },
+          },
+        },
       },
       orderBy: {
-        createdAt: 'desc',
+        updatedAt: 'desc',
       },
+      skip,
+      take: limit,
     });
 
-    return decks;
+    // Calculate stats for each deck
+    const decksWithStats = decks.map(deck => {
+      const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+      const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+      const nonInkableCount = mainDeckCards
+        .filter(dc => !dc.card.inkwell)
+        .reduce((sum, dc) => sum + dc.quantity, 0);
+
+      // Use stored isValid from DB (complete validation including copy limits, color limits, etc.)
+      const hasIllegalCoreCard = mainDeckCards.some(dc => !dc.card.coreAllowed);
+      const isValidCore = deck.isValid && !hasIllegalCoreCard;
+      const isValidInfinity = deck.isValid;
+
+      // Remove deckCards and isValid from response (we only needed them for stats)
+      const { deckCards, isValid, ...deckWithoutCards } = deck;
+
+      return {
+        ...deckWithoutCards,
+        totalCards,
+        nonInkableCount,
+        isValidCore,
+        isValidInfinity,
+      };
+    });
+
+    return {
+      decks: decksWithStats,
+      total,
+      page,
+      limit,
+    };
+  }
+
+  /**
+   * Get all decks shared with any team the user is a member of (aggregated)
+   * Returns lightweight deck summaries with pagination for infinite scroll
+   */
+  static async getAllTeamDecksForUser(
+    userId: string,
+    options: {
+      offset?: number;
+      limit?: number;
+      format?: 'INFINITY' | 'CORE';
+      colors?: string[];
+      archetypes?: string[];
+      sortBy?: 'createdAt' | 'updatedAt';
+      sortOrder?: 'asc' | 'desc';
+    } = {}
+  ) {
+    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc' } = options;
+
+    // Get all teams the user is a member of
+    const userTeamMemberships = await prisma.teamMember.findMany({
+      where: { userId },
+      select: { teamId: true },
+    });
+
+    if (userTeamMemberships.length === 0) {
+      return { decks: [], total: 0, hasMore: false };
+    }
+
+    const teamIds = userTeamMemberships.map(m => m.teamId);
+
+    // Get all members from all these teams (to find decks shared by them)
+    const allTeamMembers = await prisma.teamMember.findMany({
+      where: { teamId: { in: teamIds } },
+      select: { userId: true },
+    });
+
+    // Get unique member IDs (excluding the current user to avoid duplicates)
+    const memberIds = [...new Set(allTeamMembers.map(m => m.userId))];
+
+    // Build where clause with filters
+    const whereClause: any = {
+      userId: { in: memberIds },
+      sharedWithTeam: true,
+    };
+
+    // Format filter
+    if (format) {
+      whereClause.format = format;
+    }
+
+    // Colors filter (deck must have ALL specified colors)
+    if (colors && colors.length > 0) {
+      whereClause.colors = { hasEvery: colors };
+    }
+
+    // Archetypes filter
+    if (archetypes && archetypes.length > 0) {
+      whereClause.archetypes = { hasSome: archetypes };
+    }
+
+    // Get total count for pagination
+    const total = await prisma.deck.count({ where: whereClause });
+
+    // Get decks with lightweight data
+    const decks = await prisma.deck.findMany({
+      where: whereClause,
+      select: {
+        id: true,
+        name: true,
+        colors: true,
+        youtubeUrl: true,
+        isPublic: true,
+        isValid: true,
+        updatedAt: true,
+        format: true,
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+        _count: {
+          select: {
+            likes: true,
+          },
+        },
+        // Get likes for the current user to know if they liked it
+        likes: {
+          where: { userId },
+          select: { id: true },
+        },
+        // Get deck cards with minimal info for stats calculation
+        deckCards: {
+          select: {
+            quantity: true,
+            isSideboard: true,
+            card: {
+              select: {
+                inkwell: true,
+                coreAllowed: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        [sortBy]: sortOrder,
+      },
+      skip: offset,
+      take: limit,
+    });
+
+    // Calculate collection percentages for all decks at once
+    const deckIds = decks.map(d => d.id);
+    const collectionPercentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
+
+    // Calculate stats for each deck
+    const decksWithStats = decks.map(deck => {
+      const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+      const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+      const nonInkableCount = mainDeckCards
+        .filter(dc => !dc.card.inkwell)
+        .reduce((sum, dc) => sum + dc.quantity, 0);
+
+      // Use stored isValid from DB (complete validation including copy limits, color limits, etc.)
+      const hasIllegalCoreCard = mainDeckCards.some(dc => !dc.card.coreAllowed);
+      const isValidCore = deck.isValid && !hasIllegalCoreCard;
+      const isValidInfinity = deck.isValid;
+
+      // Get collection percentage for this deck
+      const collectionPercentage = collectionPercentages.get(deck.id);
+
+      // Remove deckCards and isValid from response (we only needed them for stats)
+      const { deckCards, isValid, ...deckWithoutCards } = deck;
+
+      return {
+        ...deckWithoutCards,
+        totalCards,
+        nonInkableCount,
+        isValidCore,
+        isValidInfinity,
+        collectionPercentage,
+      };
+    });
+
+    return {
+      decks: decksWithStats,
+      total,
+      hasMore: offset + decks.length < total,
+    };
   }
 
   static async addCardToDeck(deckId: string, cardId: string, quantity: number = 1, isSideboard: boolean = false) {
@@ -689,7 +963,7 @@ export class DeckService {
     showOnlyLiked?: boolean,
     showOnlyOfficial?: boolean,
     offset: number = 0,
-    limit: number = 20,
+    limit: number = 18,
     sortBy?: 'createdAt' | 'updatedAt',
     sortOrder: 'asc' | 'desc' = 'desc'
   ) {
@@ -753,44 +1027,55 @@ export class DeckService {
     // Get total count for pagination
     const total = await prisma.deck.count({ where });
 
+    // Lightweight select for DeckSummary
+    const selectClause = {
+      id: true,
+      name: true,
+      colors: true,
+      youtubeUrl: true,
+      isPublic: true,
+      isValid: true,
+      updatedAt: true,
+      format: true,
+      user: {
+        select: {
+          id: true,
+          username: true,
+          discordUsername: true,
+          avatar: true,
+        },
+      },
+      _count: {
+        select: {
+          likes: true,
+        },
+      },
+      likes: userId ? {
+        where: { userId },
+        select: { id: true },
+      } : false,
+      // Minimal deck card data for stats calculation
+      deckCards: {
+        select: {
+          quantity: true,
+          isSideboard: true,
+          card: {
+            select: {
+              inkwell: true,
+              coreAllowed: true,
+            },
+          },
+        },
+      },
+    };
+
     // For official decks, we need custom sorting: Starter Deck first, then others, all in DESC order
     let decks;
     if (showOnlyOfficial) {
       // Get ALL official decks first (no pagination yet)
       const allDecks = await prisma.deck.findMany({
         where,
-        include: {
-          deckCards: {
-            include: {
-              card: {
-                include: {
-                  translations: true,
-                  cardMarketPrices: true,
-                },
-              },
-            },
-          },
-          user: {
-            select: {
-              id: true,
-              username: true,
-              discordUsername: true,
-            },
-          },
-          _count: {
-            select: {
-              likes: true,
-            },
-          },
-          likes: userId ? {
-            where: {
-              userId,
-            },
-            select: {
-              id: true,
-            },
-          } : false,
-        },
+        select: selectClause,
       });
 
       // Sort: Starter Deck first (DESC by set number), then others (DESC alphabetically)
@@ -832,63 +1117,50 @@ export class DeckService {
 
       decks = await prisma.deck.findMany({
         where,
-        include: {
-          deckCards: {
-            include: {
-              card: {
-                include: {
-                  translations: true,
-                  cardMarketPrices: true,
-                },
-              },
-            },
-          },
-          user: {
-            select: {
-              id: true,
-              username: true,
-              discordUsername: true,
-            },
-          },
-          _count: {
-            select: {
-              likes: true,
-            },
-          },
-          likes: userId ? {
-            where: {
-              userId,
-            },
-            select: {
-              id: true,
-            },
-          } : false,
-        },
+        select: selectClause,
         orderBy: orderByClause,
         skip: offset,
         take: limit,
       });
     }
 
-    // Add collection percentage for each deck if user is logged in
-    if (userId) {
-      const deckIds = decks.map((d) => d.id);
-      const percentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
+    // Calculate collection percentages if user is logged in
+    const deckIds = decks.map(d => d.id);
+    const collectionPercentages = userId
+      ? await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds)
+      : new Map<string, number>();
 
-      const decksWithPercentage = decks.map((deck) => ({
-        ...deck,
-        collectionPercentage: percentages.get(deck.id) ?? 0,
-      }));
+    // Calculate stats for each deck and build DeckSummary
+    const decksWithStats = decks.map(deck => {
+      const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
+      const totalCards = mainDeckCards.reduce((sum, dc) => sum + dc.quantity, 0);
+      const nonInkableCount = mainDeckCards
+        .filter(dc => !dc.card.inkwell)
+        .reduce((sum, dc) => sum + dc.quantity, 0);
+
+      // Use stored isValid from DB (complete validation including copy limits, color limits, etc.)
+      const hasIllegalCoreCard = mainDeckCards.some(dc => !dc.card.coreAllowed);
+      const isValidCore = deck.isValid && !hasIllegalCoreCard;
+      const isValidInfinity = deck.isValid;
+
+      // Get collection percentage for this deck
+      const collectionPercentage = collectionPercentages.get(deck.id);
+
+      // Remove deckCards and isValid from response (we only needed them for stats)
+      const { deckCards, isValid, ...deckWithoutCards } = deck;
 
       return {
-        decks: decksWithPercentage,
-        total,
-        hasMore: offset + decks.length < total,
+        ...deckWithoutCards,
+        totalCards,
+        nonInkableCount,
+        isValidCore,
+        isValidInfinity,
+        collectionPercentage,
       };
-    }
+    });
 
     return {
-      decks,
+      decks: decksWithStats,
       total,
       hasMore: offset + decks.length < total,
     };

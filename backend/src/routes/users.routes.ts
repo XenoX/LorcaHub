@@ -17,6 +17,7 @@ router.get('/search', authenticate, async (req: AuthRequest, res: Response) => {
 
     const users = await prisma.user.findMany({
       where: {
+        isDeleted: false, // Exclude soft-deleted users from search
         OR: [
           {
             username: {
@@ -295,14 +296,38 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
         })),
       })),
       // Collection
-      collection: user.collection.map((uc) => ({
-        cardId: uc.card.globalId,
-        cardName: uc.card.translations[0]?.name || 'Unknown',
-        quantity: uc.quantity,
-        foilQuantity: uc.foilQuantity,
-        addedAt: uc.createdAt,
-        updatedAt: uc.updatedAt,
-      })),
+      collection: user.collection
+        .filter((uc) => uc.quantity > 0 || uc.foilQuantity > 0)
+        .map((uc) => ({
+          cardId: uc.card.globalId,
+          cardName: uc.card.translations[0]?.name || 'Unknown',
+          quantity: uc.quantity,
+          foilQuantity: uc.foilQuantity,
+          addedAt: uc.createdAt,
+          updatedAt: uc.updatedAt,
+        })),
+      // Wishlist
+      wishlist: user.collection
+        .filter((uc) => uc.wishQuantity > 0 || uc.wishFoilQuantity > 0)
+        .map((uc) => ({
+          cardId: uc.card.globalId,
+          cardName: uc.card.translations[0]?.name || 'Unknown',
+          quantity: uc.wishQuantity,
+          foilQuantity: uc.wishFoilQuantity,
+          addedAt: uc.createdAt,
+          updatedAt: uc.updatedAt,
+        })),
+      // Tradelist
+      tradelist: user.collection
+        .filter((uc) => uc.tradeQuantity > 0 || uc.tradeFoilQuantity > 0)
+        .map((uc) => ({
+          cardId: uc.card.globalId,
+          cardName: uc.card.translations[0]?.name || 'Unknown',
+          quantity: uc.tradeQuantity,
+          foilQuantity: uc.tradeFoilQuantity,
+          addedAt: uc.createdAt,
+          updatedAt: uc.updatedAt,
+        })),
       // Liked decks
       likedDecks: user.deckLikes.map((like) => ({
         deckId: like.deck.id,
@@ -335,17 +360,32 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
           role: 'CREATOR',
           createdAt: tournament.createdAt,
         })),
-        asStaff: user.tournamentStaffMemberships.map((membership) => ({
-          id: membership.tournament.id,
-          name: membership.tournament.name,
-          description: membership.tournament.description,
-          format: membership.tournament.format,
-          status: membership.tournament.status,
-          startDate: membership.tournament.startDate,
-          endDate: membership.tournament.endDate,
-          role: membership.role,
-          createdAt: membership.tournament.createdAt,
-        })),
+        asTO: user.tournamentStaffMemberships
+          .filter((membership) => membership.role === 'ADMIN')
+          .map((membership) => ({
+            id: membership.tournament.id,
+            name: membership.tournament.name,
+            description: membership.tournament.description,
+            format: membership.tournament.format,
+            status: membership.tournament.status,
+            startDate: membership.tournament.startDate,
+            endDate: membership.tournament.endDate,
+            role: membership.role,
+            createdAt: membership.tournament.createdAt,
+          })),
+        asHeadJudge: user.tournamentStaffMemberships
+          .filter((membership) => membership.role === 'HEAD_JUDGE' || membership.role === 'JUDGE')
+          .map((membership) => ({
+            id: membership.tournament.id,
+            name: membership.tournament.name,
+            description: membership.tournament.description,
+            format: membership.tournament.format,
+            status: membership.tournament.status,
+            startDate: membership.tournament.startDate,
+            endDate: membership.tournament.endDate,
+            role: membership.role,
+            createdAt: membership.tournament.createdAt,
+          })),
         asParticipant: user.tournamentParticipations.map((participation) => ({
           id: participation.tournament.id,
           name: participation.tournament.name,
@@ -361,7 +401,7 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
       },
       // Export metadata
       exportedAt: new Date().toISOString(),
-      exportVersion: '1.2',
+      exportVersion: '1.3',
     };
 
     res.json(personalData);
@@ -371,12 +411,12 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
   }
 });
 
-// Delete user account (GDPR - Right to erasure)
+// Delete user account (GDPR - Right to erasure with soft delete for tournament history)
 router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
 
-    // Delete user data in transaction
+    // Soft delete: anonymize user data but keep ID for tournament history integrity
     await prisma.$transaction(async (tx) => {
       // Delete deck likes
       await tx.deckLike.deleteMany({
@@ -396,6 +436,13 @@ router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
       const deckIds = userDecks.map((deck) => deck.id);
 
       if (deckIds.length > 0) {
+        // Delete DuelGameState entries that reference user's decks
+        await tx.duelGameState.deleteMany({
+          where: {
+            OR: [{ player1DeckId: { in: deckIds } }, { player2DeckId: { in: deckIds } }],
+          },
+        });
+
         await tx.deckCard.deleteMany({
           where: { deckId: { in: deckIds } },
         });
@@ -405,6 +452,10 @@ router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
           where: { deckId: { in: deckIds } },
         });
       }
+
+      // Note: We keep DuelRooms to preserve match history for opponents
+      // The DuelGameState is deleted above (needed to allow deck deletion due to RESTRICT constraint)
+      // The rooms will still show up in history but without deck information
 
       // Delete user decks
       await tx.deck.deleteMany({
@@ -416,9 +467,21 @@ router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
         where: { userId },
       });
 
-      // Finally, delete the user account
-      await tx.user.delete({
+      // Anonymize user data instead of deleting (preserves tournament history)
+      // Keep discordId for potential account restoration
+      await tx.user.update({
         where: { id: userId },
+        data: {
+          username: null,
+          email: `deleted_${userId}@deleted.local`, // Unique placeholder to avoid constraint issues
+          password: null,
+          discordUsername: null,
+          avatar: null,
+          isDeleted: true,
+          deletedAt: new Date(),
+          // Keep discordId for account restoration
+          // Keep preferredLanguage, role (not personal data)
+        },
       });
     });
 

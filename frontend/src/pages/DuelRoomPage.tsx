@@ -12,7 +12,7 @@ import { deckService } from '../services/deckService';
 import * as duelService from '../services/duelService';
 import type { DuelRoom, TossResult } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
-import type { DeckCard, DeckWithCards } from '../types/deck.types';
+import type { DeckSummary } from '../types/deck.types';
 import { DeckFormat } from '../types/deck.types';
 import {
   Loader2,
@@ -79,7 +79,7 @@ export function DuelRoomPage() {
           return prev;
         });
         const roleText = role === 'host' ? t.duel.notifications.host : t.duel.notifications.guest;
-        showToast(t.duel.notifications.playerJoinedAs.replace('{{player}}', getPlayerDisplayName(player, 'A player')).replace('{{role}}', roleText), 'info');
+        showToast(t.duel.notifications.playerJoinedAs.replace('{{player}}', getPlayerDisplayName(player, 'A player', t.duel.lobby.deletedUser)).replace('{{role}}', roleText), 'info');
       },
       onPlayerLeft: (_playerId, role) => {
         setRoom((prev) => {
@@ -131,7 +131,7 @@ export function DuelRoomPage() {
       },
       onSpectatorJoined: (data) => {
         setSpectatorCount((prev) => prev + 1);
-        showToast(t.duel.notifications.spectatorJoined.replace('{{spectator}}', getPlayerDisplayName(data.spectator, 'A spectator')), 'info');
+        showToast(t.duel.notifications.spectatorJoined.replace('{{spectator}}', getPlayerDisplayName(data.spectator, 'A spectator', t.duel.lobby.deletedUser)), 'info');
       },
       onSpectatorLeft: () => {
         setSpectatorCount((prev) => Math.max(0, prev - 1));
@@ -186,12 +186,11 @@ export function DuelRoomPage() {
   });
 
   // Filter decks by room format
-  const eligibleDecks = userDecksResponse?.decks?.filter((deck: DeckWithCards) => {
+  const eligibleDecks = userDecksResponse?.decks?.filter((deck: DeckSummary) => {
     if (!room) return false;
     if (room.format === DeckFormat.CORE) {
-      const mainDeckCount = deck.deckCards?.reduce((sum: number, c: DeckCard) =>
-        sum + (c.isSideboard ? 0 : c.quantity), 0) || 0;
-      return mainDeckCount >= 60;
+      // Use pre-calculated totalCards from DeckSummary
+      return (deck.totalCards ?? 0) >= 60;
     }
     return true;
   }) || [];

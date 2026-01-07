@@ -3,7 +3,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { ColorIcons } from '../cards/ColorIcon';
 import { Avatar } from '../common/Avatar';
 import type { DuelRoomPlayer, DeckInfo } from '../../types/duel.types';
-import { getPlayerDisplayName } from '../../types/duel.types';
+import { getPlayerDisplayName, isDeletedUser } from '../../types/duel.types';
 
 interface PlayerBattleCardProps {
   player: DuelRoomPlayer | null;
@@ -110,8 +110,8 @@ export function PlayerBattleCard({
               <div className="relative">
                 <Avatar
                   src={player?.avatar}
-                  username={getPlayerDisplayName(player, 'Player')}
-                  alt={getPlayerDisplayName(player, 'Player')}
+                  username={getPlayerDisplayName(player, 'Player', t.duel.lobby.deletedUser)}
+                  alt={getPlayerDisplayName(player, 'Player', t.duel.lobby.deletedUser)}
                   size="lg"
                   className={`ring-2 ${isHost ? 'ring-amber-500/50' : 'ring-blue-500/50'}`}
                 />
@@ -128,8 +128,8 @@ export function PlayerBattleCard({
                 <p className={`text-xs uppercase tracking-wider font-semibold ${roleColor}`}>
                   {isHost ? t.duel.room.host : t.duel.room.guest}
                 </p>
-                <p className="text-white font-medium">
-                  {getPlayerDisplayName(player, 'Unknown')}
+                <p className={`text-white font-medium ${isDeletedUser(player) ? 'italic text-gray-400' : ''}`}>
+                  {getPlayerDisplayName(player, 'Unknown', t.duel.lobby.deletedUser)}
                   {isCurrentUser && (
                     <span className="ml-1 text-gray-400 text-xs">({t.duel.room.you || 'you'})</span>
                   )}

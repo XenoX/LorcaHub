@@ -124,6 +124,36 @@ export function LocationAutocomplete({
     }
   };
 
+  // Handle blur: if user typed without selecting a suggestion, try to geocode
+  const handleBlur = async () => {
+    // Small delay to allow click on suggestion to complete
+    setTimeout(async () => {
+      if (!localValue || localValue.length < 2 || !onLocationChange) return;
+
+      // If suggestions are visible, user might click on one - don't interfere
+      if (showSuggestions && suggestions.length > 0) return;
+
+      // Try to fetch suggestions and use the first one to get country code
+      try {
+        const results = await fetchPlaceAutocomplete(localValue, sessionToken);
+        if (results.length > 0) {
+          const details = await fetchPlaceDetails(results[0].placeId);
+          if (details?.countryCode) {
+            onLocationChange({
+              text: localValue,
+              lat: details.lat,
+              lng: details.lng,
+              viewport: details.viewport,
+              countryCode: details.countryCode,
+            });
+          }
+        }
+      } catch (error) {
+        // Silently fail - country code is optional
+      }
+    }, 200);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!showSuggestions || suggestions.length === 0) return;
 
@@ -170,6 +200,7 @@ export function LocationAutocomplete({
         value={localValue}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
+        onBlur={handleBlur}
         placeholder={placeholder}
         className={className}
         maxLength={maxLength}

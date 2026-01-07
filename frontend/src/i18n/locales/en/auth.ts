@@ -25,4 +25,15 @@ export const auth = {
     missingToken: 'Missing token',
     generic: 'An error occurred',
   },
+  accountRestoration: {
+    title: 'Account Deleted',
+    message: 'Your account was deleted on {date}. Would you like to restore it?',
+    messageNoDate: 'Your account was deleted. Would you like to restore it?',
+    description: 'By restoring your account, you will regain access to your past tournament participations.',
+    restoreButton: 'Restore My Account',
+    cancelButton: 'No Thanks',
+    restoring: 'Restoring...',
+    success: 'Your account has been successfully restored!',
+    error: 'Failed to restore account. Please try again.',
+  },
 };

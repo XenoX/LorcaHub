@@ -61,6 +61,49 @@ export interface DeckWithCards extends Deck {
   sessionsShareToken?: string | null;
 }
 
+/**
+ * Lightweight deck summary for list views (no full card data)
+ * Stats are pre-calculated server-side
+ */
+export interface DeckSummary {
+  id: string;
+  name: string;
+  colors: string[];
+  youtubeUrl: string | null;
+  isPublic: boolean;
+  updatedAt: Date;
+  format: DeckFormat;
+  user: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+    avatar: string | null;
+  };
+  _count: {
+    likes: number;
+  };
+  likes?: Array<{ id: string }>;
+  // Pre-calculated stats
+  totalCards: number;
+  nonInkableCount: number;
+  isValidCore: boolean;
+  isValidInfinity: boolean;
+  collectionPercentage?: number;
+}
+
+export interface TeamDecksResponse {
+  decks: DeckSummary[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface TeamDecksSummaryResponse {
+  decks: DeckSummary[];
+  total: number;
+  hasMore: boolean;
+}
+
 export interface CreateDeckRequest {
   name: string;
   description?: string;

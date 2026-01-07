@@ -12,4 +12,5 @@ export const time = {
     monthsAgo: '{count} mesi fa',
     yearAgo: '{count} anno fa',
     yearsAgo: '{count} anni fa',
+    at: 'alle',
   };

@@ -39,12 +39,17 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
     }
   });
 
+  // Helper to get validity based on tournament format
+  const isDeckValid = (deck: { isValidCore: boolean; isValidInfinity: boolean }) => {
+    return tournamentFormat === TournamentFormat.CORE ? deck.isValidCore : deck.isValidInfinity;
+  };
+
   // Auto-select if only one valid deck
   useEffect(() => {
-    if (decks.length === 1 && decks[0].isValid && !selectedDeckId) {
+    if (decks.length === 1 && isDeckValid(decks[0]) && !selectedDeckId) {
       onDeckSelect(decks[0].id);
     }
-  }, [decks, selectedDeckId, onDeckSelect]);
+  }, [decks, selectedDeckId, onDeckSelect, tournamentFormat]);
 
   const renderDeckLabel = () => {
     if (optional) {
@@ -137,7 +142,7 @@ export function DeckSelector({ tournamentFormat, selectedDeckId, onDeckSelect, o
       <div className="space-y-2">
         {decks.map((deck) => {
           const isSelected = selectedDeckId === deck.id;
-          const isValid = deck.isValid;
+          const isValid = isDeckValid(deck);
 
           return (
             <button
@@ -209,7 +214,8 @@ interface DeckDropdownProps {
     name: string;
     format: string;
     colors: string[];
-    isValid: boolean;
+    isValidCore: boolean;
+    isValidInfinity: boolean;
   }>;
   selectedDeckId: string | undefined;
   onDeckSelect: (deckId: string | undefined) => void;
@@ -223,9 +229,14 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Helper to get validity based on tournament format
+  const isDeckValid = (deck: { isValidCore: boolean; isValidInfinity: boolean }) => {
+    return tournamentFormat === TournamentFormat.CORE ? deck.isValidCore : deck.isValidInfinity;
+  };
+
   const selectedDeck = decks.find((d) => d.id === selectedDeckId);
-  const validDecks = decks.filter((d) => d.isValid);
-  const invalidDecks = decks.filter((d) => !d.isValid);
+  const validDecks = decks.filter((d) => isDeckValid(d));
+  const invalidDecks = decks.filter((d) => !isDeckValid(d));
 
   const renderDeckLabel = () => {
     if (optional) {
@@ -359,7 +370,7 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
         <div className="bg-gray-800 border border-gray-700 rounded-lg p-3 mt-2">
           <div className="flex items-center gap-2">
             <h4 className="font-medium text-white">{selectedDeck.name}</h4>
-            {selectedDeck.isValid ? (
+            {isDeckValid(selectedDeck) ? (
               <CheckCircle size={16} className="text-green-500" />
             ) : (
               <XCircle size={16} className="text-red-500" />
@@ -374,7 +385,7 @@ function DeckDropdown({ decks, selectedDeckId, onDeckSelect, tournamentFormat, t
               </>
             )}
           </div>
-          {!selectedDeck.isValid && (
+          {!isDeckValid(selectedDeck) && (
             <p className="text-xs text-red-400 mt-1">
               {t.tournaments.deckSelector.invalidDeckWarning}
             </p>

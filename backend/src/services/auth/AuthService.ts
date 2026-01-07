@@ -111,15 +111,26 @@ export class AuthService {
       where: { discordId: discordData.discordId },
     });
 
+    // Track if this is a deleted account trying to log in
+    let accountDeleted = false;
+    let deletedAt: Date | null = null;
+
     if (user) {
-      // Utilisateur existant : mise à jour de l'avatar et du discordUsername
+      // Check if account was soft-deleted
+      if (user.isDeleted) {
+        accountDeleted = true;
+        deletedAt = user.deletedAt;
+      }
+
+      // Always update Discord info (avatar, discordUsername, email) on login
+      // This ensures deleted accounts have fresh Discord data when restored
       user = await prisma.user.update({
         where: { id: user.id },
         data: {
           discordUsername: discordData.discordUsername,
           avatar: discordData.avatar,
-          // Mettre à jour l'email s'il est fourni et qu'il n'était pas déjà renseigné
-          ...(discordData.email && !user.email && { email: discordData.email }),
+          // Update email if provided (for deleted accounts, always update; for active accounts, only if not set)
+          ...(discordData.email && (user.isDeleted || !user.email) && { email: discordData.email }),
         },
       });
     } else {
@@ -161,8 +172,11 @@ export class AuthService {
         role: user.role,
         createdAt: user.createdAt,
         displayName: this.getDisplayName(user),
+        isDeleted: user.isDeleted,
       },
       token,
+      accountDeleted,
+      deletedAt,
     };
   }
 

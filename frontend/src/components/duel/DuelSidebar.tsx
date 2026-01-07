@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { DuelRoom, DuelGameState, SpectatorGameState } from '../../types/duel.types';
-import { getPlayerDisplayName } from '../../types/duel.types';
+import { getPlayerDisplayName, isDeletedUser } from '../../types/duel.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { ShortcutConfig } from '../../config/duelKeyboardShortcuts';
 import { formatShortcut } from '../../config/duelKeyboardShortcuts';
@@ -90,8 +90,11 @@ export function DuelSidebar({
   const myLore = gameState && 'myState' in gameState ? gameState.myState.lore : 0;
   const opponentLore = gameState && 'myState' in gameState ? gameState.opponentState.lore : 0;
   const opponentPlayerNumber = myPlayerNumber === 1 ? 2 : 1;
-  const myName = myPlayerNumber === 1 ? getPlayerDisplayName(room.host, 'Player 1') : getPlayerDisplayName(room.guest, 'Player 2');
-  const opponentName = myPlayerNumber === 1 ? getPlayerDisplayName(room.guest, 'Player 2') : getPlayerDisplayName(room.host, 'Player 1');
+  const myPlayer = myPlayerNumber === 1 ? room.host : room.guest;
+  const opponentPlayer = myPlayerNumber === 1 ? room.guest : room.host;
+  const myName = getPlayerDisplayName(myPlayer, 'Player ' + myPlayerNumber, t.duel.lobby.deletedUser);
+  const opponentName = getPlayerDisplayName(opponentPlayer, 'Player ' + opponentPlayerNumber, t.duel.lobby.deletedUser);
+  const isOpponentDeleted = isDeletedUser(opponentPlayer);
 
   // Get ink counts (available / total)
   const myInkZone = gameState && 'myState' in gameState ? gameState.myState.inkZone : [];
@@ -166,7 +169,7 @@ export function DuelSidebar({
         <div className="flex-1 flex flex-col justify-center p-2 gap-2">
           {/* Opponent (top - matches opponent area on board) */}
           <div className={`p-2 rounded-lg ${activePlayer === opponentPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center ${activePlayer === opponentPlayerNumber ? 'text-green-400 font-bold' : 'text-gray-400'}`}>
+            <div className={`text-sm truncate text-center ${activePlayer === opponentPlayerNumber ? 'text-green-400 font-bold' : 'text-gray-400'} ${isOpponentDeleted ? 'italic' : ''}`}>
               {isExpanded ? opponentName : 'Adv'}
             </div>
             {!isSpectator && (

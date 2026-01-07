@@ -14,6 +14,18 @@ export function TeamStandingsTable({ teamStandings }: TeamStandingsTableProps) {
   const navigate = useNavigate();
   const [expandedTeams, setExpandedTeams] = useState<Set<string>>(new Set());
 
+  // Helper function to get player display name (handles deleted users)
+  const getPlayerDisplayName = (member: { username?: string | null; discordUsername?: string | null }): string => {
+    if (member.username) return member.username;
+    if (member.discordUsername) return member.discordUsername;
+    return t.tournaments.matches.deletedUser || '[Deleted user]';
+  };
+
+  // Check if a member is a deleted user
+  const isDeletedUser = (member: { username?: string | null; discordUsername?: string | null }): boolean => {
+    return !member.username && !member.discordUsername;
+  };
+
   const formatPercentage = (value: number): string => {
     return `${(value * 100).toFixed(2)}%`;
   };
@@ -134,19 +146,25 @@ export function TeamStandingsTable({ teamStandings }: TeamStandingsTableProps) {
                     </td>
                     <td className="px-4 py-2 pl-16">
                       <div
-                        className="flex items-center gap-2 cursor-pointer hover:text-purple-400 transition-colors"
+                        className={`flex items-center gap-2 ${
+                          isDeletedUser(member)
+                            ? 'cursor-default'
+                            : 'cursor-pointer hover:text-purple-400'
+                        } transition-colors`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/profile/${member.userId}`);
+                          if (!isDeletedUser(member)) {
+                            navigate(`/profile/${member.userId}`);
+                          }
                         }}
                       >
                         <Avatar
                           src={member.avatar}
-                          alt={member.username || member.discordUsername || 'Player'}
+                          alt={getPlayerDisplayName(member)}
                           size="sm"
                         />
-                        <span className="text-gray-300 text-sm">
-                          {member.username || member.discordUsername || 'Anonymous'}
+                        <span className={`text-sm ${isDeletedUser(member) ? 'text-gray-500 italic' : 'text-gray-300'}`}>
+                          {getPlayerDisplayName(member)}
                         </span>
                       </div>
                     </td>

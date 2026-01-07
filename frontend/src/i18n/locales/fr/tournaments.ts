@@ -716,6 +716,9 @@ export const tournaments = {
     draw: 'Égalité',
     forfeit: 'Forfait',
 
+    // Deleted user
+    deletedUser: '[Utilisateur supprimé]',
+
     // Actions
     editMatch: 'Modifier le match',
     viewIncidents: 'Voir les incidents',
@@ -1410,7 +1413,7 @@ export const tournaments = {
 
   // Tournament Guide
   tournamentGuide: {
-    title: 'Guide de l\'Organisateur de Tournoi',
+    title: 'Guide de l\'organisateur de tournoi',
     description: 'Apprenez à créer et gérer un tournoi Lorcana sur LorcaHub',
     subtitle: 'Guide complet pour organiser et gérer votre tournoi Lorcana avec succès',
     backToTournaments: 'Retour aux tournois',
@@ -1786,11 +1789,11 @@ export const tournaments = {
   },
 
   // Common translations
-  // Page Mes Tournois
+  // Page Mes tournois
   myTournaments: {
-    title: 'Mes Tournois',
+    title: 'Mes tournois',
     description: 'Consultez et gérez vos tournois',
-    createTournament: 'Créer un Tournoi',
+    createTournament: 'Créer un tournoi',
     createFirstTournament: 'Créez votre premier tournoi',
     filters: 'Filtres',
     roleFilter: 'Rôle',
@@ -1798,7 +1801,7 @@ export const tournaments = {
     formatFilter: 'Format',
     allRoles: 'Tous',
     created: 'Créateur',
-    organizer: 'Organisateur de Tournoi',
+    organizer: 'Organisateur de tournoi',
     headJudge: 'Arbitre principal',
     participant: 'Participant',
     noTournaments: 'Vous n\'avez pas encore de tournois',

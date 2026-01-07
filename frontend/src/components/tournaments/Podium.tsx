@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Trophy, Medal, Star } from 'lucide-react';
 import { Avatar } from '../common/Avatar';
 import type { TournamentStanding, TournamentStructure } from '../../types/tournament.types';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface PodiumProps {
   standings: TournamentStanding[];
@@ -9,6 +10,15 @@ interface PodiumProps {
 }
 
 export function Podium({ standings, tournamentStructure }: PodiumProps) {
+  const t = useTranslation();
+
+  // Helper function to get player display name (handles deleted users)
+  const getPlayerDisplayName = (user: { username?: string | null; discordUsername?: string | null } | null | undefined): string => {
+    if (!user) return '-';
+    if (user.username) return user.username;
+    if (user.discordUsername) return user.discordUsername;
+    return t.tournaments.matches.deletedUser || '[Deleted user]';
+  };
   const [showConfetti, setShowConfetti] = useState(false);
 
   // Generate confetti pieces once
@@ -171,12 +181,12 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
               </div>
               <Avatar
                 src={standing.participant?.user?.avatar || null}
-                alt={standing.participant?.user?.username || standing.participant?.user?.discordUsername || 'Player'}
+                alt={getPlayerDisplayName(standing.participant?.user)}
                 size="sm"
               />
               <div className="flex-1">
                 <p className="font-bold text-white">
-                  {standing.participant?.user?.username || standing.participant?.user?.discordUsername}
+                  {getPlayerDisplayName(standing.participant?.user)}
                 </p>
                 {tournamentStructure === 'SWISS' && (
                   <p className="text-sm text-gray-400">
@@ -209,12 +219,12 @@ export function Podium({ standings, tournamentStructure }: PodiumProps) {
                 {position === 2 && <Medal size={24} className={style.iconColor} />}
                 <Avatar
                   src={standing.participant?.user?.avatar || null}
-                  alt={standing.participant?.user?.username || standing.participant?.user?.discordUsername || 'Player'}
+                  alt={getPlayerDisplayName(standing.participant?.user)}
                   size={position === 1 ? 'lg' : 'md'}
                 />
                 <div className="text-center">
                   <p className={`font-bold ${position === 1 ? 'text-lg' : 'text-base'} text-white`}>
-                    {standing.participant?.user?.username || standing.participant?.user?.discordUsername}
+                    {getPlayerDisplayName(standing.participant?.user)}
                   </p>
                   {tournamentStructure === 'SWISS' && (
                     <p className="text-sm text-gray-400">

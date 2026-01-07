@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
+import { Calendar, MapPin, Globe, Gamepad2, Users, User } from 'lucide-react';
 import type { MyTournamentWithRoles, UserTournamentRole, ParticipantRole } from '../../types/tournament.types';
 import { TournamentStatus, TournamentPlayType, TournamentFormat, ParticipantStatus } from '../../types/tournament.types';
-import { useTranslation } from '../../i18n/LanguageContext';
+import { useTranslation, useLanguage } from '../../i18n/LanguageContext';
 import { getTournamentUrl } from '../../utils/slugUtils';
+import { formatTournamentDateWithTimezone } from '../../utils/dateUtils';
 
 interface TournamentCardProps {
   tournament: MyTournamentWithRoles;
@@ -11,6 +13,7 @@ interface TournamentCardProps {
 
 export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defaultImageUrl }) => {
   const t = useTranslation();
+  const { language } = useLanguage();
 
   const getRoleBadgeColor = (role: UserTournamentRole): string => {
     switch (role) {
@@ -127,15 +130,17 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
     );
   };
 
-  const formatDate = (date: Date) => {
-    return new Date(date).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+  const getFormattedDate = () => {
+    const isRemote = tournament.playType === TournamentPlayType.REMOTE;
+    return formatTournamentDateWithTimezone(
+      tournament.startDate,
+      tournament.timezone,
+      isRemote,
+      language
+    );
   };
+
+  const dateInfo = getFormattedDate();
 
   const canManage = tournament.userRoles.includes('creator') || tournament.userRoles.includes('admin');
 
@@ -178,6 +183,12 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
                 {tournament.name}
               </Link>
 
+              {/* Organizer */}
+              <div className="flex items-center gap-1.5 text-sm text-gray-400 mt-1">
+                <User className="w-3.5 h-3.5" />
+                <span>{tournament.organizedBy || tournament.creator?.username || tournament.creator?.discordUsername}</span>
+              </div>
+
               {/* Roles badges */}
               <div className="flex flex-wrap gap-1 mt-2">
                 {tournament.userRoles.map((role) => (
@@ -193,27 +204,36 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
             </div>
 
             {/* Status badge */}
-            <span className={`px-3 py-1 text-sm font-semibold text-white rounded ${getStatusBadgeColor(tournament.status)}`}>
+            <span className={`px-2 py-0.5 text-xs font-medium text-white/90 rounded-sm ${getStatusBadgeColor(tournament.status)}`}>
               {getStatusName(tournament.status)}
             </span>
           </div>
 
           {/* Tournament info */}
           <div className="flex flex-wrap gap-4 text-sm text-gray-200 mb-3">
-            <div className="flex items-center gap-1">
-              <span className="text-purple-400">📅</span>
-              {formatDate(tournament.startDate)}
+            <div className="flex items-center gap-1.5">
+              <Calendar className="w-4 h-4 text-purple-400" />
+              <div className="flex flex-col">
+                <span>{dateInfo.primary}</span>
+                {dateInfo.secondary && (
+                  <span className="text-xs text-gray-400">{dateInfo.secondary}</span>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-1">
-              <span className="text-purple-400">{tournament.playType === TournamentPlayType.PHYSICAL ? '📍' : '🌐'}</span>
+            <div className="flex items-center gap-1.5">
+              {tournament.playType === TournamentPlayType.PHYSICAL ? (
+                <MapPin className="w-4 h-4 text-purple-400" />
+              ) : (
+                <Globe className="w-4 h-4 text-purple-400" />
+              )}
               {tournament.playType === TournamentPlayType.PHYSICAL && tournament.location ? tournament.location : tournament.playType}
             </div>
-            <div className="flex items-center gap-1">
-              <span className="text-purple-400">🎮</span>
+            <div className="flex items-center gap-1.5">
+              <Gamepad2 className="w-4 h-4 text-purple-400" />
               {tournament.format === TournamentFormat.CORE ? 'Core' : 'Infinity'}
             </div>
-            <div className="flex items-center gap-1">
-              <span className="text-purple-400">👥</span>
+            <div className="flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-purple-400" />
               {tournament.approvedPlayers}/{tournament.maxPlayers}
             </div>
           </div>
