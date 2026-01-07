@@ -205,6 +205,10 @@ model User {
   // Rôle d'administration
   role UserRole @default(USER)
 
+  // Soft delete (for GDPR compliance while preserving tournament history)
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+
   // Teams cooldown
   leftTeamAt DateTime? // Timestamp of last team leave (for 24h cooldown)
 
@@ -257,6 +261,7 @@ model User {
   @@index([username])
   @@index([email])
   @@index([discordId])
+  @@index([isDeleted])
 }
 
 // ============================================

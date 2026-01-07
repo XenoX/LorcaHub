@@ -34,6 +34,7 @@ interface AuthContextType {
   toggleTradeVisibility: (isPublic: boolean) => Promise<void>;
   refreshUser: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+  restoreAccount: () => Promise<void>;
   isAuthenticated: boolean;
   isAdmin: boolean;
   isModerator: boolean;
@@ -213,6 +214,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  // Restore a soft-deleted account
+  const restoreAccount = async () => {
+    try {
+      const response = await axios.post<{ user: User }>(`${API_URL}/api/auth/restore-account`);
+      setUser(response.data.user);
+    } catch (error) {
+      console.error('Error restoring account:', error);
+      throw error;
+    }
+  };
+
   const value: AuthContextType = {
     user,
     token,
@@ -227,6 +239,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     toggleTradeVisibility,
     refreshUser,
     deleteAccount,
+    restoreAccount,
     isAuthenticated: !!user && !!token,
     isAdmin: user?.role === 'ADMIN',
     isModerator: user?.role === 'MODERATOR' || user?.role === 'ADMIN',

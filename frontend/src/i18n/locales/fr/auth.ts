@@ -25,4 +25,15 @@ export const auth = {
     missingToken: 'Token manquant',
     generic: 'Une erreur est survenue',
   },
+  accountRestoration: {
+    title: 'Compte supprimé',
+    message: 'Votre compte a été supprimé le {date}. Souhaitez-vous le restaurer ?',
+    messageNoDate: 'Votre compte a été supprimé. Souhaitez-vous le restaurer ?',
+    description: 'En restaurant votre compte, vous retrouverez accès à vos participations aux tournois passés.',
+    restoreButton: 'Restaurer mon compte',
+    cancelButton: 'Non merci',
+    restoring: 'Restauration en cours...',
+    success: 'Votre compte a été restauré avec succès !',
+    error: 'Échec de la restauration du compte. Veuillez réessayer.',
+  },
 };

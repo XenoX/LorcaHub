@@ -5,6 +5,7 @@ import { DiscordOAuthService } from '../services/auth/DiscordOAuthService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { env } from '../config/env';
 import { sanitizeUser } from '../utils/userSanitizer';
+import { prisma } from '../config/database';
 
 const router = Router();
 
@@ -224,11 +225,76 @@ router.get('/discord/callback', async (req: Request, res: Response) => {
     // Connexion ou inscription avec Discord
     const result = await AuthService.loginOrRegisterWithDiscord(discordUserInfo);
 
-    // Rediriger vers le frontend avec le token JWT
-    res.redirect(`${env.FRONTEND_URL}/auth/callback?token=${result.token}`);
+    // Build redirect URL with token and optional accountDeleted flag
+    let redirectUrl = `${env.FRONTEND_URL}/auth/callback?token=${result.token}`;
+    if (result.accountDeleted) {
+      redirectUrl += `&accountDeleted=true`;
+      if (result.deletedAt) {
+        redirectUrl += `&deletedAt=${result.deletedAt.toISOString()}`;
+      }
+    }
+
+    res.redirect(redirectUrl);
   } catch (error: any) {
     console.error('Error in Discord callback:', error);
     res.redirect(`${env.FRONTEND_URL}/login?error=authentication_failed`);
+  }
+});
+
+// ============================================
+// ACCOUNT RESTORATION
+// ============================================
+
+// Restore a soft-deleted account
+router.post('/restore-account', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+
+    // Find the user
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    if (!user.isDeleted) {
+      return res.status(400).json({ error: 'Account is not deleted' });
+    }
+
+    // Restore the account - update discordUsername and avatar from current Discord data
+    // The token already has the user ID, so we just need to restore the account
+    const restoredUser = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        isDeleted: false,
+        deletedAt: null,
+        email: null, // Clear the placeholder email, they can set a new one if needed
+      },
+    });
+
+    // Create fresh rankings if they don't exist
+    const existingRankings = await prisma.userRanking.findMany({
+      where: { userId },
+    });
+
+    if (existingRankings.length === 0) {
+      await prisma.userRanking.createMany({
+        data: [
+          { userId, format: 'INFINITY' },
+          { userId, format: 'CORE' },
+        ],
+      });
+    }
+
+    res.json({
+      message: 'Account restored successfully',
+      user: sanitizeUser(restoredUser),
+    });
+  } catch (error: any) {
+    console.error('Error restoring account:', error);
+    res.status(500).json({ error: 'Failed to restore account' });
   }
 });
 

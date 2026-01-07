@@ -17,6 +17,7 @@ router.get('/search', authenticate, async (req: AuthRequest, res: Response) => {
 
     const users = await prisma.user.findMany({
       where: {
+        isDeleted: false, // Exclude soft-deleted users from search
         OR: [
           {
             username: {
@@ -410,12 +411,12 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
   }
 });
 
-// Delete user account (GDPR - Right to erasure)
+// Delete user account (GDPR - Right to erasure with soft delete for tournament history)
 router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
 
-    // Delete user data in transaction
+    // Soft delete: anonymize user data but keep ID for tournament history integrity
     await prisma.$transaction(async (tx) => {
       // Delete deck likes
       await tx.deckLike.deleteMany({
@@ -455,9 +456,21 @@ router.delete('/me', authenticate, async (req: AuthRequest, res: Response) => {
         where: { userId },
       });
 
-      // Finally, delete the user account
-      await tx.user.delete({
+      // Anonymize user data instead of deleting (preserves tournament history)
+      // Keep discordId for potential account restoration
+      await tx.user.update({
         where: { id: userId },
+        data: {
+          username: null,
+          email: `deleted_${userId}@deleted.local`, // Unique placeholder to avoid constraint issues
+          password: null,
+          discordUsername: null,
+          avatar: null,
+          isDeleted: true,
+          deletedAt: new Date(),
+          // Keep discordId for account restoration
+          // Keep preferredLanguage, role (not personal data)
+        },
       });
     });
 
