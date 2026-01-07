@@ -71,16 +71,16 @@ export function MyTournamentsPage() {
       filtered = filtered.filter((tournament) => tournament.format === filters.format);
     }
 
-    // Sort: DRAFT first, then ONGOING, PUBLISHED, CANCELLED, COMPLETED last
+    // Sort: DRAFT first, then ONGOING, PUBLISHED, COMPLETED, CANCELLED last
     filtered.sort((a, b) => {
-      // Priority order: DRAFT (0), ONGOING (1), PUBLISHED (2), CANCELLED (3), COMPLETED (4)
+      // Priority order: DRAFT (0), ONGOING (1), PUBLISHED (2), COMPLETED (3), CANCELLED (4)
       const getPriority = (status: TournamentStatus) => {
         switch (status) {
           case TournamentStatus.DRAFT: return 0;
           case TournamentStatus.ONGOING: return 1;
           case TournamentStatus.PUBLISHED: return 2;
-          case TournamentStatus.CANCELLED: return 3;
-          case TournamentStatus.COMPLETED: return 4;
+          case TournamentStatus.COMPLETED: return 3;
+          case TournamentStatus.CANCELLED: return 4;
           default: return 5;
         }
       };
@@ -93,9 +93,9 @@ export function MyTournamentsPage() {
       }
 
       // Within same priority, sort by startDate
-      // For COMPLETED: most recent first (descending)
+      // For COMPLETED/CANCELLED: most recent first (descending)
       // For others: upcoming first (ascending)
-      if (a.status === TournamentStatus.COMPLETED) {
+      if (a.status === TournamentStatus.COMPLETED || a.status === TournamentStatus.CANCELLED) {
         return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
       }
       return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();

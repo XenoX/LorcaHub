@@ -24,5 +24,16 @@ export const auth = {
     authenticationFailed: 'Authentifizierung fehlgeschlagen. Bitte versuchen Sie es erneut',
     missingToken: 'Fehlender Token',
     generic: 'Ein Fehler ist aufgetreten',
-  }
+  },
+  accountRestoration: {
+    title: 'Konto gelöscht',
+    message: 'Ihr Konto wurde am {date} gelöscht. Möchten Sie es wiederherstellen?',
+    messageNoDate: 'Ihr Konto wurde gelöscht. Möchten Sie es wiederherstellen?',
+    description: 'Durch die Wiederherstellung Ihres Kontos erhalten Sie wieder Zugang zu Ihren vergangenen Turnierteilnahmen.',
+    restoreButton: 'Mein Konto wiederherstellen',
+    cancelButton: 'Nein danke',
+    restoring: 'Wiederherstellung...',
+    success: 'Ihr Konto wurde erfolgreich wiederhergestellt!',
+    error: 'Kontowiederherstellung fehlgeschlagen. Bitte versuchen Sie es erneut.',
+  },
 };

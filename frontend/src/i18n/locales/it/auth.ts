@@ -25,4 +25,15 @@ export const auth = {
       missingToken: 'Token mancante',
       generic: 'Si è verificato un errore',
     },
+    accountRestoration: {
+      title: 'Account eliminato',
+      message: 'Il tuo account è stato eliminato il {date}. Vuoi ripristinarlo?',
+      messageNoDate: 'Il tuo account è stato eliminato. Vuoi ripristinarlo?',
+      description: 'Ripristinando il tuo account, riavrai accesso alle tue partecipazioni ai tornei passati.',
+      restoreButton: 'Ripristina il mio account',
+      cancelButton: 'No grazie',
+      restoring: 'Ripristino in corso...',
+      success: 'Il tuo account è stato ripristinato con successo!',
+      error: 'Impossibile ripristinare l\'account. Riprova.',
+    },
   };
