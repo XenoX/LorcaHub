@@ -65,6 +65,17 @@ function getExpansionForCard(card: { setCode: string; variant?: string | null })
 }
 
 /**
+ * Vérifie si l'URL CardMarket correspond à une variante V2 ou plus (Enchanted, Iconic, Epic)
+ * V1 = version de base (Legendary, Rare), V2+ = versions spéciales
+ */
+function isVariantUrl(url: string): boolean {
+  const match = url.match(/-V(\d+)/);
+  if (!match) return false;
+  const version = parseInt(match[1], 10);
+  return version >= 2;
+}
+
+/**
  * Normalise un nom de carte pour la comparaison
  * - Remplace les différents types de tirets par le tiret standard
  * - Remplace les différents types d'apostrophes par l'apostrophe standard
@@ -270,7 +281,7 @@ async function main() {
           // Utiliser le pattern URL pour choisir le bon
           expansionMatches.sort((a, b) => a.idProduct - b.idProduct);
           const url = card.cardMarketUrl || '';
-          const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+          const isVariant = isVariantUrl(url);
           correctProduct = isVariant
             ? expansionMatches[expansionMatches.length - 1]  // V2/V3 = productId le plus élevé
             : expansionMatches[0];  // V1 = productId le plus bas
@@ -289,7 +300,7 @@ async function main() {
       if (!correctProduct) {
         matchingProducts.sort((a, b) => a.idProduct - b.idProduct);
         const url = card.cardMarketUrl || '';
-        const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+        const isVariant = isVariantUrl(url);
         correctProduct = isVariant
           ? matchingProducts[matchingProducts.length - 1]
           : matchingProducts[0];
@@ -386,7 +397,7 @@ async function main() {
               // Utiliser le pattern URL pour choisir le bon
               expansionMatches.sort((a, b) => a.idProduct - b.idProduct);
               const url = card.cardMarketUrl || '';
-              const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+              const isVariant = isVariantUrl(url);
               catalogProduct = isVariant
                 ? expansionMatches[expansionMatches.length - 1]  // V2/V3 = productId le plus élevé
                 : expansionMatches[0];  // V1 = productId le plus bas
@@ -400,7 +411,7 @@ async function main() {
           // Priorité 2: Fallback sur la logique URL si pas de match par expansion
           if (!catalogProduct) {
             const url = card.cardMarketUrl || '';
-            const isVariant = /-V\d+\?/.test(url) || /-V\d+$/.test(url);
+            const isVariant = isVariantUrl(url);
 
             // Trier par idProduct (croissant)
             matchingProducts.sort((a, b) => a.idProduct - b.idProduct);
