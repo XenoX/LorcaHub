@@ -1,0 +1,194 @@
+import { useState, useEffect, useRef } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CardWithCollectionInfo } from '@/types/collection.types';
+import { collectionService } from '@/services/collectionService';
+import { useLanguage } from '@/i18n/LanguageContext';
+import type { Card } from '@/types/card.types';
+
+interface ChapterCardImageItemProps {
+  cardInfo: CardWithCollectionInfo;
+  readOnly?: boolean;
+  onCardClick?: (card: Card) => void;
+}
+
+// Color to hex mapping for gradient borders
+const COLOR_HEX: Record<string, string> = {
+  'Amber': '#FFB800',
+  'Amethyst': '#9B59B6',
+  'Emerald': '#27AE60',
+  'Ruby': '#E74C3C',
+  'Sapphire': '#3498DB',
+  'Steel': '#95A5A6',
+};
+
+export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }: ChapterCardImageItemProps) {
+  const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity } = cardInfo;
+  const { language } = useLanguage();
+  const queryClient = useQueryClient();
+
+  const [quantity, setQuantity] = useState(initialQuantity);
+  const [foilQuantity, setFoilQuantity] = useState(initialFoilQuantity);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sync local state with props when they change (e.g., after batch update)
+  useEffect(() => {
+    setQuantity(initialQuantity);
+    setFoilQuantity(initialFoilQuantity);
+  }, [initialQuantity, initialFoilQuantity]);
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ newQuantity, newFoilQuantity }: { newQuantity: number; newFoilQuantity: number }) => {
+      return collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
+      queryClient.invalidateQueries({ queryKey: ['specialCards'] });
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+    },
+  });
+
+  // Debounced update effect
+  useEffect(() => {
+    if (readOnly) return;
+
+    if (debounceTimeout.current) {
+      clearTimeout(debounceTimeout.current);
+    }
+
+    if (quantity !== initialQuantity || foilQuantity !== initialFoilQuantity) {
+      debounceTimeout.current = setTimeout(() => {
+        updateMutation.mutate({ newQuantity: quantity, newFoilQuantity: foilQuantity });
+      }, 1000);
+    }
+
+    return () => {
+      if (debounceTimeout.current) {
+        clearTimeout(debounceTimeout.current);
+      }
+    };
+  }, [quantity, foilQuantity, readOnly]);
+
+  const handleQuantityChange = (newQuantity: number, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (readOnly || newQuantity < 0) return;
+    setQuantity(newQuantity);
+  };
+
+  const handleFoilQuantityChange = (newFoilQuantity: number, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (readOnly || newFoilQuantity < 0) return;
+    setFoilQuantity(newFoilQuantity);
+  };
+
+  const translation = card.translations.find(t => t.language === language) || card.translations[0];
+  const cardName = translation?.name || '';
+  const cardImageUrl = translation?.imageUrl || card.imageUrl;
+
+  // Determine which counters to show
+  const showNonFoilCounter = card.hasNonFoil;
+  const showFoilCounter = card.hasFoil;
+
+  // Build border style based on card colors
+  const getBorderStyle = (): React.CSSProperties => {
+    if (card.colors.length === 0) {
+      return { border: '3px solid #374151' }; // gray-700
+    }
+
+    if (card.colors.length === 1) {
+      const color = COLOR_HEX[card.colors[0]] || '#374151';
+      return { border: `3px solid ${color}` };
+    }
+
+    // Multiple colors: gradient border
+    const gradientColors = card.colors.map(c => COLOR_HEX[c] || '#374151').join(', ');
+    return {
+      border: '3px solid transparent',
+      backgroundImage: `linear-gradient(#1F2937, #1F2937), linear-gradient(135deg, ${gradientColors})`,
+      backgroundOrigin: 'border-box',
+      backgroundClip: 'padding-box, border-box',
+    };
+  };
+
+  // Check if card is owned
+  const isOwned = quantity > 0 || foilQuantity > 0;
+
+  return (
+    <div
+      className={`bg-gray-800 rounded-xl overflow-hidden transition-all hover:scale-[1.02] cursor-pointer ${
+        !isOwned ? 'opacity-70' : ''
+      }`}
+      style={getBorderStyle()}
+      onClick={() => onCardClick?.(card)}
+    >
+      {/* Card Image */}
+      <div className="relative aspect-[5/7]">
+        {!imageLoaded && (
+          <div className="absolute inset-0 bg-gray-700 animate-pulse" />
+        )}
+        <img
+          src={cardImageUrl}
+          alt={cardName}
+          className={`w-full h-full object-cover transition-opacity duration-300 ${
+            imageLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+          loading="lazy"
+          onLoad={() => setImageLoaded(true)}
+        />
+      </div>
+
+      {/* Quantity Controls */}
+      <div className="p-1.5 flex items-center justify-center gap-4">
+        {/* Normal quantity */}
+        {showNonFoilCounter && (
+          readOnly ? (
+            <span className="text-xs font-bold text-white">{quantity}</span>
+          ) : (
+            <div className="flex items-center gap-0.5">
+              <button
+                onClick={(e) => handleQuantityChange(quantity - 1, e)}
+                className="w-5 h-5 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-xs text-white"
+                disabled={quantity === 0}
+              >
+                −
+              </button>
+              <span className="w-5 text-xs font-bold text-white text-center">{quantity}</span>
+              <button
+                onClick={(e) => handleQuantityChange(quantity + 1, e)}
+                className="w-5 h-5 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-xs text-white"
+              >
+                +
+              </button>
+            </div>
+          )
+        )}
+
+        {/* Foil quantity */}
+        {showFoilCounter && (
+          readOnly ? (
+            <span className="text-xs font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400">
+              {foilQuantity}
+            </span>
+          ) : (
+            <div className="flex items-center gap-0.5">
+              <button
+                onClick={(e) => handleFoilQuantityChange(foilQuantity - 1, e)}
+                className="w-5 h-5 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-xs text-white"
+                disabled={foilQuantity === 0}
+              >
+                −
+              </button>
+              <span className="w-5 text-xs font-bold text-white text-center">{foilQuantity}</span>
+              <button
+                onClick={(e) => handleFoilQuantityChange(foilQuantity + 1, e)}
+                className="w-5 h-5 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-xs text-white"
+              >
+                +
+              </button>
+            </div>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
