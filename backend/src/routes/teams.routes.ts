@@ -17,6 +17,7 @@ const createTeamSchema = z.object({
   location: z.string().max(200).optional(),
   locationLat: z.coerce.number().min(-90).max(90).optional(), // coerce to handle Prisma Decimal serialized as string
   locationLng: z.coerce.number().min(-180).max(180).optional(), // coerce to handle Prisma Decimal serialized as string
+  countryCode: z.string().max(2).optional(),
   isRecruiting: z.boolean().optional().default(true),
 });
 
@@ -28,6 +29,7 @@ const updateTeamSchema = z.object({
   location: z.string().max(200).optional(),
   locationLat: z.coerce.number().min(-90).max(90).optional(), // coerce to handle Prisma Decimal serialized as string
   locationLng: z.coerce.number().min(-180).max(180).optional(), // coerce to handle Prisma Decimal serialized as string
+  countryCode: z.string().max(2).optional(),
   isRecruiting: z.boolean().optional(),
 });
 
