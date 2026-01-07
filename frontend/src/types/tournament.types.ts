@@ -498,6 +498,8 @@ export interface MyTournamentWithRoles {
   isPublic: boolean;
   imageUrl?: string | null;
   structure: TournamentStructure;
+  timezone: string;
+  organizedBy?: string | null;
   creator: {
     id: string;
     username: string | null;

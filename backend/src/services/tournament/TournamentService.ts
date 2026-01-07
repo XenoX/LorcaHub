@@ -406,6 +406,8 @@ export class TournamentService {
         isPublic: tournament.isPublic,
         imageUrl: tournament.imageUrl,
         structure: tournament.structure,
+        timezone: tournament.timezone,
+        organizedBy: tournament.organizedBy,
         creator: tournament.creator,
         approvedPlayers: tournament._count.participants,
         userRoles,
