@@ -2,10 +2,21 @@ import { useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { ColorIcons } from '../cards/ColorIcon';
-import type { DeckWithCards, DeckCard } from '../../types/deck.types';
+import type { DeckCard } from '../../types/deck.types';
+
+// Minimal deck type that works with both DeckWithCards and DeckSummary
+interface DeckForSelection {
+  id: string;
+  name: string;
+  colors: string[];
+  // totalCards from DeckSummary (main deck only, pre-calculated)
+  totalCards?: number;
+  // deckCards from DeckWithCards (for fallback calculation)
+  deckCards?: DeckCard[];
+}
 
 interface DeckSelectorInlineProps {
-  decks: DeckWithCards[];
+  decks: DeckForSelection[];
   selectedDeckId: string | null;
   onSelectDeck: (deckId: string) => void;
   isLoading?: boolean;
@@ -117,10 +128,11 @@ export function DeckSelectorInline({
         >
           {decks.map((deck) => {
             const isSelected = selectedDeckId === deck.id;
-            const mainDeckCount = deck.deckCards?.reduce(
+            // Use pre-calculated totalCards from DeckSummary, or calculate from deckCards
+            const mainDeckCount = deck.totalCards ?? deck.deckCards?.reduce(
               (sum: number, c: DeckCard) => sum + (c.isSideboard ? 0 : c.quantity),
               0
-            ) || 0;
+            ) ?? 0;
 
             return (
               <button

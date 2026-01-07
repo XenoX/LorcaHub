@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { deckService } from '../services/deckService';
+import { deckService, type DecksResponse, type DecksSummaryResponse } from '../services/deckService';
+import type { TeamDecksSummaryResponse } from '../types/deck.types';
 import { teamService } from '../services/teamService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -16,7 +17,7 @@ import { MobileDecksBar } from '../components/decks/MobileDecksBar';
 import { CreateDeckModal } from '../components/decks/CreateDeckModal';
 import { ImportDecksModal } from '../components/decks/ImportDecksModal';
 import { BottomSheet } from '../components/collection/BottomSheet';
-import { DeckFormat } from '../types/deck.types';
+import { DeckFormat, type DeckWithCards, type DeckSummary } from '../types/deck.types';
 import { LORCANA_COLORS } from '../types/card.types';
 import { exportDecksAsJSON, downloadJSON } from '../utils/deckExport';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
@@ -24,6 +25,9 @@ import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareCont
 import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { Globe, Crown, FolderOpen, UsersRound, ArrowUpDown } from 'lucide-react';
+
+// Union type for deck list responses
+type DecksListResponse = DecksResponse | DecksSummaryResponse;
 
 type TabType = 'community' | 'official' | 'myDecks' | 'teamDecks';
 type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc';
@@ -165,7 +169,7 @@ function DecksPageContent() {
     archetypes: deckFilters.tags.length > 0 ? deckFilters.tags : undefined,
     showOnlyLiked: activeTab === 'community' && deckFilters.liked ? true : undefined,
     showOnlyOfficial: activeTab === 'official' ? true : activeTab === 'community' ? false : undefined,
-    limit: 20,
+    limit: 18,
   };
 
   // Fetch decks with pagination
@@ -175,21 +179,22 @@ function DecksPageContent() {
     hasNextPage,
     isFetchingNextPage,
     isLoading,
-  } = useInfiniteQuery({
+  } = useInfiniteQuery<DecksListResponse, Error, { pages: DecksListResponse[]; pageParams: number[] }>({
     queryKey: ['decks', activeTab, queryParams, sortOption],
-    queryFn: ({ pageParam = 0 }) => {
+    queryFn: async ({ pageParam }): Promise<DecksListResponse> => {
+      const offset = pageParam as number;
       if (activeTab === 'community') {
-        // Community decks: pass sort params
-        return deckService.getPublicDecks({ ...queryParams, offset: pageParam, sortBy, sortOrder });
+        // Community decks: pass sort params (returns DeckSummary)
+        return deckService.getPublicDecks({ ...queryParams, offset, sortBy, sortOrder });
       } else if (activeTab === 'official') {
-        // Official decks: no custom sort (uses special sorting)
-        return deckService.getPublicDecks({ ...queryParams, offset: pageParam });
+        // Official decks: no custom sort (returns DeckSummary)
+        return deckService.getPublicDecks({ ...queryParams, offset });
       } else {
-        // Only fetch user decks if authenticated
+        // Only fetch user decks if authenticated (returns DeckWithCards)
         if (!user) {
-          return Promise.resolve({ decks: [], total: 0, hasMore: false });
+          return { decks: [], total: 0, hasMore: false };
         }
-        return deckService.getAllDecks({ ...queryParams, offset: pageParam, sortBy, sortOrder });
+        return deckService.getAllDecks({ ...queryParams, offset, sortBy, sortOrder });
       }
     },
     getNextPageParam: (lastPage, allPages) => {
@@ -200,68 +205,62 @@ function DecksPageContent() {
     initialPageParam: 0,
   });
 
-  // Fetch user teams for teamDecks tab
+  // Fetch user teams for teamDecks tab (to check if user has teams)
   const { data: userTeams } = useQuery({
     queryKey: ['userTeams'],
     queryFn: () => teamService.getUserTeams(),
     enabled: !!user,
   });
 
-  // Combine createdTeam + memberTeams
-  const allTeams = useMemo(() => {
-    if (!userTeams) return [];
-    const teams = [...userTeams.memberTeams];
-    if (userTeams.createdTeam) teams.unshift(userTeams.createdTeam);
-    // Deduplicate by ID
-    return teams.filter((t, i, arr) => arr.findIndex(x => x.id === t.id) === i);
+  // Check if user has teams
+  const hasTeams = useMemo(() => {
+    if (!userTeams) return false;
+    return userTeams.memberTeams.length > 0 || !!userTeams.createdTeam;
   }, [userTeams]);
 
-  // Fetch team decks when teamDecks tab is active
-  const { data: teamDecksData, isLoading: isLoadingTeamDecks } = useQuery({
-    queryKey: ['allTeamDecks', allTeams.map(t => t.id)],
-    queryFn: async () => {
-      const results = await Promise.all(
-        allTeams.map(team => deckService.getTeamDecks(team.id))
-      );
-      return results.flat();
+  // Build query params for team decks
+  const teamDecksQueryParams = {
+    format: deckFilters.format,
+    colors: sortedColorFilters,
+    archetypes: deckFilters.tags.length > 0 ? deckFilters.tags : undefined,
+    limit: 18,
+  };
+
+  // Fetch team decks with pagination (infinite scroll)
+  const {
+    data: teamDecksData,
+    fetchNextPage: fetchNextTeamDecksPage,
+    hasNextPage: hasNextTeamDecksPage,
+    isFetchingNextPage: isFetchingNextTeamDecksPage,
+    isLoading: isLoadingTeamDecks,
+  } = useInfiniteQuery<TeamDecksSummaryResponse, Error, { pages: TeamDecksSummaryResponse[]; pageParams: number[] }>({
+    queryKey: ['teamDecksForUser', teamDecksQueryParams, sortOption],
+    queryFn: async ({ pageParam }): Promise<TeamDecksSummaryResponse> => {
+      const offset = pageParam as number;
+      return deckService.getTeamDecksForUser({
+        ...teamDecksQueryParams,
+        offset,
+        sortBy,
+        sortOrder,
+      });
     },
-    enabled: activeTab === 'teamDecks' && allTeams.length > 0,
+    getNextPageParam: (lastPage, allPages) => {
+      if (!lastPage.hasMore) return undefined;
+      return allPages.reduce((acc, page) => acc + page.decks.length, 0);
+    },
+    enabled: activeTab === 'teamDecks' && !!user && hasTeams,
+    initialPageParam: 0,
   });
 
   // Flatten all pages into a single array
-  const allDecks = data?.pages.flatMap(page => page.decks) ?? [];
-
-  // Filter team decks by selected filters (frontend filtering)
-  const filteredTeamDecks = useMemo(() => {
-    if (!teamDecksData) return [];
-    return teamDecksData.filter(deck => {
-      // Filter by format (must match format AND be valid for that format)
-      if (deckFilters.format) {
-        if (deck.format !== deckFilters.format) return false;
-        if (!deck.isValid) return false;
-      }
-      // Filter by colors (deck must have ALL selected colors)
-      if (deckFilters.colors.length > 0) {
-        const deckColors = deck.colors || [];
-        if (!deckFilters.colors.every(c => deckColors.includes(c))) return false;
-      }
-      // Filter by archetypes/tags
-      if (deckFilters.tags.length > 0) {
-        const deckTags = deck.archetypes || [];
-        if (!deckFilters.tags.some(t => deckTags.includes(t))) return false;
-      }
-      // Filter by collection percentage
-      if (deckFilters.collectionMin > 0) {
-        if (deck.collectionPercentage === undefined) return true;
-        if (deck.collectionPercentage < deckFilters.collectionMin) return false;
-      }
-      return true;
-    });
-  }, [teamDecksData, deckFilters]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const allDecks = (data?.pages.flatMap((page: any) => page.decks) ?? []) as (DeckSummary | DeckWithCards)[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const allTeamDecks = (teamDecksData?.pages.flatMap((page: any) => page.decks) ?? []) as DeckSummary[];
 
   // Filter by collection percentage (frontend only) - threshold minimum
-  const decks = activeTab === 'teamDecks'
-    ? filteredTeamDecks
+  const decks: (DeckSummary | DeckWithCards)[] = activeTab === 'teamDecks'
+    ? allTeamDecks
     : user && deckFilters.collectionMin > 0
       ? allDecks.filter(deck => {
           if (deck.collectionPercentage === undefined) return true; // Show decks without collection data
@@ -307,21 +306,29 @@ function DecksPageContent() {
   };
 
   const handleExportAllDecks = () => {
-    if (!decks || decks.length === 0) return;
+    // Export is only for "My Decks" which are DeckWithCards
+    if (!allDecks || allDecks.length === 0) return;
 
-    const jsonContent = exportDecksAsJSON(decks);
+    // Cast to DeckWithCards[] since this is only called for myDecks tab
+    const jsonContent = exportDecksAsJSON(allDecks as DeckWithCards[]);
     const filename = `my_lorcahub_decks_${new Date().toISOString().split('T')[0]}.json`;
     downloadJSON(jsonContent, filename);
   };
 
   // Infinite scroll: observe the loadMoreRef element
   useEffect(() => {
-    if (!loadMoreRef.current || !hasNextPage || isFetchingNextPage) return;
+    // Determine which pagination to use based on active tab
+    const isTeamTab = activeTab === 'teamDecks';
+    const currentHasNextPage = isTeamTab ? hasNextTeamDecksPage : hasNextPage;
+    const currentIsFetching = isTeamTab ? isFetchingNextTeamDecksPage : isFetchingNextPage;
+    const currentFetchNext = isTeamTab ? fetchNextTeamDecksPage : fetchNextPage;
+
+    if (!loadMoreRef.current || !currentHasNextPage || currentIsFetching) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
-          fetchNextPage();
+          currentFetchNext();
         }
       },
       { threshold: 0.1 }
@@ -330,7 +337,7 @@ function DecksPageContent() {
     observer.observe(loadMoreRef.current);
 
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [activeTab, hasNextPage, isFetchingNextPage, fetchNextPage, hasNextTeamDecksPage, isFetchingNextTeamDecksPage, fetchNextTeamDecksPage]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex flex-col">
@@ -479,7 +486,7 @@ function DecksPageContent() {
                 <DeckCard
                   key={deck.id}
                   deck={deck}
-                  onDelete={activeTab === 'myDecks' && user && deck.userId === user.id ? handleDeleteDeck : undefined}
+                  onDelete={activeTab === 'myDecks' && user && ('userId' in deck ? deck.userId === user.id : deck.user?.id === user.id) ? handleDeleteDeck : undefined}
                   showCreator={activeTab === 'community' || activeTab === 'official' || activeTab === 'teamDecks'}
                   isSelected={isSelected(deck.id)}
                   onToggleSelect={toggleDeckSelection}
@@ -488,10 +495,10 @@ function DecksPageContent() {
               ))}
             </div>
 
-            {/* Infinite scroll trigger - not for teamDecks since they're loaded at once */}
-            {activeTab !== 'teamDecks' && hasNextPage && (
+            {/* Infinite scroll trigger */}
+            {((activeTab === 'teamDecks' && hasNextTeamDecksPage) || (activeTab !== 'teamDecks' && hasNextPage)) && (
               <div ref={loadMoreRef} className="flex justify-center py-8">
-                {isFetchingNextPage && (
+                {(activeTab === 'teamDecks' ? isFetchingNextTeamDecksPage : isFetchingNextPage) && (
                   <LoadingSpinner size="md" />
                 )}
               </div>
@@ -535,7 +542,7 @@ function DecksPageContent() {
                     </a>
                   </div>
                 </div>
-              ) : allTeams.length === 0 ? (
+              ) : !hasTeams ? (
                 <div className="max-w-md mx-auto">
                   <div className="text-gray-400 text-xl mb-4">{t.decks.noTeamYet}</div>
                   <p className="text-gray-500 mb-8">{t.decks.noTeamYetMessage}</p>

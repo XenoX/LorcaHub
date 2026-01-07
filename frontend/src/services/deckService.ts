@@ -1,16 +1,25 @@
 import { api } from './api';
 import type {
   DeckWithCards,
+  DeckSummary,
   CreateDeckRequest,
   UpdateDeckRequest,
   AddCardToDeckRequest,
   DeckValidationResult,
   DeckFormat,
   DeckCollectionStats,
+  TeamDecksResponse,
+  TeamDecksSummaryResponse,
 } from '../types/deck.types';
 
 export interface DecksResponse {
   decks: DeckWithCards[];
+  total: number;
+  hasMore: boolean;
+}
+
+export interface DecksSummaryResponse {
+  decks: DeckSummary[];
   total: number;
   hasMore: boolean;
 }
@@ -28,18 +37,18 @@ export interface GetDecksParams {
 
 export const deckService = {
   /**
-   * Get all decks for the authenticated user
+   * Get all decks for the authenticated user (returns lightweight DeckSummary)
    */
-  async getAllDecks(params: GetDecksParams): Promise<DecksResponse> {
-    const response = await api.get<DecksResponse>('/decks', { params });
+  async getAllDecks(params: GetDecksParams): Promise<DecksSummaryResponse> {
+    const response = await api.get<DecksSummaryResponse>('/decks', { params });
     return response.data;
   },
 
   /**
-   * Get all public decks
+   * Get all public decks (returns lightweight DeckSummary)
    */
-  async getPublicDecks(params: GetDecksParams): Promise<DecksResponse> {
-    const response = await api.get<DecksResponse>('/decks/public', { params });
+  async getPublicDecks(params: GetDecksParams): Promise<DecksSummaryResponse> {
+    const response = await api.get<DecksSummaryResponse>('/decks/public', { params });
     return response.data;
   },
 
@@ -212,12 +221,56 @@ export const deckService = {
   },
 
   /**
-   * Get all decks shared within a team
+   * Get all decks shared within a team (paginated)
    */
-  async getTeamDecks(teamId: string, language?: string): Promise<DeckWithCards[]> {
-    const response = await api.get<DeckWithCards[]>(`/teams/${teamId}/decks`, {
-      params: { language },
+  async getTeamDecks(
+    teamId: string,
+    params: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      colors?: string[];
+    } = {}
+  ): Promise<TeamDecksResponse> {
+    const { page = 1, limit = 12, search, colors } = params;
+    const response = await api.get<TeamDecksResponse>(`/teams/${teamId}/decks`, {
+      params: {
+        page,
+        limit,
+        search: search || undefined,
+        colors: colors?.length ? colors.join(',') : undefined,
+      },
     });
+    return response.data;
+  },
+
+  /**
+   * Get ALL decks shared within a team (no pagination - for DecksPage aggregation)
+   * @deprecated Use getTeamDecksForUser instead
+   */
+  async getAllTeamDecks(teamId: string): Promise<DeckWithCards[]> {
+    // Request with high limit to get all decks
+    const response = await api.get<TeamDecksResponse>(`/teams/${teamId}/decks`, {
+      params: { limit: 1000 },
+    });
+    // Map DeckSummary to DeckWithCards-compatible format
+    return response.data.decks.map(deck => ({
+      ...deck,
+      userId: deck.user.id,
+      description: null,
+      archetypes: [],
+      isValid: deck.isValidInfinity,
+      sharedWithTeam: true,
+      createdAt: deck.updatedAt,
+      deckCards: [],
+    })) as DeckWithCards[];
+  },
+
+  /**
+   * Get all decks shared with any team the user is a member of (with pagination for infinite scroll)
+   */
+  async getTeamDecksForUser(params: GetDecksParams = {}): Promise<TeamDecksSummaryResponse> {
+    const response = await api.get<TeamDecksSummaryResponse>('/decks/team-decks', { params });
     return response.data;
   },
 

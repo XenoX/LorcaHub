@@ -84,6 +84,39 @@ router.get('/public', async (req: Request, res: Response) => {
   }
 });
 
+// Get all team decks for the user (aggregated from all teams) - for infinite scroll
+// Must be BEFORE /:id to avoid being captured as a deck ID
+router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder } = req.query;
+
+    // Parse array parameters
+    const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
+    const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
+
+    // Validate sort parameters
+    const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : 'updatedAt';
+    const validSortOrder = sortOrder === 'asc' || sortOrder === 'desc' ? sortOrder : 'desc';
+
+    const result = await DeckService.getAllTeamDecksForUser(
+      req.userId!,
+      {
+        format: format as 'INFINITY' | 'CORE' | undefined,
+        colors: colorArray,
+        archetypes: archetypeArray,
+        offset: offset ? parseInt(offset as string) : 0,
+        limit: limit ? parseInt(limit as string) : 20,
+        sortBy: validSortBy,
+        sortOrder: validSortOrder,
+      }
+    );
+
+    res.json(result);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Public route: Get deck by ID (no authentication required)
 router.get('/:id', async (req: Request, res: Response) => {
   try {

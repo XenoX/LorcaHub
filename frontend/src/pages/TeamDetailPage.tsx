@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { teamService } from '../services/teamService';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
@@ -62,8 +62,24 @@ export function TeamDetailPage() {
 
   // Team decks filter state
   const [deckSearchQuery, setDeckSearchQuery] = useState('');
+  const [debouncedDeckSearch, setDebouncedDeckSearch] = useState('');
   const [deckColorFilter, setDeckColorFilter] = useState<string[]>([]);
+  const [deckPage, setDeckPage] = useState(1);
   const allColors = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+
+  // Debounce search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedDeckSearch(deckSearchQuery);
+      setDeckPage(1); // Reset to first page on search change
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [deckSearchQuery]);
+
+  // Reset page when color filter changes
+  useEffect(() => {
+    setDeckPage(1);
+  }, [deckColorFilter]);
 
   // Fetch team details
   const {
@@ -95,12 +111,21 @@ export function TeamDetailPage() {
   const canRemoveMembers = hasMinimumRole(currentUserRole, TeamMemberRole.MODERATOR);
   const canAssignRoles = hasMinimumRole(currentUserRole, TeamMemberRole.ADMINISTRATOR);
 
-  // Fetch team decks if user is a member
-  const { data: teamDecks, isLoading: isLoadingDecks } = useQuery({
-    queryKey: ['teamDecks', id, language],
-    queryFn: () => deckService.getTeamDecks(id!, language),
+  // Fetch team decks if user is a member (paginated with server-side filters)
+  const { data: teamDecksResponse, isLoading: isLoadingDecks, isFetching: isFetchingDecks } = useQuery({
+    queryKey: ['teamDecks', id, deckPage, debouncedDeckSearch, deckColorFilter],
+    queryFn: () => deckService.getTeamDecks(id!, {
+      page: deckPage,
+      limit: 12,
+      search: debouncedDeckSearch || undefined,
+      colors: deckColorFilter.length > 0 ? deckColorFilter : undefined,
+    }),
     enabled: !!id && !!user && !!isMember,
+    placeholderData: keepPreviousData, // Keep previous data while loading new page
   });
+  const teamDecks = teamDecksResponse?.decks;
+  const totalDecks = teamDecksResponse?.total ?? 0;
+  const totalPages = Math.ceil(totalDecks / 12);
 
   // Fetch user's teams to check if they already have a team
   const { data: userTeams } = useQuery({
@@ -761,97 +786,185 @@ export function TeamDetailPage() {
                 </span>
               </div>
 
-              {/* Deck filters */}
-              {teamDecks && teamDecks.length > 0 && (
-                <div className="flex flex-wrap items-center gap-4 mb-4">
-                  {/* Search input */}
-                  <div className="relative flex-1 min-w-[200px]">
-                    <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <input
-                      type="text"
-                      placeholder={t.teams?.deckSearchPlaceholder || 'Name, creator...'}
-                      value={deckSearchQuery}
-                      onChange={(e) => setDeckSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-8 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 text-sm"
-                    />
-                    {deckSearchQuery && (
-                      <button
-                        onClick={() => setDeckSearchQuery('')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Color filter */}
-                  <div className="flex items-center gap-1">
-                    {allColors.map((color) => (
-                      <button
-                        key={color}
-                        onClick={() => {
-                          setDeckColorFilter(prev =>
-                            prev.includes(color)
-                              ? prev.filter(c => c !== color)
-                              : [...prev, color]
-                          );
-                        }}
-                        className={`p-1 rounded-lg transition-all ${
-                          deckColorFilter.includes(color)
-                            ? 'bg-gray-600 ring-2 ring-purple-500'
-                            : 'hover:bg-gray-700 opacity-50 hover:opacity-100'
-                        }`}
-                      >
-                        <ColorIcon color={color} size="sm" />
-                      </button>
-                    ))}
-                    {deckColorFilter.length > 0 && (
-                      <button
-                        onClick={() => setDeckColorFilter([])}
-                        className="ml-2 text-xs text-gray-400 hover:text-white transition-colors"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
+              {/* Deck filters - always visible */}
+              <div className="flex flex-wrap items-center gap-4 mb-4">
+                {/* Search input */}
+                <div className="relative flex-1 min-w-[200px]">
+                  <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input
+                    type="text"
+                    placeholder={t.teams?.deckSearchPlaceholder || 'Name, creator...'}
+                    value={deckSearchQuery}
+                    onChange={(e) => setDeckSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-8 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 text-sm"
+                  />
+                  {deckSearchQuery && (
+                    <button
+                      onClick={() => setDeckSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
-              )}
+
+                {/* Color filter */}
+                <div className="flex items-center gap-1">
+                  {allColors.map((color) => (
+                    <button
+                      key={color}
+                      onClick={() => {
+                        setDeckColorFilter(prev =>
+                          prev.includes(color)
+                            ? prev.filter(c => c !== color)
+                            : [...prev, color]
+                        );
+                      }}
+                      className={`p-1 rounded-lg transition-all ${
+                        deckColorFilter.includes(color)
+                          ? 'bg-gray-600 ring-2 ring-purple-500'
+                          : 'hover:bg-gray-700 opacity-50 hover:opacity-100'
+                      }`}
+                    >
+                      <ColorIcon color={color} size="sm" />
+                    </button>
+                  ))}
+                  {deckColorFilter.length > 0 && (
+                    <button
+                      onClick={() => setDeckColorFilter([])}
+                      className="ml-2 text-xs text-gray-400 hover:text-white transition-colors"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                {/* Total count */}
+                {totalDecks > 0 && (
+                  <span className="text-sm text-gray-400">
+                    {totalDecks} deck{totalDecks > 1 ? 's' : ''}
+                  </span>
+                )}
+              </div>
 
               {isLoadingDecks ? (
                 <div className="flex items-center justify-center py-12">
                   <LoadingSpinner />
                 </div>
               ) : teamDecks && teamDecks.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {teamDecks
-                    .filter((deck) => {
-                      // Text search filter
-                      if (deckSearchQuery) {
-                        const query = deckSearchQuery.toLowerCase();
-                        const matchesName = deck.name.toLowerCase().includes(query);
-                        const matchesUsername = deck.user?.username?.toLowerCase().includes(query);
-                        const matchesDiscord = deck.user?.discordUsername?.toLowerCase().includes(query);
-                        if (!matchesName && !matchesUsername && !matchesDiscord) {
-                          return false;
-                        }
-                      }
-                      // Color filter
-                      if (deckColorFilter.length > 0) {
-                        const hasAllColors = deckColorFilter.every(color => deck.colors.includes(color));
-                        if (!hasAllColors) {
-                          return false;
-                        }
-                      }
-                      return true;
-                    })
-                    .map((deck) => (
+                <>
+                  <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 transition-opacity duration-200 ${isFetchingDecks ? 'opacity-50' : ''}`}>
+                    {teamDecks.map((deck) => (
                       <DeckCard key={deck.id} deck={deck} showCreator />
                     ))}
-                </div>
+                  </div>
+
+                  {/* Pagination */}
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-1 mt-6">
+                      {/* First page */}
+                      <button
+                        onClick={() => setDeckPage(1)}
+                        disabled={deckPage === 1}
+                        className="p-2 rounded-lg bg-gray-700 text-gray-300 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        title="First page"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                        </svg>
+                      </button>
+                      {/* Previous */}
+                      <button
+                        onClick={() => setDeckPage(p => Math.max(1, p - 1))}
+                        disabled={deckPage === 1}
+                        className="p-2 rounded-lg bg-gray-700 text-gray-300 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+
+                      {/* Page numbers */}
+                      <div className="flex items-center gap-1 mx-2">
+                        {(() => {
+                          const pages: (number | 'ellipsis')[] = [];
+                          const showPages = 5; // Max pages to show
+
+                          if (totalPages <= showPages + 2) {
+                            // Show all pages
+                            for (let i = 1; i <= totalPages; i++) pages.push(i);
+                          } else {
+                            // Always show first page
+                            pages.push(1);
+
+                            // Calculate range around current page
+                            let start = Math.max(2, deckPage - 1);
+                            let end = Math.min(totalPages - 1, deckPage + 1);
+
+                            // Adjust if at edges
+                            if (deckPage <= 3) {
+                              end = 4;
+                            } else if (deckPage >= totalPages - 2) {
+                              start = totalPages - 3;
+                            }
+
+                            // Add ellipsis before if needed
+                            if (start > 2) pages.push('ellipsis');
+
+                            // Add middle pages
+                            for (let i = start; i <= end; i++) pages.push(i);
+
+                            // Add ellipsis after if needed
+                            if (end < totalPages - 1) pages.push('ellipsis');
+
+                            // Always show last page
+                            pages.push(totalPages);
+                          }
+
+                          return pages.map((page, idx) =>
+                            page === 'ellipsis' ? (
+                              <span key={`ellipsis-${idx}`} className="px-2 text-gray-500">...</span>
+                            ) : (
+                              <button
+                                key={page}
+                                onClick={() => setDeckPage(page)}
+                                className={`min-w-[36px] h-9 rounded-lg font-medium transition-colors ${
+                                  page === deckPage
+                                    ? 'bg-purple-600 text-white'
+                                    : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                                }`}
+                              >
+                                {page}
+                              </button>
+                            )
+                          );
+                        })()}
+                      </div>
+
+                      {/* Next */}
+                      <button
+                        onClick={() => setDeckPage(p => Math.min(totalPages, p + 1))}
+                        disabled={deckPage === totalPages}
+                        className="p-2 rounded-lg bg-gray-700 text-gray-300 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                      {/* Last page */}
+                      <button
+                        onClick={() => setDeckPage(totalPages)}
+                        disabled={deckPage === totalPages}
+                        className="p-2 rounded-lg bg-gray-700 text-gray-300 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        title="Last page"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                        </svg>
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="text-center py-12">
                   <svg className="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
