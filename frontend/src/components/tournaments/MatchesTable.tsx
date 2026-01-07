@@ -400,6 +400,20 @@ export function MatchesTable({
     return true;
   };
 
+  // Helper function to get player display name (handles deleted users)
+  const getPlayerDisplayName = (player: { username?: string | null; discordUsername?: string | null } | null | undefined): string => {
+    if (!player) return '-';
+    if (player.username) return player.username;
+    if (player.discordUsername) return player.discordUsername;
+    return t.tournaments.matches.deletedUser || '[Deleted user]';
+  };
+
+  // Check if a player is a deleted user
+  const isDeletedUser = (player: { username?: string | null; discordUsername?: string | null } | null | undefined): boolean => {
+    if (!player) return false;
+    return !player.username && !player.discordUsername;
+  };
+
   if (matches.length === 0) {
     return (
       <div className="text-center py-12 text-gray-400">
@@ -492,7 +506,7 @@ export function MatchesTable({
                       <>
                         <Avatar
                           src={match.player1.avatar}
-                          alt={match.player1.username || match.player1.discordUsername || 'Player 1'}
+                          alt={getPlayerDisplayName(match.player1)}
                           size="sm"
                           className="shrink-0"
                         />
@@ -505,7 +519,9 @@ export function MatchesTable({
                             }
                           }}
                           className={`${
-                            match.player1Id === currentUserId
+                            isDeletedUser(match.player1)
+                              ? 'text-gray-500 italic cursor-default'
+                              : match.player1Id === currentUserId
                               ? 'text-purple-400 font-bold underline decoration-purple-400/50'
                               : match.winnerId === match.player1Id
                               ? 'text-white font-semibold'
@@ -514,16 +530,17 @@ export function MatchesTable({
                               : isPlayerDropped(match.player1Id)
                               ? 'text-red-400'
                               : 'text-gray-300'
-                          } ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                          } ${!isDeletedUser(match.player1) && onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                          disabled={isDeletedUser(match.player1)}
                         >
-                          {match.player1.username || match.player1.discordUsername}
+                          {getPlayerDisplayName(match.player1)}
                         </button>
                         {/* Deck colors for public decklists or completed tournament */}
                         {(tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleViewDecklist(match.player1Id, match.player1?.username || match.player1?.discordUsername || 'Player 1');
+                              handleViewDecklist(match.player1Id, getPlayerDisplayName(match.player1));
                             }}
                             className="flex items-center gap-0.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                           >
@@ -541,7 +558,7 @@ export function MatchesTable({
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleViewDecklist(match.player1Id, match.player1?.username || match.player1?.discordUsername || 'Player 1');
+                              handleViewDecklist(match.player1Id, getPlayerDisplayName(match.player1));
                             }}
                             className="text-gray-400 hover:text-purple-400 transition-colors"
                             title={t.tournaments.matches.viewDecklistButton || 'View decklist'}
@@ -569,7 +586,7 @@ export function MatchesTable({
                     <div className={`flex items-center gap-2 whitespace-nowrap ${match.player2Id && duplicatePlayers.has(match.player2Id) ? 'px-2 py-1 bg-red-900/30 border border-red-600 rounded-lg' : ''}`}>
                       <Avatar
                         src={match.player2.avatar}
-                        alt={match.player2.username || match.player2.discordUsername || 'Player 2'}
+                        alt={getPlayerDisplayName(match.player2)}
                         size="sm"
                         className="shrink-0"
                       />
@@ -582,7 +599,9 @@ export function MatchesTable({
                           }
                         }}
                         className={`${
-                          match.player2Id === currentUserId
+                          isDeletedUser(match.player2)
+                            ? 'text-gray-500 italic cursor-default'
+                            : match.player2Id === currentUserId
                             ? 'text-purple-400 font-bold underline decoration-purple-400/50'
                             : match.winnerId === match.player2Id
                             ? 'text-white font-semibold'
@@ -591,16 +610,17 @@ export function MatchesTable({
                             : isPlayerDropped(match.player2Id)
                             ? 'text-red-400'
                             : 'text-gray-300'
-                        } ${onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                        } ${!isDeletedUser(match.player2) && onPlayerClick ? 'hover:text-indigo-400 hover:underline cursor-pointer transition-colors' : ''}`}
+                        disabled={isDeletedUser(match.player2)}
                       >
-                        {match.player2.username || match.player2.discordUsername}
+                        {getPlayerDisplayName(match.player2)}
                       </button>
                       {/* Deck colors for public decklists or completed tournament */}
                       {(tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleViewDecklist(match.player2Id, match.player2?.username || match.player2?.discordUsername || 'Player 2');
+                            handleViewDecklist(match.player2Id, getPlayerDisplayName(match.player2));
                           }}
                           className="flex items-center gap-0.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                         >
@@ -618,7 +638,7 @@ export function MatchesTable({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleViewDecklist(match.player2Id, match.player2?.username || match.player2?.discordUsername || 'Player 2');
+                            handleViewDecklist(match.player2Id, getPlayerDisplayName(match.player2));
                           }}
                           className="text-gray-400 hover:text-purple-400 transition-colors"
                           title={t.tournaments.matches.viewDecklistButton || 'View decklist'}

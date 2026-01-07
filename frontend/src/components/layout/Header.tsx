@@ -418,15 +418,15 @@ export function Header() {
                   {user.avatar ? (
                     <img
                       src={user.avatar}
-                      alt={user.displayName}
+                      alt={user.displayName || '?'}
                       className="w-8 h-8 rounded-full border-2 border-amber-500/50"
                     />
                   ) : (
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white">
-                      {user.displayName.charAt(0).toUpperCase()}
+                      {(user.displayName || '?').charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <span className="hidden lg:inline text-sm font-medium text-gray-200">{user.displayName}</span>
+                  <span className="hidden lg:inline text-sm font-medium text-gray-200">{user.displayName || '?'}</span>
                   <svg
                     className={`w-4 h-4 text-amber-400/60 transition-transform duration-200 ${openDropdown === 'user' ? 'rotate-180' : ''}`}
                     fill="none"
@@ -567,16 +567,16 @@ export function Header() {
                       {user.avatar ? (
                         <img
                           src={user.avatar}
-                          alt={user.displayName}
+                          alt={user.displayName || '?'}
                           className="w-10 h-10 rounded-full border-2 border-amber-500/50"
                         />
                       ) : (
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-purple-600 flex items-center justify-center text-sm font-bold text-white">
-                          {user.displayName.charAt(0).toUpperCase()}
+                          {(user.displayName || '?').charAt(0).toUpperCase()}
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-200 truncate">{user.displayName}</p>
+                        <p className="text-sm font-medium text-gray-200 truncate">{user.displayName || '?'}</p>
                         <p className="text-xs text-gray-400 truncate">{user.email}</p>
                       </div>
                     </Link>

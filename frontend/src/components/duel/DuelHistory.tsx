@@ -1,5 +1,5 @@
 import type { DuelHistoryEntry } from '../../types/duel.types';
-import { getPlayerDisplayName } from '../../types/duel.types';
+import { getPlayerDisplayName, isDeletedUser } from '../../types/duel.types';
 import { DuelCardReference } from './DuelCardReference';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
@@ -416,8 +416,8 @@ export function DuelHistory({ entries }: DuelHistoryProps) {
                     <div key={entry.id} className="flex items-start gap-2 text-sm">
                       <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${colorClass}`} />
                       <div className="flex-1 min-w-0">
-                        <span className="text-purple-400 font-medium">
-                          {getPlayerDisplayName(entry.player, t.duel.history.player)}
+                        <span className={`text-purple-400 font-medium ${isDeletedUser(entry.player) ? 'italic' : ''}`}>
+                          {getPlayerDisplayName(entry.player, t.duel.history.player, t.duel.lobby.deletedUser)}
                         </span>
                         <span className="text-gray-400 ml-1">
                           {formatAction(entry, t.duel.history)}

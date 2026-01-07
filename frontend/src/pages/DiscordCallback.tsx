@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -12,8 +12,12 @@ export function DiscordCallback() {
   const [showRestorationModal, setShowRestorationModal] = useState(false);
   const [deletedAt, setDeletedAt] = useState<string | null>(null);
   const { t } = useLanguage();
+  const hasProcessed = useRef(false);
 
   useEffect(() => {
+    // Prevent multiple executions
+    if (hasProcessed.current) return;
+
     const handleCallback = async () => {
       // Récupérer le token depuis les query params
       const token = searchParams.get('token');
@@ -25,6 +29,9 @@ export function DiscordCallback() {
         setTimeout(() => navigate('/login?error=missing_token'), 2000);
         return;
       }
+
+      // Mark as processed to prevent re-execution
+      hasProcessed.current = true;
 
       try {
         // Stocker le token et récupérer les infos utilisateur

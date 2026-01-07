@@ -12,4 +12,5 @@ export const time = {
   monthsAgo: 'Il y a {count} mois',
   yearAgo: 'Il y a {count} an',
   yearsAgo: 'Il y a {count} ans',
+  at: 'à',
 };

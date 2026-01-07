@@ -20,7 +20,10 @@ export const duel = {
     waitingForOpponent: 'Warte auf Gegner...',
     vs: 'vs',
     unknown: 'Unbekannt',
+    deletedUser: '[Gelöschter Benutzer]',
     winner: 'Gewinner',
+    wentFirst: '1.',
+    wentSecond: '2.',
     // Create modal
     format: 'Format',
     allowSpectators: 'Zuschauer erlauben',

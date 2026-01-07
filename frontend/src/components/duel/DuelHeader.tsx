@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { DuelRoom, DuelGameState, SpectatorGameState } from '../../types/duel.types';
-import { getPlayerDisplayName } from '../../types/duel.types';
+import { getPlayerDisplayName, isDeletedUser } from '../../types/duel.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import {
   ArrowLeft,
@@ -89,8 +89,8 @@ export function DuelHeader({
         {/* Center section - Players */}
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
-            <span className={`text-sm ${activePlayer === 1 ? 'text-green-400 font-bold' : 'text-gray-400'}`}>
-              {getPlayerDisplayName(room.host, 'Player 1')}
+            <span className={`text-sm ${activePlayer === 1 ? 'text-green-400 font-bold' : 'text-gray-400'} ${isDeletedUser(room.host) ? 'italic' : ''}`}>
+              {getPlayerDisplayName(room.host, 'Player 1', t.duel.lobby.deletedUser)}
             </span>
             {!isSpectator && (
               <span className="text-xl font-bold text-white">
@@ -115,8 +115,8 @@ export function DuelHeader({
                   : 0}
               </span>
             )}
-            <span className={`text-sm ${activePlayer === 2 ? 'text-green-400 font-bold' : 'text-gray-400'}`}>
-              {getPlayerDisplayName(room.guest, 'Player 2')}
+            <span className={`text-sm ${activePlayer === 2 ? 'text-green-400 font-bold' : 'text-gray-400'} ${isDeletedUser(room.guest) ? 'italic' : ''}`}>
+              {getPlayerDisplayName(room.guest, 'Player 2', t.duel.lobby.deletedUser)}
             </span>
           </div>
         </div>

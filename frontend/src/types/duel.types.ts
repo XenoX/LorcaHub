@@ -30,9 +30,21 @@ export interface DuelRoomPlayer {
 }
 
 /** Get display name for a player (username or discordUsername fallback) */
-export function getPlayerDisplayName(player: DuelRoomPlayer | { username?: string | null; discordUsername?: string | null } | null | undefined, fallback = 'Unknown'): string {
+export function getPlayerDisplayName(
+  player: DuelRoomPlayer | { username?: string | null; discordUsername?: string | null } | null | undefined,
+  fallback = 'Unknown',
+  deletedUserText = '[Deleted user]'
+): string {
   if (!player) return fallback;
+  // If player exists but has no username or discordUsername, they're deleted
+  if (!player.username && !player.discordUsername) return deletedUserText;
   return player.username || player.discordUsername || fallback;
+}
+
+/** Check if a player is a deleted user */
+export function isDeletedUser(player: DuelRoomPlayer | { username?: string | null; discordUsername?: string | null } | null | undefined): boolean {
+  if (!player) return false;
+  return !player.username && !player.discordUsername;
 }
 
 export interface DeckInfo {
@@ -58,6 +70,7 @@ export interface DuelRoom {
   guestDeckId: string | null;
   hostDeck?: DeckInfo | null;
   guestDeck?: DeckInfo | null;
+  firstPlayer?: 1 | 2 | null;
   spectatorCount: number;
 }
 

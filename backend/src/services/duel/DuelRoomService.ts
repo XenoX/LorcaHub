@@ -46,6 +46,7 @@ export interface DuelRoomWithDetails {
   guestDeckId: string | null;
   hostDeck: DeckInfo | null;
   guestDeck: DeckInfo | null;
+  firstPlayer: 1 | 2 | null;
   spectatorCount: number;
 }
 
@@ -474,6 +475,7 @@ export class DuelRoomService {
           select: {
             player1DeckId: true,
             player2DeckId: true,
+            firstPlayer: true,
             player1Deck: {
               select: { id: true, name: true, colors: true },
             },
@@ -524,6 +526,7 @@ export class DuelRoomService {
       guestDeckId: room.gameState?.player2DeckId || null,
       hostDeck: room.gameState?.player1Deck || null,
       guestDeck: room.gameState?.player2Deck || null,
+      firstPlayer: room.gameState?.firstPlayer || null,
       spectatorCount: room._count?.spectators || 0,
     };
   }

@@ -241,6 +241,64 @@ export function convertUTCToTimezoneLocal(
 }
 
 /**
+ * Format a date as a human-readable relative time with time
+ * @param date - The date to format
+ * @param t - Translation function
+ * @param language - Language code (en, fr, de, it)
+ * @returns Formatted string like "Today at 14:30", "Yesterday at 18:45", "5 Jan at 14:30"
+ */
+export function formatRelativeDateTime(
+  date: Date | string,
+  t: TranslationKeys,
+  language: Language = 'fr'
+): string {
+  const now = new Date();
+  const targetDate = typeof date === 'string' ? new Date(date) : date;
+
+  // Format time (HH:mm)
+  const hours = String(targetDate.getHours()).padStart(2, '0');
+  const minutes = String(targetDate.getMinutes()).padStart(2, '0');
+  const timeStr = `${hours}:${minutes}`;
+
+  // Check if same day (today)
+  const isToday =
+    targetDate.getDate() === now.getDate() &&
+    targetDate.getMonth() === now.getMonth() &&
+    targetDate.getFullYear() === now.getFullYear();
+
+  if (isToday) {
+    return `${t.time.today} ${t.time.at} ${timeStr}`;
+  }
+
+  // Check if yesterday
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const isYesterday =
+    targetDate.getDate() === yesterday.getDate() &&
+    targetDate.getMonth() === yesterday.getMonth() &&
+    targetDate.getFullYear() === yesterday.getFullYear();
+
+  if (isYesterday) {
+    return `${t.time.yesterday} ${t.time.at} ${timeStr}`;
+  }
+
+  // For older dates, format as "5 Jan" or "5 Jan 2024" (if different year)
+  const day = targetDate.getDate();
+  const monthNames: Record<Language, string[]> = {
+    fr: ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc'],
+    en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
+    it: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
+  };
+  const month = monthNames[language][targetDate.getMonth()];
+
+  const isSameYear = targetDate.getFullYear() === now.getFullYear();
+  const dateStr = isSameYear ? `${day} ${month}` : `${day} ${month} ${targetDate.getFullYear()}`;
+
+  return `${dateStr} ${t.time.at} ${timeStr}`;
+}
+
+/**
  * Format a date as a relative time string
  * @param date - The date to format
  * @param t - Translation function

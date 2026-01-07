@@ -26,6 +26,20 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
   const [showDecklistModal, setShowDecklistModal] = useState(false);
   const [selectedDecklistInfo, setSelectedDecklistInfo] = useState<{ tournamentDeckId: string; playerName: string } | null>(null);
 
+  // Helper function to get player display name (handles deleted users)
+  const getPlayerDisplayName = (player: { username?: string | null; discordUsername?: string | null } | null | undefined): string => {
+    if (!player) return 'TBD';
+    if (player.username) return player.username;
+    if (player.discordUsername) return player.discordUsername;
+    return t.tournaments.matches.deletedUser || '[Deleted user]';
+  };
+
+  // Check if a player is a deleted user
+  const isDeletedUser = (player: { username?: string | null; discordUsername?: string | null } | null | undefined): boolean => {
+    if (!player) return false;
+    return !player.username && !player.discordUsername;
+  };
+
   // Get tournament deck colors for a player
   const getPlayerDeckColors = (playerId: string | null): string[] | undefined => {
     if (!playerId || !tournament?.participants) return undefined;
@@ -154,18 +168,24 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
               <>
                 <Avatar
                   src={match.player1.avatar}
-                  alt={match.player1.username || match.player1.discordUsername || 'Player'}
+                  alt={getPlayerDisplayName(match.player1)}
                   size="sm"
                 />
-                <span className={`text-xs sm:text-sm truncate ${isWinner(match.player1Id) ? 'text-white font-semibold' : 'text-gray-300'} ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
-                  {match.player1.username || match.player1.discordUsername || 'Player'}
+                <span className={`text-xs sm:text-sm truncate ${
+                  isDeletedUser(match.player1)
+                    ? 'text-gray-500 italic'
+                    : isWinner(match.player1Id)
+                    ? 'text-white font-semibold'
+                    : 'text-gray-300'
+                } ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
+                  {getPlayerDisplayName(match.player1)}
                 </span>
                 {/* Deck colors for public decklists or completed tournament */}
                 {(tournament?.publicDecklists || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleViewDecklist(match.player1Id, match.player1?.username || match.player1?.discordUsername || 'Player');
+                      handleViewDecklist(match.player1Id, getPlayerDisplayName(match.player1));
                     }}
                     className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
                   >
@@ -194,18 +214,24 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
               <>
                 <Avatar
                   src={match.player2.avatar}
-                  alt={match.player2.username || match.player2.discordUsername || 'Player'}
+                  alt={getPlayerDisplayName(match.player2)}
                   size="sm"
                 />
-                <span className={`text-xs sm:text-sm truncate ${isWinner(match.player2Id) ? 'text-white font-semibold' : 'text-gray-300'} ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
-                  {match.player2.username || match.player2.discordUsername || 'Player'}
+                <span className={`text-xs sm:text-sm truncate ${
+                  isDeletedUser(match.player2)
+                    ? 'text-gray-500 italic'
+                    : isWinner(match.player2Id)
+                    ? 'text-white font-semibold'
+                    : 'text-gray-300'
+                } ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
+                  {getPlayerDisplayName(match.player2)}
                 </span>
                 {/* Deck colors for public decklists or completed tournament */}
                 {(tournament?.publicDecklists || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleViewDecklist(match.player2Id, match.player2?.username || match.player2?.discordUsername || 'Player');
+                      handleViewDecklist(match.player2Id, getPlayerDisplayName(match.player2));
                     }}
                     className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
                   >

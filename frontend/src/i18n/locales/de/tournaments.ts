@@ -716,6 +716,9 @@ export const tournaments = {
     draw: 'Unentschieden',
     forfeit: 'Aufgabe',
 
+    // Deleted user
+    deletedUser: '[Gelöschter Benutzer]',
+
     // Actions
     editMatch: 'Match bearbeiten',
     viewIncidents: 'Vorfälle anzeigen',

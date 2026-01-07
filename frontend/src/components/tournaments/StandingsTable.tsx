@@ -21,6 +21,21 @@ interface StandingsTableProps {
 export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false, startRankOffset = 0, originalRanks, publicDecklists = false }: StandingsTableProps) {
   const t = useTranslation();
   const navigate = useNavigate();
+
+  // Helper function to get player display name (handles deleted users)
+  const getPlayerDisplayName = (user: { username?: string | null; discordUsername?: string | null } | null | undefined): string => {
+    if (!user) return '-';
+    if (user.username) return user.username;
+    if (user.discordUsername) return user.discordUsername;
+    return t.tournaments.matches.deletedUser || '[Deleted user]';
+  };
+
+  // Check if a user is a deleted user
+  const isDeletedUser = (user: { username?: string | null; discordUsername?: string | null } | null | undefined): boolean => {
+    if (!user) return false;
+    return !user.username && !user.discordUsername;
+  };
+
   const formatPercentage = (value: number): string => {
     return `${(value * 100).toFixed(2)}%`;
   };
@@ -226,21 +241,26 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
                     <>
                       <Avatar
                         src={standing.participant.user.avatar}
-                        alt={standing.participant.user.username || standing.participant.user.discordUsername || 'Player'}
+                        alt={getPlayerDisplayName(standing.participant.user)}
                         size="sm"
                       />
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => navigate(`/profile/${standing.participant?.userId}`)}
-                          className="text-white font-medium hover:text-indigo-400 transition-colors"
+                          onClick={() => !isDeletedUser(standing.participant?.user) && navigate(`/profile/${standing.participant?.userId}`)}
+                          className={`font-medium transition-colors ${
+                            isDeletedUser(standing.participant?.user)
+                              ? 'text-gray-500 italic cursor-default'
+                              : 'text-white hover:text-indigo-400'
+                          }`}
+                          disabled={isDeletedUser(standing.participant?.user)}
                         >
-                          {standing.participant.user.username || standing.participant.user.discordUsername}
+                          {getPlayerDisplayName(standing.participant.user)}
                         </button>
                         {showDecklistButton && standing.participant?.tournamentDeck?.colors && standing.participant?.tournamentDeckId && onViewDecklist && (
                           <button
                             onClick={() => onViewDecklist(
                               standing.participant!.tournamentDeckId!,
-                              standing.participant!.user.username || standing.participant!.user.discordUsername || 'Unknown',
+                              getPlayerDisplayName(standing.participant!.user),
                               standing.participant!.user.avatar
                             )}
                             className="flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 transition-colors group"
