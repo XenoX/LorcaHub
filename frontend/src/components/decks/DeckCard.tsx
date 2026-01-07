@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { GitCompare } from 'lucide-react';
+import { GitCompare, Calendar, Swords } from 'lucide-react';
 
 // Type guard to check if deck has pre-calculated stats (DeckSummary)
 function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
@@ -208,7 +208,7 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
     <>
       <Link
         to={`/decks/${deck.id}`}
-        className={`block bg-gray-800 rounded-xl p-5 hover:bg-gray-750/80 transition-all group ${
+        className={`block bg-gray-800 rounded-xl p-4 hover:bg-gray-750/80 transition-all group ${
           isSelected ? 'ring-4 ring-purple-500 ring-opacity-50 shadow-2xl shadow-purple-500/50' : ''
         }`}
         style={borderStyle}
@@ -312,13 +312,13 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
             {/* Card count */}
             <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.cards}>
               <CardStackIcon className="w-4 h-4" />
-              <span className="font-medium">{totalCards}</span>
+              <span className="font-medium leading-none">{totalCards}</span>
             </div>
 
             {/* Non-inkable count */}
             <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.nonInkableCards}>
               <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
-              <span className="font-medium">{nonInkableCount}</span>
+              <span className="font-medium leading-none">{nonInkableCount}</span>
             </div>
 
             {/* Collection percentage - only available on DeckWithCards */}
@@ -334,6 +334,22 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
                 title={t.decks.collectionPercentage}
               >
                 {deck.collectionPercentage}%
+              </div>
+            )}
+
+            {/* Session count - only shown if > 0 */}
+            {'sessionCount' in deck && deck.sessionCount !== undefined && deck.sessionCount > 0 && (
+              <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.sessions}>
+                <Calendar className="w-4 h-4" />
+                <span className="font-medium leading-none">{deck.sessionCount}</span>
+              </div>
+            )}
+
+            {/* Match count - only shown if > 0 */}
+            {'matchCount' in deck && deck.matchCount !== undefined && deck.matchCount > 0 && (
+              <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.matches}>
+                <Swords className="w-4 h-4" />
+                <span className="font-medium leading-none">{deck.matchCount}</span>
               </div>
             )}
           </div>

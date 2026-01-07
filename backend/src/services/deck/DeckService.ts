@@ -74,6 +74,7 @@ export class DeckService {
         _count: {
           select: {
             likes: true,
+            playSessions: true,
           },
         },
         likes: userId ? {
@@ -90,6 +91,15 @@ export class DeckService {
     if (!deck) {
       return null;
     }
+
+    // Get match count for this deck
+    const matchCount = await prisma.deckPlayMatch.count({
+      where: {
+        session: {
+          deckId: deck.id,
+        },
+      },
+    });
 
     // Track if user is a team member with access
     let isTeamMember = false;
@@ -168,6 +178,11 @@ export class DeckService {
     return {
       ...deck,
       canViewSessions,
+      // Only include session/match counts if user can view sessions
+      ...(canViewSessions ? {
+        sessionCount: deck._count.playSessions,
+        matchCount,
+      } : {}),
     };
   }
 
@@ -244,6 +259,7 @@ export class DeckService {
         _count: {
           select: {
             likes: true,
+            playSessions: true,
           },
         },
         likes: {
@@ -273,6 +289,33 @@ export class DeckService {
     const deckIds = decks.map(d => d.id);
     const collectionPercentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
 
+    // Get match counts for all decks in a single query
+    const matchCounts = await prisma.deckPlayMatch.groupBy({
+      by: ['sessionId'],
+      _count: { id: true },
+      where: {
+        session: {
+          deckId: { in: deckIds },
+        },
+      },
+    });
+
+    // Get session to deck mapping
+    const sessionToDeck = await prisma.deckPlaySession.findMany({
+      where: { deckId: { in: deckIds } },
+      select: { id: true, deckId: true },
+    });
+
+    // Build a map of deckId -> matchCount
+    const sessionToDeckMap = new Map(sessionToDeck.map(s => [s.id, s.deckId]));
+    const deckMatchCounts = new Map<string, number>();
+    for (const mc of matchCounts) {
+      const deckId = sessionToDeckMap.get(mc.sessionId);
+      if (deckId) {
+        deckMatchCounts.set(deckId, (deckMatchCounts.get(deckId) || 0) + mc._count.id);
+      }
+    }
+
     // Calculate stats for each deck and build DeckSummary
     const decksWithStats = decks.map(deck => {
       const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
@@ -290,6 +333,10 @@ export class DeckService {
       // Get collection percentage for this deck
       const collectionPercentage = collectionPercentages.get(deck.id);
 
+      // Get session and match counts
+      const sessionCount = deck._count.playSessions;
+      const matchCount = deckMatchCounts.get(deck.id) || 0;
+
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
@@ -300,6 +347,8 @@ export class DeckService {
         isValidCore,
         isValidInfinity,
         collectionPercentage,
+        sessionCount,
+        matchCount,
       };
     });
 
@@ -508,6 +557,7 @@ export class DeckService {
         _count: {
           select: {
             likes: true,
+            playSessions: true,
           },
         },
         // Get likes for the current user to know if they liked it
@@ -536,6 +586,34 @@ export class DeckService {
       take: limit,
     });
 
+    // Get match counts for all decks in a single query
+    const deckIds = decks.map(d => d.id);
+    const matchCounts = await prisma.deckPlayMatch.groupBy({
+      by: ['sessionId'],
+      _count: { id: true },
+      where: {
+        session: {
+          deckId: { in: deckIds },
+        },
+      },
+    });
+
+    // Get session to deck mapping
+    const sessionToDeck = await prisma.deckPlaySession.findMany({
+      where: { deckId: { in: deckIds } },
+      select: { id: true, deckId: true },
+    });
+
+    // Build a map of deckId -> matchCount
+    const sessionToDeckMap = new Map(sessionToDeck.map(s => [s.id, s.deckId]));
+    const deckMatchCounts = new Map<string, number>();
+    for (const mc of matchCounts) {
+      const deckId = sessionToDeckMap.get(mc.sessionId);
+      if (deckId) {
+        deckMatchCounts.set(deckId, (deckMatchCounts.get(deckId) || 0) + mc._count.id);
+      }
+    }
+
     // Calculate stats for each deck
     const decksWithStats = decks.map(deck => {
       const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
@@ -549,6 +627,10 @@ export class DeckService {
       const isValidCore = deck.isValid && !hasIllegalCoreCard;
       const isValidInfinity = deck.isValid;
 
+      // Get session and match counts
+      const sessionCount = deck._count.playSessions;
+      const matchCount = deckMatchCounts.get(deck.id) || 0;
+
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
@@ -558,6 +640,8 @@ export class DeckService {
         nonInkableCount,
         isValidCore,
         isValidInfinity,
+        sessionCount,
+        matchCount,
       };
     });
 
@@ -655,6 +739,7 @@ export class DeckService {
         _count: {
           select: {
             likes: true,
+            playSessions: true,
           },
         },
         // Get likes for the current user to know if they liked it
@@ -687,6 +772,33 @@ export class DeckService {
     const deckIds = decks.map(d => d.id);
     const collectionPercentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
 
+    // Get match counts for all decks in a single query
+    const matchCounts = await prisma.deckPlayMatch.groupBy({
+      by: ['sessionId'],
+      _count: { id: true },
+      where: {
+        session: {
+          deckId: { in: deckIds },
+        },
+      },
+    });
+
+    // Get session to deck mapping
+    const sessionToDeck = await prisma.deckPlaySession.findMany({
+      where: { deckId: { in: deckIds } },
+      select: { id: true, deckId: true },
+    });
+
+    // Build a map of deckId -> matchCount
+    const sessionToDeckMap = new Map(sessionToDeck.map(s => [s.id, s.deckId]));
+    const deckMatchCounts = new Map<string, number>();
+    for (const mc of matchCounts) {
+      const deckId = sessionToDeckMap.get(mc.sessionId);
+      if (deckId) {
+        deckMatchCounts.set(deckId, (deckMatchCounts.get(deckId) || 0) + mc._count.id);
+      }
+    }
+
     // Calculate stats for each deck
     const decksWithStats = decks.map(deck => {
       const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
@@ -703,6 +815,10 @@ export class DeckService {
       // Get collection percentage for this deck
       const collectionPercentage = collectionPercentages.get(deck.id);
 
+      // Get session and match counts
+      const sessionCount = deck._count.playSessions;
+      const matchCount = deckMatchCounts.get(deck.id) || 0;
+
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
@@ -713,6 +829,8 @@ export class DeckService {
         isValidCore,
         isValidInfinity,
         collectionPercentage,
+        sessionCount,
+        matchCount,
       };
     });
 

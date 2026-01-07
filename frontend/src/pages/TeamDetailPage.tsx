@@ -17,6 +17,8 @@ import { DeleteTeamModal } from '../components/teams/DeleteTeamModal';
 import { ReportButton } from '../components/reports/ReportButton';
 import { ColorIcon } from '../components/cards/ColorIcon';
 import { DeckCard } from '../components/decks/DeckCard';
+import { DeckCompareProvider, useDeckCompare } from '../contexts/DeckCompareContext';
+import { FloatingCompareButton } from '../components/decks/FloatingCompareButton';
 import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { RoleManagementModal } from '../components/teams/RoleManagementModal';
@@ -24,13 +26,16 @@ import { ApplicationQuestionsManager } from '../components/teams/ApplicationQues
 import type { Team, TeamMember } from '../types/team.types';
 import { TeamMemberRole, hasMinimumRole, canManageMember } from '../types/team.types';
 
-export function TeamDetailPage() {
+function TeamDetailPageContent() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+
+  // Deck comparison context
+  const { isSelected, toggleDeckSelection, canSelectMore } = useDeckCompare();
 
   const [applicationMessage, setApplicationMessage] = useState('');
   const [showApplicationModal, setShowApplicationModal] = useState(false);
@@ -859,7 +864,14 @@ export function TeamDetailPage() {
                 <>
                   <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 transition-opacity duration-200 ${isFetchingDecks ? 'opacity-50' : ''}`}>
                     {teamDecks.map((deck) => (
-                      <DeckCard key={deck.id} deck={deck} showCreator />
+                      <DeckCard
+                        key={deck.id}
+                        deck={deck}
+                        showCreator
+                        isSelected={isSelected(deck.id)}
+                        onToggleSelect={toggleDeckSelection}
+                        canSelectMore={canSelectMore()}
+                      />
                     ))}
                   </div>
 
@@ -1256,6 +1268,18 @@ export function TeamDetailPage() {
         confirmLabel={confirmDialog.confirmLabel}
         cancelLabel={t.common.cancel}
       />
+
+      {/* Floating compare button */}
+      <FloatingCompareButton />
     </>
+  );
+}
+
+// Wrapper component with DeckCompareProvider
+export function TeamDetailPage() {
+  return (
+    <DeckCompareProvider>
+      <TeamDetailPageContent />
+    </DeckCompareProvider>
   );
 }
