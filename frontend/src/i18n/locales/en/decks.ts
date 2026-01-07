@@ -122,6 +122,8 @@ export const decks = {
   characterSubtypes: 'Character classifications',
   // Collection integration
   collectionPercentage: 'Collection percentage',
+  sessions: 'Sessions',
+  matches: 'Matches',
   possessed: 'possessed',
   owned: 'owned',
   required: 'required',
