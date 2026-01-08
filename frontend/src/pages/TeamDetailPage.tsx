@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Star, Shield, ClipboardList } from 'lucide-react';
 import { teamService } from '../services/teamService';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
@@ -426,7 +426,7 @@ function TeamDetailPageContent() {
                       </span>
                     )}
                   </div>
-                  {/* Recruiting badge - visible only on mobile below logo */}
+                  {/* Recruiting badge - mobile only */}
                   {team.isRecruiting && (
                     <span className="md:hidden px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
                       {t.teams.recruiting}
@@ -440,16 +440,13 @@ function TeamDetailPageContent() {
                     <h1 className="text-3xl font-bold golden-spotlight-text">
                       {getTeamTag(team)} {team.name}
                     </h1>
-                    {/* Recruiting badge - visible only on desktop next to title */}
-                    {team.isRecruiting && (
-                      <span className="hidden md:inline-block px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
-                        {t.teams.recruiting}
-                      </span>
-                    )}
                   </div>
-                  <p className="text-gray-400">
-                    {t.teams.creator}: {getDisplayUsername(team.creator)}
-                  </p>
+                  {/* Recruiting badge - desktop only */}
+                  {team.isRecruiting && (
+                    <span className="hidden md:inline-block px-3 py-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white text-sm font-semibold rounded-full shadow-lg">
+                      {t.teams.recruiting}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -674,29 +671,29 @@ function TeamDetailPageContent() {
                   {/* Role badge */}
                   {member.role === 'CREATOR' && (
                     <div className="absolute -top-2 -right-2 z-10">
-                      <span className="px-2 py-0.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-white text-xs font-bold rounded-full shadow-lg">
-                        👑
+                      <span className="p-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-white rounded-full shadow-lg flex items-center justify-center">
+                        <Crown size={12} />
                       </span>
                     </div>
                   )}
                   {member.role === 'ADMINISTRATOR' && (
                     <div className="absolute -top-2 -right-2 z-10">
-                      <span className="px-2 py-0.5 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold rounded-full shadow-lg" title={t.teams.administrator}>
-                        ⭐
+                      <span className="p-1.5 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-full shadow-lg flex items-center justify-center" title={t.teams.administrator}>
+                        <Star size={12} />
                       </span>
                     </div>
                   )}
                   {member.role === 'MODERATOR' && (
                     <div className="absolute -top-2 -right-2 z-10">
-                      <span className="px-2 py-0.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs font-bold rounded-full shadow-lg" title={t.teams.moderator}>
-                        🛡️
+                      <span className="p-1.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-full shadow-lg flex items-center justify-center" title={t.teams.moderator}>
+                        <Shield size={12} />
                       </span>
                     </div>
                   )}
                   {member.role === 'RECRUITER' && (
                     <div className="absolute -top-2 -right-2 z-10">
-                      <span className="px-2 py-0.5 bg-gradient-to-r from-green-500 to-green-600 text-white text-xs font-bold rounded-full shadow-lg" title={t.teams.recruiter}>
-                        📋
+                      <span className="p-1.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-full shadow-lg flex items-center justify-center" title={t.teams.recruiter}>
+                        <ClipboardList size={12} />
                       </span>
                     </div>
                   )}

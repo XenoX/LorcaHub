@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Crown, Star, Shield, ClipboardList, User } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { teamService } from '../../services/teamService';
@@ -16,12 +17,12 @@ interface RoleManagementModalProps {
   isCreator: boolean;
 }
 
-const ROLE_CONFIG: Record<TeamMemberRole, { emoji: string; color: string; gradient: string; bgColor: string }> = {
-  [TeamMemberRole.CREATOR]: { emoji: '👑', color: 'amber', gradient: 'from-amber-500 to-yellow-500', bgColor: 'bg-amber-500/20' },
-  [TeamMemberRole.ADMINISTRATOR]: { emoji: '⭐', color: 'red', gradient: 'from-red-500 to-red-600', bgColor: 'bg-red-500/20' },
-  [TeamMemberRole.MODERATOR]: { emoji: '🛡️', color: 'blue', gradient: 'from-blue-500 to-blue-600', bgColor: 'bg-blue-500/20' },
-  [TeamMemberRole.RECRUITER]: { emoji: '📋', color: 'green', gradient: 'from-green-500 to-green-600', bgColor: 'bg-green-500/20' },
-  [TeamMemberRole.MEMBER]: { emoji: '👤', color: 'gray', gradient: 'from-gray-500 to-gray-600', bgColor: 'bg-gray-500/20' },
+const ROLE_CONFIG: Record<TeamMemberRole, { icon: typeof Crown; color: string; gradient: string; bgColor: string; iconColor: string }> = {
+  [TeamMemberRole.CREATOR]: { icon: Crown, color: 'amber', gradient: 'from-amber-500 to-yellow-500', bgColor: 'bg-amber-500/20', iconColor: 'text-amber-400' },
+  [TeamMemberRole.ADMINISTRATOR]: { icon: Star, color: 'red', gradient: 'from-red-500 to-red-600', bgColor: 'bg-red-500/20', iconColor: 'text-red-400' },
+  [TeamMemberRole.MODERATOR]: { icon: Shield, color: 'blue', gradient: 'from-blue-500 to-blue-600', bgColor: 'bg-blue-500/20', iconColor: 'text-blue-400' },
+  [TeamMemberRole.RECRUITER]: { icon: ClipboardList, color: 'green', gradient: 'from-green-500 to-green-600', bgColor: 'bg-green-500/20', iconColor: 'text-green-400' },
+  [TeamMemberRole.MEMBER]: { icon: User, color: 'gray', gradient: 'from-gray-500 to-gray-600', bgColor: 'bg-gray-500/20', iconColor: 'text-gray-400' },
 };
 
 // Permission definitions for the table
@@ -195,8 +196,9 @@ export function RoleManagementModal({
               )}
               <div>
                 <p className="text-white font-semibold text-lg">{getDisplayUsername(member.user)}</p>
-                <p className="text-sm text-gray-400">
-                  {ROLE_CONFIG[member.role].emoji} {getRoleName(member.role)}
+                <p className="text-sm text-gray-400 flex items-center gap-1">
+                  {(() => { const Icon = ROLE_CONFIG[member.role].icon; return <Icon size={14} className={ROLE_CONFIG[member.role].iconColor} />; })()}
+                  {getRoleName(member.role)}
                 </p>
               </div>
             </div>
@@ -222,7 +224,7 @@ export function RoleManagementModal({
                           : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
                       }`}
                     >
-                      <span className="text-xl">{config.emoji}</span>
+                      <config.icon size={20} className={isSelected ? 'text-white' : config.iconColor} />
                       <span className="font-semibold">{getRoleName(role)}</span>
                       {isCurrent && (
                         <span className="ml-auto text-xs bg-gray-800/50 px-2 py-1 rounded">
@@ -271,7 +273,7 @@ export function RoleManagementModal({
                             selectedRole === role ? ROLE_CONFIG[role].bgColor : ''
                           }`}
                         >
-                          <span className="text-2xl">{ROLE_CONFIG[role].emoji}</span>
+                          {(() => { const Icon = ROLE_CONFIG[role].icon; return <Icon size={24} className={`mx-auto ${ROLE_CONFIG[role].iconColor}`} />; })()}
                         </th>
                       ))}
                     </tr>
