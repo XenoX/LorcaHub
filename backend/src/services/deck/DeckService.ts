@@ -1713,30 +1713,6 @@ export class DeckService {
       userId: tournamentDeck.tournamentParticipant?.userId || '',
       createdAt: tournamentDeck.createdAt,
       updatedAt: tournamentDeck.createdAt,
-      cards: tournamentDeck.cards.map((tc) => {
-        // Get translation in requested language (or English, or first available)
-        const requestedTranslation = tc.card.translations?.find(t => t.language === language);
-        const enTranslation = tc.card.translations?.find(t => t.language === 'en');
-        const translation = requestedTranslation || enTranslation || tc.card.translations?.[0];
-
-        return {
-          id: tc.id,
-          deckId: tournamentDeck.id,
-          cardId: tc.cardId,
-          quantity: tc.quantity,
-          isSideboard: tc.isSideboard,
-          card: {
-            ...tc.card,
-            // Flatten translation fields into card object
-            name: translation?.name || 'Unknown Card',
-            version: translation?.version || null,
-            fullName: translation?.fullName || '',
-            text: translation?.text || '',
-            flavorText: translation?.flavorText || null,
-            story: translation?.story || null,
-          },
-        };
-      }),
       deckCards: tournamentDeck.cards.map((tc) => {
         // Get translation in requested language (or English, or first available)
         const requestedTranslation = tc.card.translations?.find(t => t.language === language);
