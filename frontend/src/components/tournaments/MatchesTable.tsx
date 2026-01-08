@@ -239,8 +239,8 @@ export function MatchesTable({
     // Only Creator and staff ADMIN/HEAD_JUDGE can override (NOT regular judges)
     const isCreator = tournament.creatorId === currentUserId;
     const staffEntry = tournament.staff?.find(s => s.userId === currentUserId);
-    const isStaffAdmin = staffEntry?.role === TournamentRole.ADMIN;
-    const isStaffHeadJudge = staffEntry?.role === TournamentRole.HEAD_JUDGE;
+    const isStaffAdmin = staffEntry?.roles?.includes(TournamentRole.ADMIN) ?? false;
+    const isStaffHeadJudge = staffEntry?.roles?.includes(TournamentRole.HEAD_JUDGE) ?? false;
 
     return isCreator || isStaffAdmin || isStaffHeadJudge;
   };

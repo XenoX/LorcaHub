@@ -267,9 +267,9 @@ router.get('/tournament/:tournamentDeckId', async (req: Request, res: Response) 
     ]);
 
     const isStaffJudge = staffEntry &&
-      (staffEntry.role === 'HEAD_JUDGE' || staffEntry.role === 'JUDGE');
+      (staffEntry.roles.includes('HEAD_JUDGE') || staffEntry.roles.includes('JUDGE'));
 
-    const isCreatorOrAdmin = tournament.creatorId === userId || (staffEntry?.role === 'ADMIN');
+    const isCreatorOrAdmin = tournament.creatorId === userId || (staffEntry?.roles?.includes('ADMIN'));
     const isLHAdmin = user?.role === 'ADMIN';
 
     if (!isStaffJudge && !isCreatorOrAdmin && !isLHAdmin) {

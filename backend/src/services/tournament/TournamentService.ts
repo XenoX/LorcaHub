@@ -104,7 +104,7 @@ export class TournamentService {
         select: {
           creatorId: true,
           staff: {
-            where: { userId, role: TournamentRole.ADMIN },
+            where: { userId, roles: { has: TournamentRole.ADMIN } },
           },
         },
       }),
@@ -155,7 +155,7 @@ export class TournamentService {
       where: {
         tournamentId,
         userId,
-        role: TournamentRole.HEAD_JUDGE,
+        roles: { has: TournamentRole.HEAD_JUDGE },
       },
     });
     return !!staffEntry;
@@ -169,9 +169,10 @@ export class TournamentService {
       where: {
         tournamentId,
         userId,
-        role: {
-          in: [TournamentRole.HEAD_JUDGE, TournamentRole.JUDGE],
-        },
+        OR: [
+          { roles: { has: TournamentRole.HEAD_JUDGE } },
+          { roles: { has: TournamentRole.JUDGE } },
+        ],
       },
     });
     return !!staffEntry;
@@ -341,7 +342,7 @@ export class TournamentService {
             userId: userId,
           },
           select: {
-            role: true,
+            roles: true,
           },
         },
         participants: {
@@ -379,11 +380,13 @@ export class TournamentService {
       // Add staff roles
       const staffEntry = tournament.staff[0];
       if (staffEntry) {
-        if (staffEntry.role === TournamentRole.ADMIN) {
+        if (staffEntry.roles.includes(TournamentRole.ADMIN)) {
           userRoles.push('admin');
-        } else if (staffEntry.role === TournamentRole.HEAD_JUDGE) {
+        }
+        if (staffEntry.roles.includes(TournamentRole.HEAD_JUDGE)) {
           userRoles.push('headJudge');
-        } else if (staffEntry.role === TournamentRole.JUDGE) {
+        }
+        if (staffEntry.roles.includes(TournamentRole.JUDGE)) {
           userRoles.push('judge');
         }
       }
@@ -448,7 +451,6 @@ export class TournamentService {
             },
           },
           orderBy: [
-            { role: 'asc' }, // ADMIN first, then HEAD_JUDGE, then JUDGE
             { createdAt: 'asc' },
           ],
         },
@@ -522,7 +524,7 @@ export class TournamentService {
     if (userId && !canViewDecks) {
       // Staff judges (HEAD_JUDGE or JUDGE) can view decks
       const isStaffJudge = tournament.staff.some(
-        s => s.userId === userId && (s.role === TournamentRole.HEAD_JUDGE || s.role === TournamentRole.JUDGE)
+        (s: { userId: string; roles: TournamentRole[] }) => s.userId === userId && (s.roles.includes(TournamentRole.HEAD_JUDGE) || s.roles.includes(TournamentRole.JUDGE))
       );
       if (isStaffJudge) {
         canViewDecks = true;
@@ -1464,7 +1466,7 @@ export class TournamentService {
     // Check if user can see tournament decks
     // Visible if: staff judge (HEAD_JUDGE or JUDGE), or publicDecklists is enabled
     const isStaffJudge = userStaffEntry &&
-      (userStaffEntry.role === TournamentRole.HEAD_JUDGE || userStaffEntry.role === TournamentRole.JUDGE);
+      (userStaffEntry.roles.includes(TournamentRole.HEAD_JUDGE) || userStaffEntry.roles.includes(TournamentRole.JUDGE));
 
     const canViewDecks = isStaffJudge || tournament.publicDecklists;
 

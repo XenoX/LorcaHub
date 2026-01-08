@@ -47,8 +47,8 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
   const userStaffEntry = tournament.staff?.find(s => s.userId === user?.id);
   const canOverride = user && (
     tournament.creatorId === user.id ||
-    userStaffEntry?.role === TournamentRole.ADMIN ||
-    userStaffEntry?.role === TournamentRole.HEAD_JUDGE ||
+    userStaffEntry?.roles?.includes(TournamentRole.ADMIN) ||
+    userStaffEntry?.roles?.includes(TournamentRole.HEAD_JUDGE) ||
     user.role === 'ADMIN'
   );
 
