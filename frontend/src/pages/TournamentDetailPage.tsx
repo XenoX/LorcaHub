@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { tournamentService } from '../services/tournamentService';
-import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -70,7 +69,6 @@ import {
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
-import { getDefaultTournamentBanner } from '../utils/tournamentImages';
 import { GoogleMap } from '../components/common/GoogleMap';
 import { Avatar } from '../components/common/Avatar';
 import { ColorIcons, sortColors } from '../components/cards/ColorIcon';
@@ -169,13 +167,6 @@ export function TournamentDetailPage() {
     queryKey: ['tournament', id],
     queryFn: () => tournamentService.getTournamentById(id!),
     enabled: !!id,
-  });
-
-  // Fetch sets for default tournament banners
-  const { data: sets = [] } = useQuery({
-    queryKey: ['sets'],
-    queryFn: () => setService.getAllSets(),
-    staleTime: 1000 * 60 * 60, // 1 hour
   });
 
   // Connect to tournament Socket.io for real-time updates (skip if completed)
@@ -602,15 +593,12 @@ export function TournamentDetailPage() {
   };
 
   const getTournamentImage = (tournament: any) => {
-    if (tournament.imageUrl) {
-      // Handle local uploads by prepending API URL
-      if (tournament.imageUrl.startsWith('/uploads/')) {
-        return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${tournament.imageUrl}`;
-      }
-      return tournament.imageUrl;
+    if (!tournament.imageUrl) return '';
+    // Handle local paths by prepending API URL
+    if (tournament.imageUrl.startsWith('/uploads/') || tournament.imageUrl.startsWith('/tournament-assets/')) {
+      return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${tournament.imageUrl}`;
     }
-    // Use default banner based on tournament start date and current set
-    return getDefaultTournamentBanner(tournament.startDate, sets);
+    return tournament.imageUrl;
   };
 
   if (isLoading) {
