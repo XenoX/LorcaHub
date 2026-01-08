@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Minus, Trophy, Zap, Hash, CheckCircle, Flag, Clock, RotateCcw } from 'lucide-react';
+import { Plus, Minus, Trophy, Zap, Hash, CheckCircle, Flag, Clock, RotateCcw, Swords } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { tournamentService } from '../../services/tournamentService';
 import { Avatar } from '../common/Avatar';
@@ -173,7 +173,7 @@ export function MatchLoreCounter({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
-              <Trophy className="w-5 h-5 text-white" />
+              <Swords className="w-5 h-5 text-white" />
             </div>
             <div>
               <h3 className="text-lg font-bold text-white">
