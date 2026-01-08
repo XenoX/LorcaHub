@@ -1512,11 +1512,44 @@ export function TournamentDetailPage() {
                           {/* Deck Info */}
                           {tournament.requireDeckRegistration && tournament.userParticipation?.tournamentDeck && (
                             <div className="p-4 rounded-lg border border-indigo-700/30 mb-6">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Target className="w-4 h-4 text-indigo-400" />
-                                <p className="text-xs text-indigo-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.registeredDeck}</p>
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <Target className="w-4 h-4 text-indigo-400" />
+                                  <p className="text-xs text-indigo-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.registeredDeck}</p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {/* Toggle visibility button */}
+                                  <button
+                                    onClick={() => setShowDeckInfo(!showDeckInfo)}
+                                    className="p-1.5 text-gray-400 hover:text-white transition rounded"
+                                    title={showDeckInfo ? (t.tournaments.detail as any).hideDeckInfo || 'Hide deck info' : (t.tournaments.detail as any).showDeckInfo || 'Show deck info'}
+                                  >
+                                    {showDeckInfo ? <EyeOff size={16} /> : <Eye size={16} />}
+                                  </button>
+                                  {/* View deck button */}
+                                  <button
+                                    onClick={() => setShowMyDeckModal(true)}
+                                    className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs rounded-lg transition"
+                                  >
+                                    {(t.tournaments.detail as any).viewMyDeck || 'View my deck'}
+                                  </button>
+                                </div>
                               </div>
-                              <p className="text-white font-bold text-lg">{tournament.userParticipation.tournamentDeck.name}</p>
+                              {showDeckInfo ? (
+                                <div className="flex items-center gap-2">
+                                  <p
+                                    className="font-bold text-lg"
+                                    style={getTitleGradientStyle(tournament.userParticipation.tournamentDeck?.colors || [])}
+                                  >
+                                    {tournament.userParticipation.tournamentDeck.name}
+                                  </p>
+                                  {tournament.userParticipation.tournamentDeck?.colors && (
+                                    <ColorIcons colors={tournament.userParticipation.tournamentDeck.colors} size="sm" />
+                                  )}
+                                </div>
+                              ) : (
+                                <p className="text-gray-400 italic">{(t.tournaments.detail as any).deckHidden || 'Deck hidden'}</p>
+                              )}
                             </div>
                           )}
 

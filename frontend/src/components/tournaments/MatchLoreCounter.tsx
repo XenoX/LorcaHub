@@ -266,8 +266,6 @@ export function MatchLoreCounter({
                     className="absolute inset-y-0 left-0 bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500 ease-out shadow-lg shadow-cyan-500/50"
                     style={{ width: `${myLorePercent}%` }}
                   />
-                  {/* Animated shine effect */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
                 </div>
                 <p className="text-xs text-gray-400 text-right">{localMyLore}/20</p>
               </div>
@@ -360,8 +358,6 @@ export function MatchLoreCounter({
                     className="absolute inset-y-0 left-0 bg-gradient-to-r from-orange-500 to-red-500 transition-all duration-500 ease-out shadow-lg shadow-orange-500/50"
                     style={{ width: `${opponentLorePercent}%` }}
                   />
-                  {/* Animated shine effect */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
                 </div>
                 <p className="text-xs text-gray-400 text-right">{localOpponentLore}/20</p>
               </div>
@@ -377,20 +373,20 @@ export function MatchLoreCounter({
 
       {/* Footer Section - Action Buttons */}
       {!isBye && (
-        <div className="relative p-4 bg-gray-800/50 border-t border-gray-700">
-          <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative p-3 bg-gray-800/50 border-t border-gray-700">
+          <div className="flex flex-col sm:flex-row gap-2">
             <button
               onClick={onReportResult}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg"
+              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-br from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 text-white rounded-lg font-semibold text-sm transition-all duration-200 shadow-lg"
             >
-              <CheckCircle size={18} />
+              <CheckCircle size={16} />
               <span>{t.tournaments.detail.reportResult}</span>
             </button>
             <button
               onClick={onCallJudge}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-br from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 text-white rounded-lg font-bold transition-all duration-200 shadow-lg"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-br from-orange-600 to-orange-700 hover:from-orange-500 hover:to-orange-600 text-white rounded-lg font-semibold text-sm transition-all duration-200 shadow-lg"
             >
-              <Flag size={18} />
+              <Flag size={16} />
               <span>{t.tournaments.detail.callJudge}</span>
             </button>
           </div>
