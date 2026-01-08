@@ -10,7 +10,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { TournamentFormat, TournamentPlayType, TournamentStatus } from '../types/tournament.types';
-import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Sparkles, Circle, BookOpen, Plus } from 'lucide-react';
+import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Infinity, Copyright, BookOpen, Plus } from 'lucide-react';
 import { formatTournamentDate } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
@@ -347,9 +347,9 @@ export function TournamentsPage() {
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2">
                         {tournament.format === TournamentFormat.INFINITY ? (
-                          <Sparkles size={18} className="text-purple-400 flex-shrink-0" />
+                          <Infinity size={18} className="text-purple-400 flex-shrink-0" />
                         ) : (
-                          <Circle size={18} className="text-blue-400 flex-shrink-0" />
+                          <Copyright size={18} className="text-blue-400 flex-shrink-0" />
                         )}
                         <span className="text-sm font-semibold">{tournament.format}</span>
                       </div>

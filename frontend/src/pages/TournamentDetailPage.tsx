@@ -44,7 +44,8 @@ import {
   LogOut,
   LogIn,
   Flag,
-  Sparkles,
+  Infinity,
+  Copyright,
   Circle,
   Share2,
   Copy,
@@ -1919,9 +1920,9 @@ export function TournamentDetailPage() {
                     <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/10 border border-purple-500/20 rounded-lg p-3">
                       <div className="flex items-center gap-2 mb-1">
                         {tournament.format === TournamentFormat.INFINITY ? (
-                          <Sparkles size={16} className="text-purple-400" />
+                          <Infinity size={16} className="text-purple-400" />
                         ) : (
-                          <Circle size={16} className="text-blue-400" />
+                          <Copyright size={16} className="text-blue-400" />
                         )}
                         <p className="text-xs text-gray-400">{t.tournaments.detail.format}</p>
                       </div>
