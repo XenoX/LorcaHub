@@ -15,8 +15,10 @@ import {
   getCacheStats,
   getRefDataCacheStats,
   getPopularCardsCacheStats,
+  getPriceCacheStats,
   reloadCache,
-  invalidatePopularCardsCache,
+  reloadPriceCache,
+  reloadPopularCardsCache,
   getRoomStats,
   cleanupDuelRooms,
   type GlobalStats,
@@ -27,11 +29,12 @@ import {
   type CacheStats,
   type RefDataCacheStats,
   type PopularCardsCacheStats,
+  type PriceCacheStats,
   type RoomStats,
 } from '../../services/adminService';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2 } from 'lucide-react';
+import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
 interface AdminTournament {
@@ -66,6 +69,7 @@ export function AdminDashboard() {
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
   const [refDataCacheStats, setRefDataCacheStats] = useState<RefDataCacheStats | null>(null);
   const [popularCardsCacheStats, setPopularCardsCacheStats] = useState<PopularCardsCacheStats | null>(null);
+  const [priceCacheStats, setPriceCacheStats] = useState<PriceCacheStats | null>(null);
   const [latestUsers, setLatestUsers] = useState<AdminUser[]>([]);
   const [latestDecks, setLatestDecks] = useState<AdminDeck[]>([]);
   const [latestTeams, setLatestTeams] = useState<AdminTeam[]>([]);
@@ -75,7 +79,8 @@ export function AdminDashboard() {
   const [totalCards, setTotalCards] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [cacheReloading, setCacheReloading] = useState(false);
-  const [popularCacheInvalidating, setPopularCacheInvalidating] = useState(false);
+  const [priceCacheReloading, setPriceCacheReloading] = useState(false);
+  const [popularCacheReloading, setPopularCacheReloading] = useState(false);
   const [roomsReloading, setRoomsReloading] = useState(false);
   const [duelCleaning, setDuelCleaning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,13 +94,14 @@ export function AdminDashboard() {
       setLoading(true);
       setError(null);
 
-      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
+      const [statsData, reportsData, cardsCount, cacheData, refDataCacheData, popularCardsCacheData, priceCacheData, usersData, decksData, teamsData, tournamentsData, todayTournamentsData, roomStatsData] = await Promise.all([
         getGlobalStats(),
         getReportStats(),
         cardService.getTotalCardCount(),
         getCacheStats().catch(() => null),
         getRefDataCacheStats().catch(() => null),
         getPopularCardsCacheStats().catch(() => null),
+        getPriceCacheStats().catch(() => null),
         getUsers({ limit: 5 }),
         getDecks({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
         getTeams({ limit: 5, sortBy: 'createdAt' }),
@@ -110,6 +116,7 @@ export function AdminDashboard() {
       setCacheStats(cacheData);
       setRefDataCacheStats(refDataCacheData);
       setPopularCardsCacheStats(popularCardsCacheData);
+      setPriceCacheStats(priceCacheData);
       setLatestUsers(usersData.users);
       setLatestDecks(decksData.decks);
       setLatestTeams(teamsData.teams);
@@ -136,16 +143,27 @@ export function AdminDashboard() {
     }
   };
 
-  const handleInvalidatePopularCardsCache = async () => {
+  const handleReloadPopularCardsCache = async () => {
     try {
-      setPopularCacheInvalidating(true);
-      await invalidatePopularCardsCache();
-      const stats = await getPopularCardsCacheStats();
-      setPopularCardsCacheStats(stats);
+      setPopularCacheReloading(true);
+      const result = await reloadPopularCardsCache();
+      setPopularCardsCacheStats(result.stats);
     } catch (err: any) {
-      console.error('Error invalidating popular cards cache:', err);
+      console.error('Error reloading popular cards cache:', err);
     } finally {
-      setPopularCacheInvalidating(false);
+      setPopularCacheReloading(false);
+    }
+  };
+
+  const handleReloadPriceCache = async () => {
+    try {
+      setPriceCacheReloading(true);
+      const result = await reloadPriceCache();
+      setPriceCacheStats(result.stats);
+    } catch (err: any) {
+      console.error('Error reloading price cache:', err);
+    } finally {
+      setPriceCacheReloading(false);
     }
   };
 
@@ -602,78 +620,90 @@ export function AdminDashboard() {
 
             {/* Cache Redis */}
             <div className="bg-gray-800 rounded-lg border border-gray-700">
-              <div className="p-4 border-b border-gray-700 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Database size={18} className="text-cyan-400" />
-                  <h3 className="font-semibold text-white">Cache Redis</h3>
-                  <span className={`w-2 h-2 rounded-full ${cacheStats?.isWarmedUp ? 'bg-green-400' : 'bg-orange-400'}`}></span>
+              <div className="p-4 border-b border-gray-700 flex items-center gap-2">
+                <Database size={18} className="text-cyan-400" />
+                <h3 className="font-semibold text-white">Cache Redis</h3>
+                <span className={`w-2 h-2 rounded-full ${cacheStats?.isWarmedUp ? 'bg-green-400' : 'bg-orange-400'}`} />
+              </div>
+
+              <div className="p-3 grid grid-cols-2 gap-2">
+                {/* Card: Cartes & Ref Data */}
+                <div className="col-span-2 bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-1.5">
+                      <Layers size={14} className="text-blue-400" />
+                      <span className="text-xs font-medium text-gray-300">Cartes & Données</span>
+                    </div>
+                    <button
+                      onClick={handleReloadCache}
+                      disabled={cacheReloading}
+                      className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
+                      title="Recharger le cache"
+                    >
+                      <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
+                    </button>
+                  </div>
+                  <div className="flex items-baseline gap-4">
+                    <div className="text-lg font-bold text-white">{cacheStats?.cardCount.toLocaleString() ?? '-'} <span className="text-xs font-normal text-gray-400">cartes</span></div>
+                    <div className="text-sm text-gray-300">{refDataCacheStats?.setCount ?? '-'} sets</div>
+                    <div className="text-sm text-gray-300">{refDataCacheStats?.abilityCount ?? '-'} abilities</div>
+                    <div className="text-sm text-gray-300">{refDataCacheStats?.subtypeCount ?? '-'} classif.</div>
+                  </div>
+                  <div className="text-[10px] text-gray-500 mt-1">
+                    {cacheStats?.lastReload ? new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
+                      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+                    }) : '-'}
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  {cacheStats?.lastReload && (
-                    <span className="text-xs text-gray-400">
-                      {new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                  )}
-                  <button
-                    onClick={handleReloadCache}
-                    disabled={cacheReloading}
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-800 disabled:cursor-not-allowed text-white text-xs rounded transition-colors"
-                  >
-                    <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
-                    {cacheReloading ? '...' : 'Reload'}
-                  </button>
+
+                {/* Card: Prix */}
+                <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-1.5">
+                      <Euro size={14} className="text-green-400" />
+                      <span className="text-xs font-medium text-gray-300">Prix</span>
+                    </div>
+                    <button
+                      onClick={handleReloadPriceCache}
+                      disabled={priceCacheReloading}
+                      className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
+                      title="Recharger le cache des prix"
+                    >
+                      <RefreshCw size={12} className={priceCacheReloading ? 'animate-spin' : ''} />
+                    </button>
+                  </div>
+                  <div className="text-lg font-bold text-white">{priceCacheStats?.priceEntryCount.toLocaleString() ?? '-'}</div>
+                  <div className="text-[10px] text-gray-500">
+                    {priceCacheStats?.lastReload ? new Date(priceCacheStats.lastReload).toLocaleString('fr-FR', {
+                      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+                    }) : '-'}
+                  </div>
+                </div>
+
+                {/* Card: Popular */}
+                <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-1.5">
+                      <Star size={14} className="text-yellow-400" />
+                      <span className="text-xs font-medium text-gray-300">Populaires</span>
+                    </div>
+                    <button
+                      onClick={handleReloadPopularCardsCache}
+                      disabled={popularCacheReloading}
+                      className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
+                      title="Recharger le cache"
+                    >
+                      <RefreshCw size={12} className={popularCacheReloading ? 'animate-spin' : ''} />
+                    </button>
+                  </div>
+                  <div className="text-lg font-bold text-white">{popularCardsCacheStats?.cardCount ?? '-'}</div>
+                  <div className="text-[10px] text-gray-500">
+                    {popularCardsCacheStats?.lastReload ? new Date(popularCardsCacheStats.lastReload).toLocaleString('fr-FR', {
+                      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+                    }) : '-'}
+                  </div>
                 </div>
               </div>
-              {cacheStats ? (
-                <div className="p-4 space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-400">Cartes</span>
-                    <span className="text-sm font-medium text-white">{cacheStats.cardCount.toLocaleString()}</span>
-                  </div>
-                  {refDataCacheStats && (
-                    <>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-gray-400">Sets</span>
-                        <span className="text-sm font-medium text-white">{refDataCacheStats.setCount}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-gray-400">Abilities</span>
-                        <span className="text-sm font-medium text-white">{refDataCacheStats.abilityCount}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-gray-400">Classifications</span>
-                        <span className="text-sm font-medium text-white">{refDataCacheStats.subtypeCount}</span>
-                      </div>
-                    </>
-                  )}
-                  {/* Popular Cards Cache */}
-                  <div className="flex justify-between items-center pt-2 border-t border-gray-700">
-                    <span className="text-sm text-gray-400">Cartes populaires</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-white">
-                        {popularCardsCacheStats?.cardCount ?? 0}
-                      </span>
-                      <button
-                        onClick={handleInvalidatePopularCardsCache}
-                        disabled={popularCacheInvalidating}
-                        className="p-1 text-gray-400 hover:text-red-400 disabled:text-gray-600 transition-colors"
-                        title="Invalider le cache"
-                      >
-                        <Trash2 size={14} className={popularCacheInvalidating ? 'animate-pulse' : ''} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-4 text-center text-gray-500 text-sm">
-                  Cache non disponible
-                </div>
-              )}
             </div>
           </div>
         </div>

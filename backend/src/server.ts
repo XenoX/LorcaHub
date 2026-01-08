@@ -16,6 +16,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { performanceLogger, startMemoryMonitoring, logMemoryUsage } from './middleware/performanceLogger';
 import { UploadService } from './services/upload/UploadService';
 import { CardCacheService } from './services/cards/CardCacheService';
+import { CardPriceCacheService } from './services/cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from './services/cards/ReferenceDataCacheService';
 
 // Routes
@@ -165,6 +166,7 @@ async function startServer() {
     console.log('🔄 Warming up caches...');
     await Promise.all([
       CardCacheService.warmupCache(),
+      CardPriceCacheService.warmupCache(),
       ReferenceDataCacheService.warmupCache(),
     ]);
     console.log('✅ All caches ready');

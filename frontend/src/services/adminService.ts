@@ -533,6 +533,7 @@ export interface PopularCardsCacheStats {
   cardCount: number;
   keys: string[];
   ttl: number;
+  lastReload: string | null;
 }
 
 export async function getPopularCardsCacheStats() {
@@ -543,6 +544,33 @@ export async function getPopularCardsCacheStats() {
 export async function invalidatePopularCardsCache() {
   const response = await axios.post<{ message: string; keysDeleted: number }>(
     `${API_URL}/api/admin/cache/popular-cards/invalidate`
+  );
+  return response.data;
+}
+
+export async function reloadPopularCardsCache() {
+  const response = await axios.post<{ message: string; stats: PopularCardsCacheStats }>(
+    `${API_URL}/api/admin/cache/popular-cards/reload`
+  );
+  return response.data;
+}
+
+// Price Cache
+export interface PriceCacheStats {
+  cardCount: number;
+  priceEntryCount: number;
+  lastReload: string | null;
+  isWarmedUp: boolean;
+}
+
+export async function getPriceCacheStats() {
+  const response = await axios.get<PriceCacheStats>(`${API_URL}/api/admin/cache/prices/stats`);
+  return response.data;
+}
+
+export async function reloadPriceCache() {
+  const response = await axios.post<{ message: string; stats: PriceCacheStats }>(
+    `${API_URL}/api/admin/cache/prices/reload`
   );
   return response.data;
 }

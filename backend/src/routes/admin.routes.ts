@@ -6,6 +6,7 @@ import { AdminDeckService } from '../services/admin/AdminDeckService';
 import { AdminAnalyticsService } from '../services/admin/AdminAnalyticsService';
 import { AdminReportService } from '../services/admin/AdminReportService';
 import { CardCacheService } from '../services/cards/CardCacheService';
+import { CardPriceCacheService } from '../services/cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from '../services/cards/ReferenceDataCacheService';
 import { PopularCardsService } from '../services/cards/PopularCardsService';
 import { CollectionService } from '../services/collection/CollectionService';
@@ -964,6 +965,70 @@ router.post('/cache/popular-cards/invalidate', async (req: AuthRequest, res) => 
   } catch (error) {
     console.error('Error invalidating popular cards cache:', error);
     res.status(500).json({ error: 'Failed to invalidate popular cards cache' });
+  }
+});
+
+/**
+ * POST /api/admin/cache/popular-cards/reload
+ * Reload the popular cards cache
+ */
+router.post('/cache/popular-cards/reload', async (req: AuthRequest, res) => {
+  try {
+    console.log(`[Admin] Popular cards cache reload requested by ${req.user?.username}`);
+    await PopularCardsService.invalidateCache();
+    const result = await PopularCardsService.warmupCache();
+    const stats = await PopularCardsService.getCacheStats();
+    res.json({
+      message: 'Popular cards cache reloaded successfully',
+      ...result,
+      stats,
+    });
+  } catch (error) {
+    console.error('Error reloading popular cards cache:', error);
+    res.status(500).json({ error: 'Failed to reload popular cards cache' });
+  }
+});
+
+/**
+ * GET /api/admin/cache/prices/stats
+ * Get Redis card price cache statistics
+ */
+router.get('/cache/prices/stats', async (req: AuthRequest, res) => {
+  try {
+    const stats = await CardPriceCacheService.getCacheStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching price cache stats:', error);
+    res.status(500).json({ error: 'Failed to fetch price cache stats' });
+  }
+});
+
+/**
+ * POST /api/admin/cache/prices/reload
+ * Reload the Redis card price cache from database
+ */
+router.post('/cache/prices/reload', async (req: AuthRequest, res) => {
+  try {
+    console.log(`[Admin] Price cache reload requested by ${req.user?.username}`);
+    const result = await CardPriceCacheService.reloadCache();
+
+    // Invalidate special cards cache (it depends on prices)
+    await CollectionService.invalidateSpecialCardsCache();
+
+    if (result.success) {
+      res.json({
+        message: 'Price cache reloaded successfully',
+        stats: result.stats,
+      });
+    } else {
+      res.status(500).json({
+        error: 'Price cache reload failed',
+        stats: result.stats,
+      });
+    }
+  } catch (error) {
+    console.error('Error reloading price cache:', error);
+    res.status(500).json({ error: 'Failed to reload price cache' });
   }
 });
 
