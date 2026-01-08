@@ -1001,7 +1001,6 @@ export function TournamentAdminPage() {
                             <div className="mt-2 pl-12 space-y-1">
                               {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
                                 <div className="flex items-center gap-2">
-                                  <span className="text-sm text-gray-400">{participant.tournamentDeck.name}</span>
                                   {participant.tournamentDeckId ? (
                                     <button
                                       onClick={() => handleViewDecklist(
