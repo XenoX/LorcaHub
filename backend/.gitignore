@@ -26,5 +26,7 @@ Thumbs.db
 *.swo
 *.swn
 
-# Uploads
-uploads/
+# Uploads (user-uploaded files)
+uploads/*
+# But keep tournament default assets
+!uploads/tournament-assets/

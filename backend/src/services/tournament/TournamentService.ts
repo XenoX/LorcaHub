@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database';
 import { TournamentFormat, TournamentPlayType, TournamentStatus, ParticipantRole, ParticipantStatus, UserRole, TournamentActionType, TournamentRole } from '@prisma/client';
 import { sanitizeTeamDescription } from '../../utils/sanitizeHtml';
+import { getDefaultTournamentBanner } from '../../utils/tournamentBanner';
 import { Decimal } from '@prisma/client/runtime/library';
 import { TournamentHistoryService } from './TournamentHistoryService';
 import { TournamentSocketService } from './TournamentSocketService';
@@ -566,10 +567,14 @@ export class TournamentService {
       throw new Error('Top Cut size is required for Hybrid tournaments');
     }
 
+    // Calculate default banner if no imageUrl provided
+    const startDate = new Date(data.startDate);
+    const imageUrl = data.imageUrl ?? await getDefaultTournamentBanner(startDate);
+
     const tournament = await prisma.tournament.create({
       data: {
         name: data.name,
-        startDate: new Date(data.startDate),
+        startDate,
         endDate: data.endDate ? new Date(data.endDate) : null,
         playType: data.playType as TournamentPlayType,
         location: data.location,
@@ -583,7 +588,7 @@ export class TournamentService {
         status: TournamentStatus.DRAFT,
         organizedBy: data.organizedBy,
         timezone: data.timezone,
-        imageUrl: data.imageUrl,
+        imageUrl,
         creatorId: userId,
         structure: data.structure as any,
         numberOfRounds: data.numberOfRounds,
