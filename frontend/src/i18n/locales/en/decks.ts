@@ -150,6 +150,7 @@ export const decks = {
   sortByInkwell: 'Inkable',
   sortByRarity: 'Rarity',
   sortByCustom: 'Custom',
+  sortByColor: 'Color',
   sortByTypeTooltip: 'Sort by type',
   sortByCostTooltip: 'Sort by cost',
   sortBySetTooltip: 'Sort by chapter',

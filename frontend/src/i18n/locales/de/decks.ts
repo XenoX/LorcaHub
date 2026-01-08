@@ -150,6 +150,7 @@ export const decks = {
   sortByInkwell: 'Tintenfähig',
   sortByRarity: 'Seltenheit',
   sortByCustom: 'Benutzerdefiniert',
+  sortByColor: 'Farbe',
   sortByTypeTooltip: 'Nach Typ sortieren',
   sortByCostTooltip: 'Nach Kosten sortieren',
   sortBySetTooltip: 'Nach Kapitel sortieren',
