@@ -13,7 +13,7 @@ import type { Team } from '@/types/team.types';
 export function UserProfilePage() {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   // Fetch user profile
   const { data: userProfile, isLoading: isLoadingProfile, error: profileError } = useQuery({
@@ -85,8 +85,9 @@ export function UserProfilePage() {
   const publicDecks = publicDecksData?.decks || [];
   const likedDecks = likedDecksData?.decks || [];
 
-  // Format member since date
-  const memberSince = new Date(userProfile.createdAt).toLocaleDateString(undefined, {
+  // Format member since date with correct locale
+  const localeMap: Record<string, string> = { fr: 'fr-FR', en: 'en-US', de: 'de-DE', it: 'it-IT' };
+  const memberSince = new Date(userProfile.createdAt).toLocaleDateString(localeMap[language] || 'fr-FR', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
