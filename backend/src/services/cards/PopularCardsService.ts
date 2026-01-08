@@ -37,6 +37,7 @@ export interface PopularCardWithCollection extends PopularCardResult {
 
 // Cache configuration
 const CACHE_PREFIX = 'popular-cards:';
+const CACHE_META_KEY = 'popular-cards:meta';
 const CACHE_TTL = 43200; // 12 hours
 
 // Standard rarities to prioritize for display (over enchanted, iconic, special, epic)
@@ -477,13 +478,16 @@ export class PopularCardsService {
     cardCount: number;
     keys: string[];
     ttl: number;
+    lastReload: string | null;
   }> {
     try {
       const keys = await redisClient.keys(`${CACHE_PREFIX}*`);
+      const meta = await redisClient.hGetAll(CACHE_META_KEY);
 
       // Count total unique cards across all cache entries
       let totalCards = 0;
       for (const key of keys) {
+        if (key === CACHE_META_KEY) continue;
         const cached = await redisClient.get(key);
         if (cached) {
           const data = JSON.parse(cached);
@@ -492,14 +496,15 @@ export class PopularCardsService {
       }
 
       return {
-        keyCount: keys.length,
+        keyCount: keys.filter(k => k !== CACHE_META_KEY).length,
         cardCount: totalCards,
-        keys: keys.map((k) => k.replace(CACHE_PREFIX, '')),
+        keys: keys.filter(k => k !== CACHE_META_KEY).map((k) => k.replace(CACHE_PREFIX, '')),
         ttl: CACHE_TTL,
+        lastReload: meta.lastReload || null,
       };
     } catch (error) {
       console.error('Failed to get popular cards cache stats:', error);
-      return { keyCount: 0, cardCount: 0, keys: [], ttl: CACHE_TTL };
+      return { keyCount: 0, cardCount: 0, keys: [], ttl: CACHE_TTL, lastReload: null };
     }
   }
 
@@ -519,6 +524,9 @@ export class PopularCardsService {
         // Fetch first page for each format (no color/rarity filters - most common case)
         await this.getCachedPopularityData({ format });
       }
+
+      // Save metadata with reload timestamp
+      await redisClient.hSet(CACHE_META_KEY, { lastReload: new Date().toISOString() });
 
       const stats = await this.getCacheStats();
       const duration = Date.now() - startTime;

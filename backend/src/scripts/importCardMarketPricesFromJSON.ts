@@ -7,7 +7,7 @@ import {
   createProductNameMap,
   MappedCardMarketPrices,
 } from '../services/cardmarket/CardMarketJSONService';
-import { CardCacheService } from '../services/cards/CardCacheService';
+import { CardPriceCacheService } from '../services/cards/CardPriceCacheService';
 import { connectRedis, redisClient } from '../config/redis';
 
 const prisma = new PrismaClient();
@@ -544,13 +544,13 @@ async function main() {
 
     log('');
 
-    // Étape 7 : Recharger le cache Redis
-    log('🔄 Step 7/7: Reloading Redis cache...');
-    const cacheResult = await CardCacheService.reloadCache();
+    // Étape 7 : Recharger le cache des prix Redis (sans toucher au cache des cartes)
+    log('🔄 Step 7/7: Reloading price cache...');
+    const cacheResult = await CardPriceCacheService.reloadCache();
     if (cacheResult.success) {
-      log(`   ✓ Cache reloaded: ${cacheResult.stats.cardCount} cards cached`);
+      log(`   ✓ Price cache reloaded: ${cacheResult.stats.cardCount} cards, ${cacheResult.stats.priceEntryCount} price entries`);
     } else {
-      log('   ⚠ Cache reload failed');
+      log('   ⚠ Price cache reload failed');
     }
 
     // Invalidate special cards sections cache (contains card prices)
