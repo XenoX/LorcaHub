@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { GitCompare, Calendar, Swords } from 'lucide-react';
+import { Diff, Calendar, Swords, Infinity, Copyright } from 'lucide-react';
 
 // Type guard to check if deck has pre-calculated stats (DeckSummary)
 function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
@@ -84,7 +84,6 @@ function getTitleGradientStyle(colors: string[]): React.CSSProperties {
 
 // Format validity icon component
 function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: any }) {
-  const label = format === 'CORE' ? 'CORE' : '∞';
   const tooltip = valid
     ? (t.decks?.formatValid || 'Valid for {format}').replace('{format}', format)
     : (t.decks?.formatInvalid || 'Invalid for {format}').replace('{format}', format);
@@ -98,7 +97,11 @@ function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: a
       }`}
       title={tooltip}
     >
-      {label}
+      {format === 'CORE' ? (
+        <Copyright size={14} />
+      ) : (
+        <Infinity size={14} />
+      )}
     </div>
   );
 }
@@ -376,7 +379,7 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
                 } disabled:opacity-50 disabled:cursor-not-allowed`}
                 title={t.decks.compare?.compareButton || 'Compare'}
               >
-                <GitCompare className="w-4 h-4" />
+                <Diff className="w-4 h-4" />
               </button>
             )}
           </div>
