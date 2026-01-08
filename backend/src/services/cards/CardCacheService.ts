@@ -1,6 +1,6 @@
 import { prisma } from '../../config/database';
 import { redisClient } from '../../config/redis';
-import { Card, CardTranslation, CardMarketPrice } from '@prisma/client';
+import { Card, CardTranslation } from '@prisma/client';
 
 // Types for cached card data
 export interface CachedCardTranslation {
@@ -51,7 +51,6 @@ export interface CachedCard {
   createdAt: string;
   updatedAt: string;
   translations: Record<string, CachedCardTranslation>;
-  cardMarketPrices?: CardMarketPrice[];
 }
 
 export interface CacheStats {
@@ -146,7 +145,6 @@ export class CardCacheService {
     const cards = await prisma.card.findMany({
       include: {
         translations: true,
-        cardMarketPrices: true,
         set: {
           select: {
             number: true,
@@ -232,7 +230,7 @@ export class CardCacheService {
    * Transform Prisma card to cached format
    */
   private static transformCardForCache(
-    card: Card & { translations: CardTranslation[]; cardMarketPrices?: CardMarketPrice[]; set?: { number: number; type: string } | null }
+    card: Card & { translations: CardTranslation[]; set?: { number: number; type: string } | null }
   ): CachedCard {
     // Group translations by language
     const translations: Record<string, CachedCardTranslation> = {};
@@ -286,7 +284,6 @@ export class CardCacheService {
       createdAt: card.createdAt.toISOString(),
       updatedAt: card.updatedAt.toISOString(),
       translations,
-      cardMarketPrices: card.cardMarketPrices,
     };
   }
 
@@ -349,7 +346,7 @@ export class CardCacheService {
     // Fallback: query DB by globalId
     const card = await prisma.card.findFirst({
       where: { globalId },
-      include: { translations: true, cardMarketPrices: true },
+      include: { translations: true, set: { select: { number: true, type: true } } },
     });
 
     if (card) {
@@ -413,7 +410,7 @@ export class CardCacheService {
     // Fallback to DB
     const cards = await prisma.card.findMany({
       where: { setCode },
-      include: { translations: true, cardMarketPrices: true },
+      include: { translations: true, set: { select: { number: true, type: true } } },
     });
 
     return cards.map(card => this.transformCardForCache(card));
@@ -465,7 +462,6 @@ export class CardCacheService {
       where: { id: cardId },
       include: {
         translations: true,
-        cardMarketPrices: true,
         set: { select: { number: true, type: true } },
       },
     });
@@ -485,7 +481,6 @@ export class CardCacheService {
       where: { id: { in: cardIds } },
       include: {
         translations: true,
-        cardMarketPrices: true,
         set: { select: { number: true, type: true } },
       },
     });

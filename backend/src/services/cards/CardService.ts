@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database';
 import { redisClient } from '../../config/redis';
 import { CardCacheService, CachedCard, CachedCardTranslation } from './CardCacheService';
+import { CardPriceCacheService, CachedCardMarketPrice } from './CardPriceCacheService';
 
 export class CardService {
   private static readonly BASE_CACHE_TTL = 3600; // 1 hour
@@ -19,7 +20,8 @@ export class CardService {
    */
   private static transformCachedCardToApiFormat(
     cachedCard: CachedCard,
-    language?: string
+    language?: string,
+    prices?: CachedCardMarketPrice[]
   ): any {
     // Convert translations record to array
     const translationsArray = Object.values(cachedCard.translations);
@@ -65,7 +67,7 @@ export class CardService {
       createdAt: new Date(cachedCard.createdAt),
       updatedAt: new Date(cachedCard.updatedAt),
       translations: orderedTranslations,
-      cardMarketPrices: cachedCard.cardMarketPrices || [],
+      cardMarketPrices: prices || [],
     };
   }
 
@@ -600,8 +602,6 @@ export class CardService {
       minimal = false,
     } = params;
 
-    const startTime = Date.now();
-
     // Get all cards from cache
     const allCachedCards = await CardCacheService.getAllCards();
 
@@ -809,6 +809,13 @@ export class CardService {
     // Paginate
     const paginatedCards = filteredCards.slice(offset, offset + limit);
 
+    // Get prices for paginated cards in batch (only if not minimal mode)
+    let pricesMap: Map<string, CachedCardMarketPrice[]> = new Map();
+    if (!minimal) {
+      const cardIds = paginatedCards.map(c => c.id);
+      pricesMap = await CardPriceCacheService.getPricesByCardIds(cardIds);
+    }
+
     // Transform to API format
     const processedCards = paginatedCards.map((card) => {
       const requestedLangTranslation = card.translations[language];
@@ -826,11 +833,8 @@ export class CardService {
         };
       }
 
-      return this.transformCachedCardToApiFormat(card, language);
+      return this.transformCachedCardToApiFormat(card, language, pricesMap.get(card.id) || undefined);
     });
-
-    const duration = Date.now() - startTime;
-    console.log(`[CardService] searchCardsFromCache: ${total} results in ${duration}ms (returned ${processedCards.length})`);
 
     return { cards: processedCards, total, limit, offset };
   }
@@ -840,6 +844,9 @@ export class CardService {
     const cachedCard = await CardCacheService.getCardById(cardId);
 
     if (cachedCard) {
+      // Get prices from separate price cache
+      const prices = await CardPriceCacheService.getPricesByCardId(cardId);
+
       // If no language specified, return all translations with available languages
       if (!language) {
         const translationsArray = Object.values(cachedCard.translations);
@@ -864,13 +871,13 @@ export class CardService {
           .sort();
 
         return {
-          ...this.transformCachedCardToApiFormat(cachedCard),
+          ...this.transformCachedCardToApiFormat(cachedCard, undefined, prices || undefined),
           availableLanguages,
         };
       }
 
       // Return with specific language
-      return this.transformCachedCardToApiFormat(cachedCard, language);
+      return this.transformCachedCardToApiFormat(cachedCard, language, prices || undefined);
     }
 
     // Fallback: card not in cache, try database directly
@@ -937,9 +944,13 @@ export class CardService {
     try {
       const cachedCards = await CardCacheService.getAllCards();
       if (cachedCards.length > 0) {
+        // Get prices for all cards in batch
+        const cardIds = cachedCards.map(c => c.id);
+        const pricesMap = await CardPriceCacheService.getPricesByCardIds(cardIds);
+
         // Transform and filter by language, sort by set number then card number
         return cachedCards
-          .map(card => this.transformCachedCardToApiFormat(card, language))
+          .map(card => this.transformCachedCardToApiFormat(card, language, pricesMap.get(card.id) || undefined))
           .sort((a, b) => {
             const aSetNum = parseInt(a.setCode, 10) || 0;
             const bSetNum = parseInt(b.setCode, 10) || 0;
@@ -1249,7 +1260,9 @@ export class CardService {
     try {
       const cachedCards = await CardCacheService.getCardsByIds(uniqueIds);
       if (cachedCards.length > 0) {
-        return cachedCards.map(card => this.transformCachedCardToApiFormat(card, language));
+        // Get prices for all cards in batch
+        const pricesMap = await CardPriceCacheService.getPricesByCardIds(uniqueIds);
+        return cachedCards.map(card => this.transformCachedCardToApiFormat(card, language, pricesMap.get(card.id) || undefined));
       }
     } catch (error) {
       console.error('[CardService] Cache error in getCardsByIds, falling back to DB:', error);
