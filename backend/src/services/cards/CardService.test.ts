@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock database and CardCacheService - must be hoisted for vi.mock
-const { mockPrisma, mockCardCacheService } = vi.hoisted(() => {
+const { mockPrisma, mockCardCacheService, mockCardPriceCacheService } = vi.hoisted(() => {
   return {
     mockPrisma: {
       card: {
@@ -14,6 +14,10 @@ const { mockPrisma, mockCardCacheService } = vi.hoisted(() => {
       getCardById: vi.fn(),
       getAllCards: vi.fn(),
     },
+    mockCardPriceCacheService: {
+      getPricesByCardId: vi.fn().mockResolvedValue(null),
+      getPricesByCardIds: vi.fn().mockResolvedValue(new Map()),
+    },
   };
 });
 
@@ -25,11 +29,18 @@ vi.mock('./CardCacheService', () => ({
   CardCacheService: mockCardCacheService,
 }));
 
+vi.mock('./CardPriceCacheService', () => ({
+  CardPriceCacheService: mockCardPriceCacheService,
+}));
+
 import { CardService } from './CardService';
 
 describe('CardService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Reset price cache mocks with default values
+    mockCardPriceCacheService.getPricesByCardId.mockResolvedValue(null);
+    mockCardPriceCacheService.getPricesByCardIds.mockResolvedValue(new Map());
   });
 
   afterEach(() => {
