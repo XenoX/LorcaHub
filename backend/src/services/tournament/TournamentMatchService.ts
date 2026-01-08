@@ -1215,7 +1215,7 @@ export class TournamentMatchService {
           take: 1,
         },
         staff: {
-          where: { userId: actorUserId, role: TournamentRole.ADMIN },
+          where: { userId: actorUserId, roles: { has: TournamentRole.ADMIN } },
         },
       },
     });

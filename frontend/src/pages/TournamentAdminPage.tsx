@@ -126,11 +126,11 @@ export function TournamentAdminPage() {
     enabled: !!id && (tournament?.status === TournamentStatus.ONGOING || tournament?.status === TournamentStatus.COMPLETED),
   });
 
-  // Get user's staff role
+  // Get user's staff roles
   const userStaffEntry = tournament?.staff?.find(s => s.userId === user?.id);
-  const isStaffAdmin = userStaffEntry?.role === TournamentRole.ADMIN;
-  const isStaffHeadJudge = userStaffEntry?.role === TournamentRole.HEAD_JUDGE;
-  const isStaffJudge = userStaffEntry?.role === TournamentRole.JUDGE;
+  const isStaffAdmin = userStaffEntry?.roles?.includes(TournamentRole.ADMIN);
+  const isStaffHeadJudge = userStaffEntry?.roles?.includes(TournamentRole.HEAD_JUDGE);
+  const isStaffJudge = userStaffEntry?.roles?.includes(TournamentRole.JUDGE);
   const isAnyStaff = !!userStaffEntry;
 
   // Check permissions (judges can only view)
@@ -1001,7 +1001,6 @@ export function TournamentAdminPage() {
                             <div className="mt-2 pl-12 space-y-1">
                               {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
                                 <div className="flex items-center gap-2">
-                                  <span className="text-sm text-gray-400">{participant.tournamentDeck.name}</span>
                                   {participant.tournamentDeckId ? (
                                     <button
                                       onClick={() => handleViewDecklist(
@@ -1426,9 +1425,9 @@ export function TournamentAdminPage() {
 
                 {/* Staff by role */}
                 {(() => {
-                  const admins = tournament.staff?.filter(s => s.role === TournamentRole.ADMIN) || [];
-                  const headJudges = tournament.staff?.filter(s => s.role === TournamentRole.HEAD_JUDGE) || [];
-                  const judges = tournament.staff?.filter(s => s.role === TournamentRole.JUDGE) || [];
+                  const admins = tournament.staff?.filter(s => s.roles?.includes(TournamentRole.ADMIN)) || [];
+                  const headJudgesOnly = tournament.staff?.filter(s => s.roles?.includes(TournamentRole.HEAD_JUDGE) && !s.roles?.includes(TournamentRole.ADMIN)) || [];
+                  const judgesOnly = tournament.staff?.filter(s => s.roles?.includes(TournamentRole.JUDGE) && !s.roles?.includes(TournamentRole.ADMIN) && !s.roles?.includes(TournamentRole.HEAD_JUDGE)) || [];
 
                   const getRoleLabel = (role: TournamentRole) => {
                     switch (role) {
@@ -1504,8 +1503,8 @@ export function TournamentAdminPage() {
                   return (
                     <div className="space-y-4">
                       {renderStaffSection(admins, getRoleLabel(TournamentRole.ADMIN), TournamentRole.ADMIN, true)}
-                      {renderStaffSection(headJudges, getRoleLabel(TournamentRole.HEAD_JUDGE), TournamentRole.HEAD_JUDGE)}
-                      {renderStaffSection(judges, getRoleLabel(TournamentRole.JUDGE), TournamentRole.JUDGE)}
+                      {renderStaffSection(headJudgesOnly, getRoleLabel(TournamentRole.HEAD_JUDGE), TournamentRole.HEAD_JUDGE)}
+                      {renderStaffSection(judgesOnly, getRoleLabel(TournamentRole.JUDGE), TournamentRole.JUDGE)}
                     </div>
                   );
                 })()}

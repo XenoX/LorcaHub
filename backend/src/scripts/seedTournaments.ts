@@ -451,7 +451,7 @@ async function seedTournaments() {
     data: {
       tournamentId: pubWithT1.id,
       userId: judges[0].id,
-      role: TournamentRole.HEAD_JUDGE,
+      roles: [TournamentRole.HEAD_JUDGE],
     },
   });
 
@@ -521,10 +521,10 @@ async function seedTournaments() {
   // Add staff for pubWithT2
   await prisma.tournamentStaff.createMany({
     data: [
-      { tournamentId: pubWithT2.id, userId: organizer.id, role: TournamentRole.ADMIN },
-      { tournamentId: pubWithT2.id, userId: judges[0].id, role: TournamentRole.HEAD_JUDGE },
-      { tournamentId: pubWithT2.id, userId: judges[1].id, role: TournamentRole.JUDGE },
-      { tournamentId: pubWithT2.id, userId: judges[2].id, role: TournamentRole.JUDGE },
+      { tournamentId: pubWithT2.id, userId: organizer.id, roles: [TournamentRole.ADMIN] },
+      { tournamentId: pubWithT2.id, userId: judges[0].id, roles: [TournamentRole.HEAD_JUDGE] },
+      { tournamentId: pubWithT2.id, userId: judges[1].id, roles: [TournamentRole.JUDGE] },
+      { tournamentId: pubWithT2.id, userId: judges[2].id, roles: [TournamentRole.JUDGE] },
     ],
   });
 
@@ -1153,10 +1153,10 @@ async function seedTournaments() {
   // Add staff for pubWithT5
   await prisma.tournamentStaff.createMany({
     data: [
-      { tournamentId: pubWithT5.id, userId: organizer.id, role: TournamentRole.ADMIN },
-      { tournamentId: pubWithT5.id, userId: judges[0].id, role: TournamentRole.HEAD_JUDGE },
-      { tournamentId: pubWithT5.id, userId: judges[1].id, role: TournamentRole.JUDGE },
-      { tournamentId: pubWithT5.id, userId: judges[2].id, role: TournamentRole.JUDGE },
+      { tournamentId: pubWithT5.id, userId: organizer.id, roles: [TournamentRole.ADMIN] },
+      { tournamentId: pubWithT5.id, userId: judges[0].id, roles: [TournamentRole.HEAD_JUDGE] },
+      { tournamentId: pubWithT5.id, userId: judges[1].id, roles: [TournamentRole.JUDGE] },
+      { tournamentId: pubWithT5.id, userId: judges[2].id, roles: [TournamentRole.JUDGE] },
     ],
   });
 

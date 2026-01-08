@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { tournamentService } from '../services/tournamentService';
-import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -11,10 +10,9 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { TournamentFormat, TournamentPlayType, TournamentStatus } from '../types/tournament.types';
-import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Sparkles, Circle, BookOpen, Plus } from 'lucide-react';
+import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Infinity, Copyright, BookOpen, Plus } from 'lucide-react';
 import { formatTournamentDate } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
-import { getDefaultTournamentBanner } from '../utils/tournamentImages';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { BottomSheet } from '../components/collection/BottomSheet';
 import { MobileTournamentFilterBar } from '../components/tournaments/MobileTournamentFilterBar';
@@ -69,13 +67,6 @@ export function TournamentsPage() {
       }),
   });
 
-  // Fetch sets for default tournament banners
-  const { data: sets = [] } = useQuery({
-    queryKey: ['sets'],
-    queryFn: () => setService.getAllSets(),
-    staleTime: 1000 * 60 * 60, // 1 hour
-  });
-
   // Sort tournaments: DRAFT first, then active (PUBLISHED/ONGOING), COMPLETED last
   const sortedTournaments = useMemo(() => {
     if (!tournamentsData?.tournaments) return [];
@@ -119,15 +110,12 @@ export function TournamentsPage() {
   };
 
   const getTournamentImage = (tournament: any) => {
-    if (tournament.imageUrl) {
-      // Handle local uploads by prepending API URL
-      if (tournament.imageUrl.startsWith('/uploads/')) {
-        return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${tournament.imageUrl}`;
-      }
-      return tournament.imageUrl;
+    if (!tournament.imageUrl) return '';
+    // Handle local paths by prepending API URL
+    if (tournament.imageUrl.startsWith('/uploads/') || tournament.imageUrl.startsWith('/tournament-assets/')) {
+      return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${tournament.imageUrl}`;
     }
-    // Use default banner based on tournament start date and current set
-    return getDefaultTournamentBanner(tournament.startDate, sets);
+    return tournament.imageUrl;
   };
 
   const getStatusBadge = (status: TournamentStatus) => {
@@ -359,9 +347,9 @@ export function TournamentsPage() {
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2">
                         {tournament.format === TournamentFormat.INFINITY ? (
-                          <Sparkles size={18} className="text-purple-400 flex-shrink-0" />
+                          <Infinity size={18} className="text-purple-400 flex-shrink-0" />
                         ) : (
-                          <Circle size={18} className="text-blue-400 flex-shrink-0" />
+                          <Copyright size={18} className="text-blue-400 flex-shrink-0" />
                         )}
                         <span className="text-sm font-semibold">{tournament.format}</span>
                       </div>

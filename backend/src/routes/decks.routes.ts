@@ -252,27 +252,18 @@ router.get('/tournament/:tournamentDeckId', async (req: Request, res: Response) 
     }
 
     // Check if user has permission to view this deck
-    // User must be: staff judge (HEAD_JUDGE or JUDGE), tournament creator, staff admin, or LH admin
-    const [staffEntry, user] = await Promise.all([
-      prisma.tournamentStaff.findFirst({
-        where: {
-          tournamentId: tournament.id,
-          userId: userId,
-        },
-      }),
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: { role: true },
-      }),
-    ]);
+    // Only judges (HEAD_JUDGE or JUDGE) can view participant decks during an active tournament
+    const staffEntry = await prisma.tournamentStaff.findFirst({
+      where: {
+        tournamentId: tournament.id,
+        userId: userId,
+      },
+    });
 
     const isStaffJudge = staffEntry &&
-      (staffEntry.role === 'HEAD_JUDGE' || staffEntry.role === 'JUDGE');
+      (staffEntry.roles.includes('HEAD_JUDGE') || staffEntry.roles.includes('JUDGE'));
 
-    const isCreatorOrAdmin = tournament.creatorId === userId || (staffEntry?.role === 'ADMIN');
-    const isLHAdmin = user?.role === 'ADMIN';
-
-    if (!isStaffJudge && !isCreatorOrAdmin && !isLHAdmin) {
+    if (!isStaffJudge) {
       return res.status(403).json({ error: 'You do not have permission to view this deck' });
     }
 

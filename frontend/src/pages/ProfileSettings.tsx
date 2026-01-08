@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Copy, Check, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { Header } from '../components/layout/Header';
@@ -18,10 +19,12 @@ export function ProfileSettings() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [username, setUsername] = useState(user?.username || '');
-  const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  // Check if username has changed
+  const hasUsernameChanged = username !== (user?.username || '');
   const [exportLoading, setExportLoading] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportSuccess, setExportSuccess] = useState(false);
@@ -56,7 +59,6 @@ export function ProfileSettings() {
       await updateUsername(newUsername);
 
       setSuccess(true);
-      setIsEditing(false);
       setTimeout(() => setSuccess(false), 3000);
     } catch (err: any) {
       setError(err.response?.data?.error || t.profile.errorMessage);
@@ -65,14 +67,8 @@ export function ProfileSettings() {
     }
   };
 
-  const handleReset = () => {
-    setUsername('');
-    setIsEditing(true);
-  };
-
   const handleCancel = () => {
     setUsername(user.username || '');
-    setIsEditing(false);
     setError(null);
   };
 
@@ -168,16 +164,31 @@ export function ProfileSettings() {
               </div>
             </div>
 
-            {/* Share Profile Button */}
-            <button
-              onClick={handleCopyProfileLink}
-              className="w-full bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-semibold py-3 rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              {linkCopied ? (t.profile.linkCopied || 'Lien copié !') : (t.profile.shareProfile || 'Partager mon profil')}
-            </button>
+            {/* Public Profile Link */}
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2">
+                {t.profile.publicProfileLink || 'Lien du profil public'}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={`${window.location.origin}/profile/${user.id}`}
+                  className="flex-1 bg-gray-700 text-gray-300 px-4 py-3 rounded-lg border border-gray-600 text-sm"
+                />
+                <button
+                  onClick={handleCopyProfileLink}
+                  className={`px-4 py-3 rounded-lg transition-all flex items-center justify-center ${
+                    linkCopied
+                      ? 'bg-green-600 text-white'
+                      : 'bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600'
+                  }`}
+                  title={t.profile.copyLink || 'Copier le lien'}
+                >
+                  {linkCopied ? <Check size={20} /> : <Copy size={20} />}
+                </button>
+              </div>
+            </div>
 
             {/* Pseudo Discord (lecture seule) */}
             {user.discordUsername && (
@@ -199,77 +210,56 @@ export function ProfileSettings() {
               <label className="block text-sm font-medium text-gray-400 mb-2">
                 {t.profile.customUsername}
               </label>
-              {isEditing ? (
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder={user.discordUsername || t.profile.customUsernamePlaceholder}
-                    className="w-full bg-gray-700 text-white px-4 py-3 rounded-lg border-2 border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all"
-                    maxLength={20}
-                    disabled={loading}
-                  />
-                  <p className="text-xs text-gray-500">
-                    {t.profile.customUsernameNotice}
-                  </p>
-                </div>
-              ) : (
-                <div className="bg-gray-700 text-gray-300 px-4 py-3 rounded-lg border border-gray-600">
-                  {user.username || <span className="text-gray-500 italic">{t.profile.noCustomUsername}</span>}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="flex-1 bg-gray-700 text-white px-4 py-3 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all"
+                  maxLength={20}
+                  disabled={loading}
+                />
+                {hasUsernameChanged && (
+                  <>
+                    <button
+                      onClick={handleSave}
+                      disabled={loading}
+                      className="px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      title={t.profile.save}
+                    >
+                      {loading ? (
+                        <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      ) : (
+                        <Check size={20} />
+                      )}
+                    </button>
+                    <button
+                      onClick={handleCancel}
+                      disabled={loading}
+                      className="px-4 py-3 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                      title={t.profile.cancel}
+                    >
+                      <X size={20} />
+                    </button>
+                  </>
+                )}
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                {t.profile.customUsernameNotice}
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                {t.profile.customUsernameTip}
+              </p>
+              {/* Messages d'erreur/succès */}
+              {error && (
+                <div className="mt-2 p-3 bg-red-900/50 border border-red-500 rounded-lg text-red-200 text-sm">
+                  {error}
                 </div>
               )}
-            </div>
-
-            {/* Messages d'erreur/succès */}
-            {error && (
-              <div className="p-4 bg-red-900/50 border border-red-500 rounded-lg text-red-200">
-                {error}
-              </div>
-            )}
-
-            {success && (
-              <div className="p-4 bg-green-900/50 border border-green-500 rounded-lg text-green-200">
-                {t.profile.successMessage}
-              </div>
-            )}
-
-            {/* Boutons d'action */}
-            <div className="flex gap-3 pt-4">
-              {isEditing ? (
-                <>
-                  <button
-                    onClick={handleSave}
-                    disabled={loading}
-                    className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-3 rounded-lg transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-                  >
-                    {loading ? t.profile.saving : t.profile.save}
-                  </button>
-                  <button
-                    onClick={handleCancel}
-                    disabled={loading}
-                    className="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {t.profile.cancel}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 rounded-lg transition-all transform hover:scale-105"
-                  >
-                    {t.profile.editUsername}
-                  </button>
-                  {user.username && (
-                    <button
-                      onClick={handleReset}
-                      className="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 rounded-lg transition-all"
-                    >
-                      {t.profile.reset}
-                    </button>
-                  )}
-                </>
+              {success && (
+                <div className="mt-2 p-3 bg-green-900/50 border border-green-500 rounded-lg text-green-200 text-sm">
+                  {t.profile.successMessage}
+                </div>
               )}
             </div>
           </div>

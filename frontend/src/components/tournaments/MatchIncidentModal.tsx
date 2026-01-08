@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, AlertTriangle, CheckCircle, MessageSquare } from 'lucide-react';
+import { Avatar } from '../common/Avatar';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -100,7 +101,7 @@ export function MatchIncidentModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-gray-700">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-700">
           <div className="flex items-center gap-3">
@@ -121,18 +122,32 @@ export function MatchIncidentModal({
         <div className="p-6">
           {/* Match Info */}
           <div className="mb-6 p-4 bg-gray-700/50 rounded-lg">
-            <p className="text-sm text-gray-400 mb-2">{t.tournaments.incidents.match}</p>
-            <div className="flex items-center justify-between">
-              <span className="text-white font-medium">
-                {match.player1?.username || match.player1?.discordUsername || t.tournaments.incidents.player1}
-              </span>
-              <span className="text-gray-400 mx-4">{t.tournaments.detail.vs}</span>
-              <span className="text-white font-medium">
-                {match.player2?.username || match.player2?.discordUsername || t.tournaments.incidents.player2}
-              </span>
+            <p className="text-sm text-gray-400 mb-3">{t.tournaments.incidents.match}</p>
+            <div className="flex items-center justify-center gap-4">
+              <div className="flex items-center gap-2">
+                <Avatar
+                  src={match.player1?.avatar}
+                  alt={match.player1?.username || match.player1?.discordUsername || ''}
+                  size="md"
+                />
+                <span className="text-white font-medium">
+                  {match.player1?.username || match.player1?.discordUsername || t.tournaments.incidents.player1}
+                </span>
+              </div>
+              <span className="text-gray-400 text-sm font-bold">{t.tournaments.detail.vs}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-white font-medium">
+                  {match.player2?.username || match.player2?.discordUsername || t.tournaments.incidents.player2}
+                </span>
+                <Avatar
+                  src={match.player2?.avatar}
+                  alt={match.player2?.username || match.player2?.discordUsername || ''}
+                  size="md"
+                />
+              </div>
             </div>
             {match.tableNumber && (
-              <p className="text-sm text-gray-400 mt-2">{t.tournaments.matches.table} {match.tableNumber}</p>
+              <p className="text-sm text-gray-400 mt-3 text-center">{t.tournaments.matches.table} {match.tableNumber}</p>
             )}
           </div>
 

@@ -15,7 +15,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
-import { TournamentFormat, TournamentPlayType, TournamentStatus, MatchFormat, TournamentStructure } from '../types/tournament.types';
+import { TournamentFormat, TournamentPlayType, TournamentStatus, MatchFormat, TournamentStructure, TournamentRole } from '../types/tournament.types';
 import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, Ban } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC, convertUTCToTimezoneLocal } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
@@ -86,7 +86,7 @@ export function TournamentEditPage() {
   });
 
   // Check permissions
-  const isStaffAdmin = tournament?.staff?.some(s => s.userId === user?.id && s.role === 'ADMIN');
+  const isStaffAdmin = tournament?.staff?.some(s => s.userId === user?.id && s.roles?.includes(TournamentRole.ADMIN));
   const canManage = tournament && user && (
     tournament.creatorId === user.id ||
     isStaffAdmin ||

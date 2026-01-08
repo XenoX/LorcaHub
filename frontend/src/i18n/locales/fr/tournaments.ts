@@ -1211,8 +1211,8 @@ export const tournaments = {
     validation: {
       tooManyGames: 'Trop de parties jouées',
       winsExceedRequired: '{wins} victoires suffisent',
-      noDrawAfterWin: 'Pas de draw possible après une victoire décisive',
-      onlyOneDrawAllowed: 'Un seul draw possible par match',
+      noDrawAfterWin: 'Résultat incorrect',
+      onlyOneDrawAllowed: 'Une seule égalité possible par match',
       matchIncomplete: 'Match incomplet - timer non expiré',
       noDrawInElimination: 'Pas de draw en ronde éliminatoire',
       availableWhenExpired: 'Ce résultat sera disponible quand le timer sera expiré',

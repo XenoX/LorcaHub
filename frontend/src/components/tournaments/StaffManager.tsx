@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Shield, Gavel, User, Search, X, Crown, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, Shield, Gavel, User, Search, X, Crown, ChevronDown, Check } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { userService, UserSearchResult } from '../../services/userService';
 import { useToast } from '../../contexts/ToastContext';
@@ -23,19 +23,16 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<UserSearchResult[]>([]);
   const [selectedUser, setSelectedUser] = useState<UserSearchResult | null>(null);
-  const [selectedRole, setSelectedRole] = useState<TournamentRole>(TournamentRole.JUDGE);
+  const [selectedRoles, setSelectedRoles] = useState<TournamentRole[]>([TournamentRole.JUDGE]);
   const [isSearching, setIsSearching] = useState(false);
   const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
+  const [editingRoles, setEditingRoles] = useState<TournamentRole[]>([]);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Group staff by role
   const staff = tournament.staff || [];
-  const admins = staff.filter(s => s.role === TournamentRole.ADMIN);
-  const headJudges = staff.filter(s => s.role === TournamentRole.HEAD_JUDGE);
-  const judges = staff.filter(s => s.role === TournamentRole.JUDGE);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -92,33 +89,56 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
     }, 300);
   };
 
+  const toggleRole = (role: TournamentRole) => {
+    setSelectedRoles(prev => {
+      if (prev.includes(role)) {
+        // Don't allow removing the last role
+        if (prev.length === 1) return prev;
+        return prev.filter(r => r !== role);
+      }
+      return [...prev, role];
+    });
+  };
+
+  const toggleEditingRole = (role: TournamentRole) => {
+    setEditingRoles(prev => {
+      if (prev.includes(role)) {
+        // Don't allow removing the last role
+        if (prev.length === 1) return prev;
+        return prev.filter(r => r !== role);
+      }
+      return [...prev, role];
+    });
+  };
+
   // Add staff mutation
   const addStaffMutation = useMutation({
-    mutationFn: () => tournamentService.addStaff(tournament.id, selectedUser!.id, selectedRole),
+    mutationFn: () => tournamentService.addStaff(tournament.id, selectedUser!.id, selectedRoles),
     onSuccess: () => {
       showToast(t.tournaments.staffManager?.addSuccess || 'Staff member added successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
       setShowAddModal(false);
       setSelectedUser(null);
       setSearchQuery('');
-      setSelectedRole(TournamentRole.JUDGE);
+      setSelectedRoles([TournamentRole.JUDGE]);
     },
     onError: (error: any) => {
       showToast(error.response?.data?.error || t.tournaments.staffManager?.addError || 'Failed to add staff member', 'error');
     },
   });
 
-  // Update staff role mutation
-  const updateRoleMutation = useMutation({
-    mutationFn: ({ staffId, role }: { staffId: string; role: TournamentRole }) =>
-      tournamentService.updateStaffRole(tournament.id, staffId, role),
+  // Update staff roles mutation
+  const updateRolesMutation = useMutation({
+    mutationFn: ({ staffId, roles }: { staffId: string; roles: TournamentRole[] }) =>
+      tournamentService.updateStaffRoles(tournament.id, staffId, roles),
     onSuccess: () => {
-      showToast(t.tournaments.staffManager?.updateSuccess || 'Role updated successfully', 'success');
+      showToast(t.tournaments.staffManager?.updateSuccess || 'Roles updated successfully', 'success');
       queryClient.invalidateQueries({ queryKey: ['tournament', tournament.id] });
       setEditingStaffId(null);
+      setEditingRoles([]);
     },
     onError: (error: any) => {
-      showToast(error.response?.data?.error || t.tournaments.staffManager?.updateError || 'Failed to update role', 'error');
+      showToast(error.response?.data?.error || t.tournaments.staffManager?.updateError || 'Failed to update roles', 'error');
     },
   });
 
@@ -160,23 +180,33 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
     }
   };
 
-  const getRoleBgColor = (role: TournamentRole): string => {
-    switch (role) {
-      case TournamentRole.ADMIN:
-        return 'bg-blue-900/30 border-blue-700';
-      case TournamentRole.HEAD_JUDGE:
-        return 'bg-amber-900/30 border-amber-700';
-      case TournamentRole.JUDGE:
-        return 'bg-yellow-900/30 border-yellow-700';
-      default:
-        return 'bg-gray-800 border-gray-700';
+  const getPrimaryRoleBgColor = (roles: TournamentRole[]): string => {
+    // Priority: ADMIN > HEAD_JUDGE > JUDGE
+    if (roles.includes(TournamentRole.ADMIN)) {
+      return 'bg-blue-900/30 border-blue-700';
     }
+    if (roles.includes(TournamentRole.HEAD_JUDGE)) {
+      return 'bg-amber-900/30 border-amber-700';
+    }
+    if (roles.includes(TournamentRole.JUDGE)) {
+      return 'bg-yellow-900/30 border-yellow-700';
+    }
+    return 'bg-gray-800 border-gray-700';
+  };
+
+  const startEditing = (staffMember: TournamentStaff) => {
+    setEditingStaffId(staffMember.id);
+    setEditingRoles([...staffMember.roles]);
+  };
+
+  const saveRoles = (staffId: string) => {
+    updateRolesMutation.mutate({ staffId, roles: editingRoles });
   };
 
   const renderStaffMember = (staffMember: TournamentStaff) => (
     <div
       key={staffMember.id}
-      className={`flex items-center justify-between p-3 rounded-lg border ${getRoleBgColor(staffMember.role)}`}
+      className={`flex items-center justify-between p-3 rounded-lg border ${getPrimaryRoleBgColor(staffMember.roles)}`}
     >
       <div className="flex items-center gap-3">
         <Avatar
@@ -188,58 +218,89 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
           <p className="text-white font-medium">
             {staffMember.user.username || staffMember.user.discordUsername || 'Unknown'}
           </p>
-          <div className="flex items-center gap-1 text-sm text-gray-400">
-            {getRoleIcon(staffMember.role)}
-            <span>{getRoleLabel(staffMember.role)}</span>
+          <div className="flex items-center gap-2 text-sm text-gray-400">
+            {staffMember.roles.map(role => (
+              <span key={role} className="flex items-center gap-1">
+                {getRoleIcon(role)}
+                <span>{getRoleLabel(role)}</span>
+              </span>
+            ))}
           </div>
         </div>
       </div>
 
       {canEdit && (
         <div className="flex items-center gap-2">
-          {/* Role dropdown */}
+          {/* Role edit dropdown */}
           {editingStaffId === staffMember.id ? (
-            <select
-              value={staffMember.role}
-              onChange={(e) => {
-                updateRoleMutation.mutate({
-                  staffId: staffMember.id,
-                  role: e.target.value as TournamentRole,
-                });
-              }}
-              onBlur={() => setEditingStaffId(null)}
-              className="bg-gray-800 text-white border border-gray-600 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-              autoFocus
-            >
-              <option value={TournamentRole.ADMIN}>{getRoleLabel(TournamentRole.ADMIN)}</option>
-              <option value={TournamentRole.HEAD_JUDGE}>{getRoleLabel(TournamentRole.HEAD_JUDGE)}</option>
-              <option value={TournamentRole.JUDGE}>{getRoleLabel(TournamentRole.JUDGE)}</option>
-            </select>
+            <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-1 bg-gray-800 rounded-lg p-2 border border-gray-600">
+                {[TournamentRole.ADMIN, TournamentRole.HEAD_JUDGE, TournamentRole.JUDGE].map((role) => (
+                  <label
+                    key={role}
+                    className="flex items-center gap-2 px-2 py-1 hover:bg-gray-700 rounded cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={editingRoles.includes(role)}
+                      onChange={() => toggleEditingRole(role)}
+                      className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500"
+                    />
+                    <span className="flex items-center gap-1 text-sm text-white">
+                      {getRoleIcon(role)}
+                      {getRoleLabel(role)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => saveRoles(staffMember.id)}
+                disabled={updateRolesMutation.isPending}
+                className="p-1.5 text-green-400 hover:text-green-300 hover:bg-green-900/30 rounded transition"
+                title={t.common?.confirm || 'Save'}
+              >
+                <Check size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingStaffId(null);
+                  setEditingRoles([]);
+                }}
+                className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition"
+                title={t.common?.cancel || 'Cancel'}
+              >
+                <X size={16} />
+              </button>
+            </div>
           ) : (
             <button
               type="button"
-              onClick={() => setEditingStaffId(staffMember.id)}
+              onClick={() => startEditing(staffMember)}
               className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700 rounded transition"
-              title={t.tournaments.staffManager?.changeRole || 'Change role'}
+              title={t.tournaments.staffManager?.changeRole || 'Change roles'}
             >
               <ChevronDown size={16} />
             </button>
           )}
 
           {/* Remove button */}
-          <button
-            type="button"
-            onClick={() => {
-              if (confirm(t.tournaments.staffManager?.confirmRemove || 'Remove this staff member?')) {
-                removeStaffMutation.mutate(staffMember.id);
-              }
-            }}
-            className="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded transition"
-            title={t.tournaments.staffManager?.remove || 'Remove'}
-            disabled={removeStaffMutation.isPending}
-          >
-            <Trash2 size={16} />
-          </button>
+          {editingStaffId !== staffMember.id && (
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm(t.tournaments.staffManager?.confirmRemove || 'Remove this staff member?')) {
+                  removeStaffMutation.mutate(staffMember.id);
+                }
+              }}
+              className="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-900/30 rounded transition"
+              title={t.tournaments.staffManager?.remove || 'Remove'}
+              disabled={removeStaffMutation.isPending}
+            >
+              <Trash2 size={16} />
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -266,68 +327,40 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
         )}
       </div>
 
-      {/* Admins section (includes creator) */}
+      {/* Staff list */}
       <div className="space-y-2">
-        <h4 className="text-sm font-medium text-gray-400">
-          {t.tournaments.roles?.admin || 'Admin'} ({admins.length + 1})
-        </h4>
-        <div className="space-y-2">
-          {/* Creator (always first) */}
-          <div className="flex items-center justify-between p-3 bg-purple-900/30 border border-purple-700 rounded-lg">
-            <div className="flex items-center gap-3">
-              <Avatar
-                src={tournament.creator.avatar}
-                alt={tournament.creator.username || tournament.creator.discordUsername || 'Creator'}
-                size="sm"
-              />
-              <div>
-                <p className="text-white font-medium">
-                  {tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
-                </p>
-                <div className="flex items-center gap-1 text-sm text-purple-300">
-                  <Crown size={14} />
-                  <span>{t.tournaments.staffManager?.creatorRole || 'Tournament Creator'}</span>
-                </div>
+        {/* Creator (always first) */}
+        <div className="flex items-center justify-between p-3 bg-purple-900/30 border border-purple-700 rounded-lg">
+          <div className="flex items-center gap-3">
+            <Avatar
+              src={tournament.creator.avatar}
+              alt={tournament.creator.username || tournament.creator.discordUsername || 'Creator'}
+              size="sm"
+            />
+            <div>
+              <p className="text-white font-medium">
+                {tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
+              </p>
+              <div className="flex items-center gap-1 text-sm text-purple-300">
+                <Crown size={14} />
+                <span>{t.tournaments.staffManager?.creatorRole || 'Tournament Creator'}</span>
               </div>
             </div>
           </div>
-          {/* Other admins */}
-          {admins.map(renderStaffMember)}
         </div>
-      </div>
 
-      {/* Head Judges section */}
-      {headJudges.length > 0 && (
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium text-gray-400">{t.tournaments.roles?.headJudge || 'Head Judges'}</h4>
-          <div className="space-y-2">
-            {headJudges.map(renderStaffMember)}
-          </div>
-        </div>
-      )}
+        {/* Staff members */}
+        {staff.map(renderStaffMember)}
 
-      {/* Judges section */}
-      {judges.length > 0 && (
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium text-gray-400">{t.tournaments.roles?.judge || 'Judges'}</h4>
-          <div className="space-y-2">
-            {judges.map(renderStaffMember)}
-          </div>
-        </div>
-      )}
-
-      {/* Empty state */}
-      {staff.length === 0 && (
-        <div className="text-center py-8 text-gray-400">
-          <Shield size={48} className="mx-auto mb-4 opacity-50" />
-          <p>{t.tournaments.staffManager?.noStaff || 'No staff members yet'}</p>
-          {canEdit && (
-            <p className="text-sm mt-2">
+        {/* Empty state (only creator, no additional staff) */}
+        {staff.length === 0 && (
+          <div className="text-center py-4 text-gray-400">
+            <p className="text-sm">
               {t.tournaments.staffManager?.addStaffHint || 'Click "Add Staff" to add admins or judges'}
             </p>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
 
       {/* Add Staff Modal */}
       {showAddModal && (
@@ -345,6 +378,7 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
                   setSelectedUser(null);
                   setSearchQuery('');
                   setSearchResults([]);
+                  setSelectedRoles([TournamentRole.JUDGE]);
                 }}
                 className="text-gray-400 hover:text-white transition"
               >
@@ -419,28 +453,32 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
                 </div>
               </div>
 
-              {/* Role Selection */}
+              {/* Role Selection (Checkboxes) */}
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.tournaments.staffManager?.selectRole || 'Select Role'}
+                  {t.tournaments.staffManager?.selectRole || 'Select Roles'}
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-2">
                   {[TournamentRole.ADMIN, TournamentRole.HEAD_JUDGE, TournamentRole.JUDGE].map((role) => (
-                    <button
-                      type="button"
+                    <label
                       key={role}
-                      onClick={() => setSelectedRole(role)}
-                      className={`p-3 rounded-lg border transition text-center ${
-                        selectedRole === role
-                          ? getRoleBgColor(role) + ' ring-2 ring-offset-2 ring-offset-gray-900 ring-purple-500'
+                      className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition ${
+                        selectedRoles.includes(role)
+                          ? getPrimaryRoleBgColor([role]) + ' ring-2 ring-purple-500'
                           : 'bg-gray-800 border-gray-700 hover:border-gray-600'
                       }`}
                     >
-                      <div className="flex flex-col items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedRoles.includes(role)}
+                        onChange={() => toggleRole(role)}
+                        className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500"
+                      />
+                      <div className="flex items-center gap-2">
                         {getRoleIcon(role)}
-                        <span className="text-xs text-white">{getRoleLabel(role)}</span>
+                        <span className="text-white">{getRoleLabel(role)}</span>
                       </div>
-                    </button>
+                    </label>
                   ))}
                 </div>
               </div>
@@ -455,6 +493,7 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
                   setSelectedUser(null);
                   setSearchQuery('');
                   setSearchResults([]);
+                  setSelectedRoles([TournamentRole.JUDGE]);
                 }}
                 className="flex-1 px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition"
               >
@@ -463,7 +502,7 @@ export function StaffManager({ tournament, canEdit }: StaffManagerProps) {
               <button
                 type="button"
                 onClick={() => addStaffMutation.mutate()}
-                disabled={!selectedUser || addStaffMutation.isPending}
+                disabled={!selectedUser || selectedRoles.length === 0 || addStaffMutation.isPending}
                 className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {addStaffMutation.isPending

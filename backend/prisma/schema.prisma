@@ -1115,10 +1115,10 @@ model TournamentActionHistory {
 }
 
 model TournamentStaff {
-  id           String         @id @default(cuid())
+  id           String           @id @default(cuid())
   tournamentId String
   userId       String
-  role         TournamentRole
+  roles        TournamentRole[]
 
   // Relations
   tournament   Tournament     @relation(fields: [tournamentId], references: [id], onDelete: Cascade)

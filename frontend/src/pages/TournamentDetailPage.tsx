@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { tournamentService } from '../services/tournamentService';
-import { setService } from '../services/setService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { SEO } from '../components/common/SEO';
@@ -45,16 +44,19 @@ import {
   LogOut,
   LogIn,
   Flag,
-  Sparkles,
+  Infinity,
+  Copyright,
   Circle,
   Share2,
   Copy,
   Check,
   X,
-  BarChart3,
-  Zap,
   Award,
-  TrendingUp,
+  Hourglass,
+  Gem,
+  ActivitySquare,
+  Activity,
+  BarChart3,
   MessageSquare,
   AlertTriangle,
   Search,
@@ -70,7 +72,6 @@ import {
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
-import { getDefaultTournamentBanner } from '../utils/tournamentImages';
 import { GoogleMap } from '../components/common/GoogleMap';
 import { Avatar } from '../components/common/Avatar';
 import { ColorIcons, sortColors } from '../components/cards/ColorIcon';
@@ -169,13 +170,6 @@ export function TournamentDetailPage() {
     queryKey: ['tournament', id],
     queryFn: () => tournamentService.getTournamentById(id!),
     enabled: !!id,
-  });
-
-  // Fetch sets for default tournament banners
-  const { data: sets = [] } = useQuery({
-    queryKey: ['sets'],
-    queryFn: () => setService.getAllSets(),
-    staleTime: 1000 * 60 * 60, // 1 hour
   });
 
   // Connect to tournament Socket.io for real-time updates (skip if completed)
@@ -442,11 +436,11 @@ export function TournamentDetailPage() {
     userParticipation.status !== ParticipantStatus.WITHDRAWN &&
     userParticipation.status !== ParticipantStatus.REJECTED;
 
-  // Get user's staff role if they're in staff
+  // Get user's staff roles if they're in staff
   const userStaffEntry = tournament?.staff?.find(s => s.userId === user?.id);
-  const isStaffAdmin = userStaffEntry?.role === TournamentRole.ADMIN;
-  const isStaffHeadJudge = userStaffEntry?.role === TournamentRole.HEAD_JUDGE;
-  const isStaffJudge = userStaffEntry?.role === TournamentRole.JUDGE;
+  const isStaffAdmin = userStaffEntry?.roles?.includes(TournamentRole.ADMIN);
+  const isStaffHeadJudge = userStaffEntry?.roles?.includes(TournamentRole.HEAD_JUDGE);
+  const isStaffJudge = userStaffEntry?.roles?.includes(TournamentRole.JUDGE);
   const isAnyStaff = !!userStaffEntry;
 
   // Can manage tournament settings (edit, publish, start, cancel)
@@ -602,15 +596,12 @@ export function TournamentDetailPage() {
   };
 
   const getTournamentImage = (tournament: any) => {
-    if (tournament.imageUrl) {
-      // Handle local uploads by prepending API URL
-      if (tournament.imageUrl.startsWith('/uploads/')) {
-        return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${tournament.imageUrl}`;
-      }
-      return tournament.imageUrl;
+    if (!tournament.imageUrl) return '';
+    // Handle local paths by prepending API URL
+    if (tournament.imageUrl.startsWith('/uploads/') || tournament.imageUrl.startsWith('/tournament-assets/')) {
+      return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${tournament.imageUrl}`;
     }
-    // Use default banner based on tournament start date and current set
-    return getDefaultTournamentBanner(tournament.startDate, sets);
+    return tournament.imageUrl;
   };
 
   if (isLoading) {
@@ -1265,17 +1256,35 @@ export function TournamentDetailPage() {
                     )}
 
                     {/* Completed Match with Contest Button - Show when match is completed and can be contested */}
-                    {canContestMatch && myCompletedMatch && !isDropped && (
+                    {canContestMatch && myCompletedMatch && !isDropped && (() => {
+                      const didWin = myCompletedMatch.winnerId === user.id;
+                      return (
                       <div className="space-y-4">
-                        <div className="relative overflow-hidden rounded-xl border border-green-500/30 bg-gradient-to-br from-gray-900 via-green-900/20 to-gray-900 shadow-2xl">
+                        <div className={`relative overflow-hidden rounded-xl border shadow-2xl ${
+                          didWin
+                            ? 'border-green-500/30 bg-gradient-to-br from-gray-900 via-green-900/20 to-gray-900'
+                            : 'border-amber-500/30 bg-gradient-to-br from-gray-900 via-amber-900/20 to-gray-900'
+                        }`}>
                           {/* Animated background glow */}
-                          <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-green-500/10 animate-pulse" />
+                          <div className={`absolute inset-0 animate-pulse ${
+                            didWin
+                              ? 'bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-green-500/10'
+                              : 'bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10'
+                          }`} />
 
                           {/* Header Section */}
-                          <div className="relative bg-gradient-to-r from-green-900/40 to-emerald-900/40 p-4 border-b border-gray-700">
+                          <div className={`relative p-4 border-b border-gray-700 ${
+                            didWin
+                              ? 'bg-gradient-to-r from-green-900/40 to-emerald-900/40'
+                              : 'bg-gradient-to-r from-amber-900/40 to-orange-900/40'
+                          }`}>
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg">
-                                <Trophy className="w-5 h-5 text-white" />
+                              <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg ${
+                                didWin
+                                  ? 'bg-gradient-to-br from-green-500 to-emerald-600'
+                                  : 'bg-gradient-to-br from-amber-500 to-orange-600'
+                              }`}>
+                                {didWin ? <Trophy className="w-5 h-5 text-white" /> : <X className="w-5 h-5 text-white" />}
                               </div>
                               <div>
                                 <h3 className="text-lg font-bold text-white">
@@ -1456,7 +1465,8 @@ export function TournamentDetailPage() {
                           />
                         )}
                       </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Player Stats - Hide if eliminated */}
                     {!isEliminated && (
@@ -1523,11 +1533,44 @@ export function TournamentDetailPage() {
                           {/* Deck Info */}
                           {tournament.requireDeckRegistration && tournament.userParticipation?.tournamentDeck && (
                             <div className="p-4 rounded-lg border border-indigo-700/30 mb-6">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Target className="w-4 h-4 text-indigo-400" />
-                                <p className="text-xs text-indigo-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.registeredDeck}</p>
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <Target className="w-4 h-4 text-indigo-400" />
+                                  <p className="text-xs text-indigo-300 font-semibold uppercase tracking-wide">{t.tournaments.detail.registeredDeck}</p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {/* Toggle visibility button */}
+                                  <button
+                                    onClick={() => setShowDeckInfo(!showDeckInfo)}
+                                    className="p-1.5 text-gray-400 hover:text-white transition rounded"
+                                    title={showDeckInfo ? (t.tournaments.detail as any).hideDeckInfo || 'Hide deck info' : (t.tournaments.detail as any).showDeckInfo || 'Show deck info'}
+                                  >
+                                    {showDeckInfo ? <EyeOff size={16} /> : <Eye size={16} />}
+                                  </button>
+                                  {/* View deck button */}
+                                  <button
+                                    onClick={() => setShowMyDeckModal(true)}
+                                    className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs rounded-lg transition"
+                                  >
+                                    {(t.tournaments.detail as any).viewMyDeck || 'View my deck'}
+                                  </button>
+                                </div>
                               </div>
-                              <p className="text-white font-bold text-lg">{tournament.userParticipation.tournamentDeck.name}</p>
+                              {showDeckInfo ? (
+                                <div className="flex items-center gap-2">
+                                  <p
+                                    className="font-bold text-lg"
+                                    style={getTitleGradientStyle(tournament.userParticipation.tournamentDeck?.colors || [])}
+                                  >
+                                    {tournament.userParticipation.tournamentDeck.name}
+                                  </p>
+                                  {tournament.userParticipation.tournamentDeck?.colors && (
+                                    <ColorIcons colors={tournament.userParticipation.tournamentDeck.colors} size="sm" />
+                                  )}
+                                </div>
+                              ) : (
+                                <p className="text-gray-400 italic">{(t.tournaments.detail as any).deckHidden || 'Deck hidden'}</p>
+                              )}
                             </div>
                           )}
 
@@ -1614,7 +1657,7 @@ export function TournamentDetailPage() {
                                     <div className="flex items-center justify-between mb-3">
                                       <div className="flex items-center gap-2">
                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
-                                          <Trophy className="w-4 h-4 text-white" />
+                                          <Hourglass className="w-4 h-4 text-white" />
                                         </div>
                                         <div>
                                           <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold">{t.tournaments.detail.tournamentProgress}</p>
@@ -1678,7 +1721,7 @@ export function TournamentDetailPage() {
                                       <div className="relative p-4 rounded-lg border border-gray-700 hover:border-indigo-600/50 transition-colors">
                                         <div className="flex flex-col items-center text-center">
                                           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-2">
-                                            <Zap className="w-4 h-4 text-white" />
+                                            <Gem className="w-4 h-4 text-white" />
                                           </div>
                                           <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">{t.tournaments.detail.matchPoints}</p>
                                           {tournament.structure === TournamentStructure.HYBRID && (
@@ -1697,7 +1740,7 @@ export function TournamentDetailPage() {
                                     <div className="relative p-4 rounded-lg border border-gray-700 hover:border-cyan-600/50 transition-colors">
                                       <div className="flex flex-col items-center text-center">
                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center mb-2">
-                                          <BarChart3 className="w-4 h-4 text-white" />
+                                          <ActivitySquare className="w-4 h-4 text-white" />
                                         </div>
                                         <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">
                                           {t.tournaments.detail.matches} ({tournament.structure === TournamentStructure.SINGLE_ELIMINATION ? t.tournaments.detail.wl : t.tournaments.detail.wld})
@@ -1720,7 +1763,7 @@ export function TournamentDetailPage() {
                                     <div className="relative p-4 rounded-lg border border-gray-700 hover:border-emerald-600/50 transition-colors">
                                       <div className="flex flex-col items-center text-center">
                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mb-2">
-                                          <TrendingUp className="w-4 h-4 text-white" />
+                                          <Activity className="w-4 h-4 text-white" />
                                         </div>
                                         <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">
                                           {t.tournaments.detail.games} ({t.tournaments.detail.wl})
@@ -1931,9 +1974,9 @@ export function TournamentDetailPage() {
                     <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/10 border border-purple-500/20 rounded-lg p-3">
                       <div className="flex items-center gap-2 mb-1">
                         {tournament.format === TournamentFormat.INFINITY ? (
-                          <Sparkles size={16} className="text-purple-400" />
+                          <Infinity size={16} className="text-purple-400" />
                         ) : (
-                          <Circle size={16} className="text-blue-400" />
+                          <Copyright size={16} className="text-blue-400" />
                         )}
                         <p className="text-xs text-gray-400">{t.tournaments.detail.format}</p>
                       </div>
@@ -2377,25 +2420,47 @@ export function TournamentDetailPage() {
                     )}
 
                     <div className="space-y-2">
-                      {/* Creator as Admin (always shown) */}
-                      <div className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
-                        <div className="flex items-center gap-3">
-                          <Avatar
-                            src={tournament.creator.avatar}
-                            username={tournament.creator.username || tournament.creator.discordUsername}
-                            size="sm"
-                          />
-                          <span className="text-white font-medium">
-                            {tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
-                          </span>
-                        </div>
-                        <span className="px-2 py-1 text-xs font-medium rounded bg-blue-600 text-white">
-                          {t.tournaments.roles?.admin || 'Admin'}
-                        </span>
-                      </div>
+                      {/* Creator (always shown first as Admin) */}
+                      {(() => {
+                        const creatorStaffEntry = tournament.staff?.find(s => s.userId === tournament.creatorId);
+                        const creatorRoles = creatorStaffEntry?.roles || [];
+                        // Show Admin badge if not already in roles
+                        const hasAdminRole = creatorRoles.includes(TournamentRole.ADMIN);
+                        return (
+                          <div className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
+                            <div className="flex items-center gap-3">
+                              <Avatar
+                                src={tournament.creator.avatar}
+                                username={tournament.creator.username || tournament.creator.discordUsername}
+                                size="sm"
+                              />
+                              <span className="text-white font-medium">
+                                {tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
+                              </span>
+                            </div>
+                            <div className="flex gap-1">
+                              {!hasAdminRole && (
+                                <span className="px-2 py-1 text-xs font-medium rounded bg-blue-600 text-white">
+                                  {t.tournaments.roles?.admin || 'Admin'}
+                                </span>
+                              )}
+                              {creatorRoles.map(role => (
+                                <span key={role} className={`px-2 py-1 text-xs font-medium rounded ${
+                                  role === TournamentRole.ADMIN ? 'bg-blue-600' :
+                                  role === TournamentRole.HEAD_JUDGE ? 'bg-amber-600' : 'bg-yellow-600'
+                                } text-white`}>
+                                  {role === TournamentRole.ADMIN ? (t.tournaments.roles?.admin || 'Admin') :
+                                   role === TournamentRole.HEAD_JUDGE ? t.tournaments.detail.headJudge :
+                                   (t.tournaments.roles?.judge || 'Judge')}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })()}
 
-                      {/* Staff Admins */}
-                      {tournament.staff?.filter(s => s.role === TournamentRole.ADMIN).map(staffMember => (
+                      {/* Staff Admins (excluding creator) */}
+                      {tournament.staff?.filter(s => s.roles?.includes(TournamentRole.ADMIN) && s.userId !== tournament.creatorId).map(staffMember => (
                         <div key={staffMember.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
                           <div className="flex items-center gap-3">
                             <Avatar
@@ -2407,14 +2472,23 @@ export function TournamentDetailPage() {
                               {staffMember.user.username || staffMember.user.discordUsername || 'Unknown'}
                             </span>
                           </div>
-                          <span className="px-2 py-1 text-xs font-medium rounded bg-blue-600 text-white">
-                            {t.tournaments.roles?.admin || 'Admin'}
-                          </span>
+                          <div className="flex gap-1">
+                            {staffMember.roles?.map(role => (
+                              <span key={role} className={`px-2 py-1 text-xs font-medium rounded ${
+                                role === TournamentRole.ADMIN ? 'bg-blue-600' :
+                                role === TournamentRole.HEAD_JUDGE ? 'bg-amber-600' : 'bg-yellow-600'
+                              } text-white`}>
+                                {role === TournamentRole.ADMIN ? (t.tournaments.roles?.admin || 'Admin') :
+                                 role === TournamentRole.HEAD_JUDGE ? t.tournaments.detail.headJudge :
+                                 (t.tournaments.roles?.judge || 'Judge')}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       ))}
 
-                      {/* Staff Head Judges */}
-                      {tournament.staff?.filter(s => s.role === TournamentRole.HEAD_JUDGE).map(staffMember => (
+                      {/* Staff Head Judges (not also admin, excluding creator) */}
+                      {tournament.staff?.filter(s => s.roles?.includes(TournamentRole.HEAD_JUDGE) && !s.roles?.includes(TournamentRole.ADMIN) && s.userId !== tournament.creatorId).map(staffMember => (
                         <div key={staffMember.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
                           <div className="flex items-center gap-3">
                             <Avatar
@@ -2426,14 +2500,21 @@ export function TournamentDetailPage() {
                               {staffMember.user.username || staffMember.user.discordUsername || 'Unknown'}
                             </span>
                           </div>
-                          <span className="px-2 py-1 text-xs font-medium rounded bg-amber-600 text-white">
-                            {t.tournaments.detail.headJudge}
-                          </span>
+                          <div className="flex gap-1">
+                            {staffMember.roles?.map(role => (
+                              <span key={role} className={`px-2 py-1 text-xs font-medium rounded ${
+                                role === TournamentRole.HEAD_JUDGE ? 'bg-amber-600' : 'bg-yellow-600'
+                              } text-white`}>
+                                {role === TournamentRole.HEAD_JUDGE ? t.tournaments.detail.headJudge :
+                                 (t.tournaments.roles?.judge || 'Judge')}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       ))}
 
-                      {/* Staff Judges */}
-                      {tournament.staff?.filter(s => s.role === TournamentRole.JUDGE).map(staffMember => (
+                      {/* Staff Judges (not also admin or head judge, excluding creator) */}
+                      {tournament.staff?.filter(s => s.roles?.includes(TournamentRole.JUDGE) && !s.roles?.includes(TournamentRole.ADMIN) && !s.roles?.includes(TournamentRole.HEAD_JUDGE) && s.userId !== tournament.creatorId).map(staffMember => (
                         <div key={staffMember.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
                           <div className="flex items-center gap-3">
                             <Avatar
@@ -2518,25 +2599,47 @@ export function TournamentDetailPage() {
               )}
 
               <div className="space-y-2">
-                {/* Creator as Admin (always shown) */}
-                <div className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
-                  <div className="flex items-center gap-3">
-                    <Avatar
-                      src={tournament.creator.avatar}
-                      username={tournament.creator.username || tournament.creator.discordUsername}
-                      size="sm"
-                    />
-                    <span className="text-white font-medium">
-                      {tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
-                    </span>
-                  </div>
-                  <span className="px-2 py-1 text-xs font-medium rounded bg-blue-600 text-white">
-                    {t.tournaments.roles?.admin || 'Admin'}
-                  </span>
-                </div>
+                {/* Creator (always shown first as Admin) */}
+                {(() => {
+                  const creatorStaffEntry = tournament.staff?.find(s => s.userId === tournament.creatorId);
+                  const creatorRoles = creatorStaffEntry?.roles || [];
+                  // Show Admin badge if not already in roles
+                  const hasAdminRole = creatorRoles.includes(TournamentRole.ADMIN);
+                  return (
+                    <div className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
+                      <div className="flex items-center gap-3">
+                        <Avatar
+                          src={tournament.creator.avatar}
+                          username={tournament.creator.username || tournament.creator.discordUsername}
+                          size="sm"
+                        />
+                        <span className="text-white font-medium">
+                          {tournament.creator.username || tournament.creator.discordUsername || 'Unknown'}
+                        </span>
+                      </div>
+                      <div className="flex gap-1 flex-wrap justify-end">
+                        {!hasAdminRole && (
+                          <span className="px-2 py-1 text-xs font-medium rounded bg-blue-600 text-white">
+                            {t.tournaments.roles?.admin || 'Admin'}
+                          </span>
+                        )}
+                        {creatorRoles.map(role => (
+                          <span key={role} className={`px-2 py-1 text-xs font-medium rounded ${
+                            role === TournamentRole.ADMIN ? 'bg-blue-600' :
+                            role === TournamentRole.HEAD_JUDGE ? 'bg-amber-600' : 'bg-yellow-600'
+                          } text-white`}>
+                            {role === TournamentRole.ADMIN ? (t.tournaments.roles?.admin || 'Admin') :
+                             role === TournamentRole.HEAD_JUDGE ? t.tournaments.detail.headJudge :
+                             (t.tournaments.roles?.judge || 'Judge')}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
-                {/* Staff Admins */}
-                {tournament.staff?.filter(s => s.role === TournamentRole.ADMIN).map(staffMember => (
+                {/* Staff Admins (excluding creator) */}
+                {tournament.staff?.filter(s => s.roles?.includes(TournamentRole.ADMIN) && s.userId !== tournament.creatorId).map(staffMember => (
                   <div key={staffMember.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
                     <div className="flex items-center gap-3">
                       <Avatar
@@ -2548,14 +2651,23 @@ export function TournamentDetailPage() {
                         {staffMember.user.username || staffMember.user.discordUsername || 'Unknown'}
                       </span>
                     </div>
-                    <span className="px-2 py-1 text-xs font-medium rounded bg-blue-600 text-white">
-                      {t.tournaments.roles?.admin || 'Admin'}
-                    </span>
+                    <div className="flex gap-1">
+                      {staffMember.roles?.map(role => (
+                        <span key={role} className={`px-2 py-1 text-xs font-medium rounded ${
+                          role === TournamentRole.ADMIN ? 'bg-blue-600' :
+                          role === TournamentRole.HEAD_JUDGE ? 'bg-amber-600' : 'bg-yellow-600'
+                        } text-white`}>
+                          {role === TournamentRole.ADMIN ? (t.tournaments.roles?.admin || 'Admin') :
+                           role === TournamentRole.HEAD_JUDGE ? t.tournaments.detail.headJudge :
+                           (t.tournaments.roles?.judge || 'Judge')}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 ))}
 
-                {/* Staff Head Judges */}
-                {tournament.staff?.filter(s => s.role === TournamentRole.HEAD_JUDGE).map(staffMember => (
+                {/* Staff Head Judges (not also admin, excluding creator) */}
+                {tournament.staff?.filter(s => s.roles?.includes(TournamentRole.HEAD_JUDGE) && !s.roles?.includes(TournamentRole.ADMIN) && s.userId !== tournament.creatorId).map(staffMember => (
                   <div key={staffMember.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
                     <div className="flex items-center gap-3">
                       <Avatar
@@ -2567,14 +2679,21 @@ export function TournamentDetailPage() {
                         {staffMember.user.username || staffMember.user.discordUsername || 'Unknown'}
                       </span>
                     </div>
-                    <span className="px-2 py-1 text-xs font-medium rounded bg-amber-600 text-white">
-                      {t.tournaments.detail.headJudge}
-                    </span>
+                    <div className="flex gap-1">
+                      {staffMember.roles?.map(role => (
+                        <span key={role} className={`px-2 py-1 text-xs font-medium rounded ${
+                          role === TournamentRole.HEAD_JUDGE ? 'bg-amber-600' : 'bg-yellow-600'
+                        } text-white`}>
+                          {role === TournamentRole.HEAD_JUDGE ? t.tournaments.detail.headJudge :
+                           (t.tournaments.roles?.judge || 'Judge')}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 ))}
 
-                {/* Staff Judges */}
-                {tournament.staff?.filter(s => s.role === TournamentRole.JUDGE).map(staffMember => (
+                {/* Staff Judges (not also admin or head judge, excluding creator) */}
+                {tournament.staff?.filter(s => s.roles?.includes(TournamentRole.JUDGE) && !s.roles?.includes(TournamentRole.ADMIN) && !s.roles?.includes(TournamentRole.HEAD_JUDGE) && s.userId !== tournament.creatorId).map(staffMember => (
                   <div key={staffMember.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-700/30">
                     <div className="flex items-center gap-3">
                       <Avatar

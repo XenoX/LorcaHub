@@ -549,26 +549,26 @@ export const tournamentService = {
   async addStaff(
     tournamentId: string,
     userId: string,
-    role: TournamentRole
+    roles: TournamentRole[]
   ): Promise<TournamentStaff> {
     const response = await api.post<TournamentStaff>(
       `/tournaments/${tournamentId}/staff`,
-      { userId, role }
+      { userId, roles }
     );
     return response.data;
   },
 
   /**
-   * Update staff member role
+   * Update staff member roles
    */
-  async updateStaffRole(
+  async updateStaffRoles(
     tournamentId: string,
     staffId: string,
-    role: TournamentRole
+    roles: TournamentRole[]
   ): Promise<TournamentStaff> {
     const response = await api.patch<TournamentStaff>(
       `/tournaments/${tournamentId}/staff/${staffId}`,
-      { role }
+      { roles }
     );
     return response.data;
   },

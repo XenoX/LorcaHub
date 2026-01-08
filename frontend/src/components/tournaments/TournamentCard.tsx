@@ -146,7 +146,7 @@ export const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, defa
 
   const getImageUrl = (url: string | undefined | null): string | undefined => {
     if (!url) return undefined;
-    if (url.startsWith('/uploads/')) {
+    if (url.startsWith('/uploads/') || url.startsWith('/tournament-assets/')) {
       return `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${url}`;
     }
     return url;
