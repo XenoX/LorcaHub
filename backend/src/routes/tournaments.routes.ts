@@ -300,7 +300,7 @@ router.put('/:id/broadcast', authenticate, async (req: AuthRequest, res: Respons
       select: {
         creatorId: true,
         staff: {
-          where: { userId, role: 'ADMIN' },
+          where: { userId, roles: { has: TournamentRole.ADMIN } },
         },
       },
     });
@@ -514,7 +514,7 @@ router.post('/:id/banner', authenticate, upload.single('banner'), async (req: Au
       select: {
         creatorId: true,
         staff: {
-          where: { userId, role: 'ADMIN' },
+          where: { userId, roles: { has: TournamentRole.ADMIN } },
         },
         imageUrl: true,
       },
@@ -576,7 +576,7 @@ router.delete('/:id/banner', authenticate, async (req: AuthRequest, res: Respons
       select: {
         creatorId: true,
         staff: {
-          where: { userId, role: 'ADMIN' },
+          where: { userId, roles: { has: TournamentRole.ADMIN } },
         },
         imageUrl: true,
       },
@@ -1440,11 +1440,11 @@ router.get('/:id/history', async (req: AuthRequest, res: Response) => {
 // Zod schema for staff management
 const addStaffSchema = z.object({
   userId: z.string().min(1),
-  role: z.enum(['ADMIN', 'HEAD_JUDGE', 'JUDGE']),
+  roles: z.array(z.enum(['ADMIN', 'HEAD_JUDGE', 'JUDGE'])).min(1),
 });
 
 const updateStaffSchema = z.object({
-  role: z.enum(['ADMIN', 'HEAD_JUDGE', 'JUDGE']),
+  roles: z.array(z.enum(['ADMIN', 'HEAD_JUDGE', 'JUDGE'])).min(1),
 });
 
 // Get tournament staff
@@ -1460,7 +1460,7 @@ router.get('/:id/staff', authenticate, async (req: AuthRequest, res: Response) =
         select: {
           creatorId: true,
           staff: {
-            where: { userId, role: TournamentRole.ADMIN },
+            where: { userId, roles: { has: TournamentRole.ADMIN } },
           },
         },
       }),
@@ -1496,7 +1496,6 @@ router.get('/:id/staff', authenticate, async (req: AuthRequest, res: Response) =
         },
       },
       orderBy: [
-        { role: 'asc' },
         { createdAt: 'asc' },
       ],
     });
@@ -1522,7 +1521,7 @@ router.post('/:id/staff', authenticate, async (req: AuthRequest, res: Response) 
         select: {
           creatorId: true,
           staff: {
-            where: { userId, role: TournamentRole.ADMIN },
+            where: { userId, roles: { has: TournamentRole.ADMIN } },
           },
         },
       }),
@@ -1572,7 +1571,7 @@ router.post('/:id/staff', authenticate, async (req: AuthRequest, res: Response) 
       data: {
         tournamentId: id,
         userId: validatedData.userId,
-        role: validatedData.role as TournamentRole,
+        roles: validatedData.roles as TournamentRole[],
       },
       include: {
         user: {
@@ -1610,7 +1609,7 @@ router.patch('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res: 
         select: {
           creatorId: true,
           staff: {
-            where: { userId, role: TournamentRole.ADMIN },
+            where: { userId, roles: { has: TournamentRole.ADMIN } },
           },
         },
       }),
@@ -1641,11 +1640,11 @@ router.patch('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res: 
       return res.status(404).json({ error: 'Staff member not found' });
     }
 
-    // Update staff role
+    // Update staff roles
     const staff = await prisma.tournamentStaff.update({
       where: { id: staffId },
       data: {
-        role: validatedData.role as TournamentRole,
+        roles: validatedData.roles as TournamentRole[],
       },
       include: {
         user: {
@@ -1681,7 +1680,7 @@ router.delete('/:id/staff/:staffId', authenticate, async (req: AuthRequest, res:
         select: {
           creatorId: true,
           staff: {
-            where: { userId, role: TournamentRole.ADMIN },
+            where: { userId, roles: { has: TournamentRole.ADMIN } },
           },
         },
       }),

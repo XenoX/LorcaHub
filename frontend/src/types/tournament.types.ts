@@ -37,7 +37,7 @@ export interface TournamentStaff {
   id: string;
   tournamentId: string;
   userId: string;
-  role: TournamentRole;
+  roles: TournamentRole[];
   createdAt: Date;
   user: {
     id: string;

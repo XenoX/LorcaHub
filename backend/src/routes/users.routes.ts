@@ -361,7 +361,7 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
           createdAt: tournament.createdAt,
         })),
         asTO: user.tournamentStaffMemberships
-          .filter((membership) => membership.role === 'ADMIN')
+          .filter((membership) => membership.roles.includes('ADMIN'))
           .map((membership) => ({
             id: membership.tournament.id,
             name: membership.tournament.name,
@@ -370,11 +370,11 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
             status: membership.tournament.status,
             startDate: membership.tournament.startDate,
             endDate: membership.tournament.endDate,
-            role: membership.role,
+            roles: membership.roles,
             createdAt: membership.tournament.createdAt,
           })),
         asHeadJudge: user.tournamentStaffMemberships
-          .filter((membership) => membership.role === 'HEAD_JUDGE' || membership.role === 'JUDGE')
+          .filter((membership) => membership.roles.includes('HEAD_JUDGE') || membership.roles.includes('JUDGE'))
           .map((membership) => ({
             id: membership.tournament.id,
             name: membership.tournament.name,
@@ -383,7 +383,7 @@ router.get('/me/personal-data', authenticate, async (req: AuthRequest, res: Resp
             status: membership.tournament.status,
             startDate: membership.tournament.startDate,
             endDate: membership.tournament.endDate,
-            role: membership.role,
+            roles: membership.roles,
             createdAt: membership.tournament.createdAt,
           })),
         asParticipant: user.tournamentParticipations.map((participation) => ({
