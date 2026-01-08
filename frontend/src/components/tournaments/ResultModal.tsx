@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, UserX, AlertTriangle, Trophy, Clock } from 'lucide-react';
+import { X, UserX, AlertTriangle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { tournamentService } from '../../services/tournamentService';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -37,6 +37,7 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
   const [activeTab] = useState<BestOfFormat>(getMatchFormat());
   const [isOverride, setIsOverride] = useState(openInOverrideMode);
   const [overrideReason, setOverrideReason] = useState('');
+  const [showForfeit, setShowForfeit] = useState(false);
 
   // Game winners for each format (null = not played/selected yet, 'DRAW' = draw)
   const [bo1Games, setBo1Games] = useState<(string | null)[]>([null]);
@@ -141,9 +142,9 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
       case 'winsExceedRequired':
         return (t.tournaments.resultModal.validation?.winsExceedRequired || '{wins} victoires suffisent').replace('{wins}', String(winsRequired));
       case 'noDrawAfterWin':
-        return t.tournaments.resultModal.validation?.noDrawAfterWin || 'Pas de draw possible après une victoire décisive';
+        return t.tournaments.resultModal.validation?.noDrawAfterWin || 'Résultat incorrect';
       case 'onlyOneDrawAllowed':
-        return t.tournaments.resultModal.validation?.onlyOneDrawAllowed || 'Un seul draw possible par match';
+        return t.tournaments.resultModal.validation?.onlyOneDrawAllowed || 'Une seule égalité possible par match';
       case 'matchIncomplete':
         return t.tournaments.resultModal.validation?.matchIncomplete || 'Match incomplet - timer non expiré';
       case 'noDrawInElimination':
@@ -435,112 +436,95 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
     const player2Wins = games.filter(g => g === match.player2Id).length;
     const draws = games.filter(g => g === 'DRAW').length;
 
+    const player1Name = match.player1?.username || match.player1?.discordUsername || 'P1';
+    const player2Name = match.player2?.username || match.player2?.discordUsername || 'P2';
+    const truncateName = (name: string, max: number = 10) => name.length > max ? name.slice(0, max) + '…' : name;
+
     return (
-      <div className="space-y-4">
-        <div className="text-center mb-4">
-          <p className="text-sm text-gray-400">
-            {t.tournaments.resultModal.selectWinner}
-          </p>
-          <p className="text-lg text-white font-semibold mt-2">
-            {t.tournaments.resultModal.currentScore.replace('{score}', `${player1Wins} - ${player2Wins} - ${draws}`)}
+      <div className="space-y-3">
+        {/* Score display */}
+        <div className="text-center py-2 bg-gray-800 rounded-lg">
+          <p className="text-xs text-gray-400 mb-1">{t.tournaments.resultModal.selectWinner}</p>
+          <p className="text-xl font-bold text-white">
+            {player1Wins} - {player2Wins}{draws > 0 && ` - ${draws}`}
           </p>
         </div>
 
-        <div className="space-y-3">
+        {/* Compact game selectors */}
+        <div className="space-y-2">
           {Array.from({ length: numGames }).map((_, index) => (
-            <div key={index} className="bg-gray-800 rounded-lg p-4">
-              <p className="text-sm text-gray-400 mb-3 text-center font-medium">
+            <div key={index} className="flex items-center gap-2 bg-gray-800/50 rounded-lg p-2">
+              {/* Game number */}
+              <span className="text-xs text-gray-500 w-12 flex-shrink-0">
                 {t.tournaments.resultModal.game.replace('{number}', String(index + 1))}
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {/* Player 1 Button */}
-                <button
-                  type="button"
-                  onClick={() => match.player1Id && setGameWinner(index, match.player1Id)}
-                  className={`p-3 rounded-lg border-2 transition-all ${
-                    games[index] === match.player1Id
-                      ? 'bg-green-900/30 border-green-500'
-                      : 'bg-gray-700 border-gray-600 hover:border-gray-500'
-                  }`}
-                >
-                  <div className="flex flex-col items-center gap-2">
-                    <Avatar
-                      src={match.player1?.avatar || null}
-                      alt={match.player1?.username || match.player1?.discordUsername || 'Player 1'}
-                      size="sm"
-                    />
-                    <div className="text-center">
-                      <p className={`text-xs font-medium ${
-                        games[index] === match.player1Id ? 'text-green-300' : 'text-white'
-                      }`}>
-                        {match.player1?.username || match.player1?.discordUsername}
-                      </p>
-                      {match.player1Id === user?.id && (
-                        <span className="text-xs text-purple-400">{t.tournaments.resultModal.you}</span>
-                      )}
-                    </div>
-                    {games[index] === match.player1Id && (
-                      <Trophy size={16} className="text-green-400" />
-                    )}
-                  </div>
-                </button>
+              </span>
 
-                {/* Draw Button */}
-                <button
-                  type="button"
-                  onClick={() => setGameWinner(index, 'DRAW')}
-                  className={`p-3 rounded-lg border-2 transition-all ${
-                    games[index] === 'DRAW'
-                      ? 'bg-yellow-900/30 border-yellow-500'
-                      : 'bg-gray-700 border-gray-600 hover:border-gray-500'
-                  }`}
-                >
-                  <div className="flex flex-col items-center justify-center gap-2 h-full">
-                    <div className={`text-2xl ${
-                      games[index] === 'DRAW' ? 'text-yellow-300' : 'text-gray-400'
-                    }`}>
-                      =
-                    </div>
-                    <p className={`text-xs font-medium ${
-                      games[index] === 'DRAW' ? 'text-yellow-300' : 'text-gray-300'
-                    }`}>
-                      {t.tournaments.resultModal.draw}
-                    </p>
-                  </div>
-                </button>
+              {/* Player 1 Button */}
+              <button
+                type="button"
+                onClick={() => match.player1Id && setGameWinner(index, match.player1Id)}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border-2 transition-all ${
+                  games[index] === match.player1Id
+                    ? 'bg-green-900/40 border-green-500'
+                    : 'bg-gray-700/50 border-gray-600 hover:border-gray-500'
+                }`}
+              >
+                <Avatar
+                  src={match.player1?.avatar || null}
+                  alt={player1Name}
+                  size="sm"
+                />
+                <span className={`text-xs font-medium truncate ${
+                  games[index] === match.player1Id ? 'text-green-300' : 'text-white'
+                }`}>
+                  {truncateName(player1Name)}
+                </span>
+                {match.player1Id === user?.id && (
+                  <span className="text-[10px] text-purple-400">{t.tournaments.resultModal.you}</span>
+                )}
+              </button>
 
-                {/* Player 2 Button */}
-                <button
-                  type="button"
-                  onClick={() => match.player2Id && setGameWinner(index, match.player2Id)}
-                  className={`p-3 rounded-lg border-2 transition-all ${
-                    games[index] === match.player2Id
-                      ? 'bg-green-900/30 border-green-500'
-                      : 'bg-gray-700 border-gray-600 hover:border-gray-500'
-                  }`}
-                >
-                  <div className="flex flex-col items-center gap-2">
-                    <Avatar
-                      src={match.player2?.avatar || null}
-                      alt={match.player2?.username || match.player2?.discordUsername || 'Player 2'}
-                      size="sm"
-                    />
-                    <div className="text-center">
-                      <p className={`text-xs font-medium ${
-                        games[index] === match.player2Id ? 'text-green-300' : 'text-white'
-                      }`}>
-                        {match.player2?.username || match.player2?.discordUsername}
-                      </p>
-                      {match.player2Id === user?.id && (
-                        <span className="text-xs text-purple-400">{t.tournaments.resultModal.you}</span>
-                      )}
-                    </div>
-                    {games[index] === match.player2Id && (
-                      <Trophy size={16} className="text-green-400" />
-                    )}
-                  </div>
-                </button>
-              </div>
+              {/* Draw Button */}
+              <button
+                type="button"
+                onClick={() => setGameWinner(index, 'DRAW')}
+                className={`w-10 flex items-center justify-center rounded-lg border-2 transition-all ${
+                  games[index] === 'DRAW'
+                    ? 'bg-yellow-900/40 border-yellow-500'
+                    : 'bg-gray-700/50 border-gray-600 hover:border-gray-500'
+                }`}
+              >
+                <span className={`text-sm font-bold ${
+                  games[index] === 'DRAW' ? 'text-yellow-300' : 'text-gray-400'
+                }`}>
+                  =
+                </span>
+              </button>
+
+              {/* Player 2 Button */}
+              <button
+                type="button"
+                onClick={() => match.player2Id && setGameWinner(index, match.player2Id)}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg border-2 transition-all ${
+                  games[index] === match.player2Id
+                    ? 'bg-green-900/40 border-green-500'
+                    : 'bg-gray-700/50 border-gray-600 hover:border-gray-500'
+                }`}
+              >
+                <Avatar
+                  src={match.player2?.avatar || null}
+                  alt={player2Name}
+                  size="sm"
+                />
+                <span className={`text-xs font-medium truncate ${
+                  games[index] === match.player2Id ? 'text-green-300' : 'text-white'
+                }`}>
+                  {truncateName(player2Name)}
+                </span>
+                {match.player2Id === user?.id && (
+                  <span className="text-[10px] text-purple-400">{t.tournaments.resultModal.you}</span>
+                )}
+              </button>
             </div>
           ))}
         </div>
@@ -550,182 +534,188 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="bg-gray-900 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-gray-900 rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-gray-700">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-800">
+        <div className="flex items-center justify-between p-4 border-b border-gray-800">
           <div>
-            <h2 className="text-2xl font-bold text-white">
+            <h2 className="text-xl font-bold text-white">
               {hasExistingResult && canOverride ? t.tournaments.resultModal.editResult : t.tournaments.resultModal.reportResult}
             </h2>
-            <p className="text-gray-400 mt-1">
-              {t.tournaments.resultModal.table} {match.tableNumber || '-'} - {activeTab === 'BO1' ? t.tournaments.resultModal.bestOf1 : activeTab === 'BO3' ? t.tournaments.resultModal.bestOf3 : t.tournaments.resultModal.bestOf5}
+            <p className="text-gray-400 text-sm">
+              {t.tournaments.resultModal.table} {match.tableNumber || '-'} • {activeTab}
             </p>
           </div>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-white transition-colors"
           >
-            <X size={24} />
+            <X size={20} />
           </button>
+        </div>
+
+        {/* VS Header */}
+        <div className="px-4 py-3 border-b border-gray-800 bg-gray-800/30">
+          <div className="flex items-center justify-center gap-4">
+            {/* Player 1 */}
+            <div className="flex items-center gap-2">
+              <Avatar
+                src={match.player1?.avatar || null}
+                alt={match.player1?.username || match.player1?.discordUsername || 'Player 1'}
+                size="sm"
+              />
+              <div className="text-right">
+                <p className="text-white font-medium text-sm">
+                  {match.player1?.username || match.player1?.discordUsername}
+                </p>
+                {match.player1Id === user?.id && (
+                  <span className="text-xs text-purple-400">{t.tournaments.resultModal.you}</span>
+                )}
+              </div>
+            </div>
+
+            {/* VS */}
+            <div className="px-3 py-1 bg-gray-700 rounded-full">
+              <span className="text-xs font-bold text-gray-300">VS</span>
+            </div>
+
+            {/* Player 2 */}
+            <div className="flex items-center gap-2">
+              <div className="text-left">
+                <p className="text-white font-medium text-sm">
+                  {match.player2?.username || match.player2?.discordUsername}
+                </p>
+                {match.player2Id === user?.id && (
+                  <span className="text-xs text-purple-400">{t.tournaments.resultModal.you}</span>
+                )}
+              </div>
+              <Avatar
+                src={match.player2?.avatar || null}
+                alt={match.player2?.username || match.player2?.discordUsername || 'Player 2'}
+                size="sm"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Current Result */}
         {hasExistingResult && (
-          <div className="p-6 border-b border-gray-800 bg-gray-800/30">
-            <p className="text-sm text-gray-400">
-              {t.tournaments.resultModal.currentResult} <span className="text-white font-medium">{match.resultType}</span>
+          <div className="px-4 py-2 border-b border-gray-800 bg-amber-900/10">
+            <p className="text-xs text-gray-400">
+              {t.tournaments.resultModal.currentResult}: <span className="text-white font-medium">{match.resultType}</span>
               {match.winner && match.resultType !== MatchResultType.DRAW && (
-                <span className="text-gray-400"> - {t.tournaments.resultModal.winner || 'Gagnant'}: <span className="text-white">{match.winner.username || match.winner.discordUsername}</span></span>
+                <span className="text-gray-400"> • {t.tournaments.resultModal.winner || 'Gagnant'}: <span className="text-white">{match.winner.username || match.winner.discordUsername}</span></span>
               )}
             </p>
-            {match.reportedBy && (
-              <p className="text-sm text-gray-400 mt-1">
-                {t.tournaments.resultModal.reportedBy} <span className="text-white">{match.reportedBy.username || match.reportedBy.discordUsername}</span>
-              </p>
-            )}
           </div>
         )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="p-4 space-y-4">
           {/* Override Toggle (for judges/TO/creator only) - Only show if NOT opened directly from Override button */}
           {canOverride && hasExistingResult && canBeOverridden && !openInOverrideMode && (
-            <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-4">
-              <label className="flex items-center gap-3 cursor-pointer">
+            <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-3">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isOverride}
                   onChange={(e) => setIsOverride(e.target.checked)}
-                  className="w-5 h-5 rounded border-gray-600 bg-gray-800 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-gray-900"
+                  className="w-4 h-4 rounded border-gray-600 bg-gray-800 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-gray-900"
                 />
-                <div>
-                  <span className="text-white font-medium">{t.tournaments.resultModal.overrideCheckbox}</span>
-                  <p className="text-sm text-amber-300 mt-1">
-                    {t.tournaments.resultModal.overrideHelp}
-                  </p>
-                </div>
+                <span className="text-white text-sm font-medium">{t.tournaments.resultModal.overrideCheckbox}</span>
               </label>
             </div>
           )}
 
           {/* Elimination Round Warning */}
           {match.round?.roundType === RoundType.ELIMINATION && (
-            <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-4">
-              <div className="flex items-start gap-3">
-                <AlertTriangle size={20} className="text-amber-400 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-amber-300 font-medium">{t.tournaments.resultModal.eliminationWarning}</p>
-                  <p className="text-amber-200/80 text-sm mt-1">
-                    {t.tournaments.resultModal.eliminationWarningMessage}
-                  </p>
-                </div>
-              </div>
+            <div className="bg-amber-900/20 border border-amber-700 rounded-lg p-2 flex items-center gap-2">
+              <AlertTriangle size={16} className="text-amber-400 flex-shrink-0" />
+              <p className="text-amber-300 text-xs">{t.tournaments.resultModal.eliminationWarning}</p>
+            </div>
+          )}
+
+          {/* Timer Status Info */}
+          {!isArbiter && match.round?.startedAt && (
+            <div className={`rounded-lg p-2 text-xs flex items-center gap-2 mb-8 ${isTimerExpired ? 'bg-green-900/20 border border-green-700 text-green-300' : 'bg-gray-800 text-gray-400'}`}>
+              <Clock size={14} />
+              {isTimerExpired
+                ? (t.tournaments.resultModal.validation?.timerExpired || 'Timer expiré')
+                : (t.tournaments.resultModal.validation?.timerRunning || 'Timer en cours')
+              }
             </div>
           )}
 
           {/* Game Results */}
           {renderGameSelector()}
 
-          {/* Validation Error Message */}
-          {currentValidationError && (
-            <div className="bg-red-900/20 border border-red-700 rounded-lg p-4">
-              <div className="flex items-start gap-3">
-                <AlertTriangle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-red-300 font-medium">{currentValidationError}</p>
-                  {currentValidationError.includes('timer') && !isTimerExpired && (
-                    <p className="text-red-200/80 text-sm mt-1 flex items-center gap-1">
-                      <Clock size={14} />
-                      {t.tournaments.resultModal.validation?.availableWhenExpired || 'Ce résultat sera disponible quand le timer sera expiré'}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Timer Status Info */}
-          {!isArbiter && match.round?.startedAt && (
-            <div className={`rounded-lg p-3 text-sm flex items-center gap-2 ${isTimerExpired ? 'bg-green-900/20 border border-green-700 text-green-300' : 'bg-gray-800 text-gray-400'}`}>
-              <Clock size={16} />
-              {isTimerExpired
-                ? (t.tournaments.resultModal.validation?.timerExpired || 'Timer expiré - tous les résultats sont disponibles')
-                : (t.tournaments.resultModal.validation?.timerRunning || 'Timer en cours - certains résultats nécessitent que le timer soit expiré')
-              }
-            </div>
-          )}
-
-          {/* Divider */}
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-700"></div>
-            </div>
-            <div className="relative flex justify-center">
-              <span className="px-3 bg-gray-900 text-sm text-gray-400">{t.tournaments.resultModal.orDeclare}</span>
-            </div>
+          {/* Validation Error Message - Fixed height to prevent layout shift */}
+          <div className={`rounded-lg p-2 flex items-center gap-2 min-h-[36px] transition-all ${
+            currentValidationError
+              ? 'bg-red-900/20 border border-red-700'
+              : 'bg-transparent border border-transparent'
+          }`}>
+            {currentValidationError && (
+              <>
+                <AlertTriangle size={16} className="text-red-400 flex-shrink-0" />
+                <p className="text-red-300 text-xs">{currentValidationError}</p>
+              </>
+            )}
           </div>
 
-          {/* Forfeit Buttons */}
-          <div className="bg-red-900/20 border border-red-700 rounded-lg p-4">
-            <div className="flex items-start gap-2 mb-3">
-              <UserX size={20} className="text-red-400 mt-0.5" />
-              <div>
-                <p className="text-white font-medium">{t.tournaments.resultModal.declareForfeit}</p>
-                <p className="text-sm text-red-300 mt-1">
-                  {t.tournaments.resultModal.forfeitHelp}
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => handleForfeit(match.player1Id)}
-                disabled={reportMutation.isPending || overrideMutation.isPending}
-                className="flex items-center gap-2 p-3 bg-red-900/30 border border-red-600 rounded-lg hover:bg-red-900/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Avatar
-                  src={match.player1?.avatar || null}
-                  alt={match.player1?.username || match.player1?.discordUsername || 'Player 1'}
-                  size="sm"
-                />
-                <div className="flex-1 text-left">
-                  <p className="text-white text-sm font-medium">
+          {/* Forfeit Section - Collapsible */}
+          <div className="border-t border-gray-700 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowForfeit(!showForfeit)}
+              className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors w-full"
+            >
+              {showForfeit ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              <UserX size={16} />
+              <span>{t.tournaments.resultModal.declareForfeit}</span>
+            </button>
+
+            {showForfeit && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleForfeit(match.player1Id)}
+                  disabled={reportMutation.isPending || overrideMutation.isPending}
+                  className="flex items-center gap-2 p-2 bg-red-900/20 border border-red-700 rounded-lg hover:bg-red-900/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Avatar
+                    src={match.player1?.avatar || null}
+                    alt={match.player1?.username || match.player1?.discordUsername || 'Player 1'}
+                    size="sm"
+                  />
+                  <span className="text-white text-xs font-medium truncate flex-1 text-left">
                     {match.player1?.username || match.player1?.discordUsername}
-                  </p>
-                  <p className="text-red-300 text-xs">
-                    {t.tournaments.resultModal.forfeit}
-                  </p>
-                </div>
-                <UserX size={18} className="text-red-400" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleForfeit(match.player2Id)}
-                disabled={reportMutation.isPending || overrideMutation.isPending}
-                className="flex items-center gap-2 p-3 bg-red-900/30 border border-red-600 rounded-lg hover:bg-red-900/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Avatar
-                  src={match.player2?.avatar || null}
-                  alt={match.player2?.username || match.player2?.discordUsername || 'Player 2'}
-                  size="sm"
-                />
-                <div className="flex-1 text-left">
-                  <p className="text-white text-sm font-medium">
+                  </span>
+                  <UserX size={14} className="text-red-400 flex-shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleForfeit(match.player2Id)}
+                  disabled={reportMutation.isPending || overrideMutation.isPending}
+                  className="flex items-center gap-2 p-2 bg-red-900/20 border border-red-700 rounded-lg hover:bg-red-900/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Avatar
+                    src={match.player2?.avatar || null}
+                    alt={match.player2?.username || match.player2?.discordUsername || 'Player 2'}
+                    size="sm"
+                  />
+                  <span className="text-white text-xs font-medium truncate flex-1 text-left">
                     {match.player2?.username || match.player2?.discordUsername}
-                  </p>
-                  <p className="text-red-300 text-xs">
-                    {t.tournaments.resultModal.forfeit}
-                  </p>
-                </div>
-                <UserX size={18} className="text-red-400" />
-              </button>
-            </div>
+                  </span>
+                  <UserX size={14} className="text-red-400 flex-shrink-0" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Override Reason */}
           {isOverride && (
-            <div className="space-y-2">
-              <label htmlFor="overrideReason" className="block text-sm font-medium text-gray-300">
+            <div className="space-y-1">
+              <label htmlFor="overrideReason" className="block text-xs font-medium text-gray-300">
                 {t.tournaments.resultModal.overrideReasonRequired}
               </label>
               <textarea
@@ -733,27 +723,27 @@ export function ResultModal({ match, tournament, openInOverrideMode = false, onC
                 value={overrideReason}
                 onChange={(e) => setOverrideReason(e.target.value)}
                 placeholder={t.tournaments.resultModal.overrideReasonPlaceholder}
-                rows={3}
-                className="w-full bg-gray-800 text-white border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500 resize-none"
+                rows={2}
+                className="w-full bg-gray-800 text-white text-sm border border-gray-700 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 resize-none"
                 required
               />
             </div>
           )}
 
           {/* Actions */}
-          <div className="flex gap-3 pt-4 border-t border-gray-800">
+          <div className="flex gap-2 pt-3 border-t border-gray-800">
             <button
               type="button"
               onClick={onClose}
               disabled={reportMutation.isPending || overrideMutation.isPending}
-              className="flex-1 px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {t.tournaments.resultModal.cancel}
             </button>
             <button
               type="submit"
               disabled={isSubmitDisabled() || reportMutation.isPending || overrideMutation.isPending}
-              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-3 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {reportMutation.isPending || overrideMutation.isPending
                 ? t.tournaments.resultModal.submitting

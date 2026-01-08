@@ -51,10 +51,12 @@ import {
   Copy,
   Check,
   X,
-  BarChart3,
-  Zap,
   Award,
-  TrendingUp,
+  Hourglass,
+  Gem,
+  ActivitySquare,
+  Activity,
+  BarChart3,
   MessageSquare,
   AlertTriangle,
   Search,
@@ -1254,17 +1256,35 @@ export function TournamentDetailPage() {
                     )}
 
                     {/* Completed Match with Contest Button - Show when match is completed and can be contested */}
-                    {canContestMatch && myCompletedMatch && !isDropped && (
+                    {canContestMatch && myCompletedMatch && !isDropped && (() => {
+                      const didWin = myCompletedMatch.winnerId === user.id;
+                      return (
                       <div className="space-y-4">
-                        <div className="relative overflow-hidden rounded-xl border border-green-500/30 bg-gradient-to-br from-gray-900 via-green-900/20 to-gray-900 shadow-2xl">
+                        <div className={`relative overflow-hidden rounded-xl border shadow-2xl ${
+                          didWin
+                            ? 'border-green-500/30 bg-gradient-to-br from-gray-900 via-green-900/20 to-gray-900'
+                            : 'border-amber-500/30 bg-gradient-to-br from-gray-900 via-amber-900/20 to-gray-900'
+                        }`}>
                           {/* Animated background glow */}
-                          <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-green-500/10 animate-pulse" />
+                          <div className={`absolute inset-0 animate-pulse ${
+                            didWin
+                              ? 'bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-green-500/10'
+                              : 'bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10'
+                          }`} />
 
                           {/* Header Section */}
-                          <div className="relative bg-gradient-to-r from-green-900/40 to-emerald-900/40 p-4 border-b border-gray-700">
+                          <div className={`relative p-4 border-b border-gray-700 ${
+                            didWin
+                              ? 'bg-gradient-to-r from-green-900/40 to-emerald-900/40'
+                              : 'bg-gradient-to-r from-amber-900/40 to-orange-900/40'
+                          }`}>
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg">
-                                <Trophy className="w-5 h-5 text-white" />
+                              <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg ${
+                                didWin
+                                  ? 'bg-gradient-to-br from-green-500 to-emerald-600'
+                                  : 'bg-gradient-to-br from-amber-500 to-orange-600'
+                              }`}>
+                                {didWin ? <Trophy className="w-5 h-5 text-white" /> : <X className="w-5 h-5 text-white" />}
                               </div>
                               <div>
                                 <h3 className="text-lg font-bold text-white">
@@ -1445,7 +1465,8 @@ export function TournamentDetailPage() {
                           />
                         )}
                       </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Player Stats - Hide if eliminated */}
                     {!isEliminated && (
@@ -1636,7 +1657,7 @@ export function TournamentDetailPage() {
                                     <div className="flex items-center justify-between mb-3">
                                       <div className="flex items-center gap-2">
                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
-                                          <Trophy className="w-4 h-4 text-white" />
+                                          <Hourglass className="w-4 h-4 text-white" />
                                         </div>
                                         <div>
                                           <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold">{t.tournaments.detail.tournamentProgress}</p>
@@ -1700,7 +1721,7 @@ export function TournamentDetailPage() {
                                       <div className="relative p-4 rounded-lg border border-gray-700 hover:border-indigo-600/50 transition-colors">
                                         <div className="flex flex-col items-center text-center">
                                           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-2">
-                                            <Zap className="w-4 h-4 text-white" />
+                                            <Gem className="w-4 h-4 text-white" />
                                           </div>
                                           <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">{t.tournaments.detail.matchPoints}</p>
                                           {tournament.structure === TournamentStructure.HYBRID && (
@@ -1719,7 +1740,7 @@ export function TournamentDetailPage() {
                                     <div className="relative p-4 rounded-lg border border-gray-700 hover:border-cyan-600/50 transition-colors">
                                       <div className="flex flex-col items-center text-center">
                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center mb-2">
-                                          <BarChart3 className="w-4 h-4 text-white" />
+                                          <ActivitySquare className="w-4 h-4 text-white" />
                                         </div>
                                         <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">
                                           {t.tournaments.detail.matches} ({tournament.structure === TournamentStructure.SINGLE_ELIMINATION ? t.tournaments.detail.wl : t.tournaments.detail.wld})
@@ -1742,7 +1763,7 @@ export function TournamentDetailPage() {
                                     <div className="relative p-4 rounded-lg border border-gray-700 hover:border-emerald-600/50 transition-colors">
                                       <div className="flex flex-col items-center text-center">
                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mb-2">
-                                          <TrendingUp className="w-4 h-4 text-white" />
+                                          <Activity className="w-4 h-4 text-white" />
                                         </div>
                                         <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold mb-1">
                                           {t.tournaments.detail.games} ({t.tournaments.detail.wl})
