@@ -206,9 +206,9 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
   );
 
   // Sort mode states with localStorage persistence
-  const [deckSortMode, setDeckSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'custom'>(() => {
+  const [deckSortMode, setDeckSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'color' | 'custom'>(() => {
     const saved = localStorage.getItem('deckCardListSortMode');
-    return (saved as 'type' | 'cost' | 'set' | 'inkwell' | 'custom') || 'type';
+    return (saved as 'type' | 'cost' | 'set' | 'inkwell' | 'color' | 'custom') || 'type';
   });
   const [deckSortOrder, setDeckSortOrder] = useState<'asc' | 'desc'>(() => {
     const saved = localStorage.getItem('deckCardListSortOrder');
@@ -301,8 +301,11 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
     return order === 'asc' ? nameCompare : -nameCompare;
   };
 
+  // Color order for sorting (as per Lorcana standard)
+  const COLOR_ORDER = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+
   // Get sorted cards based on sort mode and order
-  const getSortedCards = (cards: DeckCard[], sortMode: 'type' | 'cost' | 'set' | 'inkwell' | 'custom', sortOrder: 'asc' | 'desc') => {
+  const getSortedCards = (cards: DeckCard[], sortMode: 'type' | 'cost' | 'set' | 'inkwell' | 'color' | 'custom', sortOrder: 'asc' | 'desc') => {
     let sorted = [...cards];
 
     if (sortMode === 'custom') {
@@ -346,6 +349,30 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
         const inkableCompare = aInkable - bInkable;
         if (inkableCompare !== 0) {
           return sortOrder === 'asc' ? inkableCompare : -inkableCompare;
+        }
+        return sortByCostThenName(a, b, sortOrder);
+      });
+    } else if (sortMode === 'color') {
+      sorted.sort((a, b) => {
+        // Get the primary color (first color) for sorting
+        const aColorIndex = a.card.colors.length > 0 ? COLOR_ORDER.indexOf(a.card.colors[0]) : COLOR_ORDER.length;
+        const bColorIndex = b.card.colors.length > 0 ? COLOR_ORDER.indexOf(b.card.colors[0]) : COLOR_ORDER.length;
+        const colorCompare = aColorIndex - bColorIndex;
+        if (colorCompare !== 0) {
+          return sortOrder === 'asc' ? colorCompare : -colorCompare;
+        }
+        // If same primary color, sort by secondary color for bicolor cards
+        if (a.card.colors.length > 1 && b.card.colors.length > 1) {
+          const aSecondColorIndex = COLOR_ORDER.indexOf(a.card.colors[1]);
+          const bSecondColorIndex = COLOR_ORDER.indexOf(b.card.colors[1]);
+          const secondColorCompare = aSecondColorIndex - bSecondColorIndex;
+          if (secondColorCompare !== 0) {
+            return sortOrder === 'asc' ? secondColorCompare : -secondColorCompare;
+          }
+        }
+        // Mono-color cards come before bi-color cards with same primary color
+        if (a.card.colors.length !== b.card.colors.length) {
+          return sortOrder === 'asc' ? a.card.colors.length - b.card.colors.length : b.card.colors.length - a.card.colors.length;
         }
         return sortByCostThenName(a, b, sortOrder);
       });
@@ -882,13 +909,14 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
           <div className="flex items-center gap-2 pb-2">
             <select
               value={deckSortMode}
-              onChange={(e) => setDeckSortMode(e.target.value as 'type' | 'cost' | 'set' | 'inkwell' | 'custom')}
+              onChange={(e) => setDeckSortMode(e.target.value as 'type' | 'cost' | 'set' | 'inkwell' | 'color' | 'custom')}
               className="flex-1 px-2 py-1 text-xs bg-gray-700 text-gray-300 rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
             >
               <option value="type">{t.decks.sortByType}</option>
               <option value="cost">{t.decks.sortByCost}</option>
               <option value="set">{t.decks.sortBySet}</option>
               <option value="inkwell">{t.decks.sortByInkwell}</option>
+              <option value="color">{t.decks.sortByColor}</option>
               <option value="custom">{t.decks.sortByCustom}</option>
             </select>
             <button
@@ -1105,6 +1133,58 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
                     </div>
                   );
                 })}
+              </>
+            )}
+
+            {deckSortMode === 'color' && (
+              <>
+                {/* Group by color with separators */}
+                {(() => {
+                  // Get unique colors in order
+                  const colorsInDeck = Array.from(new Set(sortedMainDeckCards.flatMap(dc => dc.card.colors)))
+                    .sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b));
+
+                  return colorsInDeck.map(color => {
+                    const cardsOfColor = sortedMainDeckCards.filter(dc => dc.card.colors[0] === color);
+
+                    if (cardsOfColor.length === 0) return null;
+
+                    // Group by fullName
+                    const groupedCards = cardsOfColor.reduce((acc, dc) => {
+                      const translation = dc.card.translations.find((t) => t.language === language) || dc.card.translations[0];
+                      const fullName = translation?.fullName ?? 'Unknown Card';
+                      if (!acc[fullName]) acc[fullName] = [];
+                      acc[fullName].push(dc);
+                      return acc;
+                    }, {} as Record<string, typeof cardsOfColor>);
+
+                    const sortedGroups = Object.entries(groupedCards).sort(([, cardsA], [, cardsB]) => {
+                      const indexA = sortedMainDeckCards.findIndex(dc => cardsA.some(c => c.cardId === dc.cardId));
+                      const indexB = sortedMainDeckCards.findIndex(dc => cardsB.some(c => c.cardId === dc.cardId));
+                      return indexA - indexB;
+                    });
+
+                    return (
+                      <div key={color}>
+                        {/* Color separator */}
+                        <div className="flex items-center gap-2 py-2">
+                          <div className="flex-1 h-px bg-gray-600"></div>
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-3 h-3 rounded-full"
+                              style={{ backgroundColor: COLOR_MAP[color] || '#6B7280' }}
+                            />
+                            <span className="text-sm font-semibold text-gray-400 uppercase">{color}</span>
+                          </div>
+                          <div className="flex-1 h-px bg-gray-600"></div>
+                        </div>
+                        <div className="space-y-2">
+                          {renderCardGroups(sortedGroups)}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
               </>
             )}
 

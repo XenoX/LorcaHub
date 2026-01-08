@@ -198,9 +198,9 @@ export function DeckBuilderPage() {
 
   // Sort mode for deck cards: 'type', 'cost', 'set', 'inkwell', 'rarity', or 'custom'
   // Load from localStorage or default to 'type'
-  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'custom'>(() => {
+  const [sortMode, setSortMode] = useState<'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'color' | 'custom'>(() => {
     const savedSortMode = localStorage.getItem('deckSortMode');
-    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'custom') || 'type';
+    return (savedSortMode as 'type' | 'cost' | 'set' | 'inkwell' | 'rarity' | 'color' | 'custom') || 'type';
   });
 
   // Sort direction: 'asc' or 'desc'
@@ -803,12 +803,12 @@ export function DeckBuilderPage() {
             return true;
           })
           .sort(sortByCostThenName);
-        return { key: `${type}-${isSong}`, label, cards };
+        return { key: `${type}-${isSong}`, label, cards, color: undefined };
       }).filter(section => section.cards.length > 0);
     } else if (sortMode === 'cost') {
       // Sort by cost
       const cards = [...cardsToDisplay].sort(sortByCostThenName);
-      return [{ key: 'all-cost', label: t.decks.sortByCost, cards }];
+      return [{ key: 'all-cost', label: t.decks.sortByCost, cards, color: undefined }];
     } else if (sortMode === 'set') {
       // Sort by set (chapter)
       const setGroups = new Map<string, typeof cardsToDisplay>();
@@ -833,7 +833,7 @@ export function DeckBuilderPage() {
         const setName = setInfo?.name || '';
         const label = `${setCode} - ${setName}`;
         const sortedCards = cards.sort(sortByCostThenName);
-        return { key: `set-${setCode}`, label, cards: sortedCards };
+        return { key: `set-${setCode}`, label, cards: sortedCards, color: undefined };
       });
     } else if (sortMode === 'inkwell') {
       // Sort by inkable (non-inkable first, then inkable)
@@ -851,7 +851,8 @@ export function DeckBuilderPage() {
         sections.push({
           key: 'non-inkable',
           label: t.decks.nonInkableCards,
-          cards: nonInkableCards
+          cards: nonInkableCards,
+          color: undefined
         });
       }
 
@@ -859,7 +860,8 @@ export function DeckBuilderPage() {
         sections.push({
           key: 'inkable',
           label: t.decks.inkableCards,
-          cards: inkableCards
+          cards: inkableCards,
+          color: undefined
         });
       }
 
@@ -904,7 +906,51 @@ export function DeckBuilderPage() {
       return sortedRarities.map(([rarity, cards]) => {
         const rarityLabel = t.rarity[rarity as keyof typeof t.rarity] || rarity;
         const sortedCards = cards.sort(sortByRarityThenCost);
-        return { key: `rarity-${rarity}`, label: rarityLabel, cards: sortedCards };
+        return { key: `rarity-${rarity}`, label: rarityLabel, cards: sortedCards, color: undefined };
+      });
+    } else if (sortMode === 'color') {
+      // Color order (as per Lorcana standard)
+      const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+
+      const sortByColorThenCost = (a: typeof cardsToDisplay[0], b: typeof cardsToDisplay[0]) => {
+        const colorA = a.card.colors.length > 0 ? colorOrder.indexOf(a.card.colors[0]) : colorOrder.length;
+        const colorB = b.card.colors.length > 0 ? colorOrder.indexOf(b.card.colors[0]) : colorOrder.length;
+        if (colorA !== colorB) {
+          return colorA - colorB;
+        }
+        // If same primary color, sort by secondary color for bicolor cards
+        if (a.card.colors.length > 1 && b.card.colors.length > 1) {
+          const secondColorA = colorOrder.indexOf(a.card.colors[1]);
+          const secondColorB = colorOrder.indexOf(b.card.colors[1]);
+          if (secondColorA !== secondColorB) {
+            return secondColorA - secondColorB;
+          }
+        }
+        // Mono-color cards come before bi-color cards with same primary color
+        if (a.card.colors.length !== b.card.colors.length) {
+          return a.card.colors.length - b.card.colors.length;
+        }
+        return sortByCostThenName(a, b);
+      };
+
+      // Group by primary color
+      const colorGroups = new Map<string, typeof cardsToDisplay>();
+      cardsToDisplay.forEach(dc => {
+        const primaryColor = dc.card.colors[0] || 'Unknown';
+        if (!colorGroups.has(primaryColor)) {
+          colorGroups.set(primaryColor, []);
+        }
+        colorGroups.get(primaryColor)!.push(dc);
+      });
+
+      // Sort groups by color order and create sections
+      const sortedColors = Array.from(colorGroups.entries())
+        .sort((a, b) => (colorOrder.indexOf(a[0]) ?? 99) - (colorOrder.indexOf(b[0]) ?? 99));
+
+      return sortedColors.map(([color, cards]) => {
+        const sortedCards = cards.sort(sortByColorThenCost);
+        const colorLabel = t.color[color as keyof typeof t.color] || color;
+        return { key: `color-${color}`, label: colorLabel, cards: sortedCards, color };
       });
     } else if (sortMode === 'custom') {
       // Sort by custom position (if available), fallback to cost
@@ -921,7 +967,7 @@ export function DeckBuilderPage() {
       };
 
       const cards = [...cardsToDisplay].sort(sortByPositionThenCost);
-      return [{ key: 'all-custom', label: t.decks.sortByCustom, cards }];
+      return [{ key: 'all-custom', label: t.decks.sortByCustom, cards, color: undefined }];
     }
     return [];
   };
@@ -2117,6 +2163,23 @@ export function DeckBuilderPage() {
                               </svg>
                               <span className="text-sm">{t.decks.sortByRarity}</span>
                             </button>
+                            {/* Sort by Color */}
+                            <button
+                              onClick={() => {
+                                setSortMode('color');
+                                setIsViewMenuOpen(false);
+                              }}
+                              className={`w-full px-3 py-2 rounded text-left transition flex items-center gap-2 ${
+                                sortMode === 'color'
+                                  ? 'bg-purple-600 text-white'
+                                  : 'text-gray-300 hover:bg-gray-700'
+                              }`}
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                              </svg>
+                              <span className="text-sm">{t.decks.sortByColor}</span>
+                            </button>
                             {/* Sort by Custom */}
                             <button
                               onClick={() => {
@@ -2169,7 +2232,7 @@ export function DeckBuilderPage() {
                       </div>
                     )}
                     {/* Display sorted sections based on sort mode */}
-                    {sortedSections.map(({ key, label, cards }) => {
+                    {sortedSections.map(({ key, label, cards, color }) => {
                       const isCollapsed = collapsedSections.has(key);
                       const showSectionHeader = sortedSections.length > 1;
 
@@ -2195,6 +2258,7 @@ export function DeckBuilderPage() {
                             >
                               <div className="flex-1 h-px bg-gray-600"></div>
                               <div className="flex items-center gap-2">
+                                {color && <ColorIcon color={color} size="sm" />}
                                 <span className="text-sm font-semibold text-gray-400 uppercase">{label}</span>
                                 <svg
                                   className={`w-4 h-4 text-gray-400 transition-transform ${isCollapsed ? '' : 'rotate-90'}`}
