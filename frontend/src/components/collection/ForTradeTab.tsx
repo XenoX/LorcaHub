@@ -12,9 +12,9 @@ import { BulkAddModal } from '@/components/collection/BulkAddModal';
 import { RaritiesFilter } from '@/components/collection/filters/RaritiesFilter';
 import { Card, CardRarity } from '@/types/card.types';
 
-// Helper to format price
-const formatPrice = (price: number | null) =>
-  price !== null ? `€${Number(price).toFixed(2)}` : null;
+// Helper to format price with locale
+const formatPrice = (price: number | null, locale: string) =>
+  price !== null ? Number(price).toLocaleString(locale, { style: 'currency', currency: 'EUR' }) : null;
 
 // Helper to get card trend prices for a language (with fallback to low prices if trend is 0)
 const getCardPrices = (card: Card, language: string) => {
@@ -116,14 +116,14 @@ function TradeCardItem({
                   className="absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-1 bg-black/75 backdrop-blur-sm rounded-md text-sm text-amber-400 font-semibold hover:bg-black/90 transition-colors"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {formatPrice(cardTotal)}
+                  {formatPrice(cardTotal, language)}
                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
                 </a>
               ) : (
                 <span className="absolute top-1.5 right-1.5 px-2 py-1 bg-black/75 backdrop-blur-sm rounded-md text-sm text-amber-400 font-semibold">
-                  {formatPrice(cardTotal)}
+                  {formatPrice(cardTotal, language)}
                 </span>
               );
             }
@@ -346,7 +346,7 @@ export function ForTradeTab() {
                       className="text-amber-400 font-semibold cursor-help border-b border-dashed border-amber-400/50"
                       title={t.collection?.totalPriceTooltip || 'Estimated price based on CardMarket trend prices (or minimum price if trend unavailable). Shipping fees not included.'}
                     >
-                      {t.collection?.totalPrice || 'Total'} : {formatPrice(totalPrice)}
+                      {t.collection?.totalPrice || 'Total'} : {formatPrice(totalPrice, language)}
                     </span>
                   );
                 }

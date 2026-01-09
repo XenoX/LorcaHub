@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound } from 'lucide-react';
+import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Coins } from 'lucide-react';
 
 // Type guard to check if deck has pre-calculated stats (DeckSummary)
 function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
@@ -401,6 +401,14 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
               <div className="flex items-center gap-1 text-gray-400 text-sm" title={t.decks.matches}>
                 <Swords className="w-4 h-4" />
                 <span className="font-medium leading-none">{deck.matchCount}</span>
+              </div>
+            )}
+
+            {/* Total price - only shown if available */}
+            {'totalPrice' in deck && deck.totalPrice !== undefined && deck.totalPrice > 0 && (
+              <div className="flex items-center gap-1 text-gray-500 text-xs" title={t.decks.estimatedPrice}>
+                <Coins className="w-3 h-3" />
+                <span className="leading-none">{deck.totalPrice} €</span>
               </div>
             )}
           </div>

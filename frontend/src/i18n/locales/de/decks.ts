@@ -85,6 +85,7 @@ export const decks = {
   nonInkableCards: 'Nicht tintenfähig',
   averageCost: 'Durchschnittliche Kosten',
   costCurve: 'Kostenkurve',
+  estimatedPrice: 'Geschätzter Preis',
   characterAverages: 'Charakter-Durchschnitte',
   avgStrength: 'Durchschn. Stärke',
   avgWillpower: 'Durchschn. Willenskraft',
