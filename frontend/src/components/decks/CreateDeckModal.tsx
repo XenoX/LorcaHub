@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deckService } from '@/services/deckService.ts';
 import { cardService } from '@/services/cardService.ts';
@@ -7,11 +7,13 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { LORCANA_COLORS } from '@/types/card.types.ts';
 import { ColorIcon } from '../cards/ColorIcon';
 import { CardMentionInput } from '../decks/CardMentionInput';
+import { X } from 'lucide-react';
 import {
   parseDeckFromJSON,
   parseDeckFromText,
   detectDeckFormat,
   generateDeckName,
+  generateDeckNameFromSelection,
   type DeckImportData,
   type CardSearchResult,
   type ColorTranslations,
@@ -39,6 +41,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const [selectedArchetypes, setSelectedArchetypes] = useState<string[]>([]);
   const [isPublic, setIsPublic] = useState(false);
   const [sharedWithTeam, setSharedWithTeam] = useState(true);
+  const [isNameManuallySet, setIsNameManuallySet] = useState(false);
 
   // Import tab states
   const [importMethod, setImportMethod] = useState<'json' | 'text'>('text');
@@ -120,6 +123,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setSelectedArchetypes([]);
     setIsPublic(false);
     setSharedWithTeam(true);
+    setIsNameManuallySet(false);
     setActiveTab('create');
     setImportMethod('text');
     setImportText('');
@@ -147,6 +151,41 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setSelectedArchetypes((prev) =>
       prev.includes(archetype) ? prev.filter((a) => a !== archetype) : [...prev, archetype]
     );
+  };
+
+  // Auto-generate deck name when colors or archetypes change
+  useEffect(() => {
+    // Don't auto-generate if name was manually set
+    if (isNameManuallySet) return;
+
+    // Clear name if no colors selected
+    if (selectedColors.length === 0) {
+      setName('');
+      return;
+    }
+
+    // Generate name
+    generateDeckNameFromSelection(
+      selectedColors,
+      selectedArchetypes,
+      t.color as ColorTranslations
+    ).then(generatedName => {
+      setName(generatedName);
+    });
+  }, [selectedColors, selectedArchetypes, isNameManuallySet, t.color]);
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    setName(newValue);
+    // Mark as manually set if user types something
+    if (newValue.trim()) {
+      setIsNameManuallySet(true);
+    }
+  };
+
+  const handleClearName = () => {
+    setName('');
+    setIsNameManuallySet(false);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -342,60 +381,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Deck name */}
-              <div>
-                <label htmlFor="deckName" className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.deckName}
-                </label>
-                <input
-                  type="text"
-                  id="deckName"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t.decks.deckNamePlaceholder}
-                  maxLength={60}
-                  className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none ${
-                    name.length > 60
-                      ? 'border-red-500 focus:border-red-500'
-                      : 'border-gray-600 focus:border-purple-500'
-                  }`}
-                  required
-                />
-                <div className="flex justify-between items-center mt-1">
-                  <div className="text-xs text-gray-400">
-                    {name.length}/60
-                  </div>
-                  {name.length > 60 && (
-                    <div className="text-xs text-red-400">
-                      {t.decks.deckNameTooLong}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Deck description */}
-              <div>
-                <label
-                  htmlFor="deckDescription"
-                  className="block text-sm font-medium text-gray-300 mb-2"
-                >
-                  {t.decks.deckDescription} <span className="text-gray-500">({t.common.optional})</span>
-                </label>
-                <p className="text-xs text-gray-400 mb-2">
-                  {t.decks.cardMentionHint}
-                </p>
-                <CardMentionInput
-                  value={description}
-                  onChange={setDescription}
-                  placeholder={t.decks.deckDescriptionPlaceholder}
-                  rows={5}
-                  maxLength={1000}
-                  className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
-                />
-                <div className="text-xs text-gray-400 mt-1 text-right">{description.length}/1000</div>
-              </div>
-
-              {/* Color and Archetype selection - side by side */}
+              {/* Color and Archetype selection - side by side (moved to top) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Color selection */}
                 <div>
@@ -442,6 +428,70 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                     ))}
                   </div>
                 </div>
+              </div>
+
+              {/* Deck name (with clear button) */}
+              <div>
+                <label htmlFor="deckName" className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.deckName}
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="deckName"
+                    value={name}
+                    onChange={handleNameChange}
+                    maxLength={60}
+                    className={`w-full px-4 py-2 pr-10 bg-gray-700 text-white rounded-lg border focus:outline-none ${
+                      name.length > 60
+                        ? 'border-red-500 focus:border-red-500'
+                        : 'border-gray-600 focus:border-purple-500'
+                    }`}
+                    required
+                  />
+                  {name && (
+                    <button
+                      type="button"
+                      onClick={handleClearName}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-white transition-colors"
+                      aria-label="Clear name"
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
+                <div className="flex justify-between items-center mt-1">
+                  <div className="text-xs text-gray-400">
+                    {name.length}/60
+                  </div>
+                  {name.length > 60 && (
+                    <div className="text-xs text-red-400">
+                      {t.decks.deckNameTooLong}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Deck description */}
+              <div>
+                <label
+                  htmlFor="deckDescription"
+                  className="block text-sm font-medium text-gray-300 mb-2"
+                >
+                  {t.decks.deckDescription} <span className="text-gray-500">({t.common.optional})</span>
+                </label>
+                <p className="text-xs text-gray-400 mb-2">
+                  {t.decks.cardMentionHint}
+                </p>
+                <CardMentionInput
+                  value={description}
+                  onChange={setDescription}
+                  placeholder={t.decks.deckDescriptionPlaceholder}
+                  rows={5}
+                  maxLength={1000}
+                  className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
+                />
+                <div className="text-xs text-gray-400 mt-1 text-right">{description.length}/1000</div>
               </div>
 
               {/* Public deck checkbox */}
