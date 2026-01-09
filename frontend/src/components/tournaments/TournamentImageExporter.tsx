@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import type { Tournament, TournamentStanding } from '../../types/tournament.types';
 import { translations } from '../../i18n/translations';
 import type { Language } from '../../i18n/translations';
-import { MapPin, Layers, DollarSign, User, Stamp } from 'lucide-react';
+import { MapPin, Layers, DollarSign, User, Printer } from 'lucide-react';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 
 // Helper to get full URL for tournament images (handles local paths)
@@ -379,7 +379,7 @@ export function TournamentImageExporter({
 
                 {/* Proxies */}
                 <InfoCard
-                  icon={<Stamp style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                  icon={<Printer style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
                   iconBackground={tournament.proxiesAllowed ? 'linear-gradient(135deg, #10B981, #059669)' : 'linear-gradient(135deg, #EF4444, #DC2626)'}
                   label="Proxies"
                   value={tournament.proxiesAllowed ? (language === 'fr' ? 'Autorisés' : 'Allowed') : (language === 'fr' ? 'Non autorisés' : 'Not allowed')}
