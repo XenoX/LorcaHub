@@ -165,6 +165,8 @@ export const teams = {
     transferOwnershipConfirm: 'Sei sicuro di voler trasferire la proprietà a {username}? Diventerai Amministratore.',
     confirmTransfer: 'Trasferisci',
     ownershipTransferred: 'Proprietà trasferita con successo',
+    unshareDeck: 'Rimuovi condivisione',
+    deckUnshared: 'Deck non più condiviso con la squadra',
     leftTeam: 'Hai lasciato la squadra',
     joinedTeam: 'Ti sei unito alla squadra',
     joiningTeam: 'Unirsi alla squadra...',

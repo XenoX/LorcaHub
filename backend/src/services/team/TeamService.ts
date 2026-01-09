@@ -1749,4 +1749,57 @@ export class TeamService {
 
     return updatedQuestions;
   }
+
+  /**
+   * Unshare a deck from the team
+   * Sets sharedWithTeam = false on the deck
+   * Allowed for: MODERATOR+ OR the deck owner (if they are a team member)
+   */
+  static async unshareDeckFromTeam(teamId: string, deckId: string, actorUserId: string) {
+    // Verify team exists
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+      select: { id: true },
+    });
+
+    if (!team) {
+      throw new Error('TEAM_NOT_FOUND');
+    }
+
+    // Get the deck
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { id: true, userId: true, sharedWithTeam: true },
+    });
+
+    if (!deck) {
+      throw new Error('DECK_NOT_FOUND');
+    }
+
+    // Check if deck owner is a team member
+    const deckOwnerMember = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId: deck.userId } },
+    });
+
+    if (!deckOwnerMember) {
+      throw new Error('DECK_OWNER_NOT_IN_TEAM');
+    }
+
+    // Check authorization: either deck owner OR MODERATOR+
+    const isDeckOwner = deck.userId === actorUserId;
+    const actorRole = await this.getMemberRole(teamId, actorUserId);
+    const isModerator = this.hasMinimumRole(actorRole, TeamMemberRole.MODERATOR);
+
+    if (!isDeckOwner && !isModerator) {
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Update the deck to unshare it
+    await prisma.deck.update({
+      where: { id: deckId },
+      data: { sharedWithTeam: false },
+    });
+
+    return { success: true };
+  }
 }

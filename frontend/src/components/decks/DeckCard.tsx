@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { Diff, Calendar, Swords, Infinity, Copyright } from 'lucide-react';
+import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound } from 'lucide-react';
 
 // Type guard to check if deck has pre-calculated stats (DeckSummary)
 function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
@@ -26,6 +26,8 @@ interface DeckCardProps {
   isSelected?: boolean;
   onToggleSelect?: (deckId: string) => void;
   canSelectMore?: boolean;
+  // Team sharing toggle (only shown when user has a team)
+  userTeamId?: string;
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -106,7 +108,7 @@ function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: a
   );
 }
 
-export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true }: DeckCardProps) {
+export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true, userTeamId }: DeckCardProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -116,6 +118,7 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
   // Local state for optimistic UI updates
   const [optimisticLiked, setOptimisticLiked] = useState<boolean | null>(null);
   const [optimisticCount, setOptimisticCount] = useState<number | null>(null);
+  const [optimisticSharedWithTeam, setOptimisticSharedWithTeam] = useState<boolean | null>(null);
 
   // Use pre-calculated stats if available (DeckSummary), otherwise calculate from deckCards
   let totalCards: number;
@@ -201,6 +204,35 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
     likeMutation.mutate();
   };
 
+  // Team share toggle mutation
+  const teamShareMutation = useMutation({
+    mutationFn: (newSharedState: boolean) => deckService.updateDeck(deck.id, { sharedWithTeam: newSharedState }),
+    onMutate: async (newSharedState) => {
+      await queryClient.cancelQueries({ queryKey: ['decks'] });
+      setOptimisticSharedWithTeam(newSharedState);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['decks'] });
+      await queryClient.invalidateQueries({ queryKey: ['teamDecksForUser'] });
+    },
+    onError: () => {
+      setOptimisticSharedWithTeam(null);
+    },
+    onSettled: () => {
+      setOptimisticSharedWithTeam(null);
+    },
+  });
+
+  const handleTeamShareToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const currentShared = optimisticSharedWithTeam !== null ? optimisticSharedWithTeam : deck.sharedWithTeam;
+    teamShareMutation.mutate(!currentShared);
+  };
+
+  // Determine current shared state (with optimistic update)
+  const isSharedWithTeam = optimisticSharedWithTeam !== null ? optimisticSharedWithTeam : deck.sharedWithTeam;
+
   const handleCreatorClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -257,6 +289,22 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
                   />
                 </svg>
                 <span className="font-medium">{likesCount}</span>
+              </button>
+            )}
+
+            {/* Team share toggle - only visible if user has a team and owns the deck */}
+            {userTeamId && user && ('userId' in deck ? deck.userId === user.id : deck.user?.id === user.id) && (
+              <button
+                onClick={handleTeamShareToggle}
+                disabled={teamShareMutation.isPending}
+                className={`p-1.5 rounded-lg text-xs transition-all ${
+                  isSharedWithTeam
+                    ? 'text-purple-400 bg-purple-500/20 hover:bg-purple-500/30'
+                    : 'text-gray-500 hover:text-purple-400 hover:bg-purple-500/10'
+                } ${teamShareMutation.isPending ? 'opacity-50' : ''}`}
+                title={isSharedWithTeam ? (t.decks.sharedWithTeam || 'Shared with team') : (t.decks.shareWithTeam || 'Share with team')}
+              >
+                <UsersRound className="w-4 h-4" />
               </button>
             )}
 

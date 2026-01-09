@@ -125,6 +125,14 @@ export const teamService = {
   },
 
   /**
+   * Unshare a deck from the team (MODERATOR+)
+   */
+  async unshareDeck(teamId: string, deckId: string): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(`/teams/${teamId}/decks/${deckId}/unshare`);
+    return response.data;
+  },
+
+  /**
    * Get existing invite for a team (creator only)
    */
   async getTeamInvite(id: string): Promise<TeamInvite | null> {

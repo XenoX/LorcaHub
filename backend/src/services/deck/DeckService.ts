@@ -245,6 +245,7 @@ export class DeckService {
         colors: true,
         youtubeUrl: true,
         isPublic: true,
+        sharedWithTeam: true,
         isValid: true,
         updatedAt: true,
         format: true,
@@ -1405,7 +1406,7 @@ export class DeckService {
       newDeckName = `${deckData.name} (Copie)`;
     }
 
-    // Create the new deck (always private by default)
+    // Create the new deck (always private by default, not shared with team)
     const newDeck = await prisma.deck.create({
       data: {
         userId,
@@ -1415,6 +1416,7 @@ export class DeckService {
         archetypes: deckData.archetypes,
         isValid: deckData.isValid,
         isPublic: false, // Always private by default
+        sharedWithTeam: false, // Not shared with team by default
       },
     });
 

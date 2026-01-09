@@ -90,6 +90,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         colors: data.colors,
         archetypes: data.archetypes || [],
         isPublic: false,
+        sharedWithTeam: false,
       });
 
       // Add cards to deck
