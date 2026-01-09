@@ -1028,19 +1028,21 @@ function TeamDetailPageContent() {
               </div>
             )}
 
-            {/* Free message */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-300 mb-1">
-                {t.teams?.applicationMessage || 'Message'} <span className="text-gray-500">({t.common.optional})</span>
-              </label>
-              <textarea
-                value={applicationMessage}
-                onChange={(e) => setApplicationMessage(e.target.value)}
-                placeholder={t.teams.applicationMessagePlaceholder}
-                className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                rows={3}
-              />
-            </div>
+            {/* Free message - only shown when no custom questions */}
+            {teamQuestions.length === 0 && (
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-300 mb-1">
+                  {t.teams?.applicationMessage || 'Message'} <span className="text-gray-500">({t.common.optional})</span>
+                </label>
+                <textarea
+                  value={applicationMessage}
+                  onChange={(e) => setApplicationMessage(e.target.value)}
+                  placeholder={t.teams.applicationMessagePlaceholder}
+                  className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  rows={3}
+                />
+              </div>
+            )}
 
             <div className="flex gap-2 justify-end">
               <button

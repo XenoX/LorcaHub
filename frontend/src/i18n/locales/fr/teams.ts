@@ -212,4 +212,6 @@ export const teams = {
   freeMessage: 'Message libre (optionnel)',
   answerPlaceholder: 'Votre réponse...',
   missingRequiredAnswer: 'Veuillez répondre à toutes les questions obligatoires',
+  formPreview: 'Aperçu du formulaire',
+  noQuestionsPreview: 'Ajoutez des questions pour voir l\'aperçu',
 };
