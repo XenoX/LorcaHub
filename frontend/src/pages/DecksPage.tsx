@@ -218,6 +218,12 @@ function DecksPageContent() {
     return userTeams.memberTeams.length > 0 || !!userTeams.createdTeam;
   }, [userTeams]);
 
+  // Get user's team ID (prioritize created team, then first member team)
+  const userTeamId = useMemo(() => {
+    if (!userTeams) return undefined;
+    return userTeams.createdTeam?.id || userTeams.memberTeams[0]?.id;
+  }, [userTeams]);
+
   // Build query params for team decks
   const teamDecksQueryParams = {
     format: deckFilters.format,
@@ -491,6 +497,7 @@ function DecksPageContent() {
                   isSelected={isSelected(deck.id)}
                   onToggleSelect={toggleDeckSelection}
                   canSelectMore={canSelectMore()}
+                  userTeamId={activeTab === 'myDecks' ? userTeamId : undefined}
                 />
               ))}
             </div>

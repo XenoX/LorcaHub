@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Star, Shield, ClipboardList } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Star, Shield, ClipboardList, EyeOff } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr, enUS, de, it } from 'date-fns/locale';
 import DatePicker, { registerLocale } from 'react-datepicker';
@@ -232,6 +232,19 @@ function TeamDetailPageContent() {
       queryClient.invalidateQueries({ queryKey: ['teamApplications', id] });
       setShowRejectModal(false);
       setApplicationToReject(null);
+    },
+    onError: (error: any) => {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    },
+  });
+
+  const unshareDeckMutation = useMutation({
+    mutationFn: (deckId: string) => teamService.unshareDeck(id!, deckId),
+    onSuccess: () => {
+      showToast(t.teams.deckUnshared || 'Deck unshared from team', 'success');
+      queryClient.invalidateQueries({ queryKey: ['teamDecks', id] });
     },
     onError: (error: any) => {
       const errorCode = error.response?.data?.error;
@@ -903,14 +916,26 @@ function TeamDetailPageContent() {
                 <>
                   <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 transition-opacity duration-200 ${isFetchingDecks ? 'opacity-50' : ''}`}>
                     {teamDecks.map((deck) => (
-                      <DeckCard
-                        key={deck.id}
-                        deck={deck}
-                        showCreator
-                        isSelected={isSelected(deck.id)}
-                        onToggleSelect={toggleDeckSelection}
-                        canSelectMore={canSelectMore()}
-                      />
+                      <div key={deck.id} className="relative group/deck">
+                        <DeckCard
+                          deck={deck}
+                          showCreator
+                          isSelected={isSelected(deck.id)}
+                          onToggleSelect={toggleDeckSelection}
+                          canSelectMore={canSelectMore()}
+                        />
+                        {/* Unshare button for MODERATOR+ */}
+                        {canEditTeamInfo && (
+                          <button
+                            onClick={() => unshareDeckMutation.mutate(deck.id)}
+                            disabled={unshareDeckMutation.isPending}
+                            className="absolute top-2 right-2 p-1.5 bg-gray-800/90 hover:bg-red-600 text-gray-400 hover:text-white rounded-lg opacity-0 group-hover/deck:opacity-100 transition-all z-10"
+                            title={t.teams.unshareDeck || 'Unshare from team'}
+                          >
+                            <EyeOff size={16} />
+                          </button>
+                        )}
+                      </div>
                     ))}
                   </div>
 

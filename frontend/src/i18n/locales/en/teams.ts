@@ -165,6 +165,8 @@ export const teams = {
   transferOwnershipConfirm: 'Are you sure you want to transfer ownership to {username}? You will become an Administrator.',
   confirmTransfer: 'Transfer',
   ownershipTransferred: 'Ownership transferred successfully',
+  unshareDeck: 'Unshare from team',
+  deckUnshared: 'Deck unshared from team',
   leftTeam: 'You left the team',
   joinedTeam: 'You joined the team',
   joiningTeam: 'Joining team...',

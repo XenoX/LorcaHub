@@ -634,6 +634,32 @@ router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) =
   }
 });
 
+// Unshare a deck from the team (MODERATOR+)
+router.post('/:id/decks/:deckId/unshare', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id: teamId, deckId } = req.params;
+    const userId = req.userId!;
+
+    const result = await TeamService.unshareDeckFromTeam(teamId, deckId, userId);
+
+    res.json(result);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'DECK_NOT_FOUND') {
+      return res.status(404).json({ error: 'DECK_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+    if (error.message === 'DECK_OWNER_NOT_IN_TEAM') {
+      return res.status(400).json({ error: 'DECK_OWNER_NOT_IN_TEAM' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // =====================
 // Application Questions
 // =====================
