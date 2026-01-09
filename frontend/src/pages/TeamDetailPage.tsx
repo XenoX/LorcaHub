@@ -2,6 +2,16 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Star, Shield, ClipboardList } from 'lucide-react';
+import { format } from 'date-fns';
+import { fr, enUS, de, it } from 'date-fns/locale';
+import DatePicker, { registerLocale } from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
+
+// Register locales for react-datepicker
+registerLocale('fr', fr);
+registerLocale('de', de);
+registerLocale('it', it);
+registerLocale('en', enUS);
 import { teamService } from '../services/teamService';
 import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
@@ -29,6 +39,15 @@ import { TeamMemberRole, hasMinimumRole, canManageMember } from '../types/team.t
 function TeamDetailPageContent() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
+
+  const getDateFnsLocale = () => {
+    switch (language) {
+      case 'fr': return fr;
+      case 'de': return de;
+      case 'it': return it;
+      default: return enUS;
+    }
+  };
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -45,6 +64,8 @@ function TeamDetailPageContent() {
   const [inviteCode, setInviteCode] = useState('');
   const [currentInvite, setCurrentInvite] = useState<any>(null);
   const [isLoadingInvite, setIsLoadingInvite] = useState(false);
+  const [inviteExpiresAt, setInviteExpiresAt] = useState<string>('');
+  const [isUpdatingInvite, setIsUpdatingInvite] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [applicationToReject, setApplicationToReject] = useState<string | null>(null);
   const [showRoleModal, setShowRoleModal] = useState(false);
@@ -311,12 +332,15 @@ function TeamDetailPageContent() {
         const inviteUrl = `${window.location.origin}/teams/invite/${existingInvite.code}`;
         setInviteCode(inviteUrl);
         setCurrentInvite(existingInvite);
+        // Set expiration date for input (YYYY-MM-DD format)
+        setInviteExpiresAt(existingInvite.expiresAt ? new Date(existingInvite.expiresAt).toISOString().split('T')[0] : '');
       } else {
-        // Create new invite
-        const newInvite = await teamService.createInvite(id!);
+        // Create new invite (with null = no expiration by default now)
+        const newInvite = await teamService.createInvite(id!, null);
         const inviteUrl = `${window.location.origin}/teams/invite/${newInvite.code}`;
         setInviteCode(inviteUrl);
         setCurrentInvite(newInvite);
+        setInviteExpiresAt('');
       }
 
       setShowInviteModal(true);
@@ -331,15 +355,33 @@ function TeamDetailPageContent() {
 
   const handleRegenerateInvite = async () => {
     try {
-      const newInvite = await teamService.createInvite(id!);
+      // Regenerate with no expiration by default
+      const newInvite = await teamService.createInvite(id!, null);
       const inviteUrl = `${window.location.origin}/teams/invite/${newInvite.code}`;
       setInviteCode(inviteUrl);
       setCurrentInvite(newInvite);
+      setInviteExpiresAt('');
       showToast(t.teams.inviteRegenerated, 'success');
     } catch (error: any) {
       const errorCode = error.response?.data?.error;
       const errorMessage = mapTeamError(errorCode, t);
       showToast(errorMessage, 'error');
+    }
+  };
+
+  const handleUpdateInviteExpiration = async () => {
+    setIsUpdatingInvite(true);
+    try {
+      const expiresAt = inviteExpiresAt ? new Date(inviteExpiresAt + 'T23:59:59') : null;
+      const updatedInvite = await teamService.updateInvite(id!, expiresAt);
+      setCurrentInvite(updatedInvite);
+      showToast(t.teams?.inviteUpdated || 'Expiration date updated', 'success');
+    } catch (error: any) {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+    } finally {
+      setIsUpdatingInvite(false);
     }
   };
 
@@ -1074,7 +1116,7 @@ function TeamDetailPageContent() {
           onClick={() => setShowInviteModal(false)}
         >
           <div
-            className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700 shadow-2xl relative"
+            className="bg-gray-800 rounded-xl p-6 max-w-xl w-full border border-gray-700 shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close button */}
@@ -1102,30 +1144,68 @@ function TeamDetailPageContent() {
             </div>
 
             {/* Expiration Date */}
-            <div className="mb-4 flex items-center gap-2 text-sm text-gray-300">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              {t.teams.inviteExpiresAt.replace('{date}', new Date(currentInvite.expiresAt).toLocaleDateString(
-                ['fr', 'de', 'it'].includes(language) ? `${language}-${language.toUpperCase()}` : 'en-US'
-              ))}
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                {t.teams?.inviteExpiration || 'Expiration date'}
+              </label>
+              <div className="flex items-center gap-2">
+                <DatePicker
+                  selected={inviteExpiresAt ? new Date(inviteExpiresAt) : null}
+                  onChange={(date: Date | null) => setInviteExpiresAt(date ? date.toISOString().split('T')[0] : '')}
+                  dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
+                  locale={language}
+                  minDate={new Date()}
+                  isClearable
+                  placeholderText={t.teams?.noExpiration || 'No expiration (valid forever)'}
+                  className="flex-1 w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  calendarClassName="dark-datepicker"
+                  wrapperClassName="flex-1"
+                />
+                <button
+                  onClick={handleUpdateInviteExpiration}
+                  disabled={isUpdatingInvite}
+                  className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50"
+                >
+                  {isUpdatingInvite ? '...' : t.teams?.save || 'Save'}
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">
+                {inviteExpiresAt ? (
+                  (() => {
+                    const expirationDate = new Date(inviteExpiresAt + 'T23:59:59');
+                    const isExpired = expirationDate < new Date();
+                    return isExpired ? (
+                      <span className="text-red-400">{t.teams?.expired || 'Expired'}</span>
+                    ) : (
+                      <span>
+                        {t.teams?.inviteExpiresAt?.replace('{date}', format(expirationDate, 'PP', { locale: getDateFnsLocale() })) ||
+                         `Valid until ${format(expirationDate, 'PP', { locale: getDateFnsLocale() })}`}
+                      </span>
+                    );
+                  })()
+                ) : (
+                  t.teams?.noExpiration || 'No expiration (valid forever)'
+                )}
+              </p>
             </div>
 
             {/* Invite Link */}
-            <div className="mb-4">
+            <div className="mb-4 flex gap-2">
               <input
                 type="text"
                 value={inviteCode}
                 readOnly
-                className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 font-mono text-sm"
+                className="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 font-mono text-sm"
               />
-            </div>
-
-            {/* Warning */}
-            <div className="mb-4 p-3 bg-red-900/20 border border-red-700/30 rounded-lg">
-              <p className="text-red-300 text-sm">
-                {t.teams.inviteWarning}
-              </p>
+              <button
+                onClick={copyInviteToClipboard}
+                className="px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors flex items-center gap-1"
+                title={t.teams.copyInvite}
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
             </div>
 
             {/* Regenerate Warning */}

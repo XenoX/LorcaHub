@@ -133,10 +133,22 @@ export const teamService = {
 
   /**
    * Create invite link (creator only)
+   * @param expiresAt - Date for expiration, null for no expiration, undefined for default (7 days)
    */
-  async createInvite(id: string, expiresAt?: Date): Promise<TeamInvite> {
+  async createInvite(id: string, expiresAt?: Date | null): Promise<TeamInvite> {
     const response = await api.post<TeamInvite>(`/teams/${id}/invites`, {
-      expiresAt: expiresAt?.toISOString(),
+      expiresAt: expiresAt === null ? null : expiresAt?.toISOString(),
+    });
+    return response.data;
+  },
+
+  /**
+   * Update invite expiration (RECRUITER+)
+   * @param expiresAt - Date for expiration, null for no expiration
+   */
+  async updateInvite(id: string, expiresAt: Date | null): Promise<TeamInvite> {
+    const response = await api.put<TeamInvite>(`/teams/${id}/invites`, {
+      expiresAt: expiresAt?.toISOString() ?? null,
     });
     return response.data;
   },

@@ -87,7 +87,7 @@ export const teams = {
   inviteUrl: 'URL d\'invitation',
   copyInvite: 'Copier le lien',
   inviteCopied: 'Lien copié !',
-  inviteExpiration: 'Expiration (optionnel)',
+  inviteExpiration: 'Date d\'expiration',
   inviteExpiresAt: 'Valable jusqu\'au {date}',
   generate: 'Générer',
   close: 'Fermer',
@@ -97,6 +97,9 @@ export const teams = {
   inviteRegenerateWarning: '⚠️ Si vous régénérez le lien, le lien actuel ne fonctionnera plus.',
   regenerateInvite: 'Regénérer',
   inviteRegenerated: 'Lien d\'invitation régénéré avec succès',
+  expired: 'Expiré',
+  noExpiration: 'Pas d\'expiration (valide indéfiniment)',
+  inviteUpdated: 'Date d\'expiration mise à jour',
 
   // Confirmations
   confirmLeave: 'Êtes-vous sûr de vouloir quitter cette équipe ?',

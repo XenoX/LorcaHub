@@ -87,7 +87,7 @@ export const teams = {
     inviteUrl: 'URL Invito',
     copyInvite: 'Copia Link',
     inviteCopied: 'Link Copiato!',
-    inviteExpiration: 'Scadenza (opzionale)',
+    inviteExpiration: 'Data di scadenza',
     inviteExpiresAt: 'Valido fino al {date}',
     generate: 'Genera',
     close: 'Chiudi',
@@ -97,6 +97,9 @@ export const teams = {
     inviteRegenerateWarning: '⚠️ Se rigeneri il link, il link attuale non funzionerà più.',
     regenerateInvite: 'Rigenera',
     inviteRegenerated: 'Link di invito rigenerato con successo',
+    expired: 'Scaduto',
+    noExpiration: 'Nessuna scadenza (valido per sempre)',
+    inviteUpdated: 'Data di scadenza aggiornata',
 
     // Confirmations
     confirmLeave: 'Sei sicuro di voler lasciare questa squadra?',
