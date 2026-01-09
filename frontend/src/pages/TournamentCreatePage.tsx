@@ -1,6 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import DatePicker, { registerLocale } from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
+import { fr, enUS, de, it } from 'date-fns/locale';
 import { tournamentService } from '../services/tournamentService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -11,11 +14,17 @@ import { TournamentBannerUpload } from '../components/tournaments/TournamentBann
 import { ProxyChapterSelector } from '../components/tournaments/ProxyChapterSelector';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { useTranslation } from '../i18n/LanguageContext';
+import { useTranslation, useLanguage } from '../i18n/LanguageContext';
 import { TournamentFormat, TournamentPlayType, MatchFormat, TournamentStructure } from '../types/tournament.types';
 import { Calendar, MapPin, Users, Trophy, DollarSign, Settings, Image as ImageIcon, Clock, BookOpen, ExternalLink, Info } from 'lucide-react';
 import { convertLocalDateToTimezoneUTC } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
+
+// Register locales for react-datepicker
+registerLocale('fr', fr);
+registerLocale('de', de);
+registerLocale('it', it);
+registerLocale('en', enUS);
 
 export function TournamentCreatePage() {
   const { user } = useAuth();
@@ -23,14 +32,8 @@ export function TournamentCreatePage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const t = useTranslation();
+  const { language } = useLanguage();
   const isAdmin = user?.role === 'ADMIN';
-
-  // Get current date in YYYY-MM-DD format
-  const getMinDate = () => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    return now.toISOString().split('T')[0];
-  };
 
   const [formData, setFormData] = useState({
     name: '',
@@ -594,12 +597,14 @@ export function TournamentCreatePage() {
                         {t.tournaments.form.startDateRequired}
                       </label>
                       <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="date"
-                          value={formData.startDate}
-                          onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                          min={isAdmin ? undefined : getMinDate()}
-                          className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        <DatePicker
+                          selected={formData.startDate ? new Date(formData.startDate) : null}
+                          onChange={(date: Date | null) => setFormData({ ...formData, startDate: date ? date.toISOString().split('T')[0] : '' })}
+                          dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
+                          locale={language}
+                          minDate={isAdmin ? undefined : new Date()}
+                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
                           required
                         />
                         <input
@@ -618,12 +623,15 @@ export function TournamentCreatePage() {
                         {t.tournaments.form.endDate} <span className="text-gray-500">({t.common.optional})</span>
                       </label>
                       <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="date"
-                          value={formData.endDate}
-                          onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                          min={isAdmin ? undefined : (formData.startDate || getMinDate())}
-                          className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        <DatePicker
+                          selected={formData.endDate ? new Date(formData.endDate) : null}
+                          onChange={(date: Date | null) => setFormData({ ...formData, endDate: date ? date.toISOString().split('T')[0] : '' })}
+                          dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
+                          locale={language}
+                          minDate={isAdmin ? undefined : (formData.startDate ? new Date(formData.startDate) : new Date())}
+                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
+                          isClearable
                         />
                         <input
                           type="time"
