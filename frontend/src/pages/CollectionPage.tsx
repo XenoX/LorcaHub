@@ -16,6 +16,7 @@ import { ForTradeTab } from '@/components/collection/ForTradeTab';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useCollectionFilters } from '@/hooks/useCollectionFilters';
 import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
@@ -27,6 +28,7 @@ type CollectionTabType = 'collection' | 'wishlist' | 'trade';
 export function CollectionPage() {
   const { t, language } = useLanguage();
   const { user } = useAuth();
+  const { formatPrice } = useCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters, resetFilters] = useCollectionFilters('collection');
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -84,12 +86,6 @@ export function CollectionPage() {
     0
   ) || 0;
 
-  // Helper to format price (rounded to nearest euro, using locale formatting)
-  const formatPrice = (price: number) => {
-    const rounded = Math.round(price);
-    return rounded.toLocaleString(language, { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
-  };
-
   // Calculate special cards stats
   const specialCardsTotal = specialCards?.reduce((acc, section) => acc + section.cards.length, 0) || 0;
   const specialCardsOwned = specialCards?.reduce(
@@ -121,7 +117,7 @@ export function CollectionPage() {
                 {totalPrice > 0 && (
                   <div className="flex items-center justify-end gap-1">
                     <p className="text-amber-400 text-xs md:text-sm font-medium">
-                      {formatPrice(totalPrice)}
+                      {formatPrice(totalPrice, { decimals: false })}
                     </p>
                     <div className="relative group">
                       <svg

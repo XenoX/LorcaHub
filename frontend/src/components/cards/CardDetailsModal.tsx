@@ -6,6 +6,7 @@ import { cardService } from '@/services/cardService';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { ColorIcons } from './ColorIcon';
 import { RarityIcon } from './RarityIcon';
 import { InkCost } from './InkCost';
@@ -303,6 +304,7 @@ function TradeQuantityControl({ cardId, initialTradeQuantity, initialTradeFoilQu
 export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardDetailsModalProps) {
   const { language, t } = useLanguage();
   const { isAuthenticated } = useAuth();
+  const { formatPrice } = useCurrency();
   const queryClient = useQueryClient();
   const [isCopying, setIsCopying] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
@@ -776,9 +778,6 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               );
 
               if (!currentLanguagePrices) return null;
-
-              const formatPrice = (price: number | null) =>
-                price !== null ? Number(price).toLocaleString(language, { style: 'currency', currency: 'EUR' }) : '-';
 
               const formatDate = (date: Date) => {
                 const d = new Date(date);

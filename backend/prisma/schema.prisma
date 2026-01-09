@@ -198,6 +198,7 @@ model User {
 
   // Préférences
   preferredLanguage String @default("en")
+  preferredCurrency String @default("EUR") // "EUR", "USD" ou "GBP"
   isPublicCollection Boolean @default(false) // Collection partageable publiquement
   isPublicWishlist   Boolean @default(false) // Wishlist partageable publiquement
   isPublicForTrade   Boolean @default(false) // Liste d'échange partageable publiquement

@@ -38,6 +38,7 @@ import reportRoutes from './routes/reports.routes';
 import duelRoutes from './routes/duel.routes';
 import sitemapRoutes from './routes/sitemap.routes';
 import popularCardsRoutes from './routes/popular-cards.routes';
+import exchangeRatesRoutes from './routes/exchange-rates.routes';
 
 const app = express();
 const httpServer = createServer(app);
@@ -133,6 +134,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/duels', duelRoutes);
 app.use('/api/popular-cards', popularCardsRoutes);
+app.use('/api/exchange-rates', exchangeRatesRoutes);
 
 // Error handling
 app.use(errorHandler);

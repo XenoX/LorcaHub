@@ -37,6 +37,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        preferredCurrency: true,
         isPublicCollection: true,
         isPublicWishlist: true,
         isPublicForTrade: true,
@@ -90,6 +91,7 @@ export class AuthService {
         discordUsername: user.discordUsername,
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
+        preferredCurrency: user.preferredCurrency,
         isPublicCollection: user.isPublicCollection,
         isPublicWishlist: user.isPublicWishlist,
         isPublicForTrade: user.isPublicForTrade,
@@ -166,6 +168,7 @@ export class AuthService {
         discordUsername: user.discordUsername,
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
+        preferredCurrency: user.preferredCurrency,
         isPublicCollection: user.isPublicCollection,
         isPublicWishlist: user.isPublicWishlist,
         isPublicForTrade: user.isPublicForTrade,
@@ -208,6 +211,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        preferredCurrency: true,
         isPublicCollection: true,
         isPublicWishlist: true,
         isPublicForTrade: true,
@@ -239,6 +243,39 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        preferredCurrency: true,
+        isPublicCollection: true,
+        isPublicWishlist: true,
+        isPublicForTrade: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      ...user,
+      displayName: this.getDisplayName(user),
+    };
+  }
+
+  /**
+   * Met à jour la devise préférée de l'utilisateur
+   * @param userId - ID de l'utilisateur
+   * @param currency - Nouvelle devise préférée (EUR, USD, GBP)
+   */
+  static async updatePreferredCurrency(userId: string, currency: string) {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { preferredCurrency: currency },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        discordId: true,
+        discordUsername: true,
+        avatar: true,
+        preferredLanguage: true,
+        preferredCurrency: true,
         isPublicCollection: true,
         isPublicWishlist: true,
         isPublicForTrade: true,
@@ -270,6 +307,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        preferredCurrency: true,
         isPublicCollection: true,
         isPublicWishlist: true,
         isPublicForTrade: true,
@@ -301,6 +339,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        preferredCurrency: true,
         isPublicCollection: true,
         isPublicWishlist: true,
         isPublicForTrade: true,
@@ -332,6 +371,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        preferredCurrency: true,
         isPublicCollection: true,
         isPublicWishlist: true,
         isPublicForTrade: true,
@@ -393,6 +433,7 @@ export class AuthService {
         discordUsername: true,
         avatar: true,
         preferredLanguage: true,
+        preferredCurrency: true,
         isPublicCollection: true,
         isPublicWishlist: true,
         isPublicForTrade: true,
@@ -470,6 +511,7 @@ export class AuthService {
         discordUsername: user.discordUsername,
         avatar: user.avatar,
         preferredLanguage: user.preferredLanguage,
+        preferredCurrency: user.preferredCurrency,
         isPublicCollection: user.isPublicCollection,
         isPublicWishlist: user.isPublicWishlist,
         isPublicForTrade: user.isPublicForTrade,

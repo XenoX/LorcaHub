@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeckWithCards, DeckSummary } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { ColorIcon, sortColors } from '../cards/ColorIcon';
 import { CardStackIcon } from '../cards/CardStackIcon';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
@@ -11,7 +12,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { calculateDeckFormatValidity } from '../../utils/deckValidation';
 import { deckService } from '../../services/deckService';
 import { formatRelativeTime } from '../../utils/dateUtils';
-import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound, Coins } from 'lucide-react';
+import { Diff, Calendar, Swords, Infinity, Copyright, UsersRound } from 'lucide-react';
 
 // Type guard to check if deck has pre-calculated stats (DeckSummary)
 function isDeckSummary(deck: DeckWithCards | DeckSummary): deck is DeckSummary {
@@ -111,6 +112,7 @@ function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: a
 export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true, userTeamId }: DeckCardProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const { formatPrice } = useCurrency();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -406,10 +408,9 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
 
             {/* Total price - only shown if available */}
             {'totalPrice' in deck && deck.totalPrice !== undefined && deck.totalPrice > 0 && (
-              <div className="flex items-center gap-1 text-gray-500 text-xs" title={t.decks.estimatedPrice}>
-                <Coins className="w-3 h-3" />
-                <span className="leading-none">{deck.totalPrice} €</span>
-              </div>
+              <span className="text-gray-500 text-xs" title={t.decks.estimatedPrice}>
+                {formatPrice(deck.totalPrice, { decimals: false })}
+              </span>
             )}
           </div>
 
