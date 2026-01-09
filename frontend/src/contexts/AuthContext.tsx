@@ -12,6 +12,7 @@ interface User {
   discordUsername: string | null;
   avatar: string | null;
   preferredLanguage: string;
+  preferredCurrency: string;
   isPublicCollection: boolean;
   isPublicWishlist: boolean;
   isPublicForTrade: boolean;
@@ -29,6 +30,7 @@ interface AuthContextType {
   logout: () => void;
   updateUsername: (username: string | null) => Promise<void>;
   updateLanguage: (language: string) => Promise<void>;
+  updateCurrency: (currency: string) => Promise<void>;
   toggleCollectionVisibility: (isPublic: boolean) => Promise<void>;
   toggleWishlistVisibility: (isPublic: boolean) => Promise<void>;
   toggleTradeVisibility: (isPublic: boolean) => Promise<void>;
@@ -145,6 +147,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  // Mettre à jour la devise préférée
+  const updateCurrency = async (currency: string) => {
+    try {
+      const response = await axios.patch<User>(`${API_URL}/api/auth/currency`, {
+        currency,
+      });
+
+      setUser(response.data);
+    } catch (error) {
+      console.error('Error updating currency:', error);
+      throw error;
+    }
+  };
+
   // Toggle collection visibility
   const toggleCollectionVisibility = async (isPublic: boolean) => {
     try {
@@ -234,6 +250,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     logout,
     updateUsername,
     updateLanguage,
+    updateCurrency,
     toggleCollectionVisibility,
     toggleWishlistVisibility,
     toggleTradeVisibility,

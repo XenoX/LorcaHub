@@ -14,7 +14,7 @@ import { getTeamUrl } from '../utils/slugUtils';
 import type { Team } from '../types/team.types';
 
 export function ProfileSettings() {
-  const { user, updateUsername, logout, deleteAccount } = useAuth();
+  const { user, updateUsername, updateCurrency, logout, deleteAccount } = useAuth();
   const { t } = useLanguage();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -283,6 +283,18 @@ export function ProfileSettings() {
               <div className="flex justify-between">
                 <span className="text-gray-400">{t.profile.preferredLanguage}:</span>
                 <span className="text-white uppercase">{user.preferredLanguage}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-400">{t.profile.preferredCurrency}:</span>
+                <select
+                  value={user.preferredCurrency || 'EUR'}
+                  onChange={(e) => updateCurrency(e.target.value)}
+                  className="bg-gray-700 text-white px-3 py-1 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all text-sm"
+                >
+                  <option value="EUR">{t.profile.currencyEUR}</option>
+                  <option value="USD">{t.profile.currencyUSD}</option>
+                  <option value="GBP">{t.profile.currencyGBP}</option>
+                </select>
               </div>
             </div>
           </div>

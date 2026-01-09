@@ -12,6 +12,7 @@ import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { ExportCollectionModal } from '@/components/collection/ExportCollectionModal';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useCollectionFilters } from '@/hooks/useCollectionFilters';
 import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
@@ -24,6 +25,7 @@ type ViewMode = 'list' | 'image';
 export function SpecialCardsPage() {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
+  const { formatPrice } = useCurrency();
   const [filters, setFilters, resetFilters] = useCollectionFilters('chapter');
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -167,13 +169,6 @@ export function SpecialCardsPage() {
   const totalCards = allCards?.length || 0;
   const percentage = totalCards > 0 ? Math.round((ownedCards / totalCards) * 100) : 0;
 
-  // Helper to format price (rounded to nearest euro, with thousands separator)
-  const formatPrice = (price: number) => {
-    const rounded = Math.round(price);
-    const separator = language === 'en' ? '.' : ' ';
-    const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator);
-    return `€ ${formatted}`;
-  };
 
   // Helper to get card prices with fallback (trendFoil -> lowFoil)
   const getCardFoilPrice = (card: Card): number | null => {
@@ -290,7 +285,7 @@ export function SpecialCardsPage() {
                   {totalPrice > 0 && (
                     <div className="flex items-center justify-end gap-1.5 mt-1">
                       <p className="text-amber-400 text-sm font-medium">
-                        {formatPrice(totalPrice)}
+                        {formatPrice(totalPrice, { decimals: false })}
                       </p>
                       <div className="relative group">
                         <svg className="w-4 h-4 text-gray-500 cursor-help" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { SetCollectionStats } from '@/types/collection.types';
 import { CollectionProgressBar } from './CollectionProgressBar';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 interface SetCollectionBlockProps {
   stats: SetCollectionStats;
@@ -25,17 +26,9 @@ const SET_LOGO_MAP: Record<string, { code: string; logoNumber: number } | null> 
   'quest2': null, // Pas de logo pour les quêtes
 };
 
-// Helper to format price (rounded to nearest euro, with thousands separator)
-const formatPrice = (price: number | null, language: string) => {
-  if (price === null) return null;
-  const rounded = Math.round(Number(price));
-  const separator = language === 'en' ? '.' : ' ';
-  const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator);
-  return `€ ${formatted}`;
-};
-
 export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
   const { t, language } = useLanguage();
+  const { formatPrice } = useCurrency();
   const { setName, setCode, standardOwned, standardTotal, specialOwned, specialTotal, isActive, coreAllowed, totalPrice } =
     stats;
 
@@ -110,7 +103,7 @@ export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {
             </p>
             {totalPrice !== null && totalPrice > 0 && (
               <p className="text-xs text-amber-400 font-medium mt-0.5 [text-shadow:_-1px_-1px_0_rgb(0_0_0_/_50%),_1px_-1px_0_rgb(0_0_0_/_50%),_-1px_1px_0_rgb(0_0_0_/_50%),_1px_1px_0_rgb(0_0_0_/_50%)]">
-                {formatPrice(totalPrice, language)}
+                {formatPrice(totalPrice, { decimals: false })}
               </p>
             )}
           </div>

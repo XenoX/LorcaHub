@@ -27,6 +27,7 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useCurrency } from '../contexts/CurrencyContext';
 import { useToast } from '../contexts/ToastContext';
 import { CardDetailsModal } from '../components/cards/CardDetailsModal';
 import { ColorIcons, ColorIcon, sortColors } from '../components/cards/ColorIcon';
@@ -138,6 +139,7 @@ export function DeckBuilderPage() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
   const { user } = useAuth();
+  const { formatPrice } = useCurrency();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -995,6 +997,15 @@ export function DeckBuilderPage() {
   const nonInkableCount = mainDeckCards
     .filter(dc => !dc.card.inkwell)
     .reduce((sum, dc) => sum + dc.quantity, 0);
+
+  // Calculate total deck price (based on CardMarket trend prices)
+  const totalDeckPrice = mainDeckCards.reduce((sum, dc) => {
+    const prices = dc.card.cardMarketPrices?.find(p => p.language === language) || dc.card.cardMarketPrices?.[0];
+    const trend = prices?.trend ?? null;
+    const low = prices?.low ?? null;
+    const price = (trend !== null && Number(trend) > 0) ? trend : low;
+    return sum + (price !== null ? price * dc.quantity : 0);
+  }, 0);
 
   // Calculate validity in both formats
   const { coreValid, infinityValid } = deck ? calculateDeckFormatValidity(deck) : { coreValid: false, infinityValid: false };
@@ -3273,9 +3284,19 @@ export function DeckBuilderPage() {
 
                 {/* Total cards */}
                 <div>
-                  <div className="flex items-center gap-2 text-sm text-gray-400 mb-1">
-                    <CardStackIcon className="w-4 h-4" />
-                    <span>{t.decks.totalCards}</span>
+                  <div className="flex items-center justify-between text-sm text-gray-400 mb-1">
+                    <div className="flex items-center gap-2">
+                      <CardStackIcon className="w-4 h-4" />
+                      <span>{t.decks.totalCards}</span>
+                    </div>
+                    {totalDeckPrice > 0 && (
+                      <span
+                        className="text-amber-400 font-semibold cursor-help"
+                        title={t.collection?.totalPriceTooltip || 'Estimated price based on CardMarket trend prices (or minimum price if trend unavailable). Shipping fees not included.'}
+                      >
+                        {formatPrice(totalDeckPrice)}
+                      </span>
+                    )}
                   </div>
                   <div className="text-2xl font-bold text-white">{totalCards} / 60</div>
                   <div className="w-full bg-gray-700 rounded-full h-2 mt-2">

@@ -5,6 +5,28 @@ import { ReferenceDataCacheService } from '../cards/ReferenceDataCacheService';
 
 const prisma = new PrismaClient();
 
+// Cards with a classic rarity (COMMON to LEGENDARY) but number > 204 are considered "promo" cards
+// They should be counted as "special" in collection stats and excluded from bulk add
+const STANDARD_CARD_NUMBER_LIMIT = 204;
+
+// Standard rarities that can appear as promo cards (number > 204)
+const CLASSIC_RARITIES: CardRarity[] = [
+  CardRarity.COMMON,
+  CardRarity.UNCOMMON,
+  CardRarity.RARE,
+  CardRarity.SUPER_RARE,
+  CardRarity.LEGENDARY,
+];
+
+/**
+ * Check if a card is a "promo" card (classic rarity but number > 204)
+ * These cards should be treated as special, not standard
+ */
+function isPromoCard(card: { number: number; rarity: string }): boolean {
+  return card.number > STANDARD_CARD_NUMBER_LIMIT &&
+         CLASSIC_RARITIES.includes(card.rarity as CardRarity);
+}
+
 // Redis cache keys for card lookups during imports
 const CARD_CACHE_KEY = 'collection:card-cache';
 const TRANSLATION_CACHE_KEY = 'collection:translation-cache';
@@ -456,6 +478,7 @@ export class CollectionService {
       select: {
         id: true,
         setCode: true,
+        number: true,
         rarity: true,
         hasNonFoil: true,
         hasFoil: true,
@@ -481,8 +504,9 @@ export class CollectionService {
       const setCards = cardsBySet.get(set.setCode) || [];
 
       // Filter standard and special cards from the pre-loaded data
+      // Standard: classic rarities with number <= 204 (exclude promo cards)
       const allStandardCards = setCards.filter(card =>
-        standardRarities.includes(card.rarity)
+        standardRarities.includes(card.rarity) && !isPromoCard(card)
       );
 
       // Filter special cards with foilMode logic for SPECIAL rarity
@@ -502,6 +526,10 @@ export class CollectionService {
           } else { // 'non-foil'
             return card.hasNonFoil;
           }
+        }
+        // Promo cards (classic rarity but number > 204): treat as special
+        if (isPromoCard(card)) {
+          return true;
         }
         return false;
       });
@@ -972,6 +1000,10 @@ export class CollectionService {
       const raritySet = new Set(rarities);
       cachedCards = cachedCards.filter(card => raritySet.has(card.rarity as CardRarity));
     }
+
+    // Exclude promo cards (classic rarity but number > 204) from bulk add
+    // These are special/promo cards that shouldn't be added in bulk
+    cachedCards = cachedCards.filter(card => !isPromoCard(card));
 
     return cachedCards.map(card => ({
       id: card.id,

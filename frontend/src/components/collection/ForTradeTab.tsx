@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { ShareModal } from '@/components/common/ShareModal';
@@ -12,9 +13,6 @@ import { BulkAddModal } from '@/components/collection/BulkAddModal';
 import { RaritiesFilter } from '@/components/collection/filters/RaritiesFilter';
 import { Card, CardRarity } from '@/types/card.types';
 
-// Helper to format price
-const formatPrice = (price: number | null) =>
-  price !== null ? `€${Number(price).toFixed(2)}` : null;
 
 // Helper to get card trend prices for a language (with fallback to low prices if trend is 0)
 const getCardPrices = (card: Card, language: string) => {
@@ -54,6 +52,7 @@ function TradeCardItem({
   getCardInfo,
   getColorHex,
   language,
+  formatPrice,
 }: {
   item: UserCardCollection;
   onCardClick: (card: Card) => void;
@@ -61,6 +60,7 @@ function TradeCardItem({
   getCardInfo: (item: UserCardCollection) => { name: string; fullName: string; imageUrl: string };
   getColorHex: (color: string) => string;
   language: string;
+  formatPrice: (price: number | null | undefined) => string | null;
 }) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const cardInfo = getCardInfo(item);
@@ -189,6 +189,7 @@ function TradeCardItem({
 
 export function ForTradeTab() {
   const { t, language } = useLanguage();
+  const { formatPrice } = useCurrency();
   const { user, toggleTradeVisibility } = useAuth();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
@@ -590,6 +591,7 @@ export function ForTradeTab() {
               getCardInfo={getCardInfo}
               getColorHex={getColorHex}
               language={language}
+              formatPrice={formatPrice}
             />
           ))}
         </div>

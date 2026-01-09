@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { DeckWithCards, DeckSummary } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { ColorIcon, sortColors } from '../cards/ColorIcon';
 import { CardStackIcon } from '../cards/CardStackIcon';
 import inkcostIcon from '../../assets/icons/inkcost.svg';
@@ -111,6 +112,7 @@ function FormatIcon({ format, valid, t }: { format: string; valid: boolean; t: a
 export function DeckCard({ deck, onDelete, showCreator = false, isSelected = false, onToggleSelect, canSelectMore = true, userTeamId }: DeckCardProps) {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const { formatPrice } = useCurrency();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -402,6 +404,13 @@ export function DeckCard({ deck, onDelete, showCreator = false, isSelected = fal
                 <Swords className="w-4 h-4" />
                 <span className="font-medium leading-none">{deck.matchCount}</span>
               </div>
+            )}
+
+            {/* Total price - only shown if available */}
+            {'totalPrice' in deck && deck.totalPrice !== undefined && deck.totalPrice > 0 && (
+              <span className="text-gray-500 text-xs" title={t.decks.estimatedPrice}>
+                {formatPrice(deck.totalPrice, { decimals: false })}
+              </span>
             )}
           </div>
 
