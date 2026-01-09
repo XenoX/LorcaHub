@@ -6,15 +6,15 @@ import type { Set } from '@/services/setService';
  * Add new entries here when new set banners are available
  */
 const SET_BANNERS: Record<string, string> = {
-  '10': '/tournament-assets/set10.jpeg',
+  '10': '/uploads/tournament-assets/set10.jpeg',
   // Add future set banners here:
-  // '11': '/tournament-assets/set11.jpeg',
+  // '11': '/uploads/tournament-assets/set11.jpeg',
 };
 
 /**
  * Default fallback banner when no set-specific banner is available
  */
-const DEFAULT_BANNER = '/tournament-assets/set10.jpeg';
+const DEFAULT_BANNER = '/uploads/tournament-assets/set10.jpeg';
 
 /**
  * Get the current set based on a date and the list of sets

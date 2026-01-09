@@ -70,7 +70,9 @@ import {
   EyeOff,
   Book,
   Wrench,
-  BadgeInfo
+  BadgeInfo,
+  Download,
+  Image
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -89,6 +91,7 @@ import { TeamPodium } from '../components/tournaments/TeamPodium';
 import { ResultModal } from '../components/tournaments/ResultModal';
 import { MatchIncidentModal } from '../components/tournaments/MatchIncidentModal';
 import { DecklistViewModal } from '../components/tournaments/DecklistViewModal';
+import { TournamentImageExporter, downloadTournamentImage, copyTournamentImageToClipboard } from '../components/tournaments/TournamentImageExporter';
 
 // Color map for gradient text
 const COLOR_MAP: Record<string, string> = {
@@ -195,6 +198,9 @@ export function TournamentDetailPage() {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [showQrCodeFullscreen, setShowQrCodeFullscreen] = useState(false);
   const [canShare, setCanShare] = useState(false);
+  const [imageCopied, setImageCopied] = useState(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'info' | 'rounds' | 'standings' | 'bracket'>('info');
   const [showDecklistModal, setShowDecklistModal] = useState(false);
@@ -3130,140 +3136,195 @@ export function TournamentDetailPage() {
         </div>
       )}
 
-      {/* Share Modal */}
+      {/* Share Modal - Large with Preview */}
       {showShareModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowShareModal(false)}>
-          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full border border-gray-700" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-bold text-white">{t.tournaments.detail.shareTitle}</h3>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => { setShowShareModal(false); setPreviewImageUrl(null); setPreviewBlob(null); }}>
+          <div className="bg-gray-800 rounded-xl p-6 max-w-5xl w-full max-h-[90vh] overflow-y-auto border border-gray-700" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-2xl font-bold text-white">{t.tournaments.detail.shareTitle}</h3>
               <button
-                onClick={() => setShowShareModal(false)}
+                onClick={() => { setShowShareModal(false); setPreviewImageUrl(null); setPreviewBlob(null); }}
                 className="text-gray-400 hover:text-white transition"
               >
                 <X size={24} />
               </button>
             </div>
 
-            {/* Copy Link Section */}
-            <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-400 mb-2">{t.tournaments.detail.linkLabel}</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={`${window.location.origin}/tournaments/${id}/${slugify(tournament?.name || '')}`}
-                  readOnly
-                  className="flex-1 px-3 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 text-sm"
-                />
-                <button
-                  onClick={handleCopyLink}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition flex items-center gap-2"
-                >
-                  {linkCopied ? <Check size={18} /> : <Copy size={18} />}
-                  {linkCopied ? t.tournaments.detail.copied : t.tournaments.detail.copyButton}
-                </button>
-              </div>
-            </div>
-
-            {/* QR Code Section */}
-            <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-400 mb-2">{t.tournaments.detail.qrCodeLabel}</label>
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() => setShowQrCodeFullscreen(true)}
-                  className="bg-gray-700 p-2 rounded-lg hover:bg-gray-600 transition cursor-pointer"
-                  title={t.tournaments.detail.qrCodeEnlarge}
-                >
-                  {qrCodeDataUrl ? (
-                    <img src={qrCodeDataUrl} alt="QR Code" className="w-32 h-32" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Left Column - Image Preview */}
+              <div className="space-y-4">
+                <label className="block text-sm font-medium text-gray-400">{t.tournaments.detail.imageLabel}</label>
+                <div className="bg-gray-900 rounded-xl p-4 flex items-center justify-center min-h-[400px]">
+                  {previewImageUrl ? (
+                    <img
+                      src={previewImageUrl}
+                      alt="Tournament Preview"
+                      className="max-w-full max-h-[500px] rounded-lg shadow-2xl"
+                    />
                   ) : (
-                    <div className="w-32 h-32 flex items-center justify-center">
-                      <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full" />
+                    <div className="flex flex-col items-center gap-4 text-gray-500">
+                      <div className="animate-spin w-10 h-10 border-3 border-purple-500 border-t-transparent rounded-full" />
+                      <span>{t.tournaments.detail.generatingImage}</span>
                     </div>
                   )}
-                </button>
-                <div className="flex-1 space-y-2">
-                  <p className="text-sm text-gray-400">{t.tournaments.detail.qrCodeDescription}</p>
+                </div>
+                {/* Image Action Buttons */}
+                <div className="flex gap-3">
                   <button
-                    onClick={handleCopyQrCode}
-                    disabled={!qrCodeDataUrl}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg font-medium transition flex items-center gap-2"
+                    onClick={() => {
+                      if (previewBlob && tournament) {
+                        downloadTournamentImage(previewBlob, tournament.name);
+                      }
+                    }}
+                    disabled={!previewBlob}
+                    className="flex-1 px-4 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg font-medium transition flex items-center justify-center gap-2"
                   >
-                    {qrCodeCopied ? <Check size={18} /> : <Copy size={18} />}
-                    {qrCodeCopied ? t.tournaments.detail.copied : t.tournaments.detail.copyQrCode}
+                    <Download size={20} />
+                    {t.tournaments.detail.downloadImage}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (previewBlob) {
+                        const success = await copyTournamentImageToClipboard(previewBlob);
+                        if (success) {
+                          setImageCopied(true);
+                          setTimeout(() => setImageCopied(false), 2000);
+                        }
+                      }
+                    }}
+                    disabled={!previewBlob}
+                    className="flex-1 px-4 py-3 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg font-medium transition flex items-center justify-center gap-2"
+                  >
+                    {imageCopied ? <Check size={20} /> : <Image size={20} />}
+                    {imageCopied ? t.tournaments.detail.imageCopied : t.tournaments.detail.copyImage}
                   </button>
                 </div>
               </div>
-            </div>
 
-            {/* Native share button (mobile only) */}
-            {canShare && (
-              <div className="mb-6">
+              {/* Right Column - Sharing Options */}
+              <div className="space-y-6">
+                {/* Copy Link Section */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-2">{t.tournaments.detail.linkLabel}</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={`${window.location.origin}/tournaments/${id}/${slugify(tournament?.name || '')}`}
+                      readOnly
+                      className="flex-1 px-3 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 text-sm"
+                    />
+                    <button
+                      onClick={handleCopyLink}
+                      className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition flex items-center gap-2"
+                    >
+                      {linkCopied ? <Check size={18} /> : <Copy size={18} />}
+                      {linkCopied ? t.tournaments.detail.copied : t.tournaments.detail.copyButton}
+                    </button>
+                  </div>
+                </div>
+
+                {/* QR Code Section */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-2">{t.tournaments.detail.qrCodeLabel}</label>
+                  <div className="flex items-center gap-4">
+                    <button
+                      onClick={() => setShowQrCodeFullscreen(true)}
+                      className="bg-gray-700 p-2 rounded-lg hover:bg-gray-600 transition cursor-pointer shrink-0"
+                      title={t.tournaments.detail.qrCodeEnlarge}
+                    >
+                      {qrCodeDataUrl ? (
+                        <img src={qrCodeDataUrl} alt="QR Code" className="w-24 h-24" />
+                      ) : (
+                        <div className="w-24 h-24 flex items-center justify-center">
+                          <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full" />
+                        </div>
+                      )}
+                    </button>
+                    <div className="flex-1 space-y-2">
+                      <p className="text-sm text-gray-400">{t.tournaments.detail.qrCodeDescription}</p>
+                      <button
+                        onClick={handleCopyQrCode}
+                        disabled={!qrCodeDataUrl}
+                        className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg font-medium transition flex items-center gap-2"
+                      >
+                        {qrCodeCopied ? <Check size={18} /> : <Copy size={18} />}
+                        {qrCodeCopied ? t.tournaments.detail.copied : t.tournaments.detail.copyQrCode}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Native share button (mobile only) */}
+                {canShare && (
+                  <div>
+                    <button
+                      onClick={handleNativeShare}
+                      className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                    >
+                      <Share2 size={20} />
+                      <span>{t.tournaments.detail.nativeShare}</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Social Media Share */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-2">{t.tournaments.detail.shareOnSocial}</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Twitter */}
+                    <button
+                      onClick={() => handleShareSocial('twitter')}
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-black hover:bg-gray-900 text-white rounded-lg font-medium transition"
+                    >
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                      </svg>
+                      X
+                    </button>
+
+                    {/* Facebook */}
+                    <button
+                      onClick={() => handleShareSocial('facebook')}
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-[#1877F2] hover:bg-[#166fe5] text-white rounded-lg font-medium transition"
+                    >
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                      </svg>
+                      Facebook
+                    </button>
+
+                    {/* Reddit */}
+                    <button
+                      onClick={() => handleShareSocial('reddit')}
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-[#FF4500] hover:bg-[#e63e00] text-white rounded-lg font-medium transition"
+                    >
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z"/>
+                      </svg>
+                      Reddit
+                    </button>
+
+                    {/* Discord */}
+                    <button
+                      onClick={() => handleShareSocial('discord')}
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-[#5865F2] hover:bg-[#4752c4] text-white rounded-lg font-medium transition"
+                    >
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/>
+                      </svg>
+                      Discord
+                    </button>
+                  </div>
+                </div>
+
                 <button
-                  onClick={handleNativeShare}
-                  className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                  onClick={() => { setShowShareModal(false); setPreviewImageUrl(null); setPreviewBlob(null); }}
+                  className="w-full px-4 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition"
                 >
-                  <Share2 size={20} />
-                  <span>{t.tournaments.detail.nativeShare}</span>
+                  {t.tournaments.detail.close}
                 </button>
               </div>
-            )}
-
-            {/* Social Media Share */}
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">{t.tournaments.detail.shareOnSocial}</label>
-              <div className="grid grid-cols-2 gap-3">
-                {/* Twitter */}
-                <button
-                  onClick={() => handleShareSocial('twitter')}
-                  className="flex items-center justify-center gap-2 px-4 py-3 bg-black hover:bg-gray-800 text-white rounded-lg font-medium transition"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                  </svg>
-                  X
-                </button>
-
-                {/* Facebook */}
-                <button
-                  onClick={() => handleShareSocial('facebook')}
-                  className="flex items-center justify-center gap-2 px-4 py-3 bg-[#1877F2] hover:bg-[#166fe5] text-white rounded-lg font-medium transition"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                  </svg>
-                  Facebook
-                </button>
-
-                {/* Reddit */}
-                <button
-                  onClick={() => handleShareSocial('reddit')}
-                  className="flex items-center justify-center gap-2 px-4 py-3 bg-[#FF4500] hover:bg-[#e63e00] text-white rounded-lg font-medium transition"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z"/>
-                  </svg>
-                  Reddit
-                </button>
-
-                {/* Discord */}
-                <button
-                  onClick={() => handleShareSocial('discord')}
-                  className="flex items-center justify-center gap-2 px-4 py-3 bg-[#5865F2] hover:bg-[#4752c4] text-white rounded-lg font-medium transition"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/>
-                  </svg>
-                  Discord
-                </button>
-              </div>
             </div>
-
-            <button
-              onClick={() => setShowShareModal(false)}
-              className="mt-6 w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition"
-            >
-              {t.tournaments.detail.close}
-            </button>
           </div>
         </div>
       )}
@@ -3303,6 +3364,20 @@ export function TournamentDetailPage() {
             </button>
           </div>
         </div>
+      )}
+
+      {/* Tournament Image Exporter (hidden, used for image generation) */}
+      {showShareModal && tournament && (
+        <TournamentImageExporter
+          tournament={tournament}
+          standings={standings}
+          language={language}
+          currentUserId={user?.id}
+          onPreviewGenerated={(url, blob) => {
+            setPreviewImageUrl(url);
+            setPreviewBlob(blob);
+          }}
+        />
       )}
     </>
   );
