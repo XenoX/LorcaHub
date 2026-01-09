@@ -46,28 +46,25 @@ export function formatDateInTimezone(
 ): string {
   const targetDate = typeof date === 'string' ? new Date(date) : date;
 
-  if (language === 'en') {
-    return targetDate.toLocaleString('en-US', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-  } else {
-    // For other languages, use FR locale
-    return targetDate.toLocaleString('fr-FR', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
-  }
+  const localeMap: Record<Language, string> = {
+    en: 'en-US',
+    fr: 'fr-FR',
+    de: 'de-DE',
+    it: 'it-IT',
+  };
+
+  const locale = localeMap[language] || 'fr-FR';
+
+  return targetDate.toLocaleString(locale, {
+    timeZone: timezone,
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: language === 'en',
+  });
 }
 
 /**

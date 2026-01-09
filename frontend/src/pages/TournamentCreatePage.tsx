@@ -596,24 +596,41 @@ export function TournamentCreatePage() {
                         <Calendar className="inline mr-1" size={16} />
                         {t.tournaments.form.startDateRequired}
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <DatePicker
-                          selected={formData.startDate ? new Date(formData.startDate) : null}
-                          onChange={(date: Date | null) => setFormData({ ...formData, startDate: date ? date.toISOString().split('T')[0] : '' })}
-                          dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
-                          locale={language}
-                          minDate={isAdmin ? undefined : new Date()}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                          placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
-                          required
-                        />
-                        <input
-                          type="time"
-                          value={formData.startTime}
-                          onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
-                          className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                          required
-                        />
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <DatePicker
+                            selected={formData.startDate ? new Date(formData.startDate) : null}
+                            onChange={(date: Date | null) => setFormData({ ...formData, startDate: date ? date.toISOString().split('T')[0] : '' })}
+                            dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
+                            locale={language}
+                            minDate={isAdmin ? undefined : new Date()}
+                            className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            wrapperClassName="w-full"
+                            placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
+                            required
+                          />
+                        </div>
+                        <div className="flex gap-1">
+                          <select
+                            value={formData.startTime.split(':')[0]}
+                            onChange={(e) => setFormData({ ...formData, startTime: `${e.target.value}:${formData.startTime.split(':')[1]}` })}
+                            className="w-16 px-2 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          >
+                            {Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0')).map(h => (
+                              <option key={h} value={h}>{h}</option>
+                            ))}
+                          </select>
+                          <span className="flex items-center text-gray-400">:</span>
+                          <select
+                            value={formData.startTime.split(':')[1]}
+                            onChange={(e) => setFormData({ ...formData, startTime: `${formData.startTime.split(':')[0]}:${e.target.value}` })}
+                            className="w-16 px-2 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          >
+                            {Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0')).map(m => (
+                              <option key={m} value={m}>{m}</option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                     </div>
 
@@ -622,23 +639,41 @@ export function TournamentCreatePage() {
                         <Calendar className="inline mr-1" size={16} />
                         {t.tournaments.form.endDate} <span className="text-gray-500">({t.common.optional})</span>
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <DatePicker
-                          selected={formData.endDate ? new Date(formData.endDate) : null}
-                          onChange={(date: Date | null) => setFormData({ ...formData, endDate: date ? date.toISOString().split('T')[0] : '' })}
-                          dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
-                          locale={language}
-                          minDate={isAdmin ? undefined : (formData.startDate ? new Date(formData.startDate) : new Date())}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                          placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
-                          isClearable
-                        />
-                        <input
-                          type="time"
-                          value={formData.endTime}
-                          onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
-                          className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <DatePicker
+                            selected={formData.endDate ? new Date(formData.endDate) : null}
+                            onChange={(date: Date | null) => setFormData({ ...formData, endDate: date ? date.toISOString().split('T')[0] : '' })}
+                            dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
+                            locale={language}
+                            minDate={isAdmin ? undefined : (formData.startDate ? new Date(formData.startDate) : new Date())}
+                            className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            wrapperClassName="w-full"
+                            placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
+                            isClearable
+                          />
+                        </div>
+                        <div className="flex gap-1">
+                          <select
+                            value={formData.endTime.split(':')[0]}
+                            onChange={(e) => setFormData({ ...formData, endTime: `${e.target.value}:${formData.endTime.split(':')[1]}` })}
+                            className="w-16 px-2 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          >
+                            {Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0')).map(h => (
+                              <option key={h} value={h}>{h}</option>
+                            ))}
+                          </select>
+                          <span className="flex items-center text-gray-400">:</span>
+                          <select
+                            value={formData.endTime.split(':')[1]}
+                            onChange={(e) => setFormData({ ...formData, endTime: `${formData.endTime.split(':')[0]}:${e.target.value}` })}
+                            className="w-16 px-2 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          >
+                            {Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0')).map(m => (
+                              <option key={m} value={m}>{m}</option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                     </div>
                   </div>

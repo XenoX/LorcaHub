@@ -704,11 +704,6 @@ export class TournamentService {
       }
     }
 
-    // Cannot update requireDeckRegistration if tournament is already published (unless admin)
-    if (filteredData.requireDeckRegistration !== undefined && tournament.status !== TournamentStatus.DRAFT && !isAdmin) {
-      throw new Error('CANNOT_UPDATE_DECK_REGISTRATION_REQUIREMENT');
-    }
-
     // Import SingleEliminationService for validation (only if not started, or if admin)
     if (!isStarted || isAdmin) {
       const { SingleEliminationService } = await import('./SingleEliminationService');

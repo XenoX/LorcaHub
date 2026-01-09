@@ -212,8 +212,8 @@ export function TournamentEditPage() {
         numberOfRounds: formData.numberOfRounds || null,
         matchFormat: formData.matchFormat,
         roundDurationMinutes: formData.roundDurationMinutes || null,
-        // Only send requireDeckRegistration and requireApproval if tournament is still in DRAFT status or user is admin
-        ...((tournament?.status === 'DRAFT' || isAdmin) && { requireDeckRegistration, requireApproval }),
+        requireDeckRegistration,
+        requireApproval,
         checkInEnabled: formData.checkInEnabled,
         checkInStartMinutes: formData.checkInStartMinutes,
         checkInEndMinutes: formData.checkInEndMinutes,
@@ -748,26 +748,44 @@ export function TournamentEditPage() {
                         <Calendar className="inline mr-1" size={16} />
                         {t.tournaments.form.startDateRequired}
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <DatePicker
-                          selected={formData.startDate ? new Date(formData.startDate) : null}
-                          onChange={(date: Date | null) => setFormData({ ...formData, startDate: date ? date.toISOString().split('T')[0] : '' })}
-                          dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
-                          locale={language}
-                          minDate={isAdmin ? undefined : new Date()}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                          placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
-                          required
-                          disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
-                        />
-                        <input
-                          type="time"
-                          value={formData.startTime}
-                          onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
-                          className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                          required
-                          disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
-                        />
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <DatePicker
+                            selected={formData.startDate ? new Date(formData.startDate) : null}
+                            onChange={(date: Date | null) => setFormData({ ...formData, startDate: date ? date.toISOString().split('T')[0] : '' })}
+                            dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
+                            locale={language}
+                            minDate={isAdmin ? undefined : new Date()}
+                            className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                            wrapperClassName="w-full"
+                            placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
+                            required
+                            disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
+                          />
+                        </div>
+                        <div className="flex gap-1">
+                          <select
+                            value={formData.startTime.split(':')[0]}
+                            onChange={(e) => setFormData({ ...formData, startTime: `${e.target.value}:${formData.startTime.split(':')[1]}` })}
+                            className="w-16 px-2 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
+                          >
+                            {Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0')).map(h => (
+                              <option key={h} value={h}>{h}</option>
+                            ))}
+                          </select>
+                          <span className="flex items-center text-gray-400">:</span>
+                          <select
+                            value={formData.startTime.split(':')[1]}
+                            onChange={(e) => setFormData({ ...formData, startTime: `${formData.startTime.split(':')[0]}:${e.target.value}` })}
+                            className="w-16 px-2 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin}
+                          >
+                            {Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0')).map(m => (
+                              <option key={m} value={m}>{m}</option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                       {(tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) && !isAdmin && (
                         <p className="text-xs text-amber-400 mt-1">
@@ -781,23 +799,41 @@ export function TournamentEditPage() {
                         <Calendar className="inline mr-1" size={16} />
                         {t.tournaments.form.endDate} <span className="text-gray-500">({t.common.optional})</span>
                       </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <DatePicker
-                          selected={formData.endDate ? new Date(formData.endDate) : null}
-                          onChange={(date: Date | null) => setFormData({ ...formData, endDate: date ? date.toISOString().split('T')[0] : '' })}
-                          dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
-                          locale={language}
-                          minDate={isAdmin ? undefined : (formData.startDate ? new Date(formData.startDate) : new Date())}
-                          className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                          placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
-                          isClearable
-                        />
-                        <input
-                          type="time"
-                          value={formData.endTime}
-                          onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
-                          className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <DatePicker
+                            selected={formData.endDate ? new Date(formData.endDate) : null}
+                            onChange={(date: Date | null) => setFormData({ ...formData, endDate: date ? date.toISOString().split('T')[0] : '' })}
+                            dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
+                            locale={language}
+                            minDate={isAdmin ? undefined : (formData.startDate ? new Date(formData.startDate) : new Date())}
+                            className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            wrapperClassName="w-full"
+                            placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
+                            isClearable
+                          />
+                        </div>
+                        <div className="flex gap-1">
+                          <select
+                            value={formData.endTime.split(':')[0]}
+                            onChange={(e) => setFormData({ ...formData, endTime: `${e.target.value}:${formData.endTime.split(':')[1]}` })}
+                            className="w-16 px-2 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          >
+                            {Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0')).map(h => (
+                              <option key={h} value={h}>{h}</option>
+                            ))}
+                          </select>
+                          <span className="flex items-center text-gray-400">:</span>
+                          <select
+                            value={formData.endTime.split(':')[1]}
+                            onChange={(e) => setFormData({ ...formData, endTime: `${formData.endTime.split(':')[0]}:${e.target.value}` })}
+                            className="w-16 px-2 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          >
+                            {Array.from({ length: 12 }, (_, i) => (i * 5).toString().padStart(2, '0')).map(m => (
+                              <option key={m} value={m}>{m}</option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1013,8 +1049,7 @@ export function TournamentEditPage() {
                           id="requireDeckRegistration"
                           checked={formData.requireDeckRegistration}
                           onChange={(e) => setFormData({ ...formData, requireDeckRegistration: e.target.checked })}
-                          disabled={tournament?.status !== 'DRAFT' && !isAdmin}
-                          className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
                         />
                         <div>
                           <label htmlFor="requireDeckRegistration" className="block text-sm font-medium text-gray-300 cursor-pointer">
@@ -1022,9 +1057,6 @@ export function TournamentEditPage() {
                           </label>
                           <p className="text-xs text-gray-400 mt-1">
                             {t.tournaments.form.requireDeckHelp}
-                            {tournament?.status !== 'DRAFT' && !isAdmin && (
-                              <span className="text-amber-400"> {t.tournaments.form.requireDeckCannotChange}</span>
-                            )}
                           </p>
                         </div>
                       </div>
@@ -1237,16 +1269,12 @@ export function TournamentEditPage() {
                         id="requireApproval"
                         checked={formData.requireApproval}
                         onChange={(e) => setFormData({ ...formData, requireApproval: e.target.checked })}
-                        disabled={tournament?.status !== 'DRAFT' && !isAdmin}
-                        className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
                       />
                       <label htmlFor="requireApproval" className="text-sm text-gray-300">
                         <span className="font-medium">{(t.tournaments.form as any).requireApproval || 'Approbation requise'}</span>
                         <p className="text-xs text-gray-400 mt-1">
                           {(t.tournaments.form as any).requireApprovalHelp || 'Si activé, les inscriptions des joueurs devront être approuvées manuellement'}
-                          {tournament?.status !== 'DRAFT' && !isAdmin && (
-                            <span className="text-amber-400"> {(t.tournaments.form as any).requireApprovalCannotChange || 'Ce paramètre ne peut plus être modifié une fois le tournoi publié.'}</span>
-                          )}
                         </p>
                       </label>
                     </div>
