@@ -18,6 +18,7 @@ import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
 import { countActiveChapterFilters } from '@/utils/collectionFiltersUtils';
 import type { Card } from '@/types/card.types';
 import type { CollectionFilters } from '@/types/collection.types';
+import { isSpecialCard, matchesRarityFilter } from '@/utils/cardUtils';
 
 type ViewMode = 'list' | 'image';
 
@@ -86,11 +87,9 @@ export function ChapterCardsPage() {
         }
       }
 
-      // Rarities filter
-      if (filters.rarities && filters.rarities.length > 0) {
-        if (!filters.rarities.includes(card.rarity)) {
-          return false;
-        }
+      // Rarities filter (excludes promo cards from classic rarity filters)
+      if (!matchesRarityFilter(card, filters.rarities)) {
+        return false;
       }
 
       // Types filter
@@ -115,11 +114,11 @@ export function ChapterCardsPage() {
 
       // FoilMode filter
       const foilMode = filters.foilMode || 'all';
-      const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(card.rarity);
+      const isSpecial = isSpecialCard(card);
 
       if (foilMode === 'non-foil') {
-        // In non-foil mode, exclude special rarities (they are always foil)
-        if (isSpecialRarity) {
+        // In non-foil mode, exclude special cards (they are always foil)
+        if (isSpecial) {
           return false;
         }
       }
@@ -140,12 +139,12 @@ export function ChapterCardsPage() {
       const playsetQuantity = filters.playsetQuantity || 4;
       const showMode = filters.showMode || 'owned';
 
-      const isSpecialRarity = ['EPIC', 'ENCHANTED', 'ICONIC', 'SPECIAL'].includes(card.rarity);
+      const isSpecial = isSpecialCard(card);
 
-      // Calculate owned quantity based on foilMode and rarity
+      // Calculate owned quantity based on foilMode and card type
       let ownedQuantity = 0;
-      if (isSpecialRarity) {
-        // Special rarities only have foil versions
+      if (isSpecial) {
+        // Special cards only have foil versions
         ownedQuantity = foilQuantity;
       } else {
         // Standard rarities have both normal and foil versions
