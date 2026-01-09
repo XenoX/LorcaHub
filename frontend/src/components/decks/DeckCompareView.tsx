@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Droplet } from 'lucide-react';
 import type { DeckWithCards } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { compareDeckCards, calculateDeckStats, getManaCurveData } from '../../utils/deckComparison';
@@ -333,40 +334,97 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
             </div>
           </div>
 
-          {/* Mana curve comparison */}
+          {/* Cost curve comparison - Vertical grouped bar chart */}
           <div className="bg-gray-800 rounded-lg p-6">
-            <h3 className="text-xl font-bold text-white mb-4">{t.decks.compare.manaCurve || 'Courbe de mana'}</h3>
-            <div className="space-y-3">
-              {manaCurve1.map((data1, index) => {
-                const data2 = manaCurve2[index];
-                const max = Math.max(data1.count, data2?.count || 0);
-                return (
-                  <div key={data1.cost}>
-                    <div className="flex items-center gap-3 mb-1">
-                      <span className="text-gray-400 text-sm w-8">{data1.cost}</span>
-                      <div className="flex-1 flex gap-2">
-                        <div className="flex-1 bg-gray-700 rounded overflow-hidden h-6">
-                          <div
-                            className="bg-purple-500 h-full transition-all flex items-center justify-end px-2"
-                            style={{ width: max > 0 ? `${(data1.count / max) * 100}%` : '0%' }}
-                          >
-                            {data1.count > 0 && <span className="text-xs text-white font-semibold">{data1.count}</span>}
+            <h3 className="text-xl font-bold text-white mb-4">{t.decks.compare.manaCurve || 'Courbe de coût'}</h3>
+
+            {/* Legend */}
+            <div className="flex justify-center gap-6 mb-4 max-w-full">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-4 h-4 bg-purple-500 rounded shrink-0" />
+                <span className="text-gray-300 text-sm truncate">{deck1.name}</span>
+              </div>
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-4 h-4 bg-pink-500 rounded shrink-0" />
+                <span className="text-gray-300 text-sm truncate">{deck2.name}</span>
+              </div>
+            </div>
+
+            {/* Chart */}
+            {(() => {
+              // Find the range of costs that have cards in at least one deck
+              let startIndex = 0;
+              let endIndex = manaCurve1.length - 1;
+
+              // Find first index with cards
+              while (startIndex < manaCurve1.length &&
+                     manaCurve1[startIndex].count === 0 &&
+                     (manaCurve2[startIndex]?.count || 0) === 0) {
+                startIndex++;
+              }
+
+              // Find last index with cards
+              while (endIndex >= 0 &&
+                     manaCurve1[endIndex].count === 0 &&
+                     (manaCurve2[endIndex]?.count || 0) === 0) {
+                endIndex--;
+              }
+
+              // Get filtered curves
+              const filteredCurve1 = manaCurve1.slice(startIndex, endIndex + 1);
+              const filteredCurve2 = manaCurve2.slice(startIndex, endIndex + 1);
+
+              const maxCount = Math.max(
+                ...filteredCurve1.map(d => d.count),
+                ...filteredCurve2.map(d => d.count)
+              );
+              const barHeight = 128; // Fixed height in pixels for the bar area
+              return (
+                <div className="flex items-end justify-between gap-1">
+                  {filteredCurve1.map((data1, index) => {
+                    const data2 = filteredCurve2[index];
+                    const height1 = maxCount > 0 ? (data1.count / maxCount) * barHeight : 0;
+                    const height2 = maxCount > 0 ? ((data2?.count || 0) / maxCount) * barHeight : 0;
+
+                    return (
+                      <div key={data1.cost} className="flex-1 flex flex-col items-center">
+                        {/* Labels above bars */}
+                        <div className="flex gap-0.5 w-full justify-center h-5">
+                          <div className="w-5 text-center">
+                            {data1.count > 0 && (
+                              <span className="text-xs text-purple-300">{data1.count}</span>
+                            )}
+                          </div>
+                          <div className="w-5 text-center">
+                            {(data2?.count || 0) > 0 && (
+                              <span className="text-xs text-pink-300">{data2?.count}</span>
+                            )}
                           </div>
                         </div>
-                        <div className="flex-1 bg-gray-700 rounded overflow-hidden h-6">
+                        {/* Bars container - fixed height */}
+                        <div className="flex items-end gap-0.5 w-full justify-center" style={{ height: `${barHeight}px` }}>
+                          {/* Deck 1 bar */}
                           <div
-                            className="bg-pink-500 h-full transition-all flex items-center justify-end px-2"
-                            style={{ width: max > 0 ? `${(data2.count / max) * 100}%` : '0%' }}
-                          >
-                            {data2.count > 0 && <span className="text-xs text-white font-semibold">{data2.count}</span>}
-                          </div>
+                            className="w-5 bg-purple-500 rounded-t transition-all"
+                            style={{ height: `${height1}px`, minHeight: data1.count > 0 ? 4 : 0 }}
+                          />
+                          {/* Deck 2 bar */}
+                          <div
+                            className="w-5 bg-pink-500 rounded-t transition-all"
+                            style={{ height: `${height2}px`, minHeight: (data2?.count || 0) > 0 ? 4 : 0 }}
+                          />
+                        </div>
+                        {/* Cost label */}
+                        <div className="flex items-center gap-0.5 mt-2">
+                          <Droplet className="w-3 h-3 text-blue-400 fill-blue-400" />
+                          <span className="text-gray-400 text-xs">{data1.cost}</span>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Type distribution */}
