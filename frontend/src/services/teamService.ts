@@ -117,6 +117,14 @@ export const teamService = {
   },
 
   /**
+   * Transfer team ownership (CREATOR only)
+   */
+  async transferOwnership(teamId: string, newOwnerUserId: string): Promise<Team> {
+    const response = await api.post<Team>(`/teams/${teamId}/transfer-ownership`, { newOwnerUserId });
+    return response.data;
+  },
+
+  /**
    * Get existing invite for a team (creator only)
    */
   async getTeamInvite(id: string): Promise<TeamInvite | null> {

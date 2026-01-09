@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Crown, Star, Shield, ClipboardList, User } from 'lucide-react';
+import { Crown, Star, Shield, ClipboardList, User, ArrowRightLeft, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useToast } from '../../contexts/ToastContext';
 import { teamService } from '../../services/teamService';
@@ -47,6 +47,7 @@ export function RoleManagementModal({
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [selectedRole, setSelectedRole] = useState<TeamMemberRole>(member.role);
+  const [showTransferConfirm, setShowTransferConfirm] = useState(false);
 
   const assignRoleMutation = useMutation({
     mutationFn: (role: TeamMemberRole) => teamService.assignMemberRole(teamId, member.id, role),
@@ -59,6 +60,21 @@ export function RoleManagementModal({
       const errorCode = error.response?.data?.error;
       const errorMessage = mapTeamError(errorCode, t);
       showToast(errorMessage, 'error');
+    },
+  });
+
+  const transferOwnershipMutation = useMutation({
+    mutationFn: () => teamService.transferOwnership(teamId, member.userId),
+    onSuccess: () => {
+      showToast(t.teams.ownershipTransferred || 'Ownership transferred successfully', 'success');
+      queryClient.invalidateQueries({ queryKey: ['team', teamId] });
+      onClose();
+    },
+    onError: (error: any) => {
+      const errorCode = error.response?.data?.error;
+      const errorMessage = mapTeamError(errorCode, t);
+      showToast(errorMessage, 'error');
+      setShowTransferConfirm(false);
     },
   });
 
@@ -253,6 +269,19 @@ export function RoleManagementModal({
                 {assignRoleMutation.isPending ? '...' : t.teams.update}
               </button>
             </div>
+
+            {/* Transfer Ownership Button - Only visible for creator and not on creator member */}
+            {isCreator && member.role !== TeamMemberRole.CREATOR && (
+              <div className="mt-4 pt-4 border-t border-gray-700">
+                <button
+                  onClick={() => setShowTransferConfirm(true)}
+                  className="w-full px-4 py-3 bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/50 text-amber-400 rounded-lg font-semibold transition-all flex items-center justify-center gap-2"
+                >
+                  <ArrowRightLeft size={18} />
+                  {t.teams.transferOwnership || 'Transfer Ownership'}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Right Column - Permissions Table */}
@@ -312,6 +341,39 @@ export function RoleManagementModal({
             </div>
           </div>
         </div>
+
+        {/* Transfer Ownership Confirmation Dialog */}
+        {showTransferConfirm && (
+          <div className="absolute inset-0 bg-gray-900/95 rounded-xl flex items-center justify-center p-6">
+            <div className="max-w-md w-full text-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-500/20 flex items-center justify-center">
+                <AlertTriangle size={32} className="text-amber-400" />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">
+                {t.teams.transferOwnershipTitle || 'Transfer Ownership'}
+              </h3>
+              <p className="text-gray-400 mb-6">
+                {(t.teams.transferOwnershipConfirm || 'Are you sure you want to transfer ownership to {username}? You will become an Administrator.').replace('{username}', getDisplayUsername(member.user))}
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowTransferConfirm(false)}
+                  disabled={transferOwnershipMutation.isPending}
+                  className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50"
+                >
+                  {t.common.cancel}
+                </button>
+                <button
+                  onClick={() => transferOwnershipMutation.mutate()}
+                  disabled={transferOwnershipMutation.isPending}
+                  className="flex-1 px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-lg font-semibold transition-all disabled:opacity-50"
+                >
+                  {transferOwnershipMutation.isPending ? '...' : (t.teams.confirmTransfer || 'Transfer')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

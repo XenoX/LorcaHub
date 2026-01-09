@@ -70,6 +70,10 @@ const assignRoleSchema = z.object({
   role: z.enum(['RECRUITER', 'MODERATOR', 'ADMINISTRATOR', 'MEMBER']),
 });
 
+const transferOwnershipSchema = z.object({
+  newOwnerUserId: z.string().min(1),
+});
+
 // Public route: Get teams list with filters
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
@@ -377,6 +381,36 @@ router.post('/:id/leave', authenticate, async (req: AuthRequest, res: Response) 
     }
     if (error.message === 'LEAVE_COOLDOWN') {
       return res.status(400).json({ error: 'LEAVE_COOLDOWN' });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Transfer ownership (CREATOR only)
+router.post('/:id/transfer-ownership', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const validatedData = transferOwnershipSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const team = await TeamService.transferOwnership(id, validatedData.newOwnerUserId, userId);
+
+    res.json(team);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'ONLY_CREATOR_CAN_TRANSFER_OWNERSHIP') {
+      return res.status(403).json({ error: 'ONLY_CREATOR_CAN_TRANSFER_OWNERSHIP' });
+    }
+    if (error.message === 'CANNOT_TRANSFER_TO_SELF') {
+      return res.status(400).json({ error: 'CANNOT_TRANSFER_TO_SELF' });
+    }
+    if (error.message === 'NEW_OWNER_NOT_A_MEMBER') {
+      return res.status(400).json({ error: 'NEW_OWNER_NOT_A_MEMBER' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
     }
     res.status(500).json({ error: error.message });
   }

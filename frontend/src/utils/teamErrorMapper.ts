@@ -43,6 +43,9 @@ export function mapTeamError(errorCode: string | undefined, t: TranslationKeys):
     ONLY_CREATOR_CAN_ASSIGN_ADMIN: t.teams.onlyCreatorCanAssignAdmin,
     CANNOT_MANAGE_EQUAL_OR_HIGHER_ROLE: t.teams.cannotManageEqualOrHigherRole,
     CANNOT_ASSIGN_EQUAL_OR_HIGHER_ROLE: t.teams.cannotAssignEqualOrHigherRole,
+    ONLY_CREATOR_CAN_TRANSFER_OWNERSHIP: t.teams.onlyCreatorCanTransferOwnership,
+    CANNOT_TRANSFER_TO_SELF: t.teams.cannotTransferToSelf,
+    NEW_OWNER_NOT_A_MEMBER: t.teams.newOwnerNotAMember,
   };
 
   return errorMap[errorCode] || errorCode;
