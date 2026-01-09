@@ -48,6 +48,10 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const [importText, setImportText] = useState('');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importDeckName, setImportDeckName] = useState('');
+  const [importDescription, setImportDescription] = useState('');
+  const [importSelectedArchetypes, setImportSelectedArchetypes] = useState<string[]>([]);
+  const [importIsPublic, setImportIsPublic] = useState(false);
+  const [importSharedWithTeam, setImportSharedWithTeam] = useState(true);
   const [importResults, setImportResults] = useState<CardSearchResult[] | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [isImporting, setIsImporting] = useState(false);
@@ -92,8 +96,8 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         format,
         colors: data.colors,
         archetypes: data.archetypes || [],
-        isPublic: false,
-        sharedWithTeam: false,
+        isPublic: data.isPublic ?? false,
+        sharedWithTeam: data.sharedWithTeam ?? true,
       });
 
       // Add cards to deck
@@ -129,6 +133,10 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setImportText('');
     setImportFile(null);
     setImportDeckName('');
+    setImportDescription('');
+    setImportSelectedArchetypes([]);
+    setImportIsPublic(false);
+    setImportSharedWithTeam(true);
     setImportResults(null);
     setImportErrors([]);
     setImportedDeckData(null);
@@ -153,6 +161,12 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     );
   };
 
+  const toggleImportArchetype = (archetype: string) => {
+    setImportSelectedArchetypes((prev) =>
+      prev.includes(archetype) ? prev.filter((a) => a !== archetype) : [...prev, archetype]
+    );
+  };
+
   // Auto-generate deck name when colors or archetypes change
   useEffect(() => {
     // Don't auto-generate if name was manually set
@@ -173,6 +187,16 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
       setName(generatedName);
     });
   }, [selectedColors, selectedArchetypes, isNameManuallySet, t.color]);
+
+  // Reset import analysis when card list changes
+  useEffect(() => {
+    if (importedDeckData || importResults) {
+      setImportedDeckData(null);
+      setImportResults(null);
+      setImportErrors([]);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importText]);
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -278,10 +302,13 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
 
         setImportedDeckData({
           name: generatedName,
+          description: importDescription.trim() || undefined,
           format,
           colors,
-          archetypes: [],
+          archetypes: importSelectedArchetypes,
           cards: foundCards.map((c) => ({ cardId: c.cardId, quantity: c.quantity })),
+          isPublic: importIsPublic,
+          sharedWithTeam: importSharedWithTeam,
         });
       } else if (cards.length > 0) {
         // No cards found at all
@@ -666,53 +693,151 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                       t.decks.importTextPlaceholder ||
                       '2 Mickey Mouse - Brave Little Tailor\n4 Smash\n3 Elsa - Snow Queen'
                     }
-                    rows={12}
+                    rows={8}
                     className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none font-mono text-sm"
                   />
+                </div>
+
+                {/* Archetype selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.decks.selectArchetypes} <span className="text-gray-500">({t.common.optional})</span>
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {DECK_ARCHETYPES.map((archetype) => (
+                      <button
+                        key={archetype}
+                        type="button"
+                        onClick={() => toggleImportArchetype(archetype)}
+                        className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                          importSelectedArchetypes.includes(archetype)
+                            ? 'bg-amber-600 ring-2 ring-amber-400 text-white'
+                            : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                        }`}
+                      >
+                        {archetype}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label
+                    htmlFor="importDescription"
+                    className="block text-sm font-medium text-gray-300 mb-2"
+                  >
+                    {t.decks.deckDescription} <span className="text-gray-500">({t.common.optional})</span>
+                  </label>
+                  <p className="text-xs text-gray-400 mb-2">
+                    {t.decks.cardMentionHint}
+                  </p>
+                  <CardMentionInput
+                    value={importDescription}
+                    onChange={setImportDescription}
+                    placeholder={t.decks.deckDescriptionPlaceholder}
+                    rows={3}
+                    maxLength={1000}
+                    className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
+                  />
+                  <div className="text-xs text-gray-400 mt-1 text-right">{importDescription.length}/1000</div>
+                </div>
+
+                {/* Public deck checkbox */}
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="importIsPublic"
+                    checked={importIsPublic}
+                    onChange={(e) => setImportIsPublic(e.target.checked)}
+                    className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer"
+                  />
+                  <label htmlFor="importIsPublic" className="text-sm font-medium text-gray-300 cursor-pointer">
+                    {t.decks.makePublic}
+                  </label>
+                </div>
+
+                {/* Share with team checkbox */}
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="importSharedWithTeam"
+                    checked={importSharedWithTeam}
+                    onChange={(e) => setImportSharedWithTeam(e.target.checked)}
+                    className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-gray-800 cursor-pointer"
+                  />
+                  <div className="flex flex-col">
+                    <label htmlFor="importSharedWithTeam" className="text-sm font-medium text-gray-300 cursor-pointer">
+                      {t.decks.sharedWithTeam}
+                    </label>
+                    <span className="text-xs text-gray-400">{t.decks.sharedWithTeamDescription}</span>
+                  </div>
                 </div>
               </div>
             )}
 
             {/* Import Results */}
-            {importResults && importResults.length > 0 && (
-              <div className="p-4 bg-gray-700 rounded-lg">
-                <h3 className="text-lg font-semibold text-white mb-3">
-                  {t.decks.importResults || 'Import Results'}
-                </h3>
-                <div className="space-y-2 max-h-48 overflow-y-auto">
-                  {importResults.map((result, index) => (
-                    <div
-                      key={index}
-                      className={`flex items-center gap-2 text-sm ${
-                        result.found ? 'text-green-400' : 'text-red-400'
-                      }`}
-                    >
-                      <span>{result.found ? '✓' : '✗'}</span>
-                      <span>
-                        {result.quantity > 0 && `${result.quantity}x `}
-                        {result.name}
+            {importResults && importResults.length > 0 && (() => {
+              const notFoundCards = importResults.filter(r => !r.found);
+              const allFound = notFoundCards.length === 0;
+
+              if (allFound) {
+                // All cards found - show success message
+                return (
+                  <div className="p-4 bg-green-900/30 border border-green-500/50 rounded-lg">
+                    <div className="flex items-center gap-2 text-green-400">
+                      <span>✓</span>
+                      <span className="font-medium">
+                        {t.decks.importAllCardsFound || `All ${importResults.length} cards found!`}
                       </span>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
+                  </div>
+                );
+              } else {
+                // Some cards not found - show only errors
+                return (
+                  <div className="p-4 bg-red-900/30 border border-red-500/50 rounded-lg">
+                    <h3 className="text-lg font-semibold text-red-400 mb-2">
+                      {t.decks.importCardsNotFound || 'Cards not found'}
+                    </h3>
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {notFoundCards.map((result, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-2 text-sm text-red-400"
+                        >
+                          <span>✗</span>
+                          <span>
+                            {result.quantity > 0 && `${result.quantity}x `}
+                            {result.name}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+            })()}
 
-            {/* Import Errors */}
-            {importErrors.length > 0 && (
-              <div className="p-4 bg-red-900/30 border border-red-500/50 rounded-lg">
-                <h3 className="text-lg font-semibold text-red-400 mb-2">
-                  {t.decks.importErrors || 'Errors'}
-                </h3>
-                <div className="space-y-1 max-h-48 overflow-y-auto">
-                  {importErrors.map((error, index) => (
-                    <p key={index} className="text-sm text-red-300">
-                      {error}
-                    </p>
-                  ))}
+            {/* Format Errors (not card-not-found errors, those are shown above) */}
+            {importErrors.length > 0 && (() => {
+              const formatErrors = importErrors.filter(e => !e.includes('not found'));
+              if (formatErrors.length === 0) return null;
+              return (
+                <div className="p-4 bg-yellow-900/30 border border-yellow-500/50 rounded-lg">
+                  <h3 className="text-lg font-semibold text-yellow-400 mb-2">
+                    {t.decks.importFormatErrors || 'Format errors'}
+                  </h3>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {formatErrors.map((error, index) => (
+                      <p key={index} className="text-sm text-yellow-300">
+                        {error}
+                      </p>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Buttons */}
             <div className="flex gap-4">
