@@ -271,6 +271,7 @@ export const decks = {
     coreValidationMaxCopiesError: 'Massimo 4 copie della stessa carta: {cards}',
     tournamentInfo: 'La scheda di registrazione è generata nel formato ufficiale Ravensburger per i tornei CORE.',
     exportAllDecks: 'Esporta tutti i miei mazzi',
+    exporting: 'Esportazione...',
     export: 'Esporta',
     import: 'Importa',
     playOnInkTable: 'Gioca su Ink Table',
@@ -319,6 +320,9 @@ export const decks = {
     importAllCardsFound: 'Tutte le carte trovate!',
     importCardsNotFound: 'Carte non trovate',
     importFormatErrors: 'Errori di formato',
+    importNoDecksInArray: 'Nessun mazzo trovato nell\'array JSON.',
+    importInvalidDeckFormat: 'Formato mazzo non valido: campi richiesti mancanti.',
+    importInvalidJSON: 'Formato JSON non valido.',
     // Bulk import
     singleImport: 'Mazzo singolo',
     bulkImport: 'Importazione multipla',

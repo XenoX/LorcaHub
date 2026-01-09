@@ -271,6 +271,7 @@ export const decks = {
   coreValidationMaxCopiesError: 'Maximum 4 copies d\'une même carte : {cards}',
   tournamentInfo: 'La fiche d\'inscription est générée au format officiel Ravensburger pour les tournois CORE.',
   exportAllDecks: 'Exporter tous mes decks',
+  exporting: 'Export en cours...',
   export: 'Exporter',
   import: 'Importer',
   playOnInkTable: 'Jouer sur Ink Table',
@@ -319,6 +320,9 @@ export const decks = {
   importAllCardsFound: 'Toutes les cartes ont été trouvées !',
   importCardsNotFound: 'Cartes non trouvées',
   importFormatErrors: 'Erreurs de format',
+  importNoDecksInArray: 'Aucun deck trouvé dans le tableau JSON.',
+  importInvalidDeckFormat: 'Format de deck invalide : champs requis manquants.',
+  importInvalidJSON: 'Format JSON invalide.',
   // Bulk import
   singleImport: 'Import simple',
   bulkImport: 'Import en masse',
