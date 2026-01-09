@@ -254,7 +254,7 @@ export type ColorTranslations = {
  * Get the current chapter number based on set pre-release dates
  * Returns the number of the latest set whose pre-release date has passed
  */
-async function getCurrentChapterNumber(): Promise<number | null> {
+export async function getCurrentChapterNumber(): Promise<number | null> {
   try {
     const sets = await setService.getAllSets();
     const now = new Date();
@@ -280,6 +280,44 @@ async function getCurrentChapterNumber(): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Generate a deck name from selected colors and archetypes (for deck creation)
+ * Format: "Set X - Color1/Color2 - Archetype1/Archetype2" (e.g., "Set 10 - Ambre/Acier - Aggro/Fun")
+ * @param colors - Selected colors
+ * @param archetypes - Selected archetypes
+ * @param colorTranslations - Optional color translations for localized names
+ */
+export async function generateDeckNameFromSelection(
+  colors: string[],
+  archetypes: string[],
+  colorTranslations?: ColorTranslations
+): Promise<string> {
+  const chapterNumber = await getCurrentChapterNumber();
+  const parts: string[] = [];
+
+  // Set prefix
+  if (chapterNumber) {
+    parts.push(`Set ${chapterNumber}`);
+  }
+
+  // Colors (sorted in canonical order: Amber, Amethyst, Emerald, Ruby, Sapphire, Steel)
+  if (colors.length > 0) {
+    const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+    const sortedColors = [...colors].sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+    const translatedColors = colorTranslations
+      ? sortedColors.map(color => colorTranslations[color as keyof ColorTranslations] || color)
+      : sortedColors;
+    parts.push(translatedColors.join('/'));
+  }
+
+  // Archetypes
+  if (archetypes.length > 0) {
+    parts.push(archetypes.join('/'));
+  }
+
+  return parts.join(' - ');
 }
 
 /**
