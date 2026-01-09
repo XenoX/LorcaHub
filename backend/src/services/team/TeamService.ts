@@ -979,8 +979,9 @@ export class TeamService {
 
   /**
    * Create invite link (RECRUITER+)
+   * @param expiresAt - Date for expiration, null for no expiration, undefined for default (7 days)
    */
-  static async createInvite(teamId: string, userId: string, expiresAt?: Date) {
+  static async createInvite(teamId: string, userId: string, expiresAt?: Date | null) {
     // Check if user can manage invites (RECRUITER+)
     const canManage = await this.canManageInvites(teamId, userId);
     if (!canManage) {
@@ -999,8 +1000,8 @@ export class TeamService {
       where: { teamId },
     });
 
-    // Set expiration to 7 days from now if not provided
-    const finalExpiresAt = expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    // expiresAt: null = no expiration, undefined = default 7 days, Date = specific date
+    const finalExpiresAt = expiresAt === null ? null : (expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
 
     const invite = await prisma.teamInvite.create({
       data: {
@@ -1008,6 +1009,42 @@ export class TeamService {
         creatorId: userId,
         expiresAt: finalExpiresAt,
       },
+    });
+
+    return invite;
+  }
+
+  /**
+   * Update invite expiration date (RECRUITER+)
+   * @param expiresAt - Date for expiration, null for no expiration
+   */
+  static async updateInvite(teamId: string, userId: string, expiresAt: Date | null) {
+    // Check if user can manage invites (RECRUITER+)
+    const canManage = await this.canManageInvites(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Find existing invite
+    const existingInvite = await prisma.teamInvite.findFirst({
+      where: { teamId },
+    });
+
+    if (!existingInvite) {
+      throw new Error('INVITE_NOT_FOUND');
+    }
+
+    // Update the expiration date
+    const invite = await prisma.teamInvite.update({
+      where: { id: existingInvite.id },
+      data: { expiresAt },
     });
 
     return invite;
