@@ -93,6 +93,7 @@ export interface DeckSummary {
   isValidCore: boolean;
   isValidInfinity: boolean;
   collectionPercentage?: number;
+  totalPrice?: number;
   // Session and match counts (for myDecks and teamDecks tabs)
   sessionCount?: number;
   matchCount?: number;

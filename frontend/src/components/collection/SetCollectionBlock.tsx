@@ -25,13 +25,11 @@ const SET_LOGO_MAP: Record<string, { code: string; logoNumber: number } | null> 
   'quest2': null, // Pas de logo pour les quêtes
 };
 
-// Helper to format price (rounded to nearest euro, with thousands separator)
-const formatPrice = (price: number | null, language: string) => {
+// Helper to format price (rounded to nearest euro, with locale formatting)
+const formatPrice = (price: number | null, locale: string) => {
   if (price === null) return null;
   const rounded = Math.round(Number(price));
-  const separator = language === 'en' ? '.' : ' ';
-  const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator);
-  return `€ ${formatted}`;
+  return rounded.toLocaleString(locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
 };
 
 export function SetCollectionBlock({ stats, userId }: SetCollectionBlockProps) {

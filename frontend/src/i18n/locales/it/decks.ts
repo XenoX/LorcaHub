@@ -85,6 +85,7 @@ export const decks = {
     nonInkableCards: 'Non inchiostabili',
     averageCost: 'Costo medio',
     costCurve: 'Curva di costo',
+    estimatedPrice: 'Prezzo stimato',
     characterAverages: 'Medie dei personaggi',
     avgStrength: 'Forza media',
     avgWillpower: 'Volontà media',

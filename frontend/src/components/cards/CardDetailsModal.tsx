@@ -778,7 +778,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
               if (!currentLanguagePrices) return null;
 
               const formatPrice = (price: number | null) =>
-                price !== null ? `€${Number(price).toFixed(2)}` : '-';
+                price !== null ? Number(price).toLocaleString(language, { style: 'currency', currency: 'EUR' }) : '-';
 
               const formatDate = (date: Date) => {
                 const d = new Date(date);

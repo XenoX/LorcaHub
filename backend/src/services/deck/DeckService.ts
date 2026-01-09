@@ -2,6 +2,7 @@ import { prisma } from '../../config/database';
 import { UserRole } from '@prisma/client';
 import { DeckValidator } from './DeckValidator';
 import { DeckCollectionService } from './DeckCollectionService';
+import { CardPriceCacheService, CachedCardMarketPrice } from '../cards/CardPriceCacheService';
 
 export class DeckService {
   /**
@@ -272,6 +273,7 @@ export class DeckService {
           select: {
             quantity: true,
             isSideboard: true,
+            cardId: true,
             card: {
               select: {
                 inkwell: true,
@@ -289,6 +291,31 @@ export class DeckService {
     // Calculate collection percentages
     const deckIds = decks.map(d => d.id);
     const collectionPercentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
+
+    // Collect all unique card IDs for price calculation
+    const allCardIds = new Set<string>();
+    decks.forEach(deck => {
+      deck.deckCards.forEach(dc => {
+        if (!dc.isSideboard) {
+          allCardIds.add(dc.cardId);
+        }
+      });
+    });
+
+    // Fetch prices for all cards in batch
+    const cardPrices = await CardPriceCacheService.getPricesByCardIds(Array.from(allCardIds));
+
+    // Helper to get card price (trend price, fallback to low price)
+    const getCardPrice = (cardId: string): number => {
+      const prices = cardPrices.get(cardId);
+      if (!prices || prices.length === 0) return 0;
+      const price = prices[0];
+      const trend = price.trend;
+      const low = price.low;
+      if (trend !== null && trend > 0) return trend;
+      if (low !== null) return low;
+      return 0;
+    };
 
     // Get match counts for all decks in a single query
     const matchCounts = await prisma.deckPlayMatch.groupBy({
@@ -338,6 +365,11 @@ export class DeckService {
       const sessionCount = deck._count.playSessions;
       const matchCount = deckMatchCounts.get(deck.id) || 0;
 
+      // Calculate total deck price
+      const totalPrice = mainDeckCards.reduce((sum, dc) => {
+        return sum + (getCardPrice(dc.cardId) * dc.quantity);
+      }, 0);
+
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
@@ -350,6 +382,7 @@ export class DeckService {
         collectionPercentage,
         sessionCount,
         matchCount,
+        totalPrice: totalPrice > 0 ? Math.round(totalPrice) : undefined,
       };
     });
 
@@ -571,6 +604,7 @@ export class DeckService {
           select: {
             quantity: true,
             isSideboard: true,
+            cardId: true,
             card: {
               select: {
                 inkwell: true,
@@ -589,6 +623,32 @@ export class DeckService {
 
     // Get match counts for all decks in a single query
     const deckIds = decks.map(d => d.id);
+
+    // Collect all unique card IDs for price calculation
+    const allCardIds = new Set<string>();
+    decks.forEach(deck => {
+      deck.deckCards.forEach(dc => {
+        if (!dc.isSideboard) {
+          allCardIds.add(dc.cardId);
+        }
+      });
+    });
+
+    // Fetch prices for all cards in batch
+    const cardPrices = await CardPriceCacheService.getPricesByCardIds(Array.from(allCardIds));
+
+    // Helper to get card price (trend price, fallback to low price)
+    const getCardPrice = (cardId: string): number => {
+      const prices = cardPrices.get(cardId);
+      if (!prices || prices.length === 0) return 0;
+      const price = prices[0];
+      const trend = price.trend;
+      const low = price.low;
+      if (trend !== null && trend > 0) return trend;
+      if (low !== null) return low;
+      return 0;
+    };
+
     const matchCounts = await prisma.deckPlayMatch.groupBy({
       by: ['sessionId'],
       _count: { id: true },
@@ -632,6 +692,11 @@ export class DeckService {
       const sessionCount = deck._count.playSessions;
       const matchCount = deckMatchCounts.get(deck.id) || 0;
 
+      // Calculate total deck price
+      const totalPrice = mainDeckCards.reduce((sum, dc) => {
+        return sum + (getCardPrice(dc.cardId) * dc.quantity);
+      }, 0);
+
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
@@ -643,6 +708,7 @@ export class DeckService {
         isValidInfinity,
         sessionCount,
         matchCount,
+        totalPrice: totalPrice > 0 ? Math.round(totalPrice) : undefined,
       };
     });
 
@@ -753,6 +819,7 @@ export class DeckService {
           select: {
             quantity: true,
             isSideboard: true,
+            cardId: true,
             card: {
               select: {
                 inkwell: true,
@@ -772,6 +839,31 @@ export class DeckService {
     // Calculate collection percentages for all decks at once
     const deckIds = decks.map(d => d.id);
     const collectionPercentages = await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds);
+
+    // Collect all unique card IDs for price calculation
+    const allCardIds = new Set<string>();
+    decks.forEach(deck => {
+      deck.deckCards.forEach(dc => {
+        if (!dc.isSideboard) {
+          allCardIds.add(dc.cardId);
+        }
+      });
+    });
+
+    // Fetch prices for all cards in batch
+    const cardPrices = await CardPriceCacheService.getPricesByCardIds(Array.from(allCardIds));
+
+    // Helper to get card price (trend price, fallback to low price)
+    const getCardPrice = (cardId: string): number => {
+      const prices = cardPrices.get(cardId);
+      if (!prices || prices.length === 0) return 0;
+      const price = prices[0];
+      const trend = price.trend;
+      const low = price.low;
+      if (trend !== null && trend > 0) return trend;
+      if (low !== null) return low;
+      return 0;
+    };
 
     // Get match counts for all decks in a single query
     const matchCounts = await prisma.deckPlayMatch.groupBy({
@@ -820,6 +912,11 @@ export class DeckService {
       const sessionCount = deck._count.playSessions;
       const matchCount = deckMatchCounts.get(deck.id) || 0;
 
+      // Calculate total deck price
+      const totalPrice = mainDeckCards.reduce((sum, dc) => {
+        return sum + (getCardPrice(dc.cardId) * dc.quantity);
+      }, 0);
+
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
@@ -832,6 +929,7 @@ export class DeckService {
         collectionPercentage,
         sessionCount,
         matchCount,
+        totalPrice: totalPrice > 0 ? Math.round(totalPrice) : undefined,
       };
     });
 
@@ -1178,6 +1276,7 @@ export class DeckService {
         select: {
           quantity: true,
           isSideboard: true,
+          cardId: true,
           card: {
             select: {
               inkwell: true,
@@ -1249,6 +1348,32 @@ export class DeckService {
       ? await DeckCollectionService.calculateMultipleDeckPercentages(userId, deckIds)
       : new Map<string, number>();
 
+    // Collect all unique card IDs for price calculation
+    const allCardIds = new Set<string>();
+    decks.forEach(deck => {
+      deck.deckCards.forEach(dc => {
+        if (!dc.isSideboard) {
+          allCardIds.add(dc.cardId);
+        }
+      });
+    });
+
+    // Fetch prices for all cards in batch
+    const cardPrices = await CardPriceCacheService.getPricesByCardIds(Array.from(allCardIds));
+
+    // Helper to get card price (trend price, fallback to low price)
+    const getCardPrice = (cardId: string): number => {
+      const prices = cardPrices.get(cardId);
+      if (!prices || prices.length === 0) return 0;
+      // Use first available price (usually the user's language or default)
+      const price = prices[0];
+      const trend = price.trend;
+      const low = price.low;
+      if (trend !== null && trend > 0) return trend;
+      if (low !== null) return low;
+      return 0;
+    };
+
     // Calculate stats for each deck and build DeckSummary
     const decksWithStats = decks.map(deck => {
       const mainDeckCards = deck.deckCards.filter(dc => !dc.isSideboard);
@@ -1265,6 +1390,11 @@ export class DeckService {
       // Get collection percentage for this deck
       const collectionPercentage = collectionPercentages.get(deck.id);
 
+      // Calculate total deck price
+      const totalPrice = mainDeckCards.reduce((sum, dc) => {
+        return sum + (getCardPrice(dc.cardId) * dc.quantity);
+      }, 0);
+
       // Remove deckCards and isValid from response (we only needed them for stats)
       const { deckCards, isValid, ...deckWithoutCards } = deck;
 
@@ -1275,6 +1405,7 @@ export class DeckService {
         isValidCore,
         isValidInfinity,
         collectionPercentage,
+        totalPrice: totalPrice > 0 ? Math.round(totalPrice) : undefined,
       };
     });
 

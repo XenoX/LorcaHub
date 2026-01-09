@@ -84,12 +84,10 @@ export function CollectionPage() {
     0
   ) || 0;
 
-  // Helper to format price (rounded to nearest euro, with thousands separator)
+  // Helper to format price (rounded to nearest euro, using locale formatting)
   const formatPrice = (price: number) => {
     const rounded = Math.round(price);
-    const separator = language === 'en' ? '.' : ' ';
-    const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, separator);
-    return `€ ${formatted}`;
+    return rounded.toLocaleString(language, { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
   };
 
   // Calculate special cards stats
