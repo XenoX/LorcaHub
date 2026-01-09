@@ -306,6 +306,11 @@ export const tournaments = {
       copyQrCode: 'Copia QR code',
       qrCodeCopied: 'QR code copiato negli appunti!',
       qrCodeDownloaded: 'QR code scaricato!',
+      downloadImage: 'Scarica immagine',
+      copyImage: 'Copia immagine',
+      imageCopied: 'Immagine copiata!',
+      generatingImage: 'Generazione...',
+      imageLabel: 'Immagine del torneo',
       close: 'Chiudi',
 
       // Dialogs
