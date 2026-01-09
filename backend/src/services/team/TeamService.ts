@@ -1442,6 +1442,104 @@ export class TeamService {
   }
 
   /**
+   * Transfer team ownership to another member
+   * Only the current CREATOR can transfer ownership
+   * The new owner must be an existing team member
+   * The old creator becomes ADMINISTRATOR
+   */
+  static async transferOwnership(teamId: string, newOwnerUserId: string, actorUserId: string) {
+    // Get team and verify actor is creator
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+      select: { id: true, creatorId: true },
+    });
+
+    if (!team) {
+      throw new Error('TEAM_NOT_FOUND');
+    }
+
+    if (team.creatorId !== actorUserId) {
+      throw new Error('ONLY_CREATOR_CAN_TRANSFER_OWNERSHIP');
+    }
+
+    // Cannot transfer to yourself
+    if (newOwnerUserId === actorUserId) {
+      throw new Error('CANNOT_TRANSFER_TO_SELF');
+    }
+
+    // Verify new owner is an existing team member
+    const newOwnerMember = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId: newOwnerUserId } },
+      select: { id: true, role: true },
+    });
+
+    if (!newOwnerMember) {
+      throw new Error('NEW_OWNER_NOT_A_MEMBER');
+    }
+
+    // Get old creator's member record
+    const oldCreatorMember = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId: actorUserId } },
+      select: { id: true },
+    });
+
+    if (!oldCreatorMember) {
+      throw new Error('CREATOR_MEMBER_NOT_FOUND');
+    }
+
+    // Execute transfer in a transaction
+    const result = await prisma.$transaction(async (tx) => {
+      // Update team creator
+      await tx.team.update({
+        where: { id: teamId },
+        data: { creatorId: newOwnerUserId },
+      });
+
+      // Update new owner's role to CREATOR
+      await tx.teamMember.update({
+        where: { id: newOwnerMember.id },
+        data: { role: TeamMemberRole.CREATOR },
+      });
+
+      // Update old creator's role to ADMINISTRATOR
+      await tx.teamMember.update({
+        where: { id: oldCreatorMember.id },
+        data: { role: TeamMemberRole.ADMINISTRATOR },
+      });
+
+      // Return updated team
+      return tx.team.findUnique({
+        where: { id: teamId },
+        include: {
+          creator: {
+            select: {
+              id: true,
+              username: true,
+              discordUsername: true,
+              avatar: true,
+            },
+          },
+          members: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  username: true,
+                  discordUsername: true,
+                  avatar: true,
+                },
+              },
+            },
+            orderBy: [{ role: 'desc' }, { joinedAt: 'asc' }],
+          },
+        },
+      });
+    });
+
+    return result;
+  }
+
+  /**
    * Check if a user is a member of a team
    */
   static async isTeamMember(teamId: string, userId: string): Promise<boolean> {

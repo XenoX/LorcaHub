@@ -146,6 +146,9 @@ export const teams = {
   onlyCreatorCanAssignAdmin: 'Only the creator can assign administrator role',
   cannotManageEqualOrHigherRole: 'Cannot manage members with equal or higher role',
   cannotAssignEqualOrHigherRole: 'Cannot assign a role equal or higher than yours',
+  onlyCreatorCanTransferOwnership: 'Only the creator can transfer ownership',
+  cannotTransferToSelf: 'You cannot transfer ownership to yourself',
+  newOwnerNotAMember: 'The new owner must be a team member',
 
   // Success messages
   teamCreated: 'Team created successfully',
@@ -157,6 +160,11 @@ export const teams = {
   memberRemoved: 'Member removed',
   roleAssigned: 'Role assigned successfully',
   roleRemoved: 'Role removed successfully',
+  transferOwnership: 'Transfer Ownership',
+  transferOwnershipTitle: 'Transfer Ownership',
+  transferOwnershipConfirm: 'Are you sure you want to transfer ownership to {username}? You will become an Administrator.',
+  confirmTransfer: 'Transfer',
+  ownershipTransferred: 'Ownership transferred successfully',
   leftTeam: 'You left the team',
   joinedTeam: 'You joined the team',
   joiningTeam: 'Joining team...',
