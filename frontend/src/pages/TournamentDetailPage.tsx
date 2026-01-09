@@ -67,7 +67,10 @@ import {
   ChevronRight,
   Settings,
   Eye,
-  EyeOff
+  EyeOff,
+  Book,
+  Wrench,
+  BadgeInfo
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { formatTournamentDateWithTimezone } from '../utils/dateUtils';
@@ -1966,7 +1969,7 @@ export function TournamentDetailPage() {
                 {/* 1. INFORMATIONS ESSENTIELLES */}
                 <div>
                   <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                    <Trophy size={16} className="text-indigo-400" />
+                    <BadgeInfo size={16} className="text-indigo-400" />
                     {t.tournaments.detail.essentialInfo || 'Informations essentielles'}
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -2154,7 +2157,7 @@ export function TournamentDetailPage() {
                 {((tournament.structure === TournamentStructure.SWISS || tournament.structure === TournamentStructure.HYBRID || tournament.structure === TournamentStructure.SINGLE_ELIMINATION) || tournament.roundDurationMinutes) && (
                   <div>
                     <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                      <Hash size={16} className="text-purple-400" />
+                      <Wrench size={16} className="text-purple-400" />
                       {t.tournaments.detail.configuration || 'Configuration'}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -2323,7 +2326,7 @@ export function TournamentDetailPage() {
                 {/* 6. RÈGLES & FRAIS */}
                 <div>
                   <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                    <Printer size={16} className="text-indigo-400" />
+                    <Book size={16} className="text-indigo-400" />
                     {t.tournaments.detail.rulesAndFees || 'Règles & Frais'}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
