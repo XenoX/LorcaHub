@@ -29,6 +29,10 @@ const updateLanguageSchema = z.object({
   language: z.enum(['en', 'fr', 'de', 'it']),
 });
 
+const updateCurrencySchema = z.object({
+  currency: z.enum(['EUR', 'USD', 'GBP']),
+});
+
 const toggleCollectionVisibilitySchema = z.object({
   isPublic: z.boolean(),
 });
@@ -113,6 +117,23 @@ router.patch('/language', authenticate, async (req: AuthRequest, res: Response) 
     const { language } = updateLanguageSchema.parse(req.body);
 
     const user = await AuthService.updatePreferredLanguage(req.userId, language);
+
+    res.json(user);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Update preferred currency
+router.patch('/currency', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { currency } = updateCurrencySchema.parse(req.body);
+
+    const user = await AuthService.updatePreferredCurrency(req.userId, currency);
 
     res.json(user);
   } catch (error: any) {

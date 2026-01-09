@@ -27,6 +27,7 @@ import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useCurrency } from '../contexts/CurrencyContext';
 import { useToast } from '../contexts/ToastContext';
 import { CardDetailsModal } from '../components/cards/CardDetailsModal';
 import { ColorIcons, ColorIcon, sortColors } from '../components/cards/ColorIcon';
@@ -138,6 +139,7 @@ export function DeckBuilderPage() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
   const { user } = useAuth();
+  const { formatPrice } = useCurrency();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -3292,7 +3294,7 @@ export function DeckBuilderPage() {
                         className="text-amber-400 font-semibold cursor-help"
                         title={t.collection?.totalPriceTooltip || 'Estimated price based on CardMarket trend prices (or minimum price if trend unavailable). Shipping fees not included.'}
                       >
-                        {totalDeckPrice.toLocaleString(language, { style: 'currency', currency: 'EUR' })}
+                        {formatPrice(totalDeckPrice)}
                       </span>
                     )}
                   </div>

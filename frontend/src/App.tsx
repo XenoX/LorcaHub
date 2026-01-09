@@ -5,6 +5,7 @@ import { CardList } from './components/cards/CardList'
 import { SEO } from './components/common/SEO'
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { AuthProvider } from './contexts/AuthContext'
+import { CurrencyProvider } from './contexts/CurrencyContext'
 import { ToastProvider } from './contexts/ToastContext'
 import { ProxyProvider } from './contexts/ProxyContext'
 import { MobileMenuProvider } from './contexts/MobileMenuContext'
@@ -106,6 +107,7 @@ function App() {
     <HelmetProvider>
       <LanguageProvider defaultLanguage="fr">
         <AuthProvider>
+          <CurrencyProvider>
           <ToastProvider>
             <MobileMenuProvider>
             <LanguageSync />
@@ -310,6 +312,7 @@ function App() {
           </QueryClientProvider>
             </MobileMenuProvider>
           </ToastProvider>
+          </CurrencyProvider>
         </AuthProvider>
       </LanguageProvider>
     </HelmetProvider>
