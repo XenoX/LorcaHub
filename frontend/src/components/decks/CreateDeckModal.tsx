@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deckService } from '@/services/deckService.ts';
 import { cardService } from '@/services/cardService.ts';
@@ -7,11 +7,13 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { LORCANA_COLORS } from '@/types/card.types.ts';
 import { ColorIcon } from '../cards/ColorIcon';
 import { CardMentionInput } from '../decks/CardMentionInput';
+import { X } from 'lucide-react';
 import {
   parseDeckFromJSON,
   parseDeckFromText,
   detectDeckFormat,
   generateDeckName,
+  generateDeckNameFromSelection,
   type DeckImportData,
   type CardSearchResult,
   type ColorTranslations,
@@ -39,16 +41,23 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const [selectedArchetypes, setSelectedArchetypes] = useState<string[]>([]);
   const [isPublic, setIsPublic] = useState(false);
   const [sharedWithTeam, setSharedWithTeam] = useState(true);
+  const [isNameManuallySet, setIsNameManuallySet] = useState(false);
 
   // Import tab states
   const [importMethod, setImportMethod] = useState<'json' | 'text'>('text');
   const [importText, setImportText] = useState('');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importDeckName, setImportDeckName] = useState('');
+  const [importDescription, setImportDescription] = useState('');
+  const [importSelectedArchetypes, setImportSelectedArchetypes] = useState<string[]>([]);
+  const [importIsPublic, setImportIsPublic] = useState(false);
+  const [importSharedWithTeam, setImportSharedWithTeam] = useState(true);
   const [importResults, setImportResults] = useState<CardSearchResult[] | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [isImporting, setIsImporting] = useState(false);
   const [importedDeckData, setImportedDeckData] = useState<DeckImportData | null>(null);
+  // Bulk import states
+  const [bulkImportResult, setBulkImportResult] = useState<{ success: number; failed: number; errors: { deckName: string; error: string }[] } | null>(null);
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -89,7 +98,8 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         format,
         colors: data.colors,
         archetypes: data.archetypes || [],
-        isPublic: false,
+        isPublic: data.isPublic ?? false,
+        sharedWithTeam: data.sharedWithTeam ?? true,
       });
 
       // Add cards to deck
@@ -112,6 +122,32 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     },
   });
 
+  // Bulk import mutation - creates a single deck (called multiple times for bulk)
+  const bulkCreateDeckMutation = useMutation({
+    mutationFn: async (data: DeckImportData) => {
+      const deck = await deckService.createDeck({
+        name: data.name,
+        description: data.description,
+        format: (data.format as DeckFormat) || DeckFormat.INFINITY,
+        colors: data.colors,
+        archetypes: data.archetypes || [],
+        isPublic: false,
+        sharedWithTeam: false,
+      });
+
+      // Use batch endpoint to add all cards
+      await deckService.addCardsToDeckBatch(
+        deck.id!,
+        data.cards.map((card) => ({
+          cardId: card.cardId,
+          quantity: card.quantity,
+        }))
+      );
+
+      return deck;
+    },
+  });
+
   const resetForm = () => {
     setName('');
     setDescription('');
@@ -119,14 +155,20 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setSelectedArchetypes([]);
     setIsPublic(false);
     setSharedWithTeam(true);
+    setIsNameManuallySet(false);
     setActiveTab('create');
     setImportMethod('text');
     setImportText('');
     setImportFile(null);
     setImportDeckName('');
+    setImportDescription('');
+    setImportSelectedArchetypes([]);
+    setImportIsPublic(false);
+    setImportSharedWithTeam(true);
     setImportResults(null);
     setImportErrors([]);
     setImportedDeckData(null);
+    setBulkImportResult(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -148,6 +190,57 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     );
   };
 
+  const toggleImportArchetype = (archetype: string) => {
+    setImportSelectedArchetypes((prev) =>
+      prev.includes(archetype) ? prev.filter((a) => a !== archetype) : [...prev, archetype]
+    );
+  };
+
+  // Auto-generate deck name when colors or archetypes change
+  useEffect(() => {
+    // Don't auto-generate if name was manually set
+    if (isNameManuallySet) return;
+
+    // Clear name if no colors selected
+    if (selectedColors.length === 0) {
+      setName('');
+      return;
+    }
+
+    // Generate name
+    generateDeckNameFromSelection(
+      selectedColors,
+      selectedArchetypes,
+      t.color as ColorTranslations
+    ).then(generatedName => {
+      setName(generatedName);
+    });
+  }, [selectedColors, selectedArchetypes, isNameManuallySet, t.color]);
+
+  // Reset import analysis when card list changes
+  useEffect(() => {
+    if (importedDeckData || importResults) {
+      setImportedDeckData(null);
+      setImportResults(null);
+      setImportErrors([]);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importText]);
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    setName(newValue);
+    // Mark as manually set if user types something
+    if (newValue.trim()) {
+      setIsNameManuallySet(true);
+    }
+  };
+
+  const handleClearName = () => {
+    setName('');
+    setIsNameManuallySet(false);
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && file.type === 'application/json') {
@@ -166,6 +259,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
 
     setIsImporting(true);
     setImportErrors([]);
+    setBulkImportResult(null);
 
     try {
       let jsonContent = importText;
@@ -174,23 +268,75 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         jsonContent = await importFile.text();
       }
 
-      const deckData = await parseDeckFromJSON(jsonContent);
-      setImportedDeckData(deckData);
-      setImportErrors([]);
+      // Parse JSON first to detect if it's an array (bulk) or single object
+      const parsed = JSON.parse(jsonContent);
 
-      // Show success message
-      setImportResults([
-        {
-          cardId: '',
-          quantity: 0,
-          name: t.decks.importSuccessMessage || `Deck "${deckData.name}" ready to import with ${deckData.cards.length} cards`,
-          found: true,
-        },
-      ]);
+      if (Array.isArray(parsed)) {
+        // Bulk import - array of decks
+        const decksData = parsed as DeckImportData[];
+
+        if (decksData.length === 0) {
+          setImportErrors([t.decks.importNoDecksInArray || 'No decks found in the JSON array.']);
+          setIsImporting(false);
+          return;
+        }
+
+        const result = { success: 0, failed: 0, errors: [] as { deckName: string; error: string }[] };
+
+        for (const deckData of decksData) {
+          try {
+            if (!deckData.name || !deckData.colors || !deckData.cards) {
+              result.failed++;
+              result.errors.push({
+                deckName: deckData.name || 'Unknown',
+                error: t.decks.importInvalidDeckFormat || 'Invalid deck format: missing required fields.',
+              });
+              continue;
+            }
+
+            await bulkCreateDeckMutation.mutateAsync(deckData);
+            result.success++;
+          } catch (error) {
+            result.failed++;
+            result.errors.push({
+              deckName: deckData.name || 'Unknown',
+              error: error instanceof Error ? error.message : 'Failed to import deck.',
+            });
+          }
+        }
+
+        setBulkImportResult(result);
+        queryClient.invalidateQueries({ queryKey: ['decks'] });
+
+        if (result.success > 0) {
+          // Don't close modal, show results
+          setImportedDeckData(null);
+          setImportResults(null);
+        }
+      } else {
+        // Single deck import
+        const deckData = await parseDeckFromJSON(jsonContent);
+        setImportedDeckData(deckData);
+        setImportErrors([]);
+
+        // Show success message
+        setImportResults([
+          {
+            cardId: '',
+            quantity: 0,
+            name: t.decks.importSuccessMessage || `Deck "${deckData.name}" ready to import with ${deckData.cards.length} cards`,
+            found: true,
+          },
+        ]);
+      }
     } catch (error) {
-      setImportErrors([
-        error instanceof Error ? error.message : (t.decks.importError || 'Failed to parse JSON'),
-      ]);
+      if (error instanceof SyntaxError) {
+        setImportErrors([t.decks.importInvalidJSON || 'Invalid JSON format.']);
+      } else {
+        setImportErrors([
+          error instanceof Error ? error.message : (t.decks.importError || 'Failed to parse JSON'),
+        ]);
+      }
       setImportedDeckData(null);
     } finally {
       setIsImporting(false);
@@ -238,10 +384,13 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
 
         setImportedDeckData({
           name: generatedName,
+          description: importDescription.trim() || undefined,
           format,
           colors,
-          archetypes: [],
+          archetypes: importSelectedArchetypes,
           cards: foundCards.map((c) => ({ cardId: c.cardId, quantity: c.quantity })),
+          isPublic: importIsPublic,
+          sharedWithTeam: importSharedWithTeam,
         });
       } else if (cards.length > 0) {
         // No cards found at all
@@ -341,60 +490,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Deck name */}
-              <div>
-                <label htmlFor="deckName" className="block text-sm font-medium text-gray-300 mb-2">
-                  {t.decks.deckName}
-                </label>
-                <input
-                  type="text"
-                  id="deckName"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t.decks.deckNamePlaceholder}
-                  maxLength={60}
-                  className={`w-full px-4 py-2 bg-gray-700 text-white rounded-lg border focus:outline-none ${
-                    name.length > 60
-                      ? 'border-red-500 focus:border-red-500'
-                      : 'border-gray-600 focus:border-purple-500'
-                  }`}
-                  required
-                />
-                <div className="flex justify-between items-center mt-1">
-                  <div className="text-xs text-gray-400">
-                    {name.length}/60
-                  </div>
-                  {name.length > 60 && (
-                    <div className="text-xs text-red-400">
-                      {t.decks.deckNameTooLong}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Deck description */}
-              <div>
-                <label
-                  htmlFor="deckDescription"
-                  className="block text-sm font-medium text-gray-300 mb-2"
-                >
-                  {t.decks.deckDescription} <span className="text-gray-500">({t.common.optional})</span>
-                </label>
-                <p className="text-xs text-gray-400 mb-2">
-                  {t.decks.cardMentionHint}
-                </p>
-                <CardMentionInput
-                  value={description}
-                  onChange={setDescription}
-                  placeholder={t.decks.deckDescriptionPlaceholder}
-                  rows={5}
-                  maxLength={1000}
-                  className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
-                />
-                <div className="text-xs text-gray-400 mt-1 text-right">{description.length}/1000</div>
-              </div>
-
-              {/* Color and Archetype selection - side by side */}
+              {/* Color and Archetype selection - side by side (moved to top) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Color selection */}
                 <div>
@@ -441,6 +537,70 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                     ))}
                   </div>
                 </div>
+              </div>
+
+              {/* Deck name (with clear button) */}
+              <div>
+                <label htmlFor="deckName" className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.decks.deckName}
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="deckName"
+                    value={name}
+                    onChange={handleNameChange}
+                    maxLength={60}
+                    className={`w-full px-4 py-2 pr-10 bg-gray-700 text-white rounded-lg border focus:outline-none ${
+                      name.length > 60
+                        ? 'border-red-500 focus:border-red-500'
+                        : 'border-gray-600 focus:border-purple-500'
+                    }`}
+                    required
+                  />
+                  {name && (
+                    <button
+                      type="button"
+                      onClick={handleClearName}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-white transition-colors"
+                      aria-label="Clear name"
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
+                <div className="flex justify-between items-center mt-1">
+                  <div className="text-xs text-gray-400">
+                    {name.length}/60
+                  </div>
+                  {name.length > 60 && (
+                    <div className="text-xs text-red-400">
+                      {t.decks.deckNameTooLong}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Deck description */}
+              <div>
+                <label
+                  htmlFor="deckDescription"
+                  className="block text-sm font-medium text-gray-300 mb-2"
+                >
+                  {t.decks.deckDescription} <span className="text-gray-500">({t.common.optional})</span>
+                </label>
+                <p className="text-xs text-gray-400 mb-2">
+                  {t.decks.cardMentionHint}
+                </p>
+                <CardMentionInput
+                  value={description}
+                  onChange={setDescription}
+                  placeholder={t.decks.deckDescriptionPlaceholder}
+                  rows={5}
+                  maxLength={1000}
+                  className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
+                />
+                <div className="text-xs text-gray-400 mt-1 text-right">{description.length}/1000</div>
               </div>
 
               {/* Public deck checkbox */}
@@ -535,6 +695,13 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
             {/* JSON Import */}
             {importMethod === 'json' && (
               <div className="space-y-4">
+                {/* Info message about bulk import */}
+                <div className="p-3 bg-blue-900/30 border border-blue-500/50 rounded-lg">
+                  <p className="text-sm text-blue-300">
+                    {t.decks.bulkImportInfo || 'Import multiple decks at once from a JSON file exported from LorcaHub.'}
+                  </p>
+                </div>
+
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
                     {t.decks.importSelectFile || 'Select JSON file'}
@@ -563,6 +730,41 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                     className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none font-mono text-sm"
                   />
                 </div>
+
+                {/* Bulk import results */}
+                {bulkImportResult && (
+                  <div className="p-4 bg-gray-700 rounded-lg">
+                    <h3 className="text-lg font-semibold text-white mb-3">
+                      {t.decks.importResults || 'Import Results'}
+                    </h3>
+                    <div className="space-y-2">
+                      <p className="text-green-400">
+                        ✓ {bulkImportResult.success} {t.decks.decksImportedSuccessfully || 'deck(s) imported successfully'}
+                      </p>
+                      {bulkImportResult.failed > 0 && (
+                        <p className="text-red-400">
+                          ✗ {bulkImportResult.failed} {t.decks.decksFailedToImport || 'deck(s) failed to import'}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Errors */}
+                    {bulkImportResult.errors.length > 0 && (
+                      <div className="mt-4">
+                        <h4 className="text-sm font-semibold text-red-400 mb-2">
+                          {t.decks.importErrors || 'Errors'}:
+                        </h4>
+                        <div className="space-y-1 max-h-40 overflow-y-auto">
+                          {bulkImportResult.errors.map((err, index) => (
+                            <p key={index} className="text-sm text-red-300">
+                              {err.deckName && `"${err.deckName}": `}{err.error}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -615,53 +817,151 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                       t.decks.importTextPlaceholder ||
                       '2 Mickey Mouse - Brave Little Tailor\n4 Smash\n3 Elsa - Snow Queen'
                     }
-                    rows={12}
+                    rows={8}
                     className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none font-mono text-sm"
                   />
+                </div>
+
+                {/* Archetype selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t.decks.selectArchetypes} <span className="text-gray-500">({t.common.optional})</span>
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {DECK_ARCHETYPES.map((archetype) => (
+                      <button
+                        key={archetype}
+                        type="button"
+                        onClick={() => toggleImportArchetype(archetype)}
+                        className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                          importSelectedArchetypes.includes(archetype)
+                            ? 'bg-amber-600 ring-2 ring-amber-400 text-white'
+                            : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                        }`}
+                      >
+                        {archetype}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label
+                    htmlFor="importDescription"
+                    className="block text-sm font-medium text-gray-300 mb-2"
+                  >
+                    {t.decks.deckDescription} <span className="text-gray-500">({t.common.optional})</span>
+                  </label>
+                  <p className="text-xs text-gray-400 mb-2">
+                    {t.decks.cardMentionHint}
+                  </p>
+                  <CardMentionInput
+                    value={importDescription}
+                    onChange={setImportDescription}
+                    placeholder={t.decks.deckDescriptionPlaceholder}
+                    rows={3}
+                    maxLength={1000}
+                    className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none"
+                  />
+                  <div className="text-xs text-gray-400 mt-1 text-right">{importDescription.length}/1000</div>
+                </div>
+
+                {/* Public deck checkbox */}
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="importIsPublic"
+                    checked={importIsPublic}
+                    onChange={(e) => setImportIsPublic(e.target.checked)}
+                    className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer"
+                  />
+                  <label htmlFor="importIsPublic" className="text-sm font-medium text-gray-300 cursor-pointer">
+                    {t.decks.makePublic}
+                  </label>
+                </div>
+
+                {/* Share with team checkbox */}
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="importSharedWithTeam"
+                    checked={importSharedWithTeam}
+                    onChange={(e) => setImportSharedWithTeam(e.target.checked)}
+                    className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-gray-800 cursor-pointer"
+                  />
+                  <div className="flex flex-col">
+                    <label htmlFor="importSharedWithTeam" className="text-sm font-medium text-gray-300 cursor-pointer">
+                      {t.decks.sharedWithTeam}
+                    </label>
+                    <span className="text-xs text-gray-400">{t.decks.sharedWithTeamDescription}</span>
+                  </div>
                 </div>
               </div>
             )}
 
             {/* Import Results */}
-            {importResults && importResults.length > 0 && (
-              <div className="p-4 bg-gray-700 rounded-lg">
-                <h3 className="text-lg font-semibold text-white mb-3">
-                  {t.decks.importResults || 'Import Results'}
-                </h3>
-                <div className="space-y-2 max-h-48 overflow-y-auto">
-                  {importResults.map((result, index) => (
-                    <div
-                      key={index}
-                      className={`flex items-center gap-2 text-sm ${
-                        result.found ? 'text-green-400' : 'text-red-400'
-                      }`}
-                    >
-                      <span>{result.found ? '✓' : '✗'}</span>
-                      <span>
-                        {result.quantity > 0 && `${result.quantity}x `}
-                        {result.name}
+            {importResults && importResults.length > 0 && (() => {
+              const notFoundCards = importResults.filter(r => !r.found);
+              const allFound = notFoundCards.length === 0;
+
+              if (allFound) {
+                // All cards found - show success message
+                return (
+                  <div className="p-4 bg-green-900/30 border border-green-500/50 rounded-lg">
+                    <div className="flex items-center gap-2 text-green-400">
+                      <span>✓</span>
+                      <span className="font-medium">
+                        {t.decks.importAllCardsFound || `All ${importResults.length} cards found!`}
                       </span>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
+                  </div>
+                );
+              } else {
+                // Some cards not found - show only errors
+                return (
+                  <div className="p-4 bg-red-900/30 border border-red-500/50 rounded-lg">
+                    <h3 className="text-lg font-semibold text-red-400 mb-2">
+                      {t.decks.importCardsNotFound || 'Cards not found'}
+                    </h3>
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {notFoundCards.map((result, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-2 text-sm text-red-400"
+                        >
+                          <span>✗</span>
+                          <span>
+                            {result.quantity > 0 && `${result.quantity}x `}
+                            {result.name}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+            })()}
 
-            {/* Import Errors */}
-            {importErrors.length > 0 && (
-              <div className="p-4 bg-red-900/30 border border-red-500/50 rounded-lg">
-                <h3 className="text-lg font-semibold text-red-400 mb-2">
-                  {t.decks.importErrors || 'Errors'}
-                </h3>
-                <div className="space-y-1 max-h-48 overflow-y-auto">
-                  {importErrors.map((error, index) => (
-                    <p key={index} className="text-sm text-red-300">
-                      {error}
-                    </p>
-                  ))}
+            {/* Format Errors (not card-not-found errors, those are shown above) */}
+            {importErrors.length > 0 && (() => {
+              const formatErrors = importErrors.filter(e => !e.includes('not found'));
+              if (formatErrors.length === 0) return null;
+              return (
+                <div className="p-4 bg-yellow-900/30 border border-yellow-500/50 rounded-lg">
+                  <h3 className="text-lg font-semibold text-yellow-400 mb-2">
+                    {t.decks.importFormatErrors || 'Format errors'}
+                  </h3>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {formatErrors.map((error, index) => (
+                      <p key={index} className="text-sm text-yellow-300">
+                        {error}
+                      </p>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Buttons */}
             <div className="flex gap-4">

@@ -15,7 +15,6 @@ import type { DeckFiltersType } from '../components/decks/DeckFilters';
 import { DeckFiltersContent } from '../components/decks/DeckFiltersContent';
 import { MobileDecksBar } from '../components/decks/MobileDecksBar';
 import { CreateDeckModal } from '../components/decks/CreateDeckModal';
-import { ImportDecksModal } from '../components/decks/ImportDecksModal';
 import { BottomSheet } from '../components/collection/BottomSheet';
 import { DeckFormat, type DeckWithCards, type DeckSummary } from '../types/deck.types';
 import { LORCANA_COLORS } from '../types/card.types';
@@ -90,8 +89,8 @@ function DecksPageContent() {
   const { isSelected, toggleDeckSelection, canSelectMore } = useDeckCompare();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('community');
   const [sortOption, setSortOption] = useState<SortOption>('default');
   const [deckFilters, setDeckFilters] = useState<DeckFiltersType>({
@@ -218,6 +217,12 @@ function DecksPageContent() {
     return userTeams.memberTeams.length > 0 || !!userTeams.createdTeam;
   }, [userTeams]);
 
+  // Get user's team ID (prioritize created team, then first member team)
+  const userTeamId = useMemo(() => {
+    if (!userTeams) return undefined;
+    return userTeams.createdTeam?.id || userTeams.memberTeams[0]?.id;
+  }, [userTeams]);
+
   // Build query params for team decks
   const teamDecksQueryParams = {
     format: deckFilters.format,
@@ -305,14 +310,25 @@ function DecksPageContent() {
     navigate(`/decks/${deckId}?tab=edit`);
   };
 
-  const handleExportAllDecks = () => {
-    // Export is only for "My Decks" which are DeckWithCards
-    if (!allDecks || allDecks.length === 0) return;
+  const handleExportAllDecks = async () => {
+    // Export is only for "My Decks"
+    if (!allDecks || allDecks.length === 0 || isExporting) return;
 
-    // Cast to DeckWithCards[] since this is only called for myDecks tab
-    const jsonContent = exportDecksAsJSON(allDecks as DeckWithCards[]);
-    const filename = `my_lorcahub_decks_${new Date().toISOString().split('T')[0]}.json`;
-    downloadJSON(jsonContent, filename);
+    setIsExporting(true);
+    try {
+      // Fetch full deck data for each deck (allDecks only has DeckSummary without deckCards)
+      const fullDecks = await Promise.all(
+        allDecks.map(deck => deckService.getDeckById(deck.id))
+      );
+
+      const jsonContent = exportDecksAsJSON(fullDecks);
+      const filename = `my_lorcahub_decks_${new Date().toISOString().split('T')[0]}.json`;
+      downloadJSON(jsonContent, filename);
+    } catch (error) {
+      console.error('Failed to export decks:', error);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   // Infinite scroll: observe the loadMoreRef element
@@ -354,29 +370,25 @@ function DecksPageContent() {
         <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">{t.decks.title}</h1>
           <div className="flex flex-wrap gap-3">
-            {/* Import decks button */}
-            {user && (
-              <button
-                onClick={() => setIsImportModalOpen(true)}
-                className="px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white text-sm rounded-lg font-medium transition-all transform hover:scale-105 shadow-lg flex items-center gap-2"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                {t.decks.import}
-              </button>
-            )}
             {/* Export all decks button - only visible in "My Decks" tab */}
             {activeTab === 'myDecks' && user && decks && decks.length > 0 && (
               <button
                 onClick={handleExportAllDecks}
-                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white text-sm rounded-lg font-medium transition-all transform hover:scale-105 shadow-lg flex items-center gap-2"
+                disabled={isExporting}
+                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white text-sm rounded-lg font-medium transition-all transform hover:scale-105 shadow-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span className="md:hidden">{t.decks.export}</span>
-                <span className="hidden md:inline">{t.decks.exportAllDecks}</span>
+                {isExporting ? (
+                  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                )}
+                <span className="md:hidden">{isExporting ? '...' : t.decks.export}</span>
+                <span className="hidden md:inline">{isExporting ? t.decks.exporting || 'Exporting...' : t.decks.exportAllDecks}</span>
               </button>
             )}
             <button
@@ -491,6 +503,7 @@ function DecksPageContent() {
                   isSelected={isSelected(deck.id)}
                   onToggleSelect={toggleDeckSelection}
                   canSelectMore={canSelectMore()}
+                  userTeamId={activeTab === 'myDecks' ? userTeamId : undefined}
                 />
               ))}
             </div>
@@ -582,15 +595,6 @@ function DecksPageContent() {
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={handleDeckCreated}
-      />
-
-      {/* Import decks modal */}
-      <ImportDecksModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ['decks'] });
-        }}
       />
 
       {/* Floating compare button */}

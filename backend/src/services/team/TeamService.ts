@@ -979,8 +979,9 @@ export class TeamService {
 
   /**
    * Create invite link (RECRUITER+)
+   * @param expiresAt - Date for expiration, null for no expiration, undefined for default (7 days)
    */
-  static async createInvite(teamId: string, userId: string, expiresAt?: Date) {
+  static async createInvite(teamId: string, userId: string, expiresAt?: Date | null) {
     // Check if user can manage invites (RECRUITER+)
     const canManage = await this.canManageInvites(teamId, userId);
     if (!canManage) {
@@ -999,8 +1000,8 @@ export class TeamService {
       where: { teamId },
     });
 
-    // Set expiration to 7 days from now if not provided
-    const finalExpiresAt = expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    // expiresAt: null = no expiration, undefined = default 7 days, Date = specific date
+    const finalExpiresAt = expiresAt === null ? null : (expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
 
     const invite = await prisma.teamInvite.create({
       data: {
@@ -1008,6 +1009,42 @@ export class TeamService {
         creatorId: userId,
         expiresAt: finalExpiresAt,
       },
+    });
+
+    return invite;
+  }
+
+  /**
+   * Update invite expiration date (RECRUITER+)
+   * @param expiresAt - Date for expiration, null for no expiration
+   */
+  static async updateInvite(teamId: string, userId: string, expiresAt: Date | null) {
+    // Check if user can manage invites (RECRUITER+)
+    const canManage = await this.canManageInvites(teamId, userId);
+    if (!canManage) {
+      const teamExists = await prisma.team.findUnique({
+        where: { id: teamId },
+        select: { id: true },
+      });
+      if (!teamExists) {
+        throw new Error('TEAM_NOT_FOUND');
+      }
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Find existing invite
+    const existingInvite = await prisma.teamInvite.findFirst({
+      where: { teamId },
+    });
+
+    if (!existingInvite) {
+      throw new Error('INVITE_NOT_FOUND');
+    }
+
+    // Update the expiration date
+    const invite = await prisma.teamInvite.update({
+      where: { id: existingInvite.id },
+      data: { expiresAt },
     });
 
     return invite;
@@ -1405,6 +1442,104 @@ export class TeamService {
   }
 
   /**
+   * Transfer team ownership to another member
+   * Only the current CREATOR can transfer ownership
+   * The new owner must be an existing team member
+   * The old creator becomes ADMINISTRATOR
+   */
+  static async transferOwnership(teamId: string, newOwnerUserId: string, actorUserId: string) {
+    // Get team and verify actor is creator
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+      select: { id: true, creatorId: true },
+    });
+
+    if (!team) {
+      throw new Error('TEAM_NOT_FOUND');
+    }
+
+    if (team.creatorId !== actorUserId) {
+      throw new Error('ONLY_CREATOR_CAN_TRANSFER_OWNERSHIP');
+    }
+
+    // Cannot transfer to yourself
+    if (newOwnerUserId === actorUserId) {
+      throw new Error('CANNOT_TRANSFER_TO_SELF');
+    }
+
+    // Verify new owner is an existing team member
+    const newOwnerMember = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId: newOwnerUserId } },
+      select: { id: true, role: true },
+    });
+
+    if (!newOwnerMember) {
+      throw new Error('NEW_OWNER_NOT_A_MEMBER');
+    }
+
+    // Get old creator's member record
+    const oldCreatorMember = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId: actorUserId } },
+      select: { id: true },
+    });
+
+    if (!oldCreatorMember) {
+      throw new Error('CREATOR_MEMBER_NOT_FOUND');
+    }
+
+    // Execute transfer in a transaction
+    const result = await prisma.$transaction(async (tx) => {
+      // Update team creator
+      await tx.team.update({
+        where: { id: teamId },
+        data: { creatorId: newOwnerUserId },
+      });
+
+      // Update new owner's role to CREATOR
+      await tx.teamMember.update({
+        where: { id: newOwnerMember.id },
+        data: { role: TeamMemberRole.CREATOR },
+      });
+
+      // Update old creator's role to ADMINISTRATOR
+      await tx.teamMember.update({
+        where: { id: oldCreatorMember.id },
+        data: { role: TeamMemberRole.ADMINISTRATOR },
+      });
+
+      // Return updated team
+      return tx.team.findUnique({
+        where: { id: teamId },
+        include: {
+          creator: {
+            select: {
+              id: true,
+              username: true,
+              discordUsername: true,
+              avatar: true,
+            },
+          },
+          members: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  username: true,
+                  discordUsername: true,
+                  avatar: true,
+                },
+              },
+            },
+            orderBy: [{ role: 'desc' }, { joinedAt: 'asc' }],
+          },
+        },
+      });
+    });
+
+    return result;
+  }
+
+  /**
    * Check if a user is a member of a team
    */
   static async isTeamMember(teamId: string, userId: string): Promise<boolean> {
@@ -1613,5 +1748,58 @@ export class TeamService {
     });
 
     return updatedQuestions;
+  }
+
+  /**
+   * Unshare a deck from the team
+   * Sets sharedWithTeam = false on the deck
+   * Allowed for: MODERATOR+ OR the deck owner (if they are a team member)
+   */
+  static async unshareDeckFromTeam(teamId: string, deckId: string, actorUserId: string) {
+    // Verify team exists
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+      select: { id: true },
+    });
+
+    if (!team) {
+      throw new Error('TEAM_NOT_FOUND');
+    }
+
+    // Get the deck
+    const deck = await prisma.deck.findUnique({
+      where: { id: deckId },
+      select: { id: true, userId: true, sharedWithTeam: true },
+    });
+
+    if (!deck) {
+      throw new Error('DECK_NOT_FOUND');
+    }
+
+    // Check if deck owner is a team member
+    const deckOwnerMember = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId: deck.userId } },
+    });
+
+    if (!deckOwnerMember) {
+      throw new Error('DECK_OWNER_NOT_IN_TEAM');
+    }
+
+    // Check authorization: either deck owner OR MODERATOR+
+    const isDeckOwner = deck.userId === actorUserId;
+    const actorRole = await this.getMemberRole(teamId, actorUserId);
+    const isModerator = this.hasMinimumRole(actorRole, TeamMemberRole.MODERATOR);
+
+    if (!isDeckOwner && !isModerator) {
+      throw new Error('UNAUTHORIZED');
+    }
+
+    // Update the deck to unshare it
+    await prisma.deck.update({
+      where: { id: deckId },
+      data: { sharedWithTeam: false },
+    });
+
+    return { success: true };
   }
 }

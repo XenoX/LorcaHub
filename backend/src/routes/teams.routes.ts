@@ -59,11 +59,19 @@ const reorderQuestionsSchema = z.object({
 });
 
 const createInviteSchema = z.object({
-  expiresAt: z.string().datetime().optional(),
+  expiresAt: z.string().datetime().optional().nullable(),
+});
+
+const updateInviteSchema = z.object({
+  expiresAt: z.string().datetime().nullable(),
 });
 
 const assignRoleSchema = z.object({
   role: z.enum(['RECRUITER', 'MODERATOR', 'ADMINISTRATOR', 'MEMBER']),
+});
+
+const transferOwnershipSchema = z.object({
+  newOwnerUserId: z.string().min(1),
 });
 
 // Public route: Get teams list with filters
@@ -378,6 +386,36 @@ router.post('/:id/leave', authenticate, async (req: AuthRequest, res: Response) 
   }
 });
 
+// Protected route: Transfer ownership (CREATOR only)
+router.post('/:id/transfer-ownership', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const validatedData = transferOwnershipSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const team = await TeamService.transferOwnership(id, validatedData.newOwnerUserId, userId);
+
+    res.json(team);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'ONLY_CREATOR_CAN_TRANSFER_OWNERSHIP') {
+      return res.status(403).json({ error: 'ONLY_CREATOR_CAN_TRANSFER_OWNERSHIP' });
+    }
+    if (error.message === 'CANNOT_TRANSFER_TO_SELF') {
+      return res.status(400).json({ error: 'CANNOT_TRANSFER_TO_SELF' });
+    }
+    if (error.message === 'NEW_OWNER_NOT_A_MEMBER') {
+      return res.status(400).json({ error: 'NEW_OWNER_NOT_A_MEMBER' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Protected route: Get existing invite (creator only)
 router.get('/:id/invites', authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -409,11 +447,14 @@ router.post('/:id/invites', authenticate, async (req: AuthRequest, res: Response
     const validatedData = createInviteSchema.parse(req.body);
     const userId = req.user!.id;
 
-    const invite = await TeamService.createInvite(
-      id,
-      userId,
-      validatedData.expiresAt ? new Date(validatedData.expiresAt) : undefined
-    );
+    // Handle null (no expiration), undefined (default 7 days), or specific date
+    const expiresAt = validatedData.expiresAt === null
+      ? null
+      : validatedData.expiresAt
+        ? new Date(validatedData.expiresAt)
+        : undefined;
+
+    const invite = await TeamService.createInvite(id, userId, expiresAt);
 
     res.status(201).json(invite);
   } catch (error: any) {
@@ -422,6 +463,34 @@ router.post('/:id/invites', authenticate, async (req: AuthRequest, res: Response
     }
     if (error.message === 'UNAUTHORIZED') {
       return res.status(403).json({ error: 'UNAUTHORIZED_CREATE_INVITE' });
+    }
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
+    }
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Protected route: Update invite expiration (RECRUITER+)
+router.put('/:id/invites', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const validatedData = updateInviteSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const expiresAt = validatedData.expiresAt ? new Date(validatedData.expiresAt) : null;
+    const invite = await TeamService.updateInvite(id, userId, expiresAt);
+
+    res.json(invite);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED_UPDATE_INVITE' });
+    }
+    if (error.message === 'INVITE_NOT_FOUND') {
+      return res.status(404).json({ error: 'INVITE_NOT_FOUND' });
     }
     if (error.name === 'ZodError') {
       return res.status(400).json({ error: 'INVALID_DATA', details: error.errors });
@@ -562,6 +631,32 @@ router.get('/:id/decks', authenticate, async (req: AuthRequest, res: Response) =
     res.json(result);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
+  }
+});
+
+// Unshare a deck from the team (MODERATOR+)
+router.post('/:id/decks/:deckId/unshare', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id: teamId, deckId } = req.params;
+    const userId = req.userId!;
+
+    const result = await TeamService.unshareDeckFromTeam(teamId, deckId, userId);
+
+    res.json(result);
+  } catch (error: any) {
+    if (error.message === 'TEAM_NOT_FOUND') {
+      return res.status(404).json({ error: 'TEAM_NOT_FOUND' });
+    }
+    if (error.message === 'DECK_NOT_FOUND') {
+      return res.status(404).json({ error: 'DECK_NOT_FOUND' });
+    }
+    if (error.message === 'UNAUTHORIZED') {
+      return res.status(403).json({ error: 'UNAUTHORIZED' });
+    }
+    if (error.message === 'DECK_OWNER_NOT_IN_TEAM') {
+      return res.status(400).json({ error: 'DECK_OWNER_NOT_IN_TEAM' });
+    }
+    res.status(500).json({ error: error.message });
   }
 });
 

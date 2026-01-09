@@ -87,7 +87,7 @@ export const teams = {
   inviteUrl: 'Invite URL',
   copyInvite: 'Copy Link',
   inviteCopied: 'Link Copied!',
-  inviteExpiration: 'Expiration (optional)',
+  inviteExpiration: 'Expiration date',
   inviteExpiresAt: 'Valid until {date}',
   generate: 'Generate',
   close: 'Close',
@@ -97,6 +97,9 @@ export const teams = {
   inviteRegenerateWarning: '⚠️ If you regenerate the link, the current link will no longer work.',
   regenerateInvite: 'Regenerate',
   inviteRegenerated: 'Invite link regenerated successfully',
+  expired: 'Expired',
+  noExpiration: 'No expiration (valid forever)',
+  inviteUpdated: 'Expiration date updated',
 
   // Confirmations
   confirmLeave: 'Are you sure you want to leave this team?',
@@ -143,6 +146,9 @@ export const teams = {
   onlyCreatorCanAssignAdmin: 'Only the creator can assign administrator role',
   cannotManageEqualOrHigherRole: 'Cannot manage members with equal or higher role',
   cannotAssignEqualOrHigherRole: 'Cannot assign a role equal or higher than yours',
+  onlyCreatorCanTransferOwnership: 'Only the creator can transfer ownership',
+  cannotTransferToSelf: 'You cannot transfer ownership to yourself',
+  newOwnerNotAMember: 'The new owner must be a team member',
 
   // Success messages
   teamCreated: 'Team created successfully',
@@ -154,6 +160,13 @@ export const teams = {
   memberRemoved: 'Member removed',
   roleAssigned: 'Role assigned successfully',
   roleRemoved: 'Role removed successfully',
+  transferOwnership: 'Transfer Ownership',
+  transferOwnershipTitle: 'Transfer Ownership',
+  transferOwnershipConfirm: 'Are you sure you want to transfer ownership to {username}? You will become an Administrator.',
+  confirmTransfer: 'Transfer',
+  ownershipTransferred: 'Ownership transferred successfully',
+  unshareDeck: 'Unshare from team',
+  deckUnshared: 'Deck unshared from team',
   leftTeam: 'You left the team',
   joinedTeam: 'You joined the team',
   joiningTeam: 'Joining team...',
@@ -212,4 +225,6 @@ export const teams = {
   freeMessage: 'Message (optional)',
   answerPlaceholder: 'Your answer...',
   missingRequiredAnswer: 'Please answer all required questions',
+  formPreview: 'Form Preview',
+  noQuestionsPreview: 'Add questions to see the preview',
 };

@@ -209,6 +209,8 @@ export interface UpdateTournamentData {
   checkInStartMinutes?: number;
   checkInEndMinutes?: number;
   publicDecklists?: boolean;
+  requireDeckRegistration?: boolean;
+  requireApproval?: boolean;
 }
 
 export interface RegisterParticipantData {

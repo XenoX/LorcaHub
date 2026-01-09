@@ -117,6 +117,22 @@ export const teamService = {
   },
 
   /**
+   * Transfer team ownership (CREATOR only)
+   */
+  async transferOwnership(teamId: string, newOwnerUserId: string): Promise<Team> {
+    const response = await api.post<Team>(`/teams/${teamId}/transfer-ownership`, { newOwnerUserId });
+    return response.data;
+  },
+
+  /**
+   * Unshare a deck from the team (MODERATOR+)
+   */
+  async unshareDeck(teamId: string, deckId: string): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean }>(`/teams/${teamId}/decks/${deckId}/unshare`);
+    return response.data;
+  },
+
+  /**
    * Get existing invite for a team (creator only)
    */
   async getTeamInvite(id: string): Promise<TeamInvite | null> {
@@ -133,10 +149,22 @@ export const teamService = {
 
   /**
    * Create invite link (creator only)
+   * @param expiresAt - Date for expiration, null for no expiration, undefined for default (7 days)
    */
-  async createInvite(id: string, expiresAt?: Date): Promise<TeamInvite> {
+  async createInvite(id: string, expiresAt?: Date | null): Promise<TeamInvite> {
     const response = await api.post<TeamInvite>(`/teams/${id}/invites`, {
-      expiresAt: expiresAt?.toISOString(),
+      expiresAt: expiresAt === null ? null : expiresAt?.toISOString(),
+    });
+    return response.data;
+  },
+
+  /**
+   * Update invite expiration (RECRUITER+)
+   * @param expiresAt - Date for expiration, null for no expiration
+   */
+  async updateInvite(id: string, expiresAt: Date | null): Promise<TeamInvite> {
+    const response = await api.put<TeamInvite>(`/teams/${id}/invites`, {
+      expiresAt: expiresAt?.toISOString() ?? null,
     });
     return response.data;
   },

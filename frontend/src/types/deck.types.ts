@@ -74,6 +74,7 @@ export interface DeckSummary {
   colors: string[];
   youtubeUrl: string | null;
   isPublic: boolean;
+  sharedWithTeam?: boolean;
   updatedAt: Date;
   format: DeckFormat;
   user: {
