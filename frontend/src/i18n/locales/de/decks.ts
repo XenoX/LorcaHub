@@ -355,7 +355,7 @@ export const decks = {
     totalCards: 'Gesamtkarten',
     uniqueCards: 'Einzigartige Karten',
     averageCost: 'Durchschnittliche Kosten',
-    manaCurve: 'Mana-Kurve',
+    manaCurve: 'Kostenkurve',
     typeDistribution: 'Typverteilung',
     inkableDistribution: 'Tintenbare Karten',
     inkable: 'Tintenbar',
