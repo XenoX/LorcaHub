@@ -9,6 +9,8 @@ export interface DeckImportData {
   colors: string[];
   archetypes?: string[];
   cards: { cardId: string; quantity: number }[];
+  isPublic?: boolean;
+  sharedWithTeam?: boolean;
 }
 
 export interface CardSearchResult {

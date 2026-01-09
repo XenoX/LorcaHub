@@ -302,7 +302,7 @@ export const decks = {
   importPasteCardList: 'Paste card list',
   importDeckName: 'Deck name (optional)',
   importDeckNamePlaceholder: 'Leave empty for default name',
-  importTextFormat: 'Format: "2 Mickey Mouse - Brave Little Tailor" (one card per line). Works with any language!',
+  importTextFormat: 'Works with any language!',
   importTextPlaceholder: '2 Mickey Mouse - Brave Little Tailor\n4 Smash\n3 Elsa - Snow Queen',
   importResults: 'Import Results',
   importErrors: 'Errors',
@@ -316,6 +316,9 @@ export const decks = {
   importNoTextProvided: 'Please paste card list.',
   importSuccessMessage: 'Deck ready to import',
   importNoCardsFound: 'No cards were found. Please check the card names.',
+  importAllCardsFound: 'All cards found!',
+  importCardsNotFound: 'Cards not found',
+  importFormatErrors: 'Format errors',
   // Bulk import
   singleImport: 'Single Deck',
   bulkImport: 'Bulk Import',
