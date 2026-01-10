@@ -28,7 +28,7 @@ const DEFAULT_RATES: ExchangeRates = {
 };
 
 // API endpoint (rates are cached in Redis server-side for 4 hours)
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 // Create context
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
@@ -48,10 +48,16 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
   const currency: Currency = (user?.preferredCurrency as Currency) || 'EUR';
 
   // Fetch exchange rates from our backend (cached in Redis for 4 hours)
+  // Only fetch if user's currency is not EUR (prices are already in EUR)
   useEffect(() => {
+    if (currency === 'EUR') {
+      setIsLoading(false);
+      return;
+    }
+
     const fetchRates = async () => {
       try {
-        const response = await fetch(`${API_URL}/exchange-rates`);
+        const response = await fetch(`${API_URL}/api/exchange-rates`);
         const data = await response.json();
 
         if (data.rates) {
@@ -70,7 +76,7 @@ export function CurrencyProvider({ children }: CurrencyProviderProps) {
     };
 
     fetchRates();
-  }, []);
+  }, [currency]);
 
   // Format price with currency conversion
   const formatPrice = useCallback((

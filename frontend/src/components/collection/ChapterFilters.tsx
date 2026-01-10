@@ -20,6 +20,7 @@ export interface ChapterFiltersType {
   collectionMode?: CollectionMode;
   playsetQuantity?: number;
   showMode?: ShowMode;
+  considerReprints?: boolean;
 }
 
 interface ChapterFiltersProps {

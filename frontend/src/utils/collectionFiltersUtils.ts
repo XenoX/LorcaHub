@@ -60,6 +60,11 @@ export function countActiveCollectionFilters(filters: CollectionFilters): number
     count++;
   }
 
+  // Check if considerReprints is active
+  if (filters.considerReprints) {
+    count++;
+  }
+
   return count;
 }
 
