@@ -155,6 +155,7 @@ describe('Collection Routes', () => {
           rarities: undefined,
           types: undefined,
           costs: undefined,
+          considerReprints: false,
         },
         'fr'
       );
@@ -199,6 +200,7 @@ describe('Collection Routes', () => {
           rarities: ['LEGENDARY', 'RARE'],
           types: ['CHARACTER'],
           costs: [3, 4, 5],
+          considerReprints: false,
         },
         'en'
       );
@@ -434,7 +436,7 @@ describe('Collection Routes', () => {
         vi.fn()
       );
 
-      expect(mockGetChapterCards).toHaveBeenCalledWith('user-123', '1');
+      expect(mockGetChapterCards).toHaveBeenCalledWith('user-123', '1', false);
       expect(jsonMock).toHaveBeenCalledWith(mockChapterCards);
     });
 
@@ -713,7 +715,7 @@ describe('Collection Routes', () => {
         vi.fn()
       );
 
-      expect(mockGetPublicChapterCards).toHaveBeenCalledWith('user-456', '1');
+      expect(mockGetPublicChapterCards).toHaveBeenCalledWith('user-456', '1', false);
       expect(jsonMock).toHaveBeenCalledWith(mockCards);
     });
 
