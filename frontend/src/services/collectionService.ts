@@ -13,6 +13,7 @@ export interface BulkAddOptions {
   setCodes?: string[];
   rarities?: string[];
   foilMode: 'all' | 'foil' | 'non-foil';
+  considerReprints?: boolean;
 }
 
 export interface BulkPreviewResult {
@@ -67,6 +68,10 @@ class CollectionService {
 
     if (filters.costs && filters.costs.length > 0) {
       params.costs = filters.costs.join(',');
+    }
+
+    if (filters.considerReprints) {
+      params.considerReprints = 'true';
     }
 
     const response = await api.get<SetCollectionStats[]>('/collection/stats', { params });
@@ -259,8 +264,12 @@ class CollectionService {
   /**
    * Get all cards from a chapter with user's collection quantities
    */
-  async getChapterCards(setCode: string): Promise<ChapterCardsResponse> {
-    const response = await api.get<ChapterCardsResponse>(`/collection/chapter/${setCode}`);
+  async getChapterCards(setCode: string, considerReprints: boolean = false): Promise<ChapterCardsResponse> {
+    const params: Record<string, string> = {};
+    if (considerReprints) {
+      params.considerReprints = 'true';
+    }
+    const response = await api.get<ChapterCardsResponse>(`/collection/chapter/${setCode}`, { params });
     return response.data;
   }
 
@@ -299,6 +308,10 @@ class CollectionService {
       params.costs = filters.costs.join(',');
     }
 
+    if (filters.considerReprints) {
+      params.considerReprints = 'true';
+    }
+
     const response = await api.get<SetCollectionStats[]>(`/collection/public/${userId}/stats`, { params });
     return response.data;
   }
@@ -306,8 +319,12 @@ class CollectionService {
   /**
    * Get all cards from a public chapter with user's collection quantities
    */
-  async getPublicChapterCards(userId: string, setCode: string): Promise<ChapterCardsResponse> {
-    const response = await api.get<ChapterCardsResponse>(`/collection/public/${userId}/chapter/${setCode}`);
+  async getPublicChapterCards(userId: string, setCode: string, considerReprints: boolean = false): Promise<ChapterCardsResponse> {
+    const params: Record<string, string> = {};
+    if (considerReprints) {
+      params.considerReprints = 'true';
+    }
+    const response = await api.get<ChapterCardsResponse>(`/collection/public/${userId}/chapter/${setCode}`, { params });
     return response.data;
   }
 

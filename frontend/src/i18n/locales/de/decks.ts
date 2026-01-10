@@ -86,6 +86,8 @@ export const decks = {
   averageCost: 'Durchschnittliche Kosten',
   costCurve: 'Kostenkurve',
   estimatedPrice: 'Geschätzter Preis',
+  remaining: 'übrig',
+  remainingPriceTooltip: 'Preis der fehlenden Karten um das Deck zu vervollständigen',
   characterAverages: 'Charakter-Durchschnitte',
   avgStrength: 'Durchschn. Stärke',
   avgWillpower: 'Durchschn. Willenskraft',

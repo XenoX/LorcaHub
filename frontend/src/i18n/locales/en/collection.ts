@@ -200,6 +200,8 @@ export const collection = {
     cancel: 'Cancel',
     addCards: 'Add cards',
     adding: 'Adding...',
+    considerReprints: 'Consider reprints',
+    considerReprintsHint: 'Cards with the same name across different chapters are treated as one card. If you already own enough copies of one version, other versions won\'t be added.',
   },
   // Clear list
   clearWishlist: 'Clear wishlist',
@@ -215,4 +217,8 @@ export const collection = {
     list: 'List view',
     image: 'Image view',
   },
+  // Reprint mode
+  considerReprints: 'Consider reprints',
+  considerReprintsHint: 'Count cards owned in other chapters with the same name',
+  ownedViaReprintHint: '{count} owned via other chapters',
 };

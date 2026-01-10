@@ -200,6 +200,8 @@ export const collection = {
       cancel: 'Annulla',
       addCards: 'Aggiungi carte',
       adding: 'Aggiunta in corso...',
+      considerReprints: 'Considera le ristampe',
+      considerReprintsHint: 'Le carte con lo stesso nome in capitoli diversi sono trattate come una sola carta. Se possiedi già abbastanza copie di una versione, le altre versioni non verranno aggiunte.',
     },
     // Clear list
     clearWishlist: 'Svuota lista',
@@ -215,4 +217,8 @@ export const collection = {
       list: 'Vista elenco',
       image: 'Vista immagini',
     },
+    // Reprint mode
+    considerReprints: 'Considera le ristampe',
+    considerReprintsHint: 'Conta le carte possedute in altri capitoli con lo stesso nome',
+    ownedViaReprintHint: '{count} posseduta/e tramite altri capitoli',
   };

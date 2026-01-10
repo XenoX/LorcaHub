@@ -3,6 +3,7 @@ import { CardRarity, CardType } from '@/types/card.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { FoilModeFilter } from './filters/FoilModeFilter';
 import { CollectionModeFilter } from './filters/CollectionModeFilter';
+import { ReprintModeFilter } from './filters/ReprintModeFilter';
 import { CardTypesFilter } from './filters/CardTypesFilter';
 import { ColorsFilter } from './filters/ColorsFilter';
 import { RaritiesFilter } from './filters/RaritiesFilter';
@@ -24,6 +25,7 @@ export interface ChapterFiltersType {
   collectionMode?: CollectionMode;
   playsetQuantity?: number;
   showMode?: ShowMode;
+  considerReprints?: boolean;
 }
 
 interface FilterDrawerContentProps {
@@ -94,6 +96,12 @@ export function FilterDrawerContent({
           playsetQuantity={filters.playsetQuantity || 4}
           onChange={(value) => handleChange({ collectionMode: value })}
           onPlaysetQuantityChange={(quantity) => handleChange({ playsetQuantity: quantity })}
+        />
+
+        {/* Reprint Mode */}
+        <ReprintModeFilter
+          value={filters.considerReprints || false}
+          onChange={(value) => handleChange({ considerReprints: value || undefined })}
         />
 
         {/* Show Mode (Chapter only) */}

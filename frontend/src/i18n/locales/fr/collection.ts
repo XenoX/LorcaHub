@@ -200,6 +200,8 @@ export const collection = {
     cancel: 'Annuler',
     addCards: 'Ajouter les cartes',
     adding: 'Ajout en cours...',
+    considerReprints: 'Considérer les réimpressions',
+    considerReprintsHint: 'Les cartes ayant le même nom dans différents chapitres sont considérées comme une seule carte. Si vous possédez déjà assez d\'exemplaires d\'une version, les autres versions ne seront pas ajoutées.',
   },
   // Clear list
   clearWishlist: 'Vider la liste',
@@ -215,4 +217,8 @@ export const collection = {
     list: 'Vue liste',
     image: 'Vue image',
   },
+  // Reprint mode
+  considerReprints: 'Considérer les réimpressions',
+  considerReprintsHint: 'Compte les cartes possédées dans d\'autres chapitres avec le même nom',
+  ownedViaReprintHint: '{count} possédée(s) via d\'autres chapitres',
 };

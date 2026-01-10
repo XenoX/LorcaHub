@@ -75,6 +75,7 @@ export interface CollectionFilters {
   rarities?: CardRarity[];
   types?: CardType[];
   costs?: number[];
+  considerReprints?: boolean;
 }
 
 export interface CardWithCollectionInfo {
@@ -85,6 +86,7 @@ export interface CardWithCollectionInfo {
   wishFoilQuantity?: number;
   tradeQuantity?: number;
   tradeFoilQuantity?: number;
+  ownedViaReprint?: number;
 }
 
 export interface ChapterCardsResponse {
