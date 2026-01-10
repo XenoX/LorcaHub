@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
@@ -1007,6 +1007,26 @@ export function DeckBuilderPage() {
     return sum + (price !== null ? price * dc.quantity : 0);
   }, 0);
 
+  // Calculate price of missing cards (cards not fully owned in collection)
+  const missingCardsPrice = useMemo(() => {
+    if (!collectionStats || !user) return null;
+
+    return mainDeckCards.reduce((sum, dc) => {
+      const cardCollectionInfo = collectionStats.cards.find(c => c.cardId === dc.cardId);
+      const totalOwned = cardCollectionInfo ? cardCollectionInfo.quantityOwned + cardCollectionInfo.foilQuantityOwned : 0;
+      const missing = Math.max(0, dc.quantity - totalOwned);
+
+      if (missing === 0) return sum;
+
+      const prices = dc.card.cardMarketPrices?.find(p => p.language === language) || dc.card.cardMarketPrices?.[0];
+      const trend = prices?.trend ?? null;
+      const low = prices?.low ?? null;
+      const price = (trend !== null && Number(trend) > 0) ? trend : low;
+
+      return sum + (price !== null ? price * missing : 0);
+    }, 0);
+  }, [collectionStats, user, mainDeckCards, language]);
+
   // Calculate validity in both formats
   const { coreValid, infinityValid } = deck ? calculateDeckFormatValidity(deck) : { coreValid: false, infinityValid: false };
 
@@ -1473,6 +1493,26 @@ export function DeckBuilderPage() {
                     <img src={inkcostIcon} alt="Non-inkable" className="w-4 h-4" />
                     <span>{nonInkableCount}</span>
                   </div>
+
+                  {/* Deck price */}
+                  {totalDeckPrice > 0 && (
+                    <div className="flex items-center gap-1 text-sm -mt-0.5">
+                      <span
+                        className="text-amber-400 cursor-help"
+                        title={t.collection?.totalPriceTooltip || 'Estimated price based on CardMarket trend prices (or minimum price if trend unavailable). Shipping fees not included.'}
+                      >
+                        {formatPrice(totalDeckPrice)}
+                      </span>
+                      {missingCardsPrice !== null && missingCardsPrice > 0 && collectionStats && collectionStats.percentage > 0 && collectionStats.percentage < 100 && (
+                        <span
+                          className="text-orange-400 text-xs cursor-help"
+                          title={t.decks.remainingPriceTooltip}
+                        >
+                          ({t.decks.remaining}: {formatPrice(missingCardsPrice)})
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Session count - only shown if canViewSessions and > 0 */}
                   {canViewSessions && deck.sessionCount !== undefined && deck.sessionCount > 0 && (
@@ -3289,14 +3329,6 @@ export function DeckBuilderPage() {
                       <CardStackIcon className="w-4 h-4" />
                       <span>{t.decks.totalCards}</span>
                     </div>
-                    {totalDeckPrice > 0 && (
-                      <span
-                        className="text-amber-400 font-semibold cursor-help"
-                        title={t.collection?.totalPriceTooltip || 'Estimated price based on CardMarket trend prices (or minimum price if trend unavailable). Shipping fees not included.'}
-                      >
-                        {formatPrice(totalDeckPrice)}
-                      </span>
-                    )}
                   </div>
                   <div className="text-2xl font-bold text-white">{totalCards} / 60</div>
                   <div className="w-full bg-gray-700 rounded-full h-2 mt-2">
