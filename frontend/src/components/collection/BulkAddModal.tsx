@@ -37,6 +37,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
   const [selectedSets, setSelectedSets] = useState<string[]>([]);
   const [selectedRarities, setSelectedRarities] = useState<CardRarity[]>([]);
   const [foilMode, setFoilMode] = useState<FoilMode>('all');
+  const [considerReprints, setConsiderReprints] = useState(false);
 
   // State for preview and submission
   const [preview, setPreview] = useState<BulkPreviewResult | null>(null);
@@ -51,6 +52,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
       setSelectedSets([]);
       setSelectedRarities([]);
       setFoilMode('all');
+      setConsiderReprints(false);
       setPreview(null);
       setError(null);
     }
@@ -79,8 +81,9 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
       setCodes: selectedSets.length > 0 ? selectedSets : undefined,
       rarities: selectedRarities.length > 0 ? selectedRarities : undefined,
       foilMode,
+      considerReprints: mode === 'wishlist' ? considerReprints : undefined,
     };
-  }, [threshold, selectedSets, selectedRarities, foilMode]);
+  }, [threshold, selectedSets, selectedRarities, foilMode, considerReprints, mode]);
 
   // Fetch preview with debounce
   useEffect(() => {
@@ -106,7 +109,7 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [isOpen, threshold, selectedSets, selectedRarities, foilMode, mode, buildOptions, t]);
+  }, [isOpen, threshold, selectedSets, selectedRarities, foilMode, considerReprints, mode, buildOptions, t]);
 
   // Handle submit
   const handleSubmit = async () => {
@@ -181,14 +184,14 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
 
   return (
     <div
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-start md:items-center justify-center z-50 p-0 md:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+        className="bg-gray-800 fixed inset-0 md:static md:max-h-[90vh] md:max-w-3xl md:rounded-lg overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-6">
+        <div className="p-4 md:p-6">
           {/* Header */}
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-white">{modalTitle}</h2>
@@ -344,6 +347,27 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
                 </button>
               </div>
             </div>
+
+            {/* Consider reprints - only show for wishlist mode */}
+            {mode === 'wishlist' && (
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="considerReprints"
+                  checked={considerReprints}
+                  onChange={(e) => setConsiderReprints(e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-gray-600 bg-gray-700 text-pink-600 focus:ring-pink-500"
+                />
+                <div>
+                  <label htmlFor="considerReprints" className="text-sm font-medium text-gray-300 cursor-pointer">
+                    {t.collection?.bulkAdd?.considerReprints || 'Consider reprints'}
+                  </label>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {t.collection?.bulkAdd?.considerReprintsHint || 'Cards with the same name across different chapters are treated as one card. If you already own enough copies of one version, other versions won\'t be added.'}
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="border-t border-gray-700" />
 
