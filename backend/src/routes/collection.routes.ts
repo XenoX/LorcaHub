@@ -228,7 +228,7 @@ router.post('/wishlist/bulk/preview', authenticate, async (req: AuthRequest, res
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { threshold, setCodes, rarities, foilMode } = req.body;
+    const { threshold, setCodes, rarities, foilMode, considerReprints } = req.body;
 
     if (typeof threshold !== 'number' || threshold < 0) {
       return res.status(400).json({ error: 'Invalid threshold value' });
@@ -239,6 +239,7 @@ router.post('/wishlist/bulk/preview', authenticate, async (req: AuthRequest, res
       setCodes: setCodes || undefined,
       rarities: rarities || undefined,
       foilMode: foilMode || 'all',
+      considerReprints: considerReprints || false,
     };
 
     const result = await collectionService.previewWishlistBulk(userId, options);
@@ -260,7 +261,7 @@ router.post('/wishlist/bulk', authenticate, async (req: AuthRequest, res: Respon
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { threshold, setCodes, rarities, foilMode } = req.body;
+    const { threshold, setCodes, rarities, foilMode, considerReprints } = req.body;
 
     if (typeof threshold !== 'number' || threshold < 0) {
       return res.status(400).json({ error: 'Invalid threshold value' });
@@ -271,6 +272,7 @@ router.post('/wishlist/bulk', authenticate, async (req: AuthRequest, res: Respon
       setCodes: setCodes || undefined,
       rarities: rarities || undefined,
       foilMode: foilMode || 'all',
+      considerReprints: considerReprints || false,
     };
 
     const result = await collectionService.executeWishlistBulk(userId, options);

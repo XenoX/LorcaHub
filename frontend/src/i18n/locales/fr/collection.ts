@@ -200,6 +200,8 @@ export const collection = {
     cancel: 'Annuler',
     addCards: 'Ajouter les cartes',
     adding: 'Ajout en cours...',
+    considerReprints: 'Considérer les réimpressions',
+    considerReprintsHint: 'Les cartes ayant le même nom dans différents chapitres sont considérées comme une seule carte. Si vous possédez déjà assez d\'exemplaires d\'une version, les autres versions ne seront pas ajoutées.',
   },
   // Clear list
   clearWishlist: 'Vider la liste',

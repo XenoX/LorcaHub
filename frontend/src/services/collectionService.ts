@@ -13,6 +13,7 @@ export interface BulkAddOptions {
   setCodes?: string[];
   rarities?: string[];
   foilMode: 'all' | 'foil' | 'non-foil';
+  considerReprints?: boolean;
 }
 
 export interface BulkPreviewResult {
