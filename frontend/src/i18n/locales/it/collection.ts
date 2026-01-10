@@ -217,4 +217,8 @@ export const collection = {
       list: 'Vista elenco',
       image: 'Vista immagini',
     },
+    // Reprint mode
+    considerReprints: 'Considera le ristampe',
+    considerReprintsHint: 'Conta le carte possedute in altri capitoli con lo stesso nome',
+    ownedViaReprintHint: '{count} posseduta/e tramite altri capitoli',
   };

@@ -45,6 +45,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
       types,
       costs,
       language = 'fr',
+      considerReprints,
     } = req.query;
 
     const filters = {
@@ -57,6 +58,7 @@ router.get('/stats', authenticate, async (req: AuthRequest, res: Response) => {
       rarities: rarities ? (rarities as string).split(',') as any[] : undefined,
       types: types ? (types as string).split(',') : undefined,
       costs: costs ? (costs as string).split(',').map(Number) : undefined,
+      considerReprints: considerReprints === 'true',
     };
 
     const stats = await collectionService.getCollectionStats(userId, filters, language as string);
@@ -557,8 +559,9 @@ router.get('/chapter/:setCode', authenticate, async (req: AuthRequest, res: Resp
     }
 
     const { setCode } = req.params;
+    const { considerReprints } = req.query;
 
-    const cards = await collectionService.getChapterCards(userId, setCode);
+    const cards = await collectionService.getChapterCards(userId, setCode, considerReprints === 'true');
 
     res.json(cards);
   } catch (error) {
@@ -648,6 +651,7 @@ router.get('/public/:userId/stats', async (req: Request, res: Response) => {
       types,
       costs,
       language = 'fr',
+      considerReprints,
     } = req.query;
 
     const filters = {
@@ -660,6 +664,7 @@ router.get('/public/:userId/stats', async (req: Request, res: Response) => {
       rarities: rarities ? (rarities as string).split(',') as any[] : undefined,
       types: types ? (types as string).split(',') : undefined,
       costs: costs ? (costs as string).split(',').map(Number) : undefined,
+      considerReprints: considerReprints === 'true',
     };
 
     const stats = await collectionService.getPublicCollectionStats(userId, filters, language as string);
@@ -743,8 +748,9 @@ router.get('/public/:userId/special', async (req: Request, res: Response) => {
 router.get('/public/:userId/chapter/:setCode', async (req: Request, res: Response) => {
   try {
     const { userId, setCode } = req.params;
+    const { considerReprints } = req.query;
 
-    const cards = await collectionService.getPublicChapterCards(userId, setCode);
+    const cards = await collectionService.getPublicChapterCards(userId, setCode, considerReprints === 'true');
 
     res.json(cards);
   } catch (error: any) {

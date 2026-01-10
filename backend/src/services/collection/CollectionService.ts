@@ -42,6 +42,7 @@ export interface CollectionFilters {
   rarities?: CardRarity[];
   types?: string[];
   costs?: number[];
+  considerReprints?: boolean;
 }
 
 export interface BulkAddOptions {
@@ -370,6 +371,7 @@ export class CollectionService {
       rarities,
       types,
       costs,
+      considerReprints = false,
     } = filters;
 
     // Standard rarities (non-foil progress bar)
@@ -483,6 +485,10 @@ export class CollectionService {
         rarity: true,
         hasNonFoil: true,
         hasFoil: true,
+        translations: considerReprints ? {
+          where: { language: 'en' },
+          select: { fullName: true },
+        } : false,
       },
     });
 
@@ -493,6 +499,35 @@ export class CollectionService {
         cardsBySet.set(card.setCode, []);
       }
       cardsBySet.get(card.setCode)!.push(card);
+    }
+
+    // Build reprint ownership map if considerReprints is enabled
+    // Maps fullName (lowercase) -> total owned quantity across all reprints
+    const reprintOwnershipMap = new Map<string, number>();
+    if (considerReprints) {
+      for (const card of allCards) {
+        // Only group standard rarities (not special cards)
+        if (!standardRarities.includes(card.rarity) || isPromoCard(card)) continue;
+
+        const translations = (card as any).translations;
+        const fullName = translations?.[0]?.fullName?.toLowerCase();
+        if (!fullName) continue;
+
+        const collectionItem = collectionMap.get(card.id);
+        if (!collectionItem) continue;
+
+        let owned = 0;
+        if (foilMode === 'all') {
+          owned = collectionItem.quantity + collectionItem.foilQuantity;
+        } else if (foilMode === 'foil') {
+          owned = collectionItem.foilQuantity;
+        } else {
+          owned = collectionItem.quantity;
+        }
+
+        const currentTotal = reprintOwnershipMap.get(fullName) || 0;
+        reprintOwnershipMap.set(fullName, currentTotal + owned);
+      }
     }
 
     // Calculate stats for each set
@@ -585,23 +620,38 @@ export class CollectionService {
 
       for (const card of allStandardCards) {
         const collectionItem = collectionMap.get(card.id);
-        if (!collectionItem) continue;
 
-        // Calculate price for this card
-        setTotalPrice += calculateItemPrice(collectionItem);
+        // Calculate price only for cards actually owned in this set (not reprints)
+        if (collectionItem) {
+          setTotalPrice += calculateItemPrice(collectionItem);
+        }
 
-        if (foilMode === 'all') {
-          if (collectionItem.quantity + collectionItem.foilQuantity >= requiredQuantity) {
-            standardOwned++;
+        // Check if card is owned (with or without reprints)
+        let isOwned = false;
+
+        if (considerReprints) {
+          // Use reprint ownership map
+          const translations = (card as any).translations;
+          const fullName = translations?.[0]?.fullName?.toLowerCase();
+          if (fullName) {
+            const totalReprintOwned = reprintOwnershipMap.get(fullName) || 0;
+            isOwned = totalReprintOwned >= requiredQuantity;
           }
-        } else if (foilMode === 'foil') {
-          if (collectionItem.foilQuantity >= requiredQuantity) {
-            standardOwned++;
+        } else {
+          // Original logic - check individual card
+          if (collectionItem) {
+            if (foilMode === 'all') {
+              isOwned = collectionItem.quantity + collectionItem.foilQuantity >= requiredQuantity;
+            } else if (foilMode === 'foil') {
+              isOwned = collectionItem.foilQuantity >= requiredQuantity;
+            } else {
+              isOwned = collectionItem.quantity >= requiredQuantity;
+            }
           }
-        } else { // non-foil
-          if (collectionItem.quantity >= requiredQuantity) {
-            standardOwned++;
-          }
+        }
+
+        if (isOwned) {
+          standardOwned++;
         }
       }
 
@@ -1493,7 +1543,7 @@ export class CollectionService {
    * Get all cards from a chapter with user's collection quantities
    * Optimized: only select fields needed by frontend
    */
-  async getChapterCards(userId: string, setCode: string) {
+  async getChapterCards(userId: string, setCode: string, considerReprints: boolean = false) {
     // Get set information from Redis cache
     const set = await ReferenceDataCacheService.getSetByCodeWithTranslations(setCode);
 
@@ -1548,11 +1598,94 @@ export class CollectionService {
       userCollection.map(item => [item.cardId, item])
     );
 
+    // Build reprint ownership map if considerReprints is enabled
+    // Maps fullName (lowercase) -> total owned via OTHER chapters (not this one)
+    const reprintOwnershipMap = new Map<string, number>();
+
+    if (considerReprints) {
+      // Standard rarities that can have reprints
+      const REPRINT_ELIGIBLE_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'SUPER_RARE', 'LEGENDARY'];
+
+      // Get fullNames of reprint-eligible cards in this chapter
+      const fullNamesToFind: string[] = [];
+      for (const card of cards) {
+        if (!REPRINT_ELIGIBLE_RARITIES.includes(card.rarity)) continue;
+        const enTranslation = card.translations.find(t => t.language === 'en');
+        if (enTranslation?.fullName) {
+          fullNamesToFind.push(enTranslation.fullName);
+        }
+      }
+
+      if (fullNamesToFind.length > 0) {
+        // Find all cards with matching fullNames across ALL sets
+        const reprintTranslations = await prisma.cardTranslation.findMany({
+          where: {
+            language: 'en',
+            fullName: { in: fullNamesToFind },
+          },
+          select: {
+            cardId: true,
+            fullName: true,
+            card: {
+              select: {
+                id: true,
+                setCode: true,
+                rarity: true,
+              },
+            },
+          },
+        });
+
+        // Get card IDs for reprints (excluding current set)
+        const reprintCardIds = reprintTranslations
+          .filter(t => t.card.setCode !== setCode && REPRINT_ELIGIBLE_RARITIES.includes(t.card.rarity))
+          .map(t => t.cardId);
+
+        if (reprintCardIds.length > 0) {
+          // Get user's collection for reprint cards
+          const reprintCollection = await prisma.userCardCollection.findMany({
+            where: {
+              userId,
+              cardId: { in: reprintCardIds },
+            },
+          });
+
+          const reprintCollectionMap = new Map(
+            reprintCollection.map(item => [item.cardId, item])
+          );
+
+          // Build the ownership map
+          for (const t of reprintTranslations) {
+            if (t.card.setCode === setCode) continue; // Skip cards from current set
+            if (!REPRINT_ELIGIBLE_RARITIES.includes(t.card.rarity)) continue;
+
+            const collectionItem = reprintCollectionMap.get(t.cardId);
+            if (!collectionItem) continue;
+
+            const owned = collectionItem.quantity + collectionItem.foilQuantity;
+            const fullNameLower = t.fullName.toLowerCase();
+            const currentTotal = reprintOwnershipMap.get(fullNameLower) || 0;
+            reprintOwnershipMap.set(fullNameLower, currentTotal + owned);
+          }
+        }
+      }
+    }
+
     // Build response with collection info and set data
     return {
       set,
       cards: cards.map(card => {
         const collectionItem = collectionMap.get(card.id);
+
+        // Calculate ownedViaReprint if considerReprints is enabled
+        let ownedViaReprint = 0;
+        if (considerReprints) {
+          const enTranslation = card.translations.find(t => t.language === 'en');
+          if (enTranslation?.fullName) {
+            ownedViaReprint = reprintOwnershipMap.get(enTranslation.fullName.toLowerCase()) || 0;
+          }
+        }
+
         return {
           card,
           quantity: collectionItem?.quantity || 0,
@@ -1561,6 +1694,7 @@ export class CollectionService {
           wishFoilQuantity: collectionItem?.wishFoilQuantity || 0,
           tradeQuantity: collectionItem?.tradeQuantity || 0,
           tradeFoilQuantity: collectionItem?.tradeFoilQuantity || 0,
+          ownedViaReprint,
         };
       }),
     };
@@ -1591,12 +1725,12 @@ export class CollectionService {
   /**
    * Get public chapter cards (only if collection is public)
    */
-  async getPublicChapterCards(userId: string, setCode: string) {
+  async getPublicChapterCards(userId: string, setCode: string, considerReprints: boolean = false) {
     const isPublic = await this.isCollectionPublic(userId);
     if (!isPublic) {
       throw new Error('Collection is not public');
     }
-    return this.getChapterCards(userId, setCode);
+    return this.getChapterCards(userId, setCode, considerReprints);
   }
 
   /**

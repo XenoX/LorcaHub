@@ -4,12 +4,14 @@ import { CardWithCollectionInfo } from '@/types/collection.types';
 import { collectionService } from '@/services/collectionService';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { RarityIcon } from '@/components/cards/RarityIcon';
+import { Link2 } from 'lucide-react';
 import type { Card } from '@/types/card.types';
 
 interface ChapterCardItemProps {
   cardInfo: CardWithCollectionInfo;
   readOnly?: boolean;
   onCardClick?: (card: Card) => void;
+  showReprintIndicator?: boolean;
 }
 
 // Color to border color mapping
@@ -22,9 +24,9 @@ const COLOR_BORDERS: Record<string, string> = {
   'Steel': 'border-gray-400',
 };
 
-export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: ChapterCardItemProps) {
-  const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity } = cardInfo;
-  const { language } = useLanguage();
+export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showReprintIndicator = false }: ChapterCardItemProps) {
+  const { card, quantity: initialQuantity, foilQuantity: initialFoilQuantity, ownedViaReprint } = cardInfo;
+  const { language, t } = useLanguage();
   const queryClient = useQueryClient();
 
   const [quantity, setQuantity] = useState(initialQuantity);
@@ -209,6 +211,17 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick }: Cha
               )}
             </div>
           </div>
+
+        {/* Owned via reprint indicator */}
+        {showReprintIndicator && (ownedViaReprint ?? 0) > 0 && (
+          <div
+            className="flex items-center gap-0.5 flex-shrink-0 text-cyan-400 cursor-help"
+            title={t.collection?.ownedViaReprintHint?.replace('{count}', String(ownedViaReprint)) || `${ownedViaReprint} owned via other chapters`}
+          >
+            <Link2 className="w-3 h-3" />
+            <span className="text-xs font-bold">{ownedViaReprint}</span>
+          </div>
+        )}
 
         {/* Normal quantity counter (only if card has non-foil version) */}
         {showNonFoilCounter && (

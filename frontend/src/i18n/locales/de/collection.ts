@@ -217,4 +217,8 @@ export const collection = {
     list: 'Listenansicht',
     image: 'Bildansicht',
   },
+  // Reprint mode
+  considerReprints: 'Neudrucke berücksichtigen',
+  considerReprintsHint: 'Zählt Karten, die in anderen Kapiteln mit demselben Namen vorhanden sind',
+  ownedViaReprintHint: '{count} über andere Kapitel besessen',
 };

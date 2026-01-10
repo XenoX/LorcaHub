@@ -45,8 +45,8 @@ export function ChapterCardsPage() {
 
   // Load all cards once
   const { data: chapterData, isLoading, isError, refetch } = useQuery({
-    queryKey: ['chapterCards', setCode],
-    queryFn: () => collectionService.getChapterCards(setCode!),
+    queryKey: ['chapterCards', setCode, filters.considerReprints],
+    queryFn: () => collectionService.getChapterCards(setCode!, filters.considerReprints || false),
     enabled: !!setCode,
   });
 
@@ -131,7 +131,7 @@ export function ChapterCardsPage() {
   // Filter cards client-side (includes showMode filter)
   const filteredCards = useMemo(() => {
     return availableCards.filter((cardInfo) => {
-      const { card, quantity, foilQuantity } = cardInfo;
+      const { card, quantity, foilQuantity, ownedViaReprint } = cardInfo;
 
       // Collection filters (foilMode, collectionMode, showMode)
       const foilMode = filters.foilMode || 'all';
@@ -155,6 +155,11 @@ export function ChapterCardsPage() {
         } else { // 'non-foil'
           ownedQuantity = quantity;
         }
+      }
+
+      // Add ownedViaReprint if considerReprints is enabled
+      if (filters.considerReprints && ownedViaReprint) {
+        ownedQuantity += ownedViaReprint;
       }
 
       // Filter based on showMode
@@ -226,6 +231,7 @@ export function ChapterCardsPage() {
     rarities: filters.rarities,
     types: filters.types,
     costs: filters.costs,
+    considerReprints: filters.considerReprints,
   };
 
   return (
@@ -400,7 +406,7 @@ export function ChapterCardsPage() {
           viewMode === 'list' ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-0.5">
               {filteredCards.map((cardInfo) => (
-                <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
+                <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} showReprintIndicator={filters.considerReprints} />
               ))}
             </div>
           ) : (
