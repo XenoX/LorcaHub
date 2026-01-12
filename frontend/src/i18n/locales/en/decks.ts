@@ -41,6 +41,7 @@ export const decks = {
   moveToDeck: 'Add to deck',
   sideboardLimit: 'Limit: 15 cards',
   makePublic: 'Make this deck public',
+  makePublicNote: 'Public decks appear in the community list. All decks remain accessible via their direct link.',
   publicDeck: 'Public deck',
   publicDeckDescription: 'Public decks can be liked and viewed by other users',
   sharedWithTeam: 'Shared with team',
