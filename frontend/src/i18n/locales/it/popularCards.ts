@@ -40,6 +40,7 @@ export const popularCards = {
 
   // Legend
   percentageLegend: 'La % indica la proporzione di mazzi validi (in questo formato) contenenti questa carta, tra quelli con almeno uno dei suoi colori.',
+  recencyNote: 'Basato sui mazzi creati o modificati negli ultimi 3 mesi.',
 
   // Loading
   loading: 'Caricamento carte popolari...',

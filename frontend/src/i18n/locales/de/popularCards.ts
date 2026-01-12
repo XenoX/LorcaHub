@@ -40,6 +40,7 @@ export const popularCards = {
 
   // Legend
   percentageLegend: 'Der % zeigt den Anteil der gültigen Decks (in diesem Format), die diese Karte enthalten, unter denen mit mindestens einer ihrer Farben.',
+  recencyNote: 'Basierend auf Decks, die in den letzten 3 Monaten erstellt oder geändert wurden.',
 
   // Loading
   loading: 'Lade beliebte Karten...',
