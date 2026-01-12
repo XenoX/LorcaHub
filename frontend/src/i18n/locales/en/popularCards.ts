@@ -40,6 +40,7 @@ export const popularCards = {
 
   // Legend
   percentageLegend: 'The % indicates the proportion of valid decks (in this format) containing this card, among those with at least one of its colors.',
+  recencyNote: 'Based on decks created or modified in the last 3 months.',
 
   // Loading
   loading: 'Loading popular cards...',

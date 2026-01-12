@@ -191,9 +191,12 @@ export function PopularCardsPage() {
             )}
           </p>
           {/* Legend */}
-          <div className="flex items-center justify-center gap-2 mt-3 text-sm text-gray-500">
-            <Info size={14} className="flex-shrink-0" />
-            <span>{t.popularCards.percentageLegend}</span>
+          <div className="flex flex-col items-center gap-1 mt-3 text-sm text-gray-500">
+            <div className="flex items-center gap-2">
+              <Info size={14} className="flex-shrink-0" />
+              <span>{t.popularCards.percentageLegend}</span>
+            </div>
+            <span className="text-gray-600">{t.popularCards.recencyNote}</span>
           </div>
         </div>
 

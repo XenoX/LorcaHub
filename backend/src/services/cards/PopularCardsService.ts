@@ -40,6 +40,9 @@ const CACHE_PREFIX = 'popular-cards:';
 const CACHE_META_KEY = 'popular-cards:meta';
 const CACHE_TTL = 43200; // 12 hours
 
+// Only consider decks from the last 3 months for popularity calculation
+const DECK_RECENCY_MONTHS = 3;
+
 // Standard rarities to prioritize for display (over enchanted, iconic, special, epic)
 const STANDARD_RARITIES = new Set<CardRarity>([
   'COMMON',
@@ -187,6 +190,10 @@ export class PopularCardsService {
     const popularityResults: CachedPopularCard[] = [];
     const totalDecksByColorsAndFormat = new Map<string, number>();
 
+    // Calculate the date threshold for recent decks (3 months ago)
+    const recencyDate = new Date();
+    recencyDate.setMonth(recencyDate.getMonth() - DECK_RECENCY_MONTHS);
+
     for (const [fullName, { cardIds, representativeCard }] of cardsByFullName) {
       const cardColors = representativeCard.colors;
       const isCoreCard = representativeCard.coreAllowed;
@@ -198,6 +205,7 @@ export class PopularCardsService {
           isValid: true,
           format: targetDeckFormat,
           colors: { hasSome: cardColors },
+          updatedAt: { gte: recencyDate },
           deckCards: {
             some: {
               cardId: { in: cardIds },
@@ -217,6 +225,7 @@ export class PopularCardsService {
             isValid: true,
             format: targetDeckFormat,
             colors: { hasSome: cardColors },
+            updatedAt: { gte: recencyDate },
           },
         });
         totalDecksByColorsAndFormat.set(colorCacheKey, totalDecks);
