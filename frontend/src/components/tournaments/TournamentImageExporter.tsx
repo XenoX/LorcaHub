@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import html2canvas from 'html2canvas';
-import QRCode from 'qrcode';
 import type { Tournament, TournamentStanding } from '../../types/tournament.types';
 import { translations } from '../../i18n/translations';
 import type { Language } from '../../i18n/translations';
-import { MapPin, Layers, DollarSign, User, Printer } from 'lucide-react';
+import { MapPin, Layers, DollarSign, User, Printer, Clock, FileCheck, Hash, Wifi, Store } from 'lucide-react';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import amberIcon from '@/assets/icons/colors/amber.svg';
 import amethystIcon from '@/assets/icons/colors/amethyst.svg';
@@ -147,24 +146,7 @@ export function TournamentImageExporter({
   onPreviewGenerated,
 }: TournamentImageExporterProps) {
   const [isReady, setIsReady] = useState(false);
-  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const t = translations[language as Language] || translations.fr;
-
-  // Generate QR code for non-completed tournaments
-  useEffect(() => {
-    const isCompleted = tournament.status === 'COMPLETED';
-    if (!isCompleted) {
-      const tournamentUrl = `${window.location.origin}/tournaments/${tournament.id}`;
-      QRCode.toDataURL(tournamentUrl, {
-        width: 200,
-        margin: 1,
-        color: {
-          dark: '#FFFFFF',
-          light: '#00000000',
-        },
-      }).then(setQrCodeDataUrl).catch(console.error);
-    }
-  }, [tournament.id, tournament.status]);
 
   // Set ready after mount
   useEffect(() => {
@@ -413,6 +395,15 @@ export function TournamentImageExporter({
                   valueColor="#C4B5FD"
                 />
 
+                {/* Play type */}
+                <InfoCard
+                  icon={tournament.playType === 'REMOTE' ? <Wifi style={{ width: 24, height: 24, color: '#FFFFFF' }} /> : <Store style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                  iconBackground={tournament.playType === 'REMOTE' ? 'linear-gradient(135deg, #3B82F6, #2563EB)' : 'linear-gradient(135deg, #22C55E, #16A34A)'}
+                  label="Type"
+                  value={tournament.playType === 'REMOTE' ? (language === 'fr' ? 'À distance' : 'Remote') : (language === 'fr' ? 'Physique' : 'Physical')}
+                  valueColor={tournament.playType === 'REMOTE' ? '#93C5FD' : '#86EFAC'}
+                />
+
                 {/* Entry fee */}
                 <InfoCard
                   icon={<DollarSign style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
@@ -441,21 +432,38 @@ export function TournamentImageExporter({
                   value={tournament.proxiesAllowed ? (language === 'fr' ? 'Autorisés' : 'Allowed') : (language === 'fr' ? 'Non autorisés' : 'Not allowed')}
                   valueColor={tournament.proxiesAllowed ? '#6EE7B7' : '#FCA5A5'}
                 />
-              </div>
 
-              {/* QR Code */}
-              {qrCodeDataUrl && (
-                <div style={{ textAlign: 'center' }}>
-                  <img
-                    src={qrCodeDataUrl}
-                    alt="QR Code"
-                    style={{ width: 200, height: 200, margin: '0 auto' }}
+                {/* Deck registration */}
+                <InfoCard
+                  icon={<FileCheck style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                  iconBackground={tournament.requireDeckRegistration ? 'linear-gradient(135deg, #F97316, #EA580C)' : 'linear-gradient(135deg, #6B7280, #4B5563)'}
+                  label={language === 'fr' ? 'Enreg. deck' : 'Deck reg.'}
+                  value={tournament.requireDeckRegistration ? (language === 'fr' ? 'Requis' : 'Required') : (language === 'fr' ? 'Non requis' : 'Not required')}
+                  valueColor={tournament.requireDeckRegistration ? '#FDBA74' : '#9CA3AF'}
+                />
+
+                {/* Number of rounds */}
+                {tournament.numberOfRounds && (
+                  <InfoCard
+                    icon={<Hash style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                    iconBackground="linear-gradient(135deg, #EC4899, #DB2777)"
+                    label={language === 'fr' ? 'Rondes' : 'Rounds'}
+                    value={`${tournament.numberOfRounds}`}
+                    valueColor="#F9A8D4"
                   />
-                  <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, marginTop: 8 }}>
-                    {language === 'fr' ? 'Scannez pour vous inscrire' : 'Scan to register'}
-                  </div>
-                </div>
-              )}
+                )}
+
+                {/* Round duration */}
+                {tournament.roundDurationMinutes && (
+                  <InfoCard
+                    icon={<Clock style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                    iconBackground="linear-gradient(135deg, #F59E0B, #D97706)"
+                    label={language === 'fr' ? 'Durée ronde' : 'Round time'}
+                    value={`${tournament.roundDurationMinutes} min`}
+                    valueColor="#FCD34D"
+                  />
+                )}
+              </div>
             </div>
           )}
 
