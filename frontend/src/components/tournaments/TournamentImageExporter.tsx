@@ -6,6 +6,48 @@ import { translations } from '../../i18n/translations';
 import type { Language } from '../../i18n/translations';
 import { MapPin, Layers, DollarSign, User, Printer } from 'lucide-react';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import amberIcon from '@/assets/icons/colors/amber.svg';
+import amethystIcon from '@/assets/icons/colors/amethyst.svg';
+import emeraldIcon from '@/assets/icons/colors/emerald.svg';
+import rubyIcon from '@/assets/icons/colors/ruby.svg';
+import sapphireIcon from '@/assets/icons/colors/sapphire.svg';
+import steelIcon from '@/assets/icons/colors/steel.svg';
+
+// Color icons mapping
+const COLOR_ICONS: Record<string, string> = {
+  Amber: amberIcon,
+  Amethyst: amethystIcon,
+  Emerald: emeraldIcon,
+  Ruby: rubyIcon,
+  Sapphire: sapphireIcon,
+  Steel: steelIcon,
+};
+
+// Official color order for Lorcana
+const COLOR_ORDER = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+
+function sortColors(colors: string[]): string[] {
+  return [...colors].sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b));
+}
+
+// Deck colors component for image export
+function DeckColors({ colors, size = 20 }: { colors: string[]; size?: number }) {
+  if (!colors || colors.length === 0) return null;
+  const sortedColors = sortColors(colors);
+  return (
+    <span style={{ display: 'inline-flex', gap: 4, marginLeft: 8, verticalAlign: 'middle', position: 'relative', top: 8 }}>
+      {sortedColors.map((color) => (
+        <img
+          key={color}
+          src={COLOR_ICONS[color]}
+          alt={color}
+          style={{ width: size, height: size }}
+          crossOrigin="anonymous"
+        />
+      ))}
+    </span>
+  );
+}
 
 // Helper to get full URL for tournament images (handles local paths)
 function getTournamentBannerUrl(imageUrl: string | null | undefined): string {
@@ -205,10 +247,24 @@ export function TournamentImageExporter({
   // Get top 8 players from standings
   const getTop8 = () => {
     if (!standings || standings.length === 0) return [];
-    return standings
-      .filter((s) => s.finalPlacement && s.finalPlacement <= 8)
-      .sort((a, b) => (a.finalPlacement || 99) - (b.finalPlacement || 99))
-      .slice(0, 8);
+
+    // Check if any standing has finalPlacement set (HYBRID/SINGLE_ELIMINATION tournaments)
+    const hasFinalPlacements = standings.some((s) => s.finalPlacement !== null && s.finalPlacement !== undefined);
+
+    if (hasFinalPlacements) {
+      // Use finalPlacement for tournaments with elimination rounds
+      return standings
+        .filter((s) => s.finalPlacement && s.finalPlacement <= 8)
+        .sort((a, b) => (a.finalPlacement || 99) - (b.finalPlacement || 99))
+        .slice(0, 8);
+    } else {
+      // For SWISS tournaments, standings are already sorted by points/tiebreakers
+      // Add a computed placement based on array position
+      return standings.slice(0, 8).map((s, index) => ({
+        ...s,
+        finalPlacement: index + 1,
+      }));
+    }
   };
 
   const top8 = tournament.status === 'COMPLETED' ? getTop8() : [];
@@ -316,7 +372,7 @@ export function TournamentImageExporter({
 
           {/* Date, Format, Match Format and Players count */}
           <div style={{ marginBottom: 24 }}>
-            <span style={{ color: formatGradient.accent, fontSize: 20, fontWeight: 500 }}>
+            <span style={{ color: '#FCD34D', fontSize: 20, fontWeight: 500 }}>
               {formatDate(tournament.startDate)} • {tournament.format} • {tournament.matchFormat}
               {isCompleted && standings && standings.length > 0 && ` • ${standings.length} ${t.tournaments.list?.players || 'players'}`}
               {!isCompleted && ` • ${tournament.maxPlayers} ${t.tournaments.list?.players || 'players'}`}
@@ -418,6 +474,9 @@ export function TournamentImageExporter({
 
                 // Use finalPlacement if set, otherwise use position in standings array (1-indexed)
                 const placement = userStanding.finalPlacement ?? (userStandingIndex + 1);
+                const wins = userStanding.matchWins || 0;
+                const losses = userStanding.matchLosses || 0;
+                const draws = userStanding.matchDraws || 0;
                 return (
                   <div
                     style={{
@@ -430,7 +489,7 @@ export function TournamentImageExporter({
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <tbody>
                         <tr>
-                          <td style={{ width: 48, verticalAlign: 'middle', padding: 0 }}>
+                          <td style={{ width: 48, verticalAlign: 'top', padding: 0 }}>
                             {user.avatar ? (
                               <img
                                 src={user.avatar}
@@ -440,6 +499,7 @@ export function TournamentImageExporter({
                                   height: 48,
                                   borderRadius: '50%',
                                   objectFit: 'cover',
+                                  marginTop: 8,
                                 }}
                                 crossOrigin="anonymous"
                               />
@@ -456,29 +516,40 @@ export function TournamentImageExporter({
                                   color: '#FFFFFF',
                                   fontSize: 20,
                                   fontWeight: 700,
+                                  marginTop: 8,
                                 }}
                               >
                                 {(user.username || user.discordUsername || '?')[0].toUpperCase()}
                               </div>
                             )}
                           </td>
-                          <td style={{ verticalAlign: 'middle', paddingLeft: 12 }}>
-                            <div style={{ color: '#FFFFFF', fontSize: 28, fontWeight: 700, position: 'relative', top: -14 }}>
+                          <td style={{ verticalAlign: 'top', paddingLeft: 12 }}>
+                            <div style={{ color: '#FFFFFF', fontSize: 28, fontWeight: 700, lineHeight: 1, marginTop: -6 }}>
                               {user.username || user.discordUsername || 'Player'}
+                              {tournament.requireDeckRegistration && userStanding.participant?.tournamentDeck?.colors && (
+                                <DeckColors colors={userStanding.participant.tournamentDeck.colors} size={48} />
+                              )}
                             </div>
                           </td>
-                          <td style={{ verticalAlign: 'middle', textAlign: 'right', padding: 0 }}>
-                            <span
+                          <td style={{ verticalAlign: 'top', textAlign: 'right', padding: 0 }}>
+                            <div
                               style={{
                                 color: '#FBBF24',
                                 fontSize: 40,
                                 fontWeight: 800,
-                                position: 'relative',
-                                top: -14,
+                                lineHeight: 1,
+                                marginTop: -14,
                               }}
                             >
                               #{placement}
-                            </span>
+                            </div>
+                            <div style={{ fontSize: 18, fontWeight: 600, marginTop: 14, lineHeight: 1 }}>
+                              <span style={{ color: '#22C55E' }}>{wins}</span>
+                              <span style={{ color: '#6B7280', margin: '0 4px' }}>-</span>
+                              <span style={{ color: '#EF4444' }}>{losses}</span>
+                              <span style={{ color: '#6B7280', margin: '0 4px' }}>-</span>
+                              <span style={{ color: '#9CA3AF' }}>{draws}</span>
+                            </div>
                           </td>
                         </tr>
                       </tbody>
@@ -609,6 +680,9 @@ export function TournamentImageExporter({
                                 }}
                               >
                                 {user?.username || user?.discordUsername || 'Player'}
+                                {tournament.requireDeckRegistration && standing.participant?.tournamentDeck?.colors && (
+                                  <DeckColors colors={standing.participant.tournamentDeck.colors} size={32} />
+                                )}
                               </span>
                             </td>
                           </tr>
