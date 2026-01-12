@@ -41,6 +41,7 @@ export const decks = {
   moveToDeck: 'Ajouter au deck',
   sideboardLimit: 'Limite : 15 cartes',
   makePublic: 'Rendre ce deck public',
+  makePublicNote: 'Les decks publics apparaissent dans la liste communautaire. Tous les decks restent accessibles via leur lien direct.',
   publicDeck: 'Deck public',
   publicDeckDescription: 'Les decks publics peuvent être aimés et consultés par les autres utilisateurs',
   sharedWithTeam: 'Partagé avec l\'équipe',
