@@ -656,6 +656,10 @@ export const tournaments = {
       deleteMessage: 'Sei sicuro di voler eliminare questo round? Tutti i match di questo round saranno eliminati. Questa azione è irreversibile.',
       deleteConfirm: 'Elimina',
       deleteCancel: 'Annulla',
+      deletePublishedTitle: 'Elimina Round Pubblicato',
+      deletePublishedMessage: 'ATTENZIONE: Questo round è già pubblicato e visibile ai giocatori. L\'eliminazione potrebbe interrompere il torneo. Tutti i risultati e le classifiche saranno ricalcolati. Questa azione è irreversibile.',
+      deletePublishedConfirmLabel: 'Digita SUPPRIMER per confermare:',
+      deletePublishedTooltip: 'Elimina questo round pubblicato (azione pericolosa)',
 
       finishTitle: 'Termina Torneo',
       finishMessage: 'Sei sicuro di voler terminare questo torneo? Tutti i round sono completati e la classifica finale sarà bloccata. Questa azione è irreversibile.',

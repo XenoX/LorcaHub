@@ -809,6 +809,7 @@ export function TournamentAdminPage() {
                 canViewDecklists={canViewDecklists}
                 canStartTimer={!!canStartTimer}
                 canAddTimeExtension={!!canAddTimeExtension}
+                canDeletePublishedRound={!!(canEditTournament || isStaffHeadJudge)}
               />
             </div>
           )}
