@@ -1,5 +1,6 @@
 import { useLanguage } from '@/i18n/LanguageContext';
 import { HelpCircle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 
 interface ReprintModeFilterProps {
   value: boolean;
@@ -7,11 +8,63 @@ interface ReprintModeFilterProps {
   className?: string;
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      const userAgent = navigator.userAgent || navigator.vendor;
+      const isMobileDevice = /android|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(
+        userAgent.toLowerCase()
+      );
+      setIsMobile(isMobileDevice);
+    };
+    checkMobile();
+  }, []);
+
+  return isMobile;
+}
+
 export function ReprintModeFilter({ value, onChange, className = '' }: ReprintModeFilterProps) {
   const { t } = useLanguage();
+  const [showTooltip, setShowTooltip] = useState(false);
+  const isMobile = useIsMobile();
+  const tooltipRef = useRef<HTMLDivElement>(null);
+
+  const tooltipText = t.collection?.considerReprintsHint || 'Count cards owned in other chapters with the same name';
+
+  useEffect(() => {
+    if (!isMobile || !showTooltip) return;
+
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (tooltipRef.current && !tooltipRef.current.contains(e.target as Node)) {
+        setShowTooltip(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [isMobile, showTooltip]);
+
+  const handleIconClick = (e: React.MouseEvent) => {
+    if (isMobile) {
+      e.preventDefault();
+      e.stopPropagation();
+      setShowTooltip(!showTooltip);
+    }
+  };
 
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div
+      ref={tooltipRef}
+      className={`relative flex items-center gap-2 ${className}`}
+      onMouseEnter={() => !isMobile && setShowTooltip(true)}
+      onMouseLeave={() => !isMobile && setShowTooltip(false)}
+    >
       <label className="flex items-center gap-2 cursor-pointer">
         <input
           type="checkbox"
@@ -23,9 +76,19 @@ export function ReprintModeFilter({ value, onChange, className = '' }: ReprintMo
           {t.collection?.considerReprints || 'Consider reprints'}
         </span>
       </label>
-      <span title={t.collection?.considerReprintsHint || 'Count cards owned in other chapters with the same name'}>
-        <HelpCircle className="w-4 h-4 text-gray-500 cursor-help" />
-      </span>
+      <button
+        type="button"
+        onClick={handleIconClick}
+        className="p-1 -m-1 cursor-help"
+        aria-label="Help"
+      >
+        <HelpCircle className="w-4 h-4 text-gray-500" />
+      </button>
+      {showTooltip && (
+        <div className="absolute left-0 top-full mt-1 z-50 px-3 py-2 text-sm text-white bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-w-xs">
+          {tooltipText}
+        </div>
+      )}
     </div>
   );
 }
