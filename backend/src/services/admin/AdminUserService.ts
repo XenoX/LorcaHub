@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Prisma } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -7,6 +7,8 @@ export interface UserListFilters {
   role?: 'USER' | 'MODERATOR' | 'ADMIN';
   page?: number;
   limit?: number;
+  sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'createdAt';
+  sortOrder?: 'asc' | 'desc';
 }
 
 export class AdminUserService {
@@ -14,7 +16,7 @@ export class AdminUserService {
    * Get paginated list of users with filters
    */
   static async getAllUsers(filters: UserListFilters = {}) {
-    const { search, role, page = 1, limit = 50 } = filters;
+    const { search, role, page = 1, limit = 50, sortBy = 'createdAt', sortOrder = 'desc' } = filters;
     const skip = (page - 1) * limit;
 
     // Build where clause
@@ -32,7 +34,16 @@ export class AdminUserService {
       where.role = role;
     }
 
-    // Get users with counts
+    // Build orderBy clause for Prisma-supported sorting
+    let orderBy: any = { createdAt: sortOrder };
+    if (sortBy === 'decks') {
+      orderBy = { decks: { _count: sortOrder } };
+    } else if (sortBy === 'createdAt') {
+      orderBy = { createdAt: sortOrder };
+    }
+    // For collection/wishlist/tradelist, we'll sort in memory after fetching
+
+    // Get users with counts and team info
     const [users, total] = await Promise.all([
       prisma.user.findMany({
         where,
@@ -50,31 +61,107 @@ export class AdminUserService {
           _count: {
             select: {
               decks: true,
-              deckLikes: true,
-              collection: true,
-              teamMemberships: true,
             },
           },
+          teamMemberships: {
+            select: {
+              team: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+            take: 1,
+          },
         },
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
+        skip: ['collection', 'wishlist', 'tradelist'].includes(sortBy) ? undefined : skip,
+        take: ['collection', 'wishlist', 'tradelist'].includes(sortBy) ? undefined : limit,
+        orderBy,
       }),
       prisma.user.count({ where }),
     ]);
 
-    return {
-      users: users.map(user => ({
-        ...user,
-        displayName: user.username || user.discordUsername || 'User',
-        stats: {
-          decksCount: user._count.decks,
-          likesCount: user._count.deckLikes,
-          collectionCount: user._count.collection,
-          teamsCount: user._count.teamMemberships,
+    // Get collection/wishlist/tradelist counts in batch
+    const userIds = users.map(u => u.id);
+    let collectionCounts: Array<{
+      userId: string;
+      collectionCount: bigint;
+      wishlistCount: bigint;
+      tradelistCount: bigint;
+    }> = [];
+
+    if (userIds.length > 0) {
+      collectionCounts = await prisma.$queryRaw<
+        Array<{
+          userId: string;
+          collectionCount: bigint;
+          wishlistCount: bigint;
+          tradelistCount: bigint;
+        }>
+      >`
+        SELECT
+          "userId",
+          COUNT(*) FILTER (WHERE "quantity" > 0 OR "foilQuantity" > 0) as "collectionCount",
+          COUNT(*) FILTER (WHERE "wishQuantity" > 0 OR "wishFoilQuantity" > 0) as "wishlistCount",
+          COUNT(*) FILTER (WHERE "tradeQuantity" > 0 OR "tradeFoilQuantity" > 0) as "tradelistCount"
+        FROM "UserCardCollection"
+        WHERE "userId" IN (${Prisma.join(userIds)})
+        GROUP BY "userId"
+      `;
+    }
+
+    // Create a map for quick lookup
+    const countsMap = new Map(
+      collectionCounts.map(c => [
+        c.userId,
+        {
+          collectionCount: Number(c.collectionCount),
+          wishlistCount: Number(c.wishlistCount),
+          tradelistCount: Number(c.tradelistCount),
         },
-        _count: undefined,
-      })),
+      ])
+    );
+
+    // Map users with stats and team name
+    let mappedUsers = users.map(user => ({
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      discordId: user.discordId,
+      discordUsername: user.discordUsername,
+      avatar: user.avatar,
+      role: user.role,
+      preferredLanguage: user.preferredLanguage,
+      isPublicCollection: user.isPublicCollection,
+      createdAt: user.createdAt,
+      displayName: user.username || user.discordUsername || 'User',
+      stats: {
+        decksCount: user._count.decks,
+        collectionCount: countsMap.get(user.id)?.collectionCount ?? 0,
+        wishlistCount: countsMap.get(user.id)?.wishlistCount ?? 0,
+        tradelistCount: countsMap.get(user.id)?.tradelistCount ?? 0,
+      },
+      teamName: user.teamMemberships[0]?.team?.name ?? null,
+    }));
+
+    // Sort by collection/wishlist/tradelist if needed (in memory)
+    if (['collection', 'wishlist', 'tradelist'].includes(sortBy)) {
+      const sortKey =
+        sortBy === 'collection'
+          ? 'collectionCount'
+          : sortBy === 'wishlist'
+            ? 'wishlistCount'
+            : 'tradelistCount';
+      mappedUsers.sort((a, b) => {
+        const diff = a.stats[sortKey] - b.stats[sortKey];
+        return sortOrder === 'asc' ? diff : -diff;
+      });
+      // Apply pagination after sorting
+      mappedUsers = mappedUsers.slice(skip, skip + limit);
+    }
+
+    return {
+      users: mappedUsers,
       pagination: {
         page,
         limit,
