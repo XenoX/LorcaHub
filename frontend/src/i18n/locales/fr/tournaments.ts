@@ -656,6 +656,10 @@ export const tournaments = {
     deleteMessage: 'Êtes-vous sûr de vouloir supprimer cette ronde ? Tous les matchs de cette ronde seront également supprimés. Cette action est irréversible.',
     deleteConfirm: 'Supprimer',
     deleteCancel: 'Annuler',
+    deletePublishedTitle: 'Supprimer une ronde publiée',
+    deletePublishedMessage: 'ATTENTION : Cette ronde est déjà publiée et visible par les joueurs. La supprimer peut perturber le déroulement du tournoi. Tous les résultats et le classement seront recalculés. Cette action est irréversible.',
+    deletePublishedConfirmLabel: 'Tapez SUPPRIMER pour confirmer :',
+    deletePublishedTooltip: 'Supprimer cette ronde publiée (action dangereuse)',
 
     finishTitle: 'Terminer le tournoi',
     finishMessage: 'Êtes-vous sûr de vouloir terminer ce tournoi ? Toutes les rondes sont terminées et le classement final sera figé. Cette action est irréversible.',

@@ -656,6 +656,10 @@ export const tournaments = {
     deleteMessage: 'Sind Sie sicher, dass Sie diese Runde löschen möchten? Alle Matches in dieser Runde werden ebenfalls gelöscht. Diese Aktion ist unumkehrbar.',
     deleteConfirm: 'Löschen',
     deleteCancel: 'Abbrechen',
+    deletePublishedTitle: 'Veröffentlichte Runde löschen',
+    deletePublishedMessage: 'ACHTUNG: Diese Runde ist bereits veröffentlicht und für Spieler sichtbar. Das Löschen kann das Turnier stören. Alle Ergebnisse und Ranglisten werden neu berechnet. Diese Aktion ist unumkehrbar.',
+    deletePublishedConfirmLabel: 'Geben Sie SUPPRIMER ein, um zu bestätigen:',
+    deletePublishedTooltip: 'Diese veröffentlichte Runde löschen (gefährliche Aktion)',
 
     finishTitle: 'Turnier beenden',
     finishMessage: 'Sind Sie sicher, dass Sie dieses Turnier beenden möchten? Alle Runden sind abgeschlossen und die Endwertung wird gesperrt. Diese Aktion ist unumkehrbar.',

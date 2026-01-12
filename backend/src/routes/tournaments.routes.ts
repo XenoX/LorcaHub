@@ -958,13 +958,36 @@ router.post('/:id/rounds/:roundId/start-timer', authenticate, async (req: AuthRe
   }
 });
 
-// Supprimer une ronde (seulement si non publiée)
+// Supprimer une ronde
 router.delete('/:id/rounds/:roundId', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id, roundId } = req.params;
     const userId = req.userId!;
+    const user = req.user;
 
-    await TournamentMatchService.deleteRound(roundId, id, userId);
+    // Check permissions for deleting published rounds
+    const tournament = await prisma.tournament.findUnique({
+      where: { id },
+      include: {
+        staff: {
+          where: { userId },
+        },
+      },
+    });
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    const isCreator = tournament.creatorId === userId;
+    const isStaffAdmin = tournament.staff.some(s => s.roles.includes('ADMIN'));
+    const isStaffHeadJudge = tournament.staff.some(s => s.roles.includes('HEAD_JUDGE'));
+    const isLHAdmin = user?.role === 'ADMIN';
+
+    // Can delete published rounds: creator, staff admin, head judge, or LH admin
+    const canDeletePublished = isCreator || isStaffAdmin || isStaffHeadJudge || isLHAdmin;
+
+    await TournamentMatchService.deleteRound(roundId, id, userId, canDeletePublished);
     res.json({ success: true });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
