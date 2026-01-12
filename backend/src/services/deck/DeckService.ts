@@ -1661,8 +1661,8 @@ export class DeckService {
     });
 
     const currentSideboardCount = sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0);
-    if (currentSideboardCount + quantity > 15) {
-      throw new Error('Sideboard limit is 15 cards');
+    if (currentSideboardCount + quantity > 30) {
+      throw new Error('Sideboard limit is 30 cards');
     }
 
     // Check if card already in sideboard

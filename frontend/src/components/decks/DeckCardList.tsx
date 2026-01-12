@@ -1346,8 +1346,8 @@ export function DeckCardList({ deckCards, onRemoveCard, onAddCard, onMoveToSideb
           {/* Sideboard counter */}
           <div className="flex items-center justify-between p-3 bg-purple-900/20 rounded-lg border border-purple-700/30">
             <span className="text-sm text-purple-300 font-medium">{t.decks.sideboardLimit}</span>
-            <span className={`text-lg font-bold ${sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0) > 15 ? 'text-red-400' : 'text-purple-400'}`}>
-              {sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)}/15
+            <span className={`text-lg font-bold ${sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0) > 30 ? 'text-red-400' : 'text-purple-400'}`}>
+              {sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)}/30
             </span>
           </div>
 

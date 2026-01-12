@@ -5,6 +5,8 @@ import { Footer } from '../../components/layout/Footer';
 import { getUsers, type AdminUser, type Pagination } from '../../services/adminService';
 import { useLanguage } from '../../i18n/LanguageContext';
 
+type SortByType = 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'createdAt';
+
 export function AdminUsersPage() {
   const { t } = useLanguage();
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -17,9 +19,13 @@ export function AdminUsersPage() {
   const [roleFilter, setRoleFilter] = useState<'USER' | 'MODERATOR' | 'ADMIN' | ''>('');
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Sorting
+  const [sortBy, setSortBy] = useState<SortByType>('createdAt');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+
   useEffect(() => {
     loadUsers();
-  }, [search, roleFilter, currentPage]);
+  }, [search, roleFilter, currentPage, sortBy, sortOrder]);
 
   const loadUsers = async () => {
     try {
@@ -29,6 +35,8 @@ export function AdminUsersPage() {
       const params: any = {
         page: currentPage,
         limit: 20,
+        sortBy,
+        sortOrder,
       };
 
       if (search) params.search = search;
@@ -47,24 +55,37 @@ export function AdminUsersPage() {
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
-    setCurrentPage(1); // Reset to first page on search
+    setCurrentPage(1);
   };
 
   const handleRoleFilterChange = (value: string) => {
     setRoleFilter(value as any);
-    setCurrentPage(1); // Reset to first page on filter change
+    setCurrentPage(1);
   };
 
-  const getRoleBadgeColor = (role: string) => {
-    switch (role) {
-      case 'ADMIN':
-        return 'bg-red-500/20 text-red-400 border-red-500/50';
-      case 'MODERATOR':
-        return 'bg-purple-500/20 text-purple-400 border-purple-500/50';
-      default:
-        return 'bg-gray-500/20 text-gray-400 border-gray-500/50';
+  const handleSort = (column: SortByType) => {
+    if (sortBy === column) {
+      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(column);
+      setSortOrder('desc');
     }
+    setCurrentPage(1);
   };
+
+  const SortableHeader = ({ column, label }: { column: SortByType; label: string }) => (
+    <th
+      className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-700 select-none transition-colors"
+      onClick={() => handleSort(column)}
+    >
+      <span className="flex items-center gap-1">
+        {label}
+        {sortBy === column && (
+          <span className="text-purple-400">{sortOrder === 'asc' ? '↑' : '↓'}</span>
+        )}
+      </span>
+    </th>
+  );
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
@@ -172,19 +193,18 @@ export function AdminUsersPage() {
               <table className="w-full">
                 <thead className="bg-gray-750">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.users.username}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      {t.admin.users.role}
+                    <SortableHeader column="decks" label={t.admin.users.decksCount} />
+                    <SortableHeader column="collection" label={t.admin.users.collection} />
+                    <SortableHeader column="wishlist" label={t.admin.users.wishlist} />
+                    <SortableHeader column="tradelist" label={t.admin.users.tradelist} />
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                      {t.admin.users.team}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      {t.admin.users.stats}
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      {t.admin.users.createdAt}
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+                    <SortableHeader column="createdAt" label={t.admin.users.createdAt} />
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.users.actions}
                     </th>
                   </tr>
@@ -192,7 +212,7 @@ export function AdminUsersPage() {
                 <tbody className="divide-y divide-gray-700">
                   {users.map((user) => (
                     <tr key={user.id} className="hover:bg-gray-750 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-4 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           {user.avatar ? (
                             <img
@@ -213,27 +233,25 @@ export function AdminUsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`px-2 py-1 text-xs font-medium rounded-full border ${getRoleBadgeColor(
-                            user.role
-                          )}`}
-                        >
-                          {user.role}
-                        </span>
+                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                        {user.stats.decksCount}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-400">
-                          <div className="flex gap-4">
-                            <span title={t.admin.dashboard.decks}>{user.stats.decksCount} {t.admin.users.decksCount.toLowerCase()}</span>
-                            <span title={t.admin.dashboard.teams}>{user.stats.teamsCount} {t.admin.users.teamsCount.toLowerCase()}</span>
-                          </div>
-                        </div>
+                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                        {user.stats.collectionCount}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-400">
+                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                        {user.stats.wishlistCount}
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                        {user.stats.tradelistCount}
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                        {user.teamName || t.admin.users.noTeam}
+                      </td>
+                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-400">
                         {new Date(user.createdAt).toLocaleDateString('fr-FR')}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      <td className="px-4 py-4 whitespace-nowrap text-sm">
                         <Link
                           to={`/admin/users/${user.id}`}
                           className="text-purple-400 hover:text-purple-300 transition-colors"

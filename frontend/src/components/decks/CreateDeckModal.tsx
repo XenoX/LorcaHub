@@ -604,17 +604,20 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
               </div>
 
               {/* Public deck checkbox */}
-              <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id="isPublic"
-                  checked={isPublic}
-                  onChange={(e) => setIsPublic(e.target.checked)}
-                  className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer"
-                />
-                <label htmlFor="isPublic" className="text-sm font-medium text-gray-300 cursor-pointer">
-                  {t.decks.makePublic}
-                </label>
+              <div>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="isPublic"
+                    checked={isPublic}
+                    onChange={(e) => setIsPublic(e.target.checked)}
+                    className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer"
+                  />
+                  <label htmlFor="isPublic" className="text-sm font-medium text-gray-300 cursor-pointer">
+                    {t.decks.makePublic}
+                  </label>
+                </div>
+                <p className="text-xs text-gray-500 mt-1 ml-8">{t.decks.makePublicNote}</p>
               </div>
 
               {/* Share with team checkbox */}
@@ -868,17 +871,20 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                 </div>
 
                 {/* Public deck checkbox */}
-                <div className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    id="importIsPublic"
-                    checked={importIsPublic}
-                    onChange={(e) => setImportIsPublic(e.target.checked)}
-                    className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer"
-                  />
-                  <label htmlFor="importIsPublic" className="text-sm font-medium text-gray-300 cursor-pointer">
-                    {t.decks.makePublic}
-                  </label>
+                <div>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      id="importIsPublic"
+                      checked={importIsPublic}
+                      onChange={(e) => setImportIsPublic(e.target.checked)}
+                      className="w-5 h-5 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-800 cursor-pointer"
+                    />
+                    <label htmlFor="importIsPublic" className="text-sm font-medium text-gray-300 cursor-pointer">
+                      {t.decks.makePublic}
+                    </label>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1 ml-8">{t.decks.makePublicNote}</p>
                 </div>
 
                 {/* Share with team checkbox */}

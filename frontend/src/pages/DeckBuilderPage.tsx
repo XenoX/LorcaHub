@@ -39,6 +39,7 @@ import { SessionsTab } from '../components/deckPlay/SessionsTab';
 import { ShareSessionsModal } from '../components/deckPlay/ShareSessionsModal';
 import { DeckImageExporter } from '../components/decks/DeckImageExporter';
 import ExportDeckModal from '../components/decks/ExportDeckModal';
+import { MissingCardsModal } from '../components/decks/MissingCardsModal';
 import { CardMentionInput } from '../components/decks/CardMentionInput';
 import { CardReferencedText } from '../components/decks/CardReferencedText';
 import { ReportButton } from '../components/reports/ReportButton';
@@ -277,6 +278,9 @@ export function DeckBuilderPage() {
 
   // State for export modal
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+
+  // State for missing cards modal
+  const [isMissingCardsModalOpen, setIsMissingCardsModalOpen] = useState(false);
 
   // State for export view mode (separate from viewMode, initialized from it)
   const [exportViewMode, setExportViewMode] = useState<'stack' | 'badge' | 'list'>('stack');
@@ -1504,12 +1508,13 @@ export function DeckBuilderPage() {
                         {formatPrice(totalDeckPrice)}
                       </span>
                       {missingCardsPrice !== null && missingCardsPrice > 0 && collectionStats && collectionStats.percentage > 0 && collectionStats.percentage < 100 && (
-                        <span
-                          className="text-orange-400 text-xs cursor-help"
-                          title={t.decks.remainingPriceTooltip}
+                        <button
+                          onClick={() => setIsMissingCardsModalOpen(true)}
+                          className="text-orange-400 text-xs cursor-pointer hover:text-orange-300 hover:underline transition-colors"
+                          title={t.decks.remainingPriceTooltip + ' - ' + (t.decks.clickToViewMissing || 'Click to view missing cards')}
                         >
                           ({t.decks.remaining}: {formatPrice(missingCardsPrice)})
-                        </span>
+                        </button>
                       )}
                     </div>
                   )}
@@ -2899,7 +2904,7 @@ export function DeckBuilderPage() {
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-semibold text-purple-400 uppercase">{t.decks.sideboard}</span>
                               <span className="text-xs text-purple-400">
-                                ({sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)} / 15)
+                                ({sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)} / 30)
                               </span>
                             </div>
                             <div className="flex-1 h-px bg-purple-600"></div>
@@ -3810,6 +3815,17 @@ export function DeckBuilderPage() {
         exportCropCards={showCroppedCards}
         onExportCropCardsChange={setShowCroppedCards}
       />
+
+      {/* Missing cards modal */}
+      {collectionStats && missingCardsPrice !== null && missingCardsPrice > 0 && (
+        <MissingCardsModal
+          isOpen={isMissingCardsModalOpen}
+          onClose={() => setIsMissingCardsModalOpen(false)}
+          mainDeckCards={mainDeckCards}
+          collectionStats={collectionStats}
+          totalMissingPrice={missingCardsPrice}
+        />
+      )}
 
       {/* Share sessions modal - only for owners */}
       {isOwner && id && (
