@@ -368,13 +368,15 @@ router.post('/duel-rooms/cleanup', async (req: AuthRequest, res) => {
  */
 router.get('/users', async (req: AuthRequest, res) => {
   try {
-    const { search, role, page, limit } = req.query;
+    const { search, role, page, limit, sortBy, sortOrder } = req.query;
 
     const result = await AdminUserService.getAllUsers({
       search: search as string,
       role: role as 'USER' | 'MODERATOR' | 'ADMIN',
       page: page ? parseInt(page as string) : undefined,
       limit: limit ? parseInt(limit as string) : undefined,
+      sortBy: sortBy as 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'createdAt',
+      sortOrder: sortOrder as 'asc' | 'desc',
     });
 
     res.json(result);

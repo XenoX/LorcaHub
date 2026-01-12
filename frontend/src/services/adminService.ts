@@ -20,10 +20,11 @@ export interface AdminUser {
   displayName: string;
   stats: {
     decksCount: number;
-    likesCount: number;
     collectionCount: number;
-    teamsCount: number;
+    wishlistCount: number;
+    tradelistCount: number;
   };
+  teamName: string | null;
 }
 
 export interface AdminDeck {
@@ -179,6 +180,8 @@ export async function getUsers(params?: {
   role?: 'USER' | 'MODERATOR' | 'ADMIN';
   page?: number;
   limit?: number;
+  sortBy?: 'decks' | 'collection' | 'wishlist' | 'tradelist' | 'createdAt';
+  sortOrder?: 'asc' | 'desc';
 }) {
   const response = await axios.get<{ users: AdminUser[]; pagination: Pagination }>(
     `${API_URL}/api/admin/users`,
