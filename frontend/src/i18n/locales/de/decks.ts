@@ -39,7 +39,7 @@ export const decks = {
   sideboard: 'Reservebank',
   addToSideboard: 'Zur Reservebank hinzufügen',
   moveToDeck: 'Zum Deck hinzufügen',
-  sideboardLimit: 'Limit: 15 Karten',
+  sideboardLimit: 'Limit: 30 Karten',
   makePublic: 'Dieses Deck öffentlich machen',
   makePublicNote: 'Öffentliche Decks erscheinen in der Community-Liste. Alle Decks bleiben über ihren direkten Link zugänglich.',
   publicDeck: 'Öffentliches Deck',
