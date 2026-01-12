@@ -62,6 +62,7 @@ import {
   Download,
   Settings,
   Crown,
+  UserX,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -667,6 +668,19 @@ export function TournamentAdminPage() {
     return acc;
   }, {} as Record<ParticipantRole, TournamentParticipant[]>);
 
+  // Calculate players who dropped during current round (can be undropped)
+  const currentRoundNumber = tournament?.currentRound ?? 0;
+  const currentRound = rounds.find(r => r.roundNumber === currentRoundNumber);
+  const isCurrentRoundSwiss = currentRound?.roundType === RoundType.SWISS;
+
+  const recentlyDroppedPlayers = tournament?.status === TournamentStatus.ONGOING && isCurrentRoundSwiss
+    ? filteredParticipants?.filter(p => {
+        if (p.role !== ParticipantRole.PLAYER) return false;
+        const playerStanding = standings.find(s => s.participantId === p.id);
+        return playerStanding?.isDropped && playerStanding.droppedAfterRound === currentRoundNumber;
+      }) ?? []
+    : [];
+
   if (tournamentLoading || participantsLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
@@ -944,6 +958,58 @@ export function TournamentAdminPage() {
 
           {activeTab === 'participants' && groupedParticipants && Object.keys(groupedParticipants).length > 0 ? (
             <div className="space-y-6">
+              {/* Section for recently dropped players (can be undropped) */}
+              {recentlyDroppedPlayers.length > 0 && (
+                <div className="bg-amber-900/30 border border-amber-600/50 rounded-xl p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <UserX className="text-amber-400" size={20} />
+                    <h3 className="text-lg font-semibold text-amber-300">
+                      {t.tournaments.admin.recentDropsTitle}
+                    </h3>
+                    <span className="text-amber-400/70 text-sm">({recentlyDroppedPlayers.length})</span>
+                  </div>
+                  <p className="text-sm text-amber-200/70 mb-4">
+                    {t.tournaments.admin.recentDropsDescription}
+                  </p>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {recentlyDroppedPlayers.map((participant) => (
+                      <div
+                        key={participant.id}
+                        className="bg-gray-700/80 rounded-lg p-4 border border-amber-600/30"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Avatar
+                              src={participant.user.avatar}
+                              username={participant.user.username || participant.user.discordUsername}
+                              size="md"
+                            />
+                            <div>
+                              <p className="text-white font-semibold">
+                                {participant.user.username || participant.user.discordUsername || 'Unknown'}
+                              </p>
+                              <p className="text-xs text-gray-400">
+                                R{currentRoundNumber}
+                              </p>
+                            </div>
+                          </div>
+                          {canEditTournament && (
+                            <button
+                              onClick={() => undropMutation.mutate(participant.id)}
+                              disabled={undropMutation.isPending}
+                              className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded flex items-center gap-2 transition disabled:opacity-50"
+                            >
+                              <Undo2 size={14} />
+                              <span className="text-sm">{t.tournaments.admin.cancelDrop}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {Object.entries(groupedParticipants).map(([role, roleParticipants]) => (
                 <div key={role} className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                   <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
@@ -1083,31 +1149,6 @@ export function TournamentAdminPage() {
                               title={t.tournaments.admin.dropFromTournament}
                             >
                               <LogOut size={14} />
-                            </button>
-                          )}
-                          {/* Undrop button - only when player dropped during current Swiss round */}
-                          {canEditTournament &&
-                            tournament?.status === TournamentStatus.ONGOING &&
-                            participant.role === ParticipantRole.PLAYER &&
-                            participant.status === ParticipantStatus.APPROVED &&
-                            (() => {
-                              const playerStanding = standings.find(s => s.participantId === participant.id);
-                              if (!playerStanding?.isDropped) return false;
-                              // Check if dropped during current round
-                              const currentRoundNumber = tournament?.currentRound ?? 0;
-                              if (playerStanding.droppedAfterRound !== currentRoundNumber) return false;
-                              // Check if current round is Swiss (not elimination)
-                              const currentRound = rounds.find(r => r.roundNumber === currentRoundNumber);
-                              if (!currentRound || currentRound.roundType !== RoundType.SWISS) return false;
-                              return true;
-                            })() && (
-                            <button
-                              onClick={() => undropMutation.mutate(participant.id)}
-                              disabled={undropMutation.isPending}
-                              className="p-1.5 bg-green-600 hover:bg-green-700 text-white rounded transition disabled:opacity-50"
-                              title={t.tournaments.admin.cancelDrop || 'Cancel drop'}
-                            >
-                              <Undo2 size={14} />
                             </button>
                           )}
                           {canEditTournament && participant.role === ParticipantRole.PLAYER &&

@@ -1000,6 +1000,8 @@ export const tournaments = {
     viewDecklist: 'Deckliste ansehen',
     dropFromTournament: 'Vom Turnier zurückziehen',
     cancelDrop: 'Drop rückgängig machen',
+    recentDropsTitle: 'Spieler, die diese Runde aufgegeben haben',
+    recentDropsDescription: 'Diese Spieler können wieder ins Turnier aufgenommen werden.',
     approve: 'Genehmigen',
     reject: 'Ablehnen',
     waitlist: 'Auf Warteliste setzen',

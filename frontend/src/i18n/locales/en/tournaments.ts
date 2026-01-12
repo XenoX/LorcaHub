@@ -1000,6 +1000,8 @@ export const tournaments = {
     viewDecklist: 'View Decklist',
     dropFromTournament: 'Drop from Tournament',
     cancelDrop: 'Cancel Drop',
+    recentDropsTitle: 'Players who dropped this round',
+    recentDropsDescription: 'These players can be reinstated in the tournament.',
     approve: 'Approve',
     reject: 'Reject',
     waitlist: 'Move to Waitlist',
