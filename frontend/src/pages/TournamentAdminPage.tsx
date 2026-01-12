@@ -114,7 +114,7 @@ export function TournamentAdminPage() {
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [showExportDecksModal, setShowExportDecksModal] = useState(false);
-  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('participants');
+  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('settings');
   const initialTabSetRef = useRef(false);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
   const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck'>('all');
@@ -730,6 +730,20 @@ export function TournamentAdminPage() {
 
           {/* Tabs */}
           <div className="flex gap-2 mb-6 border-b border-gray-700">
+            {/* Settings tab - visible for TO/creator/admin/judges */}
+            {(canEditTournament || isStaffHeadJudge || isStaffJudge) && (
+              <button
+                onClick={() => setActiveTab('settings')}
+                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
+                  activeTab === 'settings'
+                    ? 'text-purple-400 border-b-2 border-purple-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Settings size={20} />
+                <span className="hidden md:inline">{t.tournaments.admin.settingsTab}</span>
+              </button>
+            )}
             <button
               onClick={() => setActiveTab('participants')}
               className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
@@ -781,20 +795,6 @@ export function TournamentAdminPage() {
               <History size={20} />
               <span className="hidden md:inline">{t.tournaments.admin.historyTab}</span>
             </button>
-            {/* Settings tab - visible for TO/creator/admin/judges */}
-            {(canEditTournament || isStaffHeadJudge || isStaffJudge) && (
-              <button
-                onClick={() => setActiveTab('settings')}
-                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
-                  activeTab === 'settings'
-                    ? 'text-purple-400 border-b-2 border-purple-400'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <Settings size={20} />
-                <span className="hidden md:inline">{t.tournaments.admin.settingsTab}</span>
-              </button>
-            )}
           </div>
 
           {/* Rounds Tab Content */}
@@ -1318,7 +1318,8 @@ export function TournamentAdminPage() {
               {((canEditTournament || isStaffHeadJudge) && tournament.status === TournamentStatus.ONGOING) ||
                (tournament.requireDeckRegistration &&
                 (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
-                (isStaffHeadJudge || isStaffJudge)) ? (
+                (isStaffHeadJudge || isStaffJudge ||
+                 (canEditTournament && (tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists)))) ? (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.tools || 'Outils'}</h3>
                   <div className="flex flex-wrap gap-3">
@@ -1338,7 +1339,8 @@ export function TournamentAdminPage() {
                     {/* Export Decks Button */}
                     {tournament.requireDeckRegistration &&
                      (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
-                     (isStaffHeadJudge || isStaffJudge) && (
+                     (isStaffHeadJudge || isStaffJudge ||
+                      (canEditTournament && (tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists))) && (
                       <button
                         onClick={() => setShowExportDecksModal(true)}
                         className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2"

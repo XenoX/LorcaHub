@@ -931,7 +931,7 @@ export const tournaments = {
     staffTab: 'Personal',
     historyTab: 'Verlauf',
     permissionsTab: 'Berechtigungen',
-    settingsTab: 'Einstellungen',
+    settingsTab: 'Einstellungen & Aktionen',
 
     // Settings
     publicDecklists: 'Öffentliche Decklists',
