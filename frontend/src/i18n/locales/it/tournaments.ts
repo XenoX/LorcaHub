@@ -931,7 +931,7 @@ export const tournaments = {
       staffTab: 'Staff',
       historyTab: 'Cronologia',
       permissionsTab: 'Permessi',
-      settingsTab: 'Impostazioni',
+      settingsTab: 'Impostazioni & Azioni',
 
       // Settings
       publicDecklists: 'Decklist pubbliche',
