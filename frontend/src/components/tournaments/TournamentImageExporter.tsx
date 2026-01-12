@@ -1,11 +1,52 @@
 import { useState, useEffect, useCallback } from 'react';
 import html2canvas from 'html2canvas';
-import QRCode from 'qrcode';
 import type { Tournament, TournamentStanding } from '../../types/tournament.types';
 import { translations } from '../../i18n/translations';
 import type { Language } from '../../i18n/translations';
-import { MapPin, Layers, DollarSign, User, Printer } from 'lucide-react';
+import { MapPin, Layers, DollarSign, User, Printer, Clock, FileCheck, Hash, Wifi, Store } from 'lucide-react';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import amberIcon from '@/assets/icons/colors/amber.svg';
+import amethystIcon from '@/assets/icons/colors/amethyst.svg';
+import emeraldIcon from '@/assets/icons/colors/emerald.svg';
+import rubyIcon from '@/assets/icons/colors/ruby.svg';
+import sapphireIcon from '@/assets/icons/colors/sapphire.svg';
+import steelIcon from '@/assets/icons/colors/steel.svg';
+
+// Color icons mapping
+const COLOR_ICONS: Record<string, string> = {
+  Amber: amberIcon,
+  Amethyst: amethystIcon,
+  Emerald: emeraldIcon,
+  Ruby: rubyIcon,
+  Sapphire: sapphireIcon,
+  Steel: steelIcon,
+};
+
+// Official color order for Lorcana
+const COLOR_ORDER = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+
+function sortColors(colors: string[]): string[] {
+  return [...colors].sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b));
+}
+
+// Deck colors component for image export
+function DeckColors({ colors, size = 20 }: { colors: string[]; size?: number }) {
+  if (!colors || colors.length === 0) return null;
+  const sortedColors = sortColors(colors);
+  return (
+    <span style={{ display: 'inline-flex', gap: 4, marginLeft: 8, verticalAlign: 'middle', position: 'relative', top: 8 }}>
+      {sortedColors.map((color) => (
+        <img
+          key={color}
+          src={COLOR_ICONS[color]}
+          alt={color}
+          style={{ width: size, height: size }}
+          crossOrigin="anonymous"
+        />
+      ))}
+    </span>
+  );
+}
 
 // Helper to get full URL for tournament images (handles local paths)
 function getTournamentBannerUrl(imageUrl: string | null | undefined): string {
@@ -105,24 +146,7 @@ export function TournamentImageExporter({
   onPreviewGenerated,
 }: TournamentImageExporterProps) {
   const [isReady, setIsReady] = useState(false);
-  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const t = translations[language as Language] || translations.fr;
-
-  // Generate QR code for non-completed tournaments
-  useEffect(() => {
-    const isCompleted = tournament.status === 'COMPLETED';
-    if (!isCompleted) {
-      const tournamentUrl = `${window.location.origin}/tournaments/${tournament.id}`;
-      QRCode.toDataURL(tournamentUrl, {
-        width: 200,
-        margin: 1,
-        color: {
-          dark: '#FFFFFF',
-          light: '#00000000',
-        },
-      }).then(setQrCodeDataUrl).catch(console.error);
-    }
-  }, [tournament.id, tournament.status]);
 
   // Set ready after mount
   useEffect(() => {
@@ -205,10 +229,24 @@ export function TournamentImageExporter({
   // Get top 8 players from standings
   const getTop8 = () => {
     if (!standings || standings.length === 0) return [];
-    return standings
-      .filter((s) => s.finalPlacement && s.finalPlacement <= 8)
-      .sort((a, b) => (a.finalPlacement || 99) - (b.finalPlacement || 99))
-      .slice(0, 8);
+
+    // Check if any standing has finalPlacement set (HYBRID/SINGLE_ELIMINATION tournaments)
+    const hasFinalPlacements = standings.some((s) => s.finalPlacement !== null && s.finalPlacement !== undefined);
+
+    if (hasFinalPlacements) {
+      // Use finalPlacement for tournaments with elimination rounds
+      return standings
+        .filter((s) => s.finalPlacement && s.finalPlacement <= 8)
+        .sort((a, b) => (a.finalPlacement || 99) - (b.finalPlacement || 99))
+        .slice(0, 8);
+    } else {
+      // For SWISS tournaments, standings are already sorted by points/tiebreakers
+      // Add a computed placement based on array position
+      return standings.slice(0, 8).map((s, index) => ({
+        ...s,
+        finalPlacement: index + 1,
+      }));
+    }
   };
 
   const top8 = tournament.status === 'COMPLETED' ? getTop8() : [];
@@ -316,7 +354,7 @@ export function TournamentImageExporter({
 
           {/* Date, Format, Match Format and Players count */}
           <div style={{ marginBottom: 24 }}>
-            <span style={{ color: formatGradient.accent, fontSize: 20, fontWeight: 500 }}>
+            <span style={{ color: '#FCD34D', fontSize: 20, fontWeight: 500 }}>
               {formatDate(tournament.startDate)} • {tournament.format} • {tournament.matchFormat}
               {isCompleted && standings && standings.length > 0 && ` • ${standings.length} ${t.tournaments.list?.players || 'players'}`}
               {!isCompleted && ` • ${tournament.maxPlayers} ${t.tournaments.list?.players || 'players'}`}
@@ -357,6 +395,15 @@ export function TournamentImageExporter({
                   valueColor="#C4B5FD"
                 />
 
+                {/* Play type */}
+                <InfoCard
+                  icon={tournament.playType === 'REMOTE' ? <Wifi style={{ width: 24, height: 24, color: '#FFFFFF' }} /> : <Store style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                  iconBackground={tournament.playType === 'REMOTE' ? 'linear-gradient(135deg, #3B82F6, #2563EB)' : 'linear-gradient(135deg, #22C55E, #16A34A)'}
+                  label="Type"
+                  value={tournament.playType === 'REMOTE' ? (language === 'fr' ? 'À distance' : 'Remote') : (language === 'fr' ? 'Physique' : 'Physical')}
+                  valueColor={tournament.playType === 'REMOTE' ? '#93C5FD' : '#86EFAC'}
+                />
+
                 {/* Entry fee */}
                 <InfoCard
                   icon={<DollarSign style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
@@ -385,21 +432,38 @@ export function TournamentImageExporter({
                   value={tournament.proxiesAllowed ? (language === 'fr' ? 'Autorisés' : 'Allowed') : (language === 'fr' ? 'Non autorisés' : 'Not allowed')}
                   valueColor={tournament.proxiesAllowed ? '#6EE7B7' : '#FCA5A5'}
                 />
-              </div>
 
-              {/* QR Code */}
-              {qrCodeDataUrl && (
-                <div style={{ textAlign: 'center' }}>
-                  <img
-                    src={qrCodeDataUrl}
-                    alt="QR Code"
-                    style={{ width: 200, height: 200, margin: '0 auto' }}
+                {/* Deck registration */}
+                <InfoCard
+                  icon={<FileCheck style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                  iconBackground={tournament.requireDeckRegistration ? 'linear-gradient(135deg, #F97316, #EA580C)' : 'linear-gradient(135deg, #6B7280, #4B5563)'}
+                  label={language === 'fr' ? 'Enreg. deck' : 'Deck reg.'}
+                  value={tournament.requireDeckRegistration ? (language === 'fr' ? 'Requis' : 'Required') : (language === 'fr' ? 'Non requis' : 'Not required')}
+                  valueColor={tournament.requireDeckRegistration ? '#FDBA74' : '#9CA3AF'}
+                />
+
+                {/* Number of rounds */}
+                {tournament.numberOfRounds && (
+                  <InfoCard
+                    icon={<Hash style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                    iconBackground="linear-gradient(135deg, #EC4899, #DB2777)"
+                    label={language === 'fr' ? 'Rondes' : 'Rounds'}
+                    value={`${tournament.numberOfRounds}`}
+                    valueColor="#F9A8D4"
                   />
-                  <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, marginTop: 8 }}>
-                    {language === 'fr' ? 'Scannez pour vous inscrire' : 'Scan to register'}
-                  </div>
-                </div>
-              )}
+                )}
+
+                {/* Round duration */}
+                {tournament.roundDurationMinutes && (
+                  <InfoCard
+                    icon={<Clock style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                    iconBackground="linear-gradient(135deg, #F59E0B, #D97706)"
+                    label={language === 'fr' ? 'Durée ronde' : 'Round time'}
+                    value={`${tournament.roundDurationMinutes} min`}
+                    valueColor="#FCD34D"
+                  />
+                )}
+              </div>
             </div>
           )}
 
@@ -418,6 +482,9 @@ export function TournamentImageExporter({
 
                 // Use finalPlacement if set, otherwise use position in standings array (1-indexed)
                 const placement = userStanding.finalPlacement ?? (userStandingIndex + 1);
+                const wins = userStanding.matchWins || 0;
+                const losses = userStanding.matchLosses || 0;
+                const draws = userStanding.matchDraws || 0;
                 return (
                   <div
                     style={{
@@ -430,7 +497,7 @@ export function TournamentImageExporter({
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <tbody>
                         <tr>
-                          <td style={{ width: 48, verticalAlign: 'middle', padding: 0 }}>
+                          <td style={{ width: 48, verticalAlign: 'top', padding: 0 }}>
                             {user.avatar ? (
                               <img
                                 src={user.avatar}
@@ -440,6 +507,7 @@ export function TournamentImageExporter({
                                   height: 48,
                                   borderRadius: '50%',
                                   objectFit: 'cover',
+                                  marginTop: 8,
                                 }}
                                 crossOrigin="anonymous"
                               />
@@ -456,29 +524,40 @@ export function TournamentImageExporter({
                                   color: '#FFFFFF',
                                   fontSize: 20,
                                   fontWeight: 700,
+                                  marginTop: 8,
                                 }}
                               >
                                 {(user.username || user.discordUsername || '?')[0].toUpperCase()}
                               </div>
                             )}
                           </td>
-                          <td style={{ verticalAlign: 'middle', paddingLeft: 12 }}>
-                            <div style={{ color: '#FFFFFF', fontSize: 28, fontWeight: 700, position: 'relative', top: -14 }}>
+                          <td style={{ verticalAlign: 'top', paddingLeft: 12 }}>
+                            <div style={{ color: '#FFFFFF', fontSize: 28, fontWeight: 700, lineHeight: 1, marginTop: -6 }}>
                               {user.username || user.discordUsername || 'Player'}
+                              {tournament.requireDeckRegistration && userStanding.participant?.tournamentDeck?.colors && (
+                                <DeckColors colors={userStanding.participant.tournamentDeck.colors} size={48} />
+                              )}
                             </div>
                           </td>
-                          <td style={{ verticalAlign: 'middle', textAlign: 'right', padding: 0 }}>
-                            <span
+                          <td style={{ verticalAlign: 'top', textAlign: 'right', padding: 0 }}>
+                            <div
                               style={{
                                 color: '#FBBF24',
                                 fontSize: 40,
                                 fontWeight: 800,
-                                position: 'relative',
-                                top: -14,
+                                lineHeight: 1,
+                                marginTop: -14,
                               }}
                             >
                               #{placement}
-                            </span>
+                            </div>
+                            <div style={{ fontSize: 18, fontWeight: 600, marginTop: 14, lineHeight: 1 }}>
+                              <span style={{ color: '#22C55E' }}>{wins}</span>
+                              <span style={{ color: '#6B7280', margin: '0 4px' }}>-</span>
+                              <span style={{ color: '#EF4444' }}>{losses}</span>
+                              <span style={{ color: '#6B7280', margin: '0 4px' }}>-</span>
+                              <span style={{ color: '#9CA3AF' }}>{draws}</span>
+                            </div>
                           </td>
                         </tr>
                       </tbody>
@@ -609,6 +688,9 @@ export function TournamentImageExporter({
                                 }}
                               >
                                 {user?.username || user?.discordUsername || 'Player'}
+                                {tournament.requireDeckRegistration && standing.participant?.tournamentDeck?.colors && (
+                                  <DeckColors colors={standing.participant.tournamentDeck.colors} size={32} />
+                                )}
                               </span>
                             </td>
                           </tr>

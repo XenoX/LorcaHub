@@ -41,6 +41,7 @@ import {
   Video,
   Hash,
   Target,
+  FileCheck,
   LogOut,
   LogIn,
   Flag,
@@ -2369,7 +2370,7 @@ export function TournamentDetailPage() {
 
                     {/* Deck Registration */}
                     <div className="bg-gray-900/30 rounded-lg p-4 flex items-center gap-3">
-                      <Target size={20} className="text-purple-400" />
+                      <FileCheck size={20} className="text-orange-400" />
                       <div>
                         <p className="text-sm text-gray-400">{t.tournaments.detail.deckRegistration || 'Enregistrement deck'}</p>
                         <p className={`font-semibold ${tournament.requireDeckRegistration ? 'text-orange-400' : 'text-gray-400'}`}>
