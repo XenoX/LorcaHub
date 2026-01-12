@@ -22,9 +22,10 @@ interface RoundsViewProps {
   canViewDecklists?: boolean; // Permission for judges/head judge to view decklists
   canStartTimer?: boolean; // Permission for starting the round timer (includes head judge)
   canAddTimeExtension?: boolean; // Permission for adding time extensions (includes judges)
+  canDeletePublishedRound?: boolean; // Permission to delete published rounds (creator, admin, head judge, LH admin)
 }
 
-export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage }: RoundsViewProps) {
+export function RoundsView({ tournament, currentUserId, currentUserRole, canManage, canGenerateRounds = canManage, canViewDecklists = false, canStartTimer = canManage, canAddTimeExtension = canManage, canDeletePublishedRound = false }: RoundsViewProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -36,6 +37,8 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showTopCutDialog, setShowTopCutDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deletingPublishedRound, setDeletingPublishedRound] = useState(false);
+  const [deleteConfirmationText, setDeleteConfirmationText] = useState('');
   const [showStartTimerDialog, setShowStartTimerDialog] = useState(false);
   const [showCompletedModal, setShowCompletedModal] = useState(false);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
@@ -231,8 +234,10 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
     setShowPublishDialog(true);
   };
 
-  const handleDeleteRound = (roundId: string) => {
+  const handleDeleteRound = (roundId: string, isPublished: boolean) => {
     setSelectedRoundId(roundId);
+    setDeletingPublishedRound(isPublished);
+    setDeleteConfirmationText('');
     setShowDeleteDialog(true);
   };
 
@@ -692,10 +697,17 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
         </div>
       ) : (
         <div className="space-y-3">
-          {rounds.filter(round => shouldShowRound(round.id)).map((round) => {
+          {(() => {
+            const visibleRounds = rounds.filter(round => shouldShowRound(round.id));
+            const lastSwissRound = visibleRounds
+              .filter(r => r.roundType !== RoundType.ELIMINATION)
+              .sort((a, b) => b.roundNumber - a.roundNumber)[0];
+
+            return visibleRounds.map((round) => {
             const stats = getRoundStats(round.id);
             const isExpanded = expandedRounds.has(round.id);
             const roundMatches = getFilteredMatchesForRound(round.id);
+            const isLastSwissRound = lastSwissRound && round.id === lastSwissRound.id;
 
             return (
               <div
@@ -821,36 +833,36 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                         </button>
                       )}
 
-                      {/* Publish and Delete Buttons */}
+                      {/* Publish Button - only for unpublished rounds */}
                       {canManage && !round.isPublished && (
-                        <>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handlePublishRound(round.id);
-                            }}
-                            disabled={publishRoundMutation.isPending}
-                            className="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-                          >
-                            <Eye size={14} />
-                            {t.tournaments.rounds.publish}
-                          </button>
-                          {/* Cannot delete elimination rounds */}
-                          {round.roundType !== RoundType.ELIMINATION && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteRound(round.id);
-                              }}
-                              disabled={deleteRoundMutation.isPending}
-                              className="px-3 py-1.5 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-                              title={t.tournaments.rounds.deleteTooltip}
-                            >
-                              <Trash2 size={14} />
-                              {t.tournaments.rounds.delete}
-                            </button>
-                          )}
-                        </>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handlePublishRound(round.id);
+                          }}
+                          disabled={publishRoundMutation.isPending}
+                          className="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                        >
+                          <Eye size={14} />
+                          {t.tournaments.rounds.publish}
+                        </button>
+                      )}
+
+                      {/* Delete Button - only for last swiss round */}
+                      {/* For unpublished rounds (canManage) or published rounds (canDeletePublishedRound) */}
+                      {isLastSwissRound &&
+                       ((canManage && !round.isPublished) || (canDeletePublishedRound && round.isPublished)) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteRound(round.id, round.isPublished);
+                          }}
+                          disabled={deleteRoundMutation.isPending}
+                          className="px-3 py-1.5 border border-red-600 text-red-500 text-sm rounded-lg hover:bg-red-600/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                          title={round.isPublished ? t.tournaments.rounds.deletePublishedTooltip : t.tournaments.rounds.deleteTooltip}
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       )}
 
                       {/* Progress Bar */}
@@ -923,7 +935,8 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
                 )}
               </div>
             );
-          })}
+          });
+          })()}
         </div>
       )}
 
@@ -961,21 +974,43 @@ export function RoundsView({ tournament, currentUserId, currentUserRole, canMana
 
       <ConfirmDialog
         isOpen={showDeleteDialog && selectedRoundId !== null}
-        title={t.tournaments.rounds.deleteTitle}
-        message={t.tournaments.rounds.deleteMessage}
+        title={deletingPublishedRound ? t.tournaments.rounds.deletePublishedTitle : t.tournaments.rounds.deleteTitle}
+        message={deletingPublishedRound ? t.tournaments.rounds.deletePublishedMessage : t.tournaments.rounds.deleteMessage}
         confirmLabel={t.tournaments.rounds.deleteConfirm}
         cancelLabel={t.tournaments.rounds.deleteCancel}
         variant="danger"
+        confirmDisabled={deletingPublishedRound && deleteConfirmationText !== 'SUPPRIMER'}
         onConfirm={() => {
           if (selectedRoundId) {
+            if (deletingPublishedRound && deleteConfirmationText !== 'SUPPRIMER') {
+              return;
+            }
             deleteRoundMutation.mutate(selectedRoundId);
           }
         }}
         onClose={() => {
           setShowDeleteDialog(false);
           setSelectedRoundId(null);
+          setDeletingPublishedRound(false);
+          setDeleteConfirmationText('');
         }}
-      />
+      >
+        {deletingPublishedRound && (
+          <div className="mt-4">
+            <label className="block text-sm text-gray-300 mb-2">
+              {t.tournaments.rounds.deletePublishedConfirmLabel}
+            </label>
+            <input
+              type="text"
+              value={deleteConfirmationText}
+              onChange={(e) => setDeleteConfirmationText(e.target.value)}
+              placeholder="SUPPRIMER"
+              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-red-500"
+              autoFocus
+            />
+          </div>
+        )}
+      </ConfirmDialog>
 
       <ConfirmDialog
         isOpen={showCompleteDialog}

@@ -624,7 +624,7 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200"
+            className="text-gray-400 hover:text-amber-400 text-3xl transition-colors hover:rotate-90 transform duration-200 w-10 h-10 flex items-center justify-center"
           >
             ×
           </button>
@@ -1326,6 +1326,17 @@ export function CardDetailsModal({ card, onClose, deckCards, onNavigate }: CardD
             )}
           </div>
         </div>
+
+      </div>
+
+      {/* Mobile floating close button */}
+      <div className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70]">
+        <button
+          onClick={onClose}
+          className="px-8 py-3 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded-full text-white font-semibold shadow-lg transition-colors"
+        >
+          {t.common?.close || 'Close'}
+        </button>
       </div>
     </div>
   );

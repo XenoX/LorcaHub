@@ -656,6 +656,10 @@ export const tournaments = {
     deleteMessage: 'Are you sure you want to delete this round? All matches in this round will also be deleted. This action is irreversible.',
     deleteConfirm: 'Delete',
     deleteCancel: 'Cancel',
+    deletePublishedTitle: 'Delete Published Round',
+    deletePublishedMessage: 'WARNING: This round is already published and visible to players. Deleting it may disrupt the tournament. All results and standings will be recalculated. This action is irreversible.',
+    deletePublishedConfirmLabel: 'Type SUPPRIMER to confirm:',
+    deletePublishedTooltip: 'Delete this published round (dangerous action)',
 
     finishTitle: 'Finish Tournament',
     finishMessage: 'Are you sure you want to finish this tournament? All rounds are complete and the final standings will be locked. This action is irreversible.',
@@ -931,7 +935,7 @@ export const tournaments = {
     staffTab: 'Staff',
     historyTab: 'History',
     permissionsTab: 'Permissions',
-    settingsTab: 'Settings',
+    settingsTab: 'Settings & Actions',
 
     // Settings
     publicDecklists: 'Public Decklists',
@@ -996,6 +1000,8 @@ export const tournaments = {
     viewDecklist: 'View Decklist',
     dropFromTournament: 'Drop from Tournament',
     cancelDrop: 'Cancel Drop',
+    recentDropsTitle: 'Players who dropped this round',
+    recentDropsDescription: 'These players can be reinstated in the tournament.',
     approve: 'Approve',
     reject: 'Reject',
     waitlist: 'Move to Waitlist',

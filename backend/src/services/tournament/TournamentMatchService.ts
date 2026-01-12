@@ -368,12 +368,14 @@ export class TournamentMatchService {
   }
 
   /**
-   * Supprime une ronde (seulement si non publiée)
+   * Supprime une ronde
+   * @param canDeletePublished - Si true, permet de supprimer une ronde publiée (pour admins)
    */
   static async deleteRound(
     roundId: string,
     tournamentId: string,
-    userId: string
+    userId: string,
+    canDeletePublished: boolean = false
   ) {
     const round = await prisma.tournamentRound.findUnique({
       where: { id: roundId },
@@ -386,7 +388,7 @@ export class TournamentMatchService {
       throw new Error('Round not found');
     }
 
-    if (round.isPublished) {
+    if (round.isPublished && !canDeletePublished) {
       throw new Error('Cannot delete a published round');
     }
 

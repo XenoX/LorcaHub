@@ -62,6 +62,7 @@ import {
   Download,
   Settings,
   Crown,
+  UserX,
 } from 'lucide-react';
 
 export function TournamentAdminPage() {
@@ -114,7 +115,7 @@ export function TournamentAdminPage() {
   const [selectedPlayerName, setSelectedPlayerName] = useState<string>('');
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [showExportDecksModal, setShowExportDecksModal] = useState(false);
-  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('participants');
+  const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('settings');
   const initialTabSetRef = useRef(false);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
   const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck'>('all');
@@ -667,6 +668,19 @@ export function TournamentAdminPage() {
     return acc;
   }, {} as Record<ParticipantRole, TournamentParticipant[]>);
 
+  // Calculate players who dropped during current round (can be undropped)
+  const currentRoundNumber = tournament?.currentRound ?? 0;
+  const currentRound = rounds.find(r => r.roundNumber === currentRoundNumber);
+  const isCurrentRoundSwiss = currentRound?.roundType === RoundType.SWISS;
+
+  const recentlyDroppedPlayers = tournament?.status === TournamentStatus.ONGOING && isCurrentRoundSwiss
+    ? filteredParticipants?.filter(p => {
+        if (p.role !== ParticipantRole.PLAYER) return false;
+        const playerStanding = standings.find(s => s.participantId === p.id);
+        return playerStanding?.isDropped && playerStanding.droppedAfterRound === currentRoundNumber;
+      }) ?? []
+    : [];
+
   if (tournamentLoading || participantsLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
@@ -730,6 +744,20 @@ export function TournamentAdminPage() {
 
           {/* Tabs */}
           <div className="flex gap-2 mb-6 border-b border-gray-700">
+            {/* Settings tab - visible for TO/creator/admin/judges */}
+            {(canEditTournament || isStaffHeadJudge || isStaffJudge) && (
+              <button
+                onClick={() => setActiveTab('settings')}
+                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
+                  activeTab === 'settings'
+                    ? 'text-purple-400 border-b-2 border-purple-400'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Settings size={20} />
+                <span className="hidden md:inline">{t.tournaments.admin.settingsTab}</span>
+              </button>
+            )}
             <button
               onClick={() => setActiveTab('participants')}
               className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
@@ -781,20 +809,6 @@ export function TournamentAdminPage() {
               <History size={20} />
               <span className="hidden md:inline">{t.tournaments.admin.historyTab}</span>
             </button>
-            {/* Settings tab - visible for TO/creator/admin/judges */}
-            {(canEditTournament || isStaffHeadJudge || isStaffJudge) && (
-              <button
-                onClick={() => setActiveTab('settings')}
-                className={`flex-1 md:flex-none px-3 md:px-4 py-3 font-semibold transition flex items-center justify-center gap-2 ${
-                  activeTab === 'settings'
-                    ? 'text-purple-400 border-b-2 border-purple-400'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <Settings size={20} />
-                <span className="hidden md:inline">{t.tournaments.admin.settingsTab}</span>
-              </button>
-            )}
           </div>
 
           {/* Rounds Tab Content */}
@@ -809,6 +823,7 @@ export function TournamentAdminPage() {
                 canViewDecklists={canViewDecklists}
                 canStartTimer={!!canStartTimer}
                 canAddTimeExtension={!!canAddTimeExtension}
+                canDeletePublishedRound={!!(canEditTournament || isStaffHeadJudge)}
               />
             </div>
           )}
@@ -943,6 +958,58 @@ export function TournamentAdminPage() {
 
           {activeTab === 'participants' && groupedParticipants && Object.keys(groupedParticipants).length > 0 ? (
             <div className="space-y-6">
+              {/* Section for recently dropped players (can be undropped) */}
+              {recentlyDroppedPlayers.length > 0 && (
+                <div className="bg-amber-900/30 border border-amber-600/50 rounded-xl p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <UserX className="text-amber-400" size={20} />
+                    <h3 className="text-lg font-semibold text-amber-300">
+                      {t.tournaments.admin.recentDropsTitle}
+                    </h3>
+                    <span className="text-amber-400/70 text-sm">({recentlyDroppedPlayers.length})</span>
+                  </div>
+                  <p className="text-sm text-amber-200/70 mb-4">
+                    {t.tournaments.admin.recentDropsDescription}
+                  </p>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {recentlyDroppedPlayers.map((participant) => (
+                      <div
+                        key={participant.id}
+                        className="bg-gray-700/80 rounded-lg p-4 border border-amber-600/30"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Avatar
+                              src={participant.user.avatar}
+                              username={participant.user.username || participant.user.discordUsername}
+                              size="md"
+                            />
+                            <div>
+                              <p className="text-white font-semibold">
+                                {participant.user.username || participant.user.discordUsername || 'Unknown'}
+                              </p>
+                              <p className="text-xs text-gray-400">
+                                R{currentRoundNumber}
+                              </p>
+                            </div>
+                          </div>
+                          {canEditTournament && (
+                            <button
+                              onClick={() => undropMutation.mutate(participant.id)}
+                              disabled={undropMutation.isPending}
+                              className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded flex items-center gap-2 transition disabled:opacity-50"
+                            >
+                              <Undo2 size={14} />
+                              <span className="text-sm">{t.tournaments.admin.cancelDrop}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {Object.entries(groupedParticipants).map(([role, roleParticipants]) => (
                 <div key={role} className="md:bg-gray-800 md:rounded-xl md:p-6 md:border md:border-gray-700">
                   <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
@@ -1082,31 +1149,6 @@ export function TournamentAdminPage() {
                               title={t.tournaments.admin.dropFromTournament}
                             >
                               <LogOut size={14} />
-                            </button>
-                          )}
-                          {/* Undrop button - only when player dropped during current Swiss round */}
-                          {canEditTournament &&
-                            tournament?.status === TournamentStatus.ONGOING &&
-                            participant.role === ParticipantRole.PLAYER &&
-                            participant.status === ParticipantStatus.APPROVED &&
-                            (() => {
-                              const playerStanding = standings.find(s => s.participantId === participant.id);
-                              if (!playerStanding?.isDropped) return false;
-                              // Check if dropped during current round
-                              const currentRoundNumber = tournament?.currentRound ?? 0;
-                              if (playerStanding.droppedAfterRound !== currentRoundNumber) return false;
-                              // Check if current round is Swiss (not elimination)
-                              const currentRound = rounds.find(r => r.roundNumber === currentRoundNumber);
-                              if (!currentRound || currentRound.roundType !== RoundType.SWISS) return false;
-                              return true;
-                            })() && (
-                            <button
-                              onClick={() => undropMutation.mutate(participant.id)}
-                              disabled={undropMutation.isPending}
-                              className="p-1.5 bg-green-600 hover:bg-green-700 text-white rounded transition disabled:opacity-50"
-                              title={t.tournaments.admin.cancelDrop || 'Cancel drop'}
-                            >
-                              <Undo2 size={14} />
                             </button>
                           )}
                           {canEditTournament && participant.role === ParticipantRole.PLAYER &&
@@ -1318,7 +1360,8 @@ export function TournamentAdminPage() {
               {((canEditTournament || isStaffHeadJudge) && tournament.status === TournamentStatus.ONGOING) ||
                (tournament.requireDeckRegistration &&
                 (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
-                (isStaffHeadJudge || isStaffJudge)) ? (
+                (isStaffHeadJudge || isStaffJudge ||
+                 (canEditTournament && (tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists)))) ? (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.tools || 'Outils'}</h3>
                   <div className="flex flex-wrap gap-3">
@@ -1338,7 +1381,8 @@ export function TournamentAdminPage() {
                     {/* Export Decks Button */}
                     {tournament.requireDeckRegistration &&
                      (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
-                     (isStaffHeadJudge || isStaffJudge) && (
+                     (isStaffHeadJudge || isStaffJudge ||
+                      (canEditTournament && (tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists))) && (
                       <button
                         onClick={() => setShowExportDecksModal(true)}
                         className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition flex items-center gap-2"

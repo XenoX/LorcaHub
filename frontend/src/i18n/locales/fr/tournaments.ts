@@ -656,6 +656,10 @@ export const tournaments = {
     deleteMessage: 'Êtes-vous sûr de vouloir supprimer cette ronde ? Tous les matchs de cette ronde seront également supprimés. Cette action est irréversible.',
     deleteConfirm: 'Supprimer',
     deleteCancel: 'Annuler',
+    deletePublishedTitle: 'Supprimer une ronde publiée',
+    deletePublishedMessage: 'ATTENTION : Cette ronde est déjà publiée et visible par les joueurs. La supprimer peut perturber le déroulement du tournoi. Tous les résultats et le classement seront recalculés. Cette action est irréversible.',
+    deletePublishedConfirmLabel: 'Tapez SUPPRIMER pour confirmer :',
+    deletePublishedTooltip: 'Supprimer cette ronde publiée (action dangereuse)',
 
     finishTitle: 'Terminer le tournoi',
     finishMessage: 'Êtes-vous sûr de vouloir terminer ce tournoi ? Toutes les rondes sont terminées et le classement final sera figé. Cette action est irréversible.',
@@ -931,7 +935,7 @@ export const tournaments = {
     staffTab: 'Staff',
     historyTab: 'Historique',
     permissionsTab: 'Permissions',
-    settingsTab: 'Paramètres',
+    settingsTab: 'Paramètres & Actions',
 
     // Settings
     publicDecklists: 'Decklists publiques',
@@ -996,6 +1000,8 @@ export const tournaments = {
     viewDecklist: 'Voir la decklist',
     dropFromTournament: 'Retirer du tournoi (Drop)',
     cancelDrop: 'Annuler le drop',
+    recentDropsTitle: 'Joueurs ayant abandonné cette ronde',
+    recentDropsDescription: 'Ces joueurs peuvent être réintégrés au tournoi.',
     approve: 'Approuver',
     reject: 'Rejeter',
     waitlist: 'Mettre en liste d\'attente',

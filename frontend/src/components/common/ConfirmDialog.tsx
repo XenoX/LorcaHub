@@ -12,6 +12,7 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   variant?: ConfirmDialogVariant;
   children?: ReactNode;
+  confirmDisabled?: boolean;
 }
 
 const variantStyles = {
@@ -45,6 +46,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   variant = 'info',
   children,
+  confirmDisabled = false,
 }: ConfirmDialogProps) {
   if (!isOpen) return null;
 
@@ -79,7 +81,8 @@ export function ConfirmDialog({
           </button>
           <button
             onClick={onConfirm}
-            className={`flex-1 px-4 py-2 text-white rounded-lg transition ${styles.confirmButton}`}
+            disabled={confirmDisabled}
+            className={`flex-1 px-4 py-2 text-white rounded-lg transition ${styles.confirmButton} ${confirmDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             {confirmLabel}
           </button>
