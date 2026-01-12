@@ -1,4 +1,5 @@
-import { ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { ExternalLink, Copy, Check, Info } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { formatSetReference } from '@/utils/sets';
@@ -53,6 +54,7 @@ export function MissingCardsModal({
 }: MissingCardsModalProps) {
   const { language, t } = useLanguage();
   const { formatPrice } = useCurrency();
+  const [copySuccess, setCopySuccess] = useState(false);
 
   if (!isOpen) return null;
 
@@ -95,6 +97,29 @@ export function MissingCardsModal({
     });
 
   const totalCardsNeeded = missingCards.reduce((sum, mc) => sum + mc.missing, 0);
+
+  // Generate want list string for CardMarket (format: "quantity fullName" per line)
+  const generateWantListString = (): string => {
+    return missingCards
+      .map((mc) => {
+        // Use English translation for CardMarket compatibility
+        const englishTranslation = mc.deckCard.card.translations?.find(tr => tr.language === 'en');
+        const fullName = englishTranslation?.fullName || mc.deckCard.card.translations?.[0]?.fullName || 'Unknown Card';
+        return `${mc.missing} ${fullName}`;
+      })
+      .join('\n');
+  };
+
+  const handleCopyToWantList = async () => {
+    const wantListString = generateWantListString();
+    try {
+      await navigator.clipboard.writeText(wantListString);
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error);
+    }
+  };
 
   return (
     <div
@@ -220,7 +245,39 @@ export function MissingCardsModal({
         </div>
 
         {/* Footer */}
-        <div className="mt-4 pt-4 border-t border-gray-700">
+        <div className="mt-4 pt-4 border-t border-gray-700 space-y-3">
+          {/* CardMarket Want List Copy Section */}
+          {missingCards.length > 0 && (
+            <div className="space-y-2">
+              <button
+                onClick={handleCopyToWantList}
+                className={`w-full py-2 px-4 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 ${
+                  copySuccess
+                    ? 'bg-green-600 hover:bg-green-700 text-white'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                }`}
+              >
+                {copySuccess ? (
+                  <>
+                    <Check size={18} />
+                    {t.decks.copyToWantListSuccess || 'List copied!'}
+                  </>
+                ) : (
+                  <>
+                    <Copy size={18} />
+                    {t.decks.copyToWantList || 'Copy for CardMarket'}
+                  </>
+                )}
+              </button>
+              <div className="flex items-start gap-2 text-xs text-gray-400">
+                <Info size={14} className="flex-shrink-0 mt-0.5" />
+                <span>
+                  {t.decks.copyToWantListInfo || 'Paste the content into a CardMarket want list by clicking "Add a decklist" to add all missing cards.'}
+                </span>
+              </div>
+            </div>
+          )}
+
           <button
             onClick={onClose}
             className="w-full py-2 px-4 bg-gray-700 hover:bg-gray-600 rounded-lg font-semibold text-white transition-colors"
