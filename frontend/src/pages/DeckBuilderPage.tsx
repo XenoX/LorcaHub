@@ -2899,7 +2899,7 @@ export function DeckBuilderPage() {
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-semibold text-purple-400 uppercase">{t.decks.sideboard}</span>
                               <span className="text-xs text-purple-400">
-                                ({sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)} / 15)
+                                ({sideboardCards.reduce((sum, dc) => sum + dc.quantity, 0)} / 30)
                               </span>
                             </div>
                             <div className="flex-1 h-px bg-purple-600"></div>

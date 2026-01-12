@@ -39,7 +39,7 @@ export const decks = {
     sideboard: 'Riserva',
     addToSideboard: 'Aggiungi alla riserva',
     moveToDeck: 'Aggiungi al mazzo',
-    sideboardLimit: 'Limite: 15 carte',
+    sideboardLimit: 'Limite: 30 carte',
     makePublic: 'Rendi questo mazzo pubblico',
     makePublicNote: 'I mazzi pubblici appaiono nella lista della community. Tutti i mazzi rimangono accessibili tramite il loro link diretto.',
     publicDeck: 'Mazzo pubblico',

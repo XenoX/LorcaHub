@@ -39,7 +39,7 @@ export const decks = {
   sideboard: 'Sideboard',
   addToSideboard: 'Add to sideboard',
   moveToDeck: 'Add to deck',
-  sideboardLimit: 'Limit: 15 cards',
+  sideboardLimit: 'Limit: 30 cards',
   makePublic: 'Make this deck public',
   makePublicNote: 'Public decks appear in the community list. All decks remain accessible via their direct link.',
   publicDeck: 'Public deck',
