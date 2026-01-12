@@ -1,6 +1,7 @@
 import { PrismaClient, CardRarity } from '@prisma/client';
 import { redisClient } from '../../config/redis';
 import { CardCacheService } from '../cards/CardCacheService';
+import { CardPriceCacheService } from '../cards/CardPriceCacheService';
 import { ReferenceDataCacheService } from '../cards/ReferenceDataCacheService';
 
 const prisma = new PrismaClient();
@@ -876,6 +877,9 @@ export class CollectionService {
     // Create a map for quick lookup
     const cardMap = new Map(cachedCards.map(card => [card.id, card]));
 
+    // Fetch prices from price cache
+    const pricesMap = await CardPriceCacheService.getPricesByCardIds(cardIds);
+
     // Merge collection entries with card data
     return collectionEntries.map(entry => {
       const cachedCard = cardMap.get(entry.cardId);
@@ -883,12 +887,15 @@ export class CollectionService {
       const translations = cachedCard
         ? Object.values(cachedCard.translations)
         : [];
+      // Get prices for this card
+      const cardMarketPrices = pricesMap.get(entry.cardId) || [];
 
       return {
         ...entry,
         card: cachedCard ? {
           ...cachedCard,
           translations,
+          cardMarketPrices,
         } : null,
       };
     }).filter(entry => entry.card !== null);
@@ -921,6 +928,9 @@ export class CollectionService {
     // Create a map for quick lookup
     const cardMap = new Map(cachedCards.map(card => [card.id, card]));
 
+    // Fetch prices from price cache
+    const pricesMap = await CardPriceCacheService.getPricesByCardIds(cardIds);
+
     // Merge collection entries with card data
     return collectionEntries.map(entry => {
       const cachedCard = cardMap.get(entry.cardId);
@@ -928,12 +938,15 @@ export class CollectionService {
       const translations = cachedCard
         ? Object.values(cachedCard.translations)
         : [];
+      // Get prices for this card
+      const cardMarketPrices = pricesMap.get(entry.cardId) || [];
 
       return {
         ...entry,
         card: cachedCard ? {
           ...cachedCard,
           translations,
+          cardMarketPrices,
         } : null,
       };
     }).filter(entry => entry.card !== null);
