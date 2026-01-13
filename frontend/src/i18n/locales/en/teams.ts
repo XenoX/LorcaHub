@@ -237,4 +237,28 @@ export const teams = {
     membersDesc: 'Members (most)',
     membersAsc: 'Members (least)',
   },
+
+  // Share
+  share: {
+    title: 'Share Team',
+    linkLabel: 'Team Link',
+    copyButton: 'Copy',
+    copied: 'Copied',
+    shareOnSocial: 'Share on Social Media',
+    nativeShare: 'Share',
+    shareMessage: 'Check out {name} on LorcaHub!',
+    linkCopied: 'Link copied!',
+    qrCodeLabel: 'QR Code',
+    qrCodeDescription: 'Scan this QR code to access the team page',
+    qrCodeEnlarge: 'Click to enlarge',
+    copyQrCode: 'Copy QR Code',
+    qrCodeCopied: 'QR code copied!',
+    downloadImage: 'Download image',
+    copyImage: 'Copy image',
+    imageCopied: 'Image copied!',
+    generatingImage: 'Generating...',
+    imageLabel: 'Team Image',
+    close: 'Close',
+    discordCopyMessage: 'Link copied! Paste it in Discord.',
+  },
 };
