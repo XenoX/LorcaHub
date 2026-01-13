@@ -228,4 +228,13 @@ export const teams = {
   missingRequiredAnswer: 'Veuillez répondre à toutes les questions obligatoires',
   formPreview: 'Aperçu du formulaire',
   noQuestionsPreview: 'Ajoutez des questions pour voir l\'aperçu',
+
+  // Sort options
+  sort: {
+    default: 'Par défaut',
+    nameAsc: 'Nom (A-Z)',
+    nameDesc: 'Nom (Z-A)',
+    membersDesc: 'Membres (décroissant)',
+    membersAsc: 'Membres (croissant)',
+  },
 };

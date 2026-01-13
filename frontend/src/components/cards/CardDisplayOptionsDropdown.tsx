@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { SortOrder } from '@/types/card.types';
-import { ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, ChevronDown } from 'lucide-react';
 
 interface CardDisplayOptionsDropdownProps {
   limit?: number;
@@ -32,6 +32,12 @@ function useClickOutside(ref: React.RefObject<HTMLElement>, handler: () => void)
   }, [ref, handler]);
 }
 
+type SortOption = {
+  sortBy: 'set' | 'name' | 'cost' | 'color';
+  sortOrder: SortOrder;
+  label: string;
+};
+
 export function CardDisplayOptionsDropdown({
   sortBy,
   sortOrder,
@@ -46,16 +52,29 @@ export function CardDisplayOptionsDropdown({
   // Close dropdown when clicking outside
   useClickOutside(dropdownRef, () => setIsDropdownOpen(false));
 
-  const handleSortByChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    onSortByChange(event.target.value as 'set' | 'name' | 'cost' | 'color');
-  };
-
-  const handleSortOrderToggle = () => {
-    onSortOrderChange(sortOrder === SortOrder.ASC ? SortOrder.DESC : SortOrder.ASC);
-  };
-
   // Check if sort has been changed from default (set, DESC)
   const isSortActive = sortBy !== 'set' || sortOrder !== SortOrder.DESC;
+
+  const sortOptions: SortOption[] = [
+    { sortBy: 'set', sortOrder: SortOrder.DESC, label: t.cardList?.sortBySetDesc || 'Set (newest first)' },
+    { sortBy: 'set', sortOrder: SortOrder.ASC, label: t.cardList?.sortBySetAsc || 'Set (oldest first)' },
+    { sortBy: 'name', sortOrder: SortOrder.ASC, label: t.cardList?.sortByNameAsc || 'Name (A-Z)' },
+    { sortBy: 'name', sortOrder: SortOrder.DESC, label: t.cardList?.sortByNameDesc || 'Name (Z-A)' },
+    { sortBy: 'cost', sortOrder: SortOrder.ASC, label: t.cardList?.sortByCostAsc || 'Cost (low to high)' },
+    { sortBy: 'cost', sortOrder: SortOrder.DESC, label: t.cardList?.sortByCostDesc || 'Cost (high to low)' },
+    { sortBy: 'color', sortOrder: SortOrder.ASC, label: t.cardList?.sortByColorAsc || 'Color (A-Z)' },
+    { sortBy: 'color', sortOrder: SortOrder.DESC, label: t.cardList?.sortByColorDesc || 'Color (Z-A)' },
+  ];
+
+  const handleOptionClick = (option: SortOption) => {
+    onSortByChange(option.sortBy);
+    onSortOrderChange(option.sortOrder);
+    setIsDropdownOpen(false);
+  };
+
+  const isOptionSelected = (option: SortOption) => {
+    return sortBy === option.sortBy && sortOrder === option.sortOrder;
+  };
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -66,71 +85,35 @@ export function CardDisplayOptionsDropdown({
             ? 'bg-gray-800 border border-purple-500/50 text-white'
             : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
         }`}
-        title={t.cardList.displayOptions || 'Options d\'affichage'}
+        title={t.cardList?.displayOptions || 'Options d\'affichage'}
       >
         <ArrowUpDown className="w-4 h-4" />
+        <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isDropdownOpen && (
-        <div className={`absolute w-80 max-w-[calc(100vw-2rem)] bg-gray-800 border border-gray-600 rounded-lg shadow-xl z-50 ${
+        <div className={`absolute w-56 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 ${
           openUpward
             ? 'bottom-full mb-2 right-0'
-            : 'top-full mt-2 left-0 md:left-auto md:right-0'
+            : 'top-full mt-2 right-0'
         }`}>
-          <div className="p-4 space-y-4">
-            {/* Sort by */}
-            <div>
-              <label htmlFor="sort-by" className="block text-gray-300 text-sm font-medium mb-2">
-                {t.cardList.sortBy}
-              </label>
-              <select
-                id="sort-by"
-                value={sortBy}
-                onChange={handleSortByChange}
-                className="w-full bg-gray-700 text-white rounded px-3 py-2 border border-gray-600 focus:border-amber-500 focus:outline-none cursor-pointer hover:bg-gray-600 transition-colors"
-              >
-                <option value="set">{t.cardList.sortBySet}</option>
-                <option value="name">{t.cardList.sortByName}</option>
-                <option value="cost">{t.cardList.sortByCost}</option>
-                <option value="color">{t.cardList.sortByColor}</option>
-              </select>
-            </div>
-
-            {/* Sort order */}
-            <div>
-              <label className="block text-gray-300 text-sm font-medium mb-2">
-                {t.cardList.sortOrder || 'Ordre de tri'}
-              </label>
-              <div className="flex gap-2">
-                <button
-                  onClick={handleSortOrderToggle}
-                  className={`flex-1 px-3 py-2 rounded border transition-colors ${
-                    sortOrder === SortOrder.ASC
-                      ? 'bg-amber-600 border-amber-500 text-white'
-                      : 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600'
-                  }`}
-                >
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-xl">↑</span>
-                    <span className="text-sm">{t.cardList.ascending || 'Croissant'}</span>
-                  </div>
-                </button>
-                <button
-                  onClick={handleSortOrderToggle}
-                  className={`flex-1 px-3 py-2 rounded border transition-colors ${
-                    sortOrder === SortOrder.DESC
-                      ? 'bg-amber-600 border-amber-500 text-white'
-                      : 'bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600'
-                  }`}
-                >
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-xl">↓</span>
-                    <span className="text-sm">{t.cardList.descending || 'Décroissant'}</span>
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
+          {sortOptions.map((option, index) => (
+            <button
+              key={`${option.sortBy}-${option.sortOrder}`}
+              onClick={() => handleOptionClick(option)}
+              className={`
+                w-full px-4 py-2.5 text-left text-sm transition-colors
+                ${index === 0 ? 'rounded-t-lg' : ''}
+                ${index === sortOptions.length - 1 ? 'rounded-b-lg' : ''}
+                ${isOptionSelected(option)
+                  ? 'bg-purple-600/20 text-purple-400'
+                  : 'text-gray-300 hover:bg-gray-700 hover:text-white'
+                }
+              `}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
       )}
     </div>
