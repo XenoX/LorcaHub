@@ -48,6 +48,7 @@ import {
 } from 'recharts';
 import { cardService } from '../../services/cardService';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { Trophy, User, Layers, Users, ExternalLink, Database, RefreshCw, AlertTriangle, CreditCard, Calendar, Play, Gamepad2, Hash, Trash2, Euro, Star, Radio, TrendingUp } from 'lucide-react';
 import { slugify } from '../../utils/slugUtils';
 
@@ -78,6 +79,8 @@ interface RecentItem {
 
 export function AdminDashboard() {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [stats, setStats] = useState<GlobalStats | null>(null);
   const [reportStats, setReportStats] = useState<ReportStats | null>(null);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
@@ -630,8 +633,8 @@ export function AdminDashboard() {
               )}
             </div>
 
-            {/* Rooms actives */}
-            {roomStats && (
+            {/* Rooms actives (Admin only) */}
+            {isAdmin && roomStats && (
               <div className="bg-gray-800 rounded-lg border border-gray-700">
                 <div className="p-4 border-b border-gray-700 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -701,121 +704,125 @@ export function AdminDashboard() {
               </div>
             )}
 
-            {/* Cache Redis */}
-            <div className="bg-gray-800 rounded-lg border border-gray-700">
-              <div className="p-4 border-b border-gray-700 flex items-center gap-2">
-                <Database size={18} className="text-cyan-400" />
-                <h3 className="font-semibold text-white">Cache Redis</h3>
-                <span className={`w-2 h-2 rounded-full ${cacheStats?.isWarmedUp ? 'bg-green-400' : 'bg-orange-400'}`} />
-              </div>
+            {/* Cache Redis (Admin only) */}
+            {isAdmin && (
+              <div className="bg-gray-800 rounded-lg border border-gray-700">
+                <div className="p-4 border-b border-gray-700 flex items-center gap-2">
+                  <Database size={18} className="text-cyan-400" />
+                  <h3 className="font-semibold text-white">Cache Redis</h3>
+                  <span className={`w-2 h-2 rounded-full ${cacheStats?.isWarmedUp ? 'bg-green-400' : 'bg-orange-400'}`} />
+                </div>
 
-              <div className="p-3 grid grid-cols-2 gap-2">
-                {/* Card: Cartes & Ref Data */}
-                <div className="col-span-2 bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-1.5">
-                      <Layers size={14} className="text-blue-400" />
-                      <span className="text-xs font-medium text-gray-300">Cartes & Données</span>
+                <div className="p-3 grid grid-cols-2 gap-2">
+                  {/* Card: Cartes & Ref Data */}
+                  <div className="col-span-2 bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-1.5">
+                        <Layers size={14} className="text-blue-400" />
+                        <span className="text-xs font-medium text-gray-300">Cartes & Données</span>
+                      </div>
+                      <button
+                        onClick={handleReloadCache}
+                        disabled={cacheReloading}
+                        className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
+                        title="Recharger le cache"
+                      >
+                        <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
+                      </button>
                     </div>
-                    <button
-                      onClick={handleReloadCache}
-                      disabled={cacheReloading}
-                      className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
-                      title="Recharger le cache"
-                    >
-                      <RefreshCw size={12} className={cacheReloading ? 'animate-spin' : ''} />
-                    </button>
-                  </div>
-                  <div className="flex items-baseline gap-4">
-                    <div className="text-lg font-bold text-white">{cacheStats?.cardCount.toLocaleString() ?? '-'} <span className="text-xs font-normal text-gray-400">cartes</span></div>
-                    <div className="text-sm text-gray-300">{refDataCacheStats?.setCount ?? '-'} sets</div>
-                    <div className="text-sm text-gray-300">{refDataCacheStats?.abilityCount ?? '-'} abilities</div>
-                    <div className="text-sm text-gray-300">{refDataCacheStats?.subtypeCount ?? '-'} classif.</div>
-                  </div>
-                  <div className="text-[10px] text-gray-500 mt-1">
-                    {cacheStats?.lastReload ? new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
-                      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-                    }) : '-'}
-                  </div>
-                </div>
-
-                {/* Card: Prix */}
-                <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-1.5">
-                      <Euro size={14} className="text-green-400" />
-                      <span className="text-xs font-medium text-gray-300">Prix</span>
+                    <div className="flex items-baseline gap-4">
+                      <div className="text-lg font-bold text-white">{cacheStats?.cardCount.toLocaleString() ?? '-'} <span className="text-xs font-normal text-gray-400">cartes</span></div>
+                      <div className="text-sm text-gray-300">{refDataCacheStats?.setCount ?? '-'} sets</div>
+                      <div className="text-sm text-gray-300">{refDataCacheStats?.abilityCount ?? '-'} abilities</div>
+                      <div className="text-sm text-gray-300">{refDataCacheStats?.subtypeCount ?? '-'} classif.</div>
                     </div>
-                    <button
-                      onClick={handleReloadPriceCache}
-                      disabled={priceCacheReloading}
-                      className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
-                      title="Recharger le cache des prix"
-                    >
-                      <RefreshCw size={12} className={priceCacheReloading ? 'animate-spin' : ''} />
-                    </button>
-                  </div>
-                  <div className="text-lg font-bold text-white">{priceCacheStats?.priceEntryCount.toLocaleString() ?? '-'}</div>
-                  <div className="text-[10px] text-gray-500">
-                    {priceCacheStats?.lastReload ? new Date(priceCacheStats.lastReload).toLocaleString('fr-FR', {
-                      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-                    }) : '-'}
-                  </div>
-                </div>
-
-                {/* Card: Popular */}
-                <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-1.5">
-                      <Star size={14} className="text-yellow-400" />
-                      <span className="text-xs font-medium text-gray-300">Populaires</span>
+                    <div className="text-[10px] text-gray-500 mt-1">
+                      {cacheStats?.lastReload ? new Date(cacheStats.lastReload).toLocaleString('fr-FR', {
+                        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+                      }) : '-'}
                     </div>
-                    <button
-                      onClick={handleReloadPopularCardsCache}
-                      disabled={popularCacheReloading}
-                      className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
-                      title="Recharger le cache"
-                    >
-                      <RefreshCw size={12} className={popularCacheReloading ? 'animate-spin' : ''} />
-                    </button>
                   </div>
-                  <div className="text-lg font-bold text-white">{popularCardsCacheStats?.cardCount ?? '-'}</div>
-                  <div className="text-[10px] text-gray-500">
-                    {popularCardsCacheStats?.lastReload ? new Date(popularCardsCacheStats.lastReload).toLocaleString('fr-FR', {
-                      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-                    }) : '-'}
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            {/* Broadcast Update */}
-            <div className="bg-gray-800 rounded-lg border border-gray-700">
-              <div className="p-4 border-b border-gray-700 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Radio size={18} className="text-blue-400" />
-                  <h3 className="font-semibold text-white">Mise à jour</h3>
-                </div>
-                <div className="flex items-center gap-1.5 text-sm">
-                  <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                  <span className="text-gray-300">{updatesClientsCount}</span>
-                  <span className="text-gray-500">connecté{updatesClientsCount > 1 ? 's' : ''}</span>
+                  {/* Card: Prix */}
+                  <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-1.5">
+                        <Euro size={14} className="text-green-400" />
+                        <span className="text-xs font-medium text-gray-300">Prix</span>
+                      </div>
+                      <button
+                        onClick={handleReloadPriceCache}
+                        disabled={priceCacheReloading}
+                        className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
+                        title="Recharger le cache des prix"
+                      >
+                        <RefreshCw size={12} className={priceCacheReloading ? 'animate-spin' : ''} />
+                      </button>
+                    </div>
+                    <div className="text-lg font-bold text-white">{priceCacheStats?.priceEntryCount.toLocaleString() ?? '-'}</div>
+                    <div className="text-[10px] text-gray-500">
+                      {priceCacheStats?.lastReload ? new Date(priceCacheStats.lastReload).toLocaleString('fr-FR', {
+                        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+                      }) : '-'}
+                    </div>
+                  </div>
+
+                  {/* Card: Popular */}
+                  <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700/50">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-1.5">
+                        <Star size={14} className="text-yellow-400" />
+                        <span className="text-xs font-medium text-gray-300">Populaires</span>
+                      </div>
+                      <button
+                        onClick={handleReloadPopularCardsCache}
+                        disabled={popularCacheReloading}
+                        className="p-1 text-gray-400 hover:text-cyan-400 disabled:text-gray-600 transition-colors"
+                        title="Recharger le cache"
+                      >
+                        <RefreshCw size={12} className={popularCacheReloading ? 'animate-spin' : ''} />
+                      </button>
+                    </div>
+                    <div className="text-lg font-bold text-white">{popularCardsCacheStats?.cardCount ?? '-'}</div>
+                    <div className="text-[10px] text-gray-500">
+                      {popularCardsCacheStats?.lastReload ? new Date(popularCardsCacheStats.lastReload).toLocaleString('fr-FR', {
+                        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+                      }) : '-'}
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div className="p-4">
-                <p className="text-xs text-gray-400 mb-3">
-                  Envoyer une notification à tous les utilisateurs connectés pour les inviter à rafraîchir la page.
-                </p>
-                <button
-                  onClick={handleBroadcastUpdate}
-                  disabled={broadcasting}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
-                >
-                  <Radio size={16} className={broadcasting ? 'animate-pulse' : ''} />
-                  {broadcasting ? 'Envoi en cours...' : 'Notifier les utilisateurs'}
-                </button>
+            )}
+
+            {/* Broadcast Update (Admin only) */}
+            {isAdmin && (
+              <div className="bg-gray-800 rounded-lg border border-gray-700">
+                <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Radio size={18} className="text-blue-400" />
+                    <h3 className="font-semibold text-white">Mise à jour</h3>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-sm">
+                    <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                    <span className="text-gray-300">{updatesClientsCount}</span>
+                    <span className="text-gray-500">connecté{updatesClientsCount > 1 ? 's' : ''}</span>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <p className="text-xs text-gray-400 mb-3">
+                    Envoyer une notification à tous les utilisateurs connectés pour les inviter à rafraîchir la page.
+                  </p>
+                  <button
+                    onClick={handleBroadcastUpdate}
+                    disabled={broadcasting}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
+                  >
+                    <Radio size={16} className={broadcasting ? 'animate-pulse' : ''} />
+                    {broadcasting ? 'Envoi en cours...' : 'Notifier les utilisateurs'}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </main>
