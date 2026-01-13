@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Star, Shield, ClipboardList, EyeOff } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Star, Shield, ClipboardList, EyeOff, Share2, Copy, Check, X, Download } from 'lucide-react';
+import QRCode from 'qrcode';
 import { format } from 'date-fns';
 import { fr, enUS, de, it } from 'date-fns/locale';
 import DatePicker, { registerLocale } from 'react-datepicker';
@@ -33,6 +34,7 @@ import { mapTeamError } from '../utils/teamErrorMapper';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import { RoleManagementModal } from '../components/teams/RoleManagementModal';
 import { ApplicationQuestionsManager } from '../components/teams/ApplicationQuestionsManager';
+import { TeamImageExporter, downloadTeamImage, copyTeamImageToClipboard } from '../components/teams/TeamImageExporter';
 import type { Team, TeamMember } from '../types/team.types';
 import { TeamMemberRole, hasMinimumRole, canManageMember } from '../types/team.types';
 
@@ -81,6 +83,18 @@ function TeamDetailPageContent() {
   const [memberToManageRole, setMemberToManageRole] = useState<TeamMember | null>(null);
   const [showQuestionsModal, setShowQuestionsModal] = useState(false);
   const [applicationAnswers, setApplicationAnswers] = useState<Record<string, string>>({});
+
+  // Share modal state
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [qrCodeCopied, setQrCodeCopied] = useState(false);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [showQrCodeFullscreen, setShowQrCodeFullscreen] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  const [imageCopied, setImageCopied] = useState(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -115,6 +129,33 @@ function TeamDetailPageContent() {
   useEffect(() => {
     setDeckPage(1);
   }, [deckColorFilter]);
+
+  // Check Web Share API availability
+  useEffect(() => {
+    setCanShare(!!navigator.share);
+  }, []);
+
+  // Generate QR code when share modal opens
+  useEffect(() => {
+    if (showShareModal && id) {
+      const teamUrl = `${window.location.origin}/teams/${id}`;
+      QRCode.toDataURL(teamUrl, {
+        width: 200,
+        margin: 2,
+        color: {
+          dark: '#FFFFFF',
+          light: '#1F2937',
+        },
+      })
+        .then(setQrCodeDataUrl)
+        .catch(console.error);
+      setLinkCopied(false);
+      setQrCodeCopied(false);
+      setImageCopied(false);
+      setPreviewImageUrl(null);
+      setPreviewBlob(null);
+    }
+  }, [showShareModal, id]);
 
   // Fetch team details
   const {
@@ -320,6 +361,99 @@ function TeamDetailPageContent() {
   const confirmDeleteTeam = () => {
     deleteMutation.mutate();
     setShowDeleteModal(false);
+  };
+
+  // Share functions
+  const teamUrl = `${window.location.origin}/teams/${id}`;
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(teamUrl);
+      setLinkCopied(true);
+      showToast(t.teams.share?.linkCopied || 'Link copied!', 'success');
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch (error) {
+      showToast(t.common.error || 'Error copying link', 'error');
+    }
+  };
+
+  const handleCopyQrCode = async () => {
+    if (!qrCodeDataUrl) return;
+    try {
+      const response = await fetch(qrCodeDataUrl);
+      const blob = await response.blob();
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setQrCodeCopied(true);
+      showToast(t.teams.share?.qrCodeCopied || 'QR code copied!', 'success');
+      setTimeout(() => setQrCodeCopied(false), 2000);
+    } catch (error) {
+      // Fallback: download instead
+      const link = document.createElement('a');
+      link.href = qrCodeDataUrl;
+      link.download = 'team_qrcode.png';
+      link.click();
+      showToast(t.teams.share?.qrCodeCopied || 'QR code downloaded!', 'success');
+    }
+  };
+
+  const handleShareSocial = (platform: 'twitter' | 'facebook' | 'reddit' | 'discord') => {
+    const shareText = (t.teams.share?.shareMessage || 'Check out {name} on LorcaHub!').replace('{name}', team?.name || '');
+    let shareUrl = '';
+
+    switch (platform) {
+      case 'twitter':
+        shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(teamUrl)}`;
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
+        break;
+      case 'facebook':
+        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(teamUrl)}`;
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
+        break;
+      case 'reddit':
+        shareUrl = `https://reddit.com/submit?url=${encodeURIComponent(teamUrl)}&title=${encodeURIComponent(shareText)}`;
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
+        break;
+      case 'discord':
+        handleCopyLink();
+        showToast(t.teams.share?.discordCopyMessage || 'Link copied! Paste it in Discord.', 'success');
+        return;
+    }
+  };
+
+  const handleNativeShare = async () => {
+    try {
+      await navigator.share({
+        title: team?.name || 'LorcaHub Team',
+        text: (t.teams.share?.shareMessage || 'Check out {name} on LorcaHub!').replace('{name}', team?.name || ''),
+        url: teamUrl,
+      });
+    } catch (error) {
+      // User cancelled or error
+    }
+  };
+
+  const handlePreviewGenerated = (url: string, blob: Blob) => {
+    setPreviewImageUrl(url);
+    setPreviewBlob(blob);
+  };
+
+  const handleDownloadImage = () => {
+    if (previewBlob && team) {
+      downloadTeamImage(previewBlob, team.name);
+    }
+  };
+
+  const handleCopyImage = async () => {
+    if (previewBlob) {
+      const success = await copyTeamImageToClipboard(previewBlob);
+      if (success) {
+        setImageCopied(true);
+        showToast(t.teams.share?.imageCopied || 'Image copied!', 'success');
+        setTimeout(() => setImageCopied(false), 2000);
+      } else {
+        showToast(t.common.error || 'Error copying image', 'error');
+      }
+    }
   };
 
   const handleRemoveMember = (member: TeamMember) => {
@@ -553,6 +687,14 @@ function TeamDetailPageContent() {
                     {t.teams.deleteTeam}
                   </button>
                 )}
+                {/* Share button - visible by all */}
+                <button
+                  onClick={() => setShowShareModal(true)}
+                  className="p-2 bg-gray-700/70 hover:bg-gray-600 text-white rounded-lg transition flex items-center justify-center"
+                  title={t.teams.share?.title || 'Share'}
+                >
+                  <Share2 size={18} />
+                </button>
                 {/* Apply button - for non-members when team is recruiting and user has no team */}
                 {user && !isMember && !hasAnyTeam && team.isRecruiting && !hasApplied ? (
                   <button
@@ -1385,6 +1527,229 @@ function TeamDetailPageContent() {
         confirmLabel={confirmDialog.confirmLabel}
         cancelLabel={t.common.cancel}
       />
+
+      {/* Share Modal */}
+      {showShareModal && team && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+          onClick={() => setShowShareModal(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between p-4 border-b border-gray-700">
+              <h2 className="text-xl font-bold text-white">
+                {t.teams.share?.title || 'Share Team'}
+              </h2>
+              <button
+                onClick={() => setShowShareModal(false)}
+                className="p-2 hover:bg-gray-700 rounded-lg transition"
+              >
+                <X size={20} className="text-gray-400" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-4 lg:p-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Left column - Image preview */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-400 mb-3">
+                    {t.teams.share?.imageLabel || 'Team Image'}
+                  </h3>
+                  <div className="bg-gray-900 rounded-lg p-4 min-h-[400px] flex items-center justify-center">
+                    {previewImageUrl ? (
+                      <img
+                        src={previewImageUrl}
+                        alt="Team preview"
+                        className="max-w-full h-auto rounded-lg"
+                      />
+                    ) : (
+                      <div className="text-gray-500 flex flex-col items-center gap-2">
+                        <LoadingSpinner />
+                        <span>{t.teams.share?.generatingImage || 'Generating...'}</span>
+                      </div>
+                    )}
+                  </div>
+                  {previewImageUrl && (
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        onClick={handleDownloadImage}
+                        className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                      >
+                        <Download size={18} />
+                        {t.teams.share?.downloadImage || 'Download'}
+                      </button>
+                      <button
+                        onClick={handleCopyImage}
+                        className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                      >
+                        {imageCopied ? <Check size={18} /> : <Copy size={18} />}
+                        {imageCopied ? (t.teams.share?.copied || 'Copied') : (t.teams.share?.copyImage || 'Copy')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right column - Sharing options */}
+                <div className="space-y-6">
+                  {/* Link */}
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-400 mb-2">
+                      {t.teams.share?.linkLabel || 'Team Link'}
+                    </h3>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={teamUrl}
+                        className="flex-1 px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-300 text-sm"
+                      />
+                      <button
+                        onClick={handleCopyLink}
+                        className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                      >
+                        {linkCopied ? <Check size={18} /> : <Copy size={18} />}
+                        {linkCopied ? (t.teams.share?.copied || 'Copied') : (t.teams.share?.copyButton || 'Copy')}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* QR Code */}
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-400 mb-2">
+                      {t.teams.share?.qrCodeLabel || 'QR Code'}
+                    </h3>
+                    <div className="flex items-start gap-4">
+                      {qrCodeDataUrl && (
+                        <button
+                          onClick={() => setShowQrCodeFullscreen(true)}
+                          className="bg-gray-900 p-2 rounded-lg hover:bg-gray-700 transition cursor-pointer"
+                          title={t.teams.share?.qrCodeEnlarge || 'Click to enlarge'}
+                        >
+                          <img
+                            src={qrCodeDataUrl}
+                            alt="QR Code"
+                            className="w-24 h-24"
+                          />
+                        </button>
+                      )}
+                      <div className="flex-1">
+                        <p className="text-gray-400 text-sm mb-3">
+                          {t.teams.share?.qrCodeDescription || 'Scan this QR code to access the team page'}
+                        </p>
+                        <button
+                          onClick={handleCopyQrCode}
+                          className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition flex items-center gap-2"
+                        >
+                          {qrCodeCopied ? <Check size={18} /> : <Copy size={18} />}
+                          {qrCodeCopied ? (t.teams.share?.copied || 'Copied') : (t.teams.share?.copyQrCode || 'Copy QR Code')}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Native Share (mobile) */}
+                  {canShare && (
+                    <button
+                      onClick={handleNativeShare}
+                      className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                    >
+                      <Share2 size={18} />
+                      {t.teams.share?.nativeShare || 'Share'}
+                    </button>
+                  )}
+
+                  {/* Social Media */}
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-400 mb-3">
+                      {t.teams.share?.shareOnSocial || 'Share on Social Media'}
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {/* Twitter/X */}
+                      <button
+                        onClick={() => handleShareSocial('twitter')}
+                        className="px-4 py-3 bg-black hover:bg-gray-900 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                      >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                        </svg>
+                        X
+                      </button>
+                      {/* Facebook */}
+                      <button
+                        onClick={() => handleShareSocial('facebook')}
+                        className="px-4 py-3 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                        style={{ backgroundColor: '#1877F2' }}
+                      >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                        </svg>
+                        Facebook
+                      </button>
+                      {/* Reddit */}
+                      <button
+                        onClick={() => handleShareSocial('reddit')}
+                        className="px-4 py-3 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                        style={{ backgroundColor: '#FF4500' }}
+                      >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z" />
+                        </svg>
+                        Reddit
+                      </button>
+                      {/* Discord */}
+                      <button
+                        onClick={() => handleShareSocial('discord')}
+                        className="px-4 py-3 text-white rounded-lg font-semibold transition flex items-center justify-center gap-2"
+                        style={{ backgroundColor: '#5865F2' }}
+                      >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" />
+                        </svg>
+                        Discord
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Close button */}
+                  <button
+                    onClick={() => setShowShareModal(false)}
+                    className="w-full px-4 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition"
+                  >
+                    {t.teams.share?.close || t.teams.close || 'Close'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Team Image Exporter (hidden) */}
+          <TeamImageExporter
+            team={team}
+            language={language}
+            onPreviewGenerated={handlePreviewGenerated}
+          />
+        </div>
+      )}
+
+      {/* QR Code Fullscreen Modal */}
+      {showQrCodeFullscreen && qrCodeDataUrl && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/90"
+          onClick={() => setShowQrCodeFullscreen(false)}
+        >
+          <div className="bg-gray-800 p-6 rounded-xl">
+            <img
+              src={qrCodeDataUrl}
+              alt="QR Code"
+              className="w-64 h-64"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Floating compare button */}
       <FloatingCompareButton />

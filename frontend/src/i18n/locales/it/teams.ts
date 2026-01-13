@@ -237,4 +237,28 @@ export const teams = {
       membersDesc: 'Membri (decrescente)',
       membersAsc: 'Membri (crescente)',
     },
+
+    // Share
+    share: {
+      title: 'Condividi squadra',
+      linkLabel: 'Link della squadra',
+      copyButton: 'Copia',
+      copied: 'Copiato',
+      shareOnSocial: 'Condividi sui social',
+      nativeShare: 'Condividi',
+      shareMessage: 'Scopri {name} su LorcaHub!',
+      linkCopied: 'Link copiato!',
+      qrCodeLabel: 'Codice QR',
+      qrCodeDescription: 'Scansiona questo codice QR per accedere alla pagina della squadra',
+      qrCodeEnlarge: 'Clicca per ingrandire',
+      copyQrCode: 'Copia codice QR',
+      qrCodeCopied: 'Codice QR copiato!',
+      downloadImage: 'Scarica immagine',
+      copyImage: 'Copia immagine',
+      imageCopied: 'Immagine copiata!',
+      generatingImage: 'Generazione...',
+      imageLabel: 'Immagine della squadra',
+      close: 'Chiudi',
+      discordCopyMessage: 'Link copiato! Incollalo su Discord.',
+    },
   };
