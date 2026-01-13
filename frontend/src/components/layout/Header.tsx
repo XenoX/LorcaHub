@@ -199,13 +199,6 @@ export function Header() {
                     >
                       {t.nav.communityDecks}
                     </Link>
-                    <Link
-                      to="/decks?tab=official"
-                      onClick={closeDropdown}
-                      className="block px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
-                    >
-                      {t.nav.officialDecks}
-                    </Link>
                     <button
                       onClick={handleMyDecksClick}
                       className="w-full text-left px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
