@@ -33,11 +33,7 @@ export function CollectionFilters({
   const resetButton = (
     <button
       onClick={onReset}
-      className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg transition-colors ${
-        activeFiltersCount > 0
-          ? 'bg-orange-500/20 text-orange-400 hover:bg-orange-500/30'
-          : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
-      }`}
+      className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg transition-colors bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
     >
       <RotateCcw className="w-4 h-4" />
       {t.filters?.reset || 'Reset'}

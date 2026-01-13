@@ -288,6 +288,7 @@ export function PopularCardsPage() {
             isOpen={isFilterOpen}
             onClose={() => setIsFilterOpen(false)}
             title={t.collection?.filters || 'Filtres'}
+            contentClassName="pb-8"
           >
             <PopularCardsFiltersContent
               selectedColors={selectedColors}

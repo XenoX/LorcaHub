@@ -1,6 +1,6 @@
 import { useLanguage } from '@/i18n/LanguageContext';
 import { TournamentFormat, TournamentPlayType } from '@/types/tournament.types';
-import { MapPin, RotateCcw, Store, Wifi, Printer } from 'lucide-react';
+import { MapPin, Store, Wifi, Printer } from 'lucide-react';
 
 interface TournamentFiltersContentProps {
   locationFilter: string;
@@ -11,7 +11,6 @@ interface TournamentFiltersContentProps {
   onPlayTypeChange: (value: TournamentPlayType | '') => void;
   proxiesFilter: '' | 'true' | 'false';
   onProxiesChange: (value: '' | 'true' | 'false') => void;
-  onReset: () => void;
 }
 
 export function TournamentFiltersContent({
@@ -23,7 +22,6 @@ export function TournamentFiltersContent({
   onPlayTypeChange,
   proxiesFilter,
   onProxiesChange,
-  onReset,
 }: TournamentFiltersContentProps) {
   const { t } = useLanguage();
 
@@ -177,15 +175,6 @@ export function TournamentFiltersContent({
         </div>
       </div>
 
-      {/* Reset button */}
-      <button
-        type="button"
-        onClick={onReset}
-        className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium bg-gray-700/50 text-gray-300 hover:bg-gray-700 hover:text-white transition-all"
-      >
-        <RotateCcw className="w-4 h-4" />
-        {t.filters?.reset || 'Réinitialiser les filtres'}
-      </button>
     </div>
   );
 }

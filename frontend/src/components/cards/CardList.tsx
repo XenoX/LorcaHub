@@ -6,12 +6,16 @@ import type { CardFilters, Card } from '@/types/card.types.ts';
 import { SortOrder } from '@/types/card.types.ts';
 import { CardItem } from './CardItem';
 import { CardFiltersComponent } from './CardFilters';
+import { CardFiltersContent } from './CardFiltersContent';
+import { MobileCardsBar, countActiveCardFilters } from './MobileCardsBar';
 import { CardDetailsModal } from './CardDetailsModal';
 import { FloatingProxyButton } from './FloatingProxyButton';
 import { ProxyModal } from './ProxyModal';
+import { BottomSheet } from '@/components/collection/BottomSheet';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useIsMobileDevice } from '@/hooks/useIsMobileDevice';
 import { Loader2, Layers } from 'lucide-react';
+import type { SelectedFilter } from './CardSearchAutocomplete';
 
 // Helper functions to sync filters with URL
 const filtersToSearchParams = (filters: CardFilters): URLSearchParams => {
@@ -113,6 +117,51 @@ const searchParamsToFilters = (params: URLSearchParams, language: string): CardF
   return filters;
 };
 
+// Helper to convert CardFilters to SelectedFilter[] for the autocomplete
+function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknown>): SelectedFilter[] {
+  const selected: SelectedFilter[] = [];
+  const filterTypes = (t.filters as Record<string, unknown>)?.filterTypes as Record<string, string> | undefined;
+
+  if (filters.query) {
+    const isNameSearch = filters.searchMode === 'name';
+    selected.push({
+      type: isNameSearch ? 'name' : 'text',
+      value: filters.query,
+      displayLabel: `${filterTypes?.[isNameSearch ? 'name' : 'text'] || (isNameSearch ? 'Name' : 'Text')}: ${filters.query}`,
+    });
+  }
+
+  if (filters.keyword) {
+    selected.push({
+      type: 'ability',
+      value: filters.keyword,
+      displayLabel: `${filterTypes?.ability || 'Ability'}: ${filters.keyword}`,
+    });
+  }
+
+  if (filters.subtypes && filters.subtypes.length > 0) {
+    filters.subtypes.forEach(subtype => {
+      selected.push({
+        type: 'subtype',
+        value: subtype,
+        displayLabel: `${filterTypes?.subtype || 'Subtype'}: ${subtype}`,
+      });
+    });
+  }
+
+  if (filters.licenses && filters.licenses.length > 0) {
+    filters.licenses.forEach(license => {
+      selected.push({
+        type: 'license',
+        value: license,
+        displayLabel: `${filterTypes?.license || 'License'}: ${license}`,
+      });
+    });
+  }
+
+  return selected;
+}
+
 export function CardList() {
   const { language, t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -131,6 +180,8 @@ export function CardList() {
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [allCards, setAllCards] = useState<Card[]>([]);
   const [isProxyModalOpen, setIsProxyModalOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [selectedFilters, setSelectedFilters] = useState<SelectedFilter[]>([]);
   const lastLoadedOffsetRef = useRef<number>(-1);
 
   // Initialize filters from URL on mount
@@ -156,6 +207,16 @@ export function CardList() {
       setSearchParams(params, { replace: true });
     }
   }, [filters, isInitialized, setSearchParams]);
+
+  // Sync selectedFilters when filters prop changes
+  useEffect(() => {
+    const newSelectedFilters = filtersToSelectedFilters(filters, t);
+    const currentValues = selectedFilters.map(f => `${f.type}:${f.value}`).sort().join(',');
+    const newValues = newSelectedFilters.map(f => `${f.type}:${f.value}`).sort().join(',');
+    if (currentValues !== newValues) {
+      setSelectedFilters(newSelectedFilters);
+    }
+  }, [filters.query, filters.keyword, filters.subtypes?.join(','), filters.licenses?.join(','), filters.searchMode, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch cards avec React Query
   const { data, isLoading, error, isFetching } = useQuery({
@@ -241,6 +302,73 @@ export function CardList() {
 
   const handleCloseModal = () => {
     setSelectedCard(null);
+  };
+
+  // Handle autocomplete filter changes from mobile bar
+  const handleSearchFiltersChange = (newFilters: SelectedFilter[]) => {
+    setSelectedFilters(newFilters);
+
+    const names: string[] = [];
+    const abilities: string[] = [];
+    const subtypes: string[] = [];
+    const licenses: string[] = [];
+    const textQueries: string[] = [];
+
+    newFilters.forEach(filter => {
+      switch (filter.type) {
+        case 'name':
+          names.push(filter.value);
+          break;
+        case 'ability':
+          abilities.push(filter.value);
+          break;
+        case 'subtype':
+          subtypes.push(filter.value);
+          break;
+        case 'license':
+          licenses.push(filter.value);
+          break;
+        case 'text':
+          textQueries.push(filter.value);
+          break;
+      }
+    });
+
+    const hasNames = names.length > 0;
+    const hasTextQueries = textQueries.length > 0;
+    let searchMode: 'name' | 'full' | undefined;
+    if (hasNames && !hasTextQueries) {
+      searchMode = 'name';
+    } else if (hasTextQueries) {
+      searchMode = 'full';
+    }
+
+    lastLoadedOffsetRef.current = -1;
+    setAllCards([]);
+    setFilters(prev => ({
+      ...prev,
+      query: textQueries.length > 0 ? textQueries.join(' ') : names.length > 0 ? names.join(' ') : undefined,
+      keyword: abilities.length > 0 ? abilities.join(' ') : undefined,
+      subtypes: subtypes.length > 0 ? subtypes : undefined,
+      licenses: licenses.length > 0 ? licenses : undefined,
+      searchMode,
+      offset: 0,
+    }));
+  };
+
+  // Reset all filters
+  const handleResetFilters = () => {
+    setSelectedFilters([]);
+    lastLoadedOffsetRef.current = -1;
+    setAllCards([]);
+    setFilters({
+      language,
+      limit: filters.limit || 40,
+      offset: 0,
+      sortOrder: filters.sortOrder || SortOrder.DESC,
+      sortBy: filters.sortBy || 'set',
+      minimal: true,
+    });
   };
 
   return (
@@ -363,24 +491,33 @@ export function CardList() {
       {/* Proxy modal */}
       <ProxyModal isOpen={isProxyModalOpen} onClose={() => setIsProxyModalOpen(false)} />
 
-      {/* Filtres fixes en bas - Mobile uniquement */}
+      {/* Mobile bottom bar and filter sheet */}
       {isMobileDevice && (
-        <div className="fixed bottom-0 left-0 right-0 bg-gray-900/95 backdrop-blur-sm border-t border-gray-700 p-3 z-40">
-          <CardFiltersComponent
-            filters={filters}
-            onChange={handleFiltersChange}
-            openFiltersUpward={true}
-            displayOptions={{
-              limit: filters.limit || 40,
-              sortBy: filters.sortBy || 'set',
-              sortOrder: filters.sortOrder || SortOrder.DESC,
-              onLimitChange: handleDisplayLimitChange,
-              onSortByChange: handleSortByChange,
-              onSortOrderChange: handleSortOrderChange,
-              openUpward: true,
-            }}
+        <>
+          <MobileCardsBar
+            activeFiltersCount={countActiveCardFilters(filters)}
+            onFilterClick={() => setIsFilterOpen((prev) => !prev)}
+            isFilterOpen={isFilterOpen}
+            selectedFilters={selectedFilters}
+            onFiltersChange={handleSearchFiltersChange}
+            sortBy={filters.sortBy || 'set'}
+            sortOrder={filters.sortOrder || SortOrder.DESC}
+            onSortByChange={handleSortByChange}
+            onSortOrderChange={handleSortOrderChange}
+            onReset={handleResetFilters}
           />
-        </div>
+          <BottomSheet
+            isOpen={isFilterOpen}
+            onClose={() => setIsFilterOpen(false)}
+            title={t.collection?.filters || 'Filtres'}
+            contentClassName="pb-24"
+          >
+            <CardFiltersContent
+              filters={filters}
+              onChange={handleFiltersChange}
+            />
+          </BottomSheet>
+        </>
       )}
     </div>
   );

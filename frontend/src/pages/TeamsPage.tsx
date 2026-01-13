@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, X, Plus } from 'lucide-react';
+import { Search, Filter, X, Plus, RotateCcw } from 'lucide-react';
 import { teamService } from '../services/teamService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -453,8 +453,8 @@ export function TeamsPage() {
         {isMobile && <div className="h-16" />}
       </div>
 
-      {/* Mobile Filter Bar - Hidden when bottom sheet is open */}
-      {isMobile && !isFilterOpen && (
+      {/* Mobile Filter Bar */}
+      {isMobile && (
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-3 py-3">
           <div className="flex gap-2">
             {/* Search input */}
@@ -477,6 +477,21 @@ export function TeamsPage() {
                 </button>
               )}
             </div>
+
+            {/* Reset button - only show when there are active filters */}
+            {(searchQuery || locationQuery || recruitingOnly) && (
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  clearGeoFilter();
+                  setRecruitingOnly(false);
+                }}
+                className="flex items-center justify-center px-3 py-2.5 rounded-lg transition shrink-0 bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+                title={t.filters?.reset || 'Reset'}
+              >
+                <RotateCcw className="w-5 h-5" />
+              </button>
+            )}
 
             {/* Filter button */}
             <button
@@ -501,6 +516,7 @@ export function TeamsPage() {
           isOpen={isFilterOpen}
           onClose={() => setIsFilterOpen(false)}
           title={t.collection?.filters || 'Filtres'}
+          contentClassName="pb-24"
         >
           <div className="p-4 space-y-4">
             {/* Location filter */}
@@ -538,19 +554,6 @@ export function TeamsPage() {
               />
               <span>{t.teams.recruitingOnly}</span>
             </label>
-
-            {/* Reset button */}
-            {(locationQuery || recruitingOnly) && (
-              <button
-                onClick={() => {
-                  clearGeoFilter();
-                  setRecruitingOnly(false);
-                }}
-                className="w-full py-2.5 text-gray-400 hover:text-white transition text-sm"
-              >
-                {t.common.reset}
-              </button>
-            )}
           </div>
         </BottomSheet>
       )}

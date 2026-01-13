@@ -24,15 +24,24 @@ export interface DecksSummaryResponse {
   hasMore: boolean;
 }
 
+export interface CardSearchFilter {
+  type: 'name' | 'ability' | 'subtype' | 'license' | 'text';
+  value: string;
+  displayLabel: string;
+}
+
 export interface GetDecksParams {
   format?: DeckFormat;
   colors?: string[];
   archetypes?: string[];
   showOnlyLiked?: boolean;
+  showOnlyOfficial?: boolean;
   offset?: number;
   limit?: number;
   sortBy?: 'createdAt' | 'updatedAt';
   sortOrder?: 'asc' | 'desc';
+  cardSearch?: CardSearchFilter[];
+  language?: string;
 }
 
 export const deckService = {
@@ -40,7 +49,12 @@ export const deckService = {
    * Get all decks for the authenticated user (returns lightweight DeckSummary)
    */
   async getAllDecks(params: GetDecksParams): Promise<DecksSummaryResponse> {
-    const response = await api.get<DecksSummaryResponse>('/decks', { params });
+    const { cardSearch, ...restParams } = params;
+    const apiParams = {
+      ...restParams,
+      cardSearch: cardSearch && cardSearch.length > 0 ? JSON.stringify(cardSearch) : undefined,
+    };
+    const response = await api.get<DecksSummaryResponse>('/decks', { params: apiParams });
     return response.data;
   },
 
@@ -48,7 +62,12 @@ export const deckService = {
    * Get all public decks (returns lightweight DeckSummary)
    */
   async getPublicDecks(params: GetDecksParams): Promise<DecksSummaryResponse> {
-    const response = await api.get<DecksSummaryResponse>('/decks/public', { params });
+    const { cardSearch, ...restParams } = params;
+    const apiParams = {
+      ...restParams,
+      cardSearch: cardSearch && cardSearch.length > 0 ? JSON.stringify(cardSearch) : undefined,
+    };
+    const response = await api.get<DecksSummaryResponse>('/decks/public', { params: apiParams });
     return response.data;
   },
 
@@ -270,7 +289,12 @@ export const deckService = {
    * Get all decks shared with any team the user is a member of (with pagination for infinite scroll)
    */
   async getTeamDecksForUser(params: GetDecksParams = {}): Promise<TeamDecksSummaryResponse> {
-    const response = await api.get<TeamDecksSummaryResponse>('/decks/team-decks', { params });
+    const { cardSearch, ...restParams } = params;
+    const apiParams = {
+      ...restParams,
+      cardSearch: cardSearch && cardSearch.length > 0 ? JSON.stringify(cardSearch) : undefined,
+    };
+    const response = await api.get<TeamDecksSummaryResponse>('/decks/team-decks', { params: apiParams });
     return response.data;
   },
 

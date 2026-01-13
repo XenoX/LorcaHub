@@ -1,4 +1,4 @@
-import { Search, Filter, X } from 'lucide-react';
+import { Search, Filter, X, RotateCcw } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface MobileTournamentFilterBarProps {
@@ -6,6 +6,7 @@ interface MobileTournamentFilterBarProps {
   onSearchChange: (query: string) => void;
   activeFiltersCount: number;
   onFilterClick: () => void;
+  onReset: () => void;
 }
 
 export function MobileTournamentFilterBar({
@@ -13,8 +14,11 @@ export function MobileTournamentFilterBar({
   onSearchChange,
   activeFiltersCount,
   onFilterClick,
+  onReset,
 }: MobileTournamentFilterBarProps) {
   const { t } = useLanguage();
+
+  const hasAnyFilters = activeFiltersCount > 0 || searchQuery.length > 0;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-3 py-3">
@@ -39,6 +43,20 @@ export function MobileTournamentFilterBar({
             </button>
           )}
         </div>
+
+        {/* Reset button - only show when there are active filters */}
+        {hasAnyFilters && (
+          <button
+            onClick={() => {
+              onSearchChange('');
+              onReset();
+            }}
+            className="flex items-center justify-center px-3 py-2.5 rounded-lg transition shrink-0 bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+            title={t.filters?.reset || 'Reset'}
+          >
+            <RotateCcw className="w-5 h-5" />
+          </button>
+        )}
 
         {/* Filter button */}
         <button

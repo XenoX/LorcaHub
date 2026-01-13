@@ -439,6 +439,7 @@ export function TournamentsPage() {
           onSearchChange={setSearchQuery}
           activeFiltersCount={countActiveFilters()}
           onFilterClick={() => setIsFilterOpen((prev) => !prev)}
+          onReset={handleResetFilters}
         />
       )}
 
@@ -458,7 +459,6 @@ export function TournamentsPage() {
             onPlayTypeChange={setPlayTypeFilter}
             proxiesFilter={proxiesFilter}
             onProxiesChange={setProxiesFilter}
-            onReset={handleResetFilters}
           />
         </BottomSheet>
       )}
