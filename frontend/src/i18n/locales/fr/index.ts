@@ -27,6 +27,7 @@ import { loreCounter } from './loreCounter';
 import { installPrompt } from './installPrompt';
 import { duel } from './duel';
 import { popularCards } from './popularCards';
+import { updatePrompt } from './updatePrompt';
 
 export const fr = {
   ...enums,
@@ -58,4 +59,5 @@ export const fr = {
   installPrompt,
   duel,
   popularCards,
+  updatePrompt,
 };

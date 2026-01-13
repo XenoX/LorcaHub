@@ -377,6 +377,7 @@ export const decks = {
     subtypeDistribution: 'Classification distribution',
     noSubtypes: 'No classifications',
   },
+  searchByCard: 'Search deck or card...',
   sort: {
     default: 'Default',
     lastModifiedDesc: 'Last modified (newest)',

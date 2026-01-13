@@ -8,9 +8,10 @@ interface BottomSheetProps {
   children: React.ReactNode;
   title?: string;
   headerRight?: React.ReactNode;
+  contentClassName?: string;
 }
 
-export function BottomSheet({ isOpen, onClose, children, title, headerRight }: BottomSheetProps) {
+export function BottomSheet({ isOpen, onClose, children, title, headerRight, contentClassName }: BottomSheetProps) {
   const { t } = useLanguage();
   const sheetRef = useRef<HTMLDivElement>(null);
   const startY = useRef<number | null>(null);
@@ -122,8 +123,8 @@ export function BottomSheet({ isOpen, onClose, children, title, headerRight }: B
           </div>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4">
+        {/* Content - pb-16 to account for the fixed bottom bar */}
+        <div className={`flex-1 overflow-y-auto overscroll-contain p-4 ${contentClassName || 'pb-16'}`}>
           {children}
         </div>
       </div>

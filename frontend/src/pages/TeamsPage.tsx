@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, X, Plus } from 'lucide-react';
+import { Search, Filter, X, Plus, RotateCcw, ArrowUpDown, ChevronDown } from 'lucide-react';
 import { teamService } from '../services/teamService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -27,6 +27,20 @@ export function TeamsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
   const [recruitingOnly, setRecruitingOnly] = useState(false);
+  const [sortOption, setSortOption] = useState<'default' | 'name_asc' | 'name_desc' | 'members_desc' | 'members_asc'>('default');
+  const [showSortDropdown, setShowSortDropdown] = useState(false);
+  const sortDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close sort dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (sortDropdownRef.current && !sortDropdownRef.current.contains(event.target as Node)) {
+        setShowSortDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Geo filter state (viewport bounds from Google Places)
   const [viewport, setViewport] = useState<{
@@ -114,13 +128,27 @@ export function TeamsPage() {
     userTeams.memberTeams.forEach(team => userTeamIds.add(team.id));
   }
 
-  // Sort teams: user's teams first, then others
+  // Sort teams based on selected sort option
   const sortedTeams = teamsData?.teams ? [...teamsData.teams].sort((a, b) => {
+    // User's teams always first
     const aIsUserTeam = userTeamIds.has(a.id);
     const bIsUserTeam = userTeamIds.has(b.id);
     if (aIsUserTeam && !bIsUserTeam) return -1;
     if (!aIsUserTeam && bIsUserTeam) return 1;
-    return 0;
+
+    // Then apply selected sort
+    switch (sortOption) {
+      case 'name_asc':
+        return a.name.localeCompare(b.name);
+      case 'name_desc':
+        return b.name.localeCompare(a.name);
+      case 'members_desc':
+        return (b._count?.members || 0) - (a._count?.members || 0);
+      case 'members_asc':
+        return (a._count?.members || 0) - (b._count?.members || 0);
+      default:
+        return 0;
+    }
   }) : [];
 
   return (
@@ -160,21 +188,21 @@ export function TeamsPage() {
                 <div className="flex gap-2 items-center">
                   {/* Search input */}
                   <div className="flex-1 relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input
                       type="text"
                       placeholder={t.teams.searchPlaceholder}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-12 pr-10 py-3 bg-gray-800 text-white rounded-lg border border-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition text-lg"
+                      className="w-full h-10 pl-10 pr-10 bg-gray-800 text-white text-sm rounded-lg border border-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
                     />
                     {searchQuery && (
                       <button
                         onClick={() => setSearchQuery('')}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
                         aria-label={t.common.clearAll}
                       >
-                        <X className="w-5 h-5" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
@@ -182,29 +210,93 @@ export function TeamsPage() {
                   {/* Filters button */}
                   <button
                     onClick={() => setIsFilterOpen(!isFilterOpen)}
-                    className={`relative flex items-center justify-center px-3 h-[50px] rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
-                      isFilterOpen
-                        ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700'
-                        : 'bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600'
+                    className={`relative flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium transition-all ${
+                      isFilterOpen || locationQuery || recruitingOnly
+                        ? 'bg-gray-800 border border-purple-500/50 text-white'
+                        : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
                     }`}
                     aria-label={t.collection?.filters || 'Filtres'}
                   >
-                    <Filter className="w-5 h-5" />
+                    <Filter className="w-4 h-4" />
                     {(locationQuery || recruitingOnly) && (
-                      <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-full">
+                      <span className="flex items-center justify-center w-5 h-5 bg-purple-600 text-white text-xs font-bold rounded-full">
                         {(locationQuery ? 1 : 0) + (recruitingOnly ? 1 : 0)}
                       </span>
                     )}
                   </button>
 
+                  {/* Reset button */}
+                  {(searchQuery || locationQuery || recruitingOnly) && (
+                    <button
+                      onClick={() => {
+                        setSearchQuery('');
+                        clearGeoFilter();
+                        setRecruitingOnly(false);
+                      }}
+                      className="flex items-center justify-center h-10 px-3 rounded-lg transition-all bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+                      aria-label={t.filters?.reset || 'Reset'}
+                      title={t.filters?.reset || 'Reset'}
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                  )}
+
+                  {/* Sort button with dropdown */}
+                  <div className="relative" ref={sortDropdownRef}>
+                    <button
+                      type="button"
+                      onClick={() => setShowSortDropdown(!showSortDropdown)}
+                      className={`flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium transition-all ${
+                        showSortDropdown || sortOption !== 'default'
+                          ? 'bg-gray-800 border border-purple-500/50 text-white'
+                          : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+                      }`}
+                    >
+                      <ArrowUpDown className="w-4 h-4" />
+                      <ChevronDown className={`w-4 h-4 transition-transform ${showSortDropdown ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {showSortDropdown && (
+                      <div className="absolute right-0 top-full mt-2 w-56 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50">
+                        {[
+                          { value: 'default', label: t.teams?.sort?.default || 'Par défaut' },
+                          { value: 'name_asc', label: t.teams?.sort?.nameAsc || 'Nom (A-Z)' },
+                          { value: 'name_desc', label: t.teams?.sort?.nameDesc || 'Nom (Z-A)' },
+                          { value: 'members_desc', label: t.teams?.sort?.membersDesc || 'Membres (décroissant)' },
+                          { value: 'members_asc', label: t.teams?.sort?.membersAsc || 'Membres (croissant)' },
+                        ].map((option, index, arr) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => {
+                              setSortOption(option.value as typeof sortOption);
+                              setShowSortDropdown(false);
+                            }}
+                            className={`
+                              w-full px-4 py-2.5 text-left text-sm transition-colors
+                              ${index === 0 ? 'rounded-t-lg' : ''}
+                              ${index === arr.length - 1 ? 'rounded-b-lg' : ''}
+                              ${sortOption === option.value
+                                ? 'bg-purple-600/20 text-purple-400'
+                                : 'text-gray-300 hover:bg-gray-700 hover:text-white'
+                              }
+                            `}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Create Team Button - Desktop */}
                   {canCreateTeam && (
                     <button
                       onClick={() => setIsCreateModalOpen(true)}
-                      className="flex items-center justify-center gap-2 px-3 md:px-5 h-[50px] bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+                      className="flex items-center justify-center gap-2 h-10 px-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-medium transition-all"
                       aria-label={t.teams.createTeam}
                     >
-                      <Plus className="w-5 h-5" />
+                      <Plus className="w-4 h-4" />
                       <span className="hidden md:inline">{t.teams.createTeam}</span>
                     </button>
                   )}
@@ -453,8 +545,8 @@ export function TeamsPage() {
         {isMobile && <div className="h-16" />}
       </div>
 
-      {/* Mobile Filter Bar - Hidden when bottom sheet is open */}
-      {isMobile && !isFilterOpen && (
+      {/* Mobile Filter Bar */}
+      {isMobile && (
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-gray-900/95 backdrop-blur border-t border-gray-700 px-3 py-3">
           <div className="flex gap-2">
             {/* Search input */}
@@ -477,6 +569,21 @@ export function TeamsPage() {
                 </button>
               )}
             </div>
+
+            {/* Reset button - only show when there are active filters */}
+            {(searchQuery || locationQuery || recruitingOnly) && (
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  clearGeoFilter();
+                  setRecruitingOnly(false);
+                }}
+                className="flex items-center justify-center px-3 py-2.5 rounded-lg transition shrink-0 bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+                title={t.filters?.reset || 'Reset'}
+              >
+                <RotateCcw className="w-5 h-5" />
+              </button>
+            )}
 
             {/* Filter button */}
             <button
@@ -501,6 +608,7 @@ export function TeamsPage() {
           isOpen={isFilterOpen}
           onClose={() => setIsFilterOpen(false)}
           title={t.collection?.filters || 'Filtres'}
+          contentClassName="pb-24"
         >
           <div className="p-4 space-y-4">
             {/* Location filter */}
@@ -538,19 +646,6 @@ export function TeamsPage() {
               />
               <span>{t.teams.recruitingOnly}</span>
             </label>
-
-            {/* Reset button */}
-            {(locationQuery || recruitingOnly) && (
-              <button
-                onClick={() => {
-                  clearGeoFilter();
-                  setRecruitingOnly(false);
-                }}
-                className="w-full py-2.5 text-gray-400 hover:text-white transition text-sm"
-              >
-                {t.common.reset}
-              </button>
-            )}
           </div>
         </BottomSheet>
       )}

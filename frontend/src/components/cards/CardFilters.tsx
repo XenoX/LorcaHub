@@ -13,6 +13,7 @@ import inkCostIcon from '@/assets/icons/inkcost.svg';
 import strengthIcon from '@/assets/icons/strength.png';
 import willpowerIcon from '@/assets/icons/willpower.png';
 import loreIcon from '@/assets/icons/lore.png';
+import { RotateCcw, Filter } from 'lucide-react';
 
 interface CardFiltersProps {
   filters: CardFilters;
@@ -235,6 +236,29 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     if (filters.lore) count++;
 
     return count;
+  };
+
+  // Compter tous les filtres actifs (y compris la recherche)
+  const countAllFilters = () => {
+    let count = countAdvancedFilters();
+    if (filters.query) count++;
+    if (filters.keyword) count++;
+    if (filters.subtypes && filters.subtypes.length > 0) count++;
+    if (filters.licenses && filters.licenses.length > 0) count++;
+    return count;
+  };
+
+  // Reset tous les filtres
+  const handleReset = () => {
+    setSelectedFilters([]);
+    onChange({
+      language: filters.language,
+      limit: filters.limit,
+      offset: 0,
+      sortOrder: filters.sortOrder,
+      sortBy: filters.sortBy,
+      minimal: filters.minimal,
+    });
   };
 
   const advancedFiltersCount = countAdvancedFilters();
@@ -572,22 +596,32 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
       {/* Bouton Filtres avancés - Icône + badge */}
       <button
         onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-        className={`relative flex items-center justify-center px-3 h-[42px] rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
-          showAdvancedFilters
-            ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700'
-            : 'bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600'
+        className={`flex items-center gap-2 px-3 py-3 rounded-lg text-sm font-medium transition-all ${
+          showAdvancedFilters || advancedFiltersCount > 0
+            ? 'bg-gray-800 border border-purple-500/50 text-white'
+            : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
         }`}
         aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
       >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-        </svg>
+        <Filter className="w-4 h-4" />
         {advancedFiltersCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-full">
+          <span className="flex items-center justify-center w-5 h-5 bg-purple-600 text-white text-xs font-bold rounded-full">
             {advancedFiltersCount}
           </span>
         )}
       </button>
+
+      {/* Bouton Reset */}
+      {countAllFilters() > 0 && (
+        <button
+          onClick={handleReset}
+          className="flex items-center justify-center px-3 py-3 rounded-lg transition-all bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+          aria-label={t.filters?.reset || 'Reset'}
+          title={t.filters?.reset || 'Reset'}
+        >
+          <RotateCcw className="w-4 h-4" />
+        </button>
+      )}
 
       {/* Bouton Options d'affichage */}
       {displayOptions && (

@@ -262,6 +262,63 @@ export class AdminAnalyticsService {
   }
 
   /**
+   * Get monthly growth statistics for users, decks, and teams
+   */
+  static async getMonthlyGrowth(months: number = 6) {
+    const now = new Date();
+    const startDate = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
+
+    const [users, decks, teams] = await Promise.all([
+      prisma.user.findMany({
+        where: { createdAt: { gte: startDate } },
+        select: { createdAt: true },
+      }),
+      prisma.deck.findMany({
+        where: { createdAt: { gte: startDate } },
+        select: { createdAt: true },
+      }),
+      prisma.team.findMany({
+        where: { createdAt: { gte: startDate } },
+        select: { createdAt: true },
+      }),
+    ]);
+
+    // Initialize months
+    const monthlyData: Record<string, { month: string; users: number; decks: number; teams: number }> = {};
+    for (let i = 0; i < months; i++) {
+      const date = new Date(now.getFullYear(), now.getMonth() - months + 1 + i, 1);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      monthlyData[key] = { month: key, users: 0, decks: 0, teams: 0 };
+    }
+
+    // Count users per month
+    users.forEach(user => {
+      const key = `${user.createdAt.getFullYear()}-${String(user.createdAt.getMonth() + 1).padStart(2, '0')}`;
+      if (monthlyData[key]) {
+        monthlyData[key].users++;
+      }
+    });
+
+    // Count decks per month
+    decks.forEach(deck => {
+      const key = `${deck.createdAt.getFullYear()}-${String(deck.createdAt.getMonth() + 1).padStart(2, '0')}`;
+      if (monthlyData[key]) {
+        monthlyData[key].decks++;
+      }
+    });
+
+    // Count teams per month
+    teams.forEach(team => {
+      const key = `${team.createdAt.getFullYear()}-${String(team.createdAt.getMonth() + 1).padStart(2, '0')}`;
+      if (monthlyData[key]) {
+        monthlyData[key].teams++;
+      }
+    });
+
+    return Object.values(monthlyData);
+  }
+
+  /**
    * Get recent activity log
    */
   static async getRecentActivity(limit: number = 20) {

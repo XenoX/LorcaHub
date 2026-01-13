@@ -1,4 +1,4 @@
-import { Globe, Crown, FolderOpen, Filter, UsersRound } from 'lucide-react';
+import { Globe, Crown, FolderOpen, Filter, UsersRound, RotateCcw } from 'lucide-react';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 interface MobileDecksBarProps {
@@ -7,6 +7,7 @@ interface MobileDecksBarProps {
   activeFiltersCount: number;
   onFilterClick: () => void;
   isFilterOpen?: boolean;
+  onReset?: () => void;
 }
 
 export function MobileDecksBar({
@@ -15,6 +16,7 @@ export function MobileDecksBar({
   activeFiltersCount,
   onFilterClick,
   isFilterOpen,
+  onReset,
 }: MobileDecksBarProps) {
   const { t } = useLanguage();
 
@@ -64,19 +66,29 @@ export function MobileDecksBar({
           );
         })}
 
+        {/* Reset button - only show when there are active filters */}
+        {activeFiltersCount > 0 && onReset && (
+          <button
+            onClick={onReset}
+            className="flex items-center justify-center px-3 py-2.5 rounded-lg transition shrink-0 bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+            title={t.filters?.reset || 'Reset'}
+          >
+            <RotateCcw className="w-5 h-5" />
+          </button>
+        )}
+
         {/* Filter button */}
         <button
           onClick={onFilterClick}
-          className={`relative flex flex-col items-center gap-0.5 py-2 px-4 rounded-lg transition ${
+          className={`relative flex items-center justify-center px-4 py-2.5 rounded-lg transition shrink-0 ${
             isFilterOpen
               ? 'bg-purple-600 text-white'
-              : 'text-gray-400 hover:text-white hover:bg-gray-800'
+              : 'bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-gray-600'
           }`}
         >
           <Filter className="w-5 h-5" />
-          <span className="text-[10px]">{t.collection?.filters || 'Filtres'}</span>
           {activeFiltersCount > 0 && (
-            <span className="absolute top-0.5 right-2 bg-amber-500 text-white text-[10px] min-w-4 h-4 px-1 rounded-full flex items-center justify-center font-bold">
+            <span className="absolute -top-1.5 -right-1.5 bg-amber-500 text-white text-[10px] min-w-5 h-5 px-1 rounded-full flex items-center justify-center font-bold">
               {activeFiltersCount}
             </span>
           )}
