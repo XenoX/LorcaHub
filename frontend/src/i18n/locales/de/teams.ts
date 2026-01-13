@@ -237,4 +237,28 @@ export const teams = {
     membersDesc: 'Mitglieder (absteigend)',
     membersAsc: 'Mitglieder (aufsteigend)',
   },
+
+  // Share
+  share: {
+    title: 'Team teilen',
+    linkLabel: 'Team-Link',
+    copyButton: 'Kopieren',
+    copied: 'Kopiert',
+    shareOnSocial: 'In sozialen Medien teilen',
+    nativeShare: 'Teilen',
+    shareMessage: 'Schau dir {name} auf LorcaHub an!',
+    linkCopied: 'Link kopiert!',
+    qrCodeLabel: 'QR-Code',
+    qrCodeDescription: 'Scannen Sie diesen QR-Code, um die Teamseite aufzurufen',
+    qrCodeEnlarge: 'Klicken zum Vergrößern',
+    copyQrCode: 'QR-Code kopieren',
+    qrCodeCopied: 'QR-Code kopiert!',
+    downloadImage: 'Bild herunterladen',
+    copyImage: 'Bild kopieren',
+    imageCopied: 'Bild kopiert!',
+    generatingImage: 'Wird generiert...',
+    imageLabel: 'Team-Bild',
+    close: 'Schließen',
+    discordCopyMessage: 'Link kopiert! Fügen Sie ihn in Discord ein.',
+  },
 };

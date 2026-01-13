@@ -3163,9 +3163,8 @@ export function TournamentDetailPage() {
                       className="max-w-full max-h-[500px] rounded-lg shadow-2xl"
                     />
                   ) : (
-                    <div className="flex flex-col items-center gap-4 text-gray-500">
-                      <div className="animate-spin w-10 h-10 border-3 border-purple-500 border-t-transparent rounded-full" />
-                      <span>{t.tournaments.detail.generatingImage}</span>
+                    <div className="text-gray-500">
+                      <LoadingSpinner text={t.tournaments.detail.generatingImage} />
                     </div>
                   )}
                 </div>
