@@ -4,6 +4,129 @@ import { DeckValidator } from './DeckValidator';
 import { DeckCollectionService } from './DeckCollectionService';
 import { CardPriceCacheService, CachedCardMarketPrice } from '../cards/CardPriceCacheService';
 
+export interface CardSearchFilter {
+  type: 'name' | 'ability' | 'subtype' | 'license' | 'text';
+  value: string;
+}
+
+/**
+ * Build Prisma where conditions for card search filters
+ * Returns an array of AND conditions, where each condition is:
+ * - For 'text'/'name' filters: OR between deck name match and card match
+ * - For other filters: card must match
+ */
+function buildCardSearchWhereConditions(filters: CardSearchFilter[], language: string): any[] {
+  const andConditions: any[] = [];
+
+  for (const filter of filters) {
+    const searchValue = filter.value;
+
+    switch (filter.type) {
+      case 'name':
+        // Search in deck name OR card name
+        andConditions.push({
+          OR: [
+            { name: { contains: searchValue, mode: 'insensitive' } },
+            {
+              deckCards: {
+                some: {
+                  card: {
+                    translations: {
+                      some: {
+                        language,
+                        OR: [
+                          { name: { contains: searchValue, mode: 'insensitive' } },
+                          { fullName: { contains: searchValue, mode: 'insensitive' } },
+                        ],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        });
+        break;
+      case 'text':
+        // Search in deck name OR card name/text
+        andConditions.push({
+          OR: [
+            { name: { contains: searchValue, mode: 'insensitive' } },
+            {
+              deckCards: {
+                some: {
+                  card: {
+                    translations: {
+                      some: {
+                        language,
+                        OR: [
+                          { name: { contains: searchValue, mode: 'insensitive' } },
+                          { fullName: { contains: searchValue, mode: 'insensitive' } },
+                          { text: { contains: searchValue, mode: 'insensitive' } },
+                        ],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        });
+        break;
+      case 'ability':
+        andConditions.push({
+          deckCards: {
+            some: {
+              card: {
+                translations: {
+                  some: {
+                    language,
+                    keywordAbilities: { has: searchValue },
+                  },
+                },
+              },
+            },
+          },
+        });
+        break;
+      case 'subtype':
+        andConditions.push({
+          deckCards: {
+            some: {
+              card: {
+                translations: {
+                  some: {
+                    language,
+                    subtypes: { has: searchValue },
+                  },
+                },
+              },
+            },
+          },
+        });
+        break;
+      case 'license':
+        andConditions.push({
+          deckCards: {
+            some: {
+              card: {
+                translations: {
+                  some: {
+                    language,
+                    story: { contains: searchValue, mode: 'insensitive' },
+                  },
+                },
+              },
+            },
+          },
+        });
+        break;
+    }
+  }
+
+  return andConditions;
+}
+
 export class DeckService {
   /**
    * Calculate deck format based on cards
@@ -195,7 +318,9 @@ export class DeckService {
     offset: number = 0,
     limit: number = 18,
     sortBy: 'createdAt' | 'updatedAt' = 'updatedAt',
-    sortOrder: 'asc' | 'desc' = 'desc'
+    sortOrder: 'asc' | 'desc' = 'desc',
+    cardSearchFilters?: CardSearchFilter[],
+    language: string = 'en'
   ) {
     const where: any = { userId };
     if (format) {
@@ -232,6 +357,12 @@ export class DeckService {
       where.archetypes = {
         hasSome: archetypes,
       };
+    }
+
+    // Filter by card content (search in deck name and card translations)
+    if (cardSearchFilters && cardSearchFilters.length > 0) {
+      const searchConditions = buildCardSearchWhereConditions(cardSearchFilters, language);
+      where.AND = searchConditions;
     }
 
     // Get total count for pagination
@@ -734,9 +865,11 @@ export class DeckService {
       archetypes?: string[];
       sortBy?: 'createdAt' | 'updatedAt';
       sortOrder?: 'asc' | 'desc';
+      cardSearchFilters?: CardSearchFilter[];
+      language?: string;
     } = {}
   ) {
-    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc' } = options;
+    const { offset = 0, limit = 18, format, colors, archetypes, sortBy = 'updatedAt', sortOrder = 'desc', cardSearchFilters, language = 'en' } = options;
 
     // Get all teams the user is a member of
     const userTeamMemberships = await prisma.teamMember.findMany({
@@ -778,6 +911,12 @@ export class DeckService {
     // Archetypes filter
     if (archetypes && archetypes.length > 0) {
       whereClause.archetypes = { hasSome: archetypes };
+    }
+
+    // Filter by card content (search in deck name and card translations)
+    if (cardSearchFilters && cardSearchFilters.length > 0) {
+      const searchConditions = buildCardSearchWhereConditions(cardSearchFilters, language);
+      whereClause.AND = searchConditions;
     }
 
     // Get total count for pagination
@@ -1182,7 +1321,9 @@ export class DeckService {
     offset: number = 0,
     limit: number = 18,
     sortBy?: 'createdAt' | 'updatedAt',
-    sortOrder: 'asc' | 'desc' = 'desc'
+    sortOrder: 'asc' | 'desc' = 'desc',
+    cardSearchFilters?: CardSearchFilter[],
+    language: string = 'en'
   ) {
     const where: any = {
       isPublic: true,
@@ -1239,6 +1380,12 @@ export class DeckService {
           userId,
         },
       };
+    }
+
+    // Filter by card content (search in deck name and card translations)
+    if (cardSearchFilters && cardSearchFilters.length > 0) {
+      const searchConditions = buildCardSearchWhereConditions(cardSearchFilters, language);
+      where.AND = searchConditions;
     }
 
     // Get total count for pagination

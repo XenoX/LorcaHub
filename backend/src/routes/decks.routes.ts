@@ -41,7 +41,7 @@ router.get('/count', async (_req: Request, res: Response) => {
 // Public route: Get public decks (no authentication required, but optional)
 router.get('/public', async (req: Request, res: Response) => {
   try {
-    const { format, colors, archetypes, showOnlyLiked, showOnlyOfficial, offset, limit, sortBy, sortOrder } = req.query;
+    const { format, colors, archetypes, showOnlyLiked, showOnlyOfficial, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
 
     // Try to get userId from token if present (optional authentication)
     const token = req.headers.authorization?.replace('Bearer ', '');
@@ -61,6 +61,9 @@ router.get('/public', async (req: Request, res: Response) => {
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
 
+    // Parse cardSearch parameter (JSON stringified array)
+    const cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
+
     // Validate sort parameters
     const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : undefined;
     const validSortOrder = sortOrder === 'asc' || sortOrder === 'desc' ? sortOrder : 'desc';
@@ -75,7 +78,9 @@ router.get('/public', async (req: Request, res: Response) => {
       offset ? parseInt(offset as string) : 0,
       limit ? parseInt(limit as string) : 20,
       validSortBy,
-      validSortOrder
+      validSortOrder,
+      cardSearchFilters,
+      language as string
     );
 
     res.json(result);
@@ -88,11 +93,14 @@ router.get('/public', async (req: Request, res: Response) => {
 // Must be BEFORE /:id to avoid being captured as a deck ID
 router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, offset, limit, sortBy, sortOrder } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
+
+    // Parse cardSearch parameter (JSON stringified array)
+    const cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
 
     // Validate sort parameters
     const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : 'updatedAt';
@@ -108,6 +116,8 @@ router.get('/team-decks', authenticate, async (req: AuthRequest, res: Response) 
         limit: limit ? parseInt(limit as string) : 20,
         sortBy: validSortBy,
         sortOrder: validSortOrder,
+        cardSearchFilters,
+        language: language as string,
       }
     );
 
@@ -415,11 +425,14 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 // Get user's decks
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { format, colors, archetypes, offset, limit, sortBy, sortOrder } = req.query;
+    const { format, colors, archetypes, offset, limit, sortBy, sortOrder, cardSearch, language = 'en' } = req.query;
 
     // Parse array parameters
     const colorArray = colors ? (Array.isArray(colors) ? colors : [colors]) as string[] : undefined;
     const archetypeArray = archetypes ? (Array.isArray(archetypes) ? archetypes : [archetypes]) as string[] : undefined;
+
+    // Parse cardSearch parameter (JSON stringified array)
+    const cardSearchFilters = cardSearch ? JSON.parse(cardSearch as string) : undefined;
 
     // Validate sort parameters
     const validSortBy = sortBy === 'createdAt' || sortBy === 'updatedAt' ? sortBy : 'updatedAt';
@@ -433,7 +446,9 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       offset ? parseInt(offset as string) : 0,
       limit ? parseInt(limit as string) : 20,
       validSortBy,
-      validSortOrder
+      validSortOrder,
+      cardSearchFilters,
+      language as string
     );
 
     res.json(result);

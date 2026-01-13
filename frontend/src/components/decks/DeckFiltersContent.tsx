@@ -3,7 +3,8 @@ import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types';
 import { LORCANA_COLORS } from '@/types/card.types';
 import { ColorIcon } from '@/components/cards/ColorIcon';
 import { CollectionThreshold } from './CollectionThreshold';
-import { Heart, RotateCcw, ArrowUpDown } from 'lucide-react';
+import { CardSearchAutocomplete, type SelectedFilter } from '@/components/cards/CardSearchAutocomplete';
+import { Heart, ArrowUpDown } from 'lucide-react';
 import type { DeckFiltersType } from './DeckFilters';
 
 type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_desc' | 'createdAt_asc';
@@ -11,7 +12,6 @@ type SortOption = 'default' | 'updatedAt_desc' | 'updatedAt_asc' | 'createdAt_de
 interface DeckFiltersContentProps {
   filters: DeckFiltersType;
   onChange: (filters: DeckFiltersType) => void;
-  onReset: () => void;
   showLikedFilter: boolean;
   showCollectionFilter: boolean;
   sortOption?: SortOption;
@@ -22,17 +22,20 @@ interface DeckFiltersContentProps {
 export function DeckFiltersContent({
   filters,
   onChange,
-  onReset,
   showLikedFilter,
   showCollectionFilter,
   sortOption,
   onSortChange,
   showSortFilter,
 }: DeckFiltersContentProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const handleFormatChange = (format: DeckFormat | undefined) => {
     onChange({ ...filters, format });
+  };
+
+  const handleCardSearchChange = (cardFilters: SelectedFilter[]) => {
+    onChange({ ...filters, cardSearch: cardFilters });
   };
 
   const toggleColor = (color: string) => {
@@ -63,6 +66,19 @@ export function DeckFiltersContent({
 
   return (
     <div className="space-y-6">
+      {/* Card search */}
+      <div>
+        <label className="block text-sm font-medium text-gray-400 mb-3">
+          {t.decks?.searchByCard || 'Search by card...'}
+        </label>
+        <CardSearchAutocomplete
+          selectedFilters={filters.cardSearch}
+          onFiltersChange={handleCardSearchChange}
+          language={language}
+          placeholder={t.decks?.searchByCard || 'Search by card...'}
+        />
+      </div>
+
       {/* Sort */}
       {showSortFilter && sortOption && onSortChange && (
         <div>
@@ -205,15 +221,6 @@ export function DeckFiltersContent({
         </div>
       )}
 
-      {/* Reset button */}
-      <button
-        type="button"
-        onClick={onReset}
-        className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-medium bg-gray-700/50 text-gray-300 hover:bg-gray-700 hover:text-white transition-all"
-      >
-        <RotateCcw className="w-4 h-4" />
-        {t.filters?.reset || 'Réinitialiser les filtres'}
-      </button>
     </div>
   );
 }

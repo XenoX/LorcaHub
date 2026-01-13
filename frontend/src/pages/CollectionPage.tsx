@@ -426,7 +426,9 @@ export function CollectionPage() {
             searchQuery={filters.query || ''}
             onSearchChange={(query) => setFilters({ ...filters, query: query || undefined })}
             activeFiltersCount={activeFiltersCount}
-            onFilterClick={() => setIsFilterOpen(true)}
+            onFilterClick={() => setIsFilterOpen((prev) => !prev)}
+            isFilterOpen={isFilterOpen}
+            onReset={handleResetFilters}
           />
           <CollectionFiltersComponent
             filters={filters}
