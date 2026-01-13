@@ -160,21 +160,21 @@ export function TeamsPage() {
                 <div className="flex gap-2 items-center">
                   {/* Search input */}
                   <div className="flex-1 relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input
                       type="text"
                       placeholder={t.teams.searchPlaceholder}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-12 pr-10 py-3 bg-gray-800 text-white rounded-lg border border-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition text-lg"
+                      className="w-full h-10 pl-10 pr-10 bg-gray-800 text-white text-sm rounded-lg border border-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
                     />
                     {searchQuery && (
                       <button
                         onClick={() => setSearchQuery('')}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
                         aria-label={t.common.clearAll}
                       >
-                        <X className="w-5 h-5" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
@@ -182,29 +182,45 @@ export function TeamsPage() {
                   {/* Filters button */}
                   <button
                     onClick={() => setIsFilterOpen(!isFilterOpen)}
-                    className={`relative flex items-center justify-center px-3 h-[50px] rounded-lg transition-all transform hover:scale-105 shadow-lg text-white ${
-                      isFilterOpen
-                        ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700'
-                        : 'bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600'
+                    className={`relative flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium transition-all ${
+                      isFilterOpen || locationQuery || recruitingOnly
+                        ? 'bg-gray-800 border border-purple-500/50 text-white'
+                        : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
                     }`}
                     aria-label={t.collection?.filters || 'Filtres'}
                   >
-                    <Filter className="w-5 h-5" />
+                    <Filter className="w-4 h-4" />
                     {(locationQuery || recruitingOnly) && (
-                      <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-full">
+                      <span className="flex items-center justify-center w-5 h-5 bg-purple-600 text-white text-xs font-bold rounded-full">
                         {(locationQuery ? 1 : 0) + (recruitingOnly ? 1 : 0)}
                       </span>
                     )}
                   </button>
 
+                  {/* Reset button */}
+                  {(searchQuery || locationQuery || recruitingOnly) && (
+                    <button
+                      onClick={() => {
+                        setSearchQuery('');
+                        clearGeoFilter();
+                        setRecruitingOnly(false);
+                      }}
+                      className="flex items-center justify-center h-10 px-3 rounded-lg transition-all bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+                      aria-label={t.filters?.reset || 'Reset'}
+                      title={t.filters?.reset || 'Reset'}
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                  )}
+
                   {/* Create Team Button - Desktop */}
                   {canCreateTeam && (
                     <button
                       onClick={() => setIsCreateModalOpen(true)}
-                      className="flex items-center justify-center gap-2 px-3 md:px-5 h-[50px] bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+                      className="flex items-center justify-center gap-2 h-10 px-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-medium transition-all"
                       aria-label={t.teams.createTeam}
                     >
-                      <Plus className="w-5 h-5" />
+                      <Plus className="w-4 h-4" />
                       <span className="hidden md:inline">{t.teams.createTeam}</span>
                     </button>
                   )}
