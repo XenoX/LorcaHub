@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       // Changer ce filename force la réinstallation du SW pour tous les utilisateurs
       filename: 'sw-v2.js',
       includeAssets: ['favicon.ico', 'robots.txt', 'apple-touch-icon.png'],
@@ -35,10 +35,6 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Force le nouveau SW à s'activer immédiatement
-        skipWaiting: true,
-        clientsClaim: true,
-
         // Désactiver le précaching - laisser le cache HTTP standard gérer les assets
         // Vite génère des fichiers avec hash (main.abc123.js) donc le cache HTTP suffit
         globPatterns: [],

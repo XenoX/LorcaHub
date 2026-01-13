@@ -16,6 +16,7 @@ import { AdminRoute } from './components/auth/AdminRoute'
 import { Header } from './components/layout/Header'
 import { Footer } from './components/layout/Footer'
 import { ScrollToTop } from './components/common/ScrollToTop'
+import { UpdatePrompt } from './components/common/UpdatePrompt'
 import { LanguageSync } from './components/common/LanguageSync'
 import { LoginPage } from './pages/LoginPage'
 import { DiscordCallback } from './pages/DiscordCallback'
@@ -308,6 +309,7 @@ function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               <ScrollToTop />
+              <UpdatePrompt />
             </BrowserRouter>
           </QueryClientProvider>
             </MobileMenuProvider>

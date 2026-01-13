@@ -308,6 +308,21 @@ export async function getRecentActivity(limit?: number) {
   return response.data;
 }
 
+export interface MonthlyGrowthData {
+  month: string;
+  users: number;
+  decks: number;
+  teams: number;
+}
+
+export async function getMonthlyGrowth(months?: number) {
+  const response = await axios.get<MonthlyGrowthData[]>(
+    `${API_URL}/api/admin/analytics/monthly-growth`,
+    { params: { months } }
+  );
+  return response.data;
+}
+
 // ============================================
 // TEAMS
 // ============================================
@@ -574,6 +589,24 @@ export async function getPriceCacheStats() {
 export async function reloadPriceCache() {
   const response = await axios.post<{ message: string; stats: PriceCacheStats }>(
     `${API_URL}/api/admin/cache/prices/reload`
+  );
+  return response.data;
+}
+
+// ============================================
+// APP UPDATE BROADCAST
+// ============================================
+
+export async function getUpdatesClientsCount() {
+  const response = await axios.get<{ count: number }>(
+    `${API_URL}/api/admin/updates/clients-count`
+  );
+  return response.data;
+}
+
+export async function broadcastUpdate() {
+  const response = await axios.post<{ message: string; timestamp: string }>(
+    `${API_URL}/api/admin/broadcast-update`
   );
   return response.data;
 }

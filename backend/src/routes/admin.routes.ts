@@ -11,6 +11,7 @@ import { ReferenceDataCacheService } from '../services/cards/ReferenceDataCacheS
 import { PopularCardsService } from '../services/cards/PopularCardsService';
 import { CollectionService } from '../services/collection/CollectionService';
 import { DuelCleanupService } from '../services/duel/DuelCleanupService';
+import { UpdateSocketService } from '../services/update/UpdateSocketService';
 import type { AuthRequest } from '../middleware/auth';
 import { PrismaClient } from '@prisma/client';
 import { loreCounterRoomStore } from '../services/loreCounter/LoreCounterRoomStore';
@@ -627,6 +628,23 @@ router.get('/analytics/team-stats', async (req: AuthRequest, res) => {
 });
 
 /**
+ * GET /api/admin/analytics/monthly-growth
+ * Get monthly growth statistics for users, decks, and teams
+ */
+router.get('/analytics/monthly-growth', async (req: AuthRequest, res) => {
+  try {
+    const { months } = req.query;
+    const growth = await AdminAnalyticsService.getMonthlyGrowth(
+      months ? parseInt(months as string) : undefined
+    );
+    res.json(growth);
+  } catch (error) {
+    console.error('Error fetching monthly growth:', error);
+    res.status(500).json({ error: 'Failed to fetch monthly growth' });
+  }
+});
+
+/**
  * GET /api/admin/analytics/recent-activity
  * Get recent activity across the platform
  */
@@ -1031,6 +1049,42 @@ router.post('/cache/prices/reload', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Error reloading price cache:', error);
     res.status(500).json({ error: 'Failed to reload price cache' });
+  }
+});
+
+// ============================================
+// APP UPDATE BROADCAST
+// ============================================
+
+/**
+ * GET /api/admin/updates/clients-count
+ * Get the number of clients connected to the updates socket
+ */
+router.get('/updates/clients-count', async (req: AuthRequest, res) => {
+  try {
+    const count = UpdateSocketService.getConnectedClientsCount();
+    res.json({ count });
+  } catch (error) {
+    console.error('Error getting connected clients count:', error);
+    res.status(500).json({ error: 'Failed to get connected clients count' });
+  }
+});
+
+/**
+ * POST /api/admin/broadcast-update
+ * Broadcast an app update notification to all connected clients
+ */
+router.post('/broadcast-update', async (req: AuthRequest, res) => {
+  try {
+    console.log(`[Admin] App update broadcast requested by ${req.user?.username}`);
+    UpdateSocketService.emitAppUpdate();
+    res.json({
+      message: 'Update notification broadcasted successfully',
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('Error broadcasting update:', error);
+    res.status(500).json({ error: 'Failed to broadcast update notification' });
   }
 });
 

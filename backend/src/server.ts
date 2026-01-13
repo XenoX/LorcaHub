@@ -12,6 +12,7 @@ import { setSocketInstance } from './config/socketInstance';
 import { setupSocketAuth, setupSocketHandlers } from './config/socket';
 import { setupLoreCounterSocketHandlers } from './config/loreCounterSocket';
 import { setupDuelSocketHandlers } from './config/duelSocket';
+import { setupUpdatesSocketHandlers } from './config/updatesSocket';
 import { errorHandler } from './middleware/errorHandler';
 import { performanceLogger, startMemoryMonitoring, logMemoryUsage } from './middleware/performanceLogger';
 import { UploadService } from './services/upload/UploadService';
@@ -144,6 +145,7 @@ setupSocketAuth(io);
 setupSocketHandlers(io);
 setupLoreCounterSocketHandlers(io);
 setupDuelSocketHandlers(io);
+setupUpdatesSocketHandlers(io);
 
 // Start server
 async function startServer() {
