@@ -10,7 +10,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { TournamentFormat, TournamentPlayType, TournamentStatus } from '../types/tournament.types';
-import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Infinity, Copyright, BookOpen, Plus } from 'lucide-react';
+import { Calendar, MapPin, Users, Trophy, Wifi, Store, Printer, X, Infinity, Copyright, BookOpen, Plus, Search, Filter, RotateCcw } from 'lucide-react';
 import { formatTournamentDate } from '../utils/dateUtils';
 import { slugify } from '../utils/slugUtils';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
@@ -154,26 +154,12 @@ export function TournamentsPage() {
         <main className={`flex-1 container mx-auto px-4 md:px-0 py-8 ${isMobile ? 'pb-24' : ''}`}>
           {/* Header */}
           <div className="mb-8">
-            {/* Title row with Create button on desktop */}
-            <div className="flex items-center justify-between mb-2">
-              <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-2">
-                <Trophy className="text-amber-400" size={32} />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
-                  {t.tournaments.list.title}
-                </span>
-              </h1>
-              {/* Create Tournament Button - Desktop only */}
-              {!isMobile && user && (
-                <button
-                  onClick={handleCreateTournament}
-                  className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg whitespace-nowrap flex items-center gap-2"
-                >
-                  <Plus size={18} />
-                  <span className="hidden lg:inline">{t.tournaments.list.createTournament?.replace('+ ', '') || 'Créer un tournoi'}</span>
-                  <span className="lg:hidden">{t.tournaments.list.createTournamentShort || 'Créer'}</span>
-                </button>
-              )}
-            </div>
+            <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-2 mb-2">
+              <Trophy className="text-amber-400" size={32} />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">
+                {t.tournaments.list.title}
+              </span>
+            </h1>
 
             {/* Organizer Guide Link - Desktop only */}
             {!isMobile && (
@@ -186,84 +172,136 @@ export function TournamentsPage() {
               </a>
             )}
 
-            {/* Search and Filters Card - Desktop only */}
+            {/* Search and Filters - Desktop only */}
             {!isMobile && (
-              <div className="bg-gray-800 rounded-xl p-6 border border-gray-700 mb-6">
-                <div className="flex flex-col gap-4">
-                  {/* Search Fields */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="relative">
-                      <input
-                        type="text"
-                        placeholder={t.tournaments.list.searchPlaceholder}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full px-4 pr-10 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
-                      />
-                      {searchQuery && (
-                        <button
-                          onClick={() => setSearchQuery('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
-                          aria-label={t.tournaments.list.clearSearch}
-                        >
-                          <X size={18} />
-                        </button>
-                      )}
-                    </div>
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-                      <input
-                        type="text"
-                        placeholder={t.tournaments.list.locationPlaceholder}
-                        value={locationFilter}
-                        onChange={(e) => setLocationFilter(e.target.value)}
-                        className="w-full pl-10 pr-10 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
-                      />
-                      {locationFilter && (
-                        <button
-                          onClick={() => setLocationFilter('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
-                          aria-label={t.tournaments.list.clearLocation}
-                        >
-                          <X size={18} />
-                        </button>
-                      )}
-                    </div>
+              <div className="flex flex-col gap-3 mb-6">
+                {/* Search bar row */}
+                <div className="flex gap-2 items-center">
+                  {/* Search input */}
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder={t.tournaments.list.searchPlaceholder}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full h-10 pl-10 pr-10 bg-gray-800 text-white text-sm rounded-lg border border-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={() => setSearchQuery('')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                        aria-label={t.tournaments.list.clearSearch}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
 
-                  {/* Filters */}
-                  <div className="flex flex-col sm:flex-row gap-4">
-                    <select
-                      value={formatFilter}
-                      onChange={(e) => setFormatFilter(e.target.value as TournamentFormat | '')}
-                      className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
-                    >
-                      <option value="">{t.tournaments.list.allFormats}</option>
-                      <option value={TournamentFormat.CORE}>CORE</option>
-                      <option value={TournamentFormat.INFINITY}>INFINITY</option>
-                    </select>
+                  {/* Filters button */}
+                  <button
+                    onClick={() => setIsFilterOpen(!isFilterOpen)}
+                    className={`relative flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium transition-all ${
+                      isFilterOpen || countActiveFilters() > 0
+                        ? 'bg-gray-800 border border-purple-500/50 text-white'
+                        : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+                    }`}
+                    aria-label={t.collection?.filters || 'Filtres'}
+                  >
+                    <Filter className="w-4 h-4" />
+                    {countActiveFilters() > 0 && (
+                      <span className="flex items-center justify-center w-5 h-5 bg-purple-600 text-white text-xs font-bold rounded-full">
+                        {countActiveFilters()}
+                      </span>
+                    )}
+                  </button>
 
-                    <select
-                      value={playTypeFilter}
-                      onChange={(e) => setPlayTypeFilter(e.target.value as TournamentPlayType | '')}
-                      className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                  {/* Reset button */}
+                  {(searchQuery || countActiveFilters() > 0) && (
+                    <button
+                      onClick={() => {
+                        setSearchQuery('');
+                        handleResetFilters();
+                      }}
+                      className="flex items-center justify-center h-10 px-3 rounded-lg transition-all bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+                      aria-label={t.filters?.reset || 'Reset'}
+                      title={t.filters?.reset || 'Reset'}
                     >
-                      <option value="">{t.tournaments.list.allTypes}</option>
-                      <option value={TournamentPlayType.PHYSICAL}>{t.tournaments.list.physical}</option>
-                      <option value={TournamentPlayType.REMOTE}>{t.tournaments.list.remote}</option>
-                    </select>
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                  )}
 
-                    <select
-                      value={proxiesFilter}
-                      onChange={(e) => setProxiesFilter(e.target.value as '' | 'true' | 'false')}
-                      className="px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                  {/* Create Tournament Button - Desktop */}
+                  {user && (
+                    <button
+                      onClick={handleCreateTournament}
+                      className="flex items-center justify-center gap-2 h-10 px-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg text-sm font-medium transition-all"
                     >
-                      <option value="">{t.tournaments.list.proxiesAll}</option>
-                      <option value="true">{t.tournaments.list.proxiesAllowed}</option>
-                      <option value="false">{t.tournaments.list.proxiesForbidden}</option>
-                    </select>
-                  </div>
+                      <Plus className="w-4 h-4" />
+                      <span className="hidden md:inline">{t.tournaments.list.createTournament?.replace('+ ', '') || 'Créer un tournoi'}</span>
+                    </button>
+                  )}
                 </div>
+
+                {/* Advanced filters (shown when isFilterOpen) */}
+                {isFilterOpen && (
+                  <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                      {/* Location */}
+                      <div className="relative">
+                        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                        <input
+                          type="text"
+                          placeholder={t.tournaments.list.locationPlaceholder}
+                          value={locationFilter}
+                          onChange={(e) => setLocationFilter(e.target.value)}
+                          className="w-full h-10 pl-10 pr-10 bg-gray-700 text-white text-sm rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+                        />
+                        {locationFilter && (
+                          <button
+                            onClick={() => setLocationFilter('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Format */}
+                      <select
+                        value={formatFilter}
+                        onChange={(e) => setFormatFilter(e.target.value as TournamentFormat | '')}
+                        className="h-10 px-3 bg-gray-700 text-white text-sm rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition cursor-pointer"
+                      >
+                        <option value="">{t.tournaments.list.allFormats}</option>
+                        <option value={TournamentFormat.CORE}>CORE</option>
+                        <option value={TournamentFormat.INFINITY}>INFINITY</option>
+                      </select>
+
+                      {/* Play Type */}
+                      <select
+                        value={playTypeFilter}
+                        onChange={(e) => setPlayTypeFilter(e.target.value as TournamentPlayType | '')}
+                        className="h-10 px-3 bg-gray-700 text-white text-sm rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition cursor-pointer"
+                      >
+                        <option value="">{t.tournaments.list.allTypes}</option>
+                        <option value={TournamentPlayType.PHYSICAL}>{t.tournaments.list.physical}</option>
+                        <option value={TournamentPlayType.REMOTE}>{t.tournaments.list.remote}</option>
+                      </select>
+
+                      {/* Proxies */}
+                      <select
+                        value={proxiesFilter}
+                        onChange={(e) => setProxiesFilter(e.target.value as '' | 'true' | 'false')}
+                        className="h-10 px-3 bg-gray-700 text-white text-sm rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition cursor-pointer"
+                      >
+                        <option value="">{t.tournaments.list.proxiesAll}</option>
+                        <option value="true">{t.tournaments.list.proxiesAllowed}</option>
+                        <option value="false">{t.tournaments.list.proxiesForbidden}</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

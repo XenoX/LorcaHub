@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, X, Plus, RotateCcw } from 'lucide-react';
+import { Search, Filter, X, Plus, RotateCcw, ArrowUpDown, ChevronDown } from 'lucide-react';
 import { teamService } from '../services/teamService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -27,6 +27,20 @@ export function TeamsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [locationQuery, setLocationQuery] = useState('');
   const [recruitingOnly, setRecruitingOnly] = useState(false);
+  const [sortOption, setSortOption] = useState<'default' | 'name_asc' | 'name_desc' | 'members_desc' | 'members_asc'>('default');
+  const [showSortDropdown, setShowSortDropdown] = useState(false);
+  const sortDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close sort dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (sortDropdownRef.current && !sortDropdownRef.current.contains(event.target as Node)) {
+        setShowSortDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Geo filter state (viewport bounds from Google Places)
   const [viewport, setViewport] = useState<{
@@ -114,13 +128,27 @@ export function TeamsPage() {
     userTeams.memberTeams.forEach(team => userTeamIds.add(team.id));
   }
 
-  // Sort teams: user's teams first, then others
+  // Sort teams based on selected sort option
   const sortedTeams = teamsData?.teams ? [...teamsData.teams].sort((a, b) => {
+    // User's teams always first
     const aIsUserTeam = userTeamIds.has(a.id);
     const bIsUserTeam = userTeamIds.has(b.id);
     if (aIsUserTeam && !bIsUserTeam) return -1;
     if (!aIsUserTeam && bIsUserTeam) return 1;
-    return 0;
+
+    // Then apply selected sort
+    switch (sortOption) {
+      case 'name_asc':
+        return a.name.localeCompare(b.name);
+      case 'name_desc':
+        return b.name.localeCompare(a.name);
+      case 'members_desc':
+        return (b._count?.members || 0) - (a._count?.members || 0);
+      case 'members_asc':
+        return (a._count?.members || 0) - (b._count?.members || 0);
+      default:
+        return 0;
+    }
   }) : [];
 
   return (
@@ -212,6 +240,54 @@ export function TeamsPage() {
                       <RotateCcw className="w-4 h-4" />
                     </button>
                   )}
+
+                  {/* Sort button with dropdown */}
+                  <div className="relative" ref={sortDropdownRef}>
+                    <button
+                      type="button"
+                      onClick={() => setShowSortDropdown(!showSortDropdown)}
+                      className={`flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium transition-all ${
+                        showSortDropdown || sortOption !== 'default'
+                          ? 'bg-gray-800 border border-purple-500/50 text-white'
+                          : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+                      }`}
+                    >
+                      <ArrowUpDown className="w-4 h-4" />
+                      <ChevronDown className={`w-4 h-4 transition-transform ${showSortDropdown ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {showSortDropdown && (
+                      <div className="absolute right-0 top-full mt-2 w-56 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50">
+                        {[
+                          { value: 'default', label: t.teams?.sort?.default || 'Par défaut' },
+                          { value: 'name_asc', label: t.teams?.sort?.nameAsc || 'Nom (A-Z)' },
+                          { value: 'name_desc', label: t.teams?.sort?.nameDesc || 'Nom (Z-A)' },
+                          { value: 'members_desc', label: t.teams?.sort?.membersDesc || 'Membres (décroissant)' },
+                          { value: 'members_asc', label: t.teams?.sort?.membersAsc || 'Membres (croissant)' },
+                        ].map((option, index, arr) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => {
+                              setSortOption(option.value as typeof sortOption);
+                              setShowSortDropdown(false);
+                            }}
+                            className={`
+                              w-full px-4 py-2.5 text-left text-sm transition-colors
+                              ${index === 0 ? 'rounded-t-lg' : ''}
+                              ${index === arr.length - 1 ? 'rounded-b-lg' : ''}
+                              ${sortOption === option.value
+                                ? 'bg-purple-600/20 text-purple-400'
+                                : 'text-gray-300 hover:bg-gray-700 hover:text-white'
+                              }
+                            `}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
                   {/* Create Team Button - Desktop */}
                   {canCreateTeam && (
