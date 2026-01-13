@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import type { DeckWithCards, DeckCollectionStats } from '../../types/deck.types';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { LoadingSpinner } from '../common/LoadingSpinner';
 import {
   exportDeckAsText,
   generateInkTableUrl,
@@ -700,10 +701,7 @@ const ExportDeckModal = ({
                     <div className="bg-gray-900 rounded-lg p-4 border border-gray-700">
                       {isGeneratingPreview ? (
                         <div className="flex items-center justify-center py-12">
-                          <div className="text-center">
-                            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mb-2"></div>
-                            <p className="text-gray-400 text-sm">Génération de l'aperçu...</p>
-                          </div>
+                          <LoadingSpinner text="Génération de l'aperçu..." size="sm" />
                         </div>
                       ) : previewImageUrl ? (
                         <img
