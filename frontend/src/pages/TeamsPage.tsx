@@ -208,22 +208,24 @@ export function TeamsPage() {
                   </div>
 
                   {/* Filters button */}
-                  <button
-                    onClick={() => setIsFilterOpen(!isFilterOpen)}
-                    className={`relative flex items-center gap-2 h-10 px-3 rounded-lg text-sm font-medium transition-all ${
-                      isFilterOpen || locationQuery || recruitingOnly
-                        ? 'bg-gray-800 border border-purple-500/50 text-white'
-                        : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
-                    }`}
-                    aria-label={t.collection?.filters || 'Filtres'}
-                  >
-                    <Filter className="w-4 h-4" />
+                  <div className="relative">
+                    <button
+                      onClick={() => setIsFilterOpen(!isFilterOpen)}
+                      className={`flex items-center justify-center h-10 px-3 rounded-lg text-sm font-medium transition-all ${
+                        isFilterOpen || locationQuery || recruitingOnly
+                          ? 'bg-gray-800 border border-purple-500/50 text-white'
+                          : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+                      }`}
+                      aria-label={t.collection?.filters || 'Filtres'}
+                    >
+                      <Filter className="w-4 h-4" />
+                    </button>
                     {(locationQuery || recruitingOnly) && (
-                      <span className="flex items-center justify-center w-5 h-5 bg-purple-600 text-white text-xs font-bold rounded-full">
+                      <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-4 h-4 bg-purple-600 text-white text-[10px] font-bold rounded-full">
                         {(locationQuery ? 1 : 0) + (recruitingOnly ? 1 : 0)}
                       </span>
                     )}
-                  </button>
+                  </div>
 
                   {/* Reset button */}
                   {(searchQuery || locationQuery || recruitingOnly) && (

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { cardService } from '../services/cardService';
 import type { CardFilters, Card } from '../types/card.types';
@@ -17,26 +17,42 @@ export function useInfiniteCardScroll({ filters, enabled }: UseInfiniteCardScrol
   const isLoadingRef = useRef(false);
   const allCardsLengthRef = useRef(0);
 
+  // Exclude client-side only filters from the API query
+  // Use JSON.stringify for stable comparison to avoid re-fetches when showOnlyOwned toggles
+  const apiFiltersKey = useMemo(() => {
+    const { showOnlyOwned, ...rest } = filters;
+    return JSON.stringify(rest);
+  }, [filters]);
+
+  const apiFilters = useMemo(() => {
+    return JSON.parse(apiFiltersKey) as Omit<CardFilters, 'showOnlyOwned'>;
+  }, [apiFiltersKey]);
+
   // Fetch available cards
   const { data: cardsData, isLoading: cardsLoading } = useQuery({
-    queryKey: ['cards', filters],
-    queryFn: () => cardService.searchCards(filters),
+    queryKey: ['cards', apiFiltersKey],
+    queryFn: () => cardService.searchCards(apiFilters),
     enabled: enabled && !!filters.language,
   });
 
-  // Reset allCards when filters change (except offset)
+  // Reset allCards when API filters change (except offset)
+  const resetKey = useMemo(() => {
+    const { showOnlyOwned, offset, ...rest } = filters;
+    return JSON.stringify(rest);
+  }, [filters]);
+
   useEffect(() => {
     setAllCards([]);
     allCardsLengthRef.current = 0;
     setHasMore(true);
-  }, [JSON.stringify({ ...filters, offset: 0 })]);
+  }, [resetKey]);
 
   // Update allCards when cardsData changes
   useEffect(() => {
     if (cardsData?.cards) {
       setAllCards(prev => {
         // If offset is 0, replace all cards
-        if (filters.offset === 0) {
+        if (apiFilters.offset === 0) {
           allCardsLengthRef.current = cardsData.cards.length;
           return cardsData.cards;
         }
@@ -50,11 +66,11 @@ export function useInfiniteCardScroll({ filters, enabled }: UseInfiniteCardScrol
       });
 
       // Update hasMore based on whether we received a full page
-      setHasMore(cardsData.cards.length === (filters.limit || 40));
+      setHasMore(cardsData.cards.length === (apiFilters.limit || 40));
       setIsLoadingMore(false);
       isLoadingRef.current = false;
     }
-  }, [cardsData, filters.offset, filters.limit]);
+  }, [cardsData, apiFilters.offset, apiFilters.limit]);
 
   const loadMoreCards = () => {
     if (isLoadingRef.current || !hasMore || cardsLoading) {

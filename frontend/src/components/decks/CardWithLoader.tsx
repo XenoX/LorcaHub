@@ -8,6 +8,8 @@ interface CardWithLoaderProps {
   quantity: number;
   onAddCard: () => void;
   onViewCard: () => void;
+  // Collection info (always shown when available)
+  ownedQuantity?: number;
 }
 
 export function CardWithLoader({
@@ -15,7 +17,8 @@ export function CardWithLoader({
   cardName,
   quantity,
   onAddCard,
-  onViewCard
+  onViewCard,
+  ownedQuantity,
 }: CardWithLoaderProps) {
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -31,9 +34,12 @@ export function CardWithLoader({
         onClick={onAddCard}
         onLoad={() => setIsLoaded(true)}
       />
-      {quantity > 0 && (
-        <div className="absolute top-2 right-2 bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-lg">
-          {quantity}
+      {/* Collection info badge (top right) - shows deck/owned quantities */}
+      {ownedQuantity !== undefined && isLoaded && (
+        <div className={`absolute top-2 right-2 bg-gray-900/90 backdrop-blur-sm rounded-lg px-2 py-1 text-xs font-semibold shadow-lg ${
+          ownedQuantity >= quantity && ownedQuantity > 0 ? 'text-green-400' : 'text-red-400'
+        }`}>
+          {quantity || 0} / {ownedQuantity}
         </div>
       )}
       {isLoaded && (
