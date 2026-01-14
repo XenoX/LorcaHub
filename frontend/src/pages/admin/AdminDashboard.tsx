@@ -43,7 +43,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from 'recharts';
 import { cardService } from '../../services/cardService';
@@ -75,6 +74,7 @@ interface RecentItem {
   avatar?: string | null;
   colors?: string[];
   href: string;
+  isPublic?: boolean;
 }
 
 export function AdminDashboard() {
@@ -96,6 +96,7 @@ export function AdminDashboard() {
   const [totalCards, setTotalCards] = useState<number>(0);
   const [updatesClientsCount, setUpdatesClientsCount] = useState<number>(0);
   const [monthlyGrowth, setMonthlyGrowth] = useState<MonthlyGrowthData[]>([]);
+  const [growthType, setGrowthType] = useState<'users' | 'decks' | 'teams'>('decks');
   const [loading, setLoading] = useState(true);
   const [cacheReloading, setCacheReloading] = useState(false);
   const [priceCacheReloading, setPriceCacheReloading] = useState(false);
@@ -123,13 +124,13 @@ export function AdminDashboard() {
         getPopularCardsCacheStats().catch(() => null),
         getPriceCacheStats().catch(() => null),
         getUsers({ limit: 5 }),
-        getDecks({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
+        getDecks({ limit: 8, sortBy: 'createdAt', sortOrder: 'desc' }),
         getTeams({ limit: 5, sortBy: 'createdAt' }),
         getTournaments({ limit: 5 }),
         getTodayTournaments().catch(() => []),
         getRoomStats().catch(() => null),
         getUpdatesClientsCount().catch(() => ({ count: 0 })),
-        getMonthlyGrowth(6).catch(() => []),
+        getMonthlyGrowth(12).catch(() => []),
       ]);
 
       setStats(statsData);
@@ -260,6 +261,7 @@ export function AdminDashboard() {
         createdAt: deck.createdAt,
         colors: deck.colors,
         href: `/decks/${deck.id}`,
+        isPublic: deck.isPublic,
       });
     });
 
@@ -287,7 +289,7 @@ export function AdminDashboard() {
     });
 
     // Sort by createdAt descending
-    return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 12);
+    return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 15);
   }, [latestUsers, latestDecks, latestTeams, latestTournaments]);
 
   const formatDate = (dateString: string) => {
@@ -463,48 +465,120 @@ export function AdminDashboard() {
         {/* Monthly Growth Chart */}
         {monthlyGrowth.length > 0 && (
           <div className="bg-gray-800 rounded-lg border border-gray-700 mb-8">
-            <div className="p-4 border-b border-gray-700 flex items-center gap-2">
-              <TrendingUp size={18} className="text-emerald-400" />
-              <h3 className="font-semibold text-white">Croissance mensuelle</h3>
-              <span className="text-xs text-gray-500 ml-2">(6 derniers mois)</span>
+            <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <TrendingUp size={18} className="text-emerald-400" />
+                <h3 className="font-semibold text-white">Croissance mensuelle</h3>
+                <span className="text-xs text-gray-500 ml-2">(12 derniers mois)</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setGrowthType('users')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                    growthType === 'users'
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                  }`}
+                >
+                  Utilisateurs
+                </button>
+                <button
+                  onClick={() => setGrowthType('decks')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                    growthType === 'decks'
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                  }`}
+                >
+                  Decks
+                </button>
+                <button
+                  onClick={() => setGrowthType('teams')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                    growthType === 'teams'
+                      ? 'bg-green-600 text-white'
+                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                  }`}
+                >
+                  Équipes
+                </button>
+              </div>
             </div>
             <div className="p-4">
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart
-                  data={monthlyGrowth.map(d => ({
+              {(() => {
+                // Transform data with forecast for current month
+                const chartData = monthlyGrowth.map((d, index) => {
+                  const isLastMonth = index === monthlyGrowth.length - 1;
+                  const monthDate = new Date(d.month + '-01');
+                  const now = new Date();
+                  const isCurrentMonth = monthDate.getMonth() === now.getMonth() && monthDate.getFullYear() === now.getFullYear();
+
+                  let forecast = 0;
+                  if (isLastMonth && isCurrentMonth) {
+                    const dayOfMonth = now.getDate();
+                    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+                    const remainingDays = daysInMonth - dayOfMonth;
+                    const currentValue = d[growthType];
+                    const avgPerDay = currentValue / dayOfMonth;
+                    forecast = Math.round(avgPerDay * remainingDays);
+                  }
+
+                  return {
                     ...d,
-                    month: new Date(d.month + '-01').toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
-                  }))}
-                  margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
-                  <YAxis stroke="#9CA3AF" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#1F2937',
-                      border: '1px solid #374151',
-                      borderRadius: '8px',
-                      color: '#F9FAFB',
-                    }}
-                    labelStyle={{ color: '#F9FAFB' }}
-                  />
-                  <Legend
-                    wrapperStyle={{ color: '#9CA3AF' }}
-                    formatter={(value) => {
-                      const labels: Record<string, string> = {
-                        users: 'Utilisateurs',
-                        decks: 'Decks',
-                        teams: 'Équipes',
-                      };
-                      return <span style={{ color: '#9CA3AF' }}>{labels[value] || value}</span>;
-                    }}
-                  />
-                  <Bar dataKey="users" name="users" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="decks" name="decks" fill="#A855F7" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="teams" name="teams" fill="#22C55E" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+                    month: monthDate.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
+                    forecast,
+                    isCurrentMonth,
+                  };
+                });
+
+                const barColor = growthType === 'users' ? '#3B82F6' : growthType === 'decks' ? '#A855F7' : '#22C55E';
+
+                return (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart
+                      data={chartData}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                    >
+                      <defs>
+                        <pattern id="forecastPattern" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+                          <line x1="0" y1="0" x2="0" y2="6" stroke={barColor} strokeWidth="3" strokeOpacity="0.4" />
+                        </pattern>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                      <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
+                      <YAxis stroke="#9CA3AF" fontSize={12} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#1F2937',
+                          border: '1px solid #374151',
+                          borderRadius: '8px',
+                          color: '#F9FAFB',
+                        }}
+                        labelStyle={{ color: '#F9FAFB' }}
+                        formatter={(value, name) => {
+                          const label = growthType === 'users' ? 'Utilisateurs' : growthType === 'decks' ? 'Decks' : 'Équipes';
+                          if (name === 'forecast') {
+                            return [value ?? 0, `Prévision ${label}`];
+                          }
+                          return [value ?? 0, label];
+                        }}
+                      />
+                      <Bar
+                        dataKey={growthType}
+                        stackId="stack"
+                        fill={barColor}
+                        radius={[0, 0, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="forecast"
+                        stackId="stack"
+                        fill="url(#forecastPattern)"
+                        radius={[4, 4, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                );
+              })()}
             </div>
           </div>
         )}
@@ -572,6 +646,13 @@ export function AdminDashboard() {
                          item.type === 'deck' ? 'Deck' :
                          item.type === 'team' ? 'Team' : 'Tournoi'}
                       </span>
+                      {item.type === 'deck' && (
+                        <span className={`text-xs px-2 py-0.5 rounded ${
+                          item.isPublic ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
+                        }`}>
+                          {item.isPublic ? 'Public' : 'Private'}
+                        </span>
+                      )}
                       <span className="text-xs text-gray-500 hidden sm:inline">{formatDate(item.createdAt)}</span>
                       <ExternalLink size={14} className="text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
