@@ -449,28 +449,27 @@ export function TeamTournamentImageExporter({
                     style={{
                       background: isTop3 ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.05)',
                       borderRadius: 10,
-                      padding: 12,
-                      height: 64,
+                      padding: '8px 12px',
+                      minHeight: 52,
                     }}
                   >
-                    <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <tbody>
                         <tr>
-                          <td style={{ width: 36, verticalAlign: 'middle', padding: 0 }}>
+                          <td style={{ width: 36, verticalAlign: 'top', padding: 0 }}>
                             <span
                               style={{
                                 color: placementColor,
                                 fontSize: 18,
                                 fontWeight: 700,
                                 display: 'block',
-                                position: 'relative',
-                                top: -8,
+                                marginTop: -4,
                               }}
                             >
                               #{placement}
                             </span>
                           </td>
-                          <td style={{ width: 48, verticalAlign: 'middle', padding: '0 10px' }}>
+                          <td style={{ width: 48, verticalAlign: 'top', padding: '0 10px' }}>
                             <div
                               style={{
                                 width: 36,
@@ -509,32 +508,32 @@ export function TeamTournamentImageExporter({
                               )}
                             </div>
                           </td>
-                          <td style={{ verticalAlign: 'middle', padding: 0 }}>
-                            <span
-                              style={{
-                                color: '#FFFFFF',
-                                fontSize: 16,
-                                fontWeight: isTop3 ? 600 : 500,
-                                display: 'block',
-                                position: 'relative',
-                                top: -8,
-                              }}
-                            >
-                              {getPlayerDisplayName(member)}
-                            </span>
-                          </td>
-                          <td style={{ width: 80, verticalAlign: 'middle', textAlign: 'right', padding: 0 }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
-                              {member.deckColors && member.deckColors.length > 0 && (
-                                <DeckColors colors={member.deckColors} size={22} />
-                              )}
-                              <div style={{ fontSize: 12, fontWeight: 600 }}>
+                          <td style={{ verticalAlign: 'top', padding: 0 }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 0, marginTop: -6 }}>
+                              <span
+                                style={{
+                                  color: '#FFFFFF',
+                                  fontSize: 14,
+                                  fontWeight: isTop3 ? 600 : 500,
+                                  display: 'block',
+                                }}
+                              >
+                                {getPlayerDisplayName(member)}
+                              </span>
+                              <div style={{ fontSize: 13, fontWeight: 600, marginTop: -2 }}>
                                 <span style={{ color: '#86EFAC' }}>{member.matchWins}</span>
-                                <span style={{ color: '#6B7280', margin: '0 2px' }}>-</span>
+                                <span style={{ color: '#6B7280', margin: '0 3px' }}>-</span>
                                 <span style={{ color: '#FCA5A5' }}>{member.matchLosses}</span>
-                                <span style={{ color: '#6B7280', margin: '0 2px' }}>-</span>
+                                <span style={{ color: '#6B7280', margin: '0 3px' }}>-</span>
                                 <span style={{ color: '#D1D5DB' }}>{member.matchDraws}</span>
                               </div>
+                            </div>
+                          </td>
+                          <td style={{ width: 80, verticalAlign: 'top', textAlign: 'right', padding: 0 }}>
+                            <div style={{ marginTop: 6 }}>
+                              {member.deckColors && member.deckColors.length > 0 && (
+                                <DeckColors colors={member.deckColors} size={32} />
+                              )}
                             </div>
                           </td>
                         </tr>
