@@ -126,6 +126,9 @@ export interface CardFilters {
   licenses?: string[];
   includeSongs?: boolean;
 
+  // Filtre collection (côté client uniquement)
+  showOnlyOwned?: boolean;
+
   // Filtres numériques avancés
   strength?: NumericFilter;
   willpower?: NumericFilter;
