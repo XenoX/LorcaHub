@@ -42,6 +42,7 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
       return collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
       queryClient.invalidateQueries({ queryKey: ['specialCards'] });
       queryClient.invalidateQueries({ queryKey: ['decks'] });
