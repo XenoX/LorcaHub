@@ -1486,12 +1486,21 @@ export class CollectionService {
           tradeQuantity = collectionItem.quantity - threshold;
         }
       } else {
-        // foilMode === 'all' - calculate surplus for each type separately
-        if (card.hasNonFoil && collectionItem.quantity > threshold) {
-          tradeQuantity = collectionItem.quantity - threshold;
-        }
-        if (card.hasFoil && collectionItem.foilQuantity > threshold) {
-          tradeFoilQuantity = collectionItem.foilQuantity - threshold;
+        // foilMode === 'all' - combine quantities and prioritize non-foil
+        const totalOwned = collectionItem.quantity + collectionItem.foilQuantity;
+        if (totalOwned > threshold) {
+          let surplus = totalOwned - threshold;
+
+          // Prioritize non-foil first
+          if (card.hasNonFoil && collectionItem.quantity > 0) {
+            tradeQuantity = Math.min(surplus, collectionItem.quantity);
+            surplus -= tradeQuantity;
+          }
+
+          // Then foils with the remaining surplus
+          if (card.hasFoil && surplus > 0 && collectionItem.foilQuantity > 0) {
+            tradeFoilQuantity = Math.min(surplus, collectionItem.foilQuantity);
+          }
         }
       }
 
