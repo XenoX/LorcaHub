@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Star, Shield, ClipboardList, EyeOff, Share2, Copy, Check, X, Download } from 'lucide-react';
+import * as Flags from 'country-flag-icons/react/3x2';
 import QRCode from 'qrcode';
 import { format } from 'date-fns';
 import { fr, enUS, de, it } from 'date-fns/locale';
@@ -51,13 +52,14 @@ function TeamDetailPageContent() {
     }
   };
 
-  // Convert ISO 3166-1 alpha-2 country code to flag emoji
+  // Get flag component from country code
   const getCountryFlag = (countryCode: string) => {
-    const codePoints = countryCode
-      .toUpperCase()
-      .split('')
-      .map(char => 127397 + char.charCodeAt(0));
-    return String.fromCodePoint(...codePoints);
+    const code = countryCode.toUpperCase() as keyof typeof Flags;
+    const FlagComponent = Flags[code];
+    if (FlagComponent) {
+      return <FlagComponent className="w-5 h-3.5 rounded-sm" />;
+    }
+    return null;
   };
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -752,7 +754,7 @@ function TeamDetailPageContent() {
               {team.location ? (
                 <div className="flex items-center gap-2 text-gray-300">
                   {team.countryCode ? (
-                    <span className="text-xl">{getCountryFlag(team.countryCode)}</span>
+                    getCountryFlag(team.countryCode)
                   ) : (
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path

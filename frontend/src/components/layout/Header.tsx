@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Trophy } from 'lucide-react';
+import { FR, GB, DE, IT } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMobileMenu } from '@/contexts/MobileMenuContext';
 import type { Language } from '@/i18n/translations';
 
-const languageFlags: Record<Language, string> = {
-  fr: '🇫🇷',
-  en: '🇬🇧',
-  de: '🇩🇪',
-  it: '🇮🇹'
+const languageFlags: Record<Language, React.ComponentType<{ className?: string }>> = {
+  fr: FR,
+  en: GB,
+  de: DE,
+  it: IT
 };
 
 // Native language names (always displayed in their own language)
@@ -354,10 +355,10 @@ export function Header() {
             <div className="relative hidden md:block">
               <button
                 onClick={() => toggleDropdown('language')}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800/50 border border-amber-500/20 hover:border-amber-500/40 hover:bg-gray-800 transition-all duration-200"
+                className="flex items-center justify-center gap-2 px-3 h-[50px] rounded-lg bg-gray-800/50 border border-amber-500/20 hover:border-amber-500/40 hover:bg-gray-800 transition-all duration-200"
                 aria-label="Changer de langue"
               >
-                <span className="text-xl">{languageFlags[language]}</span>
+                {(() => { const Flag = languageFlags[language]; return <Flag className="w-7 h-5 rounded-sm" />; })()}
                 <svg
                   className={`w-4 h-4 text-amber-400/60 transition-transform duration-200 ${openDropdown === 'language' ? 'rotate-180' : ''}`}
                   fill="none"
@@ -392,7 +393,7 @@ export function Header() {
                             : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                         }`}
                       >
-                        <span className="text-xl">{languageFlags[lang]}</span>
+                        {(() => { const Flag = languageFlags[lang]; return <Flag className="w-6 h-4 rounded-sm" />; })()}
                         <span>{languageNativeNames[lang]}</span>
                       </button>
                     ))}
@@ -761,7 +762,7 @@ export function Header() {
                             : 'bg-gray-800/50 text-gray-300 border border-amber-500/10 hover:border-amber-500/30 hover:text-amber-300'
                         }`}
                       >
-                        <span className="text-lg">{languageFlags[lang]}</span>
+                        {(() => { const Flag = languageFlags[lang]; return <Flag className="w-5 h-3.5 rounded-sm" />; })()}
                         <span>{languageShortCodes[lang]}</span>
                       </button>
                     ))}
