@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Search, Filter, X, Plus, RotateCcw, ArrowUpDown, ChevronDown } from 'lucide-react';
+import * as Flags from 'country-flag-icons/react/3x2';
 import { teamService } from '../services/teamService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
@@ -110,13 +111,14 @@ export function TeamsPage() {
     );
   };
 
-  // Convert ISO 3166-1 alpha-2 country code to flag emoji
+  // Get flag component from country code
   const getCountryFlag = (countryCode: string) => {
-    const codePoints = countryCode
-      .toUpperCase()
-      .split('')
-      .map(char => 127397 + char.charCodeAt(0));
-    return String.fromCodePoint(...codePoints);
+    const code = countryCode.toUpperCase() as keyof typeof Flags;
+    const FlagComponent = Flags[code];
+    if (FlagComponent) {
+      return <FlagComponent className="w-5 h-3.5 rounded-sm" />;
+    }
+    return null;
   };
 
   // Get user's team IDs for highlighting
@@ -462,7 +464,7 @@ export function TeamsPage() {
                       {team.location && (
                         <div className="flex items-center gap-2">
                           {team.countryCode ? (
-                            <span className="text-base">{getCountryFlag(team.countryCode)}</span>
+                            getCountryFlag(team.countryCode)
                           ) : (
                             <svg
                               className="w-4 h-4"
