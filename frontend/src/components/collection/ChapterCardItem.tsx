@@ -46,10 +46,9 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
       return collectionService.updateCardQuantity(card.id, newQuantity, newFoilQuantity);
     },
     onSuccess: () => {
-      // Don't invalidate chapterCards - local state is sufficient and avoids 1.5MB refetch
+      queryClient.invalidateQueries({ queryKey: ['chapterCards'] });
       queryClient.invalidateQueries({ queryKey: ['collectionStats'] });
       queryClient.invalidateQueries({ queryKey: ['specialCards'] });
-      // Invalidate decks to refresh collection percentage
       queryClient.invalidateQueries({ queryKey: ['decks'] });
     },
   });

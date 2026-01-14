@@ -53,14 +53,12 @@ export function CollectionPage() {
   const { data: stats, isLoading, isError, refetch } = useQuery({
     queryKey: ['collectionStats', filters, language],
     queryFn: () => collectionService.getCollectionStats(filters, language),
-    staleTime: 30000, // 30 seconds
   });
 
   // Fetch special cards stats
   const { data: specialCards } = useQuery({
     queryKey: ['specialCards', language],
     queryFn: () => collectionService.getSpecialCards(language),
-    staleTime: 30000, // 30 seconds
   });
 
   const handleResetFilters = () => {
