@@ -1,4 +1,5 @@
 import { useState, Fragment } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Users, Trophy, Info, Share2, X, Download, Copy, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../common/Avatar';
@@ -256,10 +257,10 @@ export function TeamStandingsTable({ teamStandings, tournament }: TeamStandingsT
         </div>
       </div>
 
-      {/* Share Modal */}
-      {selectedTeamForShare && tournament && (
+      {/* Share Modal - rendered via portal to avoid z-index issues */}
+      {selectedTeamForShare && tournament && createPortal(
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4"
           onClick={handleCloseShareModal}
         >
           <div
@@ -331,7 +332,8 @@ export function TeamStandingsTable({ teamStandings, tournament }: TeamStandingsT
             language={language}
             onPreviewGenerated={handlePreviewGenerated}
           />
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
