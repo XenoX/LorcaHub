@@ -745,14 +745,14 @@ export function DeckImageExporter({ deck, language, viewMode = 'stack', sortMode
 
           {/* Text center */}
           <span className="text-gray-400 font-medium" style={{ fontSize: `${36 * scale}px` }}>
-            LorcaHub - {new Date().toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+            {`LorcaHub - ${new Date().toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
               day: 'numeric',
               month: 'long',
               year: 'numeric',
-            })} {new Date().toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
+            })} ${new Date().toLocaleTimeString(language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : language === 'it' ? 'it-IT' : 'en-US', {
               hour: '2-digit',
               minute: '2-digit',
-            })}
+            })}`}
           </span>
 
           {/* QR code right */}
