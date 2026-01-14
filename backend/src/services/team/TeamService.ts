@@ -36,7 +36,8 @@ interface TeamsFilters {
   neLng?: number; // Northeast longitude
   swLat?: number; // Southwest latitude
   swLng?: number; // Southwest longitude
-  sortBy?: 'default' | 'createdAt';
+  sortBy?: 'default' | 'createdAt' | 'members';
+  sortOrder?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
 }
@@ -356,13 +357,24 @@ export class TeamService {
     }
 
     // Build orderBy clause based on sortBy parameter
-    const orderBy = filters.sortBy === 'createdAt'
-      ? [{ createdAt: 'desc' as const }]
-      : [
-          { isRecruiting: 'desc' as const },  // Recruiting teams first
-          { members: { _count: 'desc' as const } },  // Then by member count
-          { updatedAt: 'desc' as const },  // Then by recent activity
+    const sortOrder = filters.sortOrder || 'desc';
+    let orderBy: any[];
+
+    switch (filters.sortBy) {
+      case 'createdAt':
+        orderBy = [{ createdAt: sortOrder as 'asc' | 'desc' }];
+        break;
+      case 'members':
+        orderBy = [{ members: { _count: sortOrder as 'asc' | 'desc' } }];
+        break;
+      default:
+        // Default sorting: recruiting first, then by member count, then by activity
+        orderBy = [
+          { isRecruiting: 'desc' as const },
+          { members: { _count: 'desc' as const } },
+          { updatedAt: 'desc' as const },
         ];
+    }
 
     // Standard query without geo filter
     const [teams, total] = await Promise.all([
