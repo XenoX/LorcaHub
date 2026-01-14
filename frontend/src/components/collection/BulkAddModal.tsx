@@ -346,6 +346,11 @@ export function BulkAddModal({ isOpen, onClose, mode, onSuccess }: BulkAddModalP
                   {t.collection?.bulkAdd?.foilOnly || 'Foil'}
                 </button>
               </div>
+              {mode === 'trade' && foilMode === 'all' && (
+                <p className="text-xs text-gray-400 mt-1">
+                  {t.collection?.bulkAdd?.allTypesHint || 'Non-foil cards are prioritized, then foils'}
+                </p>
+              )}
             </div>
 
             {/* Consider reprints - only show for wishlist mode */}

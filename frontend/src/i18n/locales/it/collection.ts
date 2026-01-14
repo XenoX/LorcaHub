@@ -193,6 +193,7 @@ export const collection = {
       deselectAll: 'Deseleziona tutto',
       cardType: 'Tipo carta',
       allTypes: 'Tutte',
+      allTypesHint: 'Le carte non-foil hanno priorità, poi le foil',
       nonFoilOnly: 'Solo Non-foil',
       foilOnly: 'Solo Foil',
       preview: 'Anteprima',
