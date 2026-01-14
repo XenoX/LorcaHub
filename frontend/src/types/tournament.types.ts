@@ -410,7 +410,11 @@ export interface TeamStanding {
     discordUsername: string | null;
     avatar: string | null;
     matchPoints: number;
+    matchWins: number;
+    matchLosses: number;
+    matchDraws: number;
     finalPlacement: number | null;
+    deckColors: string[] | null;
   }>;
 }
 

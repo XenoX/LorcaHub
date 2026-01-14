@@ -737,7 +737,11 @@ export function TournamentDetailPage() {
                   <div className="flex gap-2 flex-wrap justify-end">
                     <button
                       onClick={() => setShowShareModal(true)}
-                      className="p-2 bg-gray-700/70 hover:bg-gray-600 text-white rounded-lg transition flex items-center justify-center"
+                      className={`p-2 rounded-lg transition flex items-center justify-center ${
+                        tournament.status === TournamentStatus.COMPLETED
+                          ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white animate-pulse shadow-lg shadow-purple-500/50'
+                          : 'bg-gray-700/70 hover:bg-gray-600 text-white'
+                      }`}
                       title={t.tournaments.detail.share}
                     >
                       <Share2 size={18} />
@@ -1935,6 +1939,7 @@ export function TournamentDetailPage() {
                   publicDecklists={tournament.publicDecklists}
                   teamStandings={teamStandings}
                   defaultToTeams={tournament.isInterTeam}
+                  tournament={tournament}
                 />
               ) : (
                 <div className="text-center py-12">
@@ -3198,6 +3203,15 @@ export function TournamentDetailPage() {
                     {imageCopied ? <Check size={20} /> : <Image size={20} />}
                     {imageCopied ? t.tournaments.detail.imageCopied : t.tournaments.detail.copyImage}
                   </button>
+                </div>
+                {/* Team share info message */}
+                <div className="flex items-start gap-3 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                  <Info size={20} className="text-blue-400 shrink-0 mt-0.5" />
+                  <p className="text-sm text-blue-200">
+                    {tournament?.status === TournamentStatus.COMPLETED
+                      ? t.tournaments.detail.teamShareInfoCompleted
+                      : t.tournaments.detail.teamShareInfoPending}
+                  </p>
                 </div>
               </div>
 

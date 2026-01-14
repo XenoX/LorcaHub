@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Search, X, Users, Layers, GitBranch, Crown } from 'lucide-react';
 import { StandingsTable } from './StandingsTable';
 import { TeamStandingsTable } from './TeamStandingsTable';
-import type { TournamentStanding, TournamentStatus, TournamentStructure, TeamStanding } from '../../types/tournament.types';
+import type { TournamentStanding, TournamentStatus, TournamentStructure, TeamStanding, Tournament } from '../../types/tournament.types';
 import { useTranslation } from '../../i18n/LanguageContext';
 
 interface StandingsViewProps {
@@ -14,6 +14,7 @@ interface StandingsViewProps {
   publicDecklists?: boolean;
   teamStandings?: TeamStanding[];
   defaultToTeams?: boolean;
+  tournament?: Tournament;
 }
 
 // Search input component to avoid repetition
@@ -68,7 +69,7 @@ function computeOriginalRanks(sortedStandings: TournamentStanding[]): Map<string
   return ranksMap;
 }
 
-export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton, publicDecklists, teamStandings = [], defaultToTeams = false }: StandingsViewProps) {
+export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton, publicDecklists, teamStandings = [], defaultToTeams = false, tournament }: StandingsViewProps) {
   const t = useTranslation();
   const isHybrid = tournamentStructure === 'HYBRID';
   const hasTopCutStarted = standings.some(s => s.finalPlacement !== null);
@@ -243,7 +244,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
             />
           </div>
         ) : activeTab === 'teams' ? (
-          <TeamStandingsTable teamStandings={teamStandings} />
+          <TeamStandingsTable teamStandings={teamStandings} tournament={tournament} />
         ) : (
           <div className="space-y-8">
             <StandingsSearchInput
@@ -376,7 +377,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
             />
           </div>
         ) : activeTab === 'teams' ? (
-          <TeamStandingsTable teamStandings={teamStandings} />
+          <TeamStandingsTable teamStandings={teamStandings} tournament={tournament} />
         ) : null}
       </div>
     );

@@ -312,6 +312,8 @@ export const tournaments = {
     generatingImage: 'Wird generiert...',
     imageLabel: 'Turnierbild',
     close: 'Schließen',
+    teamShareInfoCompleted: 'Um die Ergebnisse Ihrer Teammitglieder zu teilen, gehen Sie zum Reiter Rangliste > Teams.',
+    teamShareInfoPending: 'Das Teilen der Teamrangliste wird verfügbar sein, sobald das Turnier beendet ist.',
 
     // Dialogs
     withdrawTitle: 'Vom Turnier zurückziehen',
@@ -876,6 +878,7 @@ export const tournaments = {
     tabShort: 'Teams',
     podiumTitle: 'Team Podium',
     minParticipantsNote: 'Es werden nur Teams mit mindestens 2 Turnierteilnehmern angezeigt.',
+    ourResults: 'Unsere Ergebnisse',
   },
 
   // Match incidents component

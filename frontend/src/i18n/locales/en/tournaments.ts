@@ -312,6 +312,8 @@ export const tournaments = {
     generatingImage: 'Generating...',
     imageLabel: 'Tournament Image',
     close: 'Close',
+    teamShareInfoCompleted: 'To share your team members\' results, go to the Standings > Teams tab.',
+    teamShareInfoPending: 'Team standings sharing will be available once the tournament is completed.',
 
     // Dialogs
     withdrawTitle: 'Withdraw from Tournament',
@@ -876,6 +878,7 @@ export const tournaments = {
     tabShort: 'Teams',
     podiumTitle: 'Team Podium',
     minParticipantsNote: 'Only teams with at least 2 participants in the tournament are displayed.',
+    ourResults: 'Our Results',
   },
 
   // Match incidents component

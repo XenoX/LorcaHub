@@ -312,6 +312,8 @@ export const tournaments = {
       generatingImage: 'Generazione...',
       imageLabel: 'Immagine del torneo',
       close: 'Chiudi',
+      teamShareInfoCompleted: 'Per condividere i risultati dei membri della tua squadra, vai alla scheda Classifica > Teams.',
+      teamShareInfoPending: 'La condivisione della classifica della squadra sarà disponibile una volta terminato il torneo.',
 
       // Dialogs
       withdrawTitle: 'Ritirati dal Torneo',
@@ -876,6 +878,7 @@ export const tournaments = {
       tabShort: 'Team',
       podiumTitle: 'Podio dei Team',
       minParticipantsNote: 'Vengono visualizzati solo i team con almeno 2 partecipanti al torneo.',
+      ourResults: 'I nostri risultati',
     },
 
     // Match incidents component
