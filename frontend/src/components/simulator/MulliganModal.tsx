@@ -3,6 +3,7 @@ import type { CardInGame, MulliganDecision } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { calculateMulliganProbabilities } from '@/utils/gameSimulatorUtils';
 import { matchesShortcut, formatShortcut, type SimulatorShortcuts } from '@/types/keyboardShortcuts';
+import inkcostIcon from '@/assets/icons/inkcost.svg';
 
 interface MulliganModalProps {
   isOpen: boolean;
@@ -161,6 +162,39 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
 
     // Sort by cost ascending
     return results.sort((a, b) => a.cost - b.cost);
+  }, [currentDeck, selectedCards, isPreviewMode]);
+
+  // Calculate probability of drawing a non-inkable card
+  const nonInkableProbability = useMemo(() => {
+    if (isPreviewMode) {
+      return null;
+    }
+
+    const numToDraw = selectedCards.size;
+    const deckSize = currentDeck.length;
+
+    // Count non-inkable cards in deck
+    let nonInkableCount = 0;
+    for (const cardInstance of currentDeck) {
+      if (!cardInstance.card.inkwell) {
+        nonInkableCount++;
+      }
+    }
+
+    if (nonInkableCount === 0 || numToDraw === 0) {
+      return { count: nonInkableCount, probability: 0 };
+    }
+
+    // Calculate probability of drawing at least one non-inkable card
+    let probNone = 1;
+    const inkableCards = deckSize - nonInkableCount;
+
+    for (let i = 0; i < numToDraw; i++) {
+      probNone *= (inkableCards - i) / (deckSize - i);
+    }
+
+    const probability = (1 - probNone) * 100;
+    return { count: nonInkableCount, probability };
   }, [currentDeck, selectedCards, isPreviewMode]);
 
   // Calculate probability for selected cards in "By card" section
@@ -385,6 +419,24 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
                         </div>
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Non-inkable probability */}
+              {nonInkableProbability && nonInkableProbability.count > 0 && (
+                <div>
+                  <p className="text-sm text-gray-400 mb-2">
+                    {t.simulator?.mulliganNonInkable || 'Non-inkable'}
+                  </p>
+                  <div
+                    className="flex items-center gap-2 bg-orange-900/30 rounded-lg px-3 py-2 border border-orange-500/50"
+                    title={`${nonInkableProbability.count} ${t.simulator?.cards || 'cards'} ${t.simulator?.inDeck || 'in deck'}`}
+                  >
+                    <img src={inkcostIcon} alt="" className="w-5 h-5 opacity-70" />
+                    <div className="text-sm font-bold text-orange-400">
+                      {nonInkableProbability.probability.toFixed(0)}%
+                    </div>
                   </div>
                 </div>
               )}

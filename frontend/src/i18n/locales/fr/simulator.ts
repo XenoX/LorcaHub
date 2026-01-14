@@ -46,6 +46,7 @@ export const simulator = {
   mulliganDrawProbabilities: 'Probabilités de pioche',
   mulliganDrawProbabilitiesDesc: 'Probabilité de piocher au moins une copie lors du mulligan',
   mulliganInkCostProbabilities: 'Par coût d\'encre',
+  mulliganNonInkable: 'Non encrable',
   mulliganByCard: 'Par carte',
   mulliganSelectedCards: 'Cartes sélectionnées',
   mulliganClickToSelect: 'Cliquez sur les cartes pour calculer la probabilité combinée',
