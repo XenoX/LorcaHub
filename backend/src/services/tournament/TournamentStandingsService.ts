@@ -839,6 +839,11 @@ export class TournamentStandingsService {
                 avatar: true,
               },
             },
+            tournamentDeck: {
+              select: {
+                colors: true,
+              },
+            },
           },
         },
       },
@@ -919,7 +924,11 @@ export class TournamentStandingsService {
         discordUsername: string | null;
         avatar: string | null;
         matchPoints: number;
+        matchWins: number;
+        matchLosses: number;
+        matchDraws: number;
         finalPlacement: number | null;
+        deckColors: string[] | null;
       }>;
     }[] = [];
 
@@ -956,7 +965,11 @@ export class TournamentStandingsService {
           discordUsername: m.participant.user.discordUsername,
           avatar: m.participant.user.avatar,
           matchPoints: m.matchPoints,
+          matchWins: m.matchWins,
+          matchLosses: m.matchLosses,
+          matchDraws: m.matchDraws,
           finalPlacement: m.finalPlacement,
+          deckColors: m.participant.tournamentDeck?.colors || null,
         })).sort((a, b) => a.rank - b.rank),
       });
     });

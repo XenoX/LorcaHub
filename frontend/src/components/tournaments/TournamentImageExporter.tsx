@@ -552,11 +552,11 @@ export function TournamentImageExporter({
                               #{placement}
                             </div>
                             <div style={{ fontSize: 18, fontWeight: 600, marginTop: 14, lineHeight: 1 }}>
-                              <span style={{ color: '#22C55E' }}>{wins}</span>
+                              <span style={{ color: '#86EFAC' }}>{wins}</span>
                               <span style={{ color: '#6B7280', margin: '0 4px' }}>-</span>
-                              <span style={{ color: '#EF4444' }}>{losses}</span>
+                              <span style={{ color: '#FCA5A5' }}>{losses}</span>
                               <span style={{ color: '#6B7280', margin: '0 4px' }}>-</span>
-                              <span style={{ color: '#9CA3AF' }}>{draws}</span>
+                              <span style={{ color: '#D1D5DB' }}>{draws}</span>
                             </div>
                           </td>
                         </tr>
@@ -574,7 +574,7 @@ export function TournamentImageExporter({
               style={{
                 background: 'linear-gradient(135deg, rgba(139,92,246,0.2) 0%, rgba(236,72,153,0.2) 100%)',
                 borderRadius: 16,
-                padding: 20,
+                padding: '6px 20px 20px 20px',
                 border: '1px solid rgba(139,92,246,0.3)',
                 marginBottom: 24,
               }}
@@ -586,7 +586,7 @@ export function TournamentImageExporter({
                   fontWeight: 700,
                   textAlign: 'center',
                   marginTop: 0,
-                  marginBottom: 16,
+                  marginBottom: 20,
                 }}
               >
                 Top 8
