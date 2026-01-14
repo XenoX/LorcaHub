@@ -46,6 +46,7 @@ export const simulator = {
   mulliganDrawProbabilities: 'Ziehwahrscheinlichkeiten',
   mulliganDrawProbabilitiesDesc: 'Wahrscheinlichkeit, mindestens eine Kopie beim Mulligen zu ziehen',
   mulliganInkCostProbabilities: 'Nach Tintenkosten',
+  mulliganNonInkable: 'Nicht eintintbar',
   mulliganByCard: 'Nach Karte',
   mulliganSelectedCards: 'Ausgewählte Karten',
   mulliganClickToSelect: 'Klicken Sie auf Karten, um die kombinierte Wahrscheinlichkeit zu berechnen',
