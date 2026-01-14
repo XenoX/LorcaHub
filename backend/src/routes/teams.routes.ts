@@ -77,7 +77,7 @@ const transferOwnershipSchema = z.object({
 // Public route: Get teams list with filters
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
-    const { query, isRecruiting, location, neLat, neLng, swLat, swLng, sortBy, limit, offset } = req.query;
+    const { query, isRecruiting, location, neLat, neLng, swLat, swLng, sortBy, sortOrder, limit, offset } = req.query;
 
     const result = await TeamService.getTeams({
       query: query as string,
@@ -87,7 +87,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       neLng: neLng ? parseFloat(neLng as string) : undefined,
       swLat: swLat ? parseFloat(swLat as string) : undefined,
       swLng: swLng ? parseFloat(swLng as string) : undefined,
-      sortBy: sortBy as 'default' | 'createdAt' | undefined,
+      sortBy: sortBy as 'default' | 'createdAt' | 'members' | undefined,
+      sortOrder: sortOrder as 'asc' | 'desc' | undefined,
       limit: limit ? parseInt(limit as string) : 20,
       offset: offset ? parseInt(offset as string) : 0,
     });

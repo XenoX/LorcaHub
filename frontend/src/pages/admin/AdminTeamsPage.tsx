@@ -46,11 +46,13 @@ export function AdminTeamsPage() {
   // Filters
   const [search, setSearch] = useState('');
   const [recruitingFilter, setRecruitingFilter] = useState<'all' | 'yes' | 'no'>('all');
+  const [sortBy, setSortBy] = useState<'members' | 'createdAt'>('createdAt');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     loadTeams();
-  }, [search, recruitingFilter, currentPage]);
+  }, [search, recruitingFilter, sortBy, sortOrder, currentPage]);
 
   const loadTeams = async () => {
     try {
@@ -58,20 +60,29 @@ export function AdminTeamsPage() {
       setError(null);
 
       const params: any = {
-        page: currentPage,
         limit: 20,
+        offset: (currentPage - 1) * 20,
+        sortBy,
+        sortOrder,
       };
 
-      if (search) params.search = search;
+      if (search) params.query = search;
       if (recruitingFilter !== 'all') params.isRecruiting = recruitingFilter === 'yes';
 
-      const response = await axios.get<{ teams: AdminTeam[]; pagination: Pagination }>(
+      const response = await axios.get<{ teams: AdminTeam[]; total: number; limit: number; offset: number }>(
         `${API_URL}/api/teams`,
         { params }
       );
 
       setTeams(response.data.teams);
-      setPagination(response.data.pagination);
+      const total = response.data.total;
+      const limit = response.data.limit;
+      setPagination({
+        page: currentPage,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      });
     } catch (err: any) {
       console.error('Error loading teams:', err);
       setError(err.response?.data?.error || t.admin.teams.loading);
@@ -83,6 +94,21 @@ export function AdminTeamsPage() {
   const handleSearchChange = (value: string) => {
     setSearch(value);
     setCurrentPage(1);
+  };
+
+  const handleSort = (column: 'members' | 'createdAt') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('desc');
+    }
+    setCurrentPage(1);
+  };
+
+  const getSortIcon = (column: 'members' | 'createdAt') => {
+    if (sortBy !== column) return '↕';
+    return sortOrder === 'asc' ? '↑' : '↓';
   };
 
   const getCreatorDisplayName = (creator: AdminTeam['creator']) => {
@@ -206,14 +232,20 @@ export function AdminTeamsPage() {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.teams.creator}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      {t.admin.teams.members}
+                    <th
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                      onClick={() => handleSort('members')}
+                    >
+                      {t.admin.teams.members} {getSortIcon('members')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.teams.recruit}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
-                      {t.admin.teams.createdAt}
+                    <th
+                      className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                      onClick={() => handleSort('createdAt')}
+                    >
+                      {t.admin.teams.createdAt} {getSortIcon('createdAt')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
                       {t.admin.teams.actions}
