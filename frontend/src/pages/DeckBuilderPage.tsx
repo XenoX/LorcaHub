@@ -23,6 +23,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { deckService } from '../services/deckService';
 import { setService } from '../services/setService';
+import { collectionService } from '../services/collectionService';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -329,6 +330,23 @@ export function DeckBuilderPage() {
     enabled: !!id && !!user,
   });
 
+  // Fetch user's full collection (for "show only owned" filter)
+  const { data: userCollection } = useQuery({
+    queryKey: ['userCollection'],
+    queryFn: () => collectionService.getUserCollection(),
+    enabled: !!user,
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+  });
+
+  // Create a Map for quick collection lookup
+  const collectionMap = useMemo(() => {
+    if (!userCollection) return new Map<string, { quantity: number; foilQuantity: number }>();
+    return new Map(userCollection.map(c => [c.cardId, {
+      quantity: c.quantity,
+      foilQuantity: c.foilQuantity
+    }]));
+  }, [userCollection]);
+
   // Fetch all sets for set names (used for sorting by chapter)
   const { data: sets = [] } = useQuery({
     queryKey: ['sets', language],
@@ -417,10 +435,20 @@ export function DeckBuilderPage() {
 
   // Handle filter changes and reset pagination
   const handleFiltersChange = (newFilters: CardFilters) => {
-    // Reset pagination when filters change
-    setFilters({ ...newFilters, offset: 0 });
-    setAllCards([]);
-    setHasMore(true);
+    // Check if only showOnlyOwned changed (client-side filter)
+    const { showOnlyOwned: newShowOnlyOwned, ...newApiFilters } = newFilters;
+    const { showOnlyOwned: oldShowOnlyOwned, ...oldApiFilters } = filters;
+    const onlyShowOnlyOwnedChanged = JSON.stringify(newApiFilters) === JSON.stringify(oldApiFilters);
+
+    if (onlyShowOnlyOwnedChanged) {
+      // Only update the filter state, don't reset cards (client-side filtering)
+      setFilters(newFilters);
+    } else {
+      // Reset pagination when API filters change
+      setFilters({ ...newFilters, offset: 0 });
+      setAllCards([]);
+      setHasMore(true);
+    }
   };
 
   // Handle display options changes
@@ -3919,6 +3947,7 @@ export function DeckBuilderPage() {
             onUndo={handleUndo}
             nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
             autoFocus={isAddPanelOpen}
+            collectionMap={collectionMap}
           />
         </SlidePanel>
       )}

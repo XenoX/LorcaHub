@@ -32,6 +32,8 @@ interface CardFiltersProps {
     showLimitOption?: boolean;
     openUpward?: boolean;
   };
+  // Show "owned cards only" filter (for deck builder)
+  showOwnedFilter?: boolean;
 }
 
 // Helper to convert CardFilters to SelectedFilter[]
@@ -83,7 +85,7 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
   return selected;
 }
 
-export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, openFiltersUpward, displayOptions }: CardFiltersProps) {
+export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, openFiltersUpward, displayOptions, showOwnedFilter }: CardFiltersProps) {
   const { t, language } = useLanguage();
   // Filtres avancés cachés par défaut
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -593,23 +595,42 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
         />
       </div>
 
+      {/* Bouton "Mes cartes" (filtre collection) */}
+      {showOwnedFilter && (
+        <button
+          onClick={() => onChange({ ...filters, showOnlyOwned: !filters.showOnlyOwned })}
+          className={`flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
+            filters.showOnlyOwned
+              ? 'bg-green-600 border border-green-500 text-white'
+              : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+          }`}
+          title={t.decks?.showOnlyOwned || 'My cards only'}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </button>
+      )}
+
       {/* Bouton Filtres avancés - Icône + badge */}
-      <button
-        onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-        className={`flex items-center gap-2 px-3 py-3 rounded-lg text-sm font-medium transition-all ${
-          showAdvancedFilters || advancedFiltersCount > 0
-            ? 'bg-gray-800 border border-purple-500/50 text-white'
-            : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
-        }`}
-        aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
-      >
-        <Filter className="w-4 h-4" />
+      <div className="relative">
+        <button
+          onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+          className={`flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
+            showAdvancedFilters || advancedFiltersCount > 0
+              ? 'bg-gray-800 border border-purple-500/50 text-white'
+              : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+          }`}
+          aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
+        >
+          <Filter className="w-4 h-4" />
+        </button>
         {advancedFiltersCount > 0 && (
-          <span className="flex items-center justify-center w-5 h-5 bg-purple-600 text-white text-xs font-bold rounded-full">
+          <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-4 h-4 bg-purple-600 text-white text-[10px] font-bold rounded-full">
             {advancedFiltersCount}
           </span>
         )}
-      </button>
+      </div>
 
       {/* Bouton Reset */}
       {countAllFilters() > 0 && (

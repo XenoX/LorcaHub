@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { CardFiltersComponent } from '../cards/CardFilters';
 import { CardWithLoader } from './CardWithLoader';
@@ -39,6 +40,9 @@ interface AddCardsPanelProps {
 
   // Auto focus search input
   autoFocus?: boolean;
+
+  // Collection data (for "show only owned" filter)
+  collectionMap?: Map<string, { quantity: number; foilQuantity: number }>;
 }
 
 export function AddCardsPanel({
@@ -60,6 +64,7 @@ export function AddCardsPanel({
   onUndo,
   nonCoreSetsWarning,
   autoFocus,
+  collectionMap,
 }: AddCardsPanelProps) {
   const { t } = useLanguage();
   const isMobileDevice = useIsMobileDevice();
@@ -69,6 +74,21 @@ export function AddCardsPanel({
     const quantity = optimisticQuantities[dc.cardId] ?? dc.quantity;
     return sum + quantity;
   }, 0);
+
+  // Filter cards if showOnlyOwned is active
+  const filteredCards = useMemo(() => {
+    if (!filters.showOnlyOwned) {
+      return cards;
+    }
+    // Filter to only show cards the user owns
+    return cards.filter(card => {
+      const owned = collectionMap?.get(card.id);
+      return owned && (owned.quantity + owned.foilQuantity) > 0;
+    });
+  }, [cards, filters.showOnlyOwned, collectionMap]);
+
+  // Check if collection is empty (for showing appropriate message)
+  const hasNoCollection = !collectionMap || collectionMap.size === 0;
 
   const filtersSection = (
     <div className={`p-4 @container/filters ${isMobileDevice ? 'border-t' : 'border-b'} border-gray-700`}>
@@ -88,6 +108,7 @@ export function AddCardsPanel({
           showLimitOption: false,
           openUpward: isMobileDevice,
         }}
+        showOwnedFilter
       />
     </div>
   );
@@ -99,9 +120,18 @@ export function AddCardsPanel({
 
       {/* Deck card count indicator and undo button */}
       <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-        <span className={`text-sm font-medium ${totalCardsInDeck >= 60 ? 'text-green-400' : 'text-gray-400'}`}>
-          {t.decks.cardsInDeck || 'Cards in deck'}: <span className="font-bold">{totalCardsInDeck}/60</span>
-        </span>
+        <div className="flex items-center gap-3">
+          <span className={`text-sm font-medium ${totalCardsInDeck >= 60 ? 'text-green-400' : 'text-gray-400'}`}>
+            {t.decks.cardsInDeck || 'Cards in deck'}: <span className="font-bold">{totalCardsInDeck}/60</span>
+          </span>
+          {/* Badge legend */}
+          <div className="flex items-center gap-1.5 text-xs text-gray-500">
+            <div className="bg-gray-800 rounded px-1.5 py-0.5 text-green-400">
+              X / Y
+            </div>
+            <span>= {t.decks?.badgeLegend || 'in deck / owned'}</span>
+          </div>
+        </div>
         <button
           onClick={onUndo}
           disabled={actionHistoryCount === 0}
@@ -143,18 +173,29 @@ export function AddCardsPanel({
 
       {/* Cards grid */}
       <div className="flex-1 overflow-y-auto p-4 @container">
-        {isLoading && filters.offset === 0 ? (
+        {/* Show empty collection message immediately without loading */}
+        {filters.showOnlyOwned && hasNoCollection ? (
+          <div className="text-center text-gray-400 py-8">
+            {t.decks?.noCardsInCollection || 'No cards in your collection'}
+          </div>
+        ) : isLoading && filters.offset === 0 ? (
           <div className="text-center text-white py-8">{t.cardList.loading}</div>
         ) : (
           <>
             <div className="grid grid-cols-2 @[500px]:grid-cols-3 @[700px]:grid-cols-4 gap-3">
-              {cards.map((card) => {
+              {filteredCards.map((card) => {
                 const deckCard = deckCards.find((dc) => dc.cardId === card.id);
                 const serverQuantity = deckCard?.quantity ?? 0;
                 const quantity = optimisticQuantities[card.id] ?? serverQuantity;
                 const translation = card.translations[0];
                 const imageUrl = translation?.imageUrl || '';
                 const cardName = translation?.fullName ?? 'Card';
+
+                // Get collection info (0 if no collection)
+                const collectionInfo = collectionMap?.get(card.id);
+                const ownedQuantity = collectionInfo
+                  ? collectionInfo.quantity + collectionInfo.foilQuantity
+                  : 0;
 
                 return (
                   <CardWithLoader
@@ -165,6 +206,7 @@ export function AddCardsPanel({
                     quantity={quantity}
                     onAddCard={() => onAddCard(card.id)}
                     onViewCard={() => onViewCard(card)}
+                    ownedQuantity={ownedQuantity}
                   />
                 );
               })}
@@ -179,15 +221,17 @@ export function AddCardsPanel({
               </div>
             )}
 
-            {!hasMore && cards.length > 0 && (
+            {!hasMore && filteredCards.length > 0 && (
               <div className="text-center text-gray-400 py-4 text-sm">
                 {t.cardList.noMoreCards}
               </div>
             )}
 
-            {!isLoading && cards.length === 0 && (
+            {!isLoading && filteredCards.length === 0 && (
               <div className="text-center text-gray-400 py-8">
-                {t.cardList.noResults || 'No cards found'}
+                {filters.showOnlyOwned
+                  ? (t.decks?.noOwnedCardsFound || 'No owned cards match your filters')
+                  : (t.cardList.noResults || 'No cards found')}
               </div>
             )}
           </>
