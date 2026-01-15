@@ -346,13 +346,13 @@ export const decks = {
   // Bulk import
   singleImport: 'Single Deck',
   bulkImport: 'Bulk Import',
-  bulkImportInfo: 'Import multiple decks at once from a JSON file exported from LorcaHub.',
+  bulkImportInfo: 'Import one or more decks at once from a JSON file exported from LorcaHub.',
   importAllDecks: 'Import Decks',
   selectedFile: 'Selected file',
   decksImportedSuccessfully: 'deck(s) imported successfully',
   decksFailedToImport: 'deck(s) failed to import',
   decksReadyToImport: 'deck(s) ready to import',
-  importConfirmBulk: 'Create Deck(s)',
+  importConfirmBulk: 'Import decks',
   // Deck comparison
   compare: {
     title: 'Deck Comparison',
