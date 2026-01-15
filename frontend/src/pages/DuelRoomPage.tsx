@@ -387,6 +387,7 @@ export function DuelRoomPage() {
               isReady={hostReady}
               deck={hostDeck}
               isCurrentUser={isHost}
+              hasSelectedDeck={!!room.hostDeckId}
             />
 
             {/* VS Divider */}
@@ -404,6 +405,7 @@ export function DuelRoomPage() {
               isWaitingForPlayer={!room.guest}
               onJoin={canJoin ? () => joinMutation.mutate() : undefined}
               isJoining={joinMutation.isPending}
+              hasSelectedDeck={!!room.guestDeckId}
             />
           </div>
         </div>

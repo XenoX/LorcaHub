@@ -80,6 +80,7 @@ export function DuelGamePage() {
   const [myMulliganReady, setMyMulliganReady] = useState(false);
   const [opponentMulliganReady, setOpponentMulliganReady] = useState(false);
   const [showMulliganCountdown, setShowMulliganCountdown] = useState(false);
+  const [originalMulliganCardIds, setOriginalMulliganCardIds] = useState<Set<string> | null>(null);
   const myMulliganReadyRef = useRef(myMulliganReady);
   myMulliganReadyRef.current = myMulliganReady;
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState<string | null>(null);
@@ -1111,6 +1112,17 @@ export function DuelGamePage() {
     }
   }, [phase, myState, room, hasDrawnStartingHand, isSpectator, drawStartingHand]);
 
+  // Capture original mulligan hand card IDs when entering mulligan phase
+  useEffect(() => {
+    if (phase === 'mulligan' && myState?.hand && !originalMulliganCardIds) {
+      setOriginalMulliganCardIds(new Set(myState.hand.map(c => c.instanceId)));
+    }
+    // Reset when leaving mulligan phase (and countdown is done)
+    if (phase !== 'mulligan' && !showMulliganCountdown && originalMulliganCardIds) {
+      setOriginalMulliganCardIds(null);
+    }
+  }, [phase, myState?.hand, originalMulliganCardIds, showMulliganCountdown]);
+
   // Keyboard shortcuts handler
   const handleShortcutAction = useCallback((action: DuelShortcutAction) => {
     // Ignore if spectator or no state
@@ -1415,6 +1427,7 @@ export function DuelGamePage() {
           opponentReady={opponentMulliganReady}
           onComplete={handleMulligan}
           onGameStart={() => setShowMulliganCountdown(false)}
+          originalCardIds={originalMulliganCardIds || undefined}
         />
       )}
 

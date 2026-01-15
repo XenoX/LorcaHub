@@ -390,6 +390,7 @@ export function DuelHistory({ entries }: DuelHistoryProps) {
 
   const turns = Object.keys(groupedByTurn)
     .map(Number)
+    .filter(turn => turn > 0) // Hide turn 0 (join room, select deck, etc.)
     .sort((a, b) => b - a);
 
   return (
