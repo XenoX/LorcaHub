@@ -1289,7 +1289,7 @@ export const tournaments = {
 
     // Check-in info (when registering outside check-in period)
     deckAtCheckInTitle: 'Deck beim Check-in erforderlich',
-    deckAtCheckInMessage: 'Sie müssen Ihr Deck beim Check-in vor dem Turnier registrieren. Sie können jetzt schon mit der Erstellung beginnen, um Zeit zu sparen.',
+    deckAtCheckInMessage: 'Die Registrierung Ihres Decks ist erforderlich, um einchecken zu können. Sie können es jederzeit nach Ihrer Anmeldung auswählen und ändern.',
     deckModifiableUntilStart: 'Sie können Ihr Deck bis zum Turnierstart ändern.',
   },
 
