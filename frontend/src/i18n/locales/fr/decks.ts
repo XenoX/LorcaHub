@@ -331,6 +331,7 @@ export const decks = {
   importConfirm: 'Créer le deck',
   importedDeck: 'Deck importé',
   importError: 'Échec de l\'import',
+  dailyLimitReached: 'Limite quotidienne de création de decks atteinte',
   importInvalidFileType: 'Type de fichier invalide. Veuillez sélectionner un fichier JSON.',
   importNoFileSelected: 'Veuillez sélectionner un fichier ou coller du contenu JSON.',
   importNoTextProvided: 'Veuillez coller la liste de cartes.',
@@ -350,6 +351,7 @@ export const decks = {
   selectedFile: 'Fichier sélectionné',
   decksImportedSuccessfully: 'deck(s) importé(s) avec succès',
   decksFailedToImport: 'deck(s) n\'ont pas pu être importé(s)',
+  decksReadyToImport: 'deck(s) prêt(s) à importer',
   importConfirmBulk: 'Créer le(s) deck(s)',
   // Deck comparison
   compare: {

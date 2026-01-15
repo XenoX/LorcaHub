@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import { TeamService } from '../services/team/TeamService';
 import { DeckService } from '../services/deck/DeckService';
+import { RateLimitService } from '../services/RateLimitService';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
 import { upload } from '../config/multer';
 import { UploadService } from '../services/upload/UploadService';
@@ -122,6 +123,16 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
 // Protected route: Create team
 router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
+    // Check daily rate limit
+    const rateCheck = await RateLimitService.checkDailyLimit(req.user!.id, 'team');
+    if (!rateCheck.allowed) {
+      return res.status(429).json({
+        error: 'Daily team creation limit reached',
+        current: rateCheck.current,
+        limit: rateCheck.limit,
+      });
+    }
+
     const validatedData = createTeamSchema.parse(req.body);
     const userId = req.user!.id;
 

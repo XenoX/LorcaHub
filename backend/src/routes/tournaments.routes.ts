@@ -8,6 +8,7 @@ import { TournamentStandingsService } from '../services/tournament/TournamentSta
 import { TournamentHistoryService } from '../services/tournament/TournamentHistoryService';
 import { TournamentSocketService } from '../services/tournament/TournamentSocketService';
 import { MatchChatService } from '../services/tournament/MatchChatService';
+import { RateLimitService } from '../services/RateLimitService';
 import { UploadService } from '../services/upload/UploadService';
 import { upload } from '../config/multer';
 import { authenticate, optionalAuthenticate, AuthRequest } from '../middleware/auth';
@@ -455,6 +456,16 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
 // Protected route: Create tournament
 router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
+    // Check daily rate limit
+    const rateCheck = await RateLimitService.checkDailyLimit(req.user!.id, 'tournament');
+    if (!rateCheck.allowed) {
+      return res.status(429).json({
+        error: 'Daily tournament creation limit reached',
+        current: rateCheck.current,
+        limit: rateCheck.limit,
+      });
+    }
+
     const validatedData = createTournamentSchema.parse(req.body);
     const userId = req.user!.id;
 
