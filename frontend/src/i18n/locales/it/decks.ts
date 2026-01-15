@@ -331,6 +331,7 @@ export const decks = {
     importConfirm: 'Crea mazzo',
     importedDeck: 'Mazzo importato',
     importError: 'Importazione fallita',
+    dailyLimitReached: 'Limite giornaliero di creazione mazzi raggiunto',
     importInvalidFileType: 'Tipo di file non valido. Seleziona un file JSON.',
     importNoFileSelected: 'Seleziona un file o incolla contenuto JSON.',
     importNoTextProvided: 'Incolla l\'elenco delle carte.',
@@ -350,6 +351,7 @@ export const decks = {
     selectedFile: 'File selezionato',
     decksImportedSuccessfully: 'mazzo/i importato/i con successo',
     decksFailedToImport: 'mazzo/i non importato/i',
+    decksReadyToImport: 'mazzo/i pronto/i per l\'importazione',
     importConfirmBulk: 'Crea mazzo/i',
     // Deck comparison
     compare: {

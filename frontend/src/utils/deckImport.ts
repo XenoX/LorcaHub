@@ -8,7 +8,7 @@ export interface DeckImportData {
   format?: 'CORE' | 'INFINITY'; // Optional, will be calculated if not provided
   colors: string[];
   archetypes?: string[];
-  cards: { cardId: string; quantity: number }[];
+  cards: { cardId: string; quantity: number; isSideboard?: boolean }[];
   isPublic?: boolean;
   sharedWithTeam?: boolean;
 }
@@ -62,7 +62,11 @@ export async function parseDeckFromJSON(jsonContent: string): Promise<DeckImport
         throw new Error('Invalid JSON: each card must have a valid "cardId" field (string)');
       }
 
-      return { cardId: card.cardId, quantity: card.quantity };
+      return {
+        cardId: card.cardId,
+        quantity: card.quantity,
+        ...(card.isSideboard && { isSideboard: true }),
+      };
     });
 
     return {

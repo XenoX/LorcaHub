@@ -331,6 +331,7 @@ export const decks = {
   importConfirm: 'Create Deck',
   importedDeck: 'Imported Deck',
   importError: 'Import failed',
+  dailyLimitReached: 'Daily deck creation limit reached',
   importInvalidFileType: 'Invalid file type. Please select a JSON file.',
   importNoFileSelected: 'Please select a file or paste JSON content.',
   importNoTextProvided: 'Please paste card list.',
@@ -350,6 +351,7 @@ export const decks = {
   selectedFile: 'Selected file',
   decksImportedSuccessfully: 'deck(s) imported successfully',
   decksFailedToImport: 'deck(s) failed to import',
+  decksReadyToImport: 'deck(s) ready to import',
   importConfirmBulk: 'Create Deck(s)',
   // Deck comparison
   compare: {

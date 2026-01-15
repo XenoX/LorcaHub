@@ -102,7 +102,7 @@ export function generateLorcanitoUrl(deck: DeckWithCards): string {
 
 /**
  * Export deck as JSON format (for import)
- * Format: { name, colors, archetypes, cards: [{ cardId, quantity }] }
+ * Format: { name, colors, archetypes, cards: [{ cardId, quantity, isSideboard? }] }
  * Note: Uses card.id (unique database ID) instead of globalId since cards can appear in multiple sets
  * Note: format is not exported as it must be calculated dynamically
  */
@@ -115,6 +115,7 @@ export function exportDeckAsJSON(deck: DeckWithCards): string {
     cards: deck.deckCards.map((deckCard) => ({
       cardId: deckCard.card.id,
       quantity: deckCard.quantity,
+      ...(deckCard.isSideboard && { isSideboard: true }),
     })),
   };
 
@@ -123,7 +124,7 @@ export function exportDeckAsJSON(deck: DeckWithCards): string {
 
 /**
  * Export multiple decks as JSON array
- * Format: [{ name, colors, archetypes, cards: [{ cardId, quantity }] }, ...]
+ * Format: [{ name, colors, archetypes, cards: [{ cardId, quantity, isSideboard? }] }, ...]
  * Note: Uses card.id (unique database ID) instead of globalId since cards can appear in multiple sets
  * Note: format is not exported as it must be calculated dynamically
  */
@@ -136,6 +137,7 @@ export function exportDecksAsJSON(decks: DeckWithCards[]): string {
     cards: deck.deckCards.map((deckCard) => ({
       cardId: deckCard.card.id,
       quantity: deckCard.quantity,
+      ...(deckCard.isSideboard && { isSideboard: true }),
     })),
   }));
 
