@@ -4,6 +4,7 @@ import { deckService } from '@/services/deckService.ts';
 import { cardService } from '@/services/cardService.ts';
 import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types.ts';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useToast } from '@/contexts/ToastContext';
 import { LORCANA_COLORS } from '@/types/card.types.ts';
 import { ColorIcon } from '../cards/ColorIcon';
 import { CardMentionInput } from '../decks/CardMentionInput';
@@ -30,6 +31,7 @@ type TabType = 'create' | 'import';
 export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalProps) {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   // Tab state
   const [activeTab, setActiveTab] = useState<TabType>('create');
@@ -77,6 +79,13 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
       resetForm();
       if (onSuccess && deck.id) {
         onSuccess(deck.id);
+      }
+    },
+    onError: (error: any) => {
+      if (error?.response?.status === 429) {
+        showToast(t.decks.dailyLimitReached, 'error');
+      } else {
+        showToast(error?.response?.data?.error || t.common.error, 'error');
       }
     },
   });

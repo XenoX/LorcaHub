@@ -137,7 +137,7 @@ export const tournaments = {
     eliminationRoundsCount: 'Elimination rounds',
 
     // Draft warning
-    draftWarning: 'This tournament is currently in draft mode and is not publicly visible. Publish it to allow players to register.',
+    draftWarning: 'This tournament is currently in draft mode and is not publicly visible. Open registrations to allow players to register.',
 
     // Tabs
     infoTab: 'Information',
@@ -495,7 +495,7 @@ export const tournaments = {
     proxyChaptersSelected: 'chapters selected',
 
     isPublic: 'Public Tournament',
-    isPublicHelp: 'The tournament will be visible to everyone in the site\'s tournament list (once published)',
+    isPublicHelp: 'The tournament will be visible to everyone in the site\'s tournament list (once registrations are open)',
 
     // Buttons
     cancel: 'Cancel',
@@ -507,6 +507,7 @@ export const tournaments = {
     // Messages
     createSuccess: 'Tournament created successfully',
     createError: 'Error creating tournament',
+    dailyLimitReached: 'Daily tournament creation limit reached',
     updateSuccess: 'Tournament updated successfully',
     updateError: 'Error updating tournament',
     noPermission: 'You do not have permission to edit this tournament',

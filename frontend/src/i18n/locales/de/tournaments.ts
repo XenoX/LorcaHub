@@ -137,7 +137,7 @@ export const tournaments = {
     eliminationRoundsCount: 'Eliminierungsrunden',
 
     // Draft warning
-    draftWarning: 'Dieses Turnier befindet sich derzeit im Entwurfsmodus und ist nicht öffentlich sichtbar. Veröffentlichen Sie es, damit sich Spieler anmelden können.',
+    draftWarning: 'Dieses Turnier befindet sich derzeit im Entwurfsmodus und ist nicht öffentlich sichtbar. Öffnen Sie die Anmeldungen, damit sich Spieler anmelden können.',
 
     // Tabs
     infoTab: 'Informationen',
@@ -495,7 +495,7 @@ export const tournaments = {
     proxyChaptersSelected: 'Kapitel ausgewählt',
 
     isPublic: 'Öffentliches Turnier',
-    isPublicHelp: 'Das Turnier wird für alle in der Turnierliste der Website sichtbar sein (nach Veröffentlichung)',
+    isPublicHelp: 'Das Turnier wird für alle in der Turnierliste der Website sichtbar sein (sobald die Anmeldungen geöffnet sind)',
 
     // Buttons
     cancel: 'Abbrechen',
@@ -507,6 +507,7 @@ export const tournaments = {
     // Messages
     createSuccess: 'Turnier erfolgreich erstellt',
     createError: 'Fehler beim Erstellen des Turniers',
+    dailyLimitReached: 'Tägliches Turnier-Erstellungslimit erreicht',
     updateSuccess: 'Turnier erfolgreich aktualisiert',
     updateError: 'Fehler beim Aktualisieren des Turniers',
     noPermission: 'Sie haben keine Berechtigung, dieses Turnier zu bearbeiten',
