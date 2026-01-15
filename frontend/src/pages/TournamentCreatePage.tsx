@@ -125,7 +125,11 @@ export function TournamentCreatePage() {
       const errorData = error.response?.data;
       let errorMessage = t.tournaments.form.createError;
 
-      if (errorData?.error === 'INVALID_DATA' && errorData?.details) {
+      // Check for rate limit error (429)
+      if (error.response?.status === 429) {
+        errorMessage = t.tournaments.form.dailyLimitReached;
+        setFieldErrors({});
+      } else if (errorData?.error === 'INVALID_DATA' && errorData?.details) {
         // Build field errors map
         const errors: Record<string, string> = {};
         errorData.details.forEach((detail: any) => {

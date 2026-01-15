@@ -137,7 +137,7 @@ export const tournaments = {
       eliminationRoundsCount: 'Round eliminazione',
 
       // Draft warning
-      draftWarning: 'Questo torneo è attualmente in modalità bozza e non è visibile pubblicamente. Pubblicalo per consentire ai giocatori di iscriversi.',
+      draftWarning: 'Questo torneo è attualmente in modalità bozza e non è visibile pubblicamente. Apri le iscrizioni per consentire ai giocatori di iscriversi.',
 
       // Tabs
       infoTab: 'Informazioni',
@@ -495,7 +495,7 @@ export const tournaments = {
       proxyChaptersSelected: 'capitoli selezionati',
 
       isPublic: 'Torneo Pubblico',
-      isPublicHelp: 'Il torneo sarà visibile a tutti nell\'elenco dei tornei del sito (una volta pubblicato)',
+      isPublicHelp: 'Il torneo sarà visibile a tutti nell\'elenco dei tornei del sito (una volta aperte le iscrizioni)',
 
       // Buttons
       cancel: 'Annulla',
@@ -507,6 +507,7 @@ export const tournaments = {
       // Messages
       createSuccess: 'Torneo creato con successo',
       createError: 'Errore nella creazione del torneo',
+      dailyLimitReached: 'Limite giornaliero di creazione tornei raggiunto',
       updateSuccess: 'Torneo aggiornato con successo',
       updateError: 'Errore nell\'aggiornamento del torneo',
       noPermission: 'Non hai il permesso di modificare questo torneo',

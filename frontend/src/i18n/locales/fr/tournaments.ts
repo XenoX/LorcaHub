@@ -137,7 +137,7 @@ export const tournaments = {
     eliminationRoundsCount: 'Rondes élimination',
 
     // Draft warning
-    draftWarning: 'Ce tournoi est actuellement en brouillon et n\'est pas visible publiquement. Publiez-le pour que les joueurs puissent s\'inscrire.',
+    draftWarning: 'Ce tournoi est actuellement en brouillon et n\'est pas visible publiquement. Ouvrez les inscriptions pour que les joueurs puissent s\'inscrire.',
 
     // Tabs
     infoTab: 'Informations',
@@ -495,7 +495,7 @@ export const tournaments = {
     proxyChaptersSelected: 'chapitres sélectionnés',
 
     isPublic: 'Tournoi public',
-    isPublicHelp: 'Le tournoi sera visible par tous dans la liste des tournois du site (une fois publié)',
+    isPublicHelp: 'Le tournoi sera visible par tous dans la liste des tournois du site (une fois les inscriptions ouvertes)',
 
     // Buttons
     cancel: 'Annuler',
@@ -507,6 +507,7 @@ export const tournaments = {
     // Messages
     createSuccess: 'Tournoi créé avec succès',
     createError: 'Erreur lors de la création du tournoi',
+    dailyLimitReached: 'Limite quotidienne de création de tournois atteinte',
     updateSuccess: 'Tournoi modifié avec succès',
     updateError: 'Erreur lors de la modification du tournoi',
     noPermission: 'Vous n\'avez pas la permission de modifier ce tournoi',
