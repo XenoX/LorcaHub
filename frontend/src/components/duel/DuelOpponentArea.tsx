@@ -7,7 +7,6 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   Trash2,
-  HelpCircle,
   ZoomIn,
   Hand,
   Check,
@@ -179,6 +178,23 @@ export function DuelOpponentArea({
     }
   };
 
+  // Calculate fan transform for opponent hand cards (similar to DuelHand but inverted)
+  const getOpponentFanTransform = (index: number, total: number, isActive: boolean) => {
+    const maxAngle = Math.min(10, total * 1.2);
+    const normalizedPos = total > 1 ? (index - (total - 1) / 2) / ((total - 1) / 2) : 0;
+    // Invert rotation for opponent (face-to-face simulation)
+    const rotation = -normalizedPos * maxAngle;
+    const spreadX = normalizedPos * 15;
+    // Cards extend above the container (negative translateY)
+    // When active (hovered/selected), bring card down into view
+    const translateY = isActive ? 0 : -20; // percentage
+
+    return {
+      transform: `translateY(${translateY}%) translateX(${spreadX}px) rotate(${rotation}deg)`,
+      transformOrigin: 'center bottom',
+    };
+  };
+
   // Separate location cards from non-location cards
   const locationCards = useMemo(
     () => opponentState.board.filter(c => c.card.type === CardType.LOCATION),
@@ -193,7 +209,7 @@ export function DuelOpponentArea({
     <div className="h-[30vh] flex flex-col bg-gray-900/30 rotate-180">
       <div className="rotate-180 h-full flex flex-col">
         {/* Hand (hidden or visible for spectators) */}
-        <div className="h-12 bg-gray-800/50 border-b border-gray-700 flex items-center justify-center px-4 gap-1 overflow-x-auto relative flex-shrink-0">
+        <div className="h-24 flex items-end justify-center px-4 overflow-visible relative flex-shrink-0">
           {/* Hand count badge and choose button */}
           <div className="absolute top-1 right-4 flex items-center gap-2 z-10">
             {!isSpectator && !isSelectingHand && handCount > 0 && onChooseHandCards && (
@@ -234,32 +250,51 @@ export function DuelOpponentArea({
             <>
               {/* Show card backs for unknown cards */}
               {Array.from({ length: Math.max(0, handCount - (revealedHandCards?.length || 0)) }).map((_, i, arr) => {
+                const totalCards = arr.length + (revealedHandCards?.length || 0);
                 const isLastCard = i === arr.length - 1;
                 const isNewlyDrawn = opponentJustDrew && isLastCard;
+                const isSelected = selectedIndices.includes(i);
+                const isChosen = chosenCardIndices?.includes(i);
+                const isActive = isSelected || isNewlyDrawn;
+                const fanStyle = getOpponentFanTransform(i, totalCards, isActive);
+
                 return (
                   <div
                     key={`back-${i}`}
                     onClick={() => handleCardClick(i)}
-                    className={`w-9 h-12 bg-gradient-to-br from-purple-900 to-purple-700 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+                    style={{
+                      ...fanStyle,
+                      marginLeft: i > 0 ? '-15px' : '0',
+                      zIndex: isSelected ? 50 : isNewlyDrawn ? 45 : i,
+                    }}
+                    className={`relative transition-all duration-200 flex-shrink-0 ${
                       isSelectingHand
-                        ? 'cursor-pointer hover:scale-110 hover:border-yellow-400'
+                        ? 'cursor-pointer hover:scale-105 hover:-translate-y-4'
                         : ''
-                    } ${
-                      selectedIndices.includes(i)
-                        ? 'border-yellow-400 ring-2 ring-yellow-400 scale-110'
-                        : chosenCardIndices?.includes(i)
-                        ? 'border-red-500 ring-2 ring-red-500'
-                        : isNewlyDrawn
-                        ? 'border-green-500 ring-2 ring-green-500 animate-draw-card'
-                        : 'border-purple-600'
                     }`}
                   >
-                    {selectedIndices.includes(i) ? (
-                      <Check className="w-3 h-3 text-yellow-400" />
-                    ) : chosenCardIndices?.includes(i) ? (
-                      <Hand className="w-3 h-3 text-red-400" />
-                    ) : (
-                      <HelpCircle className="w-3 h-3 text-purple-400" />
+                    <img
+                      src="/card-back.png"
+                      alt="Card back"
+                      className={`w-20 h-auto rounded shadow-lg border-2 transition-all rotate-180 ${
+                        isSelected
+                          ? 'border-yellow-400 ring-2 ring-yellow-400'
+                          : isChosen
+                          ? 'border-red-500 ring-2 ring-red-500'
+                          : isNewlyDrawn
+                          ? 'border-green-500 ring-2 ring-green-500 animate-pulse'
+                          : 'border-gray-700'
+                      }`}
+                    />
+                    {isSelected && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-yellow-400/20 rounded">
+                        <Check className="w-5 h-5 text-yellow-400" />
+                      </div>
+                    )}
+                    {isChosen && !isSelected && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-red-500/20 rounded">
+                        <Hand className="w-5 h-5 text-red-400" />
+                      </div>
                     )}
                   </div>
                 );
@@ -271,33 +306,41 @@ export function DuelOpponentArea({
                 const handIndex = hiddenCount + idx;
                 const isSelected = selectedIndices.includes(handIndex);
                 const isChosen = chosenCardIndices?.includes(handIndex);
+                const isActive = isSelected;
+                const fanStyle = getOpponentFanTransform(handIndex, handCount, isActive);
 
                 return (
                   <div
                     key={card.instanceId}
                     onClick={() => isSelectingHand ? handleCardClick(handIndex) : setZoomCard({ url: getLocalizedImageUrl(card, language), isLocation: card.cardType === 'LOCATION' })}
-                    className={`w-9 h-12 rounded border-2 flex-shrink-0 transition-all overflow-hidden relative cursor-pointer hover:scale-110 ${
-                      isSelected
-                        ? 'border-yellow-400 ring-2 ring-yellow-400 scale-110'
-                        : isChosen
-                        ? 'border-red-500 ring-2 ring-red-500'
-                        : 'border-yellow-500 hover:border-yellow-300'
+                    style={{
+                      ...fanStyle,
+                      marginLeft: handIndex > 0 ? '-15px' : '0',
+                      zIndex: isSelected ? 50 : handIndex,
+                    }}
+                    className={`relative transition-all duration-200 flex-shrink-0 cursor-pointer ${
+                      isSelectingHand ? 'hover:scale-105 hover:-translate-y-4' : 'hover:scale-105'
                     }`}
                   >
                     <img
                       src={getLocalizedImageUrl(card, language)}
                       alt={card.name}
-                      className="w-full"
-                      style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
+                      className={`w-20 h-auto rounded shadow-lg border-2 transition-all rotate-180 ${
+                        isSelected
+                          ? 'border-yellow-400 ring-2 ring-yellow-400'
+                          : isChosen
+                          ? 'border-red-500 ring-2 ring-red-500'
+                          : 'border-yellow-500 hover:border-yellow-300'
+                      }`}
                     />
                     {isSelected && (
-                      <div className="absolute inset-0 bg-yellow-400/30 flex items-center justify-center">
-                        <Check className="w-3 h-3 text-yellow-400" />
+                      <div className="absolute inset-0 flex items-center justify-center bg-yellow-400/20 rounded">
+                        <Check className="w-5 h-5 text-yellow-400" />
                       </div>
                     )}
                     {isChosen && !isSelected && (
-                      <div className="absolute inset-0 bg-red-500/30 flex items-center justify-center">
-                        <Hand className="w-3 h-3 text-red-400" />
+                      <div className="absolute inset-0 flex items-center justify-center bg-red-500/20 rounded">
+                        <Hand className="w-5 h-5 text-red-400" />
                       </div>
                     )}
                   </div>
