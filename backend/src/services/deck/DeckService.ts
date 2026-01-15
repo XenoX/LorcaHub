@@ -1655,11 +1655,31 @@ export class DeckService {
               card: true,
             },
           },
+          tournamentParticipant: {
+            include: {
+              tournament: {
+                select: {
+                  publicDecklists: true,
+                  status: true,
+                },
+              },
+            },
+          },
         },
       });
 
       if (!tournamentDeck) {
         throw new Error('Deck not found');
+      }
+
+      // Security check: verify user has access to this tournament deck
+      const participant = tournamentDeck.tournamentParticipant;
+      const isOwner = participant?.userId === userId;
+      const isDecklistPublic = participant?.tournament?.publicDecklists === true;
+      const isTournamentCompleted = participant?.tournament?.status === 'COMPLETED';
+
+      if (!isOwner && !isDecklistPublic && !isTournamentCompleted) {
+        throw new Error('You do not have access to this deck');
       }
 
       // Tournament deck found
@@ -1674,7 +1694,7 @@ export class DeckService {
           quantity: dc.quantity,
           isSideboard: dc.isSideboard,
         })),
-        isOwnDeck: false, // Tournament decks don't have userId
+        isOwnDeck: isOwner,
       };
     }
 
