@@ -1,5 +1,5 @@
 import { PrismaClient, DeckFormat } from '@prisma/client';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import dotenv from 'dotenv';
