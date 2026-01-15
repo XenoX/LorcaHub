@@ -248,9 +248,10 @@ export function DeckBuilderPage() {
   // Modal state for card preview
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
 
-  // Helper function to open card details - disabled on mobile (use action wheel instead)
+  // Helper function to open card details - disabled on mobile for owners (use action wheel instead)
+  // Non-owners can always open the modal since they can't use the action wheel
   const handleCardClick = (card: Card) => {
-    if (!isMobileDevice) {
+    if (!isMobileDevice || !isOwner) {
       setSelectedCard(card);
     }
   };
