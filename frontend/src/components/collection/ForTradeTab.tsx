@@ -10,6 +10,7 @@ import { UserCardCollection } from '@/types/collection.types';
 import { sortColors } from '@/components/cards/ColorIcon';
 import { CardDetailsModal } from '@/components/cards/CardDetailsModal';
 import { BulkAddModal } from '@/components/collection/BulkAddModal';
+import { ListPriceModal } from '@/components/collection/ListPriceModal';
 import { RaritiesFilter } from '@/components/collection/filters/RaritiesFilter';
 import { Card, CardRarity } from '@/types/card.types';
 
@@ -200,6 +201,7 @@ export function ForTradeTab() {
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+  const [isPriceModalOpen, setIsPriceModalOpen] = useState(false);
 
   const tradeUrl = user ? `${window.location.origin}/collection/public/${user.id}/trade` : '';
 
@@ -343,12 +345,12 @@ export function ForTradeTab() {
                 }, 0);
                 if (totalPrice > 0) {
                   return (
-                    <span
-                      className="text-amber-400 font-semibold cursor-help border-b border-dashed border-amber-400/50"
-                      title={t.collection?.totalPriceTooltip || 'Estimated price based on CardMarket trend prices (or minimum price if trend unavailable). Shipping fees not included.'}
+                    <button
+                      onClick={() => setIsPriceModalOpen(true)}
+                      className="text-amber-400 font-semibold cursor-pointer border-b border-dashed border-amber-400/50 hover:text-amber-300 hover:border-amber-300/50 transition-colors"
                     >
                       {t.collection?.totalPrice || 'Total'} : {formatPrice(totalPrice)}
-                    </span>
+                    </button>
                   );
                 }
                 return null;
@@ -648,6 +650,22 @@ export function ForTradeTab() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Price Details Modal */}
+      {tradeList && (
+        <ListPriceModal
+          isOpen={isPriceModalOpen}
+          onClose={() => setIsPriceModalOpen(false)}
+          items={tradeList}
+          mode="trade"
+          totalPrice={tradeList.reduce((sum: number, item: UserCardCollection) => {
+            const prices = getCardPrices(item.card, language);
+            const normalTotal = prices.trend !== null && item.tradeQuantity > 0 ? prices.trend * item.tradeQuantity : 0;
+            const foilTotal = prices.trendFoil !== null && item.tradeFoilQuantity > 0 ? prices.trendFoil * item.tradeFoilQuantity : 0;
+            return sum + normalTotal + foilTotal;
+          }, 0)}
+        />
       )}
     </div>
   );
