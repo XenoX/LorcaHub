@@ -1078,7 +1078,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                         <button
                           type="button"
                           onClick={handleImport}
-                          disabled={isImporting || !importFile}
+                          disabled={isImporting || (importMethod === 'json' ? !importFile : !importText.trim())}
                           className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isImporting
