@@ -169,7 +169,7 @@ export function DuelSidebar({
         <div className="flex-1 flex flex-col justify-center p-2 gap-2">
           {/* Opponent (top - matches opponent area on board) */}
           <div className={`p-2 rounded-lg ${activePlayer === opponentPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center ${activePlayer === opponentPlayerNumber ? 'text-green-400 font-bold' : 'text-gray-400'} ${isOpponentDeleted ? 'italic' : ''}`}>
+            <div className={`text-sm truncate text-center ${activePlayer === opponentPlayerNumber ? 'font-bold' : ''} ${opponentPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400'} ${isOpponentDeleted ? 'italic' : ''}`}>
               {isExpanded ? opponentName : 'Adv'}
             </div>
             {!isSpectator && (
@@ -211,7 +211,7 @@ export function DuelSidebar({
 
           {/* Me (bottom - matches player area on board) */}
           <div className={`p-2 rounded-lg ${activePlayer === myPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center ${activePlayer === myPlayerNumber ? 'text-green-400 font-bold' : 'text-gray-400'}`}>
+            <div className={`text-sm truncate text-center ${activePlayer === myPlayerNumber ? 'font-bold' : ''} ${myPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400'}`}>
               {isExpanded ? myName : 'Moi'}
             </div>
             {!isSpectator && (
@@ -223,7 +223,12 @@ export function DuelSidebar({
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => onUpdateLore?.(-1)}
-                        className="flex items-center justify-center bg-amber-900/50 hover:bg-amber-800 rounded text-amber-400 transition-colors"
+                        disabled={myLore <= 0}
+                        className={`flex items-center justify-center rounded transition-colors ${
+                          myLore <= 0
+                            ? 'bg-gray-700/50 text-gray-500 cursor-not-allowed'
+                            : 'bg-amber-900/50 hover:bg-amber-800 text-amber-400'
+                        }`}
                       >
                         <kbd className="text-[10px] px-1.5 py-0.5 rounded">{decreaseLoreKey}</kbd>
                       </button>

@@ -9,7 +9,7 @@ import { useDuelSocket } from '../hooks/useDuelSocket';
 import { useDuelGame } from '../hooks/useDuelGame';
 import { useDuelChat } from '../hooks/useDuelChat';
 import { useDuelKeyboardShortcuts } from '../hooks/useDuelKeyboardShortcuts';
-import { getTranslatedCardName, getTranslatedCardNameAsync, prefetchCardNames } from '../hooks/useCardName';
+import { prefetchCardNames } from '../hooks/useCardName';
 import { getLocalizedImageUrl } from '../utils/cardImageUtils';
 import { DuelSidebar } from '../components/duel/DuelSidebar';
 import { DuelPlayerArea } from '../components/duel/DuelPlayerArea';
@@ -24,6 +24,7 @@ import { DuelMarkerModal } from '../components/duel/DuelMarkerModal';
 import { StackedCardsModal } from '../components/duel/StackedCardsModal';
 import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../components/duel/DuelKeyboardShortcutsModal';
 import { DuelCardReference } from '../components/duel/DuelCardReference';
+import { DuelNotificationBar, type DuelNotification } from '../components/duel/DuelNotificationBar';
 import { Confetti } from '../components/ui/Confetti';
 import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
@@ -63,10 +64,6 @@ export function DuelGamePage() {
   const [selectedCardsForMarker, setSelectedCardsForMarker] = useState<CardInGame[]>([]);
   const [gameEnded, setGameEnded] = useState(false);
   const [winner, setWinner] = useState<{ id: string; reason: string } | null>(null);
-  const [lastPlayedByPlayer1, setLastPlayedByPlayer1] = useState<CardInGame | null>(null);
-  const [lastPlayedByPlayer2, setLastPlayedByPlayer2] = useState<CardInGame | null>(null);
-  const [revealedByPlayer1, setRevealedByPlayer1] = useState<{ imageUrl: string; imageUrls?: Record<string, string>; name: string; context: string; cardType?: string } | null>(null);
-  const [revealedByPlayer2, setRevealedByPlayer2] = useState<{ imageUrl: string; imageUrls?: Record<string, string>; name: string; context: string; cardType?: string } | null>(null);
   const [chosenHandCardIndices, setChosenHandCardIndices] = useState<number[]>([]);
   const [chosenHandCardInstanceIds, setChosenHandCardInstanceIds] = useState<string[]>([]); // Track by instanceId for verification
   const [chosenBoardCardIds, setChosenBoardCardIds] = useState<string[]>([]);
@@ -95,6 +92,7 @@ export function DuelGamePage() {
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [handCardSelected, setHandCardSelected] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
   const [duelOptions, setDuelOptions] = useState<DuelOptions>(() => {
     const saved = localStorage.getItem('duelOptions');
     if (saved) {
@@ -161,7 +159,6 @@ export function DuelGamePage() {
   // Turn overlay animations
   const [showYourTurnOverlay, setShowYourTurnOverlay] = useState(false);
   const [showOpponentTurnOverlay, setShowOpponentTurnOverlay] = useState(false);
-  const [lastPlayedAnimating, setLastPlayedAnimating] = useState(false);
 
   // Game hook
   const {
@@ -265,30 +262,12 @@ export function DuelGamePage() {
         }
       },
       onActionPerformed: (action) => {
-        // Track last played card per player (from hand, ink, or discard to board)
-        const playActions = ['PLAY_CARD', 'MOVE_FROM_INK_TO_BOARD', 'MOVE_FROM_DISCARD_TO_BOARD'];
-        if (playActions.includes(action.type) && action.data?.card) {
-          if (action.playerNumber === 1) {
-            setLastPlayedByPlayer1(action.data.card as CardInGame);
-          } else {
-            setLastPlayedByPlayer2(action.data.card as CardInGame);
-          }
-          // Trigger animation when opponent plays a card
-          if (action.playerNumber !== myPlayerNumber) {
-            setLastPlayedAnimating(true);
-            setTimeout(() => setLastPlayedAnimating(false), 3000);
-          }
-        }
-        // Show toast for shuffle
+        // Show notification for shuffle
         if (action.type === 'SHUFFLE_DECK') {
-          const shufflePlayerName = action.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
-          showToast(t.duel.notifications.shuffledDeck.replace('{{player}}', shufflePlayerName || `Player ${action.playerNumber}`), 'info', 3000);
+          addDuelNotification('SHUFFLE_DECK', t.duel.notificationLabels.shuffle, undefined, action.playerNumber);
         }
-        // Show toast for card movements
+        // Get card data for notifications
         const card = action.data?.card as CardInGame | undefined;
-        const cardName = card?.cardId
-          ? getTranslatedCardName(queryClient, card.cardId, language, card.card?.fullName || card.card?.name)
-          : card?.card?.fullName || card?.card?.name || 'Card';
         const cardImage = card?.card?.imageUrl
           ? getLocalizedImageUrl({ imageUrl: card.card.imageUrl, imageUrls: card.card.imageUrls }, language)
           : undefined;
@@ -296,73 +275,138 @@ export function DuelGamePage() {
 
         // Check if opponent played/discarded/inked a card that was in our chosen selection
         const isOpponentAction = action.playerNumber !== myPlayerNumber;
-        const actionPlayerName = action.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
         const wasChosenByMe = cardInstanceId && chosenHandCardInstanceIds.includes(cardInstanceId);
-        const chosenIndicator = wasChosenByMe ? ' ✓ (was chosen)' : '';
-        const notChosenWarning = isOpponentAction && chosenHandCardInstanceIds.length > 0 && cardInstanceId && !wasChosenByMe;
 
         // Actions from hand that we track for chosen card verification
-        if (action.type === 'PLAY_CARD' && isOpponentAction && card) {
-          if (wasChosenByMe) {
-            showToast(t.duel.notifications.opponentPlayedChosen.replace('{{player}}', actionPlayerName || '').replace('{{card}}', cardName), 'success', 5000, { imageUrl: cardImage });
+        if (action.type === 'PLAY_CARD' && card) {
+          addDuelNotification('PLAY_CARD', '', cardImage, action.playerNumber);
+          if (isOpponentAction && wasChosenByMe) {
             // Remove from chosen list
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
-          } else if (notChosenWarning) {
-            showToast(t.duel.notifications.opponentPlayedNotChosen.replace('{{player}}', actionPlayerName || '').replace('{{card}}', cardName), 'warning', 5000, { imageUrl: cardImage });
           }
         }
-        if (action.type === 'DISCARD_CARD' && isOpponentAction && card) {
-          if (wasChosenByMe) {
-            showToast(t.duel.notifications.opponentDiscardedChosen.replace('{{player}}', actionPlayerName || '').replace('{{card}}', cardName), 'success', 5000, { imageUrl: cardImage });
+        if (action.type === 'DISCARD_CARD' && card) {
+          addDuelNotification('DISCARD_CARD', '', cardImage, action.playerNumber);
+          if (isOpponentAction && wasChosenByMe) {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
-          } else if (notChosenWarning) {
-            showToast(t.duel.notifications.opponentDiscardedNotChosen.replace('{{player}}', actionPlayerName || '').replace('{{card}}', cardName), 'warning', 5000, { imageUrl: cardImage });
           }
         }
-        if (action.type === 'INK_CARD_FROM_HAND' && isOpponentAction) {
-          if (card && wasChosenByMe) {
-            showToast(t.duel.notifications.opponentInkedChosen.replace('{{player}}', actionPlayerName || '').replace('{{card}}', cardName), 'success', 5000, { imageUrl: cardImage });
+        if (action.type === 'INK_CARD_FROM_HAND') {
+          addDuelNotification('INK_CARD', t.duel.notificationLabels.ink, cardImage, action.playerNumber);
+          if (isOpponentAction && card && wasChosenByMe) {
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
-          } else if (card && notChosenWarning) {
-            showToast(t.duel.notifications.opponentInkedNotChosen.replace('{{player}}', actionPlayerName || '').replace('{{card}}', cardName), 'warning', 5000, { imageUrl: cardImage });
-          } else if (!card) {
-            // Hidden ink from hand
-            showToast(t.duel.notifications.opponentInkedFromHand.replace('{{player}}', actionPlayerName || ''), 'info', 2000);
           }
         }
-        if (action.type === 'INK_CARD_FROM_DECK' && isOpponentAction) {
-          // Ink from deck is always hidden
-          showToast(t.duel.notifications.opponentInkedFromDeck.replace('{{player}}', actionPlayerName || ''), 'info', 2000);
+        if (action.type === 'INK_CARD_FROM_DECK') {
+          addDuelNotification('INK_CARD', t.duel.notificationLabels.ink, undefined, action.playerNumber);
         }
 
         if (action.type === 'MOVE_TO_HAND') {
-          showToast(t.duel.notifications.cardToHand.replace('{{player}}', String(action.playerNumber)).replace('{{card}}', cardName) + chosenIndicator, 'info', 3000, { imageUrl: cardImage });
+          addDuelNotification('MOVE_TO_HAND', t.duel.notificationLabels.toHand, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DISCARD') {
-          showToast(t.duel.notifications.cardToDiscard.replace('{{player}}', String(action.playerNumber)).replace('{{card}}', cardName) + chosenIndicator, 'info', 3000, { imageUrl: cardImage });
+          addDuelNotification('MOVE_TO_DISCARD', t.duel.notificationLabels.discard, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DECK') {
+          // Use different arrows based on deck position: ↑ top, ↓ bottom, → shuffle
           const position = action.data?.position as string;
-          const destination = position === 'top' ? t.duel.history.topOfDeck : position === 'bottom' ? t.duel.history.bottomOfDeck : t.duel.history.deck;
-          showToast(t.duel.notifications.cardToDeck.replace('{{player}}', String(action.playerNumber)).replace('{{card}}', cardName).replace('{{destination}}', destination) + chosenIndicator, 'info', 3000, { imageUrl: cardImage });
+          const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
+          // Show card image if available (board cards always have image data)
+          addDuelNotification('MOVE_TO_DECK', `${arrow} Deck`, cardImage, action.playerNumber);
+        }
+        if (action.type === 'MOVE_FROM_HAND_TO_DECK') {
+          // Use different arrows based on deck position: ↑ top, ↓ bottom, → shuffle
+          const position = action.data?.position as string;
+          const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
+          // Only show image if card was revealed (use wasRevealed from action data)
+          const wasRevealed = action.data?.wasRevealed;
+          addDuelNotification('MOVE_TO_DECK', `${arrow} Deck`, wasRevealed ? cardImage : undefined, action.playerNumber);
         }
         if (action.type === 'INK_CARD_FROM_BOARD') {
-          showToast(t.duel.notifications.cardToInk.replace('{{player}}', String(action.playerNumber)).replace('{{card}}', cardName), 'info', 3000, { imageUrl: cardImage });
+          addDuelNotification('INK_CARD', t.duel.notificationLabels.toInk, cardImage, action.playerNumber);
         }
-        // Toasts for movements from discard
+        // Notifications for movements from discard
         if (action.type === 'MOVE_FROM_DISCARD_TO_HAND') {
-          showToast(t.duel.notifications.cardDiscardToHand.replace('{{player}}', String(action.playerNumber)).replace('{{card}}', cardName), 'info', 3000, { imageUrl: cardImage });
+          addDuelNotification('MOVE_FROM_DISCARD_TO_HAND', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toHand, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_INK') {
-          showToast(t.duel.notifications.cardDiscardToInk.replace('{{player}}', String(action.playerNumber)).replace('{{card}}', cardName), 'info', 3000, { imageUrl: cardImage });
+          addDuelNotification('MOVE_FROM_DISCARD_TO_INK', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toInk, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_DECK') {
           const position = action.data?.position as string;
-          const destination = position === 'top' ? t.duel.history.topOfDeck : position === 'bottom' ? t.duel.history.bottomOfDeck : t.duel.history.deck;
-          showToast(t.duel.notifications.cardDiscardToDeck.replace('{{player}}', String(action.playerNumber)).replace('{{card}}', cardName).replace('{{destination}}', destination), 'info', 3000, { imageUrl: cardImage });
+          const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
+          addDuelNotification('MOVE_FROM_DISCARD_TO_DECK', `${t.duel.notificationLabels.fromDiscard} ${arrow} Deck`, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_BOARD') {
-          showToast(t.duel.notifications.cardDiscardToBoard.replace('{{player}}', String(action.playerNumber)).replace('{{card}}', cardName), 'info', 3000, { imageUrl: cardImage });
+          addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
+        }
+
+        // Ink tap/untap notifications with aggregation (tap and untap can cancel each other)
+        if ((action.type === 'TAP_CARD' || action.type === 'UNTAP_CARD') && action.data?.from === 'ink') {
+          const playerName = action.playerNumber === 1
+            ? getPlayerDisplayName(room?.host)
+            : getPlayerDisplayName(room?.guest);
+          const isTap = action.type === 'TAP_CARD';
+
+          setDuelNotifications(prev => {
+            const lastNotif = prev[0];
+            const lastNotifPlayer = lastNotif?.id?.startsWith('ink-action-') ? parseInt(lastNotif.id.split('-')[2], 10) : null;
+            const isInkNotif = lastNotif?.actionType === 'TAP_CARD' || lastNotif?.actionType === 'UNTAP_CARD';
+
+            // If last notification is an ink action from the same player
+            if (isInkNotif && lastNotifPlayer === action.playerNumber) {
+              const currentCount = parseInt(lastNotif.label, 10) || 1;
+              const isSameAction = lastNotif.actionType === action.type;
+
+              if (isSameAction) {
+                // Same action type: increment
+                const newCount = currentCount + 1;
+                return [{ ...lastNotif, label: `${newCount}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 10);
+              } else {
+                // Opposite action type: decrement
+                const newCount = currentCount - 1;
+                if (newCount === 0) {
+                  // Counter reaches 0, remove notification
+                  return prev.slice(1);
+                } else if (newCount < 0) {
+                  // Counter goes negative, flip the action type
+                  return [{ ...lastNotif, actionType: action.type, label: `${Math.abs(newCount)}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 10);
+                }
+                return [{ ...lastNotif, label: `${newCount}`, timestamp: Date.now() }, ...prev.slice(1)].slice(0, 10);
+              }
+            }
+
+            // Create new notification
+            return [{
+              id: `ink-action-${action.playerNumber}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+              actionType: isTap ? 'TAP_CARD' : 'UNTAP_CARD',
+              label: '1',
+              playerNumber: action.playerNumber,
+              playerName,
+              timestamp: Date.now(),
+            }, ...prev].slice(0, 10);
+          });
+        }
+
+        // Board card tap notification (untap removes the tap notification if it was the last one)
+        if (action.type === 'TAP_CARD' && action.data?.from === 'board') {
+          const instanceId = action.data?.instanceId as string;
+          const tapCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          addDuelNotification('TAP_CARD', '', tapCardImage, action.playerNumber, `board-tap-${instanceId}`);
+        }
+
+        if (action.type === 'UNTAP_CARD' && action.data?.from === 'board') {
+          const instanceId = action.data?.instanceId as string;
+          // Remove the tap notification if it was the last one for this card
+          setDuelNotifications(prev => {
+            const lastNotif = prev[0];
+            if (lastNotif?.id === `board-tap-${instanceId}`) {
+              return prev.slice(1);
+            }
+            return prev;
+          });
         }
 
         // Track ink actions for turn counter
@@ -396,11 +440,8 @@ export function DuelGamePage() {
         }
       },
       onTurnChanged: (data) => {
-        const activePlayerName = data.activePlayer === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
-        // Show toast only for spectators (players have the overlay animation instead)
-        if (isSpectator) {
-          showToast(t.duel.notifications.turnInfo.replace('{{turn}}', String(data.turn)).replace('{{player}}', activePlayerName || String(data.activePlayer)), 'info');
-        }
+        // Show turn notification for everyone
+        addDuelNotification('NEXT_TURN', `${data.turn}`, undefined, data.activePlayer as 1 | 2);
         // Reset ink counters on turn change
         setMyInkedThisTurn(0);
         setOpponentInkedThisTurn(0);
@@ -417,45 +458,54 @@ export function DuelGamePage() {
           }
         }
       },
-      onLoreUpdated: () => {
-        // State is now synced via onStateSync, no need to refetch
+      onLoreUpdated: (data) => {
+        // Add or update lore notification with aggregation
+        const deltaSign = data.delta > 0 ? '+' : '';
+        const playerName = data.playerNumber === 1
+          ? getPlayerDisplayName(room?.host)
+          : getPlayerDisplayName(room?.guest);
+
+        setDuelNotifications(prev => {
+          // Check if the last notification is a lore notification from the same player
+          // Use a custom property to track player for aggregation (stored in id prefix)
+          const lastNotif = prev[0];
+          const lastNotifPlayer = lastNotif?.id?.startsWith('lore-') ? parseInt(lastNotif.id.split('-')[1], 10) : null;
+
+          if (lastNotif?.actionType === 'UPDATE_LORE' && lastNotifPlayer === data.playerNumber) {
+            // Parse the current delta from the label (format: "Lore +X" or "Lore -X")
+            const currentDelta = parseInt(lastNotif.label.replace(t.duel.notificationLabels.lore + ' ', ''), 10) || 0;
+            const newDelta = currentDelta + data.delta;
+            const newDeltaSign = newDelta > 0 ? '+' : '';
+
+            // Update the existing notification
+            const updatedNotif = {
+              ...lastNotif,
+              label: `${t.duel.notificationLabels.lore} ${newDeltaSign}${newDelta}`,
+              timestamp: Date.now(),
+            };
+            return [updatedNotif, ...prev.slice(1)].slice(0, 10);
+          }
+
+          // Create new notification with player encoded in id for aggregation
+          const notification: DuelNotification = {
+            id: `lore-${data.playerNumber}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            actionType: 'UPDATE_LORE',
+            label: `${t.duel.notificationLabels.lore} ${deltaSign}${data.delta}`,
+            playerNumber: data.playerNumber,
+            playerName,
+            timestamp: Date.now(),
+          };
+          return [notification, ...prev].slice(0, 10);
+        });
       },
       onCardRevealed: async (data) => {
-        // Check if this revealed card was in our chosen selection
-        const isOpponentAction = data.playerNumber !== myPlayerNumber;
-        const revealPlayerName = data.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
-        const wasChosenByMe = chosenHandCardInstanceIds.includes(data.card.instanceId);
         const localizedCardImage = getLocalizedImageUrl({ imageUrl: data.card.imageUrl, imageUrls: data.card.imageUrls }, language);
 
-        // Only show toast when opponent reveals a card (not when I reveal my own cards)
-        if (isOpponentAction) {
-          // Use async version to ensure we have the translated name before showing toast
-          const localizedCardName = await getTranslatedCardNameAsync(queryClient, data.card.cardId, language, data.card.name);
-          if (wasChosenByMe) {
-            showToast(t.duel.notifications.opponentRevealedChosen.replace('{{player}}', revealPlayerName || '').replace('{{card}}', localizedCardName), 'success', 5000, { imageUrl: localizedCardImage });
-          } else if (data.context.includes('scry')) {
-            // Card was revealed from scry
-            showToast(t.duel.notifications.revealedFromScry.replace('{{player}}', revealPlayerName || '').replace('{{card}}', localizedCardName), 'info', 3000, { imageUrl: localizedCardImage });
-          } else if (data.context.includes('ink')) {
-            // Card was inked (revealed while being added to ink zone)
-            showToast(t.duel.notifications.playerInked.replace('{{player}}', revealPlayerName || '').replace('{{card}}', localizedCardName), 'info', 3000, { imageUrl: localizedCardImage });
-          } else {
-            showToast(t.duel.notifications.playerRevealed.replace('{{player}}', revealPlayerName || '').replace('{{card}}', localizedCardName), 'info', 3000, { imageUrl: localizedCardImage });
-          }
+        // Skip ink context - it's already handled by INK_CARD_FROM_HAND action
+        if (!data.context.includes('ink')) {
+          addDuelNotification('REVEAL_CARD', '', localizedCardImage, data.playerNumber);
         }
 
-        const revealedCard = {
-          imageUrl: data.card.imageUrl,
-          imageUrls: data.card.imageUrls,
-          name: data.card.name,
-          context: data.context,
-          cardType: data.card.cardType,
-        };
-        if (data.playerNumber === 1) {
-          setRevealedByPlayer1(revealedCard);
-        } else {
-          setRevealedByPlayer2(revealedCard);
-        }
         // If opponent revealed a card from their hand (but not inked), add it to the revealed hand cards list
         // Cards that are inked go directly to ink zone, not displayed in hand
         if (data.context.includes('hand') && !data.context.includes('ink') && data.playerNumber !== myPlayerNumber) {
@@ -475,18 +525,50 @@ export function DuelGamePage() {
         }
       },
       onOpponentAction: (data) => {
-        // Get opponent's info
+        // Get opponent's info for history
         const opponentPlayer = data.playerNumber === 1 ? room?.host : room?.guest;
-        const opponentName = getPlayerDisplayName(opponentPlayer, '');
-        // Show toast and animation for opponent draw actions
+        // Show notification and animation for opponent draw actions
         if (data.type === 'DRAW_CARD') {
-          showToast(t.duel.notifications.opponentDrewCard.replace('{{player}}', opponentName), 'info', 2000);
+          // Aggregate consecutive draw notifications from the same player
+          const playerName = data.playerNumber === 1
+            ? getPlayerDisplayName(room?.host)
+            : getPlayerDisplayName(room?.guest);
+
+          setDuelNotifications(prev => {
+            const lastNotif = prev[0];
+            const lastNotifPlayer = lastNotif?.id?.startsWith('draw-') ? parseInt(lastNotif.id.split('-')[1], 10) : null;
+
+            if (lastNotif?.actionType === 'DRAW_CARD' && lastNotifPlayer === data.playerNumber) {
+              // Parse current count from label (just the number)
+              const currentCount = parseInt(lastNotif.label, 10) || 1;
+              const newCount = currentCount + 1;
+
+              const updatedNotif = {
+                ...lastNotif,
+                label: `${newCount}`,
+                timestamp: Date.now(),
+              };
+              return [updatedNotif, ...prev.slice(1)].slice(0, 10);
+            }
+
+            // Create new notification with player encoded in id for aggregation
+            const notification: DuelNotification = {
+              id: `draw-${data.playerNumber}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+              actionType: 'DRAW_CARD',
+              label: '1',
+              playerNumber: data.playerNumber,
+              playerName,
+              timestamp: Date.now(),
+            };
+            return [notification, ...prev].slice(0, 10);
+          });
+
           setOpponentJustDrew(true);
           setTimeout(() => setOpponentJustDrew(false), 2500);
         }
-        // Show toast for scry actions
+        // Show notification for scry actions
         if (data.type === 'SCRY_START' && data.scryCount) {
-          showToast(t.duel.notifications.opponentScrying.replace('{{player}}', opponentName).replace('{{count}}', String(data.scryCount)), 'info', 3000);
+          addDuelNotification('SCRY', `${t.duel.notificationLabels.scry} ${data.scryCount}`, undefined, data.playerNumber);
         }
         // Track opponent's scry ink actions and add to history
         if (data.type === 'SCRY_COMPLETE') {
@@ -525,32 +607,29 @@ export function DuelGamePage() {
       },
       onVictoryResponse: (data) => {
         if (!data.confirmed) {
-          showToast(t.duel.notifications.victoryRejected, 'info');
+          addDuelNotification('INFO', t.duel.notificationLabels.victory);
           setVictoryClaimBy(null);
         }
       },
       onGameCompleted: (data) => {
         setGameEnded(true);
         setWinner({ id: data.winnerId || '', reason: data.reason });
-        showToast(
-          data.reason === 'surrender'
-            ? t.duel.notifications.gameEndedSurrender
-            : t.duel.notifications.gameCompleted,
-          'info'
+        addDuelNotification(
+          data.reason === 'surrender' ? 'SURRENDER' : 'GAME_END',
+          data.reason === 'surrender' ? t.duel.notificationLabels.surrender : t.duel.notificationLabels.gameEnd
         );
       },
       onChatMessage: (message) => {
         chat.addMessage(message);
         if (!showChat) {
-          showToast(`${message.senderName}: ${message.content}`, 'info');
+          addDuelNotification('CHAT', message.content);
         }
       },
       onHandCardsChosen: (data) => {
         // If I'm the target player, show which cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
-          const chooserName = data.chooserPlayerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
           setChosenHandCardIndices(data.cardIndices);
-          showToast(t.duel.notifications.opponentChoseHand.replace('{{player}}', chooserName || '').replace('{{count}}', String(data.cardIndices.length)), 'info');
+          addDuelNotification('CHOOSE_HAND', `${t.duel.notificationLabels.chooseHand} (${data.cardIndices.length})`, undefined, data.chooserPlayerNumber);
         }
         // If I'm the chooser, store the instanceIds to verify opponent's actions
         if (data.chooserPlayerNumber === myPlayerNumber) {
@@ -560,9 +639,8 @@ export function DuelGamePage() {
       onBoardCardsChosen: (data) => {
         // If I'm the target player, show which of my board cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
-          const chooserName = data.chooserPlayerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
           setTargetedBoardCardIds(data.cardInstanceIds);
-          showToast(t.duel.notifications.opponentTargetedBoard.replace('{{player}}', chooserName || '').replace('{{count}}', String(data.cardInstanceIds.length)), 'info');
+          addDuelNotification('TARGET_BOARD', `${t.duel.notificationLabels.targetBoard} (${data.cardInstanceIds.length})`, undefined, data.chooserPlayerNumber);
           // Clear after 5 seconds
           setTimeout(() => setTargetedBoardCardIds([]), 5000);
         }
@@ -576,21 +654,15 @@ export function DuelGamePage() {
       onFullHandRevealed: (data) => {
         // If opponent revealed their hand, show it
         if (data.playerNumber !== myPlayerNumber) {
-          const playerName = data.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
           setOpponentRevealedHandCards(data.cards);
-          showToast(t.duel.notifications.opponentRevealedHand.replace('{{player}}', playerName || '').replace('{{count}}', String(data.cards.length)), 'info');
+          addDuelNotification('REVEAL_HAND', t.duel.notificationLabels.revealHand, undefined, data.playerNumber);
         }
       },
       onInkCardsRevealed: (data) => {
         // Show ink cards revealed (either by opponent or by self for confirmation)
         setRevealedInkCards(data.cards);
         setRevealedInkCardsPlayerNumber(data.playerNumber);
-        if (data.playerNumber !== myPlayerNumber) {
-          const playerName = data.playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest);
-          showToast(t.duel.notifications.opponentRevealedInk.replace('{{player}}', playerName || '').replace('{{count}}', String(data.cards.length)), 'info');
-        } else {
-          showToast(t.duel.notifications.youRevealedInk.replace('{{count}}', String(data.cards.length)), 'success');
-        }
+        addDuelNotification('REVEAL_INK', t.duel.notificationLabels.revealInk, undefined, data.playerNumber);
       },
       onRevealedScryState: (data) => {
         // Opponent revealed their scry - show read-only modal
@@ -682,6 +754,31 @@ export function DuelGamePage() {
     }
   }, [processMulligan, finishMulligan]);
 
+  // Add notification to the duel notification bar
+  const addDuelNotification = useCallback((
+    actionType: string,
+    label: string,
+    imageUrl?: string,
+    playerNumber?: 1 | 2,
+    customId?: string
+  ) => {
+    // Get player name - always show for all users
+    const playerName = playerNumber
+      ? (playerNumber === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest))
+      : undefined;
+
+    const notification: DuelNotification = {
+      id: customId || Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      actionType,
+      label,
+      imageUrl,
+      playerNumber,
+      playerName,
+      timestamp: Date.now(),
+    };
+    setDuelNotifications(prev => [notification, ...prev].slice(0, 10));
+  }, [room]);
+
   // Handle draw card with animation
   const handleDrawCard = useCallback(async () => {
     try {
@@ -691,26 +788,52 @@ export function DuelGamePage() {
         setNewlyDrawnCardId(result.card.instanceId);
         // Clear the animation after 1 second
         setTimeout(() => setNewlyDrawnCardId(null), 1000);
+
+        // Add draw notification with aggregation
+        const playerName = myPlayerNumber === 1
+          ? getPlayerDisplayName(room?.host)
+          : getPlayerDisplayName(room?.guest);
+
+        setDuelNotifications(prev => {
+          const lastNotif = prev[0];
+          const lastNotifPlayer = lastNotif?.id?.startsWith('draw-') ? parseInt(lastNotif.id.split('-')[1], 10) : null;
+
+          if (lastNotif?.actionType === 'DRAW_CARD' && lastNotifPlayer === myPlayerNumber) {
+            const currentCount = parseInt(lastNotif.label, 10) || 1;
+            const newCount = currentCount + 1;
+
+            const updatedNotif = {
+              ...lastNotif,
+              label: `${newCount}`,
+              timestamp: Date.now(),
+            };
+            return [updatedNotif, ...prev.slice(1)].slice(0, 10);
+          }
+
+          const notification: DuelNotification = {
+            id: `draw-${myPlayerNumber}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            actionType: 'DRAW_CARD',
+            label: '1',
+            playerNumber: myPlayerNumber ?? undefined,
+            playerName,
+            timestamp: Date.now(),
+          };
+          return [notification, ...prev].slice(0, 10);
+        });
       }
     } catch {
       // Error handled by hook
     }
-  }, [drawCard]);
+  }, [drawCard, myPlayerNumber, room]);
 
   // Handle card actions
   const handlePlayCard = useCallback(async (card: CardInGame) => {
     try {
       await playCard(card.instanceId);
-      // Update last played card for local player
-      if (myPlayerNumber === 1) {
-        setLastPlayedByPlayer1(card);
-      } else if (myPlayerNumber === 2) {
-        setLastPlayedByPlayer2(card);
-      }
     } catch {
       // Error handled by hook
     }
-  }, [playCard, myPlayerNumber]);
+  }, [playCard]);
 
   const handleInkCard = useCallback(async (card: CardInGame, reveal = true) => {
     try {
@@ -747,11 +870,11 @@ export function DuelGamePage() {
   const handleRevealFullHand = useCallback(async () => {
     try {
       await revealFullHand();
-      showToast(t.duel.notifications.handRevealed, 'success');
+      addDuelNotification('REVEAL_HAND', t.duel.notificationLabels.revealHand, undefined, myPlayerNumber ?? undefined);
     } catch {
       // Error handled by hook
     }
-  }, [revealFullHand, showToast, t.duel.notifications.handRevealed]);
+  }, [revealFullHand, addDuelNotification, t.duel.notificationLabels.revealHand, myPlayerNumber]);
 
   // Handle scry complete with ink tracking
   const handleCompleteScry = useCallback(async () => {
@@ -798,20 +921,20 @@ export function DuelGamePage() {
   const handleChooseOpponentHandCards = useCallback(async (cardIndices: number[]) => {
     try {
       await chooseOpponentHandCards(cardIndices);
-      showToast(t.duel.notifications.choseFromHand.replace('{{count}}', String(cardIndices.length)), 'success');
+      addDuelNotification('CHOOSE_HAND', `${t.duel.notificationLabels.chooseHand} (${cardIndices.length})`, undefined, myPlayerNumber ?? undefined);
     } catch {
       // Error handled by hook
     }
-  }, [chooseOpponentHandCards, showToast, t.duel.notifications.choseFromHand]);
+  }, [chooseOpponentHandCards, addDuelNotification, t.duel.notificationLabels.chooseHand, myPlayerNumber]);
 
   const handleChooseOpponentBoardCards = useCallback(async (cardInstanceIds: string[]) => {
     try {
       await chooseOpponentBoardCards(cardInstanceIds);
-      showToast(t.duel.notifications.targetedBoard.replace('{{count}}', String(cardInstanceIds.length)), 'success');
+      addDuelNotification('TARGET_BOARD', `${t.duel.notificationLabels.targetBoard} (${cardInstanceIds.length})`, undefined, myPlayerNumber ?? undefined);
     } catch {
       // Error handled by hook
     }
-  }, [chooseOpponentBoardCards, showToast, t.duel.notifications.targetedBoard]);
+  }, [chooseOpponentBoardCards, addDuelNotification, t.duel.notificationLabels.targetBoard, myPlayerNumber]);
 
   const handleMoveToDiscard = useCallback(async (card: CardInGame) => {
     try {
@@ -881,16 +1004,10 @@ export function DuelGamePage() {
   const handleMoveFromDiscardToBoard = useCallback(async (card: CardInGame) => {
     try {
       await moveFromDiscardToBoard(card.instanceId);
-      // Update last played card for local player
-      if (myPlayerNumber === 1) {
-        setLastPlayedByPlayer1(card);
-      } else if (myPlayerNumber === 2) {
-        setLastPlayedByPlayer2(card);
-      }
     } catch {
       // Error handled by hook
     }
-  }, [moveFromDiscardToBoard, myPlayerNumber]);
+  }, [moveFromDiscardToBoard]);
 
   // Handlers for moving cards from ink
   const handleMoveFromInkToHand = useCallback(async (card: CardInGame) => {
@@ -912,16 +1029,10 @@ export function DuelGamePage() {
   const handleMoveFromInkToBoard = useCallback(async (card: CardInGame) => {
     try {
       await moveFromInkToBoard(card.instanceId);
-      // Update last played card for local player
-      if (myPlayerNumber === 1) {
-        setLastPlayedByPlayer1(card);
-      } else if (myPlayerNumber === 2) {
-        setLastPlayedByPlayer2(card);
-      }
     } catch {
       // Error handled by hook
     }
-  }, [moveFromInkToBoard, myPlayerNumber]);
+  }, [moveFromInkToBoard]);
 
   const handleMoveFromInkToDeck = useCallback(async (card: CardInGame, position: 'top' | 'bottom' | 'shuffle') => {
     try {
@@ -1151,7 +1262,7 @@ export function DuelGamePage() {
         updateLore(1);
         break;
       case 'decreaseLore':
-        updateLore(-1);
+        if (myState.lore > 0) updateLore(-1);
         break;
       case 'inkFromDeck':
         if (myState.deck.length > 0) inkCard('deck');
@@ -1275,9 +1386,6 @@ export function DuelGamePage() {
             opponentState={opponentState}
             isSpectator={isSpectator}
             spectatorState={isSpectator ? (gameState as SpectatorGameState) : undefined}
-            lastPlayedCard={(myPlayerNumber === 1 ? lastPlayedByPlayer2 : lastPlayedByPlayer1) ?? undefined}
-            lastPlayedAnimating={lastPlayedAnimating}
-            revealedCard={(myPlayerNumber === 1 ? revealedByPlayer2 : revealedByPlayer1) ?? undefined}
             onChooseHandCards={handleChooseOpponentHandCards}
             onChooseBoardCards={handleChooseOpponentBoardCards}
             chosenBoardCardIds={chosenBoardCardIds}
@@ -1287,8 +1395,11 @@ export function DuelGamePage() {
             showLoreOnCards={duelOptions.showLoreOnCards}
           />
 
-          {/* Separator - green when it's my turn */}
-          <div className={`h-1.5 bg-gradient-to-r from-transparent ${isMyTurn ? 'via-emerald-500' : 'via-purple-500'} to-transparent transition-all duration-500 ${isMyTurn ? 'shadow-[0_0_15px_rgba(52,211,153,0.6)]' : 'shadow-[0_0_10px_rgba(139,92,246,0.4)]'}`} />
+          {/* Notification bar - replaces separator */}
+          <DuelNotificationBar
+            notifications={duelNotifications}
+            isMyTurn={isMyTurn}
+          />
 
           {/* Player area */}
           {!isSpectator && myState && (
@@ -1324,8 +1435,6 @@ export function DuelGamePage() {
               onRevealInk={revealInkCards}
               onShuffle={shuffleDeck}
               onNextTurn={nextTurn}
-              lastPlayedCard={(myPlayerNumber === 1 ? lastPlayedByPlayer1 : lastPlayedByPlayer2) ?? undefined}
-              revealedCard={(myPlayerNumber === 1 ? revealedByPlayer1 : revealedByPlayer2) ?? undefined}
               targetedBoardCardIds={targetedBoardCardIds}
               inkedThisTurn={myInkedThisTurn}
               showLoreOnCards={duelOptions.showLoreOnCards}

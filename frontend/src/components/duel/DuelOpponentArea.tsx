@@ -7,21 +7,12 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   Trash2,
-  ZoomIn,
   Hand,
   Check,
   X,
   Target,
   MapPin,
 } from 'lucide-react';
-
-interface RevealedCard {
-  imageUrl: string;
-  imageUrls?: Record<string, string>;
-  name: string;
-  context: string;
-  cardType?: string;
-}
 
 interface RevealedHandCard {
   instanceId: string;
@@ -38,9 +29,6 @@ interface DuelOpponentAreaProps {
   isSpectator?: boolean;
   spectatorState?: SpectatorGameState;
   isPlayer2?: boolean;
-  lastPlayedCard?: CardInGame;
-  lastPlayedAnimating?: boolean;
-  revealedCard?: RevealedCard;
   onChooseHandCards?: (cardIndices: number[]) => void;
   chosenCardIndices?: number[];
   onChooseBoardCards?: (cardInstanceIds: string[]) => void;
@@ -55,9 +43,6 @@ export function DuelOpponentArea({
   opponentState,
   isSpectator = false,
   spectatorState,
-  lastPlayedCard,
-  lastPlayedAnimating = false,
-  revealedCard,
   onChooseHandCards,
   chosenCardIndices,
   onChooseBoardCards,
@@ -548,77 +533,6 @@ export function DuelOpponentArea({
             </div>
           </div>
 
-          {/* Last played & Revealed cards - Right side */}
-          <div className="w-24 flex flex-col gap-2 justify-center">
-            {/* Last played card */}
-            <div className="flex flex-col items-center">
-              <span className={`text-xs mb-1 transition-colors ${lastPlayedAnimating ? 'text-red-400 font-semibold' : 'text-gray-500'}`}>{t.duel.opponentArea.lastPlayed}</span>
-              {lastPlayedCard ? (
-                <div
-                  className={`relative group cursor-pointer w-24 overflow-hidden rounded-lg border-2 border-red-500 shadow-lg hover:border-red-400 transition-all ${lastPlayedAnimating ? 'animate-card-played animate-pulse-glow-red scale-105' : 'shadow-red-500/30'}`}
-                  style={{ paddingTop: '88%' }}
-                  onClick={() => setZoomCard({ url: getCardImageUrl(lastPlayedCard, language), isLocation: lastPlayedCard.card.type === 'LOCATION' })}
-                >
-                  <img
-                    src={getCardImageUrl(lastPlayedCard, language)}
-                    alt={lastPlayedCard.card.fullName || lastPlayedCard.card.name}
-                    className="absolute inset-0 w-full"
-                    style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
-                  />
-                  <div className="absolute bottom-1 right-1 bg-black/60 rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                    <ZoomIn className="w-3 h-3 text-white" />
-                  </div>
-                </div>
-              ) : (
-                <div className="w-24" style={{ paddingTop: '88%', position: 'relative' }}>
-                  <div className="absolute inset-0 bg-gray-800/50 rounded-lg border border-dashed border-gray-700 flex items-center justify-center">
-                    <span className="text-xs text-gray-600 text-center">-</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Revealed card */}
-            <div className="flex flex-col items-center">
-              <span className="text-xs text-gray-500 mb-1">{t.duel.opponentArea.revealed}</span>
-              {revealedCard ? (
-                <div
-                  className="relative group cursor-pointer w-24 overflow-hidden rounded-lg border-2 border-yellow-500 shadow-lg shadow-yellow-500/30 hover:border-yellow-400 transition-colors"
-                  style={{ paddingTop: '88%' }}
-                  onClick={() => setZoomCard({ url: getLocalizedImageUrl(revealedCard, language), isLocation: revealedCard.cardType === 'LOCATION' })}
-                >
-                  <img
-                    src={getLocalizedImageUrl(revealedCard, language)}
-                    alt={revealedCard.name}
-                    className="absolute inset-0 w-full"
-                    style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
-                  />
-                  <div className="absolute bottom-1 right-1 bg-black/60 rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                    <ZoomIn className="w-3 h-3 text-white" />
-                  </div>
-                  <div className={`absolute top-1 right-1 rounded px-1 py-0.5 z-10 ${
-                    revealedCard.context.includes('scry') ? 'bg-purple-600/80' :
-                    revealedCard.context.includes('ink') ? 'bg-blue-500/80' :
-                    revealedCard.context.includes('hand') ? 'bg-purple-500/80' :
-                    revealedCard.context.includes('Boost') ? 'bg-cyan-500/80' : 'bg-yellow-500/80'
-                  }`}>
-                    <span className="text-[10px] text-white font-medium">
-                      {revealedCard.context.includes('scry') ? t.duel.opponentArea.contextScry :
-                       revealedCard.context.includes('ink') ? t.duel.opponentArea.contextInk :
-                       revealedCard.context.includes('hand') ? t.duel.opponentArea.contextHand :
-                       revealedCard.context.includes('Boost') ? t.duel.opponentArea.contextBoost : t.duel.opponentArea.contextDeck}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="w-24" style={{ paddingTop: '88%', position: 'relative' }}>
-                  <div className="absolute inset-0 bg-gray-800/50 rounded-lg border border-dashed border-gray-700 flex items-center justify-center">
-                    <span className="text-xs text-gray-600 text-center">-</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
 
         {/* Discard pile viewer modal - using portal to escape rotation context */}

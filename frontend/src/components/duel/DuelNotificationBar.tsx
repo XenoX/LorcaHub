@@ -1,0 +1,360 @@
+import { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useLanguage } from '../../i18n/LanguageContext';
+import {
+  Hand,
+  Play,
+  Droplet,
+  Trash2,
+  Shuffle,
+  Eye,
+  RotateCw,
+  RotateCcw,
+  Target,
+  CircleDot,
+  Layers2,
+  ArrowUpCircle,
+  MapPin,
+  MessageSquare,
+  Trophy,
+  Flag,
+  SkipForward,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface DuelNotification {
+  id: string;
+  actionType: string;
+  label: string;
+  imageUrl?: string;
+  playerNumber?: 1 | 2;
+  playerName?: string;
+  timestamp: number;
+}
+
+interface DuelNotificationBarProps {
+  notifications: DuelNotification[];
+  isMyTurn: boolean;
+}
+
+// Map action type to icon
+const ACTION_ICONS: Record<string, LucideIcon> = {
+  // Draw / Hand
+  DRAW_CARD: Hand,
+  MOVE_TO_HAND: Hand,
+  MOVE_FROM_DISCARD_TO_HAND: Hand,
+  MOVE_FROM_INK_TO_HAND: Hand,
+  REVEAL_HAND: Hand,
+  CHOOSE_HAND: Hand,
+  // Play
+  PLAY_CARD: Play,
+  MOVE_FROM_DISCARD_TO_BOARD: Play,
+  MOVE_FROM_INK_TO_BOARD: Play,
+  // Ink
+  INK_CARD: Droplet,
+  INK_CARD_FROM_HAND: Droplet,
+  INK_CARD_FROM_DECK: Droplet,
+  INK_CARD_FROM_BOARD: Droplet,
+  MOVE_FROM_DISCARD_TO_INK: Droplet,
+  REVEAL_INK: Droplet,
+  // Discard
+  DISCARD_CARD: Trash2,
+  MOVE_TO_DISCARD: Trash2,
+  MOVE_FROM_INK_TO_DISCARD: Trash2,
+  // Deck
+  MOVE_TO_DECK: Shuffle,
+  MOVE_FROM_DISCARD_TO_DECK: Shuffle,
+  SHUFFLE_DECK: Shuffle,
+  // Reveal / Scry
+  REVEAL_CARD: Eye,
+  SCRY: Eye,
+  // Tap
+  TAP_CARD: RotateCw,
+  UNTAP_CARD: RotateCcw,
+  // Lore
+  UPDATE_LORE: Target,
+  // Markers
+  ADD_MARKER: CircleDot,
+  REMOVE_MARKER: CircleDot,
+  // Boost
+  BOOST: Layers2,
+  // Alter
+  ALTER: ArrowUpCircle,
+  // Location
+  MOVE_TO_LOCATION: MapPin,
+  LEAVE_LOCATION: MapPin,
+  // Chat
+  CHAT: MessageSquare,
+  // Victory
+  VICTORY: Trophy,
+  GAME_END: Trophy,
+  SURRENDER: Flag,
+  // Target board
+  TARGET_BOARD: Target,
+  // Turn
+  NEXT_TURN: SkipForward,
+  // Generic
+  INFO: MessageSquare,
+};
+
+// Map action type to color
+const ACTION_COLORS: Record<string, string> = {
+  // Draw / Hand - Blue
+  DRAW_CARD: 'text-blue-400',
+  MOVE_TO_HAND: 'text-blue-400',
+  MOVE_FROM_DISCARD_TO_HAND: 'text-blue-400',
+  MOVE_FROM_INK_TO_HAND: 'text-blue-400',
+  REVEAL_HAND: 'text-blue-400',
+  CHOOSE_HAND: 'text-blue-400',
+  // Play - Green
+  PLAY_CARD: 'text-green-400',
+  MOVE_FROM_DISCARD_TO_BOARD: 'text-green-400',
+  MOVE_FROM_INK_TO_BOARD: 'text-green-400',
+  // Ink - Cyan
+  INK_CARD: 'text-cyan-400',
+  INK_CARD_FROM_HAND: 'text-cyan-400',
+  INK_CARD_FROM_DECK: 'text-cyan-400',
+  INK_CARD_FROM_BOARD: 'text-cyan-400',
+  MOVE_FROM_DISCARD_TO_INK: 'text-cyan-400',
+  REVEAL_INK: 'text-cyan-400',
+  // Discard - Red
+  DISCARD_CARD: 'text-red-400',
+  MOVE_TO_DISCARD: 'text-red-400',
+  MOVE_FROM_INK_TO_DISCARD: 'text-red-400',
+  // Deck - Purple
+  MOVE_TO_DECK: 'text-purple-400',
+  MOVE_FROM_DISCARD_TO_DECK: 'text-purple-400',
+  SHUFFLE_DECK: 'text-gray-400',
+  // Reveal / Scry - Purple
+  REVEAL_CARD: 'text-purple-400',
+  SCRY: 'text-purple-400',
+  // Tap - Yellow
+  TAP_CARD: 'text-yellow-400',
+  UNTAP_CARD: 'text-yellow-400',
+  // Lore - Amber
+  UPDATE_LORE: 'text-amber-400',
+  // Markers - Orange
+  ADD_MARKER: 'text-orange-400',
+  REMOVE_MARKER: 'text-orange-400',
+  // Boost - Cyan
+  BOOST: 'text-cyan-400',
+  // Alter - Amber
+  ALTER: 'text-amber-400',
+  // Location - Purple
+  MOVE_TO_LOCATION: 'text-purple-400',
+  LEAVE_LOCATION: 'text-purple-400',
+  // Chat - Gray
+  CHAT: 'text-gray-300',
+  // Victory - Green
+  VICTORY: 'text-green-500',
+  GAME_END: 'text-green-500',
+  SURRENDER: 'text-red-500',
+  // Target board - Amber
+  TARGET_BOARD: 'text-amber-400',
+  // Turn - White
+  NEXT_TURN: 'text-white',
+  // Generic
+  INFO: 'text-gray-400',
+};
+
+// Hook to get responsive max visible count based on screen width
+function useResponsiveMaxVisible() {
+  const [maxVisible, setMaxVisible] = useState(3);
+
+  useEffect(() => {
+    const updateMaxVisible = () => {
+      const width = window.innerWidth;
+      if (width >= 1536) {
+        setMaxVisible(10); // 2xl
+      } else if (width >= 1280) {
+        setMaxVisible(8); // xl
+      } else if (width >= 1024) {
+        setMaxVisible(6); // lg
+      } else if (width >= 768) {
+        setMaxVisible(5); // md
+      } else {
+        setMaxVisible(3); // mobile
+      }
+    };
+
+    updateMaxVisible();
+    window.addEventListener('resize', updateMaxVisible);
+    return () => window.removeEventListener('resize', updateMaxVisible);
+  }, []);
+
+  return maxVisible;
+}
+
+// Card image thumbnail with portal-based hover preview
+function CardImagePreview({ imageUrl }: { imageUrl: string }) {
+  const [isHovered, setIsHovered] = useState(false);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const thumbnailRef = useRef<HTMLDivElement>(null);
+
+  const handleMouseEnter = () => {
+    if (thumbnailRef.current) {
+      const rect = thumbnailRef.current.getBoundingClientRect();
+      // Position the preview above the thumbnail, centered
+      setPosition({
+        x: rect.left + rect.width / 2,
+        y: rect.top,
+      });
+    }
+    setIsHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+  };
+
+  return (
+    <>
+      <div
+        ref={thumbnailRef}
+        className="w-6 h-6 rounded overflow-hidden flex-shrink-0 cursor-pointer"
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
+        <img
+          src={imageUrl}
+          alt=""
+          className="w-full"
+          style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
+        />
+      </div>
+      {isHovered && createPortal(
+        <div
+          className="fixed pointer-events-none z-[9999] animate-fade-in-fast"
+          style={{
+            left: position.x,
+            top: position.y,
+            transform: 'translate(-50%, -100%) translateY(-8px)',
+          }}
+        >
+          <img
+            src={imageUrl}
+            alt=""
+            className="w-56 rounded-lg shadow-2xl border border-gray-600"
+          />
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
+export function DuelNotificationBar({
+  notifications,
+  isMyTurn,
+}: DuelNotificationBarProps) {
+  const { t } = useLanguage();
+  const maxVisible = useResponsiveMaxVisible();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const notificationRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const prevPositions = useRef<Map<string, number>>(new Map());
+
+  // Get one extra notification for smooth exit animation
+  const visibleNotifications = useMemo(
+    () => notifications.slice(0, maxVisible + 1),
+    [notifications, maxVisible]
+  );
+
+  // FLIP animation effect
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    // Calculate and apply FLIP transforms
+    notificationRefs.current.forEach((element, id) => {
+      const currentRect = element.getBoundingClientRect();
+      const currentX = currentRect.left;
+      const prevX = prevPositions.current.get(id);
+
+      if (prevX !== undefined && prevX !== currentX) {
+        // Calculate the difference and apply inverse transform
+        const deltaX = prevX - currentX;
+
+        // Apply instant transform to previous position
+        element.style.transition = 'none';
+        element.style.transform = `translateX(${deltaX}px)`;
+
+        // Force reflow
+        element.offsetHeight;
+
+        // Animate to final position
+        element.style.transition = 'transform 500ms ease-out, opacity 500ms ease-out';
+        element.style.transform = 'translateX(0)';
+      }
+
+      // Store current position for next update
+      prevPositions.current.set(id, currentX);
+    });
+
+    // Clean up old positions
+    const currentIds = new Set(visibleNotifications.map(n => n.id));
+    prevPositions.current.forEach((_, id) => {
+      if (!currentIds.has(id)) {
+        prevPositions.current.delete(id);
+      }
+    });
+  }, [visibleNotifications]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={`h-12 flex items-center justify-center gap-2 px-4 relative overflow-hidden
+        border-t-2 border-b-2 transition-all duration-500
+        ${isMyTurn
+          ? 'border-t-gray-700 border-b-emerald-500 shadow-[0_2px_15px_rgba(52,211,153,0.5)]'
+          : 'border-t-emerald-500 border-b-gray-700 shadow-[0_-2px_15px_rgba(52,211,153,0.5)]'
+        }`}
+    >
+      {notifications.length === 0 ? (
+        <span className={`text-sm transition-colors duration-500 ${isMyTurn ? 'text-emerald-400/70' : 'text-purple-400/70'}`}>
+          {isMyTurn ? `— ${t.duel.turnOverlay.yourTurn} —` : `— ${t.duel.turnOverlay.opponentTurn} —`}
+        </span>
+      ) : (
+        visibleNotifications.map((notification, index) => {
+          const Icon = ACTION_ICONS[notification.actionType] || MessageSquare;
+          const iconColor = ACTION_COLORS[notification.actionType] || 'text-gray-400';
+          const borderColor = notification.playerNumber === 1 ? 'border-amber-400' : 'border-blue-400';
+
+          // Check if this is the "exiting" notification (beyond maxVisible)
+          const isExiting = index >= maxVisible;
+
+          return (
+            <div
+              key={notification.id}
+              ref={(el) => {
+                if (el) {
+                  notificationRefs.current.set(notification.id, el);
+                } else {
+                  notificationRefs.current.delete(notification.id);
+                }
+              }}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-base border
+                whitespace-nowrap
+                ${index === 0 ? 'bg-gray-700/90' : 'bg-gray-800/70'}
+                ${borderColor}`}
+              style={{
+                opacity: isExiting ? 0 : 1,
+                transition: 'transform 500ms ease-out, opacity 500ms ease-out',
+              }}
+            >
+              {/* Action icon */}
+              <Icon className={`w-5 h-5 flex-shrink-0 ${iconColor}`} />
+
+              {/* Label */}
+              <span className="text-white">{notification.label}</span>
+
+              {/* Card image with hover preview */}
+              {notification.imageUrl && (
+                <CardImagePreview imageUrl={notification.imageUrl} />
+              )}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+}

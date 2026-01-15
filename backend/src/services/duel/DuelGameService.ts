@@ -1025,8 +1025,9 @@ export class DuelGameService {
 
     await this.savePlayerState(roomId, playerNumber, gameState);
 
-    // Only record tap/untap actions for board cards (not ink)
+    // Record tap/untap actions
     if (!isInkCard) {
+      // Board cards - record in history and emit action with card details
       await this.recordAction(roomId, userId, gameState.currentTurn, tap ? DuelActionType.TAP_CARD : DuelActionType.UNTAP_CARD, {
         cardId: card.cardId,
         cardName: card.card.fullName,
@@ -1039,7 +1040,17 @@ export class DuelGameService {
         playerId: userId,
         playerNumber,
         turn: gameState.currentTurn,
-        data: { instanceId, tapped: tap, cardId: card.cardId, cardName: card.card.fullName, cardImageUrl: card.card.imageUrl, cardImageUrls: card.card.imageUrls },
+        data: { instanceId, tapped: tap, cardId: card.cardId, cardName: card.card.fullName, cardImageUrl: card.card.imageUrl, cardImageUrls: card.card.imageUrls, from: 'board' },
+        timestamp: new Date(),
+      });
+    } else {
+      // Ink cards - emit action for notifications (no history record)
+      DuelSocketService.emitActionPerformed(roomId, {
+        type: tap ? DuelActionType.TAP_CARD : DuelActionType.UNTAP_CARD,
+        playerId: userId,
+        playerNumber,
+        turn: gameState.currentTurn,
+        data: { instanceId, tapped: tap, from: 'ink' },
         timestamp: new Date(),
       });
     }
@@ -1110,6 +1121,8 @@ export class DuelGameService {
     }
 
     const card = state.hand.splice(cardIndex, 1)[0];
+    // Save the revealed state before resetting
+    const wasRevealed = card.isRevealed;
     // Reset revealed flag when leaving hand
     card.isRevealed = false;
 
@@ -1124,19 +1137,21 @@ export class DuelGameService {
 
     await this.savePlayerState(roomId, playerNumber, gameState);
 
+    // Only include card details in history if the card was revealed
     await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.MOVE_FROM_HAND_TO_DECK, {
-      cardName: card.card.fullName,
-      cardImageUrl: card.card.imageUrl,
-      cardImageUrls: card.card.imageUrls,
+      cardName: wasRevealed ? card.card.fullName : undefined,
+      cardImageUrl: wasRevealed ? card.card.imageUrl : undefined,
+      cardImageUrls: wasRevealed ? card.card.imageUrls : undefined,
       position,
     });
 
+    // Include wasRevealed in the action data for frontend to know if card was revealed
     DuelSocketService.emitActionPerformed(roomId, {
       type: DuelActionType.MOVE_FROM_HAND_TO_DECK,
       playerId: userId,
       playerNumber,
       turn: gameState.currentTurn,
-      data: { card, position },
+      data: { card: wasRevealed ? card : { ...card, card: undefined }, position, wasRevealed },
       timestamp: new Date(),
     });
 
