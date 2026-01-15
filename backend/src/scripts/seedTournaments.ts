@@ -1,6 +1,6 @@
 import { prisma } from '../config/database';
 import { TournamentStatus, TournamentPlayType, TournamentFormat, ParticipantRole, ParticipantStatus, DeckFormat, UserRole, TournamentStructure, MatchFormat, TournamentRole } from '@prisma/client';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 
 async function seedTournaments() {
   // ⚠️ SECURITY CHECK: Prevent fixtures creation in production
