@@ -14,6 +14,7 @@ interface PlayerBattleCardProps {
   isWaitingForPlayer?: boolean;
   onJoin?: () => void;
   isJoining?: boolean;
+  hasSelectedDeck?: boolean; // True if player has selected a deck (even if deck details are hidden)
 }
 
 export function PlayerBattleCard({
@@ -25,6 +26,7 @@ export function PlayerBattleCard({
   isWaitingForPlayer = false,
   onJoin,
   isJoining = false,
+  hasSelectedDeck = false,
 }: PlayerBattleCardProps) {
   const { t } = useLanguage();
 
@@ -153,29 +155,24 @@ export function PlayerBattleCard({
 
           {/* Deck info */}
           <div className="mt-4 p-3 rounded-xl bg-gray-900/50 border border-gray-700/50">
-            {deck ? (
-              isCurrentUser ? (
-                // Show deck details only for current user
-                <div className="flex items-center gap-3">
-                  <ColorIcons colors={deck.colors} size="md" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white font-medium truncate">{deck.name}</p>
-                    <p className="text-xs text-gray-400">{t.duel.room.deckSelected}</p>
-                  </div>
-                  <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+            {deck && isCurrentUser ? (
+              // Show deck details only for current user
+              <div className="flex items-center gap-3">
+                <ColorIcons colors={deck.colors} size="md" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-white font-medium truncate">{deck.name}</p>
+                  <p className="text-xs text-gray-400">{t.duel.room.deckSelected}</p>
                 </div>
-              ) : (
-                // Hide deck details for opponent - only show that they selected a deck
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-gray-700/50 flex items-center justify-center">
-                    <Check className="w-5 h-5 text-green-400" />
-                  </div>
-                  <div>
-                    <p className="text-white font-medium">{t.duel.room.deckSelected}</p>
-                    <p className="text-xs text-gray-500">{t.duel.room.ready}</p>
-                  </div>
+                <Check className="w-5 h-5 text-green-400 flex-shrink-0" />
+              </div>
+            ) : (deck || hasSelectedDeck) ? (
+              // Hide deck details for opponent - only show that they selected a deck
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gray-700/50 flex items-center justify-center">
+                  <Check className="w-5 h-5 text-green-400" />
                 </div>
-              )
+                <p className="text-white font-medium">{t.duel.room.deckSelected}</p>
+              </div>
             ) : (
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-gray-700/50 flex items-center justify-center">

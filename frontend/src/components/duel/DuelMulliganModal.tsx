@@ -37,12 +37,15 @@ interface DuelMulliganModalProps {
   opponentReady: boolean;
   onComplete: (decision: 'keep_all' | 'mulligan_all' | 'mulligan_partial', cardIds?: string[]) => void;
   onGameStart?: () => void;
+  originalCardIds?: Set<string>; // Original card IDs from parent to survive remounts
 }
 
-export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, onComplete, onGameStart }: DuelMulliganModalProps) {
+export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, onComplete, onGameStart, originalCardIds: originalCardIdsProp }: DuelMulliganModalProps) {
   const { t } = useLanguage();
   const [selectedCards, setSelectedCards] = useState<string[]>([]);
-  const [originalCardIds] = useState<Set<string>>(() => new Set(hand.map(c => c.instanceId)));
+  // Use prop from parent if provided (survives remounts), otherwise fallback to local state
+  const [localOriginalCardIds] = useState<Set<string>>(() => new Set(hand.map(c => c.instanceId)));
+  const originalCardIds = originalCardIdsProp || localOriginalCardIds;
   const [countdown, setCountdown] = useState<number | null>(null);
   const { overlap, zigzag } = useResponsiveCardLayout();
 
