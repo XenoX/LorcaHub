@@ -147,6 +147,7 @@ export function DuelHand({
     if (selectedCard) {
       onPlayCard(selectedCard);
       setSelectedCard(null);
+      setFocusedIndex(null);
     }
   };
 
@@ -154,6 +155,7 @@ export function DuelHand({
     if (selectedCard) {
       onInkCard(selectedCard, reveal);
       setSelectedCard(null);
+      setFocusedIndex(null);
       setShowInkOptions(false);
       setShowDeckOptions(false);
     }
@@ -163,6 +165,7 @@ export function DuelHand({
     if (selectedCard && onMoveToDeck) {
       onMoveToDeck(selectedCard, position);
       setSelectedCard(null);
+      setFocusedIndex(null);
       setShowDeckOptions(false);
       setShowInkOptions(false);
     }
@@ -172,13 +175,14 @@ export function DuelHand({
     if (selectedCard) {
       onDiscardCard(selectedCard);
       setSelectedCard(null);
+      setFocusedIndex(null);
     }
   };
 
   const handleReveal = () => {
     if (selectedCard) {
       onRevealCard(selectedCard);
-      setSelectedCard(null);
+      // Keep the action bar open after revealing
     }
   };
 
@@ -552,7 +556,7 @@ export function DuelHand({
       {/* Zoom modal */}
       {zoomCard && (
         <div
-          className="fixed inset-0 bg-black/40 z-[60]"
+          className="fixed inset-0 bg-black/40 z-[60] pointer-events-auto"
           onClick={() => setZoomCard(null)}
           onMouseMove={handleZoomMouseMove}
           onMouseUp={handleZoomMouseUp}

@@ -10,7 +10,6 @@ import {
   Layers,
   Trash2,
   ChevronRight,
-  ZoomIn,
   Hand,
   Droplet,
   LayoutGrid,
@@ -25,14 +24,6 @@ import {
   CircleDot,
   MapPin,
 } from 'lucide-react';
-
-interface RevealedCard {
-  imageUrl: string;
-  imageUrls?: Record<string, string>;
-  name: string;
-  context: string;
-  cardType?: string;
-}
 
 interface DuelPlayerAreaProps {
   playerState: PlayerState;
@@ -71,8 +62,6 @@ interface DuelPlayerAreaProps {
   // Location actions
   onMoveToLocation?: (card: CardInGame, locationCard: CardInGame) => void;
   onLeaveLocation?: (card: CardInGame) => void;
-  lastPlayedCard?: CardInGame;
-  revealedCard?: RevealedCard;
   // Board cards targeted by opponent
   targetedBoardCardIds?: string[];
   // Ink tracking
@@ -113,8 +102,6 @@ export function DuelPlayerArea({
   onAlter,
   onMoveToLocation,
   onLeaveLocation,
-  lastPlayedCard,
-  revealedCard,
   targetedBoardCardIds,
   inkedThisTurn = 0,
   showLoreOnCards = false,
@@ -378,78 +365,6 @@ export function DuelPlayerArea({
     <div className="h-[30vh] flex flex-col bg-gray-900/50">
       {/* Board area */}
       <div className="flex-1 p-2 flex gap-2 min-h-0">
-        {/* Last played & Revealed cards - Left side */}
-        <div className="w-24 flex flex-col gap-1 justify-center">
-          {/* Last played card */}
-          <div className="flex flex-col items-center">
-            <span className="text-[10px] text-gray-500">{t.duel.playerArea.lastPlayed}</span>
-            {lastPlayedCard ? (
-              <div
-                className="relative group cursor-pointer w-24 overflow-hidden rounded border-2 border-purple-500 shadow-md shadow-purple-500/30 hover:border-purple-400 transition-colors"
-                style={{ paddingTop: '88%' }}
-                onClick={() => setZoomCard({ url: getCardImageUrl(lastPlayedCard, language), isLocation: lastPlayedCard.card.type === 'LOCATION' })}
-              >
-                <img
-                  src={getCardImageUrl(lastPlayedCard, language)}
-                  alt={lastPlayedCard.card.fullName || lastPlayedCard.card.name}
-                  className="absolute inset-0 w-full"
-                  style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
-                />
-                <div className="absolute bottom-0.5 right-0.5 bg-black/60 rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                  <ZoomIn className="w-3 h-3 text-white" />
-                </div>
-              </div>
-            ) : (
-              <div className="w-24" style={{ paddingTop: '88%', position: 'relative' }}>
-                <div className="absolute inset-0 bg-gray-800/50 rounded border border-dashed border-gray-700 flex items-center justify-center">
-                  <span className="text-[10px] text-gray-600">-</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Revealed card */}
-          <div className="flex flex-col items-center">
-            <span className="text-[10px] text-gray-500">{t.duel.playerArea.revealed}</span>
-            {revealedCard ? (
-              <div
-                className="relative group cursor-pointer w-24 overflow-hidden rounded border-2 border-yellow-500 shadow-md shadow-yellow-500/30 hover:border-yellow-400 transition-colors"
-                style={{ paddingTop: '88%' }}
-                onClick={() => setZoomCard({ url: getLocalizedImageUrl(revealedCard, language), isLocation: revealedCard.cardType === 'LOCATION' })}
-              >
-                <img
-                  src={getLocalizedImageUrl(revealedCard, language)}
-                  alt={revealedCard.name}
-                  className="absolute inset-0 w-full"
-                  style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
-                />
-                <div className="absolute bottom-0.5 right-0.5 bg-black/60 rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                  <ZoomIn className="w-3 h-3 text-white" />
-                </div>
-                <div className={`absolute top-0.5 right-0.5 rounded px-1 py-0.5 z-10 ${
-                  revealedCard.context.includes('scry') ? 'bg-purple-600/80' :
-                  revealedCard.context.includes('ink') ? 'bg-blue-500/80' :
-                  revealedCard.context.includes('hand') ? 'bg-purple-500/80' :
-                  revealedCard.context.includes('Boost') ? 'bg-cyan-500/80' : 'bg-yellow-500/80'
-                }`}>
-                  <span className="text-[10px] text-white font-medium">
-                    {revealedCard.context.includes('scry') ? t.duel.opponentArea.contextScry :
-                     revealedCard.context.includes('ink') ? t.duel.opponentArea.contextInk :
-                     revealedCard.context.includes('hand') ? t.duel.opponentArea.contextHand :
-                     revealedCard.context.includes('Boost') ? t.duel.opponentArea.contextBoost : t.duel.opponentArea.contextDeck}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="w-24" style={{ paddingTop: '88%', position: 'relative' }}>
-                <div className="absolute inset-0 bg-gray-800/50 rounded border border-dashed border-gray-700 flex items-center justify-center">
-                  <span className="text-[10px] text-gray-600">-</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* Board - Center */}
         <div className="flex-1 flex flex-col gap-4">
           {/* Bulk action bar when cards are selected */}
