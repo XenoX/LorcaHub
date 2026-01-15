@@ -143,7 +143,7 @@ function getCardInfo(data: Record<string, unknown>): CardInfo {
     const cardData = card.card as Record<string, unknown>;
     return {
       cardId: (card.cardId || cardData.id) as string | undefined,
-      name: (cardData.fullName || cardData.name || 'a card') as string,
+      name: (cardData.fullName || cardData.name || '') as string,
       imageUrl: cardData.imageUrl as string | undefined,
       imageUrls: cardData.imageUrls as Record<string, string> | undefined,
     };
@@ -151,12 +151,13 @@ function getCardInfo(data: Record<string, unknown>): CardInfo {
   if (card?.fullName || card?.name) {
     return {
       cardId: card.cardId as string | undefined,
-      name: (card.fullName || card.name || 'a card') as string,
+      name: (card.fullName || card.name || '') as string,
       imageUrl: card.imageUrl as string | undefined,
       imageUrls: card.imageUrls as Record<string, string> | undefined,
     };
   }
-  return { name: 'a card' };
+  // Return empty name to indicate unknown card (will be replaced with translated t.aCard)
+  return { name: '' };
 }
 
 function formatAction(
@@ -167,7 +168,7 @@ function formatAction(
   const cardInfo = getCardInfo(data);
   const cardElement = cardInfo.cardId
     ? <DuelCardReference cardId={cardInfo.cardId} fallbackName={cardInfo.name} imageUrl={cardInfo.imageUrl} imageUrls={cardInfo.imageUrls} />
-    : cardInfo.name !== t.aCard ? <em className="text-gray-300">{cardInfo.name}</em> : t.aCard;
+    : cardInfo.name ? <em className="text-gray-300">{cardInfo.name}</em> : t.aCard;
 
   switch (entry.actionType) {
     case 'DRAW_CARD':
@@ -194,7 +195,9 @@ function formatAction(
     case 'MOVE_FROM_HAND_TO_DECK': {
       const handPosition = data.position as string;
       const handDest = handPosition === 'top' ? t.topOfDeck : handPosition === 'bottom' ? t.bottomOfDeck : t.deck;
-      return <>{t.putToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {cardElement} {handDest}</>;
+      // Only show card name if it was revealed (cardName is only set when wasRevealed)
+      const handCardElement = cardInfo.name ? cardElement : t.aCard;
+      return <>{t.putToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {handCardElement} {handDest}</>;
     }
     case 'MOVE_FROM_DISCARD_TO_HAND':
       return <>{t.recoveredFromDiscard.replace('{{card}}', '')} {cardElement} </>;
@@ -215,10 +218,14 @@ function formatAction(
       const inkDest = inkPosition === 'top' ? t.topOfDeck : inkPosition === 'bottom' ? t.bottomOfDeck : t.deck;
       return <>{t.movedFromInkToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {cardElement} {inkDest}</>;
     }
-    case 'TAP_CARD':
-      return <>{t.tapped.replace('{{card}}', '')} {cardElement}</>;
-    case 'UNTAP_CARD':
-      return <>{t.untapped.replace('{{card}}', '')} {cardElement}</>;
+    case 'TAP_CARD': {
+      const tapTarget = data.from === 'ink' ? <em className="text-cyan-300">{t.anInk}</em> : cardElement;
+      return <>{t.tapped.replace('{{card}}', '')} {tapTarget}</>;
+    }
+    case 'UNTAP_CARD': {
+      const untapTarget = data.from === 'ink' ? <em className="text-cyan-300">{t.anInk}</em> : cardElement;
+      return <>{t.untapped.replace('{{card}}', '')} {untapTarget}</>;
+    }
     case 'SCRY_START':
       return t.lookedAtCards.replace('{{count}}', String(data.count || 'top'));
     case 'SCRY_COMPLETE': {
@@ -242,7 +249,7 @@ function formatAction(
       return t.finishedLooking;
     }
     case 'REVEAL_TOP_CARD':
-      return <>{t.revealedCard.replace('{{card}}', '')} {cardInfo.name !== t.aCard ? cardElement : t.topCard}</>;
+      return <>{t.revealedCard.replace('{{card}}', '')} {cardInfo.name ? cardElement : t.topCard}</>;
     case 'SHUFFLE_DECK':
       return t.shuffledDeck;
     case 'REVEAL_INK_CARDS':
@@ -390,6 +397,7 @@ export function DuelHistory({ entries }: DuelHistoryProps) {
 
   const turns = Object.keys(groupedByTurn)
     .map(Number)
+    .filter(turn => turn > 0) // Hide turn 0 (join room, select deck, etc.)
     .sort((a, b) => b - a);
 
   return (

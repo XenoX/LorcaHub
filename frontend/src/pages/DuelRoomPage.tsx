@@ -13,7 +13,6 @@ import * as duelService from '../services/duelService';
 import type { DuelRoom, TossResult } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
 import type { DeckSummary } from '../types/deck.types';
-import { DeckFormat } from '../types/deck.types';
 import {
   Loader2,
   ArrowLeft,
@@ -185,14 +184,13 @@ export function DuelRoomPage() {
     enabled: isAuthenticated && myRole !== 'spectator',
   });
 
-  // Filter decks by room format
+  // Filter decks by room format and minimum card count
   const eligibleDecks = userDecksResponse?.decks?.filter((deck: DeckSummary) => {
     if (!room) return false;
-    if (room.format === DeckFormat.CORE) {
-      // Use pre-calculated totalCards from DeckSummary
-      return (deck.totalCards ?? 0) >= 60;
-    }
-    return true;
+    // Deck must match room format
+    if (deck.format !== room.format) return false;
+    // Deck must have at least 60 cards (main deck)
+    return (deck.totalCards ?? 0) >= 60;
   }) || [];
 
   // Join room as guest
@@ -389,6 +387,7 @@ export function DuelRoomPage() {
               isReady={hostReady}
               deck={hostDeck}
               isCurrentUser={isHost}
+              hasSelectedDeck={!!room.hostDeckId}
             />
 
             {/* VS Divider */}
@@ -406,6 +405,7 @@ export function DuelRoomPage() {
               isWaitingForPlayer={!room.guest}
               onJoin={canJoin ? () => joinMutation.mutate() : undefined}
               isJoining={joinMutation.isPending}
+              hasSelectedDeck={!!room.guestDeckId}
             />
           </div>
         </div>
