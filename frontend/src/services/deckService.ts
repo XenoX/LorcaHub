@@ -131,13 +131,28 @@ export const deckService = {
   /**
    * Batch add cards to a deck
    * Used for deck import to add multiple cards in a single request
+   * Handles batches larger than 100 cards by splitting into multiple requests
    */
   async addCardsToDeckBatch(
     deckId: string,
     cards: Array<{ cardId: string; quantity: number; isSideboard?: boolean }>
   ): Promise<DeckWithCards> {
-    const response = await api.post<DeckWithCards>(`/decks/${deckId}/cards/batch`, { cards });
-    return response.data;
+    const BATCH_SIZE = 100;
+
+    // If cards fit in one batch, make a single request
+    if (cards.length <= BATCH_SIZE) {
+      const response = await api.post<DeckWithCards>(`/decks/${deckId}/cards/batch`, { cards });
+      return response.data;
+    }
+
+    // Split into multiple batches
+    for (let i = 0; i < cards.length; i += BATCH_SIZE) {
+      const batch = cards.slice(i, i + BATCH_SIZE);
+      await api.post<DeckWithCards>(`/decks/${deckId}/cards/batch`, { cards: batch });
+    }
+
+    // Return the final deck state
+    return this.getDeckById(deckId);
   },
 
   /**

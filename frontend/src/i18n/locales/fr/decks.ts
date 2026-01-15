@@ -331,6 +331,7 @@ export const decks = {
   importConfirm: 'Créer le deck',
   importedDeck: 'Deck importé',
   importError: 'Échec de l\'import',
+  dailyLimitReached: 'Limite quotidienne de création de decks atteinte',
   importInvalidFileType: 'Type de fichier invalide. Veuillez sélectionner un fichier JSON.',
   importNoFileSelected: 'Veuillez sélectionner un fichier ou coller du contenu JSON.',
   importNoTextProvided: 'Veuillez coller la liste de cartes.',
@@ -345,12 +346,13 @@ export const decks = {
   // Bulk import
   singleImport: 'Import simple',
   bulkImport: 'Import en masse',
-  bulkImportInfo: 'Importez plusieurs decks à la fois depuis un fichier JSON exporté depuis LorcaHub.',
+  bulkImportInfo: 'Importez un ou plusieurs decks à la fois depuis un fichier JSON exporté depuis LorcaHub.',
   importAllDecks: 'Importer des decks',
   selectedFile: 'Fichier sélectionné',
   decksImportedSuccessfully: 'deck(s) importé(s) avec succès',
   decksFailedToImport: 'deck(s) n\'ont pas pu être importé(s)',
-  importConfirmBulk: 'Créer le(s) deck(s)',
+  decksReadyToImport: 'deck(s) prêt(s) à importer',
+  importConfirmBulk: 'Importer les decks',
   // Deck comparison
   compare: {
     title: 'Comparaison de decks',

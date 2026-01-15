@@ -4,6 +4,7 @@ import { deckService } from '@/services/deckService.ts';
 import { cardService } from '@/services/cardService.ts';
 import { DeckFormat, DECK_ARCHETYPES } from '@/types/deck.types.ts';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useToast } from '@/contexts/ToastContext';
 import { LORCANA_COLORS } from '@/types/card.types.ts';
 import { ColorIcon } from '../cards/ColorIcon';
 import { CardMentionInput } from '../decks/CardMentionInput';
@@ -30,6 +31,7 @@ type TabType = 'create' | 'import';
 export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalProps) {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   // Tab state
   const [activeTab, setActiveTab] = useState<TabType>('create');
@@ -57,6 +59,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
   const [isImporting, setIsImporting] = useState(false);
   const [importedDeckData, setImportedDeckData] = useState<DeckImportData | null>(null);
   // Bulk import states
+  const [bulkDecksToImport, setBulkDecksToImport] = useState<DeckImportData[] | null>(null);
   const [bulkImportResult, setBulkImportResult] = useState<{ success: number; failed: number; errors: { deckName: string; error: string }[] } | null>(null);
 
   const createMutation = useMutation({
@@ -76,6 +79,13 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
       resetForm();
       if (onSuccess && deck.id) {
         onSuccess(deck.id);
+      }
+    },
+    onError: (error: any) => {
+      if (error?.response?.status === 429) {
+        showToast(t.decks.dailyLimitReached, 'error');
+      } else {
+        showToast(error?.response?.data?.error || t.common.error, 'error');
       }
     },
   });
@@ -135,14 +145,25 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
         sharedWithTeam: false,
       });
 
+      // Merge duplicate cards (same cardId + isSideboard) by summing quantities
+      // This handles old JSON exports that didn't include isSideboard
+      const cardMap = new Map<string, { cardId: string; quantity: number; isSideboard?: boolean }>();
+      for (const card of data.cards) {
+        const key = `${card.cardId}:${card.isSideboard ?? false}`;
+        const existing = cardMap.get(key);
+        if (existing) {
+          existing.quantity += card.quantity;
+        } else {
+          cardMap.set(key, {
+            cardId: card.cardId,
+            quantity: card.quantity,
+            isSideboard: card.isSideboard,
+          });
+        }
+      }
+
       // Use batch endpoint to add all cards
-      await deckService.addCardsToDeckBatch(
-        deck.id!,
-        data.cards.map((card) => ({
-          cardId: card.cardId,
-          quantity: card.quantity,
-        }))
-      );
+      await deckService.addCardsToDeckBatch(deck.id!, Array.from(cardMap.values()));
 
       return deck;
     },
@@ -168,6 +189,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setImportResults(null);
     setImportErrors([]);
     setImportedDeckData(null);
+    setBulkDecksToImport(null);
     setBulkImportResult(null);
   };
 
@@ -246,33 +268,35 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     if (file && file.type === 'application/json') {
       setImportFile(file);
       setImportErrors([]);
+      // Reset analysis states when file changes
+      setBulkDecksToImport(null);
+      setBulkImportResult(null);
+      setImportedDeckData(null);
+      setImportResults(null);
     } else {
       setImportErrors([t.decks.importInvalidFileType || 'Invalid file type. Please select a JSON file.']);
     }
   };
 
   const handleImportJSON = async () => {
-    if (!importFile && !importText) {
-      setImportErrors([t.decks.importNoFileSelected || 'Please select a file or paste JSON content.']);
+    if (!importFile) {
+      setImportErrors([t.decks.importNoFileSelected || 'Please select a JSON file.']);
       return;
     }
 
     setIsImporting(true);
     setImportErrors([]);
     setBulkImportResult(null);
+    setBulkDecksToImport(null);
 
     try {
-      let jsonContent = importText;
-
-      if (importFile) {
-        jsonContent = await importFile.text();
-      }
+      const jsonContent = await importFile.text();
 
       // Parse JSON first to detect if it's an array (bulk) or single object
       const parsed = JSON.parse(jsonContent);
 
       if (Array.isArray(parsed)) {
-        // Bulk import - array of decks
+        // Bulk import - array of decks (analyze only, don't import yet)
         const decksData = parsed as DeckImportData[];
 
         if (decksData.length === 0) {
@@ -281,37 +305,33 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
           return;
         }
 
-        const result = { success: 0, failed: 0, errors: [] as { deckName: string; error: string }[] };
+        // Validate decks and separate valid from invalid
+        const validDecks: DeckImportData[] = [];
+        const validationErrors: { deckName: string; error: string }[] = [];
 
         for (const deckData of decksData) {
-          try {
-            if (!deckData.name || !deckData.colors || !deckData.cards) {
-              result.failed++;
-              result.errors.push({
-                deckName: deckData.name || 'Unknown',
-                error: t.decks.importInvalidDeckFormat || 'Invalid deck format: missing required fields.',
-              });
-              continue;
-            }
-
-            await bulkCreateDeckMutation.mutateAsync(deckData);
-            result.success++;
-          } catch (error) {
-            result.failed++;
-            result.errors.push({
+          if (!deckData.name || !deckData.colors || !deckData.cards) {
+            validationErrors.push({
               deckName: deckData.name || 'Unknown',
-              error: error instanceof Error ? error.message : 'Failed to import deck.',
+              error: t.decks.importInvalidDeckFormat || 'Invalid deck format: missing required fields.',
             });
+          } else {
+            validDecks.push(deckData);
           }
         }
 
-        setBulkImportResult(result);
-        queryClient.invalidateQueries({ queryKey: ['decks'] });
+        // Store valid decks for import confirmation
+        if (validDecks.length > 0) {
+          setBulkDecksToImport(validDecks);
+        }
 
-        if (result.success > 0) {
-          // Don't close modal, show results
-          setImportedDeckData(null);
-          setImportResults(null);
+        // Show validation errors if any
+        if (validationErrors.length > 0) {
+          setBulkImportResult({
+            success: 0,
+            failed: validationErrors.length,
+            errors: validationErrors,
+          });
         }
       } else {
         // Single deck import
@@ -341,6 +361,40 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     } finally {
       setIsImporting(false);
     }
+  };
+
+  const handleConfirmBulkImport = async () => {
+    if (!bulkDecksToImport || bulkDecksToImport.length === 0) return;
+
+    setIsImporting(true);
+    const result = { success: 0, failed: 0, errors: [] as { deckName: string; error: string }[] };
+
+    for (const deckData of bulkDecksToImport) {
+      try {
+        await bulkCreateDeckMutation.mutateAsync(deckData);
+        result.success++;
+      } catch (error: any) {
+        result.failed++;
+
+        // Check for rate limit error (429)
+        let errorMessage = 'Failed to import deck.';
+        if (error?.response?.status === 429) {
+          errorMessage = t.decks.dailyLimitReached || 'Daily deck creation limit reached';
+        } else if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
+        result.errors.push({
+          deckName: deckData.name || 'Unknown',
+          error: errorMessage,
+        });
+      }
+    }
+
+    setBulkImportResult(result);
+    setBulkDecksToImport(null);
+    queryClient.invalidateQueries({ queryKey: ['decks'] });
+    setIsImporting(false);
   };
 
   const handleImportText = async () => {
@@ -717,22 +771,24 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                   />
                 </div>
 
-                <div className="text-center text-gray-400 text-sm">
-                  {t.decks.importOr || 'Or'}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    {t.decks.importPasteJSON || 'Paste JSON content'}
-                  </label>
-                  <textarea
-                    value={importText}
-                    onChange={(e) => setImportText(e.target.value)}
-                    placeholder={t.decks.importJSONPlaceholder || 'Paste your deck JSON here...'}
-                    rows={8}
-                    className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none font-mono text-sm"
-                  />
-                </div>
+                {/* Bulk decks ready to import */}
+                {bulkDecksToImport && bulkDecksToImport.length > 0 && !bulkImportResult && (
+                  <div className="p-4 bg-green-900/30 border border-green-500/50 rounded-lg">
+                    <div className="flex items-center gap-2 text-green-400">
+                      <span>✓</span>
+                      <span className="font-medium">
+                        {bulkDecksToImport.length} {t.decks.decksReadyToImport || 'deck(s) ready to import'}
+                      </span>
+                    </div>
+                    <div className="mt-2 max-h-32 overflow-y-auto">
+                      {bulkDecksToImport.map((deck, index) => (
+                        <p key={index} className="text-sm text-green-300">
+                          • {deck.name} ({deck.cards.length} {t.decks.cards || 'cards'})
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Bulk import results */}
                 {bulkImportResult && (
@@ -741,9 +797,11 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                       {t.decks.importResults || 'Import Results'}
                     </h3>
                     <div className="space-y-2">
-                      <p className="text-green-400">
-                        ✓ {bulkImportResult.success} {t.decks.decksImportedSuccessfully || 'deck(s) imported successfully'}
-                      </p>
+                      {bulkImportResult.success > 0 && (
+                        <p className="text-green-400">
+                          ✓ {bulkImportResult.success} {t.decks.decksImportedSuccessfully || 'deck(s) imported successfully'}
+                        </p>
+                      )}
                       {bulkImportResult.failed > 0 && (
                         <p className="text-red-400">
                           ✗ {bulkImportResult.failed} {t.decks.decksFailedToImport || 'deck(s) failed to import'}
@@ -973,33 +1031,64 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
             <div className="flex gap-4">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                  if (bulkImportResult && bulkImportResult.success > 0) {
+                    // After successful bulk import, reset and close
+                    resetForm();
+                    onClose();
+                  } else {
+                    onClose();
+                  }
+                }}
                 className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
               >
                 {t.common.close}
               </button>
-              {!importedDeckData ? (
-                <button
-                  type="button"
-                  onClick={handleImport}
-                  disabled={isImporting || (!importFile && !importText.trim())}
-                  className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isImporting
-                    ? t.decks.importing || 'Importing...'
-                    : t.decks.importAnalyze || 'Analyze'}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleConfirmImport}
-                  disabled={importMutation.isPending}
-                  className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {importMutation.isPending
-                    ? t.decks.importing || 'Importing...'
-                    : t.decks.importConfirm || 'Create Deck'}
-                </button>
+              {/* State 1: Bulk import completed - show only close button */}
+              {bulkImportResult && bulkImportResult.success > 0 ? null : (
+                <>
+                  {/* State 2: Bulk decks ready to import */}
+                  {bulkDecksToImport && bulkDecksToImport.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleConfirmBulkImport}
+                      disabled={isImporting}
+                      className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isImporting
+                        ? t.decks.importing || 'Importing...'
+                        : `${t.decks.importConfirmBulk || 'Import decks'} (${bulkDecksToImport.length})`}
+                    </button>
+                  ) : (
+                    <>
+                      {/* State 3: Single deck ready to import */}
+                      {importedDeckData ? (
+                        <button
+                          type="button"
+                          onClick={handleConfirmImport}
+                          disabled={importMutation.isPending}
+                          className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {importMutation.isPending
+                            ? t.decks.importing || 'Importing...'
+                            : t.decks.importConfirm || 'Create Deck'}
+                        </button>
+                      ) : (
+                        /* State 4: No analysis done yet */
+                        <button
+                          type="button"
+                          onClick={handleImport}
+                          disabled={isImporting || !importFile}
+                          className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {isImporting
+                            ? t.decks.importing || 'Importing...'
+                            : t.decks.importAnalyze || 'Analyze'}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </>
               )}
             </div>
           </div>

@@ -5,6 +5,7 @@ import { DeckValidator } from '../services/deck/DeckValidator';
 import { DeckCollectionService } from '../services/deck/DeckCollectionService';
 import { DeckPlaySessionService } from '../services/deckPlay/DeckPlaySessionService';
 import { DeckPlayStatsService } from '../services/deckPlay/DeckPlayStatsService';
+import { RateLimitService } from '../services/RateLimitService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { isValidYoutubeUrl } from '../utils/youtubeValidator';
 import { env } from '../config/env';
@@ -412,6 +413,16 @@ const addCardSchema = z.object({
 // Create deck
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
+    // Check daily rate limit
+    const rateCheck = await RateLimitService.checkDailyLimit(req.userId!, 'deck');
+    if (!rateCheck.allowed) {
+      return res.status(429).json({
+        error: 'Daily deck creation limit reached',
+        current: rateCheck.current,
+        limit: rateCheck.limit,
+      });
+    }
+
     const { name, description, youtubeUrl, format, colors, archetypes, isPublic, sharedWithTeam } = createDeckSchema.parse(req.body);
 
     const deck = await DeckService.createDeck(req.userId!, name, format, colors, archetypes, isPublic, description, youtubeUrl, sharedWithTeam);
@@ -688,6 +699,16 @@ router.delete('/:id/positions', async (req: AuthRequest, res: Response) => {
 // Duplicate deck
 router.post('/:id/duplicate', async (req: AuthRequest, res: Response) => {
   try {
+    // Check daily rate limit
+    const rateCheck = await RateLimitService.checkDailyLimit(req.userId!, 'deck');
+    if (!rateCheck.allowed) {
+      return res.status(429).json({
+        error: 'Daily deck creation limit reached',
+        current: rateCheck.current,
+        limit: rateCheck.limit,
+      });
+    }
+
     const { id } = req.params;
 
     const newDeck = await DeckService.duplicateDeck(id, req.userId!);

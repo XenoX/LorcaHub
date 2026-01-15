@@ -331,6 +331,7 @@ export const decks = {
     importConfirm: 'Crea mazzo',
     importedDeck: 'Mazzo importato',
     importError: 'Importazione fallita',
+    dailyLimitReached: 'Limite giornaliero di creazione mazzi raggiunto',
     importInvalidFileType: 'Tipo di file non valido. Seleziona un file JSON.',
     importNoFileSelected: 'Seleziona un file o incolla contenuto JSON.',
     importNoTextProvided: 'Incolla l\'elenco delle carte.',
@@ -345,12 +346,13 @@ export const decks = {
     // Bulk import
     singleImport: 'Mazzo singolo',
     bulkImport: 'Importazione multipla',
-    bulkImportInfo: 'Importa più mazzi contemporaneamente da un file JSON esportato da LorcaHub.',
+    bulkImportInfo: 'Importa uno o più mazzi contemporaneamente da un file JSON esportato da LorcaHub.',
     importAllDecks: 'Importa mazzi',
     selectedFile: 'File selezionato',
     decksImportedSuccessfully: 'mazzo/i importato/i con successo',
     decksFailedToImport: 'mazzo/i non importato/i',
-    importConfirmBulk: 'Crea mazzo/i',
+    decksReadyToImport: 'mazzo/i pronto/i per l\'importazione',
+    importConfirmBulk: 'Importa i mazzi',
     // Deck comparison
     compare: {
       title: 'Confronto Mazzi',
