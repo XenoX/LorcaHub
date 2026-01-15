@@ -110,7 +110,7 @@ jobs:
 
             # Install production dependencies only
             echo "Installing production dependencies..."
-            npm ci --production
+            npm ci --omit=dev
 
             # Restart backend service using ecosystem.config.js (zero-downtime reload)
             cd ..
