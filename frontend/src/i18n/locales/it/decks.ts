@@ -346,13 +346,13 @@ export const decks = {
     // Bulk import
     singleImport: 'Mazzo singolo',
     bulkImport: 'Importazione multipla',
-    bulkImportInfo: 'Importa più mazzi contemporaneamente da un file JSON esportato da LorcaHub.',
+    bulkImportInfo: 'Importa uno o più mazzi contemporaneamente da un file JSON esportato da LorcaHub.',
     importAllDecks: 'Importa mazzi',
     selectedFile: 'File selezionato',
     decksImportedSuccessfully: 'mazzo/i importato/i con successo',
     decksFailedToImport: 'mazzo/i non importato/i',
     decksReadyToImport: 'mazzo/i pronto/i per l\'importazione',
-    importConfirmBulk: 'Crea mazzo/i',
+    importConfirmBulk: 'Importa i mazzi',
     // Deck comparison
     compare: {
       title: 'Confronto Mazzi',

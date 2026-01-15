@@ -259,14 +259,19 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     if (file && file.type === 'application/json') {
       setImportFile(file);
       setImportErrors([]);
+      // Reset analysis states when file changes
+      setBulkDecksToImport(null);
+      setBulkImportResult(null);
+      setImportedDeckData(null);
+      setImportResults(null);
     } else {
       setImportErrors([t.decks.importInvalidFileType || 'Invalid file type. Please select a JSON file.']);
     }
   };
 
   const handleImportJSON = async () => {
-    if (!importFile && !importText) {
-      setImportErrors([t.decks.importNoFileSelected || 'Please select a file or paste JSON content.']);
+    if (!importFile) {
+      setImportErrors([t.decks.importNoFileSelected || 'Please select a JSON file.']);
       return;
     }
 
@@ -276,11 +281,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
     setBulkDecksToImport(null);
 
     try {
-      let jsonContent = importText;
-
-      if (importFile) {
-        jsonContent = await importFile.text();
-      }
+      const jsonContent = await importFile.text();
 
       // Parse JSON first to detect if it's an array (bulk) or single object
       const parsed = JSON.parse(jsonContent);
@@ -761,23 +762,6 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                   />
                 </div>
 
-                <div className="text-center text-gray-400 text-sm">
-                  {t.decks.importOr || 'Or'}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    {t.decks.importPasteJSON || 'Paste JSON content'}
-                  </label>
-                  <textarea
-                    value={importText}
-                    onChange={(e) => setImportText(e.target.value)}
-                    placeholder={t.decks.importJSONPlaceholder || 'Paste your deck JSON here...'}
-                    rows={8}
-                    className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:border-purple-500 focus:outline-none resize-none font-mono text-sm"
-                  />
-                </div>
-
                 {/* Bulk decks ready to import */}
                 {bulkDecksToImport && bulkDecksToImport.length > 0 && !bulkImportResult && (
                   <div className="p-4 bg-green-900/30 border border-green-500/50 rounded-lg">
@@ -1064,7 +1048,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                     >
                       {isImporting
                         ? t.decks.importing || 'Importing...'
-                        : `${t.decks.importConfirm || 'Import'} (${bulkDecksToImport.length})`}
+                        : `${t.decks.importConfirmBulk || 'Import decks'} (${bulkDecksToImport.length})`}
                     </button>
                   ) : (
                     <>
@@ -1085,7 +1069,7 @@ export function CreateDeckModal({ isOpen, onClose, onSuccess }: CreateDeckModalP
                         <button
                           type="button"
                           onClick={handleImport}
-                          disabled={isImporting || (!importFile && !importText.trim())}
+                          disabled={isImporting || !importFile}
                           className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isImporting
