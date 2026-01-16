@@ -1472,21 +1472,119 @@ export class DeckService {
       // Apply pagination manually
       decks = sortedDecks.slice(offset, offset + limit);
     } else {
-      // Community decks: use custom sort if provided, otherwise default to likes count
-      const orderByClause = sortBy
-        ? { [sortBy]: sortOrder }
-        : [
-            { likes: { _count: 'desc' as const } },
-            { createdAt: 'desc' as const },
-          ];
+      // Community decks: use custom sort if provided, otherwise use "hot" ranking algorithm
+      if (sortBy) {
+        // User requested specific sort
+        decks = await prisma.deck.findMany({
+          where,
+          select: selectClause,
+          orderBy: { [sortBy]: sortOrder },
+          skip: offset,
+          take: limit,
+        });
+      } else {
+        // Default "hot" ranking: combines likes with recency boost
+        // Formula: hot_score = likes_count + GREATEST(0, (7 - age_in_days)) * 10
+        // This gives new decks a boost of up to 70 points that decays over 7 days
+        // - Brand new deck: +70 bonus
+        // - 3-day-old deck: +40 bonus
+        // - 7+ day-old deck: no bonus (pure likes ranking)
 
-      decks = await prisma.deck.findMany({
-        where,
-        select: selectClause,
-        orderBy: orderByClause,
-        skip: offset,
-        take: limit,
-      });
+        // Build WHERE clause for raw SQL based on filters
+        const whereClauses: string[] = ['"isPublic" = true', '"isOfficial" = false'];
+        const params: any[] = [];
+        let paramIndex = 1;
+
+        if (format) {
+          whereClauses.push(`"format" = $${paramIndex}`);
+          params.push(format);
+          paramIndex++;
+          whereClauses.push('"isValid" = true');
+        }
+
+        if (colors && colors.length > 0) {
+          const colorOrder = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+          const sortedColors = colors.sort((a, b) => colorOrder.indexOf(a) - colorOrder.indexOf(b));
+
+          if (colors.length === 2) {
+            // Exact match for bi-color
+            whereClauses.push(`"colors" = $${paramIndex}::text[]`);
+            params.push(sortedColors);
+            paramIndex++;
+          } else {
+            // Has some of these colors
+            whereClauses.push(`"colors" && $${paramIndex}::text[]`);
+            params.push(sortedColors);
+            paramIndex++;
+          }
+        }
+
+        if (archetypes && archetypes.length > 0) {
+          whereClauses.push(`"archetypes" && $${paramIndex}::text[]`);
+          params.push(archetypes);
+          paramIndex++;
+        }
+
+        if (showOnlyLiked && userId) {
+          whereClauses.push(`EXISTS (SELECT 1 FROM "DeckLike" WHERE "deckId" = d."id" AND "userId" = $${paramIndex})`);
+          params.push(userId);
+          paramIndex++;
+        }
+
+        // Require at least one card in deck
+        whereClauses.push(`EXISTS (SELECT 1 FROM "DeckCard" WHERE "deckId" = d."id")`);
+
+        // Note: cardSearchFilters is complex and rarely used with default sort,
+        // so for simplicity we fall back to standard query if card search is active
+        if (cardSearchFilters && cardSearchFilters.length > 0) {
+          // Fall back to standard Prisma query for complex card search
+          decks = await prisma.deck.findMany({
+            where,
+            select: selectClause,
+            orderBy: [
+              { likes: { _count: 'desc' as const } },
+              { createdAt: 'desc' as const },
+            ],
+            skip: offset,
+            take: limit,
+          });
+        } else {
+          // Use hot ranking with raw SQL for deck IDs
+          const whereString = whereClauses.join(' AND ');
+
+          // Get deck IDs sorted by hot score
+          const hotRankedIds = await prisma.$queryRawUnsafe<{ id: string }[]>(`
+            SELECT d."id"
+            FROM "Deck" d
+            LEFT JOIN "DeckLike" dl ON d."id" = dl."deckId"
+            WHERE ${whereString}
+            GROUP BY d."id", d."createdAt"
+            ORDER BY (
+              COUNT(dl."id") +
+              GREATEST(0, (7 - EXTRACT(DAY FROM (NOW() - d."createdAt")))) * 10
+            ) DESC, d."createdAt" DESC
+            LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
+          `, ...params, limit, offset);
+
+          if (hotRankedIds.length === 0) {
+            decks = await prisma.deck.findMany({
+              where: { id: { in: [] } },
+              select: selectClause,
+            });
+          } else {
+            // Fetch full deck data
+            const idsInOrder = hotRankedIds.map(r => r.id);
+            const fetchedDecks = await prisma.deck.findMany({
+              where: { id: { in: idsInOrder } },
+              select: selectClause,
+            });
+
+            // Restore hot score order
+            const idOrderMap = new Map(idsInOrder.map((id, idx) => [id, idx]));
+            decks = fetchedDecks.sort((a, b) => (idOrderMap.get(a.id) ?? 0) - (idOrderMap.get(b.id) ?? 0));
+          }
+        }
+      }
     }
 
     // Calculate collection percentages if user is logged in
