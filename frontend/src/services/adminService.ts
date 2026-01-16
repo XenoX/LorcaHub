@@ -313,6 +313,7 @@ export interface MonthlyGrowthData {
   users: number;
   decks: number;
   teams: number;
+  tournaments: number;
 }
 
 export async function getMonthlyGrowth(months?: number) {
