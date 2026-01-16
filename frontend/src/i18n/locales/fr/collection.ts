@@ -71,6 +71,10 @@ export const collection = {
   tabCollection: 'Collection',
   tabWishlist: 'Liste de souhaits',
   tabTrade: 'Échange / Vente',
+  // Short tabs (for modals)
+  tabCollectionShort: 'Collection',
+  tabWishlistShort: 'Souhaits',
+  tabTradeShort: 'Échange',
   // Wishlist & Trade
   searchCards: 'Rechercher des cartes...',
   searchPlaceholder: 'Rechercher des cartes...',

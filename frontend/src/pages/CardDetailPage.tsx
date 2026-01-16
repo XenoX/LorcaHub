@@ -104,18 +104,18 @@ function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, has
     <div className="flex gap-2">
       {/* Normal Quantity (only if card has non-foil version) */}
       {hasNonFoil && (
-        <div className="flex items-center gap-1 bg-gray-700 rounded-lg px-2 py-1">
+        <div className="flex items-center gap-1 bg-gray-700 rounded-lg px-2 py-1 border border-gray-600">
           <button
             onClick={() => setQuantity(Math.max(0, quantity - 1))}
             disabled={quantity === 0}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-lg"
           >
             −
           </button>
           <span className="w-8 text-center text-sm font-semibold text-white">{quantity}</span>
           <button
             onClick={() => setQuantity(quantity + 1)}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-600 text-white font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-gray-600 text-white font-bold text-lg"
           >
             +
           </button>
@@ -124,18 +124,18 @@ function CardQuantityControl({ cardId, initialQuantity, initialFoilQuantity, has
 
       {/* Foil Quantity (only if card has foil version) */}
       {hasFoil && (
-        <div className="flex items-center gap-1 rounded-lg px-2 py-1 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40">
+        <div className="flex items-center gap-1 rounded-lg px-2 py-1 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 border border-yellow-500/30">
           <button
             onClick={() => setFoilQuantity(Math.max(0, foilQuantity - 1))}
             disabled={foilQuantity === 0}
-            className="w-6 h-6 flex items-center justify-center rounded disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-lg"
           >
             −
           </button>
           <span className="w-8 text-center text-sm font-semibold text-white">{foilQuantity}</span>
           <button
             onClick={() => setFoilQuantity(foilQuantity + 1)}
-            className="w-6 h-6 flex items-center justify-center rounded text-white font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded text-white font-bold text-lg"
           >
             +
           </button>
@@ -190,14 +190,14 @@ function WishlistQuantityControl({ cardId, initialWishQuantity, initialWishFoilQ
           <button
             onClick={() => setWishQuantity(Math.max(0, wishQuantity - 1))}
             disabled={wishQuantity === 0}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-pink-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-pink-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-lg"
           >
             −
           </button>
           <span className="w-8 text-center text-sm font-semibold text-white">{wishQuantity}</span>
           <button
             onClick={() => setWishQuantity(wishQuantity + 1)}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-pink-600/30 text-white font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-pink-600/30 text-white font-bold text-lg"
           >
             +
           </button>
@@ -208,14 +208,14 @@ function WishlistQuantityControl({ cardId, initialWishQuantity, initialWishFoilQ
           <button
             onClick={() => setWishFoilQuantity(Math.max(0, wishFoilQuantity - 1))}
             disabled={wishFoilQuantity === 0}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-pink-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-yellow-400 font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-pink-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-yellow-400 font-bold text-lg"
           >
             −
           </button>
           <span className="w-8 text-center text-sm font-semibold text-yellow-400">{wishFoilQuantity}</span>
           <button
             onClick={() => setWishFoilQuantity(wishFoilQuantity + 1)}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-pink-600/30 text-yellow-400 font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-pink-600/30 text-yellow-400 font-bold text-lg"
           >
             +
           </button>
@@ -270,14 +270,14 @@ function TradeQuantityControl({ cardId, initialTradeQuantity, initialTradeFoilQu
           <button
             onClick={() => setTradeQuantity(Math.max(0, tradeQuantity - 1))}
             disabled={tradeQuantity === 0}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-green-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-green-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-lg"
           >
             −
           </button>
           <span className="w-8 text-center text-sm font-semibold text-white">{tradeQuantity}</span>
           <button
             onClick={() => setTradeQuantity(tradeQuantity + 1)}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-green-600/30 text-white font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-green-600/30 text-white font-bold text-lg"
           >
             +
           </button>
@@ -288,14 +288,14 @@ function TradeQuantityControl({ cardId, initialTradeQuantity, initialTradeFoilQu
           <button
             onClick={() => setTradeFoilQuantity(Math.max(0, tradeFoilQuantity - 1))}
             disabled={tradeFoilQuantity === 0}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-green-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-yellow-400 font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-green-600/30 disabled:opacity-50 disabled:cursor-not-allowed text-yellow-400 font-bold text-lg"
           >
             −
           </button>
           <span className="w-8 text-center text-sm font-semibold text-yellow-400">{tradeFoilQuantity}</span>
           <button
             onClick={() => setTradeFoilQuantity(tradeFoilQuantity + 1)}
-            className="w-6 h-6 flex items-center justify-center rounded hover:bg-green-600/30 text-yellow-400 font-bold"
+            className="w-8 h-8 flex items-center justify-center rounded hover:bg-green-600/30 text-yellow-400 font-bold text-lg"
           >
             +
           </button>
@@ -324,6 +324,7 @@ export function CardDetailPage() {
   const [isLongPressing, setIsLongPressing] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const previousImageUrl = useRef<string | null>(null);
+  const [activeCollectionTab, setActiveCollectionTab] = useState<'collection' | 'wishlist' | 'trade'>('collection');
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
@@ -579,7 +580,14 @@ export function CardDetailPage() {
       <main className="flex-grow container mx-auto px-4 py-8">
         {/* Back button */}
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => {
+            // Check if there's navigation history, otherwise go to /cards
+            if (window.history.state?.idx > 0) {
+              navigate(-1);
+            } else {
+              navigate('/cards');
+            }
+          }}
           className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition"
         >
           <ArrowLeft size={20} />
@@ -1040,224 +1048,253 @@ export function CardDetailPage() {
               />
             )}
 
-            {/* Collection Section */}
-            {isAuthenticated ? (
-              <div className="bg-gray-800/50 rounded-xl p-4 border border-purple-500/30">
-                <h3 className="text-sm font-semibold text-purple-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                  </svg>
-                  {t.cardDetails.myCollection}
-                </h3>
-                <div className="space-y-2">
-                  {reprints && reprints.length > 0 ? (
-                    reprints.map((reprint, index) => {
-                      const query = reprintCollectionQueries[index];
-                      const collectionInfo = query?.data;
-                      const isCurrentCard = reprint.setCode === card.setCode &&
-                                           reprint.number === card.number &&
-                                           (reprint.variant || '') === (card.variant || '');
+            {/* Collection, Wishlist, Trade Section - Tabs */}
+            <div className="bg-gray-800/50 rounded-xl border border-gray-700 overflow-hidden">
+              {/* Tab Headers */}
+              {isAuthenticated ? (
+                <>
+                  <div className="flex border-b border-gray-700">
+                    <button
+                      onClick={() => setActiveCollectionTab('collection')}
+                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold uppercase tracking-wide transition-colors ${
+                        activeCollectionTab === 'collection'
+                          ? 'bg-purple-500/20 text-purple-400 border-b-2 border-purple-500'
+                          : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                      }`}
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                      Collection
+                    </button>
+                    <button
+                      onClick={() => setActiveCollectionTab('wishlist')}
+                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold uppercase tracking-wide transition-colors ${
+                        activeCollectionTab === 'wishlist'
+                          ? 'bg-pink-500/20 text-pink-400 border-b-2 border-pink-500'
+                          : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                      }`}
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                      </svg>
+                      {t.collection?.tabWishlist || 'Wishlist'}
+                    </button>
+                    <button
+                      onClick={() => setActiveCollectionTab('trade')}
+                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold uppercase tracking-wide transition-colors ${
+                        activeCollectionTab === 'trade'
+                          ? 'bg-green-500/20 text-green-400 border-b-2 border-green-500'
+                          : 'text-gray-400 hover:text-gray-300 hover:bg-gray-700/50'
+                      }`}
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                      </svg>
+                      {t.collection?.tabTrade || 'Trade'}
+                    </button>
+                  </div>
 
-                      return (
-                        <div key={index} className={`flex items-center justify-between rounded-lg p-2 ${
-                          isCurrentCard
-                            ? 'bg-purple-500/20 border border-purple-500/30'
-                            : 'bg-gray-700/50'
-                        }`}>
-                          {isCurrentCard ? (
-                            <span className="text-sm font-mono flex items-center gap-2">
-                              {formatSetReference(reprint.setCode)}{' '}
-                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                  {/* Tab Content */}
+                  <div className="p-4">
+                    {/* Collection Tab Content */}
+                    {activeCollectionTab === 'collection' && (
+                      <div className="space-y-2">
+                        {reprints && reprints.length > 0 ? (
+                          reprints.map((reprint, index) => {
+                            const query = reprintCollectionQueries[index];
+                            const collectionInfo = query?.data;
+                            const isCurrentCard = reprint.setCode === card.setCode &&
+                                                 reprint.number === card.number &&
+                                                 (reprint.variant || '') === (card.variant || '');
+
+                            return (
+                              <div key={index} className={`flex items-center justify-between rounded-lg p-2 ${
+                                isCurrentCard
+                                  ? 'bg-purple-500/20 border border-purple-500/30'
+                                  : 'bg-gray-700/50'
+                              }`}>
+                                {isCurrentCard ? (
+                                  <span className="text-sm font-mono flex items-center gap-2">
+                                    {formatSetReference(reprint.setCode)}{' '}
+                                    <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                                  </span>
+                                ) : (
+                                  <Link
+                                    to={`/cards/${reprint.id}`}
+                                    className="text-sm font-mono flex items-center gap-2 hover:text-purple-400 transition-colors"
+                                  >
+                                    {formatSetReference(reprint.setCode)}{' '}
+                                    <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                                  </Link>
+                                )}
+                                <CardQuantityControl
+                                  cardId={reprint.id}
+                                  initialQuantity={collectionInfo?.quantity || 0}
+                                  initialFoilQuantity={collectionInfo?.foilQuantity || 0}
+                                  hasNonFoil={reprint.hasNonFoil}
+                                  hasFoil={reprint.hasFoil}
+                                  queryClient={queryClient}
+                                />
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
+                            <span className="text-sm font-mono">
+                              {formatSetReference(card.setCode)}{' '}
+                              <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
                             </span>
-                          ) : (
-                            <Link
-                              to={`/cards/${reprint.id}`}
-                              className="text-sm font-mono flex items-center gap-2 hover:text-purple-400 transition-colors"
-                            >
-                              {formatSetReference(reprint.setCode)}{' '}
-                              <span className="text-gray-400 group-hover:text-purple-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
-                            </Link>
-                          )}
-                          <CardQuantityControl
-                            cardId={reprint.id}
-                            initialQuantity={collectionInfo?.quantity || 0}
-                            initialFoilQuantity={collectionInfo?.foilQuantity || 0}
-                            hasNonFoil={reprint.hasNonFoil}
-                            hasFoil={reprint.hasFoil}
-                            queryClient={queryClient}
-                          />
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
-                      <span className="text-sm font-mono">
-                        {formatSetReference(card.setCode)}{' '}
-                        <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
-                      </span>
-                      <CardQuantityControl
-                        cardId={card.id}
-                        initialQuantity={0}
-                        initialFoilQuantity={0}
-                        hasNonFoil={card.hasNonFoil}
-                        hasFoil={card.hasFoil}
-                        queryClient={queryClient}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="bg-gray-800/50 rounded-xl p-4 border border-purple-500/30">
-                <h3 className="text-sm font-semibold text-purple-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                  </svg>
-                  {t.cardDetails.myCollection}
-                </h3>
-                <p className="text-sm text-gray-400 italic">
-                  {t.cardDetails.signInToManageCollection}
-                </p>
-              </div>
-            )}
+                            <CardQuantityControl
+                              cardId={card.id}
+                              initialQuantity={0}
+                              initialFoilQuantity={0}
+                              hasNonFoil={card.hasNonFoil}
+                              hasFoil={card.hasFoil}
+                              queryClient={queryClient}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-            {/* Wishlist Section */}
-            {isAuthenticated && (
-              <div className="bg-gray-800/50 rounded-xl p-4 border border-pink-500/30">
-                <h3 className="text-sm font-semibold text-pink-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                  </svg>
-                  {t.collection?.tabWishlist || 'Wishlist'}
-                </h3>
-                <div className="space-y-2">
-                  {reprints && reprints.length > 0 ? (
-                    reprints.map((reprint, index) => {
-                      const query = reprintCollectionQueries[index];
-                      const collectionInfo = query?.data;
-                      const isCurrentCard = reprint.setCode === card.setCode &&
-                                           reprint.number === card.number &&
-                                           (reprint.variant || '') === (card.variant || '');
+                    {/* Wishlist Tab Content */}
+                    {activeCollectionTab === 'wishlist' && (
+                      <div className="space-y-2">
+                        {reprints && reprints.length > 0 ? (
+                          reprints.map((reprint, index) => {
+                            const query = reprintCollectionQueries[index];
+                            const collectionInfo = query?.data;
+                            const isCurrentCard = reprint.setCode === card.setCode &&
+                                                 reprint.number === card.number &&
+                                                 (reprint.variant || '') === (card.variant || '');
 
-                      return (
-                        <div key={`wishlist-${index}`} className={`flex items-center justify-between rounded-lg p-2 ${
-                          isCurrentCard
-                            ? 'bg-pink-500/20 border border-pink-500/30'
-                            : 'bg-gray-700/50'
-                        }`}>
-                          {isCurrentCard ? (
-                            <span className="text-sm font-mono flex items-center gap-2">
-                              {formatSetReference(reprint.setCode)}{' '}
-                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            return (
+                              <div key={`wishlist-${index}`} className={`flex items-center justify-between rounded-lg p-2 ${
+                                isCurrentCard
+                                  ? 'bg-pink-500/20 border border-pink-500/30'
+                                  : 'bg-gray-700/50'
+                              }`}>
+                                {isCurrentCard ? (
+                                  <span className="text-sm font-mono flex items-center gap-2">
+                                    {formatSetReference(reprint.setCode)}{' '}
+                                    <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                                  </span>
+                                ) : (
+                                  <Link
+                                    to={`/cards/${reprint.id}`}
+                                    className="text-sm font-mono flex items-center gap-2 hover:text-pink-400 transition-colors"
+                                  >
+                                    {formatSetReference(reprint.setCode)}{' '}
+                                    <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                                  </Link>
+                                )}
+                                <WishlistQuantityControl
+                                  cardId={reprint.id}
+                                  initialWishQuantity={collectionInfo?.wishQuantity || 0}
+                                  initialWishFoilQuantity={collectionInfo?.wishFoilQuantity || 0}
+                                  hasNonFoil={reprint.hasNonFoil}
+                                  hasFoil={reprint.hasFoil}
+                                  queryClient={queryClient}
+                                />
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
+                            <span className="text-sm font-mono">
+                              {formatSetReference(card.setCode)}{' '}
+                              <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
                             </span>
-                          ) : (
-                            <Link
-                              to={`/cards/${reprint.id}`}
-                              className="text-sm font-mono flex items-center gap-2 hover:text-pink-400 transition-colors"
-                            >
-                              {formatSetReference(reprint.setCode)}{' '}
-                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
-                            </Link>
-                          )}
-                          <WishlistQuantityControl
-                            cardId={reprint.id}
-                            initialWishQuantity={collectionInfo?.wishQuantity || 0}
-                            initialWishFoilQuantity={collectionInfo?.wishFoilQuantity || 0}
-                            hasNonFoil={reprint.hasNonFoil}
-                            hasFoil={reprint.hasFoil}
-                            queryClient={queryClient}
-                          />
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
-                      <span className="text-sm font-mono">
-                        {formatSetReference(card.setCode)}{' '}
-                        <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
-                      </span>
-                      <WishlistQuantityControl
-                        cardId={card.id}
-                        initialWishQuantity={0}
-                        initialWishFoilQuantity={0}
-                        hasNonFoil={card.hasNonFoil}
-                        hasFoil={card.hasFoil}
-                        queryClient={queryClient}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+                            <WishlistQuantityControl
+                              cardId={card.id}
+                              initialWishQuantity={0}
+                              initialWishFoilQuantity={0}
+                              hasNonFoil={card.hasNonFoil}
+                              hasFoil={card.hasFoil}
+                              queryClient={queryClient}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-            {/* Trade Section */}
-            {isAuthenticated && (
-              <div className="bg-gray-800/50 rounded-xl p-4 border border-green-500/30">
-                <h3 className="text-sm font-semibold text-green-400 uppercase tracking-wide mb-3 flex items-center gap-2">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                  </svg>
-                  {t.collection?.tabTrade || 'Trade / Sale'}
-                </h3>
-                <div className="space-y-2">
-                  {reprints && reprints.length > 0 ? (
-                    reprints.map((reprint, index) => {
-                      const query = reprintCollectionQueries[index];
-                      const collectionInfo = query?.data;
-                      const isCurrentCard = reprint.setCode === card.setCode &&
-                                           reprint.number === card.number &&
-                                           (reprint.variant || '') === (card.variant || '');
+                    {/* Trade Tab Content */}
+                    {activeCollectionTab === 'trade' && (
+                      <div className="space-y-2">
+                        {reprints && reprints.length > 0 ? (
+                          reprints.map((reprint, index) => {
+                            const query = reprintCollectionQueries[index];
+                            const collectionInfo = query?.data;
+                            const isCurrentCard = reprint.setCode === card.setCode &&
+                                                 reprint.number === card.number &&
+                                                 (reprint.variant || '') === (card.variant || '');
 
-                      return (
-                        <div key={`trade-${index}`} className={`flex items-center justify-between rounded-lg p-2 ${
-                          isCurrentCard
-                            ? 'bg-green-500/20 border border-green-500/30'
-                            : 'bg-gray-700/50'
-                        }`}>
-                          {isCurrentCard ? (
-                            <span className="text-sm font-mono flex items-center gap-2">
-                              {formatSetReference(reprint.setCode)}{' '}
-                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                            return (
+                              <div key={`trade-${index}`} className={`flex items-center justify-between rounded-lg p-2 ${
+                                isCurrentCard
+                                  ? 'bg-green-500/20 border border-green-500/30'
+                                  : 'bg-gray-700/50'
+                              }`}>
+                                {isCurrentCard ? (
+                                  <span className="text-sm font-mono flex items-center gap-2">
+                                    {formatSetReference(reprint.setCode)}{' '}
+                                    <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                                  </span>
+                                ) : (
+                                  <Link
+                                    to={`/cards/${reprint.id}`}
+                                    className="text-sm font-mono flex items-center gap-2 hover:text-green-400 transition-colors"
+                                  >
+                                    {formatSetReference(reprint.setCode)}{' '}
+                                    <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
+                                  </Link>
+                                )}
+                                <TradeQuantityControl
+                                  cardId={reprint.id}
+                                  initialTradeQuantity={collectionInfo?.tradeQuantity || 0}
+                                  initialTradeFoilQuantity={collectionInfo?.tradeFoilQuantity || 0}
+                                  hasNonFoil={reprint.hasNonFoil}
+                                  hasFoil={reprint.hasFoil}
+                                  queryClient={queryClient}
+                                />
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
+                            <span className="text-sm font-mono">
+                              {formatSetReference(card.setCode)}{' '}
+                              <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
                             </span>
-                          ) : (
-                            <Link
-                              to={`/cards/${reprint.id}`}
-                              className="text-sm font-mono flex items-center gap-2 hover:text-green-400 transition-colors"
-                            >
-                              {formatSetReference(reprint.setCode)}{' '}
-                              <span className="text-gray-400">#{formatCardNumber(reprint.number, reprint.variant)}</span>
-                            </Link>
-                          )}
-                          <TradeQuantityControl
-                            cardId={reprint.id}
-                            initialTradeQuantity={collectionInfo?.tradeQuantity || 0}
-                            initialTradeFoilQuantity={collectionInfo?.tradeFoilQuantity || 0}
-                            hasNonFoil={reprint.hasNonFoil}
-                            hasFoil={reprint.hasFoil}
-                            queryClient={queryClient}
-                          />
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="flex items-center justify-between bg-gray-700/50 rounded-lg p-2">
-                      <span className="text-sm font-mono">
-                        {formatSetReference(card.setCode)}{' '}
-                        <span className="text-gray-400">#{formatCardNumber(card.number, card.variant)}</span>
-                      </span>
-                      <TradeQuantityControl
-                        cardId={card.id}
-                        initialTradeQuantity={0}
-                        initialTradeFoilQuantity={0}
-                        hasNonFoil={card.hasNonFoil}
-                        hasFoil={card.hasFoil}
-                        queryClient={queryClient}
-                      />
-                    </div>
-                  )}
+                            <TradeQuantityControl
+                              cardId={card.id}
+                              initialTradeQuantity={0}
+                              initialTradeFoilQuantity={0}
+                              hasNonFoil={card.hasNonFoil}
+                              hasFoil={card.hasFoil}
+                              queryClient={queryClient}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="p-4">
+                  <div className="flex items-center gap-2 text-purple-400 mb-3">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                    <span className="text-sm font-semibold uppercase tracking-wide">Collection</span>
+                  </div>
+                  <p className="text-sm text-gray-400 italic">
+                    {t.cardDetails.signInToManageCollection}
+                  </p>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* Additional info */}
             <div className="bg-gray-800/50 rounded-xl p-4 border border-gray-700 space-y-3">
