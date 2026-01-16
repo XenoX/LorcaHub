@@ -22,6 +22,21 @@ vi.mock('../services/cards/CardService', () => ({
   },
 }));
 
+// Mock optionalAuthenticate middleware to just pass through
+vi.mock('../middleware/auth', () => ({
+  optionalAuthenticate: vi.fn((_req: any, _res: any, next: any) => next()),
+  AuthRequest: {},
+}));
+
+// Mock prisma
+vi.mock('../config/database', () => ({
+  prisma: {
+    userCardCollection: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+  },
+}));
+
 describe('Cards Routes', () => {
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
@@ -74,7 +89,8 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      // Index 1 because index 0 is the optionalAuthenticate middleware
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -95,6 +111,7 @@ describe('Cards Routes', () => {
         setCode: undefined,
         setType: undefined,
         subtype: undefined,
+        license: undefined,
         keyword: undefined,
         includeSongs: false,
         format: undefined,
@@ -111,6 +128,7 @@ describe('Cards Routes', () => {
         searchMode: undefined,
         deduplicate: false,
         minimal: false,
+        ownedCardIds: undefined,
       });
       expect(jsonMock).toHaveBeenCalledWith(mockSearchResult);
     });
@@ -120,7 +138,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -143,7 +161,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -164,7 +182,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -185,7 +203,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -206,7 +224,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -227,7 +245,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -248,7 +266,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -269,7 +287,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -290,7 +308,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -311,7 +329,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -332,7 +350,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -353,7 +371,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -375,7 +393,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -397,7 +415,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -419,7 +437,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -441,7 +459,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -462,7 +480,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -483,7 +501,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockResolvedValue(mockSearchResult);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
@@ -504,7 +522,7 @@ describe('Cards Routes', () => {
       mockSearchCardsFromCache.mockRejectedValue(error);
 
       const { default: router } = await import('./cards.routes');
-      const routeHandler = router.stack[0]?.route?.stack[0]?.handle;
+      const routeHandler = router.stack[0]?.route?.stack[1]?.handle;
 
       if (!routeHandler) throw new Error('Route handler not found');
       await routeHandler(
