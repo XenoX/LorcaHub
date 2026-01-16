@@ -5,13 +5,95 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { calculateMulliganProbabilities } from '@/utils/gameSimulatorUtils';
 import { matchesShortcut, formatShortcut, type SimulatorShortcuts } from '@/types/keyboardShortcuts';
 import inkcostIcon from '@/assets/icons/inkcost.svg';
-import { ZoomIn, ArrowLeft } from 'lucide-react';
+import { ZoomIn, ArrowLeft, Plus, X, Settings, RefreshCw } from 'lucide-react';
+import { ColorIcon } from '@/components/cards/ColorIcon';
 
 // Detect if device is touch-based (mobile/tablet)
 const isTouchDevice = () => {
   if (typeof window === 'undefined') return false;
   return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 };
+
+// Sort colors in canonical Lorcana order
+const COLOR_ORDER = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+const sortColors = (colors: [string, string]): [string, string] => {
+  const sorted = [...colors].sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b));
+  return sorted as [string, string];
+};
+
+// Generate random color combination
+const generateRandomColors = (presets: [string, string][]): [string, string] => {
+  if (presets.length > 0) {
+    // Pick randomly from presets
+    const randomIndex = Math.floor(Math.random() * presets.length);
+    return presets[randomIndex];
+  }
+  // Generate completely random bi-color
+  const shuffled = [...COLOR_ORDER].sort(() => Math.random() - 0.5);
+  return sortColors([shuffled[0], shuffled[1]] as [string, string]);
+};
+
+// Custom color dropdown component with icons
+interface ColorDropdownProps {
+  value: string;
+  onChange: (color: string) => void;
+}
+
+function ColorDropdown({ value, onChange }: ColorDropdownProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`flex items-center justify-center w-9 h-9 bg-gray-700 hover:bg-gray-600 rounded-lg border transition-colors ${
+          isOpen ? 'border-purple-500' : 'border-gray-600'
+        }`}
+        title={value}
+      >
+        <ColorIcon color={value} size="sm" className="w-6 h-6" />
+      </button>
+      {isOpen && (
+        <div
+          className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-gray-800 border border-gray-600 rounded-xl shadow-2xl p-2 flex gap-1"
+          style={{ zIndex: 9999 }}
+        >
+          {COLOR_ORDER.map((color) => (
+            <button
+              key={color}
+              onClick={() => {
+                onChange(color);
+                setIsOpen(false);
+              }}
+              className={`flex items-center justify-center w-10 h-10 rounded-lg transition-all ${
+                color === value
+                  ? 'bg-purple-600 ring-2 ring-purple-400 scale-110'
+                  : 'hover:bg-gray-700 hover:scale-105'
+              }`}
+              title={color}
+            >
+              <ColorIcon color={color} size="sm" className="w-7 h-7" />
+            </button>
+          ))}
+          {/* Arrow indicator */}
+          <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3 h-3 bg-gray-800 border-l border-t border-gray-600 rotate-45" />
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface MulliganModalProps {
   isOpen: boolean;
@@ -45,6 +127,56 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
   const [isMobile, setIsMobile] = useState(false);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Opponent simulation state - presets stored in localStorage
+  const [colorPresets, setColorPresets] = useState<[string, string][]>(() => {
+    if (typeof window === 'undefined') return [];
+    const saved = localStorage.getItem('simulator-opponent-color-presets');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (p): p is [string, string] =>
+              Array.isArray(p) && p.length === 2 && COLOR_ORDER.includes(p[0]) && COLOR_ORDER.includes(p[1])
+          );
+        }
+      } catch {
+        // ignore parsing errors
+      }
+    }
+    return [];
+  });
+  const [opponentColors, setOpponentColors] = useState<[string, string]>(() => {
+    if (typeof window === 'undefined') return ['Amber', 'Amethyst'];
+    // Load presets first to generate random from them if available
+    const savedPresets = localStorage.getItem('simulator-opponent-color-presets');
+    let presets: [string, string][] = [];
+    if (savedPresets) {
+      try {
+        const parsed = JSON.parse(savedPresets);
+        if (Array.isArray(parsed)) {
+          presets = parsed.filter(
+            (p): p is [string, string] =>
+              Array.isArray(p) && p.length === 2 && COLOR_ORDER.includes(p[0]) && COLOR_ORDER.includes(p[1])
+          );
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return generateRandomColors(presets);
+  });
+  const [tossResult, setTossResult] = useState<'player' | 'opponent' | null>(null);
+  const [showOpponentOptions, setShowOpponentOptions] = useState(false);
+  const [tossPreference, setTossPreference] = useState<'player' | 'opponent' | 'random'>(() => {
+    if (typeof window === 'undefined') return 'random';
+    const saved = localStorage.getItem('simulator-toss-preference');
+    if (saved && ['player', 'opponent', 'random'].includes(saved)) {
+      return saved as 'player' | 'opponent' | 'random';
+    }
+    return 'random';
+  });
+
   // Detect touch device on mount
   useEffect(() => {
     setIsMobile(isTouchDevice());
@@ -64,6 +196,66 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
     }
   }, []);
 
+  // Save color presets to localStorage
+  useEffect(() => {
+    localStorage.setItem('simulator-opponent-color-presets', JSON.stringify(colorPresets));
+  }, [colorPresets]);
+
+  // Save toss preference to localStorage
+  useEffect(() => {
+    localStorage.setItem('simulator-toss-preference', tossPreference);
+  }, [tossPreference]);
+
+  // Add current colors to presets
+  const addCurrentToPresets = useCallback(() => {
+    setColorPresets((prev) => {
+      // Check if this combination already exists
+      const exists = prev.some(
+        (p) => p[0] === opponentColors[0] && p[1] === opponentColors[1]
+      );
+      if (exists) return prev;
+      return [...prev, opponentColors];
+    });
+  }, [opponentColors]);
+
+  // Remove a preset
+  const removePreset = useCallback((index: number) => {
+    setColorPresets((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  // Handle toss based on preference
+  const handleToss = useCallback(() => {
+    if (tossPreference === 'player') {
+      setTossResult('player');
+    } else if (tossPreference === 'opponent') {
+      setTossResult('opponent');
+    } else {
+      setTossResult(Math.random() < 0.5 ? 'player' : 'opponent');
+    }
+  }, [tossPreference]);
+
+  // Auto-toss when modal opens
+  useEffect(() => {
+    if (isOpen && tossResult === null) {
+      handleToss();
+    }
+  }, [isOpen, tossResult, handleToss]);
+
+  // Reroll colors and toss
+  const handleReroll = useCallback(() => {
+    setOpponentColors(generateRandomColors(colorPresets));
+    handleToss();
+  }, [colorPresets, handleToss]);
+
+  // Handle opponent color change
+  const handleColorChange = (index: 0 | 1, color: string) => {
+    setOpponentColors((prev) => {
+      const newColors: [string, string] = [...prev] as [string, string];
+      newColors[index] = color;
+      return sortColors(newColors);
+    });
+  };
+
   // Reset state when modal opens/closes or when initial hand/deck changes
   useEffect(() => {
     if (isOpen) {
@@ -75,8 +267,10 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
       setMulliganCount(0);
       setNewCardIds(new Set());
       setZoomedCard(null);
+      // Generate random opponent colors on modal open
+      setOpponentColors(generateRandomColors(colorPresets));
     }
-  }, [isOpen, hand, deck]);
+  }, [isOpen, hand, deck, colorPresets]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -107,6 +301,8 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
         setNewCardIds(new Set(drawnCards.map(c => c.instanceId)));
         setIsPreviewMode(true);
         setMulliganCount((prev) => prev + 1);
+        // Randomize opponent colors on mulligan
+        setOpponentColors(generateRandomColors(colorPresets));
         return;
       }
 
@@ -122,13 +318,15 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
         setSelectedCards(new Set());
         setNewCardIds(new Set());
         setIsPreviewMode(false);
+        // Randomize opponent colors on mulligan again
+        setOpponentColors(generateRandomColors(colorPresets));
         return;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isPreviewMode, selectedCards, currentHand, currentDeck, mulliganCount, onComplete, shortcuts]);
+  }, [isOpen, isPreviewMode, selectedCards, currentHand, currentDeck, mulliganCount, onComplete, shortcuts, colorPresets]);
 
   // Calculate probabilities for mulligan
   const probabilities = useMemo(() => {
@@ -346,6 +544,8 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
     setNewCardIds(new Set(drawnCards.map(c => c.instanceId)));
     setIsPreviewMode(true);
     setMulliganCount((prev) => prev + 1);
+    // Randomize opponent colors on mulligan
+    setOpponentColors(generateRandomColors(colorPresets));
   };
 
   const handleStartSimulation = () => {
@@ -366,13 +566,25 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
     setSelectedCards(new Set());
     setNewCardIds(new Set());
     setIsPreviewMode(false);
+    // Randomize opponent colors on mulligan again
+    setOpponentColors(generateRandomColors(colorPresets));
   };
 
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-0 sm:p-4">
-      <div className="bg-gray-900 rounded-none sm:rounded-2xl p-4 sm:p-8 max-w-full sm:max-w-[1400px] w-full max-h-[100vh] sm:max-h-[90vh] overflow-y-auto border-0 sm:border border-gray-700">
+      <div className="relative bg-gray-900 rounded-none sm:rounded-2xl p-4 sm:p-8 max-w-full sm:max-w-[1400px] w-full max-h-[100vh] sm:max-h-[90vh] overflow-y-auto border-0 sm:border border-gray-700">
+        {/* Close button */}
+        {onBack && (
+          <button
+            onClick={onBack}
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 flex items-center justify-center w-9 h-9 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white transition-colors border border-gray-600"
+            title={t.simulator?.back || 'Back'}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
         <div className="mb-6">
-          <h2 className="text-3xl font-bold text-white mb-2">
+          <h2 className="text-3xl font-bold text-white mb-2 pr-12">
             {t.simulator?.mulliganTitle || 'Mulligan Phase'}
           </h2>
           <p className="text-gray-400">
@@ -380,6 +592,138 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
               ? t.simulator?.mulliganPreviewDescription || 'Here is your new hand. You can start the simulation or mulligan again.'
               : t.simulator?.mulliganDescription || 'Choose which cards to mulligan. Selected cards will be returned to the deck and you will draw new ones.'}
           </p>
+        </div>
+
+        {/* Opponent Simulation Section */}
+        <div className="mb-6 p-4 bg-gray-800/50 rounded-xl border border-gray-700">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* Left: Opponent label */}
+            <span className="text-sm font-medium text-gray-300">{t.simulator?.opponent || 'Opponent'}</span>
+
+            {/* Center: Toss Result + Colors */}
+            <div className="flex items-center gap-3">
+              {tossResult && (
+                <div className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${
+                  tossResult === 'player'
+                    ? 'bg-green-600/20 text-green-400 border border-green-600/50'
+                    : 'bg-blue-600/20 text-blue-400 border border-blue-600/50'
+                }`}>
+                  {tossResult === 'player'
+                    ? (t.simulator?.youStart || 'You start')
+                    : (t.simulator?.opponentStarts || 'Opponent starts')
+                  }
+                </div>
+              )}
+              {/* Opponent Colors */}
+              <div className="flex items-center gap-2">
+                <ColorDropdown
+                  value={opponentColors[0]}
+                  onChange={(color) => handleColorChange(0, color)}
+                />
+                <ColorDropdown
+                  value={opponentColors[1]}
+                  onChange={(color) => handleColorChange(1, color)}
+                />
+                {/* Add to presets button */}
+                <button
+                  onClick={addCurrentToPresets}
+                  className="flex items-center justify-center w-9 h-9 rounded-lg text-xs font-medium bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white transition-colors border border-gray-600"
+                  title={t.simulator?.addToPresets || 'Add to presets'}
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Reroll button + Show opponent options button */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleReroll}
+                className="flex items-center justify-center w-9 h-9 rounded-lg text-xs font-medium transition-colors border bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white border-gray-600"
+                title={t.simulator?.rerollAll || 'Re-roll'}
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setShowOpponentOptions(!showOpponentOptions)}
+                className={`relative flex items-center justify-center w-9 h-9 rounded-lg text-xs font-medium transition-colors border ${
+                  showOpponentOptions
+                    ? 'bg-purple-600 text-white border-purple-500'
+                    : 'bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white border-gray-600'
+                }`}
+                title={t.simulator?.opponentOptions || 'Opponent options'}
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Opponent options panel */}
+          {showOpponentOptions && (
+            <div className="mt-3 pt-3 border-t border-gray-700 space-y-3">
+              {/* Toss preference */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-gray-400">{t.simulator?.tossPreference || 'Toss preference'}:</span>
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => setTossPreference('player')}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                      tossPreference === 'player'
+                        ? 'bg-green-600 text-white'
+                        : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                    }`}
+                  >
+                    {t.simulator?.tossIWantToStart || 'I want to start'}
+                  </button>
+                  <button
+                    onClick={() => setTossPreference('opponent')}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                      tossPreference === 'opponent'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                    }`}
+                  >
+                    {t.simulator?.tossIDontWantToStart || "I don't want to start"}
+                  </button>
+                  <button
+                    onClick={() => setTossPreference('random')}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                      tossPreference === 'random'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                    }`}
+                  >
+                    {t.simulator?.tossRandom || 'Random'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Color presets */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-gray-400">{t.simulator?.colorPresets || 'Color presets'}:</span>
+                {colorPresets.length === 0 ? (
+                  <span className="text-xs text-gray-500 italic">{t.simulator?.noPresets || 'No presets saved'}</span>
+                ) : (
+                  colorPresets.map((preset, index) => (
+                    <div
+                      key={`${preset[0]}-${preset[1]}-${index}`}
+                      className="flex items-center gap-1 bg-gray-700/50 rounded-full px-2 py-1"
+                    >
+                      <ColorIcon color={preset[0]} size="sm" className="w-5 h-5" />
+                      <ColorIcon color={preset[1]} size="sm" className="w-5 h-5" />
+                      <button
+                        onClick={() => removePreset(index)}
+                        className="ml-1 text-gray-400 hover:text-red-400 transition-colors"
+                        title={t.simulator?.removePreset || 'Remove'}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mb-6">

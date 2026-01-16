@@ -221,4 +221,22 @@ export const simulator = {
     shortcutConflict: 'Questa scorciatoia è già usata da',
     shortcutSimulator: 'Simulatore',
     shortcutMulligan: 'Mulligan',
-  };
+  // Opponent simulation
+  opponentSimulation: 'Simulazione avversario',
+  opponent: 'Avversario',
+  opponentColors: 'Colori avversario',
+  toss: 'Lancio',
+  youStart: 'Inizi tu',
+  opponentStarts: 'L\'avversario inizia',
+  reroll: 'Rilancia',
+  addToPresets: 'Aggiungi ai preset',
+  colorPresets: 'Preset colori',
+  noPresets: 'Nessun preset salvato',
+  removePreset: 'Rimuovi',
+  opponentOptions: 'Opzioni avversario',
+  tossPreference: 'Preferenza di partenza',
+  tossIWantToStart: 'Voglio iniziare',
+  tossIDontWantToStart: 'Non voglio iniziare',
+  tossRandom: 'Casuale',
+  rerollAll: 'Rilancia',
+};
