@@ -262,13 +262,13 @@ export class AdminAnalyticsService {
   }
 
   /**
-   * Get monthly growth statistics for users, decks, and teams
+   * Get monthly growth statistics for users, decks, teams, and tournaments
    */
   static async getMonthlyGrowth(months: number = 6) {
     const now = new Date();
     const startDate = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
 
-    const [users, decks, teams] = await Promise.all([
+    const [users, decks, teams, tournaments] = await Promise.all([
       prisma.user.findMany({
         where: { createdAt: { gte: startDate } },
         select: { createdAt: true },
@@ -281,14 +281,18 @@ export class AdminAnalyticsService {
         where: { createdAt: { gte: startDate } },
         select: { createdAt: true },
       }),
+      prisma.tournament.findMany({
+        where: { createdAt: { gte: startDate } },
+        select: { createdAt: true },
+      }),
     ]);
 
     // Initialize months
-    const monthlyData: Record<string, { month: string; users: number; decks: number; teams: number }> = {};
+    const monthlyData: Record<string, { month: string; users: number; decks: number; teams: number; tournaments: number }> = {};
     for (let i = 0; i < months; i++) {
       const date = new Date(now.getFullYear(), now.getMonth() - months + 1 + i, 1);
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      monthlyData[key] = { month: key, users: 0, decks: 0, teams: 0 };
+      monthlyData[key] = { month: key, users: 0, decks: 0, teams: 0, tournaments: 0 };
     }
 
     // Count users per month
@@ -312,6 +316,14 @@ export class AdminAnalyticsService {
       const key = `${team.createdAt.getFullYear()}-${String(team.createdAt.getMonth() + 1).padStart(2, '0')}`;
       if (monthlyData[key]) {
         monthlyData[key].teams++;
+      }
+    });
+
+    // Count tournaments per month
+    tournaments.forEach(tournament => {
+      const key = `${tournament.createdAt.getFullYear()}-${String(tournament.createdAt.getMonth() + 1).padStart(2, '0')}`;
+      if (monthlyData[key]) {
+        monthlyData[key].tournaments++;
       }
     });
 
