@@ -988,9 +988,12 @@ export function TournamentAdminPage() {
                               <p className="text-white font-semibold">
                                 {participant.user.username || participant.user.discordUsername || 'Unknown'}
                               </p>
-                              <p className="text-xs text-gray-400">
-                                R{currentRoundNumber}
-                              </p>
+                              <div className="flex items-center gap-2 text-xs text-gray-400">
+                                <span>R{currentRoundNumber}</span>
+                                {participant.user.username && participant.user.discordUsername && participant.user.username !== participant.user.discordUsername && (
+                                  <span className="text-gray-500">({participant.user.discordUsername})</span>
+                                )}
+                              </div>
                             </div>
                           </div>
                           {canEditTournament && (
@@ -1045,6 +1048,9 @@ export function TournamentAdminPage() {
                                 <p className="text-white font-semibold">
                                   {participant.user.username || participant.user.discordUsername || 'Unknown'}
                                 </p>
+                                {participant.user.username && participant.user.discordUsername && participant.user.username !== participant.user.discordUsername && (
+                                  <span className="text-xs text-gray-500">({participant.user.discordUsername})</span>
+                                )}
                                 {isDropped && (
                                   <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-900/30 text-red-400">
                                     {t.tournaments.admin.droppedAfterRound} {playerStanding?.droppedAfterRound ? `(R${playerStanding.droppedAfterRound})` : ''}
