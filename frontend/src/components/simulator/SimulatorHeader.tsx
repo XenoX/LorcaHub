@@ -5,8 +5,25 @@ import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import type { SimulatorShortcuts, KeyboardShortcut } from '@/types/keyboardShortcuts';
 import { formatShortcut } from '@/types/keyboardShortcuts';
 
+// Color to CSS color mapping for gradients
+const COLOR_MAP: Record<string, string> = {
+  Amber: '#FBBF24',
+  Amethyst: '#A855F7',
+  Emerald: '#10B981',
+  Ruby: '#EF4444',
+  Sapphire: '#3B82F6',
+  Steel: '#6B7280',
+};
+
+// Sort colors in the canonical Lorcana order
+const COLOR_ORDER = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+const sortColors = (colors: string[]) => {
+  return [...colors].sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b));
+};
+
 interface SimulatorHeaderProps {
   deckName: string;
+  deckColors?: string[];
   turnCounter: number;
   loreCounter: number;
   onLoreIncrement: () => void;
@@ -25,6 +42,7 @@ interface SimulatorHeaderProps {
 
 export function SimulatorHeader({
   deckName,
+  deckColors = [],
   turnCounter,
   loreCounter,
   onLoreIncrement,
@@ -39,6 +57,25 @@ export function SimulatorHeader({
   onShortcutsModalToggle,
 }: SimulatorHeaderProps) {
   const { t } = useLanguage();
+
+  // Get gradient style for deck name based on colors
+  const getDeckNameStyle = (): React.CSSProperties => {
+    if (deckColors.length === 0) {
+      return { color: 'white' };
+    }
+    if (deckColors.length === 1) {
+      return { color: COLOR_MAP[deckColors[0]] || 'white' };
+    }
+    // Multiple colors: create gradient
+    const sortedColors = sortColors(deckColors);
+    const gradientColors = sortedColors.map(c => COLOR_MAP[c] || '#FFFFFF').join(', ');
+    return {
+      background: `linear-gradient(90deg, ${gradientColors})`,
+      WebkitBackgroundClip: 'text',
+      WebkitTextFillColor: 'transparent',
+      backgroundClip: 'text',
+    };
+  };
 
   return (
     <>
@@ -63,16 +100,11 @@ export function SimulatorHeader({
               <span>{t.simulator?.back || 'Back'}</span>
             </button>
           )}
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-white">{deckName}</h1>
-              <p className="text-gray-400 text-sm">
-                {t.simulator?.gameSimulator || 'Game Simulator'}
-              </p>
-            </div>
+          <div>
+            <h1 className="text-2xl font-bold" style={getDeckNameStyle()}>{deckName}</h1>
             <button
               onClick={onReset}
-              className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-300 text-sm rounded transition-colors flex items-center gap-1"
+              className="text-gray-400 hover:text-white text-sm transition-colors flex items-center gap-1 mt-1"
             >
               {t.simulator?.newSimulation || 'Nouvelle simulation'}
               <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.newSimulation)}</kbd>

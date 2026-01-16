@@ -96,7 +96,7 @@ export function AdminDashboard() {
   const [totalCards, setTotalCards] = useState<number>(0);
   const [updatesClientsCount, setUpdatesClientsCount] = useState<number>(0);
   const [monthlyGrowth, setMonthlyGrowth] = useState<MonthlyGrowthData[]>([]);
-  const [growthType, setGrowthType] = useState<'users' | 'decks' | 'teams'>('decks');
+  const [growthType, setGrowthType] = useState<'users' | 'decks' | 'teams' | 'tournaments'>('decks');
   const [loading, setLoading] = useState(true);
   const [cacheReloading, setCacheReloading] = useState(false);
   const [priceCacheReloading, setPriceCacheReloading] = useState(false);
@@ -469,7 +469,6 @@ export function AdminDashboard() {
               <div className="flex items-center gap-2">
                 <TrendingUp size={18} className="text-emerald-400" />
                 <h3 className="font-semibold text-white">Croissance mensuelle</h3>
-                <span className="text-xs text-gray-500 ml-2">(12 derniers mois)</span>
               </div>
               <div className="flex items-center gap-1">
                 <button
@@ -502,6 +501,16 @@ export function AdminDashboard() {
                 >
                   Équipes
                 </button>
+                <button
+                  onClick={() => setGrowthType('tournaments')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                    growthType === 'tournaments'
+                      ? 'bg-yellow-600 text-white'
+                      : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-white'
+                  }`}
+                >
+                  Tournois
+                </button>
               </div>
             </div>
             <div className="p-4">
@@ -531,7 +540,7 @@ export function AdminDashboard() {
                   };
                 });
 
-                const barColor = growthType === 'users' ? '#3B82F6' : growthType === 'decks' ? '#A855F7' : '#22C55E';
+                const barColor = growthType === 'users' ? '#3B82F6' : growthType === 'decks' ? '#A855F7' : growthType === 'teams' ? '#22C55E' : '#EAB308';
 
                 return (
                   <ResponsiveContainer width="100%" height={300}>
@@ -556,7 +565,7 @@ export function AdminDashboard() {
                         }}
                         labelStyle={{ color: '#F9FAFB' }}
                         formatter={(value, name) => {
-                          const label = growthType === 'users' ? 'Utilisateurs' : growthType === 'decks' ? 'Decks' : 'Équipes';
+                          const label = growthType === 'users' ? 'Utilisateurs' : growthType === 'decks' ? 'Decks' : growthType === 'teams' ? 'Équipes' : 'Tournois';
                           if (name === 'forecast') {
                             return [value ?? 0, `Prévision ${label}`];
                           }
@@ -646,11 +655,9 @@ export function AdminDashboard() {
                          item.type === 'deck' ? 'Deck' :
                          item.type === 'team' ? 'Team' : 'Tournoi'}
                       </span>
-                      {item.type === 'deck' && (
-                        <span className={`text-xs px-2 py-0.5 rounded ${
-                          item.isPublic ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
-                        }`}>
-                          {item.isPublic ? 'Public' : 'Private'}
+                      {item.type === 'deck' && item.isPublic && (
+                        <span className="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-400">
+                          Public
                         </span>
                       )}
                       <span className="text-xs text-gray-500 hidden sm:inline">{formatDate(item.createdAt)}</span>

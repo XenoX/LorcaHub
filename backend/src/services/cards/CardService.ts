@@ -570,6 +570,7 @@ export class CardService {
     searchMode?: 'name' | 'full';
     deduplicate?: boolean;
     minimal?: boolean;
+    ownedCardIds?: string[];
   }): Promise<{ cards: any[]; total: number; limit: number; offset: number }> {
     const {
       query,
@@ -600,7 +601,11 @@ export class CardService {
       searchMode = 'full',
       deduplicate = false,
       minimal = false,
+      ownedCardIds,
     } = params;
+
+    // Create a Set for fast owned card lookup
+    const ownedCardIdsSet = ownedCardIds ? new Set(ownedCardIds) : undefined;
 
     // Get all cards from cache
     const allCachedCards = await CardCacheService.getAllCards();
@@ -625,6 +630,9 @@ export class CardService {
 
     // Filter cards in memory
     let filteredCards = allCachedCards.filter((card) => {
+      // Owned cards filter (must be checked first for efficiency)
+      if (ownedCardIdsSet && !ownedCardIdsSet.has(card.id)) return false;
+
       // Format filter
       if (format === 'CORE' && !card.coreAllowed) return false;
       if (format === 'INFINITY' && !card.infinityAllowed) return false;

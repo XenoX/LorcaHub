@@ -1,11 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { CardService } from '../services/cards/CardService';
 import { autocomplete } from '../services/cards/CardAutocompleteService';
+import { optionalAuthenticate, AuthRequest } from '../middleware/auth';
+import { prisma } from '../config/database';
 
 const router = Router();
 
 // Search cards
-router.get('/search', async (req: Request, res: Response) => {
+router.get('/search', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const {
       query,
@@ -36,7 +38,24 @@ router.get('/search', async (req: Request, res: Response) => {
       searchMode,
       deduplicate,
       minimal,
+      showOnlyOwned,
     } = req.query;
+
+    // Get owned card IDs if showOnlyOwned is true and user is authenticated
+    let ownedCardIds: string[] | undefined;
+    if (showOnlyOwned === 'true' && req.userId) {
+      const ownedCards = await prisma.userCardCollection.findMany({
+        where: {
+          userId: req.userId,
+          OR: [
+            { quantity: { gt: 0 } },
+            { foilQuantity: { gt: 0 } },
+          ],
+        },
+        select: { cardId: true },
+      });
+      ownedCardIds = ownedCards.map(c => c.cardId);
+    }
 
     // Use cache-based search (no database queries)
     const result = await CardService.searchCardsFromCache({
@@ -68,6 +87,7 @@ router.get('/search', async (req: Request, res: Response) => {
       searchMode: searchMode as 'name' | 'full',
       deduplicate: deduplicate === 'true',
       minimal: minimal === 'true',
+      ownedCardIds,
     });
 
     res.json(result);

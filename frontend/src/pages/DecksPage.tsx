@@ -430,7 +430,7 @@ function DecksPageContent() {
                     : 'text-gray-300 hover:text-white'
                 }`}
               >
-                <Globe className="w-5 h-5 md:hidden" />
+                <Globe className="w-5 h-5" />
                 <span className="hidden md:inline lg:hidden">{t.decks.communityShort}</span>
                 <span className="hidden lg:inline">{t.decks.communityDecks}</span>
               </button>
@@ -442,7 +442,7 @@ function DecksPageContent() {
                     : 'text-gray-300 hover:text-white'
                 }`}
               >
-                <Crown className="w-5 h-5 md:hidden" />
+                <Crown className="w-5 h-5" />
                 <span className="hidden md:inline lg:hidden">{t.decks.officialShort}</span>
                 <span className="hidden lg:inline">{t.decks.officialDecks}</span>
               </button>
@@ -454,7 +454,7 @@ function DecksPageContent() {
                     : 'text-gray-300 hover:text-white'
                 }`}
               >
-                <FolderOpen className="w-5 h-5 md:hidden" />
+                <FolderOpen className="w-5 h-5" />
                 <span className="hidden md:inline">{t.decks.myDecks}</span>
               </button>
               <button
@@ -465,7 +465,7 @@ function DecksPageContent() {
                     : 'text-gray-300 hover:text-white'
                 }`}
               >
-                <UsersRound className="w-5 h-5 md:hidden" />
+                <UsersRound className="w-5 h-5" />
                 <span className="hidden md:inline lg:hidden">{t.decks.teamDecksShort}</span>
                 <span className="hidden lg:inline">{t.decks.teamDecksTab}</span>
               </button>

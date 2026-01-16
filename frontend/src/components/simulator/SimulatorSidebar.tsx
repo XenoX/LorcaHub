@@ -3,6 +3,50 @@ import type { CardInGame, GameAction, CardProbability } from '@/types/simulator.
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useDeckProbabilities } from '@/hooks/useDeckProbabilities';
 import { calculateDrawProbability } from '@/utils/gameSimulatorUtils';
+import inkcostIcon from '@/assets/icons/inkcost.svg';
+import {
+  Hand,
+  Trash2,
+  Shuffle,
+  Check,
+  RotateCcw,
+  ArrowLeftRight,
+  Undo2,
+  ArrowUp,
+  ArrowDown,
+  Dices,
+  ChevronRight,
+  Play,
+  Droplet,
+  Eye,
+  RotateCw,
+  Circle,
+} from 'lucide-react';
+
+// Map action types to lucide icons
+const ACTION_ICONS: Record<string, React.ElementType> = {
+  draw: Hand,
+  discard: Trash2,
+  shuffle: Shuffle,
+  mulligan_keep: Check,
+  mulligan_all: RotateCcw,
+  mulligan_partial: ArrowLeftRight,
+  return_to_hand: Undo2,
+  return_to_deck_top: ArrowUp,
+  return_to_deck_bottom: ArrowDown,
+  return_to_deck_random: Dices,
+  next_turn: ChevronRight,
+  play_card: Play,
+  play_action_card: Play,
+  ink_card: Droplet,
+  ink_top_card: Droplet,
+  scry_start: Eye,
+  scry_complete: Eye,
+  return_from_board: Undo2,
+  return_from_ink: Undo2,
+  tap_card: RotateCw,
+  untap_card: RotateCw,
+};
 
 interface SimulatorSidebarProps {
   deck: CardInGame[];
@@ -39,6 +83,17 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
 
     // Sort by cost
     return results.sort((a, b) => a.cost - b.cost);
+  }, [deck]);
+
+  // Calculate probability for non-inkable cards
+  const nonInkableProbability = useMemo(() => {
+    if (deck.length === 0) return null;
+
+    const nonInkableCount = deck.filter((card) => !card.card.inkwell).length;
+    if (nonInkableCount === 0) return null;
+
+    const probability = calculateDrawProbability(deck.length, nonInkableCount, 1);
+    return { count: nonInkableCount, probability };
   }, [deck]);
 
   // Calculate combined probability for selected cards
@@ -94,46 +149,6 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
     },
   ];
 
-  const getActionIcon = (type: GameAction['type']): string => {
-    switch (type) {
-      case 'draw':
-        return '📥';
-      case 'discard':
-        return '🗑️';
-      case 'shuffle':
-        return '🔀';
-      case 'mulligan_keep':
-        return '✅';
-      case 'mulligan_all':
-        return '🔄';
-      case 'mulligan_partial':
-        return '↔️';
-      case 'return_to_hand':
-        return '↩️';
-      case 'return_to_deck_top':
-        return '⬆️';
-      case 'return_to_deck_bottom':
-        return '⬇️';
-      case 'return_to_deck_random':
-        return '🎲';
-      case 'next_turn':
-        return '⏭️';
-      case 'play_card':
-      case 'play_action_card':
-        return '▶️';
-      case 'ink_card':
-        return '💧';
-      case 'scry_start':
-        return '👀';
-      case 'scry_complete':
-        return '✔️';
-      case 'return_from_board':
-      case 'return_from_ink':
-        return '↩️';
-      default:
-        return '•';
-    }
-  };
 
   const getActionColor = (type: GameAction['type']): string => {
     switch (type) {
@@ -227,7 +242,7 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
                     {inkCostProbabilities.map(({ cost, count, probability }) => (
                       <div
                         key={cost}
-                        className="flex items-center gap-1.5 px-2 py-1 bg-gray-700 rounded-lg"
+                        className="flex items-center gap-1.5 px-2 py-1 bg-gray-700 rounded-lg h-[34px]"
                         title={`${count} ${count > 1 ? (t.simulator?.cards || 'cards') : (t.simulator?.card || 'card')}`}
                       >
                         <span className="w-5 h-5 flex items-center justify-center bg-blue-600 rounded-full text-xs font-bold text-white">
@@ -238,6 +253,17 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
                         </span>
                       </div>
                     ))}
+                    {nonInkableProbability && (
+                      <div
+                        className="flex items-center gap-1.5 px-2 py-1 bg-gray-700 rounded-lg h-[34px]"
+                        title={`${nonInkableProbability.count} ${nonInkableProbability.count > 1 ? (t.simulator?.cards || 'cards') : (t.simulator?.card || 'card')} - ${t.simulator?.mulliganNonInkable || 'Non-inkable'}`}
+                      >
+                        <img src={inkcostIcon} alt="" className="w-5 h-5 opacity-50" />
+                        <span className="text-sm font-semibold text-purple-400">
+                          {nonInkableProbability.probability.toFixed(0)}%
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -392,26 +418,30 @@ export function SimulatorSidebar({ deck, discard, history, onDiscardCardClick }:
               </p>
             ) : (
               <div className="space-y-1">
-                {[...history].reverse().map((action, index) => (
-                  <div
-                    key={history.length - index}
-                    className="flex items-start gap-2 p-2 bg-gray-700/50 rounded hover:bg-gray-700 transition-colors"
-                  >
-                    <span className="text-lg flex-shrink-0 leading-none">{getActionIcon(action.type)}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-baseline gap-2">
-                        <span className={`text-sm ${getActionColor(action.type)}`}>
-                          {getActionText(action)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-gray-500">
-                          {t.simulator?.turn || 'Turn'} {action.turn}
-                        </span>
+                {[...history].reverse().map((action, index) => {
+                  const Icon = ACTION_ICONS[action.type] || Circle;
+                  const colorClass = getActionColor(action.type);
+                  return (
+                    <div
+                      key={history.length - index}
+                      className="flex items-start gap-2 p-2 bg-gray-700/50 rounded hover:bg-gray-700 transition-colors"
+                    >
+                      <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${colorClass}`} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-baseline gap-2">
+                          <span className={`text-sm ${colorClass}`}>
+                            {getActionText(action)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-gray-500">
+                            {t.simulator?.turn || 'Turn'} {action.turn}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </>
