@@ -3,7 +3,7 @@ import html2canvas from 'html2canvas';
 import type { Tournament, TournamentStanding } from '../../types/tournament.types';
 import { translations } from '../../i18n/translations';
 import type { Language } from '../../i18n/translations';
-import { MapPin, Layers, DollarSign, User, Printer, Clock, FileCheck, Hash, Wifi, Store } from 'lucide-react';
+import { MapPin, Layers, DollarSign, Printer, Clock, FileCheck, Hash, Wifi, Store, Swords } from 'lucide-react';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import amberIcon from '@/assets/icons/colors/amber.svg';
 import amethystIcon from '@/assets/icons/colors/amethyst.svg';
@@ -226,6 +226,18 @@ export function TournamentImageExporter({
     });
   };
 
+  // Format time with timezone
+  const formatTime = (date: Date) => {
+    const d = new Date(date);
+    const time = d.toLocaleTimeString(language, {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    // Get timezone abbreviation
+    const timezone = d.toLocaleTimeString(language, { timeZoneName: 'short' }).split(' ').pop() || '';
+    return `${time} (${timezone})`;
+  };
+
   // Get top 8 players from standings
   const getTop8 = () => {
     if (!standings || standings.length === 0) return [];
@@ -336,14 +348,14 @@ export function TournamentImageExporter({
         </div>
 
         {/* Content */}
-        <div style={{ padding: 32, position: 'relative', zIndex: 1 }}>
+        <div style={{ padding: '16px 32px 32px 32px', position: 'relative', zIndex: 1 }}>
           {/* Tournament Name */}
           <h1
             style={{
               color: '#FFFFFF',
               fontSize: 40,
               fontWeight: 800,
-              marginBottom: 16,
+              marginBottom: tournament.organizedBy ? 8 : 16,
               marginTop: 0,
               lineHeight: 1.2,
               textShadow: '0 2px 20px rgba(0,0,0,0.3)',
@@ -352,10 +364,22 @@ export function TournamentImageExporter({
             {tournament.name}
           </h1>
 
+          {/* Organizer (if set) */}
+          {tournament.organizedBy && (
+            <div style={{ marginBottom: 16 }}>
+              <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 18 }}>
+                {language === 'fr' ? 'Organisé par' : 'Organized by'} <span style={{ color: '#93C5FD', fontWeight: 600 }}>{tournament.organizedBy}</span>
+              </span>
+            </div>
+          )}
+
           {/* Date, Format, Match Format and Players count */}
           <div style={{ marginBottom: 24 }}>
             <span style={{ color: '#FCD34D', fontSize: 20, fontWeight: 500 }}>
-              {formatDate(tournament.startDate)} • {tournament.format} • {tournament.matchFormat}
+              {formatDate(tournament.startDate)}
+              {!isCompleted && ` • ${formatTime(tournament.startDate)}`}
+              {' • '}{tournament.format}
+              {isCompleted && ` • ${tournament.matchFormat}`}
               {isCompleted && standings && standings.length > 0 && ` • ${standings.length} ${t.tournaments.list?.players || 'players'}`}
               {!isCompleted && ` • ${tournament.maxPlayers} ${t.tournaments.list?.players || 'players'}`}
             </span>
@@ -395,6 +419,15 @@ export function TournamentImageExporter({
                   valueColor="#C4B5FD"
                 />
 
+                {/* Match Format */}
+                <InfoCard
+                  icon={<Swords style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
+                  iconBackground="linear-gradient(135deg, #EC4899, #DB2777)"
+                  label={language === 'fr' ? 'Format matchs' : 'Match format'}
+                  value={tournament.matchFormat}
+                  valueColor="#F9A8D4"
+                />
+
                 {/* Play type */}
                 <InfoCard
                   icon={tournament.playType === 'REMOTE' ? <Wifi style={{ width: 24, height: 24, color: '#FFFFFF' }} /> : <Store style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
@@ -412,17 +445,6 @@ export function TournamentImageExporter({
                   value={tournament.entryFee ? `${tournament.entryFee}€` : (language === 'fr' ? 'Gratuit' : 'Free')}
                   valueColor="#6EE7B7"
                 />
-
-                {/* Organizer */}
-                {tournament.organizedBy && (
-                  <InfoCard
-                    icon={<User style={{ width: 24, height: 24, color: '#FFFFFF' }} />}
-                    iconBackground="linear-gradient(135deg, #3B82F6, #2563EB)"
-                    label={language === 'fr' ? 'Organisateur' : 'Organizer'}
-                    value={tournament.organizedBy}
-                    valueColor="#93C5FD"
-                  />
-                )}
 
                 {/* Proxies */}
                 <InfoCard
@@ -707,7 +729,6 @@ export function TournamentImageExporter({
           <div
             style={{
               paddingTop: 24,
-              borderTop: '1px solid rgba(255,255,255,0.1)',
               textAlign: 'center',
             }}
           >
