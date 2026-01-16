@@ -51,7 +51,7 @@ import { useDeckFilters } from '../hooks/useDeckFilters';
 import { useIsMobileDevice } from '../hooks/useIsMobileDevice';
 import { useInfiniteCardScroll } from '../hooks/useInfiniteCardScroll';
 import { useDeckModifications } from '../hooks/useDeckModifications';
-import { LORCANA_COLORS, SortOrder } from '../types/card.types';
+import { LORCANA_COLORS, SortOrder, CardRarity } from '../types/card.types';
 import type { Card, CardFilters } from '../types/card.types';
 import { DECK_ARCHETYPES, type UpdateDeckRequest } from '../types/deck.types';
 import { SlidePanel } from '../components/common/SlidePanel';
@@ -347,6 +347,23 @@ export function DeckBuilderPage() {
       foilQuantity: c.foilQuantity
     }]));
   }, [userCollection]);
+
+  // Create default filters for the add cards panel reset button
+  // These filters represent the "base state" for the deck builder
+  const defaultFilters = useMemo((): Partial<CardFilters> | undefined => {
+    if (!deck) return undefined;
+    return {
+      colors: deck.colors.length > 0 ? deck.colors : undefined,
+      format: deck.format,
+      rarities: [
+        CardRarity.COMMON,
+        CardRarity.UNCOMMON,
+        CardRarity.RARE,
+        CardRarity.SUPER_RARE,
+        CardRarity.LEGENDARY,
+      ],
+    };
+  }, [deck]);
 
   // Fetch all sets for set names (used for sorting by chapter)
   const { data: sets = [] } = useQuery({
@@ -3949,6 +3966,7 @@ export function DeckBuilderPage() {
             nonCoreSetsWarning={nonCoreSetsWarning?.filter((s): s is NonNullable<typeof s> => s !== undefined).map(s => ({ name: s.name }))}
             autoFocus={isAddPanelOpen}
             collectionMap={collectionMap}
+            defaultFilters={defaultFilters}
           />
         </SlidePanel>
       )}

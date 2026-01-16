@@ -17,15 +17,14 @@ export function useInfiniteCardScroll({ filters, enabled }: UseInfiniteCardScrol
   const isLoadingRef = useRef(false);
   const allCardsLengthRef = useRef(0);
 
-  // Exclude client-side only filters from the API query
-  // Use JSON.stringify for stable comparison to avoid re-fetches when showOnlyOwned toggles
+  // Use JSON.stringify for stable comparison
+  // showOnlyOwned is now handled by the backend
   const apiFiltersKey = useMemo(() => {
-    const { showOnlyOwned, ...rest } = filters;
-    return JSON.stringify(rest);
+    return JSON.stringify(filters);
   }, [filters]);
 
   const apiFilters = useMemo(() => {
-    return JSON.parse(apiFiltersKey) as Omit<CardFilters, 'showOnlyOwned'>;
+    return JSON.parse(apiFiltersKey) as CardFilters;
   }, [apiFiltersKey]);
 
   // Fetch available cards
@@ -37,7 +36,7 @@ export function useInfiniteCardScroll({ filters, enabled }: UseInfiniteCardScrol
 
   // Reset allCards when API filters change (except offset)
   const resetKey = useMemo(() => {
-    const { showOnlyOwned, offset, ...rest } = filters;
+    const { offset, ...rest } = filters;
     return JSON.stringify(rest);
   }, [filters]);
 

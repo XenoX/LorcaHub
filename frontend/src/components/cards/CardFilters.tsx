@@ -34,6 +34,8 @@ interface CardFiltersProps {
   };
   // Show "owned cards only" filter (for deck builder)
   showOwnedFilter?: boolean;
+  // Default filters for reset (deck builder context)
+  defaultFilters?: Partial<CardFilters>;
 }
 
 // Helper to convert CardFilters to SelectedFilter[]
@@ -85,7 +87,7 @@ function filtersToSelectedFilters(filters: CardFilters, t: Record<string, unknow
   return selected;
 }
 
-export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, openFiltersUpward, displayOptions, showOwnedFilter }: CardFiltersProps) {
+export function CardFiltersComponent({ filters, onChange, autoFocus, useContainerQueries, openFiltersUpward, displayOptions, showOwnedFilter, defaultFilters }: CardFiltersProps) {
   const { t, language } = useLanguage();
   // Filtres avancés cachés par défaut
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -240,17 +242,68 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
     return count;
   };
 
-  // Compter tous les filtres actifs (y compris la recherche)
+  // Helper to check if arrays are equal (for comparing filter arrays)
+  const arraysEqual = (a: unknown[] | undefined, b: unknown[] | undefined) => {
+    if (!a && !b) return true;
+    if (!a || !b) return false;
+    if (a.length !== b.length) return false;
+    const sortedA = [...a].sort();
+    const sortedB = [...b].sort();
+    return sortedA.every((val, i) => val === sortedB[i]);
+  };
+
+  // Check if a filter value differs from its default
+  const isFilterDifferentFromDefault = (key: keyof CardFilters, value: unknown) => {
+    if (!defaultFilters) return !!value;
+    const defaultValue = defaultFilters[key];
+
+    // Handle array comparisons
+    if (Array.isArray(value) || Array.isArray(defaultValue)) {
+      return !arraysEqual(value as unknown[] | undefined, defaultValue as unknown[] | undefined);
+    }
+
+    // Handle undefined/null cases
+    if (value === undefined || value === null) {
+      return defaultValue !== undefined && defaultValue !== null;
+    }
+    if (defaultValue === undefined || defaultValue === null) {
+      return true;
+    }
+
+    return value !== defaultValue;
+  };
+
+  // Compter tous les filtres actifs (y compris la recherche), excluding defaults
   const countAllFilters = () => {
-    let count = countAdvancedFilters();
+    let count = 0;
+
+    // Count advanced filters that differ from defaults
+    if (isFilterDifferentFromDefault('colors', filters.colors)) count++;
+    if (filters.bicolorOnly) count++;
+    if (isFilterDifferentFromDefault('rarities', filters.rarities)) count++;
+    if (filters.costs && filters.costs.length > 0) count++;
+    if (filters.inkwell !== undefined) count++;
+    if (filters.types && filters.types.length > 0) count++;
+    if (filters.includeSongs) count++;
+    if (isFilterDifferentFromDefault('format', filters.format)) count++;
+    if (filters.setCodes && filters.setCodes.length > 0) count++;
+    if (filters.strength) count++;
+    if (filters.willpower) count++;
+    if (filters.lore) count++;
+
+    // Count search filters
     if (filters.query) count++;
     if (filters.keyword) count++;
     if (filters.subtypes && filters.subtypes.length > 0) count++;
     if (filters.licenses && filters.licenses.length > 0) count++;
+
+    // Count showOnlyOwned
+    if (filters.showOnlyOwned) count++;
+
     return count;
   };
 
-  // Reset tous les filtres
+  // Reset tous les filtres (to default filters if provided)
   const handleReset = () => {
     setSelectedFilters([]);
     onChange({
@@ -260,6 +313,8 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
       sortOrder: filters.sortOrder,
       sortBy: filters.sortBy,
       minimal: filters.minimal,
+      // Apply default filters if provided
+      ...(defaultFilters || {}),
     });
   };
 
@@ -583,8 +638,9 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
 
   // Contenu de la barre de recherche principale
   const searchBarContent = (
-    <div className="flex gap-2 items-center">
-      <div className="flex-1">
+    <div className="flex flex-wrap gap-2 items-center">
+      {/* Barre de recherche - pleine largeur quand réduit */}
+      <div className="w-full @[400px]/filters:w-auto @[400px]/filters:flex-1">
         <CardSearchAutocomplete
           selectedFilters={selectedFilters}
           onFiltersChange={handleFiltersChange}
@@ -595,68 +651,71 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
         />
       </div>
 
-      {/* Bouton "Mes cartes" (filtre collection) */}
-      {showOwnedFilter && (
-        <button
-          onClick={() => onChange({ ...filters, showOnlyOwned: !filters.showOnlyOwned })}
-          className={`flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
-            filters.showOnlyOwned
-              ? 'bg-green-600 border border-green-500 text-white'
-              : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
-          }`}
-          title={t.decks?.showOnlyOwned || 'My cards only'}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-          </svg>
-        </button>
-      )}
+      {/* Boutons - sur nouvelle ligne quand réduit */}
+      <div className="w-full @[400px]/filters:w-auto flex gap-2 justify-end">
+        {/* Bouton "Mes cartes" (filtre collection) */}
+        {showOwnedFilter && (
+          <button
+            onClick={() => onChange({ ...filters, showOnlyOwned: !filters.showOnlyOwned })}
+            className={`flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
+              filters.showOnlyOwned
+                ? 'bg-green-600 border border-green-500 text-white'
+                : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+            }`}
+            title={t.decks?.showOnlyOwned || 'My cards only'}
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+          </button>
+        )}
 
-      {/* Bouton Filtres avancés - Icône + badge */}
-      <div className="relative">
-        <button
-          onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-          className={`flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
-            showAdvancedFilters || advancedFiltersCount > 0
-              ? 'bg-gray-800 border border-purple-500/50 text-white'
-              : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
-          }`}
-          aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
-        >
-          <Filter className="w-4 h-4" />
-        </button>
-        {advancedFiltersCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-4 h-4 bg-purple-600 text-white text-[10px] font-bold rounded-full">
-            {advancedFiltersCount}
-          </span>
+        {/* Bouton Filtres avancés - Icône + badge */}
+        <div className="relative">
+          <button
+            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+            className={`flex items-center justify-center px-3 py-3 rounded-lg text-sm font-medium transition-all ${
+              showAdvancedFilters || advancedFiltersCount > 0
+                ? 'bg-gray-800 border border-purple-500/50 text-white'
+                : 'bg-gray-800 border border-gray-700 text-gray-300 hover:border-gray-600 hover:text-white'
+            }`}
+            aria-label={showAdvancedFilters ? t.filters?.collapse || 'Collapse' : t.filters?.expand || 'Expand'}
+          >
+            <Filter className="w-4 h-4" />
+          </button>
+          {advancedFiltersCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-4 h-4 bg-purple-600 text-white text-[10px] font-bold rounded-full">
+              {advancedFiltersCount}
+            </span>
+          )}
+        </div>
+
+        {/* Bouton Reset */}
+        {countAllFilters() > 0 && (
+          <button
+            onClick={handleReset}
+            className="flex items-center justify-center px-3 py-3 rounded-lg transition-all bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
+            aria-label={t.filters?.reset || 'Reset'}
+            title={t.filters?.reset || 'Reset'}
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        )}
+
+        {/* Bouton Options d'affichage */}
+        {displayOptions && (
+          <CardDisplayOptionsDropdown
+            limit={displayOptions.limit}
+            sortBy={displayOptions.sortBy}
+            sortOrder={displayOptions.sortOrder}
+            onLimitChange={displayOptions.onLimitChange}
+            onSortByChange={displayOptions.onSortByChange}
+            onSortOrderChange={displayOptions.onSortOrderChange}
+            showLimitOption={displayOptions.showLimitOption}
+            openUpward={displayOptions.openUpward}
+          />
         )}
       </div>
-
-      {/* Bouton Reset */}
-      {countAllFilters() > 0 && (
-        <button
-          onClick={handleReset}
-          className="flex items-center justify-center px-3 py-3 rounded-lg transition-all bg-transparent border border-orange-500 text-orange-500 hover:bg-orange-500/10"
-          aria-label={t.filters?.reset || 'Reset'}
-          title={t.filters?.reset || 'Reset'}
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
-      )}
-
-      {/* Bouton Options d'affichage */}
-      {displayOptions && (
-        <CardDisplayOptionsDropdown
-          limit={displayOptions.limit}
-          sortBy={displayOptions.sortBy}
-          sortOrder={displayOptions.sortOrder}
-          onLimitChange={displayOptions.onLimitChange}
-          onSortByChange={displayOptions.onSortByChange}
-          onSortOrderChange={displayOptions.onSortOrderChange}
-          showLimitOption={displayOptions.showLimitOption}
-          openUpward={displayOptions.openUpward}
-        />
-      )}
     </div>
   );
 
