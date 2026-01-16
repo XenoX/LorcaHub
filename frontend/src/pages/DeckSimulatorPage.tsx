@@ -7,7 +7,7 @@ import { deckService } from '../services/deckService';
 import { Header } from '../components/layout/Header';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useGameSimulator } from '../hooks/useGameSimulator';
-import { useIsMobile } from '../hooks/useIsMobile';
+import { useSimulatorDragMode } from '../hooks/useSimulatorDragMode';
 import { useSimulatorShortcuts } from '../hooks/useSimulatorShortcuts';
 import { matchesShortcut } from '../types/keyboardShortcuts';
 import { isActionCard } from '../utils/gameSimulatorUtils';
@@ -26,7 +26,9 @@ export function DeckSimulatorPage() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
+  const { useDragMode } = useSimulatorDragMode();
+  // isMobile means "use click mode" (opposite of drag mode)
+  const isMobile = !useDragMode;
 
   // State for action card animation
   const [animatingCard, setAnimatingCard] = useState<CardInGame | null>(null);
@@ -413,6 +415,7 @@ export function DeckSimulatorPage() {
           <div className="container mx-auto px-4 py-8 max-w-full">
             <SimulatorHeader
               deckName={deck.name}
+              deckColors={deck.colors}
               turnCounter={state.turnCounter}
               loreCounter={loreCounter}
               onLoreIncrement={() => setLoreCounter(prev => prev + 1)}
@@ -478,6 +481,7 @@ export function DeckSimulatorPage() {
             isOpen={state.phase === 'starting'}
             allCards={state.deck}
             onComplete={actions.completeStartingHand}
+            onClose={handleBack}
           />
 
           {/* Mulligan Modal */}
@@ -486,6 +490,7 @@ export function DeckSimulatorPage() {
             hand={state.hand}
             deck={state.deck}
             onComplete={actions.completeMulligan}
+            onBack={actions.goBackToStarting}
             shortcuts={shortcuts}
           />
 
