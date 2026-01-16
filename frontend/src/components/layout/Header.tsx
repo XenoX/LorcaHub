@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator } from 'lucide-react';
 import { FR, GB, DE, IT } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -127,38 +127,41 @@ export function Header() {
               {openDropdown === 'cards' && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={closeDropdown}></div>
-                  <div className="absolute left-0 mt-2 w-48 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
+                  <div className="absolute left-0 mt-2 w-56 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
                     <Link
                       to="/cards"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActive('/cards')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <Layers className="w-4 h-4" />
                       {t.nav.allCards}
                     </Link>
                     <Link
                       to="/popular-cards"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActive('/popular-cards')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <TrendingUp className="w-4 h-4" />
                       {t.popularCards.title}
                     </Link>
                     <Link
                       to="/collection"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActivePath('/collection')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <Library className="w-4 h-4" />
                       {t.nav.myCollection}
                     </Link>
                   </div>
@@ -192,25 +195,28 @@ export function Header() {
               {openDropdown === 'decks' && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={closeDropdown}></div>
-                  <div className="absolute left-0 mt-2 w-48 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
+                  <div className="absolute left-0 mt-2 w-56 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
                     <Link
                       to="/decks?tab=community"
                       onClick={closeDropdown}
-                      className="block px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                      className="flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                     >
+                      <Globe className="w-4 h-4" />
                       {t.nav.communityDecks}
                     </Link>
                     <button
                       onClick={handleMyDecksClick}
-                      className="w-full text-left px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                      className="w-full text-left flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                     >
+                      <FolderOpen className="w-4 h-4" />
                       {t.nav.myDecks}
                     </button>
                     <Link
                       to="/decks?tab=teamDecks"
                       onClick={closeDropdown}
-                      className="block px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                      className="flex items-center gap-2 px-4 py-3 text-sm text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                     >
+                      <UsersRound className="w-4 h-4" />
                       {t.decks.teamDecksTab}
                     </Link>
                   </div>
@@ -244,27 +250,29 @@ export function Header() {
               {openDropdown === 'esport' && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={closeDropdown}></div>
-                  <div className="absolute left-0 mt-2 w-48 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
+                  <div className="absolute left-0 mt-2 w-56 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
                     <Link
                       to="/teams"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActivePath('/teams')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <Users className="w-4 h-4" />
                       {t.nav.teams}
                     </Link>
                     <Link
                       to="/tournaments"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActivePath('/tournaments')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <Trophy className="w-4 h-4" />
                       {t.nav.tournaments}
                     </Link>
                   </div>
@@ -298,49 +306,53 @@ export function Header() {
               {openDropdown === 'tools' && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={closeDropdown}></div>
-                  <div className="absolute left-0 mt-2 w-48 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
+                  <div className="absolute left-0 mt-2 w-56 bg-gray-900 rounded-lg shadow-xl border border-amber-500/20 z-20 overflow-hidden">
                     <Link
                       to="/tools/proxy"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActive('/tools/proxy')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <Printer className="w-4 h-4" />
                       {t.nav.proxy}
                     </Link>
                     <Link
                       to="/tools/simulator"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActive('/tools/simulator')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <Dices className="w-4 h-4" />
                       {t.nav.simulator}
                     </Link>
                     <Link
                       to="/tools/tracker"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActive('/tools/tracker')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <BarChart3 className="w-4 h-4" />
                       {t.nav.deckTracker}
                     </Link>
                     <Link
                       to="/tools/lore-counter"
                       onClick={closeDropdown}
-                      className={`block px-4 py-3 text-sm transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
                         isActive('/tools/lore-counter')
                           ? 'bg-amber-500/20 text-amber-300'
                           : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                       }`}
                     >
+                      <Calculator className="w-4 h-4" />
                       {t.nav.loreCounter}
                     </Link>
                   </div>
@@ -586,34 +598,37 @@ export function Header() {
                       <Link
                         to="/cards"
                         onClick={() => closeMobileMenu()}
-                        className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                           isActive('/cards')
                             ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                             : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                         }`}
                       >
+                        <Layers className="w-4 h-4" />
                         {t.nav.allCards}
                       </Link>
                       <Link
                         to="/popular-cards"
                         onClick={() => closeMobileMenu()}
-                        className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                           isActive('/popular-cards')
                             ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                             : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                         }`}
                       >
+                        <TrendingUp className="w-4 h-4" />
                         {t.popularCards.title}
                       </Link>
                       <Link
                         to="/collection"
                         onClick={() => closeMobileMenu()}
-                        className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                           isActivePath('/collection')
                             ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                             : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                         }`}
                       >
+                        <Library className="w-4 h-4" />
                         {t.nav.myCollection}
                       </Link>
                     </div>
@@ -626,8 +641,9 @@ export function Header() {
                       <Link
                         to="/decks?tab=community"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
+                        <Globe className="w-4 h-4" />
                         {t.nav.communityDecks}
                       </Link>
                       <button
@@ -635,19 +651,24 @@ export function Header() {
                           closeMobileMenu();
                           handleMyDecksClick();
                         }}
-                        className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200 text-left"
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200 text-left"
                       >
+                        <FolderOpen className="w-4 h-4" />
                         {t.nav.myDecks}
                       </button>
                       <Link
                         to="/decks?tab=teamDecks"
                         onClick={() => closeMobileMenu()}
-                        className="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-300 hover:bg-amber-500/10 hover:text-amber-300 transition-all duration-200"
                       >
+                        <UsersRound className="w-4 h-4" />
                         {t.decks.teamDecksTab}
                       </Link>
                     </div>
                   </div>
+
+                  {/* Separator */}
+                  <div className="border-t border-amber-500/10 my-1"></div>
 
                   {/* Tournois - Direct Link */}
                   <Link
@@ -673,9 +694,7 @@ export function Header() {
                         : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                     }`}
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                    </svg>
+                    <Calculator className="w-4 h-4" />
                     {t.nav.loreCounter}
                   </Link>
 
@@ -700,45 +719,49 @@ export function Header() {
                         <Link
                           to="/teams"
                           onClick={() => closeMobileMenu()}
-                          className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                             isActivePath('/teams')
                               ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                               : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                           }`}
                         >
+                          <Users className="w-4 h-4" />
                           {t.nav.teams}
                         </Link>
                         <Link
                           to="/tools/proxy"
                           onClick={() => closeMobileMenu()}
-                          className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                             isActive('/tools/proxy')
                               ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                               : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                           }`}
                         >
+                          <Printer className="w-4 h-4" />
                           {t.nav.proxy}
                         </Link>
                         <Link
                           to="/tools/simulator"
                           onClick={() => closeMobileMenu()}
-                          className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                             isActive('/tools/simulator')
                               ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                               : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                           }`}
                         >
+                          <Dices className="w-4 h-4" />
                           {t.nav.simulator}
                         </Link>
                         <Link
                           to="/tools/tracker"
                           onClick={() => closeMobileMenu()}
-                          className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                             isActive('/tools/tracker')
                               ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
                               : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
                           }`}
                         >
+                          <BarChart3 className="w-4 h-4" />
                           {t.nav.deckTracker}
                         </Link>
                       </div>
@@ -747,7 +770,7 @@ export function Header() {
                 </nav>
 
                 {/* Language Selector */}
-                <div className="mb-4 pt-3 border-t border-amber-500/10">
+                <div className="mb-4">
                   <div className="grid grid-cols-4 gap-1">
                     {(['fr', 'en', 'de', 'it'] as Language[]).map((lang) => (
                       <button
@@ -771,7 +794,7 @@ export function Header() {
 
                 {/* User Actions - Only for authenticated users */}
                 {isAuthenticated && user && (
-                  <div className="pt-3 border-t border-amber-500/10">
+                  <div className="pt-3">
                     <div className="flex flex-col gap-1">
                       <Link
                         to="/profile/tournaments"
