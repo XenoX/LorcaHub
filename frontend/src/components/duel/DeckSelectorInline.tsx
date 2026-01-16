@@ -21,8 +21,6 @@ interface DeckSelectorInlineProps {
   onSelectDeck: (deckId: string) => void;
   isLoading?: boolean;
   isSelecting?: boolean;
-  autoReady?: boolean;
-  onAutoReadyChange?: (value: boolean) => void;
   disabled?: boolean;
 }
 
@@ -32,8 +30,6 @@ export function DeckSelectorInline({
   onSelectDeck,
   isLoading = false,
   isSelecting = false,
-  autoReady = true,
-  onAutoReadyChange,
   disabled = false,
 }: DeckSelectorInlineProps) {
   const { t } = useLanguage();
@@ -84,19 +80,6 @@ export function DeckSelectorInline({
       {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-white font-semibold">{t.duel.room.selectYourDeck}</h3>
-        {onAutoReadyChange && (
-          <label className="flex items-center gap-2 cursor-pointer group">
-            <input
-              type="checkbox"
-              checked={autoReady}
-              onChange={(e) => onAutoReadyChange(e.target.checked)}
-              className="w-4 h-4 rounded border-gray-600 bg-gray-700 text-purple-500 focus:ring-purple-500 focus:ring-offset-gray-800"
-            />
-            <span className="text-sm text-gray-400 group-hover:text-gray-300">
-              {t.duel.room.autoReady || 'Auto-ready'}
-            </span>
-          </label>
-        )}
       </div>
 
       {/* Deck carousel */}

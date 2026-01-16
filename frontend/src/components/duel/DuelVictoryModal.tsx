@@ -3,12 +3,15 @@ import { useLanguage } from '../../i18n/LanguageContext';
 
 interface DuelVictoryModalProps {
   claimedBy: 1 | 2;
+  claimerName?: string;
   onConfirm: () => void;
   onReject: () => void;
 }
 
-export function DuelVictoryModal({ claimedBy, onConfirm, onReject }: DuelVictoryModalProps) {
+export function DuelVictoryModal({ claimedBy, claimerName, onConfirm, onReject }: DuelVictoryModalProps) {
   const { t } = useLanguage();
+  const displayName = claimerName || String(claimedBy);
+
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
       <div className="bg-gray-800 rounded-xl p-8 max-w-md w-full border border-gray-700 text-center">
@@ -19,7 +22,7 @@ export function DuelVictoryModal({ claimedBy, onConfirm, onReject }: DuelVictory
         </h2>
 
         <p className="text-gray-400 mb-6">
-          {t.duel.victory.description.replace('{{player}}', String(claimedBy))}
+          {t.duel.victory.description.replace('{{player}}', displayName)}
         </p>
 
         <div className="flex gap-4">

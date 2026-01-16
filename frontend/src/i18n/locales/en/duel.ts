@@ -26,6 +26,11 @@ export const duel = {
     wentSecond: '2nd',
     // Create modal
     format: 'Format',
+    matchFormat: 'Match Format',
+    matchFormatDesc: 'Number of games to win the match',
+    bo1: 'Best of 1',
+    bo3: 'Best of 3',
+    bo5: 'Best of 5',
     allowSpectators: 'Allow Spectators',
     allowSpectatorsDesc: 'Let others watch the game',
     showHandsToSpectators: 'Show Hands to Spectators',
@@ -39,8 +44,18 @@ export const duel = {
     statusStartingHands: 'Starting Hands',
     statusMulligan: 'Mulligan',
     statusInProgress: 'In Progress',
+    statusBetweenGames: 'Between Games',
     statusCompleted: 'Completed',
     statusAbandoned: 'Abandoned',
+    // Match scoring
+    gameNumber: 'Game {{number}}',
+    matchScore: 'Match Score',
+    // Game history details
+    showDetails: 'Show details',
+    hideDetails: 'Hide details',
+    game: 'Game',
+    started: 'started',
+    surrender: 'surrender',
   },
 
   // Toss (who goes first)
@@ -61,6 +76,7 @@ export const duel = {
     resultManual: 'Chosen by host',
     resultAnnounced: 'First player has been decided!',
     startingGame: 'Starting game...',
+    backToDeckSelection: 'Back to deck selection',
   },
 
   // Room page
@@ -104,6 +120,7 @@ export const duel = {
     shareCodePrompt: 'Share this code to invite a player',
     cancel: 'Cancel',
     bothReady: 'Both players ready!',
+    deckChanged: 'Different deck from previous game',
   },
 
   // Header
@@ -119,6 +136,7 @@ export const duel = {
     history: 'History',
     menu: 'Menu',
     declareVictory: 'Declare Victory',
+    declareDraw: 'Declare Draw',
     surrender: 'Surrender',
     surrenderConfirm: 'Surrender?',
     surrenderDesc: 'Are you sure you want to surrender? Your opponent will win the game.',
@@ -304,19 +322,42 @@ export const duel = {
   // Victory modal
   victory: {
     title: 'Victory Claimed!',
-    description: 'Player {{player}} has declared victory. Do you confirm?',
+    description: '{{player}} has declared victory. Do you confirm?',
     reject: 'Reject',
     confirm: 'Confirm',
     rejectInfo: 'If you reject, the game will continue.',
+    rejected: 'Victory rejected',
+  },
+
+  // Draw modal
+  draw: {
+    title: 'Draw Proposed',
+    description: '{{player}} proposes a draw. Do you accept?',
+    reject: 'Decline',
+    confirm: 'Accept',
+    rejectInfo: 'If you decline, the game will continue.',
+    button: 'Declare Draw',
+    result: 'Draw',
+    pending: 'Waiting for opponent to confirm draw...',
+    rejected: 'Draw rejected',
   },
 
   // Game end screen
   gameEnd: {
     victory: 'Victory!',
     defeat: 'Defeat',
+    draw: 'Draw',
     surrenderReason: 'Game ended by surrender',
     completedReason: 'Game completed',
+    drawReason: 'Game ended in a draw',
     backToLobby: 'Back to Lobby',
+    nextGame: 'Next Game',
+    matchScore: 'Match Score',
+    matchComplete: 'Match Complete',
+    matchVictory: 'Match Won!',
+    matchDefeat: 'Match Lost',
+    matchDraw: 'Match Tied',
+    deckChanged: '{{player}} changed their deck',
   },
 
   // Mulligan modal
@@ -333,6 +374,7 @@ export const duel = {
     mulliganAndStart: 'Mulligan & Start',
     confirmReady: 'Ready',
     gameStarting: 'Starting in',
+    bothReady: 'Both players are ready!',
   },
 
   // Starting hand modal
@@ -425,6 +467,9 @@ export const duel = {
     declaredVictory: 'declared victory',
     confirmedVictory: 'confirmed victory',
     rejectedVictory: 'rejected victory claim',
+    declaredDraw: 'proposed a draw',
+    confirmedDraw: 'accepted the draw',
+    rejectedDraw: 'declined the draw',
     boostedFromDeck: 'boosted {{card}} from deck',
     boostedFromHand: 'boosted {{card}} from hand',
     boostedFromDiscard: 'boosted {{card}} from discard',
@@ -560,8 +605,13 @@ export const duel = {
     opponentDrewCard: '{{player}} drew a card',
     opponentScrying: '{{player}} is looking at top {{count}} card(s)',
     victoryRejected: 'Victory claim was rejected',
+    drawRejected: 'Draw proposal was declined',
+    drawClaimed: '{{player}} proposes a draw',
     gameEndedSurrender: 'Game ended by surrender',
+    gameEndedDraw: 'Game ended in a draw',
     gameCompleted: 'Game completed!',
+    nextGameReady: 'Next game ready - Game {{number}}',
+    deckChangedBy: '{{player}} changed their deck',
     opponentChoseHand: '{{player}} chose {{count}} card(s) from your hand',
     opponentTargetedBoard: '{{player}} targeted {{count}} card(s) on your board',
     opponentRevealedHand: '{{player}} revealed their entire hand ({{count}} cards)',

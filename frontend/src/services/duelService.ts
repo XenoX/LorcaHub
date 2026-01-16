@@ -149,6 +149,13 @@ export async function processToss(
   return response.data;
 }
 
+/**
+ * Go back to deck selection from TOSS phase (host only)
+ */
+export async function backToDeckSelection(roomId: string): Promise<void> {
+  await api.post(`${BASE_URL}/${roomId}/back-to-deck-selection`);
+}
+
 // ============================================
 // GAME STATE
 // ============================================
@@ -677,6 +684,31 @@ export async function respondToVictoryClaim(
   confirm: boolean
 ): Promise<void> {
   await api.post(`${BASE_URL}/${roomId}/victory-response`, { confirm });
+}
+
+/**
+ * Declare draw (requires opponent confirmation)
+ */
+export async function declareDraw(roomId: string): Promise<void> {
+  await api.post(`${BASE_URL}/${roomId}/declare-draw`);
+}
+
+/**
+ * Respond to draw claim
+ */
+export async function respondToDrawClaim(
+  roomId: string,
+  confirm: boolean
+): Promise<void> {
+  await api.post(`${BASE_URL}/${roomId}/draw-response`, { confirm });
+}
+
+/**
+ * Prepare next game in match (BO3/BO5)
+ */
+export async function prepareNextGame(roomId: string): Promise<DuelRoom> {
+  const response = await api.post<DuelRoom>(`${BASE_URL}/${roomId}/next-game`);
+  return response.data;
 }
 
 // ============================================
