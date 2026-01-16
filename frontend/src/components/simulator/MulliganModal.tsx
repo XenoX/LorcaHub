@@ -1,9 +1,17 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { CardInGame, MulliganDecision } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { calculateMulliganProbabilities } from '@/utils/gameSimulatorUtils';
 import { matchesShortcut, formatShortcut, type SimulatorShortcuts } from '@/types/keyboardShortcuts';
 import inkcostIcon from '@/assets/icons/inkcost.svg';
+import { ZoomIn, ArrowLeft } from 'lucide-react';
+
+// Detect if device is touch-based (mobile/tablet)
+const isTouchDevice = () => {
+  if (typeof window === 'undefined') return false;
+  return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+};
 
 interface MulliganModalProps {
   isOpen: boolean;
@@ -16,10 +24,11 @@ interface MulliganModalProps {
     finalDeck?: CardInGame[],
     mulliganCount?: number
   ) => void;
+  onBack?: () => void;
   shortcuts: SimulatorShortcuts;
 }
 
-export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: MulliganModalProps) {
+export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcuts }: MulliganModalProps) {
   const { t, language } = useLanguage();
   const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set());
   const [selectedProbCards, setSelectedProbCards] = useState<Set<number>>(new Set()); // globalIds for probability calculation
@@ -29,6 +38,31 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
   const [currentDeck, setCurrentDeck] = useState<CardInGame[]>(deck);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [mulliganCount, setMulliganCount] = useState(0);
+  const [newCardIds, setNewCardIds] = useState<Set<string>>(new Set()); // Track newly drawn cards
+
+  // Zoom state
+  const [zoomedCard, setZoomedCard] = useState<CardInGame | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Detect touch device on mount
+  useEffect(() => {
+    setIsMobile(isTouchDevice());
+  }, []);
+
+  // Long press handlers for mobile zoom
+  const handleZoomTouchStart = useCallback((card: CardInGame) => {
+    longPressTimerRef.current = setTimeout(() => {
+      setZoomedCard(card);
+    }, 500);
+  }, []);
+
+  const handleZoomTouchEnd = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
 
   // Reset state when modal opens/closes or when initial hand/deck changes
   useEffect(() => {
@@ -39,6 +73,8 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
       setSelectedProbCards(new Set());
       setIsPreviewMode(false);
       setMulliganCount(0);
+      setNewCardIds(new Set());
+      setZoomedCard(null);
     }
   }, [isOpen, hand, deck]);
 
@@ -53,16 +89,22 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
         return;
       }
 
-      // Mulligan selected (if cards selected and not in preview mode)
-      if (matchesShortcut(e, shortcuts.mulliganSelected) && !isPreviewMode && selectedCards.size > 0) {
-        const cardsToMulligan = currentHand.filter((card) => selectedCards.has(card.instanceId));
-        const keptCards = currentHand.filter((card) => !selectedCards.has(card.instanceId));
+      // Mulligan (if not in preview mode)
+      if (matchesShortcut(e, shortcuts.mulliganSelected) && !isPreviewMode) {
+        // If no cards selected, mulligan all cards
+        const cardsToMulligan = selectedCards.size > 0
+          ? currentHand.filter((card) => selectedCards.has(card.instanceId))
+          : currentHand;
+        const keptCards = selectedCards.size > 0
+          ? currentHand.filter((card) => !selectedCards.has(card.instanceId))
+          : [];
         const shuffled = [...currentDeck, ...cardsToMulligan].sort(() => Math.random() - 0.5);
         const drawnCards = shuffled.slice(0, cardsToMulligan.length);
         const remainingDeck = shuffled.slice(cardsToMulligan.length);
         setCurrentHand([...keptCards, ...drawnCards]);
         setCurrentDeck(remainingDeck);
         setSelectedCards(new Set());
+        setNewCardIds(new Set(drawnCards.map(c => c.instanceId)));
         setIsPreviewMode(true);
         setMulliganCount((prev) => prev + 1);
         return;
@@ -78,6 +120,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
         setCurrentHand(newHand);
         setCurrentDeck(newDeck);
         setSelectedCards(new Set());
+        setNewCardIds(new Set());
         setIsPreviewMode(false);
         return;
       }
@@ -112,10 +155,12 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
           count,
           probability: 0,
         }))
-        .sort((a, b) => b.count - a.count);
+        .sort((a, b) => a.card.cost - b.card.cost);
     }
     const cardsToMulligan = currentHand.filter((card) => selectedCards.has(card.instanceId));
-    return calculateMulliganProbabilities(currentDeck, cardsToMulligan);
+    // Sort by ink cost instead of probability
+    return calculateMulliganProbabilities(currentDeck, cardsToMulligan)
+      .sort((a, b) => a.card.cost - b.card.cost);
   }, [currentDeck, currentHand, selectedCards, isPreviewMode]);
 
   // Calculate probabilities by ink cost
@@ -199,8 +244,13 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
 
   // Calculate probability for selected cards in "By card" section
   const selectedCardsProbability = useMemo(() => {
-    if (isPreviewMode || selectedProbCards.size === 0 || selectedCards.size === 0) {
+    if (isPreviewMode || selectedProbCards.size === 0) {
       return null;
+    }
+
+    // If no cards selected for mulligan, show 0%
+    if (selectedCards.size === 0) {
+      return 0;
     }
 
     const numToDraw = selectedCards.size;
@@ -273,8 +323,13 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
   };
 
   const handleMulliganSelected = () => {
-    const cardsToMulligan = currentHand.filter((card) => selectedCards.has(card.instanceId));
-    const keptCards = currentHand.filter((card) => !selectedCards.has(card.instanceId));
+    // If no cards selected, mulligan all cards
+    const cardsToMulligan = selectedCards.size > 0
+      ? currentHand.filter((card) => selectedCards.has(card.instanceId))
+      : currentHand;
+    const keptCards = selectedCards.size > 0
+      ? currentHand.filter((card) => !selectedCards.has(card.instanceId))
+      : [];
 
     // Add mulliganed cards back to deck and shuffle
     const newDeck = shuffleArray([...currentDeck, ...cardsToMulligan]);
@@ -288,6 +343,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
     setCurrentHand([...keptCards, ...drawnCards]);
     setCurrentDeck(remainingDeck);
     setSelectedCards(new Set());
+    setNewCardIds(new Set(drawnCards.map(c => c.instanceId)));
     setIsPreviewMode(true);
     setMulliganCount((prev) => prev + 1);
   };
@@ -308,6 +364,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
     setCurrentHand(newHand);
     setCurrentDeck(newDeck);
     setSelectedCards(new Set());
+    setNewCardIds(new Set());
     setIsPreviewMode(false);
   };
 
@@ -343,6 +400,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
               const cardName = translation?.fullName || cardInstance.card.translations[0]?.fullName;
               const imageUrl = translation?.imageUrl || cardInstance.card.imageUrl;
               const isSelected = selectedCards.has(cardInstance.instanceId);
+              const isNewCard = newCardIds.has(cardInstance.instanceId);
 
               // Mulligan indicator: green = keep, orange = maybe, red = mulligan
               const { cost, inkwell } = cardInstance.card;
@@ -362,20 +420,46 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
                   <button
                     onClick={() => toggleCardSelection(cardInstance.instanceId)}
                     disabled={isPreviewMode}
-                    className={`transition-all focus:outline-none rounded-lg ${
+                    className={`relative transition-all focus:outline-none rounded-lg group ${
                       isPreviewMode
-                        ? 'cursor-default'
-                        : isSelected
-                          ? 'ring-4 ring-purple-500 scale-95 opacity-60 cursor-pointer'
-                          : 'hover:scale-105 hover:-translate-y-2 cursor-pointer'
+                        ? isNewCard
+                          ? 'cursor-default ring-4 ring-green-500'
+                          : 'cursor-default'
+                        : 'cursor-pointer'
                     }`}
                     title={isPreviewMode ? cardName : isSelected ? `Deselect ${cardName}` : `Select ${cardName}`}
                   >
                     <img
                       src={imageUrl}
                       alt={cardName}
-                      className="w-full h-auto rounded-lg shadow-lg"
+                      className={`w-full h-auto rounded-lg shadow-lg transition-all ${
+                        !isPreviewMode && isSelected
+                          ? 'grayscale-[70%] brightness-75'
+                          : !isPreviewMode
+                            ? 'group-hover:grayscale-[70%] group-hover:brightness-75'
+                            : ''
+                      }`}
                     />
+                    {/* Red cross overlay - only when selected */}
+                    {!isPreviewMode && isSelected && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <svg className="w-12 h-12 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <line x1="4" y1="4" x2="20" y2="20" />
+                          <line x1="20" y1="4" x2="4" y2="20" />
+                        </svg>
+                      </div>
+                    )}
+                    {/* Zoom button */}
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setZoomedCard(cardInstance); }}
+                      onTouchStart={isMobile ? (e) => { e.stopPropagation(); handleZoomTouchStart(cardInstance); } : undefined}
+                      onTouchEnd={isMobile ? handleZoomTouchEnd : undefined}
+                      onTouchCancel={isMobile ? handleZoomTouchEnd : undefined}
+                      className="absolute bottom-1 right-1 bg-black/60 hover:bg-black/80 rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                      title={t.simulator?.viewCard || 'View card'}
+                    >
+                      <ZoomIn className="w-4 h-4 text-white" />
+                    </button>
                   </button>
                   <div
                     className={`w-8 h-1.5 rounded-full ${indicatorColor}`}
@@ -385,6 +469,25 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
               );
             })}
           </div>
+
+          {/* Legend for mulligan indicators */}
+          {!isPreviewMode && (
+            <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-gray-400">
+              <span className="italic">{t.simulator?.mulliganIndicatorHint || 'Hint for new players:'}</span>
+              <div className="flex items-center gap-1.5">
+                <div className="w-4 h-1.5 rounded-full bg-green-500" />
+                <span>{t.simulator?.mulliganIndicatorKeep || 'Good to keep'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-4 h-1.5 rounded-full bg-orange-500" />
+                <span>{t.simulator?.mulliganIndicatorMaybe || 'Situational'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-4 h-1.5 rounded-full bg-red-500" />
+                <span>{t.simulator?.mulliganIndicatorMulligan || 'Consider mulliganing'}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Probability Display - only show when not in preview mode */}
@@ -430,7 +533,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
                     {t.simulator?.mulliganNonInkable || 'Non-inkable'}
                   </p>
                   <div
-                    className="flex items-center gap-2 bg-orange-900/30 rounded-lg px-3 py-2 border border-orange-500/50"
+                    className="flex items-center gap-2 bg-orange-900/30 rounded-lg px-3 py-2 border border-orange-500/50 h-[42px]"
                     title={`${nonInkableProbability.count} ${t.simulator?.cards || 'cards'} ${t.simulator?.inDeck || 'in deck'}`}
                   >
                     <img src={inkcostIcon} alt="" className="w-5 h-5 opacity-70" />
@@ -447,7 +550,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
                   <p className="text-sm text-gray-400 mb-2">
                     {t.simulator?.mulliganSelectedCards || 'Selected cards'} ({selectedProbCards.size})
                   </p>
-                  <div className="flex items-center gap-2 bg-gradient-to-r from-purple-900/50 to-pink-900/50 rounded-lg px-4 py-2 border border-purple-500/50">
+                  <div className="flex items-center gap-2 bg-gradient-to-r from-purple-900/50 to-pink-900/50 rounded-lg px-4 py-2 border border-purple-500/50 h-[42px]">
                     <div className="text-lg font-bold text-purple-300">
                       {selectedCardsProbability.toFixed(0)}%
                     </div>
@@ -517,12 +620,22 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
           </div>
         )}
 
-        <div className="flex flex-wrap gap-4 justify-center border-t border-gray-700 pt-6">
+        <div className="flex flex-wrap gap-3 justify-center border-t border-gray-700 pt-6">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="px-5 py-2.5 bg-gray-700 hover:bg-gray-600 text-white font-semibold rounded-lg transition-all shadow-lg flex items-center gap-2"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              {t.simulator?.back || 'Back'}
+            </button>
+          )}
+
           {isPreviewMode ? (
             <>
               <button
                 onClick={handleStartSimulation}
-                className="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl text-lg flex items-center gap-2"
+                className="px-5 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
               >
                 {t.simulator?.startSimulation || 'Start Simulation'}
                 <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.mulliganKeep)}</kbd>
@@ -530,7 +643,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
 
               <button
                 onClick={handleMulliganAgain}
-                className="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl text-lg flex items-center gap-2"
+                className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
               >
                 {t.simulator?.mulliganAgain || 'Mulligan Again'}
                 <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.mulliganAgain)}</kbd>
@@ -540,7 +653,7 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
             <>
               <button
                 onClick={handleKeepAll}
-                className="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold rounded-lg transition-all shadow-lg hover:shadow-xl text-lg flex items-center gap-2"
+                className="px-5 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold rounded-lg transition-all shadow-lg hover:shadow-xl flex items-center gap-2"
               >
                 {t.simulator?.keepAll || 'Keep All'}
                 <kbd className="px-1.5 py-0.5 text-xs bg-white/20 rounded">{formatShortcut(shortcuts.mulliganKeep)}</kbd>
@@ -548,20 +661,31 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, shortcuts }: Mul
 
               <button
                 onClick={handleMulliganSelected}
-                disabled={selectedCards.size === 0}
-                className={`px-8 py-4 font-bold rounded-lg transition-all shadow-lg text-lg flex items-center gap-2 ${
-                  selectedCards.size > 0
-                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white hover:shadow-xl'
-                    : 'bg-gray-700 text-gray-500 cursor-not-allowed'
-                }`}
+                className="px-5 py-2.5 font-semibold rounded-lg transition-all shadow-lg flex items-center gap-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white hover:shadow-xl"
               >
-                {t.simulator?.mulliganSelected || 'Mulligan Selected'} ({selectedCards.size})
-                <kbd className={`px-1.5 py-0.5 text-xs rounded ${selectedCards.size > 0 ? 'bg-white/20' : 'bg-white/10'}`}>{formatShortcut(shortcuts.mulliganSelected)}</kbd>
+                {t.simulator?.mulligan || 'Mulligan'} ({selectedCards.size > 0 ? selectedCards.size : currentHand.length})
+                <kbd className="px-1.5 py-0.5 text-xs rounded bg-white/20">{formatShortcut(shortcuts.mulliganSelected)}</kbd>
               </button>
             </>
           )}
         </div>
       </div>
+
+      {/* Zoom modal */}
+      {zoomedCard && createPortal(
+        <div
+          className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center"
+          onClick={() => setZoomedCard(null)}
+        >
+          <img
+            src={zoomedCard.card.translations.find((t) => t.language === language)?.imageUrl || zoomedCard.card.imageUrl}
+            alt={zoomedCard.card.translations.find((t) => t.language === language)?.fullName || zoomedCard.card.translations[0]?.fullName}
+            className="max-h-[80vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

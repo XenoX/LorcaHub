@@ -1,6 +1,6 @@
 import { useDroppable, useDraggable } from '@dnd-kit/core';
 import { useState, useRef } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Droplet } from 'lucide-react';
 import type { CardInGame } from '@/types/simulator.types';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useLongPress } from '@/hooks/useLongPress';
@@ -528,7 +528,7 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
             {inkZone.length === 0 ? (
               <div className="flex items-center justify-center h-full text-gray-400 text-center py-8">
                 <div>
-                  <p className="text-2xl">⚡ 0</p>
+                  <p className="text-2xl flex items-center justify-center gap-1"><Droplet className="w-6 h-6" /> 0</p>
                   <p className="text-xs mt-2">{t.simulator?.dropToInk || 'Drop a card here to ink it'}</p>
                 </div>
               </div>
@@ -537,11 +537,11 @@ export function SimulatorPlayArea({ board, inkZone, deckCount, discard, canDraw,
                 <div className="flex items-center justify-center gap-6 mb-3">
                   <div className="text-center">
                     <div className="text-sm text-gray-400">{t.simulator?.availableInk || 'Disponible'}</div>
-                    <div className="text-3xl font-bold text-green-400">⚡ {inkZone.filter(c => !c.isTapped).length}</div>
+                    <div className="text-3xl font-bold text-green-400 flex items-center justify-center gap-1"><Droplet className="w-7 h-7" /> {inkZone.filter(c => !c.isTapped).length}</div>
                   </div>
                   <div className="text-center">
                     <div className="text-sm text-gray-400">{t.simulator?.tappedInk || 'Engagée'}</div>
-                    <div className="text-3xl font-bold text-gray-500">⚡ {inkZone.filter(c => c.isTapped).length}</div>
+                    <div className="text-3xl font-bold text-gray-500 flex items-center justify-center gap-1"><Droplet className="w-7 h-7" /> {inkZone.filter(c => c.isTapped).length}</div>
                   </div>
                 </div>
 

@@ -975,6 +975,25 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
   }, [language]);
 
   /**
+   * Go back to starting hand selection (from mulligan)
+   */
+  const goBackToStarting = useCallback(() => {
+    setState((prev) => {
+      // Put all hand cards back to deck and shuffle
+      const allDeckCards = [...prev.deck, ...prev.hand];
+      const shuffledDeck = shuffleArray(allDeckCards);
+
+      return {
+        ...prev,
+        deck: shuffledDeck,
+        hand: [],
+        phase: 'starting',
+        history: [],
+      };
+    });
+  }, []);
+
+  /**
    * Reset the game
    */
   const reset = useCallback(() => {
@@ -1028,6 +1047,7 @@ export function useGameSimulator(deck: DeckWithCards | undefined, language: stri
       cancelScry,
       tapCard,
       untapCard,
+      goBackToStarting,
       reset,
     },
   };
