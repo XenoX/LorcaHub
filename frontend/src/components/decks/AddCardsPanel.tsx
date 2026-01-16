@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { CardFiltersComponent } from '../cards/CardFilters';
 import { CardWithLoader } from './CardWithLoader';
@@ -43,6 +42,9 @@ interface AddCardsPanelProps {
 
   // Collection data (for "show only owned" filter)
   collectionMap?: Map<string, { quantity: number; foilQuantity: number }>;
+
+  // Default filters for reset (deck colors, format, and standard rarities)
+  defaultFilters?: Partial<CardFilters>;
 }
 
 export function AddCardsPanel({
@@ -65,6 +67,7 @@ export function AddCardsPanel({
   nonCoreSetsWarning,
   autoFocus,
   collectionMap,
+  defaultFilters,
 }: AddCardsPanelProps) {
   const { t } = useLanguage();
   const isMobileDevice = useIsMobileDevice();
@@ -75,17 +78,8 @@ export function AddCardsPanel({
     return sum + quantity;
   }, 0);
 
-  // Filter cards if showOnlyOwned is active
-  const filteredCards = useMemo(() => {
-    if (!filters.showOnlyOwned) {
-      return cards;
-    }
-    // Filter to only show cards the user owns
-    return cards.filter(card => {
-      const owned = collectionMap?.get(card.id);
-      return owned && (owned.quantity + owned.foilQuantity) > 0;
-    });
-  }, [cards, filters.showOnlyOwned, collectionMap]);
+  // Cards are now filtered by the backend when showOnlyOwned is active
+  const filteredCards = cards;
 
   // Check if collection is empty (for showing appropriate message)
   const hasNoCollection = !collectionMap || collectionMap.size === 0;
@@ -109,6 +103,7 @@ export function AddCardsPanel({
           openUpward: isMobileDevice,
         }}
         showOwnedFilter
+        defaultFilters={defaultFilters}
       />
     </div>
   );
@@ -119,37 +114,42 @@ export function AddCardsPanel({
       {!isMobileDevice && filtersSection}
 
       {/* Deck card count indicator and undo button */}
-      <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className={`text-sm font-medium ${totalCardsInDeck >= 60 ? 'text-green-400' : 'text-gray-400'}`}>
-            {t.decks.cardsInDeck || 'Cards in deck'}: <span className="font-bold">{totalCardsInDeck}/60</span>
-          </span>
-          {/* Badge legend */}
-          <div className="flex items-center gap-1.5 text-xs text-gray-500">
-            <div className="bg-gray-800 rounded px-1.5 py-0.5 text-green-400">
-              X / Y
+      <div className="px-4 pt-3 pb-1 @container/header">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <span className={`text-sm font-medium ${totalCardsInDeck >= 60 ? 'text-green-400' : 'text-gray-400'}`}>
+              {t.decks.cardsInDeck || 'Cards in deck'}: <span className="font-bold">{totalCardsInDeck}/60</span>
+            </span>
+            {/* Badge legend - hidden when narrow */}
+            <div className="hidden @[400px]/header:flex items-center gap-1.5 text-xs text-gray-500">
+              <div className="bg-gray-800 rounded px-1.5 py-0.5 text-green-400">
+                X / Y
+              </div>
+              <span>= {t.decks?.badgeLegend || 'in deck / owned'}</span>
             </div>
-            <span>= {t.decks?.badgeLegend || 'in deck / owned'}</span>
+          </div>
+          {/* Undo button - full width on narrow panels */}
+          <div className="w-full @[400px]/header:w-auto flex justify-end">
+            <button
+              onClick={onUndo}
+              disabled={actionHistoryCount === 0}
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium rounded-lg transition-all ${
+                actionHistoryCount > 0
+                  ? 'text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600'
+                  : 'opacity-0 pointer-events-none'
+              }`}
+              title={t.common?.undo || 'Undo'}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+              </svg>
+              <span>{t.common?.undo || 'Undo'}</span>
+              <span className="bg-gray-600 text-gray-300 text-xs px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
+                {actionHistoryCount || 0}
+              </span>
+            </button>
           </div>
         </div>
-        <button
-          onClick={onUndo}
-          disabled={actionHistoryCount === 0}
-          className={`flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium rounded-lg transition-all ${
-            actionHistoryCount > 0
-              ? 'text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600'
-              : 'opacity-0 pointer-events-none'
-          }`}
-          title={t.common?.undo || 'Undo'}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-          </svg>
-          <span>{t.common?.undo || 'Undo'}</span>
-          <span className="bg-gray-600 text-gray-300 text-xs px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
-            {actionHistoryCount || 0}
-          </span>
-        </button>
       </div>
 
       {/* Warning for non-CORE sets */}

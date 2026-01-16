@@ -121,6 +121,11 @@ export const cardService = {
       params.append('minimal', 'true');
     }
 
+    // Show only cards the user owns (requires authentication)
+    if (filters.showOnlyOwned) {
+      params.append('showOnlyOwned', 'true');
+    }
+
     const response = await api.get<CardSearchResponse>('/cards/search', { params });
     return response.data;
   },
