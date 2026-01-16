@@ -18,6 +18,7 @@ export interface StateUpdate {
   activePlayer?: number;
   phase?: string;
   victoryClaimBy?: number | null;
+  drawClaimBy?: number | null;
 }
 
 export interface ChatMessage {
@@ -360,17 +361,79 @@ export class DuelSocketService {
   }
 
   /**
-   * Emit game completed
+   * Emit game completed (single game result)
    */
   static emitGameCompleted(
     roomId: string,
     winnerId: string | null,
-    reason: 'surrender' | 'victory_confirmed' | 'timeout'
+    reason: 'surrender' | 'victory_confirmed' | 'timeout' | 'draw'
   ): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:game-completed', {
       winnerId,
       reason,
+    });
+  }
+
+  /**
+   * Emit game result with match score (for BO3/BO5)
+   */
+  static emitGameResult(
+    roomId: string,
+    gameWinnerId: string | null,
+    reason: 'surrender' | 'victory_confirmed' | 'draw',
+    matchScore: { player1Wins: number; player2Wins: number; draws: number },
+    matchComplete: boolean,
+    matchWinnerId: string | null
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:game-result', {
+      gameWinnerId,
+      reason,
+      matchScore,
+      matchComplete,
+      matchWinnerId,
+    });
+  }
+
+  /**
+   * Emit draw claimed (player declares draw)
+   */
+  static emitDrawClaimed(roomId: string, claimedBy: 1 | 2): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:draw-claimed', { claimedBy });
+  }
+
+  /**
+   * Emit draw response
+   */
+  static emitDrawResponse(roomId: string, confirmed: boolean): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:draw-response', { confirmed });
+  }
+
+  /**
+   * Emit next game ready (for BO3/BO5 matches)
+   */
+  static emitNextGameReady(roomId: string, gameNumber: number): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:next-game-ready', { gameNumber });
+  }
+
+  /**
+   * Emit deck changed notification (between games)
+   */
+  static emitDeckChanged(
+    roomId: string,
+    playerNumber: 1 | 2,
+    playerId: string,
+    deckInfo: { id: string; name: string; colors: string[] }
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:deck-changed', {
+      playerNumber,
+      playerId,
+      deck: deckInfo,
     });
   }
 

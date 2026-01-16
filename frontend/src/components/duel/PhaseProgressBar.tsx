@@ -16,6 +16,7 @@ type PhaseStatus = typeof PHASES[number]['status'];
 
 const STATUS_ORDER: Record<PhaseStatus | string, number> = {
   WAITING: 0,
+  BETWEEN_GAMES: 1, // Same as DECK_SELECTION - waiting to start next game
   DECK_SELECTION: 1,
   TOSS: 2,
   STARTING_HANDS: 3,

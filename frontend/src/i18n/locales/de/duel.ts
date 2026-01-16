@@ -39,8 +39,23 @@ export const duel = {
     statusStartingHands: 'Starthände',
     statusMulligan: 'Mulligan',
     statusInProgress: 'Läuft',
+    statusBetweenGames: 'Zwischen Spielen',
     statusCompleted: 'Abgeschlossen',
     statusAbandoned: 'Abgebrochen',
+    // Match format
+    matchFormat: 'Match-Format',
+    matchFormatDesc: 'Anzahl der Spiele um das Match zu gewinnen',
+    bo1: 'Best of 1',
+    bo3: 'Best of 3',
+    bo5: 'Best of 5',
+    matchScore: 'Match-Ergebnis',
+    gameNumber: 'Spiel {{number}}',
+    // Game history details
+    showDetails: 'Details anzeigen',
+    hideDetails: 'Details ausblenden',
+    game: 'Spiel',
+    started: 'begann',
+    surrender: 'Aufgabe',
   },
 
   // Toss (who goes first)
@@ -61,6 +76,7 @@ export const duel = {
     resultManual: 'Vom Gastgeber gewählt',
     resultAnnounced: 'Der erste Spieler wurde entschieden!',
     startingGame: 'Spiel wird gestartet...',
+    backToDeckSelection: 'Zurück zur Deckauswahl',
   },
 
   // Room page
@@ -104,6 +120,7 @@ export const duel = {
     shareCodePrompt: 'Teile diesen Code, um einen Spieler einzuladen',
     cancel: 'Abbrechen',
     bothReady: 'Beide Spieler bereit!',
+    deckChanged: 'Anderes Deck als im vorherigen Spiel',
   },
 
   // Header
@@ -119,6 +136,7 @@ export const duel = {
     history: 'Verlauf',
     menu: 'Menü',
     declareVictory: 'Sieg erklären',
+    declareDraw: 'Unentschieden erklären',
     surrender: 'Aufgeben',
     surrenderConfirm: 'Aufgeben?',
     surrenderDesc: 'Bist du sicher, dass du aufgeben möchtest? Dein Gegner gewinnt das Spiel.',
@@ -304,19 +322,42 @@ export const duel = {
   // Victory modal
   victory: {
     title: 'Sieg erklärt!',
-    description: 'Spieler {{player}} hat den Sieg erklärt. Bestätigst du?',
+    description: '{{player}} hat den Sieg erklärt. Bestätigst du?',
     reject: 'Ablehnen',
     confirm: 'Bestätigen',
     rejectInfo: 'Bei Ablehnung wird das Spiel fortgesetzt.',
+    rejected: 'Sieg abgelehnt',
+  },
+
+  // Draw modal
+  draw: {
+    title: 'Unentschieden vorgeschlagen',
+    description: '{{player}} schlägt ein Unentschieden vor. Akzeptierst du?',
+    reject: 'Ablehnen',
+    confirm: 'Akzeptieren',
+    rejectInfo: 'Bei Ablehnung wird das Spiel fortgesetzt.',
+    button: 'Unentschieden erklären',
+    result: 'Unentschieden',
+    pending: 'Warten auf Bestätigung des Gegners...',
+    rejected: 'Unentschieden abgelehnt',
   },
 
   // Game end screen
   gameEnd: {
     victory: 'Sieg!',
     defeat: 'Niederlage',
+    draw: 'Unentschieden',
     surrenderReason: 'Spiel durch Aufgabe beendet',
     completedReason: 'Spiel beendet',
+    drawReason: 'Spiel endete unentschieden',
     backToLobby: 'Zurück zur Lobby',
+    nextGame: 'Nächstes Spiel',
+    matchScore: 'Match-Ergebnis',
+    matchComplete: 'Match beendet',
+    matchVictory: 'Match gewonnen!',
+    matchDefeat: 'Match verloren',
+    matchDraw: 'Match unentschieden',
+    deckChanged: '{{player}} hat das Deck gewechselt',
   },
 
   // Mulligan modal
@@ -333,6 +374,7 @@ export const duel = {
     mulliganAndStart: 'Mulligan & Starten',
     confirmReady: 'Bereit',
     gameStarting: 'Start in',
+    bothReady: 'Beide Spieler sind bereit!',
   },
 
   // Starting hand modal
@@ -425,6 +467,9 @@ export const duel = {
     declaredVictory: 'hat den Sieg erklärt',
     confirmedVictory: 'hat den Sieg bestätigt',
     rejectedVictory: 'hat die Siegeserklärung abgelehnt',
+    declaredDraw: 'hat ein Unentschieden vorgeschlagen',
+    confirmedDraw: 'hat das Unentschieden akzeptiert',
+    rejectedDraw: 'hat das Unentschieden abgelehnt',
     boostedFromDeck: 'hat {{card}} vom Deck geboostet',
     boostedFromHand: 'hat {{card}} von der Hand geboostet',
     boostedFromDiscard: 'hat {{card}} vom Ablagestapel geboostet',
@@ -605,6 +650,11 @@ export const duel = {
     host: 'Gastgeber',
     guest: 'Gast',
     roomClosed: 'Der Raum wurde vom Gastgeber geschlossen',
+    drawRejected: 'Unentschieden-Vorschlag wurde abgelehnt',
+    drawClaimed: '{{player}} schlägt ein Unentschieden vor',
+    gameEndedDraw: 'Spiel endete unentschieden',
+    nextGameReady: 'Nächstes Spiel bereit - Spiel {{number}}',
+    deckChangedBy: '{{player}} hat das Deck gewechselt',
   },
 
   // Turn overlay animations

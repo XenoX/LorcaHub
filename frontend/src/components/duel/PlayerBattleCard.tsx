@@ -1,4 +1,4 @@
-import { Crown, Swords, Check, Clock, Loader2, Users } from 'lucide-react';
+import { Crown, Swords, Check, Clock, Loader2, Users, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { ColorIcons } from '../cards/ColorIcon';
 import { Avatar } from '../common/Avatar';
@@ -15,6 +15,7 @@ interface PlayerBattleCardProps {
   onJoin?: () => void;
   isJoining?: boolean;
   hasSelectedDeck?: boolean; // True if player has selected a deck (even if deck details are hidden)
+  deckChangedWarning?: boolean; // True if player changed deck from previous game (BO3/BO5)
 }
 
 export function PlayerBattleCard({
@@ -27,6 +28,7 @@ export function PlayerBattleCard({
   onJoin,
   isJoining = false,
   hasSelectedDeck = false,
+  deckChangedWarning = false,
 }: PlayerBattleCardProps) {
   const { t } = useLanguage();
 
@@ -41,13 +43,8 @@ export function PlayerBattleCard({
       ? 'border-amber-500/30'
       : 'border-blue-500/30';
 
-  const glowClass = isReady
-    ? 'animate-pulse-glow-green'
-    : isCurrentUser
-      ? isHost
-        ? 'animate-pulse-glow-amber'
-        : 'animate-pulse-glow-blue'
-      : '';
+  // Glow animation removed per user request
+  const glowClass = '';
 
   const roleColor = isHost ? 'text-amber-400' : 'text-blue-400';
 
@@ -182,6 +179,14 @@ export function PlayerBattleCard({
                   <p className="text-gray-400">{t.duel.room.selectingDeck}</p>
                   <p className="text-xs text-gray-500">{t.duel.room.choosingDeck}</p>
                 </div>
+              </div>
+            )}
+
+            {/* Deck changed warning for BO3/BO5 */}
+            {deckChangedWarning && (deck || hasSelectedDeck) && (
+              <div className="mt-2 flex items-center gap-2 text-xs text-amber-400">
+                <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>{t.duel.room.deckChanged || 'Deck changed from previous game'}</span>
               </div>
             )}
           </div>

@@ -125,11 +125,13 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
         </div>
 
         <p className="text-gray-400 text-center mb-3 md:mb-8 text-xs md:text-base">
-          {isWaitingForOpponent
-            ? t.duel.mulligan.waitingForOpponent
-            : selectedCards.length === 0
-              ? t.duel.mulligan.selectCards
-              : t.duel.mulligan.cardsToReplace.replace('{{count}}', String(selectedCards.length))}
+          {bothReady
+            ? t.duel.mulligan.bothReady || 'Both players ready!'
+            : isWaitingForOpponent
+              ? t.duel.mulligan.waitingForOpponent
+              : selectedCards.length === 0
+                ? t.duel.mulligan.selectCards
+                : t.duel.mulligan.cardsToReplace.replace('{{count}}', String(selectedCards.length))}
         </p>
 
         {/* Show hand with selection - cards in a single row with overlap */}
@@ -152,14 +154,15 @@ export function DuelMulliganModal({ hand, isWaitingForOpponent, opponentReady, o
                 }`}
               >
                 {/* Responsive card sizes: medium on mobile, large on tablet, xlarge on desktop */}
+                {/* isLocation={false} and rotateOnZoom={false} to display locations like normal cards */}
                 <div className="block md:hidden">
-                  <DuelCard card={card} size="medium" />
+                  <DuelCard card={card} size="medium" isLocation={false} rotateOnZoom={false} />
                 </div>
                 <div className="hidden md:block lg:hidden">
-                  <DuelCard card={card} size="large" />
+                  <DuelCard card={card} size="large" isLocation={false} rotateOnZoom={false} />
                 </div>
                 <div className="hidden lg:block">
-                  <DuelCard card={card} size="xlarge" />
+                  <DuelCard card={card} size="xlarge" isLocation={false} rotateOnZoom={false} />
                 </div>
                 {/* Highlight new cards (replacements) with green glow */}
                 {isNewCard(card.instanceId) && (

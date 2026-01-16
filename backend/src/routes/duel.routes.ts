@@ -3,7 +3,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { DuelRoomService } from '../services/duel/DuelRoomService';
 import { DuelGameService } from '../services/duel/DuelGameService';
 import { DuelChatService } from '../services/duel/DuelChatService';
-import { DeckFormat } from '@prisma/client';
+import { DeckFormat, MatchFormat } from '@prisma/client';
 
 const router = express.Router();
 
@@ -56,14 +56,19 @@ router.get('/my/history', async (req: AuthRequest, res) => {
 router.post('/', async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.id;
-    const { format, allowSpectators, spectatorCanSeeHands } = req.body;
+    const { format, matchFormat, allowSpectators, spectatorCanSeeHands } = req.body;
 
     if (!format || !Object.values(DeckFormat).includes(format)) {
       return res.status(400).json({ error: 'INVALID_FORMAT' });
     }
 
+    if (matchFormat && !Object.values(MatchFormat).includes(matchFormat)) {
+      return res.status(400).json({ error: 'INVALID_MATCH_FORMAT' });
+    }
+
     const room = await DuelRoomService.createRoom(userId, {
       format,
+      matchFormat: matchFormat || MatchFormat.BO1,
       allowSpectators: allowSpectators ?? false,
       spectatorCanSeeHands: spectatorCanSeeHands ?? false,
     });
@@ -327,6 +332,25 @@ router.post('/:roomId/toss', async (req: AuthRequest, res) => {
   } catch (error: any) {
     console.error('Error processing toss:', error);
     const status = error.message === 'ONLY_HOST_CAN_TOSS' ? 403 : 400;
+    res.status(status).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/duels/:roomId/back-to-deck-selection
+ * Go back to deck selection from TOSS phase (host only)
+ */
+router.post('/:roomId/back-to-deck-selection', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.user!.id;
+
+    await DuelGameService.backToDeckSelection(roomId, userId);
+
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error('Error going back to deck selection:', error);
+    const status = error.message === 'ONLY_HOST_CAN_GO_BACK' ? 403 : 400;
     res.status(status).json({ error: error.message });
   }
 });
@@ -1339,6 +1363,57 @@ router.post('/:roomId/victory-response', async (req: AuthRequest, res) => {
     res.status(204).send();
   } catch (error: any) {
     console.error('Error responding to victory:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/duels/:roomId/declare-draw
+ * Declare draw (requires opponent confirmation)
+ */
+router.post('/:roomId/declare-draw', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.user!.id;
+
+    await DuelGameService.declareDraw(roomId, userId);
+    res.status(204).send();
+  } catch (error: any) {
+    console.error('Error declaring draw:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/duels/:roomId/draw-response
+ * Respond to draw claim
+ */
+router.post('/:roomId/draw-response', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const { confirm } = req.body;
+    const userId = req.user!.id;
+
+    await DuelGameService.respondToDrawClaim(roomId, userId, confirm);
+    res.status(204).send();
+  } catch (error: any) {
+    console.error('Error responding to draw:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/duels/:roomId/next-game
+ * Prepare next game in match (BO3/BO5)
+ */
+router.post('/:roomId/next-game', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+
+    const room = await DuelRoomService.prepareNextGame(roomId);
+    res.json(room);
+  } catch (error: any) {
+    console.error('Error preparing next game:', error);
     res.status(400).json({ error: error.message });
   }
 });

@@ -20,6 +20,7 @@ import { DuelHistory } from '../components/duel/DuelHistory';
 import { DuelMulliganModal } from '../components/duel/DuelMulliganModal';
 import { DuelScryPanel } from '../components/duel/DuelScryPanel';
 import { DuelVictoryModal } from '../components/duel/DuelVictoryModal';
+import { DuelDrawModal } from '../components/duel/DuelDrawModal';
 import { DuelMarkerModal } from '../components/duel/DuelMarkerModal';
 import { StackedCardsModal } from '../components/duel/StackedCardsModal';
 import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../components/duel/DuelKeyboardShortcutsModal';
@@ -60,10 +61,13 @@ export function DuelGamePage() {
   const isResizingRef = useRef(false);
   const [showVictoryModal, setShowVictoryModal] = useState(false);
   const [victoryClaimBy, setVictoryClaimBy] = useState<1 | 2 | null>(null);
+  const [showDrawModal, setShowDrawModal] = useState(false);
+  const [drawClaimBy, setDrawClaimBy] = useState<1 | 2 | null>(null);
   const [showMarkerModal, setShowMarkerModal] = useState(false);
   const [selectedCardsForMarker, setSelectedCardsForMarker] = useState<CardInGame[]>([]);
   const [gameEnded, setGameEnded] = useState(false);
   const [winner, setWinner] = useState<{ id: string; reason: string } | null>(null);
+  const [matchInfo, setMatchInfo] = useState<{ matchComplete: boolean; matchScore: { player1Wins: number; player2Wins: number; draws: number } } | null>(null);
   const [chosenHandCardIndices, setChosenHandCardIndices] = useState<number[]>([]);
   const [chosenHandCardInstanceIds, setChosenHandCardInstanceIds] = useState<string[]>([]); // Track by instanceId for verification
   const [chosenBoardCardIds, setChosenBoardCardIds] = useState<string[]>([]);
@@ -217,6 +221,8 @@ export function DuelGamePage() {
     surrender,
     declareVictory,
     respondToVictoryClaim,
+    declareDraw,
+    respondToDrawClaim,
     boostFromDeck,
     boostFromHand,
     boostFromDiscard,
@@ -228,6 +234,35 @@ export function DuelGamePage() {
     roomCode: code,
     onError: (error) => showToast(error, 'error'),
   });
+
+  // Restore victory/draw claim state from gameState on mount/reconnect
+  // Use a ref to track if we've done initial restoration to avoid flickering
+  const hasRestoredClaimState = useRef(false);
+
+  useEffect(() => {
+    if (!gameState || 'isSpectator' in gameState) return;
+
+    // Only restore once on initial load, socket events will handle updates after that
+    if (hasRestoredClaimState.current) return;
+
+    // Restore victory claim state from server
+    if (gameState.victoryClaimBy) {
+      hasRestoredClaimState.current = true;
+      setVictoryClaimBy(gameState.victoryClaimBy);
+      if (gameState.victoryClaimBy !== myPlayerNumber) {
+        setShowVictoryModal(true);
+      }
+    }
+
+    // Restore draw claim state from server
+    if (gameState.drawClaimBy) {
+      hasRestoredClaimState.current = true;
+      setDrawClaimBy(gameState.drawClaimBy);
+      if (gameState.drawClaimBy !== myPlayerNumber) {
+        setShowDrawModal(true);
+      }
+    }
+  }, [gameState, myPlayerNumber]);
 
   // Socket connection
   const {
@@ -607,11 +642,39 @@ export function DuelGamePage() {
       },
       onVictoryResponse: (data) => {
         if (!data.confirmed) {
-          addDuelNotification('INFO', t.duel.notificationLabels.victory);
+          addDuelNotification('INFO', t.duel.victory?.rejected || 'Victory rejected');
           setVictoryClaimBy(null);
         }
       },
+      onDrawClaimed: (data) => {
+        setDrawClaimBy(data.claimedBy);
+        if (data.claimedBy !== myPlayerNumber) {
+          setShowDrawModal(true);
+        }
+      },
+      onDrawResponse: (data) => {
+        if (!data.confirmed) {
+          addDuelNotification('INFO', t.duel.draw?.rejected || 'Draw rejected');
+          setDrawClaimBy(null);
+        }
+      },
+      onGameResult: (data) => {
+        // Game result received (victory confirmed, draw, etc.)
+        setGameEnded(true);
+        setWinner({ id: data.gameWinnerId || '', reason: data.reason });
+        setMatchInfo({ matchComplete: data.matchComplete, matchScore: data.matchScore });
+        // Reset claim states
+        setVictoryClaimBy(null);
+        setDrawClaimBy(null);
+        setShowVictoryModal(false);
+        setShowDrawModal(false);
+        addDuelNotification(
+          data.reason === 'surrender' ? 'SURRENDER' : data.reason === 'draw' ? 'GAME_END' : 'GAME_END',
+          data.reason === 'surrender' ? t.duel.notificationLabels.surrender : data.reason === 'draw' ? (t.duel.draw?.result || 'Draw') : t.duel.notificationLabels.gameEnd
+        );
+      },
       onGameCompleted: (data) => {
+        // Legacy event for backwards compatibility
         setGameEnded(true);
         setWinner({ id: data.winnerId || '', reason: data.reason });
         addDuelNotification(
@@ -735,24 +798,34 @@ export function DuelGamePage() {
   // Handle mulligan
   const handleMulligan = useCallback(async (decision: 'keep_all' | 'mulligan_all' | 'mulligan_partial', cardIds?: string[]) => {
     try {
+      // Check if opponent is already ready BEFORE calling finishMulligan
+      // This prevents the modal from flashing when the phase changes
+      const opponentWasReady = opponentMulliganReady;
+
       if (decision !== 'keep_all') {
         await processMulligan({
           type: decision,
           cardInstanceIds: cardIds,
         });
       }
+
+      // If opponent is already ready, show countdown immediately to prevent modal flash
+      if (opponentWasReady) {
+        setShowMulliganCountdown(true);
+      }
+
       // Finish mulligan for this player
       const result = await finishMulligan();
       setMyMulliganReady(true);
 
-      // If both players are ready, show countdown before starting
-      if (result.bothReady) {
+      // If both players are ready (and we didn't set it above), show countdown
+      if (result.bothReady && !opponentWasReady) {
         setShowMulliganCountdown(true);
       }
     } catch {
       // Error handled by hook
     }
-  }, [processMulligan, finishMulligan]);
+  }, [processMulligan, finishMulligan, opponentMulliganReady]);
 
   // Add notification to the duel notification bar
   const addDuelNotification = useCallback((
@@ -1205,6 +1278,16 @@ export function DuelGamePage() {
     }
   }, [respondToVictoryClaim]);
 
+  // Handle draw response
+  const handleDrawResponse = useCallback(async (confirm: boolean) => {
+    try {
+      await respondToDrawClaim(confirm);
+      setShowDrawModal(false);
+    } catch {
+      // Error handled by hook
+    }
+  }, [respondToDrawClaim]);
+
   // Determine game phase
   const phase = useMemo(() => {
     if (!gameState) return null;
@@ -1228,11 +1311,16 @@ export function DuelGamePage() {
     if (phase === 'mulligan' && myState?.hand && !originalMulliganCardIds) {
       setOriginalMulliganCardIds(new Set(myState.hand.map(c => c.instanceId)));
     }
-    // Reset when leaving mulligan phase (and countdown is done)
-    if (phase !== 'mulligan' && !showMulliganCountdown && originalMulliganCardIds) {
-      setOriginalMulliganCardIds(null);
-    }
-  }, [phase, myState?.hand, originalMulliganCardIds, showMulliganCountdown]);
+  }, [phase, myState?.hand, originalMulliganCardIds]);
+
+  // Handle game start (countdown finished)
+  const handleGameStart = useCallback(() => {
+    setShowMulliganCountdown(false);
+    // Reset mulligan-related states after the game starts
+    setOriginalMulliganCardIds(null);
+    setMyMulliganReady(false);
+    setOpponentMulliganReady(false);
+  }, []);
 
   // Keyboard shortcuts handler
   const handleShortcutAction = useCallback((action: DuelShortcutAction) => {
@@ -1310,26 +1398,29 @@ export function DuelGamePage() {
 
   // Game ended state
   if (gameEnded && winner) {
-    const isWinner = winner.id === user?.id;
+    const isDraw = winner.reason === 'draw';
+    const isWinner = !isDraw && winner.id === user?.id;
+    const matchComplete = matchInfo?.matchComplete ?? true;
+
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <SEO title="Game Over" description="Duel completed" path={`/duel/${code}/game`} />
         {isWinner && <Confetti />}
         <div className="text-center">
-          <div className={`text-6xl mb-4 ${isWinner ? 'text-green-500' : 'text-red-500'}`}>
-            {isWinner ? '🎉' : '😔'}
+          <div className={`text-6xl mb-4 ${isDraw ? 'text-yellow-500' : isWinner ? 'text-green-500' : 'text-red-500'}`}>
+            {isDraw ? '🤝' : isWinner ? '🎉' : '😔'}
           </div>
-          <h1 className={`text-4xl font-bold mb-4 ${isWinner ? 'text-green-400' : 'text-red-400'}`}>
-            {isWinner ? t.duel.gameEnd.victory : t.duel.gameEnd.defeat}
+          <h1 className={`text-4xl font-bold mb-4 ${isDraw ? 'text-yellow-400' : isWinner ? 'text-green-400' : 'text-red-400'}`}>
+            {isDraw ? t.duel.gameEnd.draw : isWinner ? t.duel.gameEnd.victory : t.duel.gameEnd.defeat}
           </h1>
           <p className="text-gray-400 mb-8">
-            {winner.reason === 'surrender' ? t.duel.gameEnd.surrenderReason : t.duel.gameEnd.completedReason}
+            {winner.reason === 'surrender' ? t.duel.gameEnd.surrenderReason : isDraw ? t.duel.gameEnd.drawReason : t.duel.gameEnd.completedReason}
           </p>
           <button
-            onClick={() => navigate('/duel')}
+            onClick={() => navigate(matchComplete ? '/duel' : `/duel/${code}`)}
             className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
           >
-            {t.duel.gameEnd.backToLobby}
+            {matchComplete ? t.duel.gameEnd.backToLobby : t.duel.gameEnd.nextGame}
           </button>
         </div>
       </div>
@@ -1351,6 +1442,7 @@ export function DuelGamePage() {
         onToggleExpanded={() => setSidebarExpanded(!sidebarExpanded)}
         onSurrender={surrender}
         onDeclareVictory={declareVictory}
+        onDeclareDraw={declareDraw}
         onToggleChat={() => {
           if (showChat) {
             setShowChat(false);
@@ -1535,7 +1627,7 @@ export function DuelGamePage() {
           isWaitingForOpponent={myMulliganReady}
           opponentReady={opponentMulliganReady}
           onComplete={handleMulligan}
-          onGameStart={() => setShowMulliganCountdown(false)}
+          onGameStart={handleGameStart}
           originalCardIds={originalMulliganCardIds || undefined}
         />
       )}
@@ -1572,8 +1664,19 @@ export function DuelGamePage() {
       {showVictoryModal && victoryClaimBy && victoryClaimBy !== myPlayerNumber && (
         <DuelVictoryModal
           claimedBy={victoryClaimBy}
+          claimerName={victoryClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
           onConfirm={() => handleVictoryResponse(true)}
           onReject={() => handleVictoryResponse(false)}
+        />
+      )}
+
+      {/* Draw claim modal */}
+      {showDrawModal && drawClaimBy && drawClaimBy !== myPlayerNumber && (
+        <DuelDrawModal
+          claimedBy={drawClaimBy}
+          claimerName={drawClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
+          onConfirm={() => handleDrawResponse(true)}
+          onReject={() => handleDrawResponse(false)}
         />
       )}
 
@@ -1820,6 +1923,14 @@ export function DuelGamePage() {
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-yellow-500" />
           <span className="text-yellow-400">Waiting for opponent to confirm victory...</span>
+        </div>
+      )}
+
+      {/* Draw claim pending indicator */}
+      {drawClaimBy === myPlayerNumber && (
+        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
+          <AlertTriangle className="w-5 h-5 text-yellow-500" />
+          <span className="text-yellow-400">{t.duel.draw?.pending || 'Waiting for opponent to confirm draw...'}</span>
         </div>
       )}
 

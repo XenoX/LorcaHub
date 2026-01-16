@@ -39,8 +39,23 @@ export const duel = {
     statusStartingHands: 'Mani iniziali',
     statusMulligan: 'Mulligan',
     statusInProgress: 'In corso',
+    statusBetweenGames: 'Tra le partite',
     statusCompleted: 'Completato',
     statusAbandoned: 'Abbandonato',
+    // Match format
+    matchFormat: 'Formato match',
+    matchFormatDesc: 'Numero di partite per vincere il match',
+    bo1: 'Best of 1',
+    bo3: 'Best of 3',
+    bo5: 'Best of 5',
+    matchScore: 'Punteggio match',
+    gameNumber: 'Partita {{number}}',
+    // Game history details
+    showDetails: 'Mostra dettagli',
+    hideDetails: 'Nascondi dettagli',
+    game: 'Partita',
+    started: 'ha iniziato',
+    surrender: 'resa',
   },
 
   // Toss (who goes first)
@@ -61,6 +76,7 @@ export const duel = {
     resultManual: 'Scelto dall\'host',
     resultAnnounced: 'Il primo giocatore è stato deciso!',
     startingGame: 'Avvio della partita...',
+    backToDeckSelection: 'Torna alla selezione del mazzo',
   },
 
   // Room page
@@ -104,6 +120,7 @@ export const duel = {
     shareCodePrompt: 'Condividi questo codice per invitare un giocatore',
     cancel: 'Annulla',
     bothReady: 'Entrambi i giocatori pronti!',
+    deckChanged: 'Mazzo diverso dalla partita precedente',
   },
 
   // Header
@@ -119,6 +136,7 @@ export const duel = {
     history: 'Cronologia',
     menu: 'Menu',
     declareVictory: 'Dichiara vittoria',
+    declareDraw: 'Dichiara pareggio',
     surrender: 'Arrenditi',
     surrenderConfirm: 'Arrendersi?',
     surrenderDesc: 'Sei sicuro di volerti arrendere? Il tuo avversario vincerà la partita.',
@@ -304,19 +322,42 @@ export const duel = {
   // Victory modal
   victory: {
     title: 'Vittoria dichiarata!',
-    description: 'Il giocatore {{player}} ha dichiarato vittoria. Confermi?',
+    description: '{{player}} ha dichiarato vittoria. Confermi?',
     reject: 'Rifiuta',
     confirm: 'Conferma',
     rejectInfo: 'Se rifiuti, la partita continuerà.',
+    rejected: 'Vittoria rifiutata',
+  },
+
+  // Draw modal
+  draw: {
+    title: 'Pareggio proposto',
+    description: '{{player}} propone un pareggio. Accetti?',
+    reject: 'Rifiuta',
+    confirm: 'Accetta',
+    rejectInfo: 'Se rifiuti, la partita continuerà.',
+    button: 'Dichiara pareggio',
+    result: 'Pareggio',
+    pending: "In attesa della conferma dell'avversario...",
+    rejected: 'Pareggio rifiutato',
   },
 
   // Game end screen
   gameEnd: {
     victory: 'Vittoria!',
     defeat: 'Sconfitta',
+    draw: 'Pareggio',
     surrenderReason: 'Partita terminata per resa',
     completedReason: 'Partita completata',
+    drawReason: 'Partita terminata in pareggio',
     backToLobby: 'Torna alla lobby',
+    nextGame: 'Prossima partita',
+    matchScore: 'Punteggio match',
+    matchComplete: 'Match completato',
+    matchVictory: 'Match vinto!',
+    matchDefeat: 'Match perso',
+    matchDraw: 'Match pari',
+    deckChanged: '{{player}} ha cambiato mazzo',
   },
 
   // Mulligan modal
@@ -333,6 +374,7 @@ export const duel = {
     mulliganAndStart: 'Mulligan e Inizia',
     confirmReady: 'Pronto',
     gameStarting: 'Inizio tra',
+    bothReady: 'Entrambi i giocatori sono pronti!',
   },
 
   // Starting hand modal
@@ -425,6 +467,9 @@ export const duel = {
     declaredVictory: 'ha dichiarato vittoria',
     confirmedVictory: 'ha confermato la vittoria',
     rejectedVictory: 'ha rifiutato la dichiarazione di vittoria',
+    declaredDraw: 'ha proposto un pareggio',
+    confirmedDraw: 'ha accettato il pareggio',
+    rejectedDraw: 'ha rifiutato il pareggio',
     boostedFromDeck: 'ha potenziato {{card}} dal mazzo',
     boostedFromHand: 'ha potenziato {{card}} dalla mano',
     boostedFromDiscard: 'ha potenziato {{card}} dagli scarti',
@@ -605,6 +650,11 @@ export const duel = {
     host: 'host',
     guest: 'ospite',
     roomClosed: 'La stanza è stata chiusa dall\'host',
+    drawRejected: 'La proposta di pareggio è stata rifiutata',
+    drawClaimed: '{{player}} propone un pareggio',
+    gameEndedDraw: 'La partita è finita in pareggio',
+    nextGameReady: 'Prossima partita pronta - Partita {{number}}',
+    deckChangedBy: '{{player}} ha cambiato il mazzo',
   },
 
   // Turn overlay animations

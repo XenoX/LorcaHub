@@ -8,7 +8,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import * as duelService from '../services/duelService';
-import type { DuelRoom, CreateRoomDto } from '../types/duel.types';
+import type { DuelRoom, CreateRoomDto, MatchFormat } from '../types/duel.types';
 import { getPlayerDisplayName, isDeletedUser } from '../types/duel.types';
 import { DeckFormat } from '../types/deck.types';
 import {
@@ -22,6 +22,12 @@ import {
   ArrowRight,
   History,
   RefreshCw,
+  Star,
+  ChevronDown,
+  ChevronUp,
+  Trophy,
+  Equal,
+  Flag,
 } from 'lucide-react';
 import { ColorIcons } from '../components/cards/ColorIcon';
 import { formatRelativeDateTime } from '../utils/dateUtils';
@@ -40,9 +46,25 @@ export function DuelLobbyPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createForm, setCreateForm] = useState<CreateRoomDto>({
     format: DeckFormat.CORE,
+    matchFormat: 'BO1' as MatchFormat,
     allowSpectators: true,
     spectatorCanSeeHands: false,
   });
+
+  // Expanded room history state (for BO3/BO5 game details)
+  const [expandedRooms, setExpandedRooms] = useState<Set<string>>(new Set());
+
+  const toggleRoomExpanded = (roomId: string) => {
+    setExpandedRooms((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(roomId)) {
+        newSet.delete(roomId);
+      } else {
+        newSet.add(roomId);
+      }
+      return newSet;
+    });
+  };
 
   // Fetch active rooms
   const {
@@ -110,6 +132,7 @@ export function DuelLobbyPage() {
       STARTING_HANDS: { color: 'bg-purple-500', label: t.duel.lobby.statusStartingHands },
       MULLIGAN: { color: 'bg-purple-500', label: t.duel.lobby.statusMulligan },
       IN_PROGRESS: { color: 'bg-green-500', label: t.duel.lobby.statusInProgress },
+      BETWEEN_GAMES: { color: 'bg-orange-500', label: t.duel.lobby.statusBetweenGames },
       COMPLETED: { color: 'bg-gray-500', label: t.duel.lobby.statusCompleted },
       ABANDONED: { color: 'bg-red-500', label: t.duel.lobby.statusAbandoned },
     };
@@ -285,32 +308,75 @@ export function DuelLobbyPage() {
               {t.duel.lobby.recentGames}
             </h2>
             <div className="space-y-3">
-              {roomHistory.map((room) => (
-                <div
-                  key={room.id}
-                  className="bg-gray-800/50 rounded-lg p-4 border border-gray-700"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <span className="font-mono text-sm text-gray-500">{room.code}</span>
-                      {getStatusBadge(room.status)}
-                    </div>
-                    <div className="text-gray-500 text-sm">
-                      {formatRelativeDateTime(room.completedAt || room.createdAt, t, language)}
-                    </div>
-                  </div>
-                  {/* Players with decks - current user always first */}
-                  {(() => {
-                    const isUserHost = room.host.id === user?.id;
-                    const myPlayer = isUserHost ? room.host : room.guest;
-                    const myDeck = isUserHost ? room.hostDeck : room.guestDeck;
-                    const opponent = isUserHost ? room.guest : room.host;
-                    const opponentDeck = isUserHost ? room.guestDeck : room.hostDeck;
-                    // firstPlayer: 1 = host started, 2 = guest started
-                    const myPlayerNumber = isUserHost ? 1 : 2;
-                    const iWentFirst = room.firstPlayer === myPlayerNumber;
+              {roomHistory.map((room) => {
+                const isUserHost = room.host.id === user?.id;
+                const myPlayer = isUserHost ? room.host : room.guest;
+                const myDeck = isUserHost ? room.hostDeck : room.guestDeck;
+                const opponent = isUserHost ? room.guest : room.host;
+                const opponentDeck = isUserHost ? room.guestDeck : room.hostDeck;
+                // firstPlayer: 1 = host started, 2 = guest started
+                const myPlayerNumber = isUserHost ? 1 : 2;
+                const iWentFirst = room.firstPlayer === myPlayerNumber;
+                // Match score (for BO3/BO5)
+                const myWins = isUserHost ? room.player1Wins : room.player2Wins;
+                const opponentWins = isUserHost ? room.player2Wins : room.player1Wins;
+                const isBO3orBO5 = room.matchFormat && room.matchFormat !== 'BO1';
 
-                    return (
+                return (
+                  <div
+                    key={room.id}
+                    className="bg-gray-800/50 rounded-lg p-4 border border-gray-700"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-sm text-gray-500">{room.code}</span>
+                        {getStatusBadge(room.status)}
+                        {/* Match format badge */}
+                        {room.matchFormat && room.matchFormat !== 'BO1' && (
+                          <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">
+                            {t.duel.lobby[room.matchFormat.toLowerCase() as 'bo1' | 'bo3' | 'bo5'] || room.matchFormat}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-gray-500 text-sm">
+                        {formatRelativeDateTime(room.completedAt || room.createdAt, t, language)}
+                      </div>
+                    </div>
+
+                    {/* Match score with stars for BO3/BO5 */}
+                    {isBO3orBO5 && (
+                      <div className="mt-3 flex items-center justify-center gap-6">
+                        <div className="flex items-center gap-2">
+                          <span className={`text-sm ${myWins > opponentWins ? 'text-green-400 font-medium' : 'text-gray-400'}`}>
+                            {getPlayerDisplayName(myPlayer, t.duel.lobby.unknown, t.duel.lobby.deletedUser)}
+                          </span>
+                          <div className="flex gap-0.5">
+                            {Array(myWins).fill(0).map((_, i) => (
+                              <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                            ))}
+                          </div>
+                        </div>
+                        <span className="text-gray-600 text-lg font-bold">{myWins} - {opponentWins}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="flex gap-0.5">
+                            {Array(opponentWins).fill(0).map((_, i) => (
+                              <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                            ))}
+                          </div>
+                          <span className={`text-sm ${opponentWins > myWins ? 'text-green-400 font-medium' : 'text-gray-400'}`}>
+                            {getPlayerDisplayName(opponent, t.duel.lobby.unknown, t.duel.lobby.deletedUser)}
+                          </span>
+                        </div>
+                        {(room.draws ?? 0) > 0 && (
+                          <span className="text-xs text-gray-500">
+                            ({room.draws} {t.duel.draw?.result || 'Draw'})
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Players with decks for BO1 or additional info */}
+                    {!isBO3orBO5 && (
                       <div className="mt-3 flex items-center gap-2 text-sm">
                         <div className="flex items-center gap-2">
                           <span className={`${room.winner?.id === myPlayer?.id ? 'text-green-400 font-medium' : 'text-gray-400'} ${isDeletedUser(myPlayer) ? 'italic' : ''}`}>
@@ -345,10 +411,103 @@ export function DuelLobbyPage() {
                           )}
                         </div>
                       </div>
-                    );
-                  })()}
-                </div>
-              ))}
+                    )}
+
+                    {/* Decks info for BO3/BO5 */}
+                    {isBO3orBO5 && (myDeck || opponentDeck) && (
+                      <div className="mt-2 flex items-center justify-center gap-4 text-xs text-gray-500">
+                        {myDeck && (
+                          <span className="flex items-center gap-1">
+                            <ColorIcons colors={myDeck.colors} size="sm" />
+                            <span>{myDeck.name}</span>
+                          </span>
+                        )}
+                        {myDeck && opponentDeck && <span className="text-gray-600">vs</span>}
+                        {opponentDeck && (
+                          <span className="flex items-center gap-1">
+                            <ColorIcons colors={opponentDeck.colors} size="sm" />
+                            <span>{opponentDeck.name}</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Expand button for BO3/BO5 with game results */}
+                    {isBO3orBO5 && room.gameResults && room.gameResults.length > 0 && (
+                      <>
+                        <button
+                          onClick={() => toggleRoomExpanded(room.id)}
+                          className="mt-3 w-full flex items-center justify-center gap-2 text-sm text-gray-400 hover:text-gray-300 transition-colors py-1"
+                        >
+                          {expandedRooms.has(room.id) ? (
+                            <>
+                              <ChevronUp className="w-4 h-4" />
+                              {t.duel.lobby.hideDetails || 'Hide details'}
+                            </>
+                          ) : (
+                            <>
+                              <ChevronDown className="w-4 h-4" />
+                              {t.duel.lobby.showDetails || 'Show details'}
+                            </>
+                          )}
+                        </button>
+
+                        {/* Game details when expanded */}
+                        {expandedRooms.has(room.id) && (
+                          <div className="mt-3 space-y-2 border-t border-gray-700 pt-3">
+                            {room.gameResults.map((game) => {
+                              const gameWinner = game.winnerId === room.host.id ? room.host : game.winnerId === room.guest?.id ? room.guest : null;
+                              const isDraw = game.reason === 'draw';
+                              const isSurrender = game.reason === 'surrender';
+                              const firstPlayerName = game.firstPlayer === 1 ? room.host : room.guest;
+                              const iWonThis = game.winnerId === (isUserHost ? room.host.id : room.guest?.id);
+
+                              return (
+                                <div
+                                  key={game.gameNumber}
+                                  className={`flex items-center justify-between p-2 rounded ${
+                                    isDraw ? 'bg-yellow-500/10' : iWonThis ? 'bg-green-500/10' : 'bg-red-500/10'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-gray-500 text-sm font-medium">
+                                      {t.duel.lobby.game || 'Game'} {game.gameNumber}
+                                    </span>
+                                    {/* Who started */}
+                                    <span className="text-xs px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">
+                                      {getPlayerDisplayName(firstPlayerName, t.duel.lobby.unknown, t.duel.lobby.deletedUser)} {t.duel.lobby.started || 'started'}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    {/* Result icon */}
+                                    {isDraw ? (
+                                      <Equal className="w-4 h-4 text-yellow-400" />
+                                    ) : isSurrender ? (
+                                      <Flag className="w-4 h-4 text-orange-400" />
+                                    ) : (
+                                      <Trophy className="w-4 h-4 text-green-400" />
+                                    )}
+                                    {/* Winner/Result */}
+                                    <span className={`text-sm ${isDraw ? 'text-yellow-400' : iWonThis ? 'text-green-400' : 'text-red-400'}`}>
+                                      {isDraw
+                                        ? t.duel.draw?.result || 'Draw'
+                                        : gameWinner
+                                          ? getPlayerDisplayName(gameWinner, t.duel.lobby.unknown, t.duel.lobby.deletedUser)
+                                          : '-'
+                                      }
+                                      {isSurrender && ` (${t.duel.lobby.surrender || 'surrender'})`}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -385,6 +544,25 @@ export function DuelLobbyPage() {
                   <option value={DeckFormat.CORE}>Core</option>
                   <option value={DeckFormat.INFINITY}>Infinity</option>
                 </select>
+              </div>
+
+              {/* Match format selection */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.duel.lobby.matchFormat}
+                </label>
+                <select
+                  value={createForm.matchFormat || 'BO1'}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, matchFormat: e.target.value as MatchFormat })
+                  }
+                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="BO1">{t.duel.lobby.bo1}</option>
+                  <option value="BO3">{t.duel.lobby.bo3}</option>
+                  <option value="BO5">{t.duel.lobby.bo5}</option>
+                </select>
+                <p className="text-gray-400 text-xs mt-1">{t.duel.lobby.matchFormatDesc}</p>
               </div>
 
               {/* Spectators toggle */}

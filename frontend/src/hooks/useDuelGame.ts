@@ -837,6 +837,28 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     }
   }, [roomId, fetchRoom, fetchGameState, onErrorRef]);
 
+  const declareDraw = useCallback(async () => {
+    try {
+      await duelService.declareDraw(roomId);
+      await fetchGameState();
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to declare draw';
+      onErrorRef(errorMessage);
+      throw err;
+    }
+  }, [roomId, fetchGameState, onErrorRef]);
+
+  const respondToDrawClaim = useCallback(async (confirm: boolean) => {
+    try {
+      await duelService.respondToDrawClaim(roomId, confirm);
+      await Promise.all([fetchRoom(), fetchGameState()]);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to respond to draw claim';
+      onErrorRef(errorMessage);
+      throw err;
+    }
+  }, [roomId, fetchRoom, fetchGameState, onErrorRef]);
+
   // Boost (stacked cards) actions
   const boostFromDeck = useCallback(async (targetInstanceId: string) => {
     try {
@@ -1025,6 +1047,8 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     surrender,
     declareVictory,
     respondToVictoryClaim,
+    declareDraw,
+    respondToDrawClaim,
 
     // Boost (stacked cards) actions
     boostFromDeck,

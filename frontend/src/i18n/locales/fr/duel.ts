@@ -26,6 +26,11 @@ export const duel = {
     wentSecond: '2nd',
     // Create modal
     format: 'Format',
+    matchFormat: 'Format du match',
+    matchFormatDesc: 'Nombre de parties pour gagner le match',
+    bo1: 'Best of 1',
+    bo3: 'Best of 3',
+    bo5: 'Best of 5',
     allowSpectators: 'Autoriser les spectateurs',
     allowSpectatorsDesc: 'Laisser les autres regarder la partie',
     showHandsToSpectators: 'Montrer les mains aux spectateurs',
@@ -39,8 +44,18 @@ export const duel = {
     statusStartingHands: 'Mains de départ',
     statusMulligan: 'Mulligan',
     statusInProgress: 'En cours',
+    statusBetweenGames: 'Entre les parties',
     statusCompleted: 'Terminé',
     statusAbandoned: 'Abandonné',
+    // Match scoring
+    gameNumber: 'Partie {{number}}',
+    matchScore: 'Score du match',
+    // Game history details
+    showDetails: 'Voir les détails',
+    hideDetails: 'Masquer les détails',
+    game: 'Partie',
+    started: 'a commencé',
+    surrender: 'abandon',
   },
 
   // Toss (who goes first)
@@ -61,6 +76,7 @@ export const duel = {
     resultManual: 'Choisi par l\'hôte',
     resultAnnounced: 'Le premier joueur a été décidé !',
     startingGame: 'Démarrage de la partie...',
+    backToDeckSelection: 'Retour à la sélection des decks',
   },
 
   // Room page
@@ -104,6 +120,7 @@ export const duel = {
     shareCodePrompt: 'Partagez ce code pour inviter un joueur',
     cancel: 'Annuler',
     bothReady: 'Les deux joueurs sont prêts !',
+    deckChanged: 'Deck différent de la partie précédente',
   },
 
   // Header
@@ -119,6 +136,7 @@ export const duel = {
     history: 'Historique',
     menu: 'Menu',
     declareVictory: 'Déclarer victoire',
+    declareDraw: 'Déclarer égalité',
     surrender: 'Abandonner',
     surrenderConfirm: 'Abandonner ?',
     surrenderDesc: 'Êtes-vous sûr de vouloir abandonner ? Votre adversaire gagnera la partie.',
@@ -304,19 +322,42 @@ export const duel = {
   // Victory modal
   victory: {
     title: 'Victoire déclarée !',
-    description: 'Le joueur {{player}} a déclaré victoire. Confirmez-vous ?',
+    description: '{{player}} a déclaré victoire. Confirmez-vous ?',
     reject: 'Rejeter',
     confirm: 'Confirmer',
     rejectInfo: 'Si vous rejetez, la partie continuera.',
+    rejected: 'Victoire refusée',
+  },
+
+  // Draw modal
+  draw: {
+    title: 'Égalité proposée',
+    description: '{{player}} propose une égalité. Acceptez-vous ?',
+    reject: 'Refuser',
+    confirm: 'Accepter',
+    rejectInfo: 'Si vous refusez, la partie continuera.',
+    button: 'Déclarer égalité',
+    result: 'Égalité',
+    pending: "En attente de la confirmation de l'adversaire...",
+    rejected: 'Égalité refusée',
   },
 
   // Game end screen
   gameEnd: {
     victory: 'Victoire !',
     defeat: 'Défaite',
+    draw: 'Égalité',
     surrenderReason: 'Partie terminée par abandon',
     completedReason: 'Partie terminée',
+    drawReason: 'Partie terminée par égalité',
     backToLobby: 'Retour au lobby',
+    nextGame: 'Partie suivante',
+    matchScore: 'Score du match',
+    matchComplete: 'Match terminé',
+    matchVictory: 'Match gagné !',
+    matchDefeat: 'Match perdu',
+    matchDraw: 'Match nul',
+    deckChanged: '{{player}} a changé de deck',
   },
 
   // Mulligan modal
@@ -333,6 +374,7 @@ export const duel = {
     mulliganAndStart: 'Mulligan & Commencer',
     confirmReady: 'Prêt',
     gameStarting: 'Début dans',
+    bothReady: 'Les deux joueurs sont prêts !',
   },
 
   // Starting hand modal
@@ -425,6 +467,9 @@ export const duel = {
     declaredVictory: 'a déclaré victoire',
     confirmedVictory: 'a confirmé la victoire',
     rejectedVictory: 'a rejeté la déclaration de victoire',
+    declaredDraw: 'a proposé une égalité',
+    confirmedDraw: 'a accepté l\'égalité',
+    rejectedDraw: 'a refusé l\'égalité',
     boostedFromDeck: 'a boosté {{card}} depuis le deck',
     boostedFromHand: 'a boosté {{card}} depuis la main',
     boostedFromDiscard: 'a boosté {{card}} depuis la défausse',
@@ -560,8 +605,13 @@ export const duel = {
     opponentDrewCard: '{{player}} a pioché une carte',
     opponentScrying: '{{player}} regarde les {{count}} première(s) carte(s) du deck',
     victoryRejected: 'La déclaration de victoire a été rejetée',
+    drawRejected: 'La proposition d\'égalité a été refusée',
+    drawClaimed: '{{player}} propose une égalité',
     gameEndedSurrender: 'Partie terminée par abandon',
+    gameEndedDraw: 'Partie terminée par égalité',
     gameCompleted: 'Partie terminée !',
+    nextGameReady: 'Partie suivante prête - Partie {{number}}',
+    deckChangedBy: '{{player}} a changé de deck',
     opponentChoseHand: '{{player}} a choisi {{count}} carte(s) de votre main',
     opponentTargetedBoard: '{{player}} a ciblé {{count}} carte(s) sur votre plateau',
     opponentRevealedHand: '{{player}} a révélé sa main entière ({{count}} cartes)',

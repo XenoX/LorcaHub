@@ -17,6 +17,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Droplet,
+  Star,
+  Scale,
 } from 'lucide-react';
 
 // Custom card stack icon
@@ -42,6 +44,7 @@ interface DuelSidebarProps {
   onToggleExpanded: () => void;
   onSurrender: () => void;
   onDeclareVictory: () => void;
+  onDeclareDraw?: () => void;
   onToggleChat: () => void;
   onToggleHistory: () => void;
   onOpenShortcuts: () => void;
@@ -61,6 +64,7 @@ export function DuelSidebar({
   onToggleExpanded,
   onSurrender,
   onDeclareVictory,
+  onDeclareDraw,
   onToggleChat,
   onToggleHistory,
   onOpenShortcuts,
@@ -120,6 +124,17 @@ export function DuelSidebar({
     onDeclareVictory();
   };
 
+  const handleDeclareDraw = () => {
+    setShowMenu(false);
+    onDeclareDraw?.();
+  };
+
+  // Match score display (for BO3/BO5)
+  const isMatchFormat = room.matchFormat !== 'BO1';
+  const maxWins = room.matchFormat === 'BO5' ? 3 : 2; // BO3 = 2 wins, BO5 = 3 wins
+  const myWins = myPlayerNumber === 1 ? room.player1Wins : room.player2Wins;
+  const opponentWins = myPlayerNumber === 1 ? room.player2Wins : room.player1Wins;
+
   return (
     <>
       <aside
@@ -172,6 +187,17 @@ export function DuelSidebar({
             <div className={`text-sm truncate text-center ${activePlayer === opponentPlayerNumber ? 'font-bold' : ''} ${opponentPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400'} ${isOpponentDeleted ? 'italic' : ''}`}>
               {isExpanded ? opponentName : 'Adv'}
             </div>
+            {/* Match score stars for opponent */}
+            {isMatchFormat && (
+              <div className="flex justify-center gap-0.5 mt-1">
+                {Array(opponentWins).fill(0).map((_, i) => (
+                  <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                ))}
+                {Array(maxWins - opponentWins).fill(0).map((_, i) => (
+                  <Star key={`empty-${i}`} className="w-4 h-4 text-gray-600" />
+                ))}
+              </div>
+            )}
             {!isSpectator && (
               <div className="mt-2 space-y-1">
                 {/* Opponent Lore */}
@@ -214,6 +240,17 @@ export function DuelSidebar({
             <div className={`text-sm truncate text-center ${activePlayer === myPlayerNumber ? 'font-bold' : ''} ${myPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400'}`}>
               {isExpanded ? myName : 'Moi'}
             </div>
+            {/* Match score stars for me */}
+            {isMatchFormat && (
+              <div className="flex justify-center gap-0.5 mt-1">
+                {Array(myWins).fill(0).map((_, i) => (
+                  <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                ))}
+                {Array(maxWins - myWins).fill(0).map((_, i) => (
+                  <Star key={`empty-${i}`} className="w-4 h-4 text-gray-600" />
+                ))}
+              </div>
+            )}
             {!isSpectator && (
               <div className="mt-2 space-y-1">
                 {/* My Lore */}
@@ -350,6 +387,13 @@ export function DuelSidebar({
                     >
                       <Trophy className="w-5 h-5" />
                       {t.duel.header.declareVictory}
+                    </button>
+                    <button
+                      onClick={handleDeclareDraw}
+                      className="w-full px-4 py-3 flex items-center gap-3 text-yellow-400 hover:bg-gray-700 transition-colors border-t border-gray-700"
+                    >
+                      <Scale className="w-5 h-5" />
+                      {t.duel.draw?.button || 'Declare draw'}
                     </button>
                     <button
                       onClick={() => setShowSurrenderConfirm(true)}
