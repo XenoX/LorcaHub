@@ -110,7 +110,7 @@ export function DuelInkSidebar({
         {/* Header with icon */}
         <div className="flex items-center gap-1">
           <Droplet className="w-4 h-4 text-cyan-400" />
-          <span className="text-xs text-cyan-300 font-medium">Ink</span>
+          <span className="text-xs text-cyan-300 font-medium">{t.duel.inkZone.ink || 'Ink'}</span>
         </div>
 
         {/* Counter */}
@@ -142,21 +142,6 @@ export function DuelInkSidebar({
       {!isOpponent && inkCards.length > 0 && (
         <div className="flex flex-wrap gap-1 justify-center">
           <button
-            onClick={(e) => { e.stopPropagation(); onRevealInk?.(); }}
-            className="w-8 h-8 rounded bg-yellow-700/50 border border-yellow-600 hover:bg-yellow-600/50 flex items-center justify-center transition-colors"
-            title={t.duel.inkZone.revealInk}
-          >
-            <Eye className="w-3.5 h-3.5 text-yellow-300" />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onUntapAll?.(); }}
-            disabled={tappedCount === 0}
-            className="w-8 h-8 rounded bg-cyan-700/50 border border-cyan-600 hover:bg-cyan-600/50 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
-            title={t.duel.inkZone.untapAll}
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-cyan-300" />
-          </button>
-          <button
             onClick={(e) => { e.stopPropagation(); onQuickUntap?.(); }}
             disabled={tappedCount === 0}
             className="w-8 h-8 rounded bg-cyan-700/50 border border-cyan-600 hover:bg-cyan-600/50 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors relative"
@@ -173,6 +158,21 @@ export function DuelInkSidebar({
           >
             <Plus className="w-3.5 h-3.5 text-cyan-300" />
             <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-gray-700 border border-gray-600 rounded text-[8px] text-gray-300 flex items-center justify-center font-mono">I</span>
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); onRevealInk?.(); }}
+            className="w-8 h-8 rounded bg-yellow-700/50 border border-yellow-600 hover:bg-yellow-600/50 flex items-center justify-center transition-colors"
+            title={t.duel.inkZone.revealInk}
+          >
+            <Eye className="w-3.5 h-3.5 text-yellow-300" />
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); onUntapAll?.(); }}
+            disabled={tappedCount === 0}
+            className="w-8 h-8 rounded bg-cyan-700/50 border border-cyan-600 hover:bg-cyan-600/50 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+            title={t.duel.inkZone.untapAll}
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-cyan-300" />
           </button>
         </div>
       )}

@@ -4,7 +4,7 @@ export { DuelHeader } from './DuelHeader';
 export { DuelSidebar } from './DuelSidebar';
 export { DuelHand } from './DuelHand';
 export { DuelHistory } from './DuelHistory';
-export { DuelInkZone } from './DuelInkZone';
+export { DuelInkSidebar } from './DuelInkSidebar';
 export { DuelMarkerModal } from './DuelMarkerModal';
 export { DuelMulliganModal } from './DuelMulliganModal';
 export { DuelOpponentArea } from './DuelOpponentArea';
