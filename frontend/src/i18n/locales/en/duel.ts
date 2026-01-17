@@ -260,6 +260,7 @@ export const duel = {
 
   // Ink zone
   inkZone: {
+    ink: 'Ink',
     noInk: 'No ink',
     title: 'Ink (right-click for options)',
     revealInk: 'Reveal ink cards to opponent',

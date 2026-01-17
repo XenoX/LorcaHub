@@ -260,6 +260,7 @@ export const duel = {
 
   // Ink zone
   inkZone: {
+    ink: 'Inchiostro',
     noInk: 'Nessun inchiostro',
     title: 'Inchiostro (clic destro per opzioni)',
     revealInk: 'Rivela carte inchiostro all\'avversario',
