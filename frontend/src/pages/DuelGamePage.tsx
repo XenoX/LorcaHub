@@ -72,7 +72,11 @@ export function DuelGamePage() {
   const [chosenHandCardInstanceIds, setChosenHandCardInstanceIds] = useState<string[]>([]); // Track by instanceId for verification
   const [chosenBoardCardIds, setChosenBoardCardIds] = useState<string[]>([]);
   const [targetedBoardCardIds, setTargetedBoardCardIds] = useState<string[]>([]);
-  const [opponentRevealedHandCards, setOpponentRevealedHandCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }[]>([]);
+  // For spectators: track targeted cards on player 2's board
+  const [player2TargetedBoardCardIds, setPlayer2TargetedBoardCardIds] = useState<string[]>([]);
+  const [opponentRevealedHandCards, setOpponentRevealedHandCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string; handIndex?: number }[]>([]);
+  // For spectators: track revealed cards separately for player 2
+  const [player2RevealedHandCards, setPlayer2RevealedHandCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string; handIndex?: number }[]>([]);
   const [revealedInkCards, setRevealedInkCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl?: string; imageUrls?: Record<string, string>; isTapped: boolean }[]>([]);
   const [revealedInkCardsPlayerNumber, setRevealedInkCardsPlayerNumber] = useState<1 | 2 | null>(null);
   const [selectedRevealedInkCard, setSelectedRevealedInkCard] = useState<string | null>(null);
@@ -541,22 +545,38 @@ export function DuelGamePage() {
           addDuelNotification('REVEAL_CARD', '', localizedCardImage, data.playerNumber);
         }
 
-        // If opponent revealed a card from their hand (but not inked), add it to the revealed hand cards list
+        // If a player revealed a card from their hand (but not inked), add it to the revealed hand cards list
         // Cards that are inked go directly to ink zone, not displayed in hand
-        if (data.context.includes('hand') && !data.context.includes('ink') && data.playerNumber !== myPlayerNumber) {
-          setOpponentRevealedHandCards(prev => {
-            // Check if card is already in the list (avoid duplicates)
-            if (prev.some(c => c.instanceId === data.card.instanceId)) {
-              return prev;
+        if (data.context.includes('hand') && !data.context.includes('ink')) {
+          const revealedCard = {
+            instanceId: data.card.instanceId,
+            cardId: data.card.cardId,
+            name: data.card.name,
+            imageUrl: data.card.imageUrl,
+            imageUrls: data.card.imageUrls,
+            handIndex: data.handIndex,
+          };
+
+          if (isSpectator) {
+            // For spectators: add to the correct player's list based on playerNumber
+            if (data.playerNumber === 1) {
+              setOpponentRevealedHandCards(prev => {
+                if (prev.some(c => c.instanceId === data.card.instanceId)) return prev;
+                return [...prev, revealedCard];
+              });
+            } else {
+              setPlayer2RevealedHandCards(prev => {
+                if (prev.some(c => c.instanceId === data.card.instanceId)) return prev;
+                return [...prev, revealedCard];
+              });
             }
-            return [...prev, {
-              instanceId: data.card.instanceId,
-              cardId: data.card.cardId,
-              name: data.card.name,
-              imageUrl: data.card.imageUrl,
-              imageUrls: data.card.imageUrls,
-            }];
-          });
+          } else if (data.playerNumber !== myPlayerNumber) {
+            // For regular players: add to opponent's revealed cards
+            setOpponentRevealedHandCards(prev => {
+              if (prev.some(c => c.instanceId === data.card.instanceId)) return prev;
+              return [...prev, revealedCard];
+            });
+          }
         }
       },
       onOpponentAction: (data) => {
@@ -685,7 +705,16 @@ export function DuelGamePage() {
       onChatMessage: (message) => {
         chat.addMessage(message);
         if (!showChat) {
-          addDuelNotification('CHAT', message.content);
+          const hasAvatar = message.senderAvatar && message.senderAvatar.trim() !== '';
+          showToast(
+            `${message.senderName}: ${message.content}`,
+            'info',
+            5000,
+            {
+              avatarUrl: hasAvatar ? message.senderAvatar! : undefined,
+              avatarFallback: message.senderName || '?',
+            }
+          );
         }
       },
       onHandCardsChosen: (data) => {
@@ -700,10 +729,45 @@ export function DuelGamePage() {
         }
       },
       onBoardCardsChosen: (data) => {
+        // Helper to get card image from a board
+        const getCardImageFromBoard = (board: CardInGame[] | undefined, instanceId: string) => {
+          const card = board?.find(c => c.instanceId === instanceId);
+          return card ? getLocalizedImageUrl(card.card, language) : undefined;
+        };
+
+        // For spectators: show targeting on the appropriate player's board
+        if (isSpectator) {
+          const spectatorGameState = gameState as SpectatorGameState;
+          const targetBoard = data.targetPlayerNumber === 1
+            ? spectatorGameState?.player1State?.board
+            : spectatorGameState?.player2State?.board;
+
+          // Add one notification per card
+          data.cardInstanceIds.forEach(instanceId => {
+            const cardImage = getCardImageFromBoard(targetBoard, instanceId);
+            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber);
+          });
+
+          if (data.targetPlayerNumber === 1) {
+            // Player 1's board is targeted (shown in top DuelOpponentArea)
+            setChosenBoardCardIds(data.cardInstanceIds);
+            setTimeout(() => setChosenBoardCardIds([]), 5000);
+          } else {
+            // Player 2's board is targeted (shown in bottom DuelOpponentArea)
+            setPlayer2TargetedBoardCardIds(data.cardInstanceIds);
+            setTimeout(() => setPlayer2TargetedBoardCardIds([]), 5000);
+          }
+          return;
+        }
+
         // If I'm the target player, show which of my board cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
           setTargetedBoardCardIds(data.cardInstanceIds);
-          addDuelNotification('TARGET_BOARD', `${t.duel.notificationLabels.targetBoard} (${data.cardInstanceIds.length})`, undefined, data.chooserPlayerNumber);
+          // Add one notification per card with image from my board
+          data.cardInstanceIds.forEach(instanceId => {
+            const cardImage = getCardImageFromBoard(myState?.board, instanceId);
+            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber);
+          });
           // Clear after 5 seconds
           setTimeout(() => setTargetedBoardCardIds([]), 5000);
         }
@@ -794,6 +858,27 @@ export function DuelGamePage() {
       prevOpponentHandCountRef.current = currentHandCount;
     }
   }, [opponentState, opponentRevealedHandCards.length]);
+
+  // Track previous player 2 hand count for spectators
+  const prevPlayer2HandCountRef = useRef<number | null>(null);
+
+  // Clear player 2's revealed hand cards when their hand count changes (spectator mode)
+  useEffect(() => {
+    if (isSpectator && gameState && 'player2State' in gameState) {
+      const player2State = (gameState as SpectatorGameState).player2State;
+      const currentHandCount = player2State && 'handCount' in player2State
+        ? player2State.handCount
+        : player2State?.hand?.length ?? 0;
+
+      if (prevPlayer2HandCountRef.current !== null &&
+          prevPlayer2HandCountRef.current !== currentHandCount &&
+          player2RevealedHandCards.length > 0) {
+        setPlayer2RevealedHandCards([]);
+      }
+
+      prevPlayer2HandCountRef.current = currentHandCount;
+    }
+  }, [isSpectator, gameState, player2RevealedHandCards.length]);
 
   // Handle mulligan
   const handleMulligan = useCallback(async (decision: 'keep_all' | 'mulligan_all' | 'mulligan_partial', cardIds?: string[]) => {
@@ -1003,11 +1088,16 @@ export function DuelGamePage() {
   const handleChooseOpponentBoardCards = useCallback(async (cardInstanceIds: string[]) => {
     try {
       await chooseOpponentBoardCards(cardInstanceIds);
-      addDuelNotification('TARGET_BOARD', `${t.duel.notificationLabels.targetBoard} (${cardInstanceIds.length})`, undefined, myPlayerNumber ?? undefined);
+      // Add one notification per card with image from opponent's board
+      cardInstanceIds.forEach(instanceId => {
+        const card = opponentState?.board?.find(c => c.instanceId === instanceId);
+        const cardImage = card ? getLocalizedImageUrl(card.card, language) : undefined;
+        addDuelNotification('TARGET_BOARD', '', cardImage, myPlayerNumber ?? undefined);
+      });
     } catch {
       // Error handled by hook
     }
-  }, [chooseOpponentBoardCards, addDuelNotification, t.duel.notificationLabels.targetBoard, myPlayerNumber]);
+  }, [chooseOpponentBoardCards, addDuelNotification, myPlayerNumber, opponentState?.board, language]);
 
   const handleMoveToDiscard = useCallback(async (card: CardInGame) => {
     try {
@@ -1473,11 +1563,12 @@ export function DuelGamePage() {
         <main className="flex-1 flex overflow-hidden">
         {/* Game board */}
         <div className="flex-1 flex flex-col">
-          {/* Opponent area */}
+          {/* Opponent area (for spectators: Player 1) */}
           <DuelOpponentArea
-            opponentState={opponentState}
+            opponentState={isSpectator ? (gameState as SpectatorGameState)?.player1State : opponentState}
             isSpectator={isSpectator}
             spectatorState={isSpectator ? (gameState as SpectatorGameState) : undefined}
+            playerLabel={isSpectator ? getPlayerDisplayName(room?.host) : undefined}
             onChooseHandCards={handleChooseOpponentHandCards}
             onChooseBoardCards={handleChooseOpponentBoardCards}
             chosenBoardCardIds={chosenBoardCardIds}
@@ -1491,6 +1582,10 @@ export function DuelGamePage() {
           <DuelNotificationBar
             notifications={duelNotifications}
             isMyTurn={isMyTurn}
+            activePlayer={gameState?.activePlayer}
+            isSpectator={isSpectator}
+            player1Name={getPlayerDisplayName(room?.host) || 'Player 1'}
+            player2Name={getPlayerDisplayName(room?.guest) || 'Player 2'}
           />
 
           {/* Player area */}
@@ -1539,6 +1634,9 @@ export function DuelGamePage() {
               opponentState={(gameState as SpectatorGameState)?.player2State}
               isSpectator={true}
               isPlayer2={true}
+              playerLabel={getPlayerDisplayName(room?.guest)}
+              revealedHandCards={player2RevealedHandCards}
+              chosenBoardCardIds={player2TargetedBoardCardIds}
               showLoreOnCards={duelOptions.showLoreOnCards}
             />
           )}
@@ -1620,8 +1718,8 @@ export function DuelGamePage() {
         />
       )}
 
-      {/* Mulligan modal */}
-      {(phase === 'mulligan' || showMulliganCountdown) && myState && (
+      {/* Mulligan modal - not for spectators */}
+      {!isSpectator && (phase === 'mulligan' || showMulliganCountdown) && myState && (
         <DuelMulliganModal
           hand={myState.hand}
           isWaitingForOpponent={myMulliganReady}
@@ -1918,16 +2016,16 @@ export function DuelGamePage() {
         </div>
       )}
 
-      {/* Victory claim pending indicator */}
-      {victoryClaimBy === myPlayerNumber && (
+      {/* Victory claim pending indicator - not for spectators */}
+      {!isSpectator && victoryClaimBy && victoryClaimBy === myPlayerNumber && (
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-yellow-500" />
           <span className="text-yellow-400">Waiting for opponent to confirm victory...</span>
         </div>
       )}
 
-      {/* Draw claim pending indicator */}
-      {drawClaimBy === myPlayerNumber && (
+      {/* Draw claim pending indicator - not for spectators */}
+      {!isSpectator && drawClaimBy && drawClaimBy === myPlayerNumber && (
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-yellow-500" />
           <span className="text-yellow-400">{t.duel.draw?.pending || 'Waiting for opponent to confirm draw...'}</span>
@@ -1952,11 +2050,15 @@ export function DuelGamePage() {
             <div className="flex justify-between items-center mb-4">
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {revealedInkCardsPlayerNumber === myPlayerNumber
-                    ? t.duel.inkZone.yourRevealedInkCards.replace('{{count}}', String(revealedInkCards.length))
-                    : t.duel.inkZone.opponentRevealedInkCards.replace('{{count}}', String(revealedInkCards.length))}
+                  {isSpectator
+                    ? (t.duel.inkZone.playerRevealedInkCards || t.duel.inkZone.opponentRevealedInkCards)
+                        .replace('{{player}}', revealedInkCardsPlayerNumber === 1 ? getPlayerDisplayName(room?.host) || '' : getPlayerDisplayName(room?.guest) || '')
+                        .replace('{{count}}', String(revealedInkCards.length))
+                    : revealedInkCardsPlayerNumber === myPlayerNumber
+                      ? t.duel.inkZone.yourRevealedInkCards.replace('{{count}}', String(revealedInkCards.length))
+                      : t.duel.inkZone.opponentRevealedInkCards.replace('{{count}}', String(revealedInkCards.length))}
                 </h2>
-                {revealedInkCardsPlayerNumber === myPlayerNumber && (
+                {!isSpectator && revealedInkCardsPlayerNumber === myPlayerNumber && (
                   <p className="text-sm text-gray-400 mt-1">{t.duel.inkZone.clickToSelectCard}</p>
                 )}
               </div>

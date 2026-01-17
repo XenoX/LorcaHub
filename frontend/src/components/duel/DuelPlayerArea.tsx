@@ -3,7 +3,7 @@ import type { PlayerState, CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { DuelCard } from './DuelCard';
 import { DuelCardReference } from './DuelCardReference';
-import { DuelInkZone } from './DuelInkZone';
+import { DuelInkSidebar } from './DuelInkSidebar';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
@@ -16,7 +16,6 @@ import {
   ArrowUp,
   ArrowDown,
   Shuffle,
-  Target,
   RotateCcw,
   X,
   Tag,
@@ -362,7 +361,7 @@ export function DuelPlayerArea({
   } : null;
 
   return (
-    <div className="h-[30vh] flex flex-col bg-gray-900/50">
+    <div className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40">
       {/* Board area */}
       <div className="flex-1 p-2 flex gap-2 min-h-0">
         {/* Board - Center */}
@@ -486,9 +485,7 @@ export function DuelPlayerArea({
                       }
                     }}
                     className={`relative group/card ${
-                      isTargeted
-                        ? 'ring-2 ring-red-500 rounded-lg animate-pulse'
-                        : isSelected
+                      isSelected
                         ? 'ring-2 ring-purple-500 rounded-lg'
                         : ''
                     }`}
@@ -543,7 +540,7 @@ export function DuelPlayerArea({
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
                           className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
-                          title="Add marker"
+                          title={t.duel.playerArea.addMarker}
                         >
                           <CircleDot className="w-3 h-3 text-white" />
                         </button>
@@ -560,7 +557,7 @@ export function DuelPlayerArea({
                               }
                             }}
                             className="bg-orange-700 hover:bg-orange-600 rounded-full p-1 shadow-lg transition-colors"
-                            title="Clear all markers"
+                            title={t.duel.playerArea.clearAllMarkers}
                           >
                             <Eraser className="w-3 h-3 text-white" />
                           </button>
@@ -568,16 +565,22 @@ export function DuelPlayerArea({
                         <button
                           onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
                           className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
-                          title="Discard"
+                          title={t.duel.playerArea.discard}
                         >
                           <Trash2 className="w-3 h-3 text-white" />
                         </button>
                       </div>
                     )}
+                    {/* Sonar targeting effect */}
                     {isTargeted && (
-                      <div className="absolute -top-1 -right-1 bg-red-500 rounded-full p-0.5 z-10">
-                        <Target className="w-3 h-3 text-white" />
-                      </div>
+                      <>
+                        <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
+                        <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
+                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
+                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                        </div>
+                      </>
                     )}
                     {isSelected && (
                       <div className="absolute -top-1 -left-1 bg-purple-500 rounded-full p-0.5 z-10">
@@ -615,9 +618,7 @@ export function DuelPlayerArea({
                         }
                       }}
                       className={`relative group/card flex-shrink-0 ${
-                        isTargeted
-                          ? 'ring-2 ring-red-500 rounded-lg animate-pulse'
-                          : isSelected
+                        isSelected
                           ? 'ring-2 ring-purple-500 rounded-lg'
                           : ''
                       }`}
@@ -643,7 +644,7 @@ export function DuelPlayerArea({
                           <button
                             onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
                             className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
-                            title="Add marker"
+                            title={t.duel.playerArea.addMarker}
                           >
                             <CircleDot className="w-3 h-3 text-white" />
                           </button>
@@ -659,7 +660,7 @@ export function DuelPlayerArea({
                                 }
                               }}
                               className="bg-orange-700 hover:bg-orange-600 rounded-full p-1 shadow-lg transition-colors"
-                              title="Clear all markers"
+                              title={t.duel.playerArea.clearAllMarkers}
                             >
                               <Eraser className="w-3 h-3 text-white" />
                             </button>
@@ -667,16 +668,22 @@ export function DuelPlayerArea({
                           <button
                             onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
                             className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
-                            title="Discard"
+                            title={t.duel.playerArea.discard}
                           >
                             <Trash2 className="w-3 h-3 text-white" />
                           </button>
                         </div>
                       )}
+                      {/* Sonar targeting effect */}
                       {isTargeted && (
-                        <div className="absolute -top-1 -right-1 bg-red-500 rounded-full p-0.5 z-10">
-                          <Target className="w-3 h-3 text-white" />
-                        </div>
+                        <>
+                          <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
+                          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                          </div>
+                        </>
                       )}
                     </div>
                   );
@@ -686,38 +693,6 @@ export function DuelPlayerArea({
             )}
           </div>
 
-          {/* Ink zone */}
-          <DuelInkZone
-            inkZone={playerState.inkZone}
-            onTapCard={onTapCard}
-            onQuickTap={() => {
-              const untappedInk = playerState.inkZone.find(c => !c.isTapped);
-              if (untappedInk) onTapCard(untappedInk);
-            }}
-            onQuickUntap={() => {
-              // Find last tapped ink (from right to left)
-              for (let i = playerState.inkZone.length - 1; i >= 0; i--) {
-                if (playerState.inkZone[i].isTapped) {
-                  onTapCard(playerState.inkZone[i]);
-                  break;
-                }
-              }
-            }}
-            onUntapAll={async () => {
-              // Untap all tapped ink with delay between each
-              const tappedInk = playerState.inkZone.filter(c => c.isTapped);
-              for (const card of tappedInk) {
-                onTapCard(card);
-                await new Promise(resolve => setTimeout(resolve, 50));
-              }
-            }}
-            onRevealInk={onRevealInk}
-            onMoveToHand={onMoveFromInkToHand}
-            onMoveToDiscard={onMoveFromInkToDiscard}
-            onMoveToBoard={onMoveFromInkToBoard}
-            onMoveToDeck={onMoveFromInkToDeck}
-            inkedThisTurn={inkedThisTurn}
-          />
         </div>
 
         {/* Right sidebar - Deck & Discard */}
@@ -819,6 +794,40 @@ export function DuelPlayerArea({
             </div>
           </button>
 
+          {/* Ink Zone */}
+          <DuelInkSidebar
+            inkCards={playerState.inkZone}
+            onTapCard={onTapCard}
+            onQuickTap={() => {
+              const untappedInk = playerState.inkZone.find(c => !c.isTapped);
+              if (untappedInk) onTapCard(untappedInk);
+            }}
+            onQuickUntap={() => {
+              // Find last tapped ink (from right to left)
+              for (let i = playerState.inkZone.length - 1; i >= 0; i--) {
+                if (playerState.inkZone[i].isTapped) {
+                  onTapCard(playerState.inkZone[i]);
+                  break;
+                }
+              }
+            }}
+            onUntapAll={async () => {
+              // Untap all tapped ink with delay between each
+              const tappedInk = playerState.inkZone.filter(c => c.isTapped);
+              for (const card of tappedInk) {
+                onTapCard(card);
+                await new Promise(resolve => setTimeout(resolve, 50));
+              }
+            }}
+            onRevealInk={onRevealInk}
+            onMoveToHand={onMoveFromInkToHand}
+            onMoveToDiscard={onMoveFromInkToDiscard}
+            onMoveToBoard={onMoveFromInkToBoard}
+            onMoveToDeck={onMoveFromInkToDeck}
+            inkedThisTurn={inkedThisTurn}
+            showLoreOnCards={showLoreOnCards}
+          />
+
           {/* End turn button */}
           <button
             onClick={onNextTurn}
@@ -877,7 +886,7 @@ export function DuelPlayerArea({
                     selectedDiscardCard?.instanceId === card.instanceId ? null : card
                   )}
                 >
-                  <DuelCard card={card} size="large" cropped isLocation={false} />
+                  <DuelCard card={card} size="large" cropped isLocation={false} hideLore={!showLoreOnCards} />
                 </div>
               ))}
               {playerState.discard.length === 0 && (
@@ -1022,7 +1031,7 @@ export function DuelPlayerArea({
           <img
             src={zoomCard.url}
             alt={t.duel.playerArea.cardZoom}
-            className="absolute max-h-[45vh] max-w-[45vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
+            className="absolute max-h-[65vh] max-w-[65vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
             style={{
               left: `calc(50% + ${zoomPosition.x}px)`,
               top: `calc(50% + ${zoomPosition.y}px)`,

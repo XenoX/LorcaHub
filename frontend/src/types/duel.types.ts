@@ -76,6 +76,7 @@ export interface DuelRoom {
   guestDeck?: DeckInfo | null;
   firstPlayer?: 1 | 2 | null;
   spectatorCount: number;
+  spectators?: { id: string; username: string | null; discordUsername: string | null }[];
   // Match scoring fields (BO3/BO5)
   player1Wins: number;
   player2Wins: number;

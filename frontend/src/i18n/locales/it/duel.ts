@@ -91,6 +91,7 @@ export const duel = {
     copyCode: 'Copia codice',
     spectatorsAllowed: 'Spettatori ammessi',
     noSpectators: 'Nessun spettatore',
+    spectators: 'Spettatori',
     watching: 'stanno guardando',
     host: 'Host',
     guest: 'Ospite',
@@ -205,6 +206,8 @@ export const duel = {
     toHand: 'In mano',
     toInk: 'All\'inchiostro',
     addMarker: 'Aggiungi segnalino',
+    clearAllMarkers: 'Rimuovi tutti i segnalini',
+    discard: 'Scarta',
     clearMarkers: 'Rimuovi segnalini',
     clearSelection: 'Annulla selezione',
     lastPlayed: 'Ultima giocata',
@@ -233,15 +236,18 @@ export const duel = {
   // Opponent area
   opponentArea: {
     waiting: 'In attesa dell\'avversario...',
+    waitingPlayer: 'In attesa di {{player}}...',
     choose: 'Scegli',
     hand: 'Mano:',
     emptyHand: 'Mano vuota',
     deck: 'Mazzo',
     discard: 'Scarti',
     boardEmpty: 'Il campo dell\'avversario è vuoto',
+    boardEmptyPlayer: 'Il campo di {{player}} è vuoto',
     lastPlayed: 'Ultima giocata',
     revealed: 'Rivelata',
     discardPile: 'Scarti dell\'avversario',
+    discardPilePlayer: 'Scarti di {{player}}',
     target: 'Bersaglio',
     chooseFromHand: 'Scegli carte dalla mano dell\'avversario',
     chooseFromBoard: 'Scegli carte dal campo dell\'avversario',
@@ -270,6 +276,7 @@ export const duel = {
     // Revealed ink modal
     yourRevealedInkCards: 'Le tue carte inchiostro rivelate ({{count}})',
     opponentRevealedInkCards: 'Carte inchiostro rivelate dell\'avversario ({{count}})',
+    playerRevealedInkCards: 'Carte inchiostro rivelate di {{player}} ({{count}})',
     clickToSelectCard: 'Clicca su una carta per selezionarla, poi scegli un\'azione',
     moveCardTo: 'Sposta {{card}} in:',
     hand: 'Mano',
@@ -287,6 +294,11 @@ export const duel = {
     noMessages: 'Nessun messaggio ancora. Inizia la conversazione!',
     placeholder: 'Scrivi un messaggio...',
     spectatorCantSend: 'Gli spettatori non possono inviare messaggi',
+  },
+
+  // Notification bar
+  notificationBar: {
+    turnOf: 'Turno di {{player}}',
   },
 
   // Scry panel

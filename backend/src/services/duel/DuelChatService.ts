@@ -98,6 +98,7 @@ export class DuelChatService {
       id: formattedMessage.id,
       senderId: formattedMessage.senderId,
       senderName: formattedMessage.senderName,
+      senderAvatar: formattedMessage.senderAvatar,
       content: formattedMessage.content,
       createdAt: formattedMessage.createdAt,
     });

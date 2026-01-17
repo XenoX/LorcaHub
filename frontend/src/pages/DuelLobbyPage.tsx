@@ -426,7 +426,6 @@ export function DuelLobbyPage() {
                         {opponentDeck && (
                           <span className="flex items-center gap-1">
                             <ColorIcons colors={opponentDeck.colors} size="sm" />
-                            <span>{opponentDeck.name}</span>
                           </span>
                         )}
                       </div>
@@ -534,16 +533,22 @@ export function DuelLobbyPage() {
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   {t.duel.lobby.format}
                 </label>
-                <select
-                  value={createForm.format}
-                  onChange={(e) =>
-                    setCreateForm({ ...createForm, format: e.target.value as DeckFormat })
-                  }
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                >
-                  <option value={DeckFormat.CORE}>Core</option>
-                  <option value={DeckFormat.INFINITY}>Infinity</option>
-                </select>
+                <div className="flex bg-gray-700 rounded-lg p-1">
+                  {([DeckFormat.CORE, DeckFormat.INFINITY] as const).map((format) => (
+                    <button
+                      key={format}
+                      type="button"
+                      onClick={() => setCreateForm({ ...createForm, format })}
+                      className={`flex-1 px-4 py-2 rounded-md font-medium transition-all duration-200 ${
+                        createForm.format === format
+                          ? 'bg-purple-600 text-white shadow-lg'
+                          : 'text-gray-300 hover:text-white'
+                      }`}
+                    >
+                      {format === DeckFormat.CORE ? 'Core' : 'Infinity'}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Match format selection */}
@@ -551,17 +556,22 @@ export function DuelLobbyPage() {
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   {t.duel.lobby.matchFormat}
                 </label>
-                <select
-                  value={createForm.matchFormat || 'BO1'}
-                  onChange={(e) =>
-                    setCreateForm({ ...createForm, matchFormat: e.target.value as MatchFormat })
-                  }
-                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                >
-                  <option value="BO1">{t.duel.lobby.bo1}</option>
-                  <option value="BO3">{t.duel.lobby.bo3}</option>
-                  <option value="BO5">{t.duel.lobby.bo5}</option>
-                </select>
+                <div className="flex bg-gray-700 rounded-lg p-1">
+                  {(['BO1', 'BO3', 'BO5'] as const).map((format) => (
+                    <button
+                      key={format}
+                      type="button"
+                      onClick={() => setCreateForm({ ...createForm, matchFormat: format })}
+                      className={`flex-1 px-4 py-2 rounded-md font-medium transition-all duration-200 ${
+                        createForm.matchFormat === format
+                          ? 'bg-purple-600 text-white shadow-lg'
+                          : 'text-gray-300 hover:text-white'
+                      }`}
+                    >
+                      {t.duel.lobby[format.toLowerCase() as 'bo1' | 'bo3' | 'bo5']}
+                    </button>
+                  ))}
+                </div>
                 <p className="text-gray-400 text-xs mt-1">{t.duel.lobby.matchFormatDesc}</p>
               </div>
 

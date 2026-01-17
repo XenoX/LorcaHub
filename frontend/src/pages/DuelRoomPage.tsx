@@ -39,7 +39,7 @@ export function DuelRoomPage() {
   // Room state
   const [room, setRoom] = useState<DuelRoom | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [spectatorCount, setSpectatorCount] = useState(0);
+  const [spectators, setSpectators] = useState<{ id: string; username: string | null; discordUsername: string | null }[]>([]);
 
   // Deck selection state
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
@@ -148,11 +148,15 @@ export function DuelRoomPage() {
         navigate(`/duel/${code}/game`);
       },
       onSpectatorJoined: (data) => {
-        setSpectatorCount((prev) => prev + 1);
+        setSpectators((prev) => {
+          // Avoid duplicates
+          if (prev.some((s) => s.id === data.spectator.id)) return prev;
+          return [...prev, data.spectator];
+        });
         showToast(t.duel.notifications.spectatorJoined.replace('{{spectator}}', getPlayerDisplayName(data.spectator, 'A spectator', t.duel.lobby.deletedUser)), 'info');
       },
-      onSpectatorLeft: () => {
-        setSpectatorCount((prev) => Math.max(0, prev - 1));
+      onSpectatorLeft: (data) => {
+        setSpectators((prev) => prev.filter((s) => s.id !== data.spectatorId));
       },
       onRoomClosed: () => {
         showToast(t.duel.notifications.roomClosed || 'Room has been closed by the host', 'info');
@@ -175,7 +179,7 @@ export function DuelRoomPage() {
       try {
         const roomData = await duelService.getRoomByCode(code);
         setRoom(roomData);
-        setSpectatorCount(roomData.spectatorCount || 0);
+        setSpectators(roomData.spectators || []);
 
         // Capture previous deck IDs if we're in BETWEEN_GAMES or DECK_SELECTION after a game
         // (currentGameNumber > 1 indicates we're in a multi-game match)
@@ -402,11 +406,24 @@ export function DuelRoomPage() {
             <span className="hidden sm:inline">{t.duel.room.backToLobby}</span>
           </button>
           <div className="flex items-center gap-3">
-            {spectatorCount > 0 && (
-              <span className="flex items-center gap-1 text-gray-500 text-sm">
-                <Eye className="w-4 h-4" />
-                {spectatorCount}
-              </span>
+            {spectators.length > 0 && (
+              <div className="relative group">
+                <span className="flex items-center gap-1 text-gray-500 text-sm cursor-default">
+                  <Eye className="w-4 h-4" />
+                  {spectators.length}
+                </span>
+                {/* Tooltip with spectator names */}
+                <div className="absolute right-0 top-full mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl py-2 px-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 min-w-max">
+                  <p className="text-xs text-gray-400 mb-1">{t.duel.room.spectators || 'Spectators'}</p>
+                  <ul className="space-y-1">
+                    {spectators.map((spectator) => (
+                      <li key={spectator.id} className="text-sm text-white">
+                        {getPlayerDisplayName(spectator, 'Unknown', t.duel.lobby.deletedUser)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             )}
             <div className="flex items-center gap-2">
               <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />

@@ -91,6 +91,7 @@ export const duel = {
     copyCode: 'Code kopieren',
     spectatorsAllowed: 'Zuschauer erlaubt',
     noSpectators: 'Keine Zuschauer',
+    spectators: 'Zuschauer',
     watching: 'schauen zu',
     host: 'Host',
     guest: 'Gast',
@@ -205,6 +206,8 @@ export const duel = {
     toHand: 'Auf die Hand',
     toInk: 'Zur Tinte',
     addMarker: 'Marker hinzufügen',
+    clearAllMarkers: 'Alle Marker löschen',
+    discard: 'Ablegen',
     clearMarkers: 'Marker löschen',
     clearSelection: 'Auswahl aufheben',
     lastPlayed: 'Zuletzt gespielt',
@@ -233,15 +236,18 @@ export const duel = {
   // Opponent area
   opponentArea: {
     waiting: 'Warten auf Gegner...',
+    waitingPlayer: 'Warten auf {{player}}...',
     choose: 'Wählen',
     hand: 'Hand:',
     emptyHand: 'Leere Hand',
     deck: 'Deck',
     discard: 'Ablagestapel',
     boardEmpty: 'Gegnerisches Spielfeld ist leer',
+    boardEmptyPlayer: 'Spielfeld von {{player}} ist leer',
     lastPlayed: 'Zuletzt gespielt',
     revealed: 'Aufgedeckt',
     discardPile: 'Ablagestapel des Gegners',
+    discardPilePlayer: 'Ablagestapel von {{player}}',
     target: 'Ziel',
     chooseFromHand: 'Karten aus der Hand des Gegners wählen',
     chooseFromBoard: 'Karten vom Spielfeld des Gegners wählen',
@@ -270,6 +276,7 @@ export const duel = {
     // Revealed ink modal
     yourRevealedInkCards: 'Deine aufgedeckten Tintenkarten ({{count}})',
     opponentRevealedInkCards: 'Aufgedeckte Tintenkarten des Gegners ({{count}})',
+    playerRevealedInkCards: 'Aufgedeckte Tintenkarten von {{player}} ({{count}})',
     clickToSelectCard: 'Klicke auf eine Karte, um sie auszuwählen, dann wähle eine Aktion',
     moveCardTo: '{{card}} verschieben nach:',
     hand: 'Hand',
@@ -287,6 +294,11 @@ export const duel = {
     noMessages: 'Noch keine Nachrichten. Starte die Unterhaltung!',
     placeholder: 'Nachricht eingeben...',
     spectatorCantSend: 'Zuschauer können keine Nachrichten senden',
+  },
+
+  // Notification bar
+  notificationBar: {
+    turnOf: '{{player}} ist am Zug',
   },
 
   // Scry panel

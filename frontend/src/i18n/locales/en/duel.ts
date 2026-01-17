@@ -91,6 +91,7 @@ export const duel = {
     copyCode: 'Copy code',
     spectatorsAllowed: 'Spectators allowed',
     noSpectators: 'No spectators',
+    spectators: 'Spectators',
     watching: 'watching',
     host: 'Host',
     guest: 'Guest',
@@ -205,6 +206,8 @@ export const duel = {
     toHand: 'To Hand',
     toInk: 'To Ink',
     addMarker: 'Add Marker',
+    clearAllMarkers: 'Clear all markers',
+    discard: 'Discard',
     clearMarkers: 'Clear Markers',
     clearSelection: 'Clear selection',
     lastPlayed: 'Last played',
@@ -233,15 +236,18 @@ export const duel = {
   // Opponent area
   opponentArea: {
     waiting: 'Waiting for opponent...',
+    waitingPlayer: 'Waiting for {{player}}...',
     choose: 'Choose',
     hand: 'Hand:',
     emptyHand: 'Empty hand',
     deck: 'Deck',
     discard: 'Discard',
     boardEmpty: "Opponent's board is empty",
+    boardEmptyPlayer: "{{player}}'s board is empty",
     lastPlayed: 'Last played',
     revealed: 'Revealed',
     discardPile: "Opponent's Discard Pile",
+    discardPilePlayer: "{{player}}'s Discard Pile",
     target: 'Target',
     chooseFromHand: "Choose cards from opponent's hand",
     chooseFromBoard: "Choose cards from opponent's board",
@@ -270,6 +276,7 @@ export const duel = {
     // Revealed ink modal
     yourRevealedInkCards: 'Your Revealed Ink Cards ({{count}})',
     opponentRevealedInkCards: "Opponent's Revealed Ink Cards ({{count}})",
+    playerRevealedInkCards: "{{player}}'s Revealed Ink Cards ({{count}})",
     clickToSelectCard: 'Click on a card to select it, then choose an action',
     moveCardTo: 'Move {{card}} to:',
     hand: 'Hand',
@@ -287,6 +294,11 @@ export const duel = {
     noMessages: 'No messages yet. Start the conversation!',
     placeholder: 'Type a message...',
     spectatorCantSend: 'Spectators cannot send messages',
+  },
+
+  // Notification bar
+  notificationBar: {
+    turnOf: "{{player}}'s turn",
   },
 
   // Scry panel

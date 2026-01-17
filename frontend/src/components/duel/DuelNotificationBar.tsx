@@ -35,6 +35,10 @@ export interface DuelNotification {
 interface DuelNotificationBarProps {
   notifications: DuelNotification[];
   isMyTurn: boolean;
+  activePlayer?: 1 | 2;
+  isSpectator?: boolean;
+  player1Name?: string;
+  player2Name?: string;
 }
 
 // Map action type to icon
@@ -149,8 +153,8 @@ const ACTION_COLORS: Record<string, string> = {
   VICTORY: 'text-green-500',
   GAME_END: 'text-green-500',
   SURRENDER: 'text-red-500',
-  // Target board - Amber
-  TARGET_BOARD: 'text-amber-400',
+  // Target board - Orange
+  TARGET_BOARD: 'text-orange-400',
   // Turn - White
   NEXT_TURN: 'text-white',
   // Generic
@@ -246,8 +250,16 @@ function CardImagePreview({ imageUrl }: { imageUrl: string }) {
 export function DuelNotificationBar({
   notifications,
   isMyTurn,
+  activePlayer = 1,
+  isSpectator = false,
+  player1Name = 'Player 1',
+  player2Name = 'Player 2',
 }: DuelNotificationBarProps) {
   const { t } = useLanguage();
+
+  // Get active player color and name
+  const activePlayerColor = activePlayer === 1 ? 'text-amber-400' : 'text-blue-400';
+  const activePlayerName = activePlayer === 1 ? player1Name : player2Name;
   const maxVisible = useResponsiveMaxVisible();
   const containerRef = useRef<HTMLDivElement>(null);
   const notificationRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -310,8 +322,13 @@ export function DuelNotificationBar({
         }`}
     >
       {notifications.length === 0 ? (
-        <span className={`text-sm transition-colors duration-500 ${isMyTurn ? 'text-emerald-400/70' : 'text-purple-400/70'}`}>
-          {isMyTurn ? `— ${t.duel.turnOverlay.yourTurn} —` : `— ${t.duel.turnOverlay.opponentTurn} —`}
+        <span className={`text-sm transition-colors duration-500 ${activePlayerColor}`}>
+          {isSpectator
+            ? `— ${t.duel.notificationBar?.turnOf?.replace('{{player}}', activePlayerName) || `Tour de ${activePlayerName}`} —`
+            : isMyTurn
+              ? `— ${t.duel.turnOverlay.yourTurn} —`
+              : `— ${t.duel.turnOverlay.opponentTurn} —`
+          }
         </span>
       ) : (
         visibleNotifications.map((notification, index) => {
