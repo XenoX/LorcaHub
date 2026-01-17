@@ -91,6 +91,7 @@ export const duel = {
     copyCode: 'Copier le code',
     spectatorsAllowed: 'Spectateurs autorisés',
     noSpectators: 'Pas de spectateurs',
+    spectators: 'Spectateurs',
     watching: 'regardent',
     host: 'Hôte',
     guest: 'Invité',
@@ -205,6 +206,8 @@ export const duel = {
     toHand: 'En main',
     toInk: 'À l\'encre',
     addMarker: 'Ajouter marqueur',
+    clearAllMarkers: 'Effacer tous les marqueurs',
+    discard: 'Défausser',
     clearMarkers: 'Effacer marqueurs',
     clearSelection: 'Annuler la sélection',
     lastPlayed: 'Dernière jouée',
@@ -233,15 +236,18 @@ export const duel = {
   // Opponent area
   opponentArea: {
     waiting: 'En attente de l\'adversaire...',
+    waitingPlayer: 'En attente de {{player}}...',
     choose: 'Choisir',
     hand: 'Main :',
     emptyHand: 'Main vide',
     deck: 'Deck',
     discard: 'Défausse',
     boardEmpty: 'Le plateau adverse est vide',
+    boardEmptyPlayer: 'Le plateau de {{player}} est vide',
     lastPlayed: 'Dernière jouée',
     revealed: 'Révélée',
     discardPile: 'Défausse de l\'adversaire',
+    discardPilePlayer: 'Défausse de {{player}}',
     target: 'Cibler',
     chooseFromHand: 'Choisir des cartes de la main adverse',
     chooseFromBoard: 'Choisir des cartes du plateau adverse',
@@ -270,6 +276,7 @@ export const duel = {
     // Revealed ink modal
     yourRevealedInkCards: 'Vos cartes d\'encre révélées ({{count}})',
     opponentRevealedInkCards: 'Cartes d\'encre révélées de l\'adversaire ({{count}})',
+    playerRevealedInkCards: 'Cartes d\'encre révélées de {{player}} ({{count}})',
     clickToSelectCard: 'Cliquez sur une carte pour la sélectionner, puis choisissez une action',
     moveCardTo: 'Déplacer {{card}} vers :',
     hand: 'Main',
@@ -287,6 +294,11 @@ export const duel = {
     noMessages: 'Aucun message. Commencez la conversation !',
     placeholder: 'Tapez un message...',
     spectatorCantSend: 'Les spectateurs ne peuvent pas envoyer de messages',
+  },
+
+  // Notification bar
+  notificationBar: {
+    turnOf: 'Tour de {{player}}',
   },
 
   // Scry panel

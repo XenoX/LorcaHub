@@ -365,7 +365,7 @@ export function StackedCardsModal({
           <img
             src={zoomedCard.imageUrl}
             alt={zoomedCard.name}
-            className="absolute max-h-[45vh] max-w-[45vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
+            className="absolute max-h-[65vh] max-w-[65vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
             style={{
               left: `calc(50% + ${zoomPosition.x}px)`,
               top: `calc(50% + ${zoomPosition.y}px)`,

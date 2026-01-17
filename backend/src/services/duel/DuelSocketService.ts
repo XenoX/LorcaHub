@@ -25,6 +25,7 @@ export interface ChatMessage {
   id: string;
   senderId: string;
   senderName: string;
+  senderAvatar: string | null;
   content: string;
   createdAt: Date;
 }
@@ -234,13 +235,15 @@ export class DuelSocketService {
     roomId: string,
     playerNumber: 1 | 2,
     card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string },
-    context: string
+    context: string,
+    handIndex?: number
   ): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:card-revealed', {
       playerNumber,
       card,
       context,
+      handIndex,
     });
   }
 
@@ -458,7 +461,7 @@ export class DuelSocketService {
    */
   static emitSpectatorJoined(
     roomId: string,
-    spectator: { id: string; username: string | null }
+    spectator: { id: string; username: string | null; discordUsername: string | null }
   ): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:spectator-joined', { spectator });

@@ -50,6 +50,11 @@ export interface DuelRoomWithDetails {
   guestDeck: DeckInfo | null;
   firstPlayer: 1 | 2 | null;
   spectatorCount: number;
+  spectators: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+  }[];
   // Match scoring fields (BO3/BO5)
   player1Wins: number;
   player2Wins: number;
@@ -156,6 +161,13 @@ export class DuelRoomService {
         gameState: {
           select: { player1DeckId: true, player2DeckId: true },
         },
+        spectators: {
+          select: {
+            user: {
+              select: { id: true, username: true, discordUsername: true },
+            },
+          },
+        },
         _count: {
           select: { spectators: true },
         },
@@ -184,6 +196,13 @@ export class DuelRoomService {
         },
         gameState: {
           select: { player1DeckId: true, player2DeckId: true },
+        },
+        spectators: {
+          select: {
+            user: {
+              select: { id: true, username: true, discordUsername: true },
+            },
+          },
         },
         _count: {
           select: { spectators: true },
@@ -220,9 +239,14 @@ export class DuelRoomService {
     }
 
     // Remove from spectators if the user was watching
-    await prisma.duelSpectator.deleteMany({
+    const deletedSpectator = await prisma.duelSpectator.deleteMany({
       where: { roomId: room.id, userId: guestId },
     });
+
+    // If the user was a spectator, emit spectator-left event
+    if (deletedSpectator.count > 0) {
+      DuelSocketService.emitSpectatorLeft(room.id, guestId);
+    }
 
     const updated = await prisma.duelRoom.update({
       where: { id: room.id },
@@ -562,6 +586,7 @@ export class DuelRoomService {
       guestDeck: room.gameState?.player2Deck || null,
       firstPlayer: room.gameState?.firstPlayer || null,
       spectatorCount: room._count?.spectators || 0,
+      spectators: room.spectators?.map((s: any) => s.user) || [],
       // Match scoring fields
       player1Wins: room.player1Wins || 0,
       player2Wins: room.player2Wins || 0,

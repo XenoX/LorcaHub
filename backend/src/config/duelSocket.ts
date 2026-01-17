@@ -58,7 +58,7 @@ export function setupDuelSocketHandlers(io: Server) {
 
           const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { id: true, username: true },
+            select: { id: true, username: true, discordUsername: true },
           });
 
           if (user) {

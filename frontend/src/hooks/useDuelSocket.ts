@@ -30,7 +30,7 @@ export interface DuelSocketEvents {
   onOpponentAction?: (data: { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; toHand?: number; toTop?: number; toBottom?: number; toDiscard?: number; scryCount?: number }) => void;
   onTurnChanged?: (data: { turn: number; activePlayer: 1 | 2 }) => void;
   onLoreUpdated?: (data: { playerNumber: 1 | 2; lore: number; delta: number }) => void;
-  onCardRevealed?: (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string }) => void;
+  onCardRevealed?: (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string; handIndex?: number }) => void;
   onHandCardsChosen?: (data: { chooserPlayerNumber: 1 | 2; targetPlayerNumber: 1 | 2; cardIndices: number[]; cardInstanceIds: string[] }) => void;
   onBoardCardsChosen?: (data: { chooserPlayerNumber: 1 | 2; targetPlayerNumber: 1 | 2; cardInstanceIds: string[] }) => void;
   onFullHandRevealed?: (data: { playerNumber: 1 | 2; cards: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }[] }) => void;
@@ -46,7 +46,7 @@ export interface DuelSocketEvents {
   onNextGameReady?: (data: { gameNumber: number }) => void;
   onDeckChanged?: (data: { playerNumber: 1 | 2; playerId: string; deck: { id: string; name: string; colors: string[] } }) => void;
   onChatMessage?: (message: DuelChatMessage) => void;
-  onSpectatorJoined?: (data: { spectator: { id: string; username: string | null } }) => void;
+  onSpectatorJoined?: (data: { spectator: { id: string; username: string | null; discordUsername: string | null } }) => void;
   onSpectatorLeft?: (data: { spectatorId: string }) => void;
   onRoomClosed?: (data: { roomId: string }) => void;
   onError?: (error: { code?: string; message: string }) => void;
@@ -180,7 +180,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       eventsRef.current?.onLoreUpdated?.(data);
     });
 
-    newSocket.on('duel:card-revealed', (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string }) => {
+    newSocket.on('duel:card-revealed', (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string; handIndex?: number }) => {
       eventsRef.current?.onCardRevealed?.(data);
     });
 
@@ -250,7 +250,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
     });
 
     // Spectator events
-    newSocket.on('duel:spectator-joined', (data: { spectator: { id: string; username: string | null } }) => {
+    newSocket.on('duel:spectator-joined', (data: { spectator: { id: string; username: string | null; discordUsername: string | null } }) => {
       eventsRef.current?.onSpectatorJoined?.(data);
     });
 

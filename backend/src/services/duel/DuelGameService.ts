@@ -2462,10 +2462,12 @@ export class DuelGameService {
     const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
     const state = this.getPlayerState(gameState, playerNumber);
 
-    const card = state.hand.find(c => c.instanceId === instanceId);
-    if (!card) {
+    const handIndex = state.hand.findIndex(c => c.instanceId === instanceId);
+    if (handIndex === -1) {
       throw new Error('Card not found in hand');
     }
+
+    const card = state.hand[handIndex];
 
     // Mark the card as revealed so it stays visible to opponent while in hand
     card.isRevealed = true;
@@ -2486,7 +2488,7 @@ export class DuelGameService {
       imageUrls: card.card.imageUrls,
       cardNames: card.card.cardNames,
       cardType: card.card.type,
-    }, 'revealed from hand');
+    }, 'revealed from hand', handIndex);
 
     await this.emitStateToAllPlayers(roomId);
 
