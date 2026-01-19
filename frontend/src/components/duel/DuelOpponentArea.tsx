@@ -60,10 +60,12 @@ export function DuelOpponentArea({
   const [zoomCard, setZoomCard] = useState<{ url: string; isLocation: boolean } | null>(null);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [isSelectingHand, setIsSelectingHand] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [selectedBoardIds, setSelectedBoardIds] = useState<string[]>([]);
   const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
+
+  // Ref for hand area positioning
+  const handAreaRef = useRef<HTMLDivElement>(null);
 
   // Lasso selection state for opponent board
   const boardRef = useRef<HTMLDivElement>(null);
@@ -169,7 +171,8 @@ export function DuelOpponentArea({
   const cardOverlap = getOpponentCardOverlap();
 
   const handleCardClick = (index: number) => {
-    if (!isSelectingHand) return;
+    // Spectators cannot select cards, and only allow selection when onChooseHandCards is available
+    if (isSpectator || !onChooseHandCards) return;
     setSelectedIndices(prev =>
       prev.includes(index)
         ? prev.filter(i => i !== index)
@@ -181,12 +184,10 @@ export function DuelOpponentArea({
     if (selectedIndices.length > 0 && onChooseHandCards) {
       onChooseHandCards(selectedIndices);
     }
-    setIsSelectingHand(false);
     setSelectedIndices([]);
   };
 
   const handleCancelSelection = () => {
-    setIsSelectingHand(false);
     setSelectedIndices([]);
   };
 
@@ -367,42 +368,12 @@ export function DuelOpponentArea({
         {/* For player 2 (bottom): items-start so cards extend downward; for opponent (top): items-end so cards extend upward */}
         <div className={`h-24 flex ${isPlayer2 ? 'items-start' : 'items-end'} justify-between px-4 overflow-visible relative flex-shrink-0`}>
           {/* Hand zone - centered */}
-          <div className="flex-1 flex items-end justify-center relative">
-            {/* Hand count badge and choose button */}
-            <div className="absolute top-1 right-4 flex items-center gap-2 z-10">
-            {!isSpectator && !isSelectingHand && handCount > 0 && onChooseHandCards && (
-              <button
-                onClick={() => setIsSelectingHand(true)}
-                className="bg-purple-600 hover:bg-purple-700 px-2 py-0.5 rounded text-xs text-white flex items-center gap-1"
-                title={t.duel.opponentArea.chooseFromHand}
-              >
-                <Hand className="w-3 h-3" />
-                {t.duel.opponentArea.choose}
-              </button>
-            )}
-            {isSelectingHand && (
-              <>
-                <button
-                  onClick={handleConfirmSelection}
-                  disabled={selectedIndices.length === 0}
-                  className="bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed px-2 py-0.5 rounded text-xs text-white flex items-center gap-1"
-                >
-                  <Check className="w-3 h-3" />
-                  {selectedIndices.length}
-                </button>
-                <button
-                  onClick={handleCancelSelection}
-                  className="bg-red-600 hover:bg-red-700 px-2 py-0.5 rounded text-xs text-white"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </>
-            )}
-          </div>
+          <div ref={handAreaRef} className="flex-1 flex items-end justify-center relative">
           {canSeeHand && !isOpponentState ? (
             // Spectator can see opponent's hand with fan layout
             (opponentState as PlayerState).hand.map((card, index) => {
               const total = (opponentState as PlayerState).hand.length;
+              const isChosen = chosenCardIndices?.includes(index);
               const fanStyle = getOpponentFanTransform(index, total, false);
               const isLocation = card.card.type === CardType.LOCATION;
               return (
@@ -416,9 +387,14 @@ export function DuelOpponentArea({
                   }}
                   className="relative transition-all duration-200 flex-shrink-0 cursor-pointer hover:scale-105"
                 >
-                  <div className={shouldRotate ? 'rotate-180' : ''}>
+                  <div className={`${shouldRotate ? 'rotate-180' : ''} ${isChosen ? 'ring-2 ring-red-500 rounded-lg' : ''}`}>
                     <DuelCard card={card} size="medium" />
                   </div>
+                  {isChosen && (
+                    <div className={`absolute inset-0 flex items-center justify-center bg-red-500/20 rounded ${shouldRotate ? 'rotate-180' : ''}`}>
+                      <Hand className="w-5 h-5 text-red-400" />
+                    </div>
+                  )}
                 </div>
               );
             })
@@ -440,17 +416,18 @@ export function DuelOpponentArea({
 
                 if (revealedCard) {
                   // Render revealed card at its original position
+                  const canSelect = !isSpectator && onChooseHandCards;
                   return (
                     <div
                       key={revealedCard.instanceId}
-                      onClick={() => isSelectingHand ? handleCardClick(index) : setZoomCard({ url: getLocalizedImageUrl(revealedCard, language), isLocation: revealedCard.cardType === 'LOCATION' })}
+                      onClick={() => canSelect ? handleCardClick(index) : setZoomCard({ url: getLocalizedImageUrl(revealedCard, language), isLocation: revealedCard.cardType === 'LOCATION' })}
                       style={{
                         ...fanStyle,
                         marginLeft: index > 0 ? cardOverlap : '0',
-                        zIndex: isSelected ? 50 : index,
+                        zIndex: index,
                       }}
                       className={`relative transition-all duration-200 flex-shrink-0 cursor-pointer ${
-                        isSelectingHand ? 'hover:scale-105 hover:-translate-y-4' : 'hover:scale-105'
+                        canSelect ? 'hover:scale-105 hover:-translate-y-4' : 'hover:scale-105'
                       }`}
                     >
                       <img
@@ -479,6 +456,7 @@ export function DuelOpponentArea({
                 }
 
                 // Render hidden card (card back)
+                const canSelectHidden = !isSpectator && onChooseHandCards;
                 return (
                   <div
                     key={`back-${index}`}
@@ -486,10 +464,10 @@ export function DuelOpponentArea({
                     style={{
                       ...fanStyle,
                       marginLeft: index > 0 ? cardOverlap : '0',
-                      zIndex: isSelected ? 50 : isNewlyDrawn ? 45 : index,
+                      zIndex: isNewlyDrawn ? 45 : index,
                     }}
                     className={`relative transition-all duration-200 flex-shrink-0 ${
-                      isSelectingHand
+                      canSelectHidden
                         ? 'cursor-pointer hover:scale-105 hover:-translate-y-4'
                         : ''
                     }`}
@@ -742,6 +720,34 @@ export function DuelOpponentArea({
             </button>
             <button
               onClick={clearBoardSelection}
+              className="bg-gray-600 hover:bg-gray-700 px-3 py-2 rounded-lg text-white shadow-lg transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>,
+          document.body
+        )}
+
+        {/* Floating confirmation button for hand card selection - using portal to escape rotation context */}
+        {!isSpectator && selectedIndices.length > 0 && onChooseHandCards && handAreaRef.current && createPortal(
+          <div
+            className="fixed flex items-center gap-2 z-[9998]"
+            style={{
+              left: '50%',
+              top: handAreaRef.current.getBoundingClientRect().bottom + 10,
+              transform: 'translateX(-50%)',
+            }}
+          >
+            <button
+              onClick={handleConfirmSelection}
+              className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg text-white flex items-center gap-2 shadow-lg transition-colors"
+            >
+              <Hand className="w-4 h-4" />
+              {t.duel.opponentArea.chooseCards?.replace('{{count}}', selectedIndices.length.toString())
+                || `Choisir ${selectedIndices.length} carte(s)`}
+            </button>
+            <button
+              onClick={handleCancelSelection}
               className="bg-gray-600 hover:bg-gray-700 px-3 py-2 rounded-lg text-white shadow-lg transition-colors"
             >
               <X className="w-4 h-4" />

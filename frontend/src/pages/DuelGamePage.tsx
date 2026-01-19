@@ -74,6 +74,9 @@ export function DuelGamePage() {
   const [targetedBoardCardIds, setTargetedBoardCardIds] = useState<string[]>([]);
   // For spectators: track targeted cards on player 2's board
   const [player2TargetedBoardCardIds, setPlayer2TargetedBoardCardIds] = useState<string[]>([]);
+  // For spectators: track chosen hand cards for player 1 and player 2
+  const [player1ChosenHandCardIndices, setPlayer1ChosenHandCardIndices] = useState<number[]>([]);
+  const [player2ChosenHandCardIndices, setPlayer2ChosenHandCardIndices] = useState<number[]>([]);
   const [opponentRevealedHandCards, setOpponentRevealedHandCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string; handIndex?: number }[]>([]);
   // For spectators: track revealed cards separately for player 2
   const [player2RevealedHandCards, setPlayer2RevealedHandCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string; handIndex?: number }[]>([]);
@@ -381,6 +384,22 @@ export function DuelGamePage() {
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_BOARD') {
           addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
+        }
+
+        // Boost notifications
+        if (action.type === 'BOOST_FROM_DECK') {
+          addDuelNotification('BOOST_FROM_DECK', t.duel.notificationLabels.boost, cardImage, action.playerNumber);
+        }
+        if (action.type === 'BOOST_FROM_HAND') {
+          addDuelNotification('BOOST_FROM_HAND', t.duel.notificationLabels.boost, cardImage, action.playerNumber);
+        }
+        if (action.type === 'BOOST_FROM_DISCARD') {
+          addDuelNotification('BOOST_FROM_DISCARD', t.duel.notificationLabels.boost, cardImage, action.playerNumber);
+        }
+
+        // Alter notification
+        if (action.type === 'ALTER_FROM_HAND') {
+          addDuelNotification('ALTER_FROM_HAND', t.duel.notificationLabels.alter, cardImage, action.playerNumber);
         }
 
         // Ink tap/untap notifications with aggregation (tap and untap can cancel each other)
@@ -721,6 +740,22 @@ export function DuelGamePage() {
         }
       },
       onHandCardsChosen: (data) => {
+        // For spectators: show chosen cards on the appropriate player's hand
+        if (isSpectator) {
+          addDuelNotification('CHOOSE_HAND', `${t.duel.notificationLabels.chooseHand} (${data.cardIndices.length})`, undefined, data.chooserPlayerNumber);
+
+          if (data.targetPlayerNumber === 1) {
+            // Player 1's hand is targeted (shown in top DuelOpponentArea)
+            setPlayer1ChosenHandCardIndices(data.cardIndices);
+            setTimeout(() => setPlayer1ChosenHandCardIndices([]), 5000);
+          } else {
+            // Player 2's hand is targeted (shown in bottom DuelOpponentArea)
+            setPlayer2ChosenHandCardIndices(data.cardIndices);
+            setTimeout(() => setPlayer2ChosenHandCardIndices([]), 5000);
+          }
+          return;
+        }
+
         // If I'm the target player, show which cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
           setChosenHandCardIndices(data.cardIndices);
@@ -1574,6 +1609,7 @@ export function DuelGamePage() {
             playerLabel={isSpectator ? getPlayerDisplayName(room?.host) : undefined}
             onChooseHandCards={handleChooseOpponentHandCards}
             onChooseBoardCards={handleChooseOpponentBoardCards}
+            chosenCardIndices={isSpectator ? player1ChosenHandCardIndices : undefined}
             chosenBoardCardIds={chosenBoardCardIds}
             revealedHandCards={opponentRevealedHandCards}
             opponentJustDrew={opponentJustDrew}
@@ -1643,6 +1679,7 @@ export function DuelGamePage() {
               isPlayer2={true}
               playerLabel={getPlayerDisplayName(room?.guest)}
               revealedHandCards={player2RevealedHandCards}
+              chosenCardIndices={player2ChosenHandCardIndices}
               chosenBoardCardIds={player2TargetedBoardCardIds}
               showLoreOnCards={duelOptions.showLoreOnCards}
             />
