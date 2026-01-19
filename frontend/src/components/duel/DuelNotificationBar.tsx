@@ -13,7 +13,6 @@ import {
   Target,
   CircleDot,
   Layers2,
-  ArrowUpCircle,
   MapPin,
   MessageSquare,
   Trophy,
@@ -82,8 +81,12 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   REMOVE_MARKER: CircleDot,
   // Boost
   BOOST: Layers2,
+  BOOST_FROM_DECK: Layers2,
+  BOOST_FROM_HAND: Layers2,
+  BOOST_FROM_DISCARD: Layers2,
   // Alter
-  ALTER: ArrowUpCircle,
+  ALTER: Layers2,
+  ALTER_FROM_HAND: Layers2,
   // Location
   MOVE_TO_LOCATION: MapPin,
   LEAVE_LOCATION: MapPin,

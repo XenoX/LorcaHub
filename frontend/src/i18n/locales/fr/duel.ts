@@ -699,7 +699,7 @@ export const duel = {
     lore: 'Lore',
     marker: 'Marqueur',
     boost: 'Boost',
-    alter: 'Altère',
+    alter: 'Alter',
     location: 'Lieu',
   },
 
