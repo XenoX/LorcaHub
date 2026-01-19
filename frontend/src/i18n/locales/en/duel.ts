@@ -707,5 +707,6 @@ export const duel = {
   turnOverlay: {
     yourTurn: 'YOUR TURN',
     opponentTurn: "OPPONENT'S TURN",
+    playerTurn: "{{player}}'S TURN",
   },
 };

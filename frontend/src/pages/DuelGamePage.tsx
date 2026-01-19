@@ -173,6 +173,7 @@ export function DuelGamePage() {
   // Turn overlay animations
   const [showYourTurnOverlay, setShowYourTurnOverlay] = useState(false);
   const [showOpponentTurnOverlay, setShowOpponentTurnOverlay] = useState(false);
+  const [turnOverlayPlayer, setTurnOverlayPlayer] = useState<1 | 2 | null>(null);
 
   // Game hook
   const {
@@ -509,8 +510,12 @@ export function DuelGamePage() {
         // State is now synced via onStateSync, no need to refetch
 
         // Show turn overlay animation (skip turn 1 to avoid confusing first player)
-        if (data.turn > 1 && !isSpectator) {
-          if (data.activePlayer === myPlayerNumber) {
+        if (data.turn > 1) {
+          if (isSpectator) {
+            // For spectators: show which player's turn it is
+            setTurnOverlayPlayer(data.activePlayer);
+            setTimeout(() => setTurnOverlayPlayer(null), 2000);
+          } else if (data.activePlayer === myPlayerNumber) {
             setShowYourTurnOverlay(true);
             setTimeout(() => setShowYourTurnOverlay(false), 2000);
           } else {
@@ -2343,23 +2348,36 @@ export function DuelGamePage() {
         </div>
       )}
 
-      {/* Turn overlay animations */}
+      {/* Turn overlay animations - positioned at top of screen (bottom of opponent area) */}
       {showYourTurnOverlay && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
-          <div className="animate-your-turn text-5xl sm:text-6xl md:text-7xl font-black text-emerald-400 tracking-wider
-                          drop-shadow-[0_0_30px_rgba(52,211,153,0.8)]
-                          [text-shadow:_0_0_40px_rgba(52,211,153,0.6),_0_0_80px_rgba(52,211,153,0.4)]">
+        <div className="fixed top-[25vh] left-0 right-0 z-[100] flex justify-center pointer-events-none">
+          <div className="animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black text-amber-400 tracking-wider
+                          drop-shadow-[0_0_30px_rgba(251,191,36,0.8)]
+                          [text-shadow:_0_0_40px_rgba(251,191,36,0.6),_0_0_80px_rgba(251,191,36,0.4)]">
             {t.duel.turnOverlay.yourTurn}
           </div>
         </div>
       )}
 
       {showOpponentTurnOverlay && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
-          <div className="animate-opponent-turn text-4xl sm:text-5xl md:text-6xl font-bold text-purple-400 tracking-wide
-                          drop-shadow-[0_0_20px_rgba(167,139,250,0.6)]
-                          [text-shadow:_0_0_30px_rgba(167,139,250,0.5)]">
+        <div className="fixed top-[25vh] left-0 right-0 z-[100] flex justify-center pointer-events-none">
+          <div className="animate-opponent-turn text-4xl sm:text-5xl md:text-6xl font-bold text-blue-400 tracking-wide
+                          drop-shadow-[0_0_20px_rgba(96,165,250,0.6)]
+                          [text-shadow:_0_0_30px_rgba(96,165,250,0.5)]">
             {t.duel.turnOverlay.opponentTurn}
+          </div>
+        </div>
+      )}
+
+      {/* Spectator turn overlay */}
+      {turnOverlayPlayer && (
+        <div className="fixed top-[25vh] left-0 right-0 z-[100] flex justify-center pointer-events-none">
+          <div className={`animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black tracking-wider
+                          ${turnOverlayPlayer === 1
+                            ? 'text-amber-400 drop-shadow-[0_0_30px_rgba(251,191,36,0.8)] [text-shadow:_0_0_40px_rgba(251,191,36,0.6),_0_0_80px_rgba(251,191,36,0.4)]'
+                            : 'text-blue-400 drop-shadow-[0_0_30px_rgba(96,165,250,0.8)] [text-shadow:_0_0_40px_rgba(96,165,250,0.6),_0_0_80px_rgba(96,165,250,0.4)]'
+                          }`}>
+            {t.duel.turnOverlay.playerTurn?.replace('{{player}}', (turnOverlayPlayer === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)) || `Player ${turnOverlayPlayer}`)}
           </div>
         </div>
       )}
