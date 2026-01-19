@@ -2348,9 +2348,9 @@ export function DuelGamePage() {
         </div>
       )}
 
-      {/* Turn overlay animations - centered but slightly higher */}
+      {/* Turn overlay animations - your turn on your board (lower), opponent turn on their board (higher) */}
       {showYourTurnOverlay && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pb-[15vh]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pt-[15vh]">
           <div className="animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black text-amber-400 tracking-wider
                           drop-shadow-[0_0_30px_rgba(251,191,36,0.8)]
                           [-webkit-text-stroke:1px_black]
