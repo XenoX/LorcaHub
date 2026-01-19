@@ -43,6 +43,9 @@ export interface TeamMember {
     username: string | null;
     discordUsername: string | null;
     avatar: string | null;
+    isPublicCollection?: boolean;
+    isPublicWishlist?: boolean;
+    isPublicForTrade?: boolean;
   };
 }
 
