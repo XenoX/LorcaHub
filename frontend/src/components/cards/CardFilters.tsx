@@ -638,9 +638,9 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
 
   // Contenu de la barre de recherche principale
   const searchBarContent = (
-    <div className="flex flex-wrap gap-2 items-center">
-      {/* Barre de recherche - pleine largeur quand réduit */}
-      <div className="w-full @[400px]/filters:w-auto @[400px]/filters:flex-1">
+    <div className="flex gap-2 items-center">
+      {/* Barre de recherche */}
+      <div className="flex-1 min-w-0">
         <CardSearchAutocomplete
           selectedFilters={selectedFilters}
           onFiltersChange={handleFiltersChange}
@@ -651,8 +651,8 @@ export function CardFiltersComponent({ filters, onChange, autoFocus, useContaine
         />
       </div>
 
-      {/* Boutons - sur nouvelle ligne quand réduit */}
-      <div className="w-full @[400px]/filters:w-auto flex gap-2 justify-end">
+      {/* Boutons */}
+      <div className="flex gap-2 flex-shrink-0">
         {/* Bouton "Mes cartes" (filtre collection) */}
         {showOwnedFilter && (
           <button
