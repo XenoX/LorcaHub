@@ -88,9 +88,12 @@ export function useDuelChat({ roomId, isSpectator = false, onError }: UseDuelCha
     });
   }, []);
 
-  // Scroll to bottom
+  // Scroll to bottom - scroll parent container directly to avoid affecting ancestor layouts
   const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messagesEndRef.current;
+    if (el?.parentElement) {
+      el.parentElement.scrollTop = el.parentElement.scrollHeight;
+    }
   }, []);
 
   // Auto-scroll when new message arrives
