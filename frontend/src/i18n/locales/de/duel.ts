@@ -249,6 +249,7 @@ export const duel = {
     discardPile: 'Ablagestapel des Gegners',
     discardPilePlayer: 'Ablagestapel von {{player}}',
     target: 'Ziel',
+    chooseCards: '{{count}} Karte(n) wählen',
     chooseFromHand: 'Karten aus der Hand des Gegners wählen',
     chooseFromBoard: 'Karten vom Spielfeld des Gegners wählen',
     contextInk: 'Tinte',

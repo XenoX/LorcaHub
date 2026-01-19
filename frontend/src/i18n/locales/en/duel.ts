@@ -249,6 +249,7 @@ export const duel = {
     discardPile: "Opponent's Discard Pile",
     discardPilePlayer: "{{player}}'s Discard Pile",
     target: 'Target',
+    chooseCards: 'Choose {{count}} card(s)',
     chooseFromHand: "Choose cards from opponent's hand",
     chooseFromBoard: "Choose cards from opponent's board",
     contextInk: 'Ink',

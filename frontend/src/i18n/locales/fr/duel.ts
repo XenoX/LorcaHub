@@ -249,6 +249,7 @@ export const duel = {
     discardPile: 'Défausse de l\'adversaire',
     discardPilePlayer: 'Défausse de {{player}}',
     target: 'Cibler',
+    chooseCards: 'Choisir {{count}} carte(s)',
     chooseFromHand: 'Choisir des cartes de la main adverse',
     chooseFromBoard: 'Choisir des cartes du plateau adverse',
     contextInk: 'Encre',

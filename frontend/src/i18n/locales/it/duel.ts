@@ -249,6 +249,7 @@ export const duel = {
     discardPile: 'Scarti dell\'avversario',
     discardPilePlayer: 'Scarti di {{player}}',
     target: 'Bersaglio',
+    chooseCards: 'Scegli {{count}} carta/e',
     chooseFromHand: 'Scegli carte dalla mano dell\'avversario',
     chooseFromBoard: 'Scegli carte dal campo dell\'avversario',
     contextInk: 'Inchiostro',
