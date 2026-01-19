@@ -62,6 +62,7 @@ interface DuelPlayerAreaProps {
   inkedThisTurn?: number;
   // Display options
   showLoreOnCards?: boolean;
+  croppedCards?: boolean;
   // External control of discard modal
   showDiscardPileExternal?: boolean;
   onDiscardPileClose?: () => void;
@@ -99,6 +100,7 @@ export function DuelPlayerArea({
   targetedBoardCardIds,
   inkedThisTurn = 0,
   showLoreOnCards = false,
+  croppedCards = false,
   showDiscardPileExternal,
   onDiscardPileClose,
   isSpectator = false,
@@ -452,7 +454,7 @@ export function DuelPlayerArea({
               />
             )}
 
-            <div className="flex flex-wrap gap-2 content-start min-h-full board-bg">
+            <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full board-bg`}>
               {nonLocationCards.map((card) => {
                 const isSelected = selectedCards.has(card.instanceId);
                 const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
@@ -474,13 +476,14 @@ export function DuelPlayerArea({
                       isSelected
                         ? 'ring-2 ring-purple-500 rounded-lg'
                         : ''
-                    }`}
+                    } ${card.isTapped ? 'z-0' : 'z-10'}`}
                     onClick={(e) => handleCardSelect(card.instanceId, e)}
                   >
                     <DuelCard
                       card={card}
                       size="large"
-                      cropped
+                      cropped={croppedCards}
+                      tapRotation={croppedCards ? 90 : 33}
                       hideLore={!showLoreOnCards}
                       onClick={(e) => {
                         // Don't tap if CTRL/CMD is pressed (multi-select mode)
@@ -788,7 +791,7 @@ export function DuelPlayerArea({
                     selectedDiscardCard?.instanceId === card.instanceId ? null : card
                   )}
                 >
-                  <DuelCard card={card} size="large" cropped isLocation={false} hideLore={!showLoreOnCards} />
+                  <DuelCard card={card} size="large" cropped={croppedCards} isLocation={false} hideLore={!showLoreOnCards} />
                 </div>
               ))}
               {playerState.discard.length === 0 && (

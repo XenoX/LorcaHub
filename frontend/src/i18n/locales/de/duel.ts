@@ -301,6 +301,7 @@ export const duel = {
     noMessages: 'Noch keine Nachrichten. Starte die Unterhaltung!',
     placeholder: 'Nachricht eingeben...',
     spectatorCantSend: 'Zuschauer können keine Nachrichten senden',
+    visibleToSpectators: 'Nachrichten sind für Zuschauer sichtbar',
   },
 
   // Notification bar
@@ -521,6 +522,8 @@ export const duel = {
     displaySection: 'Anzeige',
     showLoreOnCards: 'Lore auf Karten anzeigen',
     showLoreOnCardsDesc: 'Zeigt den Lore-Wert auf Charakterkarten auf dem Spielfeld an',
+    croppedCards: 'Karten beschnitten',
+    croppedCardsDesc: 'Zeigt nur den oberen Teil der Karten.',
   },
 
   // Keyboard shortcuts modal
@@ -531,6 +534,7 @@ export const duel = {
     inkManagement: 'Tintenverwaltung',
     cardActions: 'Kartenaktionen',
     gameActions: 'Spielaktionen',
+    panelActions: 'Panels',
     scryActions: 'Hellsehen (Karten ansehen)',
     handActions: 'Handkartenaktionen',
     scryModalActions: 'Scry-Modal Aktionen',
@@ -549,6 +553,8 @@ export const duel = {
       inkFromDeck: 'Tinte vom Deck',
       revealTop: 'Oberste aufdecken',
       shuffleDeck: 'Deck mischen',
+      toggleChat: 'Chat umschalten',
+      toggleHistory: 'Verlauf umschalten',
       scry1: 'Hellsehen 1',
       scry2: 'Hellsehen 2',
       scry3: 'Hellsehen 3',
@@ -586,6 +592,8 @@ export const duel = {
       inkFromDeck: 'Die oberste Karte tinten (blind)',
       revealTop: 'Die oberste Karte aufdecken',
       shuffleDeck: 'Dein Deck mischen',
+      toggleChat: 'Chat-Panel öffnen/schließen',
+      toggleHistory: 'Verlauf-Panel öffnen/schließen',
       scry1: 'Oberste 1 Karte ansehen',
       scry2: 'Oberste 2 Karten ansehen',
       scry3: 'Oberste 3 Karten ansehen',

@@ -301,6 +301,7 @@ export const duel = {
     noMessages: 'Aucun message. Commencez la conversation !',
     placeholder: 'Tapez un message...',
     spectatorCantSend: 'Les spectateurs ne peuvent pas envoyer de messages',
+    visibleToSpectators: 'Les messages sont visibles par les spectateurs',
   },
 
   // Notification bar
@@ -521,6 +522,8 @@ export const duel = {
     displaySection: 'Affichage',
     showLoreOnCards: 'Afficher le Lore sur les cartes',
     showLoreOnCardsDesc: 'Affiche la valeur de Lore sur les cartes personnage sur le plateau',
+    croppedCards: 'Cartes recadrées',
+    croppedCardsDesc: 'Affiche uniquement le haut des cartes.',
   },
 
   // Keyboard shortcuts modal
@@ -531,6 +534,7 @@ export const duel = {
     inkManagement: 'Gestion de l\'encre',
     cardActions: 'Actions de carte',
     gameActions: 'Actions de jeu',
+    panelActions: 'Panneaux',
     scryActions: 'Scruter (Regarder les cartes)',
     handActions: 'Actions de main',
     scryModalActions: 'Actions de la modale de scry',
@@ -549,6 +553,8 @@ export const duel = {
       inkFromDeck: 'Encrer depuis le deck',
       revealTop: 'Révéler le dessus',
       shuffleDeck: 'Mélanger le deck',
+      toggleChat: 'Afficher/Masquer le tchat',
+      toggleHistory: 'Afficher/Masquer l\'historique',
       scry1: 'Scruter 1',
       scry2: 'Scruter 2',
       scry3: 'Scruter 3',
@@ -586,6 +592,8 @@ export const duel = {
       inkFromDeck: 'Encrer la carte du dessus (à l\'aveugle)',
       revealTop: 'Révéler la carte du dessus de votre deck',
       shuffleDeck: 'Mélanger votre deck',
+      toggleChat: 'Ouvrir/fermer le panneau de tchat',
+      toggleHistory: 'Ouvrir/fermer le panneau d\'historique',
       scry1: 'Regarder la 1ère carte',
       scry2: 'Regarder les 2 premières cartes',
       scry3: 'Regarder les 3 premières cartes',

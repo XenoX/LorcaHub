@@ -301,6 +301,7 @@ export const duel = {
     noMessages: 'No messages yet. Start the conversation!',
     placeholder: 'Type a message...',
     spectatorCantSend: 'Spectators cannot send messages',
+    visibleToSpectators: 'Messages are visible to spectators',
   },
 
   // Notification bar
@@ -521,6 +522,8 @@ export const duel = {
     displaySection: 'Display',
     showLoreOnCards: 'Show Lore on cards',
     showLoreOnCardsDesc: 'Display the Lore value on character cards on the board',
+    croppedCards: 'Cropped cards',
+    croppedCardsDesc: 'Show only the top portion of cards.',
   },
 
   // Keyboard shortcuts modal
@@ -531,6 +534,7 @@ export const duel = {
     inkManagement: 'Ink Management',
     cardActions: 'Card Actions',
     gameActions: 'Game Actions',
+    panelActions: 'Panels',
     scryActions: 'Scry (Look at cards)',
     scryModalActions: 'Scry Modal Actions',
     handActions: 'Hand Card Actions',
@@ -549,6 +553,8 @@ export const duel = {
       inkFromDeck: 'Ink from Deck',
       revealTop: 'Reveal Top',
       shuffleDeck: 'Shuffle Deck',
+      toggleChat: 'Toggle Chat',
+      toggleHistory: 'Toggle History',
       scry1: 'Scry 1',
       scry2: 'Scry 2',
       scry3: 'Scry 3',
@@ -586,6 +592,8 @@ export const duel = {
       inkFromDeck: 'Ink the top card of your deck (blind)',
       revealTop: 'Reveal the top card of your deck',
       shuffleDeck: 'Shuffle your deck',
+      toggleChat: 'Open/close chat panel',
+      toggleHistory: 'Open/close history panel',
       scry1: 'Look at top 1 card',
       scry2: 'Look at top 2 cards',
       scry3: 'Look at top 3 cards',

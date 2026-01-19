@@ -135,9 +135,9 @@ const ACTION_COLORS: Record<string, string> = {
   // Reveal / Scry - Purple
   REVEAL_CARD: 'text-purple-400',
   SCRY: 'text-purple-400',
-  // Tap - Yellow
+  // Tap - Yellow / Untap - Green
   TAP_CARD: 'text-yellow-400',
-  UNTAP_CARD: 'text-yellow-400',
+  UNTAP_CARD: 'text-green-400',
   // Lore - Amber
   UPDATE_LORE: 'text-amber-400',
   // Markers - Orange
@@ -192,8 +192,25 @@ function useResponsiveMaxVisible() {
   return maxVisible;
 }
 
+// Hook to detect tall screens (height >= 1024px)
+function useTallScreen() {
+  const [isTall, setIsTall] = useState(false);
+
+  useEffect(() => {
+    const updateIsTall = () => {
+      setIsTall(window.innerHeight >= 1024);
+    };
+
+    updateIsTall();
+    window.addEventListener('resize', updateIsTall);
+    return () => window.removeEventListener('resize', updateIsTall);
+  }, []);
+
+  return isTall;
+}
+
 // Card image thumbnail with portal-based hover preview
-function CardImagePreview({ imageUrl }: { imageUrl: string }) {
+function CardImagePreview({ imageUrl, isTall }: { imageUrl: string; isTall: boolean }) {
   const [isHovered, setIsHovered] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const thumbnailRef = useRef<HTMLDivElement>(null);
@@ -218,7 +235,7 @@ function CardImagePreview({ imageUrl }: { imageUrl: string }) {
     <>
       <div
         ref={thumbnailRef}
-        className="w-5 h-5 rounded overflow-hidden flex-shrink-0 cursor-pointer"
+        className={`${isTall ? 'w-7 h-7' : 'w-5 h-5'} rounded overflow-hidden flex-shrink-0 cursor-pointer`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
@@ -266,6 +283,7 @@ export function DuelNotificationBar({
   const activePlayerColor = activePlayer === 1 ? 'text-amber-400' : 'text-blue-400';
   const activePlayerName = activePlayer === 1 ? player1Name : player2Name;
   const maxVisible = useResponsiveMaxVisible();
+  const isTall = useTallScreen();
   const containerRef = useRef<HTMLDivElement>(null);
   const notificationRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const prevPositions = useRef<Map<string, number>>(new Map());
@@ -319,7 +337,7 @@ export function DuelNotificationBar({
   return (
     <div
       ref={containerRef}
-      className={`h-8 flex items-center justify-center gap-1.5 px-4 relative overflow-hidden
+      className={`${isTall ? 'h-10 gap-2' : 'h-8 gap-1.5'} flex items-center justify-center px-4 relative overflow-hidden
         border-t-2 border-b-2 transition-all duration-500
         ${isMyTurn
           ? 'border-t-gray-700 border-b-emerald-500 shadow-[0_2px_15px_rgba(52,211,153,0.5)]'
@@ -327,7 +345,7 @@ export function DuelNotificationBar({
         }`}
     >
       {notifications.length === 0 ? (
-        <span className={`text-xs transition-colors duration-500 ${activePlayerColor} opacity-80`}>
+        <span className={`${isTall ? 'text-sm' : 'text-xs'} transition-colors duration-500 ${activePlayerColor} opacity-80`}>
           {isSpectator
             ? `— ${t.duel.notificationBar?.turnOf?.replace('{{player}}', activePlayerName) || `Tour de ${activePlayerName}`} —`
             : isMyTurn
@@ -353,10 +371,11 @@ export function DuelNotificationBar({
                   notificationRefs.current.delete(notification.id);
                 }
               }}
-              className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-sm border-l-2
+              className={`flex items-center ${isTall ? 'gap-2 px-3 py-1 text-base' : 'gap-1.5 px-2 py-0.5 text-sm'} rounded border-l-2
                 whitespace-nowrap
                 ${index === 0 ? 'bg-gray-700/80' : 'bg-gray-800/60'}
-                ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}`}
+                ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}
+                ${isExiting ? 'absolute pointer-events-none' : ''}`}
               style={{
                 opacity: isExiting ? 0 : 1,
                 transition: 'transform 500ms ease-out, opacity 500ms ease-out',
@@ -365,12 +384,12 @@ export function DuelNotificationBar({
               {/* Action icon - special handling for color markers */}
               {notification.actionType === 'ADD_COLOR_MARKER' ? (
                 <div
-                  className="w-4 h-4 rounded-full flex-shrink-0"
+                  className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} rounded-full flex-shrink-0`}
                   style={{ backgroundColor: notification.label }}
                 />
               ) : (
                 <>
-                  <Icon className={`w-4 h-4 flex-shrink-0 ${iconColor}`} />
+                  <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 ${iconColor}`} />
                   {/* Label */}
                   <span className="text-white">{notification.label}</span>
                 </>
@@ -378,7 +397,7 @@ export function DuelNotificationBar({
 
               {/* Card image with hover preview */}
               {notification.imageUrl && (
-                <CardImagePreview imageUrl={notification.imageUrl} />
+                <CardImagePreview imageUrl={notification.imageUrl} isTall={isTall} />
               )}
             </div>
           );
