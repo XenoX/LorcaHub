@@ -100,6 +100,9 @@ export function DuelGamePage() {
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [handCardSelected, setHandCardSelected] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  // Deck menu and discard pile modal state (controlled from DuelHand)
+  const [showDeckMenu, setShowDeckMenu] = useState(false);
+  const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
   const [duelOptions, setDuelOptions] = useState<DuelOptions>(() => {
     const saved = localStorage.getItem('duelOptions');
@@ -1625,6 +1628,10 @@ export function DuelGamePage() {
               targetedBoardCardIds={targetedBoardCardIds}
               inkedThisTurn={myInkedThisTurn}
               showLoreOnCards={duelOptions.showLoreOnCards}
+              showDeckMenuExternal={showDeckMenu}
+              onDeckMenuClose={() => setShowDeckMenu(false)}
+              showDiscardPileExternal={showDiscardPile}
+              onDiscardPileClose={() => setShowDiscardPile(false)}
             />
           )}
 
@@ -1715,6 +1722,12 @@ export function DuelGamePage() {
           sidebarExpanded={sidebarExpanded}
           shortcuts={shortcuts}
           onCardSelectionChange={setHandCardSelected}
+          deckCount={myState.deck.length}
+          discardPile={myState.discard}
+          discardTopCard={myState.discard[myState.discard.length - 1]}
+          onOpenDeckMenu={() => setShowDeckMenu(true)}
+          onOpenDiscardModal={() => setShowDiscardPile(true)}
+          showDeckDiscard={true}
         />
       )}
 

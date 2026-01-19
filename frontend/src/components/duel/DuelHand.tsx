@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { CardInGame } from '../../types/duel.types';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { getLocalizedImageUrl, getLocalizedCardName } from '../../utils/cardImageUtils';
+import { getLocalizedImageUrl, getLocalizedCardName, getCardImageUrl } from '../../utils/cardImageUtils';
 import { DuelCard } from './DuelCard';
 import {
   Play,
@@ -33,6 +33,13 @@ interface DuelHandProps {
   sidebarExpanded?: boolean;
   shortcuts?: ShortcutConfig[];
   onCardSelectionChange?: (hasSelection: boolean) => void;
+  // Deck & Discard props
+  deckCount?: number;
+  discardPile?: CardInGame[];
+  discardTopCard?: CardInGame;
+  onOpenDeckMenu?: () => void;
+  onOpenDiscardModal?: () => void;
+  showDeckDiscard?: boolean;
 }
 
 export function DuelHand({
@@ -49,6 +56,12 @@ export function DuelHand({
   sidebarExpanded = true,
   shortcuts = [],
   onCardSelectionChange,
+  deckCount,
+  discardPile,
+  discardTopCard,
+  onOpenDeckMenu,
+  onOpenDiscardModal,
+  showDeckDiscard = false,
 }: DuelHandProps) {
   const { t, language } = useLanguage();
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
@@ -63,6 +76,27 @@ export function DuelHand({
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
+
+  // Track container width for responsive card sizing (not window width)
+  const handContainerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(1200);
+
+  useEffect(() => {
+    const container = handContainerRef.current;
+    if (!container) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerWidth(entry.contentRect.width);
+      }
+    });
+
+    resizeObserver.observe(container);
+    // Initial measurement
+    setContainerWidth(container.offsetWidth);
+
+    return () => resizeObserver.disconnect();
+  }, []);
 
   // Reset zoom position when card changes
   useEffect(() => {
@@ -109,19 +143,31 @@ export function DuelHand({
     }
   }, [chosenByOpponentIndices]);
 
-  // Calculate fan transform for each card
+  // Calculate fan transform for each card (responsive to container width)
   const getFanTransform = (index: number, total: number, isHovered: boolean, isSelected: boolean, isFocused: boolean) => {
-    // Max angle based on number of cards (more cards = smaller individual angles)
-    const maxAngle = Math.min(12, total * 1.5);
-
     // Position normalized from -1 to 1 (0 at center)
     const normalizedPos = total > 1 ? (index - (total - 1) / 2) / ((total - 1) / 2) : 0;
 
+    // Adjust fan parameters based on container size
+    let maxAngle: number;
+    let spreadX: number;
+
+    if (containerWidth < 800) {
+      // Small container: more rotation to compensate for tight overlap
+      maxAngle = Math.min(18, total * 2);
+      spreadX = normalizedPos * 6;
+    } else if (containerWidth < 1100) {
+      // Medium container
+      maxAngle = Math.min(15, total * 1.8);
+      spreadX = normalizedPos * 12;
+    } else {
+      // Large container
+      maxAngle = Math.min(12, total * 1.5);
+      spreadX = normalizedPos * 20;
+    }
+
     // Rotation angle
     const rotation = normalizedPos * maxAngle;
-
-    // Horizontal spread
-    const spreadX = normalizedPos * 20;
 
     // Vertical offset (20% hidden by default, lifted when active)
     const isActive = isHovered || isSelected || isFocused;
@@ -316,17 +362,59 @@ export function DuelHand({
     setShowDeckOptions(false);
   };
 
-  // Determine card size based on hand count
+  // Determine card size based on hand count and container width
   const getCardSize = (): 'small' | 'medium' | 'large' | 'xlarge' => {
-    if (hand.length > 12) return 'large';
+    const cardCount = hand.length;
+
+    // Small container (< 800px) - sidebar expanded + chat open on small screen
+    if (containerWidth < 800) {
+      if (cardCount > 12) return 'small';
+      if (cardCount > 8) return 'medium';
+      return 'large';
+    }
+
+    // Medium container (800px - 1100px)
+    if (containerWidth < 1100) {
+      if (cardCount > 14) return 'small';
+      if (cardCount > 10) return 'medium';
+      if (cardCount > 7) return 'large';
+      return 'xlarge';
+    }
+
+    // Large container (>= 1100px)
+    if (cardCount > 16) return 'medium';
+    if (cardCount > 12) return 'large';
     return 'xlarge';
   };
 
-  // Determine card overlap based on hand count
+  // Determine card overlap based on hand count, window width AND card size
+  // Card widths: small=80px, medium=112px, large=144px, xlarge=192px
+  // Overlap should be less than card width to keep cards visible
   const getCardOverlap = (): string => {
-    if (hand.length > 12) return '-70px';
-    if (hand.length > 9) return '-80px';
-    return '-75px';
+    const cardCount = hand.length;
+    const size = getCardSize();
+
+    // Get card width based on size
+    const cardWidth = size === 'small' ? 80 : size === 'medium' ? 112 : size === 'large' ? 144 : 192;
+
+    // Calculate overlap as percentage of card width (show 20-40% of each card)
+    // More cards = more overlap (less visible per card)
+    let overlapPercent: number;
+
+    if (cardCount > 14) {
+      overlapPercent = 0.80; // Show 20% of each card
+    } else if (cardCount > 11) {
+      overlapPercent = 0.75; // Show 25% of each card
+    } else if (cardCount > 8) {
+      overlapPercent = 0.70; // Show 30% of each card
+    } else if (cardCount > 5) {
+      overlapPercent = 0.65; // Show 35% of each card
+    } else {
+      overlapPercent = 0.60; // Show 40% of each card
+    }
+
+    const overlap = Math.round(cardWidth * overlapPercent);
+    return `-${overlap}px`;
   };
 
   const cardSize = getCardSize();
@@ -500,56 +588,100 @@ export function DuelHand({
         </div>
       )}
 
-      {/* Hand cards with fan effect */}
-      <div className="flex items-end justify-center pointer-events-auto pb-0">
-        {hand.map((card, index) => {
-          const isNewlyDrawn = card.instanceId === newlyDrawnCardId;
-          const isFocused = focusedIndex === index;
-          const isSelected = selectedCard?.instanceId === card.instanceId;
-          const isHovered = hoveredIndex === index;
-          const isHighlighted = highlightedIndices.includes(index);
-          const isActive = isSelected || isFocused || isHovered || isHighlighted || isNewlyDrawn;
+      {/* Container for hand cards and deck/discard */}
+      <div className="flex items-end w-full relative">
+        {/* Hand cards with fan effect - centered but shifted left when deck/discard shown */}
+        <div
+          ref={handContainerRef}
+          className="flex-1 flex items-end justify-center pointer-events-auto pb-0"
+          style={{ paddingRight: showDeckDiscard ? '180px' : '0' }}
+        >
+          {hand.map((card, index) => {
+            const isNewlyDrawn = card.instanceId === newlyDrawnCardId;
+            const isFocused = focusedIndex === index;
+            const isSelected = selectedCard?.instanceId === card.instanceId;
+            const isHovered = hoveredIndex === index;
+            const isHighlighted = highlightedIndices.includes(index);
+            const isActive = isSelected || isFocused || isHovered || isHighlighted || isNewlyDrawn;
 
-          const fanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted || isNewlyDrawn);
+            const fanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted || isNewlyDrawn);
 
-          return (
-            <div
-              key={card.instanceId}
-              className={`relative transition-all duration-200 ease-out cursor-pointer ${
-                isActive ? 'scale-110' : 'hover:scale-105'
-              }`}
-              style={{
-                ...fanStyle,
-                marginLeft: index > 0 ? cardOverlap : '0',
-                zIndex: isSelected ? 50 : isFocused ? 49 : isHovered ? 48 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
-              }}
-              onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex(null)}
-            >
-              {isHighlighted && (
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
-                  <Hand className="w-3 h-3 text-white" />
+            return (
+              <div
+                key={card.instanceId}
+                className={`relative transition-all duration-200 ease-out cursor-pointer ${
+                  isActive ? 'scale-110' : 'hover:scale-105'
+                }`}
+                style={{
+                  ...fanStyle,
+                  marginLeft: index > 0 ? cardOverlap : '0',
+                  zIndex: isSelected ? 50 : isFocused ? 49 : isHovered ? 48 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
+                }}
+                onMouseEnter={() => setHoveredIndex(index)}
+                onMouseLeave={() => setHoveredIndex(null)}
+              >
+                {isHighlighted && (
+                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
+                    <Hand className="w-3 h-3 text-white" />
+                  </div>
+                )}
+                {card.isRevealed && (
+                  <div className="absolute -top-2 right-0 bg-yellow-500 rounded-full p-1 z-50" title={t.duel.hand.revealedToOpponent}>
+                    <Eye className="w-3 h-3 text-white" />
+                  </div>
+                )}
+                <div className={`${isHighlighted ? 'ring-2 ring-red-500 ring-offset-2 ring-offset-transparent rounded-lg animate-pulse' : ''} ${card.isRevealed ? 'ring-2 ring-yellow-500 rounded-lg' : ''} ${isNewlyDrawn ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isFocused && !isSelected ? 'ring-2 ring-purple-400 ring-offset-1 ring-offset-transparent rounded-lg' : ''}`}>
+                  <DuelCard
+                    card={card}
+                    size={cardSize}
+                    cropped={false}
+                    hideLore
+                    onClick={() => handleCardClick(card)}
+                  />
                 </div>
-              )}
-              {card.isRevealed && (
-                <div className="absolute -top-2 right-0 bg-yellow-500 rounded-full p-1 z-50" title={t.duel.hand.revealedToOpponent}>
-                  <Eye className="w-3 h-3 text-white" />
-                </div>
-              )}
-              <div className={`${isHighlighted ? 'ring-2 ring-red-500 ring-offset-2 ring-offset-transparent rounded-lg animate-pulse' : ''} ${card.isRevealed ? 'ring-2 ring-yellow-500 rounded-lg' : ''} ${isNewlyDrawn ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isFocused && !isSelected ? 'ring-2 ring-purple-400 ring-offset-1 ring-offset-transparent rounded-lg' : ''}`}>
-                <DuelCard
-                  card={card}
-                  size={cardSize}
-                  cropped={false}
-                  hideLore
-                  onClick={() => handleCardClick(card)}
-                />
               </div>
-            </div>
-          );
-        })}
-        {hand.length === 0 && (
-          <span className="text-gray-500 text-sm pointer-events-none">{t.duel.hand.empty}</span>
+            );
+          })}
+          {hand.length === 0 && (
+            <span className="text-gray-500 text-sm pointer-events-none">{t.duel.hand.empty}</span>
+          )}
+        </div>
+
+        {/* Deck & Discard - absolute right */}
+        {showDeckDiscard && (
+          <div className="absolute right-4 bottom-4 flex items-end gap-1 pointer-events-auto">
+            {/* Discard pile */}
+            <button
+              onClick={onOpenDiscardModal}
+              className="w-20 aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 hover:border-purple-500 transition-colors relative overflow-hidden flex-shrink-0"
+            >
+              {discardTopCard && (
+                <img
+                  src={getCardImageUrl(discardTopCard, language)}
+                  alt="Top of discard"
+                  className="absolute inset-0 w-full h-full object-cover object-top opacity-70 rounded-lg"
+                />
+              )}
+              <div className="absolute inset-0 flex items-center justify-center z-10">
+                <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{discardPile?.length || 0}</span>
+              </div>
+            </button>
+
+            {/* Deck */}
+            <button
+              onClick={onOpenDeckMenu}
+              className="w-20 aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 hover:border-purple-500 transition-colors relative overflow-hidden flex-shrink-0"
+            >
+              <img
+                src="/card-back.png"
+                alt="Deck"
+                className="absolute inset-0 w-full h-full object-cover opacity-80"
+              />
+              <div className="absolute inset-0 flex items-center justify-center z-10">
+                <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{deckCount}</span>
+              </div>
+            </button>
+          </div>
         )}
       </div>
 

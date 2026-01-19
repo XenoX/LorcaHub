@@ -27,7 +27,7 @@ interface DuelCardProps {
   hideLore?: boolean;
   isLocation?: boolean;
   rotateOnZoom?: boolean; // Rotate card 90° when zoomed (auto-detected from card type if not provided)
-  onClick?: () => void;
+  onClick?: (e?: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   showActions?: boolean;
   isOpponent?: boolean;
