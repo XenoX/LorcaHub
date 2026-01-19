@@ -2371,9 +2371,9 @@ export function DuelGamePage() {
         </div>
       )}
 
-      {/* Spectator turn overlay */}
+      {/* Spectator turn overlay - positioned based on active player */}
       {turnOverlayPlayer && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pb-[15vh]">
+        <div className={`fixed inset-0 z-[100] flex items-center justify-center pointer-events-none ${turnOverlayPlayer === 1 ? 'pb-[15vh]' : 'pt-[15vh]'}`}>
           <div className={`animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black tracking-wider [-webkit-text-stroke:1px_black]
                           ${turnOverlayPlayer === 1
                             ? 'text-amber-400 drop-shadow-[0_0_30px_rgba(251,191,36,0.8)] [text-shadow:_1px_1px_0_#000,_-1px_-1px_0_#000,_1px_-1px_0_#000,_-1px_1px_0_#000,_0_0_40px_rgba(251,191,36,0.6),_0_0_80px_rgba(251,191,36,0.4)]'
