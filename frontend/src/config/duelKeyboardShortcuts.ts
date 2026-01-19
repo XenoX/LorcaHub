@@ -10,6 +10,8 @@ export type DuelShortcutAction =
   | 'inkFromDeck'
   | 'revealTop'
   | 'shuffleDeck'
+  | 'toggleChat'
+  | 'toggleHistory'
   | 'scry1'
   | 'scry2'
   | 'scry3'
@@ -107,6 +109,18 @@ export const DEFAULT_SHORTCUTS: ShortcutConfig[] = [
     label: 'Shuffle Deck',
     description: 'Shuffle your deck',
     shortcut: { key: 's' },
+  },
+  {
+    action: 'toggleChat',
+    label: 'Toggle Chat',
+    description: 'Open/close chat panel',
+    shortcut: { key: 't' },
+  },
+  {
+    action: 'toggleHistory',
+    label: 'Toggle History',
+    description: 'Open/close history panel',
+    shortcut: { key: 'h' },
   },
   {
     action: 'scry1',

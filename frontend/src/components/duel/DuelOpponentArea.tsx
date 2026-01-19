@@ -38,6 +38,7 @@ interface DuelOpponentAreaProps {
   opponentJustDrew?: boolean;
   onViewStackedCards?: (card: CardInGame) => void;
   showLoreOnCards?: boolean;
+  croppedCards?: boolean;
 }
 
 export function DuelOpponentArea({
@@ -54,6 +55,7 @@ export function DuelOpponentArea({
   opponentJustDrew = false,
   onViewStackedCards,
   showLoreOnCards = false,
+  croppedCards = false,
 }: DuelOpponentAreaProps) {
   const { t, language } = useLanguage();
   const [showDiscardPile, setShowDiscardPile] = useState(false);
@@ -551,7 +553,7 @@ export function DuelOpponentArea({
             <div className={`flex-1 flex min-h-0 gap-2 ${locationCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
               {/* Cards on board - Main zone for Characters/Items */}
               <div className="flex-1 bg-gray-800/50 rounded-lg p-2 border border-gray-700/50 overflow-auto min-h-[120px] relative">
-              <div className="flex flex-wrap gap-2 content-start min-h-full">
+              <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full`}>
                 {nonLocationCards.map((card) => {
                   const locationMarker = card.markers?.find(m => m.type === 'location');
                   return (
@@ -564,12 +566,13 @@ export function DuelOpponentArea({
                         selectedBoardIds.includes(card.instanceId)
                           ? 'ring-2 ring-orange-400 rounded-lg scale-105'
                           : ''
-                      }`}
+                      } ${card.isTapped ? 'z-0' : 'z-10'}`}
                     >
                       <DuelCard
                         card={card}
                         size="large"
-                        cropped
+                        cropped={croppedCards}
+                        tapRotation={croppedCards ? 90 : 33}
                         hideLore={!showLoreOnCards}
                         isOpponent
                         disableZoom={selectedBoardIds.length > 0}
@@ -774,7 +777,7 @@ export function DuelOpponentArea({
               </h3>
               <div className="flex flex-wrap gap-3">
                 {opponentState.discard.map((card) => (
-                  <DuelCard key={card.instanceId} card={card} size="large" cropped isOpponent isLocation={false} hideLore={!showLoreOnCards} />
+                  <DuelCard key={card.instanceId} card={card} size="large" cropped={croppedCards} isOpponent isLocation={false} hideLore={!showLoreOnCards} />
                 ))}
                 {opponentState.discard.length === 0 && (
                   <p className="text-gray-500">Discard pile is empty</p>

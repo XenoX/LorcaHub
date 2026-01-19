@@ -27,6 +27,7 @@ interface DuelCardProps {
   hideLore?: boolean;
   isLocation?: boolean;
   rotateOnZoom?: boolean; // Rotate card 90° when zoomed (auto-detected from card type if not provided)
+  tapRotation?: number; // Rotation angle when tapped (default: 90)
   onClick?: (e?: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   showActions?: boolean;
@@ -57,6 +58,7 @@ export function DuelCard({
   hideLore = false,
   isLocation: isLocationProp,
   rotateOnZoom: rotateOnZoomProp,
+  tapRotation = 90,
   onClick,
   onContextMenu,
   showActions = false,
@@ -279,10 +281,11 @@ export function DuelCard({
       ) : (
         // Regular card
         <div
-          className={`${sizeClasses[size]} relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
-            card.isTapped ? 'rotate-90 origin-center' : ''
-          } ${card.isRevealed ? 'border-yellow-500' : 'border-gray-600 hover:border-purple-500'}`}
-          style={{ paddingTop: aspectRatio }}
+          className={`${sizeClasses[size]} relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${card.isRevealed ? 'border-yellow-500' : 'border-gray-600 hover:border-purple-500'}`}
+          style={{
+            paddingTop: aspectRatio,
+            ...(card.isTapped ? { transform: `rotate(${tapRotation}deg)`, transformOrigin: 'center' } : {}),
+          }}
           onClick={isOpponent && !disableZoom ? () => setShowZoom(true) : onClick}
           onContextMenu={handleContextMenu}
         >

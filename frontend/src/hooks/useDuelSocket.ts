@@ -48,6 +48,7 @@ export interface DuelSocketEvents {
   onChatMessage?: (message: DuelChatMessage) => void;
   onSpectatorJoined?: (data: { spectator: { id: string; username: string | null; discordUsername: string | null } }) => void;
   onSpectatorLeft?: (data: { spectatorId: string }) => void;
+  onPlayerConnectionStatus?: (data: { playerId: string; playerNumber: 1 | 2; isConnected: boolean }) => void;
   onRoomClosed?: (data: { roomId: string }) => void;
   onError?: (error: { code?: string; message: string }) => void;
 }
@@ -256,6 +257,10 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
 
     newSocket.on('duel:spectator-left', (data: { spectatorId: string }) => {
       eventsRef.current?.onSpectatorLeft?.(data);
+    });
+
+    newSocket.on('duel:player-connection-status', (data: { playerId: string; playerNumber: 1 | 2; isConnected: boolean }) => {
+      eventsRef.current?.onPlayerConnectionStatus?.(data);
     });
 
     newSocket.on('duel:room-closed', (data: { roomId: string }) => {

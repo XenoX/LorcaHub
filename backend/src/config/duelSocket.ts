@@ -7,6 +7,7 @@ import { prisma } from './database';
 export interface AuthenticatedSocket extends Socket {
   userId?: string;
   userRole?: string;
+  duelRooms?: Map<string, { role: 'host' | 'guest' | 'spectator'; playerNumber?: 1 | 2 }>;
 }
 
 /**
@@ -14,6 +15,9 @@ export interface AuthenticatedSocket extends Socket {
  */
 export function setupDuelSocketHandlers(io: Server) {
   io.on('connection', (socket: AuthenticatedSocket) => {
+    // Initialize duelRooms map for tracking
+    socket.duelRooms = new Map();
+
     // Handle duel room join
     socket.on('duel:join-room', async (roomCode: string) => {
       try {
@@ -40,6 +44,11 @@ export function setupDuelSocketHandlers(io: Server) {
           // Join players room
           socket.join(`duel:${room.id}:players`);
 
+          const playerNumber = isHost ? 1 : 2;
+
+          // Track this room for disconnect handling
+          socket.duelRooms?.set(room.id, { role: isHost ? 'host' : 'guest', playerNumber });
+
           // Emit player joined
           DuelSocketService.emitPlayerJoined(
             room.id,
@@ -51,6 +60,9 @@ export function setupDuelSocketHandlers(io: Server) {
             },
             isHost ? 'host' : 'guest'
           );
+
+          // Emit connection status
+          DuelSocketService.emitPlayerConnectionStatus(room.id, userId, playerNumber, true);
         } else if (room.allowSpectators) {
           // Join as spectator
           socket.join(`duel:${room.id}:spectators`);
@@ -111,6 +123,14 @@ export function setupDuelSocketHandlers(io: Server) {
         if (isHost || isGuest) {
           // Join players room
           socket.join(`duel:${room.id}:players`);
+
+          const playerNumber = isHost ? 1 : 2;
+
+          // Track this room for disconnect handling
+          socket.duelRooms?.set(room.id, { role: isHost ? 'host' : 'guest', playerNumber });
+
+          // Emit connection status
+          DuelSocketService.emitPlayerConnectionStatus(room.id, userId, playerNumber, true);
         } else if (room.allowSpectators) {
           // Join as spectator
           socket.join(`duel:${room.id}:spectators`);
@@ -142,16 +162,24 @@ export function setupDuelSocketHandlers(io: Server) {
         if (!socket.userId) return;
 
         const role = await DuelRoomService.getUserRole(roomId, socket.userId);
+        const roomInfo = socket.duelRooms?.get(roomId);
 
         socket.leave(`duel:${roomId}`);
         socket.leave(`duel:${roomId}:players`);
         socket.leave(`duel:${roomId}:spectators`);
+
+        // Remove from tracking
+        socket.duelRooms?.delete(roomId);
 
         if (role === 'spectator') {
           await DuelRoomService.leaveAsSpectator(roomId, socket.userId);
           DuelSocketService.emitSpectatorLeft(roomId, socket.userId);
         } else if (role === 'host' || role === 'guest') {
           DuelSocketService.emitPlayerLeft(roomId, socket.userId, role);
+          // Emit disconnection status
+          if (roomInfo?.playerNumber) {
+            DuelSocketService.emitPlayerConnectionStatus(roomId, socket.userId, roomInfo.playerNumber, false);
+          }
         }
       } catch (error) {
         console.error('Error leaving duel room:', error);
@@ -383,6 +411,13 @@ export function setupDuelSocketHandlers(io: Server) {
 
     // Handle disconnect - cleanup duel rooms
     socket.on('disconnect', async () => {
+      // Emit disconnection status for all rooms this socket was in as a player
+      socket.duelRooms?.forEach((info, roomId) => {
+        if (info.playerNumber && socket.userId) {
+          DuelSocketService.emitPlayerConnectionStatus(roomId, socket.userId, info.playerNumber, false);
+        }
+      });
+
       // Note: We don't automatically leave the game on disconnect
       // The player can reconnect within a time window
       // Room cleanup is handled by a separate cron job

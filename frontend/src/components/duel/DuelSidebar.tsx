@@ -20,6 +20,7 @@ import {
   Star,
   Scale,
   X,
+  Users,
 } from 'lucide-react';
 
 // Custom card stack icon
@@ -54,6 +55,7 @@ interface DuelSidebarProps {
   shortcuts?: ShortcutConfig[];
   myInkedThisTurn?: number;
   opponentInkedThisTurn?: number;
+  playerConnectionStatus?: { player1Connected: boolean; player2Connected: boolean };
 }
 
 export function DuelSidebar({
@@ -74,6 +76,7 @@ export function DuelSidebar({
   shortcuts = [],
   myInkedThisTurn = 0,
   opponentInkedThisTurn = 0,
+  playerConnectionStatus = { player1Connected: true, player2Connected: true },
 }: DuelSidebarProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -98,9 +101,16 @@ export function DuelSidebar({
   const increaseLoreKey = increaseLoreShortcut ? formatShortcut(increaseLoreShortcut.shortcut) : '+';
   const decreaseLoreKey = decreaseLoreShortcut ? formatShortcut(decreaseLoreShortcut.shortcut) : '-';
 
+  // Get configured shortcuts for panel buttons
+  const toggleChatShortcut = shortcuts.find(s => s.action === 'toggleChat');
+  const toggleHistoryShortcut = shortcuts.find(s => s.action === 'toggleHistory');
+  const toggleChatKey = toggleChatShortcut ? formatShortcut(toggleChatShortcut.shortcut) : 'T';
+  const toggleHistoryKey = toggleHistoryShortcut ? formatShortcut(toggleHistoryShortcut.shortcut) : 'H';
+
   const isSpectator = gameState && 'isSpectator' in gameState && gameState.isSpectator;
   const currentTurn = gameState?.currentTurn || 1;
   const activePlayer = gameState?.activePlayer || 1;
+  const spectatorCount = room.spectators?.length || 0;
 
   // For spectators: Player 1 (host) at top, Player 2 (guest) at bottom
   // For players: Opponent at top, Me at bottom
@@ -195,6 +205,13 @@ export function DuelSidebar({
                 className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}
                 title={isConnected ? t.duel.header.connected || 'Connected' : t.duel.header.disconnected || 'Disconnected'}
               />
+              {/* Spectator count */}
+              {spectatorCount > 0 && (
+                <span className="flex items-center gap-0.5 text-gray-400" title={`${spectatorCount} ${t.duel.room.spectators}`}>
+                  <Users className="w-3 h-3" />
+                  <span className="text-xs">{spectatorCount}</span>
+                </span>
+              )}
               {/* Spectator badge - just icon */}
               {isSpectator && (
                 <span title={t.duel.header.spectating}>
@@ -217,6 +234,13 @@ export function DuelSidebar({
                 {isExpanded && (
                   <span className="text-xs text-gray-400 truncate">
                     {isConnected ? t.duel.header.connected || 'Connected' : t.duel.header.disconnected || 'Disconnected'}
+                  </span>
+                )}
+                {/* Spectator count */}
+                {spectatorCount > 0 && (
+                  <span className="flex items-center gap-1 text-gray-400 ml-auto" title={`${spectatorCount} ${t.duel.room.spectators}`}>
+                    <Users className="w-3 h-3" />
+                    <span className="text-xs">{spectatorCount}</span>
                   </span>
                 )}
               </div>
@@ -256,7 +280,11 @@ export function DuelSidebar({
             const topPlayerColor = topPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400';
             return (
           <div className={`p-2 rounded-lg ${activePlayer === topPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center ${activePlayer === topPlayerNumber ? 'font-bold' : ''} ${topPlayerColor} ${isSpectator ? (isPlayer1Deleted ? 'italic' : '') : (isOpponentDeleted ? 'italic' : '')}`}>
+            <div className={`text-sm truncate text-center flex items-center justify-center gap-1.5 ${activePlayer === topPlayerNumber ? 'font-bold' : ''} ${topPlayerColor} ${isSpectator ? (isPlayer1Deleted ? 'italic' : '') : (isOpponentDeleted ? 'italic' : '')}`}>
+              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                (isSpectator ? playerConnectionStatus.player1Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player2Connected : playerConnectionStatus.player1Connected))
+                  ? 'bg-green-500' : 'bg-red-500'
+              }`} />
               {isExpanded ? (isSpectator ? player1Name : opponentName) : (isSpectator ? 'P1' : 'Adv')}
             </div>
             {/* Match score stars */}
@@ -314,7 +342,11 @@ export function DuelSidebar({
             const bottomPlayerColor = bottomPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400';
             return (
           <div className={`p-2 rounded-lg ${activePlayer === bottomPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center ${activePlayer === bottomPlayerNumber ? 'font-bold' : ''} ${bottomPlayerColor} ${isSpectator ? (isPlayer2Deleted ? 'italic' : '') : ''}`}>
+            <div className={`text-sm truncate text-center flex items-center justify-center gap-1.5 ${activePlayer === bottomPlayerNumber ? 'font-bold' : ''} ${bottomPlayerColor} ${isSpectator ? (isPlayer2Deleted ? 'italic' : '') : ''}`}>
+              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                (isSpectator ? playerConnectionStatus.player2Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player1Connected : playerConnectionStatus.player2Connected))
+                  ? 'bg-green-500' : 'bg-red-500'
+              }`} />
               {isExpanded ? (isSpectator ? player2Name : myName) : (isSpectator ? 'P2' : 'Moi')}
             </div>
             {/* Match score stars */}
@@ -444,19 +476,29 @@ export function DuelSidebar({
               <button
                 onClick={onToggleChat}
                 className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
-                title={t.duel.header.chat}
+                title={`${t.duel.header.chat} (${toggleChatKey})`}
               >
                 <MessageSquare className="w-5 h-5 flex-shrink-0" />
-                {isExpanded && <span className="text-sm truncate">{t.duel.header.chat}</span>}
+                {isExpanded && (
+                  <>
+                    <span className="text-sm truncate">{t.duel.header.chat}</span>
+                    <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-400 ml-auto">{toggleChatKey}</kbd>
+                  </>
+                )}
               </button>
 
               <button
                 onClick={onToggleHistory}
                 className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
-                title={t.duel.header.history}
+                title={`${t.duel.header.history} (${toggleHistoryKey})`}
               >
                 <History className="w-5 h-5 flex-shrink-0" />
-                {isExpanded && <span className="text-sm truncate">{t.duel.header.history}</span>}
+                {isExpanded && (
+                  <>
+                    <span className="text-sm truncate">{t.duel.header.history}</span>
+                    <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-400 ml-auto">{toggleHistoryKey}</kbd>
+                  </>
+                )}
               </button>
             </>
           )}

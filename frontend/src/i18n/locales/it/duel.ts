@@ -301,6 +301,7 @@ export const duel = {
     noMessages: 'Nessun messaggio ancora. Inizia la conversazione!',
     placeholder: 'Scrivi un messaggio...',
     spectatorCantSend: 'Gli spettatori non possono inviare messaggi',
+    visibleToSpectators: 'I messaggi sono visibili agli spettatori',
   },
 
   // Notification bar
@@ -521,6 +522,8 @@ export const duel = {
     displaySection: 'Visualizzazione',
     showLoreOnCards: 'Mostra Lore sulle carte',
     showLoreOnCardsDesc: 'Visualizza il valore di Lore sulle carte personaggio sul tabellone',
+    croppedCards: 'Carte ritagliate',
+    croppedCardsDesc: 'Mostra solo la parte superiore delle carte.',
   },
 
   // Keyboard shortcuts modal
@@ -531,6 +534,7 @@ export const duel = {
     inkManagement: 'Gestione inchiostro',
     cardActions: 'Azioni carte',
     gameActions: 'Azioni di gioco',
+    panelActions: 'Pannelli',
     scryActions: 'Scrutare (Guarda carte)',
     handActions: 'Azioni carte in mano',
     scryModalActions: 'Azioni modale scrutare',
@@ -549,6 +553,8 @@ export const duel = {
       inkFromDeck: 'Inchiostro dal mazzo',
       revealTop: 'Rivela cima',
       shuffleDeck: 'Mischia mazzo',
+      toggleChat: 'Attiva/disattiva chat',
+      toggleHistory: 'Attiva/disattiva cronologia',
       scry1: 'Scrutare 1',
       scry2: 'Scrutare 2',
       scry3: 'Scrutare 3',
@@ -586,6 +592,8 @@ export const duel = {
       inkFromDeck: 'Inchiostro la carta in cima (alla cieca)',
       revealTop: 'Rivela la carta in cima al mazzo',
       shuffleDeck: 'Mischia il tuo mazzo',
+      toggleChat: 'Apri/chiudi pannello chat',
+      toggleHistory: 'Apri/chiudi pannello cronologia',
       scry1: 'Guarda 1 carta in cima',
       scry2: 'Guarda le 2 carte in cima',
       scry3: 'Guarda le 3 carte in cima',

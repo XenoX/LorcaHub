@@ -98,6 +98,7 @@ export function DuelGamePage() {
   const [player2JustDrew, setPlayer2JustDrew] = useState(false);
   const [myInkedThisTurn, setMyInkedThisTurn] = useState(0);
   const [opponentInkedThisTurn, setOpponentInkedThisTurn] = useState(0);
+  const [playerConnectionStatus, setPlayerConnectionStatus] = useState<{ player1Connected: boolean; player2Connected: boolean }>({ player1Connected: true, player2Connected: true });
   const [stackedCardsModalCard, setStackedCardsModalCard] = useState<CardInGame | null>(null);
   const [stackedCardsModalIsOpponent, setStackedCardsModalIsOpponent] = useState(false);
   const [boostFromHandTargetCard, setBoostFromHandTargetCard] = useState<CardInGame | null>(null);
@@ -461,25 +462,19 @@ export function DuelGamePage() {
           });
         }
 
-        // Board card tap notification (untap removes the tap notification if it was the last one)
+        // Board card tap/untap notifications
         if (action.type === 'TAP_CARD' && action.data?.from === 'board') {
-          const instanceId = action.data?.instanceId as string;
           const tapCardImage = action.data?.cardImageUrl
             ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
             : undefined;
-          addDuelNotification('TAP_CARD', '', tapCardImage, action.playerNumber, `board-tap-${instanceId}`);
+          addDuelNotification('TAP_CARD', '', tapCardImage, action.playerNumber);
         }
 
         if (action.type === 'UNTAP_CARD' && action.data?.from === 'board') {
-          const instanceId = action.data?.instanceId as string;
-          // Remove the tap notification if it was the last one for this card
-          setDuelNotifications(prev => {
-            const lastNotif = prev[0];
-            if (lastNotif?.id === `board-tap-${instanceId}`) {
-              return prev.slice(1);
-            }
-            return prev;
-          });
+          const untapCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          addDuelNotification('UNTAP_CARD', '', untapCardImage, action.playerNumber);
         }
 
         // Scry notification (for all players including the one scrying)
@@ -575,6 +570,12 @@ export function DuelGamePage() {
             // Parse the current delta from the label (format: "Lore +X" or "Lore -X")
             const currentDelta = parseInt(lastNotif.label.replace(t.duel.notificationLabels.lore + ' ', ''), 10) || 0;
             const newDelta = currentDelta + data.delta;
+
+            // If delta is 0, remove the notification entirely
+            if (newDelta === 0) {
+              return prev.slice(1);
+            }
+
             const newDeltaSign = newDelta > 0 ? '+' : '';
 
             // Update the existing notification
@@ -912,6 +913,13 @@ export function DuelGamePage() {
           setOpponentMulliganReady(false);
           setShowMulliganCountdown(false);
         }
+      },
+      onPlayerConnectionStatus: (data) => {
+        setPlayerConnectionStatus(prev => ({
+          ...prev,
+          player1Connected: data.playerNumber === 1 ? data.isConnected : prev.player1Connected,
+          player2Connected: data.playerNumber === 2 ? data.isConnected : prev.player2Connected,
+        }));
       },
       onError: (err) => {
         showToast(err.message || 'An error occurred', 'error');
@@ -1531,6 +1539,22 @@ export function DuelGamePage() {
 
   // Keyboard shortcuts handler
   const handleShortcutAction = useCallback((action: DuelShortcutAction) => {
+    // Panel toggles work for everyone (including spectators)
+    if (action === 'toggleChat') {
+      setShowChat(prev => {
+        if (!prev) setShowHistory(false);
+        return !prev;
+      });
+      return;
+    }
+    if (action === 'toggleHistory') {
+      setShowHistory(prev => {
+        if (!prev) setShowChat(false);
+        return !prev;
+      });
+      return;
+    }
+
     // Ignore if spectator or no state
     if (isSpectator || !myState) return;
     // Ignore if in mulligan, scry modal, or shortcuts modal
@@ -1590,7 +1614,7 @@ export function DuelGamePage() {
     updateShortcut,
     resetToDefaults,
   } = useDuelKeyboardShortcuts({
-    enabled: !isSpectator && !!myState && phase !== 'mulligan' && !localScryState?.isActive && !showShortcutsModal && !handCardSelected,
+    enabled: (isSpectator || (!!myState && phase !== 'mulligan' && !handCardSelected)) && !localScryState?.isActive && !showShortcutsModal,
     onAction: handleShortcutAction,
   });
 
@@ -1672,6 +1696,7 @@ export function DuelGamePage() {
         shortcuts={shortcuts}
         myInkedThisTurn={myInkedThisTurn}
         opponentInkedThisTurn={opponentInkedThisTurn}
+        playerConnectionStatus={playerConnectionStatus}
       />
 
       {/* Main content area */}
@@ -1694,6 +1719,7 @@ export function DuelGamePage() {
             opponentJustDrew={opponentJustDrew}
             onViewStackedCards={handleViewOpponentStackedCards}
             showLoreOnCards={duelOptions.showLoreOnCards}
+            croppedCards={duelOptions.croppedCards}
           />
 
           {/* Notification bar - replaces separator */}
@@ -1738,6 +1764,7 @@ export function DuelGamePage() {
               targetedBoardCardIds={targetedBoardCardIds}
               inkedThisTurn={myInkedThisTurn}
               showLoreOnCards={duelOptions.showLoreOnCards}
+              croppedCards={duelOptions.croppedCards}
               showDiscardPileExternal={showDiscardPile}
               onDiscardPileClose={() => setShowDiscardPile(false)}
             />
@@ -1754,6 +1781,7 @@ export function DuelGamePage() {
               chosenCardIndices={player2ChosenHandCardIndices}
               chosenBoardCardIds={player2TargetedBoardCardIds}
               showLoreOnCards={duelOptions.showLoreOnCards}
+              croppedCards={duelOptions.croppedCards}
               opponentJustDrew={player2JustDrew}
             />
           )}
@@ -1779,7 +1807,7 @@ export function DuelGamePage() {
                 }`}
               >
                 <MessageSquare className="w-4 h-4" />
-                Chat
+                {t.duel.header.chat}
               </button>
               <button
                 onClick={() => { setShowHistory(true); setShowChat(false); }}
@@ -1788,7 +1816,7 @@ export function DuelGamePage() {
                 }`}
               >
                 <History className="w-4 h-4" />
-                History
+                {t.duel.header.history}
               </button>
               <button
                 onClick={() => { setShowChat(false); setShowHistory(false); }}
@@ -1806,6 +1834,7 @@ export function DuelGamePage() {
                   onSendMessage={chat.sendMessage}
                   canSend={chat.canSendMessages}
                   messagesEndRef={chat.messagesEndRef}
+                  spectatorsAllowed={room?.allowSpectators}
                 />
               )}
               {showHistory && (

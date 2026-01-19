@@ -476,6 +476,23 @@ export class DuelSocketService {
   }
 
   /**
+   * Emit player connection status change
+   */
+  static emitPlayerConnectionStatus(
+    roomId: string,
+    playerId: string,
+    playerNumber: 1 | 2,
+    isConnected: boolean
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:player-connection-status', {
+      playerId,
+      playerNumber,
+      isConnected,
+    });
+  }
+
+  /**
    * Emit state to spectators (filtered based on settings)
    */
   static emitStateToSpectators(
