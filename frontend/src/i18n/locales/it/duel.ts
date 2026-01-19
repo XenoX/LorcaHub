@@ -289,6 +289,11 @@ export const duel = {
     bottom: 'Sotto',
     shuffleIn: 'Mischia',
     cancel: 'Annulla',
+    cardSelected: 'Carta selezionata',
+    moveSelectedCardTo: 'Sposta la carta selezionata in:',
+    revealInkConfirm: 'Rivelare le carte inchiostro?',
+    revealInkDesc: 'Questo rivelerà tutte le tue carte inchiostro al tuo avversario e agli spettatori.',
+    revealInkConfirmBtn: 'Rivela',
   },
 
   // Chat
@@ -331,6 +336,8 @@ export const duel = {
     selectCardHint: 'Clicca su una carta per selezionarla',
     topHint: 'Carta a sinistra = cima del mazzo',
     bottomHint: 'Carta a sinistra = fondo del mazzo',
+    viewBoard: 'Vedi il campo',
+    returnToScry: 'Torna a Scry',
   },
 
   // Victory modal
@@ -708,5 +715,8 @@ export const duel = {
     boost: 'Boost',
     alter: 'Altera',
     location: 'Luogo',
+    revealFromDeck: 'Mazzo',
+    revealFromHand: 'Mano',
+    revealFromScry: 'Scry',
   },
 };

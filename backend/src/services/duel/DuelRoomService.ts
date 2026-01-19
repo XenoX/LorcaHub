@@ -48,6 +48,8 @@ export interface DuelRoomWithDetails {
   guestDeckId: string | null;
   hostDeck: DeckInfo | null;
   guestDeck: DeckInfo | null;
+  previousHostDeckId: string | null;
+  previousGuestDeckId: string | null;
   firstPlayer: 1 | 2 | null;
   spectatorCount: number;
   spectators: {
@@ -131,7 +133,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
         },
         _count: {
           select: { spectators: true },
@@ -159,7 +161,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
         },
         spectators: {
           select: {
@@ -195,7 +197,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
         },
         spectators: {
           select: {
@@ -266,7 +268,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
         },
         _count: {
           select: { spectators: true },
@@ -484,7 +486,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
         },
         _count: {
           select: { spectators: true },
@@ -522,6 +524,8 @@ export class DuelRoomService {
           select: {
             player1DeckId: true,
             player2DeckId: true,
+            previousPlayer1DeckId: true,
+            previousPlayer2DeckId: true,
             firstPlayer: true,
             player1Deck: {
               select: { id: true, name: true, colors: true },
@@ -584,6 +588,8 @@ export class DuelRoomService {
       guestDeckId: room.gameState?.player2DeckId || null,
       hostDeck: room.gameState?.player1Deck || null,
       guestDeck: room.gameState?.player2Deck || null,
+      previousHostDeckId: room.gameState?.previousPlayer1DeckId || null,
+      previousGuestDeckId: room.gameState?.previousPlayer2DeckId || null,
       firstPlayer: room.gameState?.firstPlayer || null,
       spectatorCount: room._count?.spectators || 0,
       spectators: room.spectators?.map((s: any) => s.user) || [],
@@ -687,7 +693,7 @@ export class DuelRoomService {
           select: { id: true, username: true, discordUsername: true },
         },
         gameState: {
-          select: { player1DeckId: true, player2DeckId: true },
+          select: { player1DeckId: true, player2DeckId: true, previousPlayer1DeckId: true, previousPlayer2DeckId: true },
         },
         _count: {
           select: { spectators: true },
@@ -795,6 +801,16 @@ export class DuelRoomService {
           status: DuelRoomStatus.BETWEEN_GAMES,
         },
       });
+      // Save current deck IDs as previous deck IDs (for deck change warning)
+      if (room.gameState) {
+        await prisma.duelGameState.update({
+          where: { roomId },
+          data: {
+            previousPlayer1DeckId: room.gameState.player1DeckId,
+            previousPlayer2DeckId: room.gameState.player2DeckId,
+          },
+        });
+      }
       return { matchComplete: false, matchWinnerId: null };
     }
   }

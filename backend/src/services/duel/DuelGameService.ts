@@ -260,6 +260,14 @@ export class DuelGameService {
         where: { id: roomId },
         data: { status: DuelRoomStatus.TOSS },
       });
+      // Clear previous deck IDs (no longer needed once game starts)
+      await prisma.duelGameState.update({
+        where: { roomId },
+        data: {
+          previousPlayer1DeckId: null,
+          previousPlayer2DeckId: null,
+        },
+      });
       DuelSocketService.emitRoomStatusChanged(roomId, DuelRoomStatus.TOSS);
       return true;
     }
@@ -761,6 +769,10 @@ export class DuelGameService {
     const drawnCard = state.deck.shift()!;
     drawnCard.isSeen = false;
     drawnCard.isSeenBottom = false;
+
+    // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.hand.push(drawnCard);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -826,6 +838,9 @@ export class DuelGameService {
 
     // Reset revealed flag when leaving hand
     card.isRevealed = false;
+
+    // Clear isRevealed on all remaining hand cards (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
 
     if (isAction) {
       // Actions go to discard after being played
@@ -897,6 +912,10 @@ export class DuelGameService {
     const card = state.hand.splice(cardIndex, 1)[0];
     card.isTapped = false;
     card.isRevealed = reveal;
+
+    // Clear isRevealed on all remaining hand cards (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.inkZone.push(card);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1114,6 +1133,10 @@ export class DuelGameService {
     const card = state.hand.splice(cardIndex, 1)[0];
     // Reset revealed flag when leaving hand
     card.isRevealed = false;
+
+    // Clear isRevealed on all remaining hand cards (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.discard.push(card);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1161,6 +1184,9 @@ export class DuelGameService {
     const wasRevealed = card.isRevealed;
     // Reset revealed flag when leaving hand
     card.isRevealed = false;
+
+    // Clear isRevealed on all remaining hand cards (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
 
     if (position === 'top') {
       state.deck.unshift(card);
@@ -1279,6 +1305,9 @@ export class DuelGameService {
     if (card.card.type === CardType.LOCATION) {
       this.removeLocationMarkersFromBoard(state, instanceId);
     }
+
+    // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
 
     // Move stacked cards to hand as well (they become separate cards)
     if (card.stackedCards && card.stackedCards.length > 0) {
@@ -1463,6 +1492,10 @@ export class DuelGameService {
     }
 
     const card = state.discard.splice(cardIndex, 1)[0];
+
+    // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.hand.push(card);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1660,6 +1693,10 @@ export class DuelGameService {
     const card = state.inkZone.splice(cardIndex, 1)[0];
     card.isTapped = false;
     card.isRevealed = false;
+
+    // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.hand.push(card);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -2143,6 +2180,16 @@ export class DuelGameService {
       count,
     });
 
+    // Emit action to all players (for notifications - including the scrying player)
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.SCRY_START,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: { count },
+      timestamp: new Date(),
+    });
+
     // Private action - only player sees the cards
     DuelSocketService.emitPrivateAction(roomId, userId, {
       type: DuelActionType.SCRY_START,
@@ -2198,6 +2245,11 @@ export class DuelGameService {
 
     // Remove cards from deck (they're at the top)
     state.deck = state.deck.slice(scry.viewedCards.length);
+
+    // Clear isRevealed on all hand cards when new cards enter from scry (opponent loses track of positions)
+    if (destinations.toHand.length > 0) {
+      state.hand.forEach(c => c.isRevealed = false);
+    }
 
     // Process destinations
     for (const instanceId of destinations.toHand) {
@@ -3645,6 +3697,8 @@ export class DuelGameService {
 
     switch (destination) {
       case 'hand':
+        // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+        state.hand.forEach(c => c.isRevealed = false);
         state.hand.push(stackedCard);
         actionType = DuelActionType.MOVE_STACKED_TO_HAND;
         break;

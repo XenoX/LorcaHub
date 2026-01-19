@@ -516,10 +516,10 @@ export function DuelOpponentArea({
                 <img
                   src={getCardImageUrl(opponentState.discard[opponentState.discard.length - 1], language)}
                   alt="Top of discard"
-                  className="absolute inset-0 w-full h-full object-cover object-top opacity-70 rounded-lg"
+                  className={`absolute inset-0 w-full h-full object-cover object-top opacity-70 rounded-lg ${shouldRotate ? 'rotate-180' : ''}`}
                 />
               ) : null}
-              <div className="absolute inset-0 flex items-center justify-center z-10">
+              <div className={`absolute inset-0 flex ${shouldRotate ? 'items-start pt-1' : 'items-end pb-1'} justify-center z-10`}>
                 <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{opponentState.discard.length}</span>
               </div>
             </button>
@@ -529,9 +529,9 @@ export function DuelOpponentArea({
               <img
                 src="/card-back.png"
                 alt="Deck"
-                className="absolute inset-0 w-full h-full object-cover opacity-80"
+                className={`absolute inset-0 w-full h-full object-cover opacity-80 ${shouldRotate ? 'rotate-180' : ''}`}
               />
-              <div className="absolute inset-0 flex items-center justify-center z-10">
+              <div className={`absolute inset-0 flex ${shouldRotate ? 'items-start pt-1' : 'items-end pb-1'} justify-center z-10`}>
                 <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{deckCount}</span>
               </div>
             </div>
@@ -759,8 +759,14 @@ export function DuelOpponentArea({
         {/* Discard pile viewer modal - using portal to escape rotation context */}
         {showDiscardPile && createPortal(
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4" onClick={() => setShowDiscardPile(false)}>
-            <div className="bg-gray-800 rounded-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-gray-700" onClick={(e) => e.stopPropagation()}>
-              <h3 className="text-xl font-bold text-white mb-4">
+            <div className="bg-gray-800 rounded-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-gray-700 relative" onClick={(e) => e.stopPropagation()}>
+              <button
+                onClick={() => setShowDiscardPile(false)}
+                className="absolute top-4 right-4 p-1 text-gray-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <h3 className="text-xl font-bold text-white mb-4 pr-8">
                 {playerLabel
                   ? (t.duel.opponentArea.discardPilePlayer || t.duel.opponentArea.discardPile).replace('{{player}}', playerLabel)
                   : t.duel.opponentArea.discardPile
@@ -768,7 +774,7 @@ export function DuelOpponentArea({
               </h3>
               <div className="flex flex-wrap gap-3">
                 {opponentState.discard.map((card) => (
-                  <DuelCard key={card.instanceId} card={card} size="large" cropped isOpponent isLocation={false} />
+                  <DuelCard key={card.instanceId} card={card} size="large" cropped isOpponent isLocation={false} hideLore={!showLoreOnCards} />
                 ))}
                 {opponentState.discard.length === 0 && (
                   <p className="text-gray-500">Discard pile is empty</p>

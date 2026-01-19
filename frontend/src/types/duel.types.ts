@@ -74,6 +74,8 @@ export interface DuelRoom {
   guestDeckId: string | null;
   hostDeck?: DeckInfo | null;
   guestDeck?: DeckInfo | null;
+  previousHostDeckId?: string | null;
+  previousGuestDeckId?: string | null;
   firstPlayer?: 1 | 2 | null;
   spectatorCount: number;
   spectators?: { id: string; username: string | null; discordUsername: string | null }[];

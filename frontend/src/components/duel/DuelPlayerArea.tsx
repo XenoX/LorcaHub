@@ -27,8 +27,6 @@ import {
 interface DuelPlayerAreaProps {
   playerState: PlayerState;
   isMyTurn: boolean;
-  onDraw: () => void;
-  onInkFromDeck: () => void;
   onTapCard: (card: CardInGame) => void;
   onMoveToDiscard: (card: CardInGame) => void;
   onMoveToInk: (card: CardInGame) => void;
@@ -36,10 +34,7 @@ interface DuelPlayerAreaProps {
   onMoveToDeck: (card: CardInGame, position: 'top' | 'bottom' | 'shuffle') => void;
   onAddMarker: (card: CardInGame, additionalCards?: CardInGame[]) => void;
   onRemoveMarker: (card: CardInGame, markerId: string) => void;
-  onStartScry: (count: number) => void;
-  onRevealTop: () => void;
   onRevealInk: () => void;
-  onShuffle: () => void;
   onNextTurn: () => void;
   // Discard to zone actions
   onMoveFromDiscardToHand?: (card: CardInGame) => void;
@@ -67,9 +62,7 @@ interface DuelPlayerAreaProps {
   inkedThisTurn?: number;
   // Display options
   showLoreOnCards?: boolean;
-  // External control of deck menu and discard modal
-  showDeckMenuExternal?: boolean;
-  onDeckMenuClose?: () => void;
+  // External control of discard modal
   showDiscardPileExternal?: boolean;
   onDiscardPileClose?: () => void;
   // Spectator mode - hides end turn button
@@ -79,8 +72,6 @@ interface DuelPlayerAreaProps {
 export function DuelPlayerArea({
   playerState,
   isMyTurn,
-  onDraw,
-  onInkFromDeck,
   onTapCard,
   onMoveToDiscard,
   onMoveToInk,
@@ -88,10 +79,7 @@ export function DuelPlayerArea({
   onMoveToDeck,
   onAddMarker,
   onRemoveMarker,
-  onStartScry,
-  onRevealTop,
   onRevealInk,
-  onShuffle,
   onNextTurn,
   onMoveFromDiscardToHand,
   onMoveFromDiscardToInk,
@@ -111,22 +99,11 @@ export function DuelPlayerArea({
   targetedBoardCardIds,
   inkedThisTurn = 0,
   showLoreOnCards = false,
-  showDeckMenuExternal,
-  onDeckMenuClose,
   showDiscardPileExternal,
   onDiscardPileClose,
   isSpectator = false,
 }: DuelPlayerAreaProps) {
   const { t, language } = useLanguage();
-  // Deck menu state - controlled externally or internally
-  const [showDeckMenuInternal, setShowDeckMenuInternal] = useState(false);
-  const showDeckMenu = showDeckMenuExternal ?? showDeckMenuInternal;
-  const setShowDeckMenu = (value: boolean) => {
-    if (onDeckMenuClose && !value) {
-      onDeckMenuClose();
-    }
-    setShowDeckMenuInternal(value);
-  };
 
   // Discard pile state - controlled externally or internally
   const [showDiscardPileInternal, setShowDiscardPileInternal] = useState(false);
@@ -139,8 +116,6 @@ export function DuelPlayerArea({
   };
   const [selectedDiscardCard, setSelectedDiscardCard] = useState<CardInGame | null>(null);
   const [showDiscardDeckSubmenu, setShowDiscardDeckSubmenu] = useState(false);
-  const [scryCount, setScryCount] = useState(1);
-  const deckMenuRef = useRef<HTMLDivElement>(null);
   const [zoomCard, setZoomCard] = useState<{ url: string; isLocation: boolean } | null>(null);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -159,20 +134,6 @@ export function DuelPlayerArea({
       setZoomPosition({ x: 0, y: 0 });
     }
   }, [zoomCard]);
-
-  // Close deck menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (deckMenuRef.current && !deckMenuRef.current.contains(e.target as Node)) {
-        setShowDeckMenu(false);
-      }
-    };
-
-    if (showDeckMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [showDeckMenu]);
 
   const handleZoomMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -776,78 +737,6 @@ export function DuelPlayerArea({
         </div>
       </div>
 
-      {/* Deck menu modal */}
-      {showDeckMenu && (
-        <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-          onClick={() => setShowDeckMenu(false)}
-        >
-          <div
-            ref={deckMenuRef}
-            className="bg-gray-800 border border-gray-700 rounded-lg shadow-xl w-64"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-3 border-b border-gray-700">
-              <h3 className="text-lg font-bold text-white">Deck ({playerState.deck.length})</h3>
-            </div>
-            <button
-              onClick={() => { onDraw(); setShowDeckMenu(false); }}
-              disabled={playerState.deck.length === 0}
-              className="w-full px-4 py-3 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between items-center"
-            >
-              <span>{t.duel.playerArea.drawCard}</span>
-              <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">D</kbd>
-            </button>
-            <button
-              onClick={() => { onInkFromDeck(); setShowDeckMenu(false); }}
-              disabled={playerState.deck.length === 0}
-              className="w-full px-4 py-3 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center border-t border-gray-700"
-            >
-              <span>{t.duel.playerArea.inkFromDeck}</span>
-              <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">B</kbd>
-            </button>
-            <button
-              onClick={() => { onRevealTop(); setShowDeckMenu(false); }}
-              disabled={playerState.deck.length === 0}
-              className="w-full px-4 py-3 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center border-t border-gray-700"
-            >
-              <span>{t.duel.playerArea.revealTop}</span>
-              <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">R</kbd>
-            </button>
-            <div className="border-t border-gray-700 px-4 py-3">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-400">{t.duel.playerArea.scry}</span>
-                  <input
-                    type="number"
-                    min="1"
-                    max={Math.min(10, playerState.deck.length)}
-                    value={scryCount}
-                    onChange={(e) => setScryCount(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-12 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-white text-sm"
-                  />
-                </div>
-                <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">1-9</kbd>
-              </div>
-              <button
-                onClick={() => { onStartScry(scryCount); setShowDeckMenu(false); }}
-                disabled={playerState.deck.length === 0}
-                className="w-full px-3 py-2 text-sm bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50"
-              >
-                {t.duel.playerArea.lookAtCards.replace('{{count}}', String(scryCount))}
-              </button>
-            </div>
-            <button
-              onClick={() => { onShuffle(); setShowDeckMenu(false); }}
-              className="w-full px-4 py-3 text-left text-sm text-white hover:bg-gray-700 border-t border-gray-700 flex justify-between items-center"
-            >
-              <span>{t.duel.playerArea.shuffleDeck}</span>
-              <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">S</kbd>
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Discard pile viewer modal */}
       {showDiscardPile && (
         <div
@@ -858,8 +747,18 @@ export function DuelPlayerArea({
             setShowDiscardDeckSubmenu(false);
           }}
         >
-          <div className="bg-gray-800 rounded-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-gray-700" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-gray-700 relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => {
+                setShowDiscardPile(false);
+                setSelectedDiscardCard(null);
+                setShowDiscardDeckSubmenu(false);
+              }}
+              className="absolute top-4 right-4 p-1 text-gray-400 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex items-center justify-between mb-4 pr-8">
               <h3 className="text-xl font-bold text-white">{t.duel.playerArea.discardPile} ({playerState.discard.length})</h3>
               {selectedDiscardCard && (
                 <span className="text-sm text-purple-400">
