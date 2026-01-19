@@ -289,6 +289,11 @@ export const duel = {
     bottom: 'Unten',
     shuffleIn: 'Einmischen',
     cancel: 'Abbrechen',
+    cardSelected: 'Karte ausgewählt',
+    moveSelectedCardTo: 'Ausgewählte Karte verschieben nach:',
+    revealInkConfirm: 'Tintenkarten aufdecken?',
+    revealInkDesc: 'Dadurch werden alle deine Tintenkarten deinem Gegner und den Zuschauern gezeigt.',
+    revealInkConfirmBtn: 'Aufdecken',
   },
 
   // Chat
@@ -331,6 +336,8 @@ export const duel = {
     selectCardHint: 'Klicke auf eine Karte um sie auszuwählen',
     topHint: 'Linke Karte = oben auf dem Deck',
     bottomHint: 'Linke Karte = unten im Deck',
+    viewBoard: 'Board anzeigen',
+    returnToScry: 'Zurück zu Scry',
   },
 
   // Victory modal
@@ -708,5 +715,8 @@ export const duel = {
     boost: 'Boost',
     alter: 'Verändern',
     location: 'Ort',
+    revealFromDeck: 'Deck',
+    revealFromHand: 'Hand',
+    revealFromScry: 'Scry',
   },
 };

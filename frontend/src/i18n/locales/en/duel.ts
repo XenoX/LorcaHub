@@ -289,6 +289,11 @@ export const duel = {
     bottom: 'Bottom',
     shuffleIn: 'Shuffle in',
     cancel: 'Cancel',
+    cardSelected: 'Card selected',
+    moveSelectedCardTo: 'Move selected card to:',
+    revealInkConfirm: 'Reveal ink cards?',
+    revealInkDesc: 'This will reveal all your ink cards to your opponent and spectators.',
+    revealInkConfirmBtn: 'Reveal',
   },
 
   // Chat
@@ -331,6 +336,8 @@ export const duel = {
     selectCardHint: 'Click a card to select it',
     topHint: 'Left card = top of deck',
     bottomHint: 'Left card = bottom of deck',
+    viewBoard: 'View board',
+    returnToScry: 'Return to Scry',
   },
 
   // Victory modal
@@ -701,6 +708,9 @@ export const duel = {
     boost: 'Boost',
     alter: 'Alter',
     location: 'Location',
+    revealFromDeck: 'Deck',
+    revealFromHand: 'Hand',
+    revealFromScry: 'Scry',
   },
 
   // Turn overlay animations

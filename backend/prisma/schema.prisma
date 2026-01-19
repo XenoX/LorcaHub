@@ -1437,6 +1437,10 @@ model DuelGameState {
   player2State    Json
   player2DeckId   String
 
+  // Deck IDs de la partie précédente (pour avertissement de changement en BO3/BO5)
+  previousPlayer1DeckId  String?
+  previousPlayer2DeckId  String?
+
   // Statut "prêt" des joueurs
   player1Ready    Boolean  @default(false)
   player2Ready    Boolean  @default(false)

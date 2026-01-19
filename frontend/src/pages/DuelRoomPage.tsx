@@ -48,9 +48,6 @@ export function DuelRoomPage() {
   const [hostReady, setHostReady] = useState(false);
   const [guestReady, setGuestReady] = useState(false);
 
-  // Previous game deck IDs (for BETWEEN_GAMES warning)
-  const [previousGameDeckIds, setPreviousGameDeckIds] = useState<{ hostDeckId: string | null; guestDeckId: string | null } | null>(null);
-
   // Toss state
   const [tossResult, setTossResult] = useState<TossResult | null>(null);
 
@@ -123,20 +120,6 @@ export function DuelRoomPage() {
       onRoomStatusChanged: (status) => {
         setRoom((prev) => {
           if (!prev) return null;
-          // Capture deck IDs when entering BETWEEN_GAMES (from the previous game)
-          if (status === 'BETWEEN_GAMES' && prev.status !== 'BETWEEN_GAMES') {
-            setPreviousGameDeckIds({
-              hostDeckId: prev.hostDeckId,
-              guestDeckId: prev.guestDeckId,
-            });
-          }
-          // Clear previous deck IDs when leaving BETWEEN_GAMES (starting new game)
-          if (status === 'DECK_SELECTION' && prev.status === 'BETWEEN_GAMES') {
-            // Keep the previous deck IDs for comparison during DECK_SELECTION
-          }
-          if (status === 'TOSS' || status === 'STARTING_HANDS' || status === 'IN_PROGRESS') {
-            setPreviousGameDeckIds(null);
-          }
           return { ...prev, status };
         });
         // Fallback redirect for multi-instance sync: if status becomes a game status, navigate
@@ -180,18 +163,6 @@ export function DuelRoomPage() {
         const roomData = await duelService.getRoomByCode(code);
         setRoom(roomData);
         setSpectators(roomData.spectators || []);
-
-        // Capture previous deck IDs if we're in BETWEEN_GAMES or DECK_SELECTION after a game
-        // (currentGameNumber > 1 indicates we're in a multi-game match)
-        if (
-          (roomData.status === 'BETWEEN_GAMES' || roomData.status === 'DECK_SELECTION') &&
-          roomData.currentGameNumber > 1
-        ) {
-          setPreviousGameDeckIds({
-            hostDeckId: roomData.hostDeckId,
-            guestDeckId: roomData.guestDeckId,
-          });
-        }
 
         // If game already started, redirect to game page
         if (
@@ -472,7 +443,7 @@ export function DuelRoomPage() {
               deck={hostDeck}
               isCurrentUser={isHost}
               hasSelectedDeck={!!room.hostDeckId}
-              deckChangedWarning={previousGameDeckIds !== null && room.hostDeckId !== previousGameDeckIds.hostDeckId}
+              deckChangedWarning={room.previousHostDeckId !== null && room.previousHostDeckId !== undefined && room.hostDeckId !== room.previousHostDeckId}
             />
 
             {/* VS Divider */}
@@ -491,7 +462,7 @@ export function DuelRoomPage() {
               onJoin={canJoin ? () => joinMutation.mutate() : undefined}
               isJoining={joinMutation.isPending}
               hasSelectedDeck={!!room.guestDeckId}
-              deckChangedWarning={previousGameDeckIds !== null && room.guestDeckId !== previousGameDeckIds.guestDeckId}
+              deckChangedWarning={room.previousGuestDeckId !== null && room.previousGuestDeckId !== undefined && room.guestDeckId !== room.previousGuestDeckId}
             />
           </div>
         </div>

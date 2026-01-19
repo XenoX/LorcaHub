@@ -44,6 +44,7 @@ import {
   ArrowDown,
   Shuffle,
   ZoomIn,
+  Eye,
 } from 'lucide-react';
 
 export function DuelGamePage() {
@@ -93,6 +94,8 @@ export function DuelGamePage() {
   myMulliganReadyRef.current = myMulliganReady;
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState<string | null>(null);
   const [opponentJustDrew, setOpponentJustDrew] = useState(false);
+  // For spectators: track player 2's draw animation separately
+  const [player2JustDrew, setPlayer2JustDrew] = useState(false);
   const [myInkedThisTurn, setMyInkedThisTurn] = useState(0);
   const [opponentInkedThisTurn, setOpponentInkedThisTurn] = useState(0);
   const [stackedCardsModalCard, setStackedCardsModalCard] = useState<CardInGame | null>(null);
@@ -103,8 +106,7 @@ export function DuelGamePage() {
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [handCardSelected, setHandCardSelected] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
-  // Deck menu and discard pile modal state (controlled from DuelHand)
-  const [showDeckMenu, setShowDeckMenu] = useState(false);
+  // Discard pile modal state
   const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
   const [duelOptions, setDuelOptions] = useState<DuelOptions>(() => {
@@ -169,6 +171,8 @@ export function DuelGamePage() {
 
   // Opponent scry state (when they reveal their scry)
   const [opponentScryState, setOpponentScryState] = useState<{ playerNumber: 1 | 2; scryState: ScryState } | null>(null);
+  // Scry minimized state (to temporarily hide scry panel and view board)
+  const [isScryMinimized, setIsScryMinimized] = useState(false);
 
   // Turn overlay animations
   const [showYourTurnOverlay, setShowYourTurnOverlay] = useState(false);
@@ -275,6 +279,13 @@ export function DuelGamePage() {
     }
   }, [gameState, myPlayerNumber]);
 
+  // Reset scry minimized state when a new scry starts
+  useEffect(() => {
+    if (localScryState?.isActive) {
+      setIsScryMinimized(false);
+    }
+  }, [localScryState?.isActive]);
+
   // Socket connection
   const {
     isConnected,
@@ -344,14 +355,14 @@ export function DuelGamePage() {
           }
         }
         if (action.type === 'INK_CARD_FROM_DECK') {
-          addDuelNotification('INK_CARD', t.duel.notificationLabels.ink, undefined, action.playerNumber);
+          addDuelNotification('INK_CARD', 'Top deck', undefined, action.playerNumber);
         }
 
         if (action.type === 'MOVE_TO_HAND') {
           addDuelNotification('MOVE_TO_HAND', t.duel.notificationLabels.toHand, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DISCARD') {
-          addDuelNotification('MOVE_TO_DISCARD', t.duel.notificationLabels.discard, cardImage, action.playerNumber);
+          addDuelNotification('MOVE_TO_DISCARD', '', cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DECK') {
           // Use different arrows based on deck position: ↑ top, ↓ bottom, → shuffle
@@ -471,6 +482,29 @@ export function DuelGamePage() {
           });
         }
 
+        // Scry notification (for all players including the one scrying)
+        if (action.type === 'SCRY_START' && action.data?.count) {
+          addDuelNotification('SCRY', `${t.duel.notificationLabels.scry} ${action.data.count}`, undefined, action.playerNumber);
+        }
+
+        // Marker notification
+        if (action.type === 'ADD_MARKER' && action.data?.marker) {
+          const markerCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          const marker = action.data.marker as { type: string; value?: number | string };
+          if (marker.type === 'color') {
+            // Color marker: use special action type with color name as label (for ColorIcon)
+            addDuelNotification('ADD_COLOR_MARKER', String(marker.value || ''), markerCardImage, action.playerNumber);
+          } else {
+            // Damage or other markers
+            const markerLabel = marker.type === 'damage'
+              ? `+${marker.value}`
+              : `${marker.type}${marker.value ? `: ${marker.value}` : ''}`;
+            addDuelNotification('ADD_MARKER', markerLabel, markerCardImage, action.playerNumber);
+          }
+        }
+
         // Track ink actions for turn counter
         const isInkAction = ['INK_CARD_FROM_HAND', 'INK_CARD_FROM_DECK', 'INK_CARD_FROM_BOARD', 'MOVE_FROM_DISCARD_TO_INK'].includes(action.type);
         if (isInkAction) {
@@ -567,9 +601,18 @@ export function DuelGamePage() {
       onCardRevealed: async (data) => {
         const localizedCardImage = getLocalizedImageUrl({ imageUrl: data.card.imageUrl, imageUrls: data.card.imageUrls }, language);
 
-        // Skip ink context - it's already handled by INK_CARD_FROM_HAND action
-        if (!data.context.includes('ink')) {
-          addDuelNotification('REVEAL_CARD', '', localizedCardImage, data.playerNumber);
+        // Skip ink context (handled by INK_CARD_FROM_HAND) and Boost context (has its own notification)
+        if (!data.context.includes('ink') && data.context !== 'Boost') {
+          // Determine the label based on context
+          let contextLabel = '';
+          if (data.context.includes('deck')) {
+            contextLabel = 'Top deck';
+          } else if (data.context.includes('hand')) {
+            contextLabel = t.duel.notificationLabels.revealFromHand;
+          } else if (data.context === 'scry') {
+            contextLabel = t.duel.notificationLabels.revealFromScry;
+          }
+          addDuelNotification('REVEAL_CARD', contextLabel, localizedCardImage, data.playerNumber);
         }
 
         // If a player revealed a card from their hand (but not inked), add it to the revealed hand cards list
@@ -645,13 +688,22 @@ export function DuelGamePage() {
             return [notification, ...prev].slice(0, 10);
           });
 
-          setOpponentJustDrew(true);
-          setTimeout(() => setOpponentJustDrew(false), 2500);
+          // For spectators, trigger animation on the correct player
+          if (isSpectator) {
+            if (data.playerNumber === 1) {
+              setOpponentJustDrew(true);
+              setTimeout(() => setOpponentJustDrew(false), 2500);
+            } else {
+              setPlayer2JustDrew(true);
+              setTimeout(() => setPlayer2JustDrew(false), 2500);
+            }
+          } else {
+            // For regular players, always trigger on opponent area
+            setOpponentJustDrew(true);
+            setTimeout(() => setOpponentJustDrew(false), 2500);
+          }
         }
-        // Show notification for scry actions
-        if (data.type === 'SCRY_START' && data.scryCount) {
-          addDuelNotification('SCRY', `${t.duel.notificationLabels.scry} ${data.scryCount}`, undefined, data.playerNumber);
-        }
+        // Note: SCRY_START notification is now handled in onActionPerformed (for all players)
         // Track opponent's scry ink actions and add to history
         if (data.type === 'SCRY_COMPLETE') {
           if (data.toInk && data.toInk > 0) {
@@ -922,6 +974,28 @@ export function DuelGamePage() {
       prevPlayer2HandCountRef.current = currentHandCount;
     }
   }, [isSpectator, gameState, player2RevealedHandCards.length]);
+
+  // Track previous player 1 hand count for spectators
+  const prevPlayer1HandCountRef = useRef<number | null>(null);
+
+  // Clear player 1's revealed hand cards when their hand count changes (spectator mode)
+  // Note: For spectators, player 1's revealed cards are stored in opponentRevealedHandCards
+  useEffect(() => {
+    if (isSpectator && gameState && 'player1State' in gameState) {
+      const player1State = (gameState as SpectatorGameState).player1State;
+      const currentHandCount = player1State && 'handCount' in player1State
+        ? player1State.handCount
+        : player1State?.hand?.length ?? 0;
+
+      if (prevPlayer1HandCountRef.current !== null &&
+          prevPlayer1HandCountRef.current !== currentHandCount &&
+          opponentRevealedHandCards.length > 0) {
+        setOpponentRevealedHandCards([]);
+      }
+
+      prevPlayer1HandCountRef.current = currentHandCount;
+    }
+  }, [isSpectator, gameState, opponentRevealedHandCards.length]);
 
   // Handle mulligan
   const handleMulligan = useCallback(async (decision: 'keep_all' | 'mulligan_all' | 'mulligan_partial', cardIds?: string[]) => {
@@ -1637,8 +1711,6 @@ export function DuelGamePage() {
             <DuelPlayerArea
               playerState={myState}
               isMyTurn={isMyTurn}
-              onDraw={handleDrawCard}
-              onInkFromDeck={() => inkCard('deck')}
               onTapCard={handleTapCard}
               onMoveToDiscard={handleMoveToDiscard}
               onMoveToInk={handleMoveToInk}
@@ -1661,16 +1733,11 @@ export function DuelGamePage() {
               onLeaveLocation={handleLeaveLocation}
               onAddMarker={handleOpenMarkerModal}
               onRemoveMarker={handleRemoveMarker}
-              onStartScry={startScry}
-              onRevealTop={revealTopCard}
               onRevealInk={revealInkCards}
-              onShuffle={shuffleDeck}
               onNextTurn={nextTurn}
               targetedBoardCardIds={targetedBoardCardIds}
               inkedThisTurn={myInkedThisTurn}
               showLoreOnCards={duelOptions.showLoreOnCards}
-              showDeckMenuExternal={showDeckMenu}
-              onDeckMenuClose={() => setShowDeckMenu(false)}
               showDiscardPileExternal={showDiscardPile}
               onDiscardPileClose={() => setShowDiscardPile(false)}
             />
@@ -1687,6 +1754,7 @@ export function DuelGamePage() {
               chosenCardIndices={player2ChosenHandCardIndices}
               chosenBoardCardIds={player2TargetedBoardCardIds}
               showLoreOnCards={duelOptions.showLoreOnCards}
+              opponentJustDrew={player2JustDrew}
             />
           )}
         </div>
@@ -1767,9 +1835,13 @@ export function DuelGamePage() {
           deckCount={myState.deck.length}
           discardPile={myState.discard}
           discardTopCard={myState.discard[myState.discard.length - 1]}
-          onOpenDeckMenu={() => setShowDeckMenu(true)}
           onOpenDiscardModal={() => setShowDiscardPile(true)}
           showDeckDiscard={true}
+          onDraw={handleDrawCard}
+          onInkFromDeck={() => inkCard('deck')}
+          onRevealTop={revealTopCard}
+          onStartScry={startScry}
+          onShuffle={shuffleDeck}
         />
       )}
 
@@ -1786,7 +1858,7 @@ export function DuelGamePage() {
       )}
 
       {/* Scry panel (my active scry) */}
-      {localScryState?.isActive && (
+      {localScryState?.isActive && !isScryMinimized && (
         <DuelScryPanel
           scryState={localScryState}
           onMoveCard={moveScryCard}
@@ -1797,7 +1869,19 @@ export function DuelGamePage() {
           onToggleRevealScry={toggleScryRevealed}
           isScryRevealed={localScryState?.revealed || false}
           shortcuts={shortcuts}
+          onMinimize={() => setIsScryMinimized(true)}
         />
+      )}
+
+      {/* Floating button to return to scry when minimized */}
+      {localScryState?.isActive && isScryMinimized && (
+        <button
+          onClick={() => setIsScryMinimized(false)}
+          className="fixed top-[35%] left-1/2 -translate-x-1/2 z-50 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 transition-colors"
+        >
+          <Eye className="w-4 h-4" />
+          {t.duel.scry.returnToScry || 'Return to Scry'}
+        </button>
       )}
 
       {/* Opponent scry panel (read-only, when they reveal their scry) */}

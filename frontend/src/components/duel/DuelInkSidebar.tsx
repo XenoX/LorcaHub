@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
-import { DuelCard } from './DuelCard';
-import { DuelCardReference } from './DuelCardReference';
 import {
   Droplet,
   RotateCw,
@@ -50,7 +48,6 @@ export function DuelInkSidebar({
   onMoveToDeck,
   isOpponent = false,
   inkedThisTurn = 0,
-  showLoreOnCards = false,
 }: DuelInkSidebarProps) {
   const { t } = useLanguage();
   const tappedCount = inkCards.filter(c => c.isTapped).length;
@@ -60,6 +57,7 @@ export function DuelInkSidebar({
   const [showInkModal, setShowInkModal] = useState(false);
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
   const [showDeckSubmenu, setShowDeckSubmenu] = useState(false);
+  const [showRevealInkConfirm, setShowRevealInkConfirm] = useState(false);
 
   // Context menu state for individual cards in modal
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; card: CardInGame } | null>(null);
@@ -113,7 +111,7 @@ export function DuelInkSidebar({
           <span className="text-xs text-cyan-300 font-medium">{t.duel.inkZone.ink || 'Ink'}</span>
           {!isOpponent && onRevealInk && (
             <button
-              onClick={(e) => { e.stopPropagation(); onRevealInk(); }}
+              onClick={(e) => { e.stopPropagation(); setShowRevealInkConfirm(true); }}
               className="ml-auto p-0.5 hover:bg-yellow-600/30 rounded transition-colors"
               title={t.duel.inkZone.revealInk}
             >
@@ -218,21 +216,14 @@ export function DuelInkSidebar({
               </button>
             </div>
 
-            {/* Selected card info */}
+            {/* Selected card info - don't reveal card identity */}
             {selectedCard && (
               <div className="mb-4 text-sm text-purple-400">
-                {t.duel.playerArea.selectedCard.split('{{card}}')[0]}
-                <DuelCardReference
-                  cardId={selectedCard.cardId}
-                  fallbackName={selectedCard.card.fullName || selectedCard.card.name}
-                  imageUrl={selectedCard.card.imageUrl}
-                  imageUrls={selectedCard.card.imageUrls}
-                />
-                {t.duel.playerArea.selectedCard.split('{{card}}')[1] || ''}
+                {t.duel.inkZone.cardSelected || 'Card selected'}
               </div>
             )}
 
-            {/* Cards grid */}
+            {/* Cards grid - show card backs (ink is face-down) */}
             <div className="flex flex-wrap gap-3 mb-4">
               {inkCards.map((card) => (
                 <div
@@ -247,7 +238,13 @@ export function DuelInkSidebar({
                   )}
                   onContextMenu={(e) => handleContextMenu(e, card)}
                 >
-                  <DuelCard card={card} size="large" cropped isLocation={false} hideLore={!showLoreOnCards} />
+                  <div className="w-[144px] aspect-[2.5/3.5] rounded-lg overflow-hidden">
+                    <img
+                      src="/card-back.png"
+                      alt="Ink card"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                   {/* Tapped indicator */}
                   {card.isTapped && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-lg">
@@ -278,14 +275,7 @@ export function DuelInkSidebar({
             {selectedCard && (
               <div className="border-t border-gray-700 pt-4">
                 <p className="text-sm text-gray-400 mb-3">
-                  {t.duel.inkZone.moveCardTo?.split('{{card}}')[0] || 'Move '}
-                  <DuelCardReference
-                    cardId={selectedCard.cardId}
-                    fallbackName={selectedCard.card.fullName || selectedCard.card.name}
-                    imageUrl={selectedCard.card.imageUrl}
-                    imageUrls={selectedCard.card.imageUrls}
-                  />
-                  {t.duel.inkZone.moveCardTo?.split('{{card}}')[1] || ' to:'}
+                  {t.duel.inkZone.moveSelectedCardTo || 'Move selected card to:'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {/* Tap/Untap */}
@@ -494,6 +484,48 @@ export function DuelInkSidebar({
               )}
             </div>
           )}
+        </div>,
+        document.body
+      )}
+
+      {/* Reveal ink confirmation modal */}
+      {showRevealInkConfirm && createPortal(
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[10000]"
+          onClick={() => setShowRevealInkConfirm(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowRevealInkConfirm(false)}
+              className="absolute top-4 right-4 p-1 text-gray-400 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-xl font-bold text-white mb-4 pr-8">{t.duel.inkZone.revealInkConfirm || 'Reveal ink cards?'}</h3>
+            <p className="text-gray-400 mb-6">
+              {t.duel.inkZone.revealInkDesc || 'This will reveal all your ink cards to your opponent and spectators.'}
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowRevealInkConfirm(false)}
+                className="flex-1 py-2 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-700"
+              >
+                {t.duel.lobby.cancel}
+              </button>
+              <button
+                onClick={() => {
+                  setShowRevealInkConfirm(false);
+                  onRevealInk?.();
+                }}
+                className="flex-1 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700"
+              >
+                {t.duel.inkZone.revealInkConfirmBtn || 'Reveal'}
+              </button>
+            </div>
+          </div>
         </div>,
         document.body
       )}

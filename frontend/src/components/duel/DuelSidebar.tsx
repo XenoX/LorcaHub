@@ -19,6 +19,7 @@ import {
   Droplet,
   Star,
   Scale,
+  X,
 } from 'lucide-react';
 
 // Custom card stack icon
@@ -415,7 +416,12 @@ export function DuelSidebar({
                     {onRevealFullHand && (
                       <button
                         onClick={() => setShowRevealConfirm(true)}
-                        className="p-1 text-yellow-500 hover:text-yellow-400 hover:bg-yellow-900/30 rounded transition-colors"
+                        disabled={myHandCount === 0}
+                        className={`p-1 rounded transition-colors ${
+                          myHandCount === 0
+                            ? 'text-gray-600 cursor-not-allowed'
+                            : 'text-yellow-500 hover:text-yellow-400 hover:bg-yellow-900/30'
+                        }`}
                         title={t.duel.hand.revealAllDesc}
                       >
                         <Eye className="w-4 h-4" />
@@ -585,9 +591,21 @@ export function DuelSidebar({
 
       {/* Reveal hand confirmation modal */}
       {showRevealConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700">
-            <h3 className="text-xl font-bold text-white mb-4">{t.duel.hand.revealAllConfirm}</h3>
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          onClick={() => setShowRevealConfirm(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowRevealConfirm(false)}
+              className="absolute top-4 right-4 p-1 text-gray-400 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-xl font-bold text-white mb-4 pr-8">{t.duel.hand.revealAllConfirm}</h3>
             <p className="text-gray-400 mb-6">
               {t.duel.hand.revealAllDesc}
             </p>

@@ -289,6 +289,11 @@ export const duel = {
     bottom: 'Dessous',
     shuffleIn: 'Mélanger',
     cancel: 'Annuler',
+    cardSelected: 'Carte sélectionnée',
+    moveSelectedCardTo: 'Déplacer la carte sélectionnée vers :',
+    revealInkConfirm: 'Révéler les cartes d\'encre ?',
+    revealInkDesc: 'Cela révélera toutes vos cartes d\'encre à votre adversaire et aux spectateurs.',
+    revealInkConfirmBtn: 'Révéler',
   },
 
   // Chat
@@ -331,6 +336,8 @@ export const duel = {
     selectCardHint: 'Cliquez sur une carte pour la sélectionner',
     topHint: 'Carte de gauche = dessus du deck',
     bottomHint: 'Carte de gauche = dessous du deck',
+    viewBoard: 'Voir le board',
+    returnToScry: 'Retourner au Scry',
   },
 
   // Victory modal
@@ -701,6 +708,9 @@ export const duel = {
     boost: 'Boost',
     alter: 'Alter',
     location: 'Lieu',
+    revealFromDeck: 'Deck',
+    revealFromHand: 'Main',
+    revealFromScry: 'Scry',
   },
 
   // Turn overlay animations

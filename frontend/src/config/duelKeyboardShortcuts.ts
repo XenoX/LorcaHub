@@ -100,7 +100,7 @@ export const DEFAULT_SHORTCUTS: ShortcutConfig[] = [
     action: 'revealTop',
     label: 'Reveal Top',
     description: 'Reveal the top card of your deck',
-    shortcut: { key: 'r' },
+    shortcut: { key: 'r', shiftKey: true },
   },
   {
     action: 'shuffleDeck',

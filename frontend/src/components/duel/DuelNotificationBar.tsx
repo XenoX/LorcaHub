@@ -225,8 +225,10 @@ function CardImagePreview({ imageUrl }: { imageUrl: string }) {
         <img
           src={imageUrl}
           alt=""
-          className="w-full"
-          style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
+          style={{
+            width: '100%',
+            marginTop: '-5%'
+          }}
         />
       </div>
       {isHovered && createPortal(
@@ -360,11 +362,19 @@ export function DuelNotificationBar({
                 transition: 'transform 500ms ease-out, opacity 500ms ease-out',
               }}
             >
-              {/* Action icon */}
-              <Icon className={`w-4 h-4 flex-shrink-0 ${iconColor}`} />
-
-              {/* Label */}
-              <span className="text-white">{notification.label}</span>
+              {/* Action icon - special handling for color markers */}
+              {notification.actionType === 'ADD_COLOR_MARKER' ? (
+                <div
+                  className="w-4 h-4 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: notification.label }}
+                />
+              ) : (
+                <>
+                  <Icon className={`w-4 h-4 flex-shrink-0 ${iconColor}`} />
+                  {/* Label */}
+                  <span className="text-white">{notification.label}</span>
+                </>
+              )}
 
               {/* Card image with hover preview */}
               {notification.imageUrl && (
