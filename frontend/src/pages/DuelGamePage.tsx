@@ -2361,7 +2361,7 @@ export function DuelGamePage() {
       )}
 
       {showOpponentTurnOverlay && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pb-[15vh]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pb-[30vh]">
           <div className="animate-opponent-turn text-4xl sm:text-5xl md:text-6xl font-bold text-blue-400 tracking-wide
                           drop-shadow-[0_0_20px_rgba(96,165,250,0.6)]
                           [-webkit-text-stroke:1px_black]
@@ -2373,7 +2373,7 @@ export function DuelGamePage() {
 
       {/* Spectator turn overlay - positioned based on active player */}
       {turnOverlayPlayer && (
-        <div className={`fixed inset-0 z-[100] flex items-center justify-center pointer-events-none ${turnOverlayPlayer === 1 ? 'pb-[15vh]' : 'pt-[15vh]'}`}>
+        <div className={`fixed inset-0 z-[100] flex items-center justify-center pointer-events-none ${turnOverlayPlayer === 1 ? 'pb-[30vh]' : 'pt-[15vh]'}`}>
           <div className={`animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black tracking-wider [-webkit-text-stroke:1px_black]
                           ${turnOverlayPlayer === 1
                             ? 'text-amber-400 drop-shadow-[0_0_30px_rgba(251,191,36,0.8)] [text-shadow:_1px_1px_0_#000,_-1px_-1px_0_#000,_1px_-1px_0_#000,_-1px_1px_0_#000,_0_0_40px_rgba(251,191,36,0.6),_0_0_80px_rgba(251,191,36,0.4)]'
