@@ -2348,9 +2348,9 @@ export function DuelGamePage() {
         </div>
       )}
 
-      {/* Turn overlay animations - positioned at top of screen (bottom of opponent area) */}
+      {/* Turn overlay animations - centered but slightly higher */}
       {showYourTurnOverlay && (
-        <div className="fixed top-[25vh] left-0 right-0 z-[100] flex justify-center pointer-events-none">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pb-[15vh]">
           <div className="animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black text-amber-400 tracking-wider
                           drop-shadow-[0_0_30px_rgba(251,191,36,0.8)]
                           [text-shadow:_0_0_40px_rgba(251,191,36,0.6),_0_0_80px_rgba(251,191,36,0.4)]">
@@ -2360,7 +2360,7 @@ export function DuelGamePage() {
       )}
 
       {showOpponentTurnOverlay && (
-        <div className="fixed top-[25vh] left-0 right-0 z-[100] flex justify-center pointer-events-none">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pb-[15vh]">
           <div className="animate-opponent-turn text-4xl sm:text-5xl md:text-6xl font-bold text-blue-400 tracking-wide
                           drop-shadow-[0_0_20px_rgba(96,165,250,0.6)]
                           [text-shadow:_0_0_30px_rgba(96,165,250,0.5)]">
@@ -2371,7 +2371,7 @@ export function DuelGamePage() {
 
       {/* Spectator turn overlay */}
       {turnOverlayPlayer && (
-        <div className="fixed top-[25vh] left-0 right-0 z-[100] flex justify-center pointer-events-none">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pb-[15vh]">
           <div className={`animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black tracking-wider
                           ${turnOverlayPlayer === 1
                             ? 'text-amber-400 drop-shadow-[0_0_30px_rgba(251,191,36,0.8)] [text-shadow:_0_0_40px_rgba(251,191,36,0.6),_0_0_80px_rgba(251,191,36,0.4)]'
