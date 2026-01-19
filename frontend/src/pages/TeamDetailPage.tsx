@@ -39,9 +39,22 @@ import { TeamImageExporter, downloadTeamImage, copyTeamImageToClipboard } from '
 import type { Team, TeamMember } from '../types/team.types';
 import { TeamMemberRole, hasMinimumRole, canManageMember } from '../types/team.types';
 
+// Touch device detection
+const isTouchDevice = () => {
+  if (typeof window === 'undefined') return false;
+  return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+};
+
 function TeamDetailPageContent() {
   const { id } = useParams<{ id: string }>();
   const { t, language } = useLanguage();
+
+  // Touch device detection state
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    setIsMobile(isTouchDevice());
+  }, []);
 
   const getDateFnsLocale = () => {
     switch (language) {
@@ -912,7 +925,7 @@ function TeamDetailPageContent() {
 
                   {/* Action buttons for manageable members */}
                   {(memberCanBeRemoved || memberRoleCanBeManaged) && (
-                    <div className="absolute -top-2 -left-2 z-10 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className={`absolute -top-2 -left-2 z-10 flex gap-1 transition-opacity ${isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
                       {/* Role management button */}
                       {memberRoleCanBeManaged && (
                         <button
@@ -979,6 +992,48 @@ function TeamDetailPageContent() {
                       )}
                     </span>
                   </Link>
+
+                  {/* Collection buttons - only if current user is team member and member has public lists */}
+                  {isMember && (member.user.isPublicCollection || member.user.isPublicWishlist || member.user.isPublicForTrade) && (
+                    <div className="flex gap-1.5 mt-2 justify-center">
+                      {member.user.isPublicCollection && (
+                        <Link
+                          to={`/collection/public/${member.user.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="p-1.5 bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors"
+                          title={t.userProfile?.viewPublicCollection || 'Collection'}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                          </svg>
+                        </Link>
+                      )}
+                      {member.user.isPublicWishlist && (
+                        <Link
+                          to={`/collection/public/${member.user.id}/wishlist`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="p-1.5 bg-pink-600 hover:bg-pink-700 rounded-lg transition-colors"
+                          title={t.userProfile?.viewPublicWishlist || 'Wishlist'}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                          </svg>
+                        </Link>
+                      )}
+                      {member.user.isPublicForTrade && (
+                        <Link
+                          to={`/collection/public/${member.user.id}/trade`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="p-1.5 bg-green-600 hover:bg-green-700 rounded-lg transition-colors"
+                          title={t.userProfile?.viewPublicForTrade || 'Trade'}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                          </svg>
+                        </Link>
+                      )}
+                    </div>
+                  )}
                 </div>
                 );
               })}
