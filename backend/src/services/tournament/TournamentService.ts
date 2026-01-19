@@ -19,6 +19,7 @@ interface CreateTournamentData {
   entryFee?: number;
   format: 'CORE' | 'INFINITY';
   proxiesAllowed?: boolean;
+  allowedProxySets?: string[];
   streamUrl?: string;
   isPublic?: boolean;
   organizedBy?: string;
@@ -585,6 +586,7 @@ export class TournamentService {
         entryFee: data.entryFee ? new Decimal(data.entryFee) : null,
         format: data.format as TournamentFormat,
         proxiesAllowed: data.proxiesAllowed ?? false,
+        allowedProxySets: data.allowedProxySets ?? [],
         streamUrl: data.streamUrl,
         isPublic: data.isPublic ?? true,
         status: TournamentStatus.DRAFT,

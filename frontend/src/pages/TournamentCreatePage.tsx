@@ -26,6 +26,19 @@ registerLocale('de', de);
 registerLocale('it', it);
 registerLocale('en', enUS);
 
+// Helper functions for local date handling (avoid timezone issues)
+const formatLocalDate = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const parseLocalDate = (dateStr: string): Date => {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 export function TournamentCreatePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -603,8 +616,8 @@ export function TournamentCreatePage() {
                       <div className="flex gap-2">
                         <div className="flex-1">
                           <DatePicker
-                            selected={formData.startDate ? new Date(formData.startDate) : null}
-                            onChange={(date: Date | null) => setFormData({ ...formData, startDate: date ? date.toISOString().split('T')[0] : '' })}
+                            selected={formData.startDate ? parseLocalDate(formData.startDate) : null}
+                            onChange={(date: Date | null) => setFormData({ ...formData, startDate: date ? formatLocalDate(date) : '' })}
                             dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
                             locale={language}
                             minDate={isAdmin ? undefined : new Date()}
@@ -646,11 +659,11 @@ export function TournamentCreatePage() {
                       <div className="flex gap-2">
                         <div className="flex-1">
                           <DatePicker
-                            selected={formData.endDate ? new Date(formData.endDate) : null}
-                            onChange={(date: Date | null) => setFormData({ ...formData, endDate: date ? date.toISOString().split('T')[0] : '' })}
+                            selected={formData.endDate ? parseLocalDate(formData.endDate) : null}
+                            onChange={(date: Date | null) => setFormData({ ...formData, endDate: date ? formatLocalDate(date) : '' })}
                             dateFormat={language === 'en' ? 'MM/dd/yyyy' : 'dd/MM/yyyy'}
                             locale={language}
-                            minDate={isAdmin ? undefined : (formData.startDate ? new Date(formData.startDate) : new Date())}
+                            minDate={isAdmin ? undefined : (formData.startDate ? parseLocalDate(formData.startDate) : new Date())}
                             className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
                             wrapperClassName="w-full"
                             placeholderText={language === 'en' ? 'MM/DD/YYYY' : 'JJ/MM/AAAA'}
