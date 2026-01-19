@@ -206,17 +206,18 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
     localStorage.setItem('simulator-toss-preference', tossPreference);
   }, [tossPreference]);
 
+  // Check if current color combination already exists in presets
+  const currentColorsExistInPresets = useMemo(() => {
+    return colorPresets.some(
+      (p) => p[0] === opponentColors[0] && p[1] === opponentColors[1]
+    );
+  }, [colorPresets, opponentColors]);
+
   // Add current colors to presets
   const addCurrentToPresets = useCallback(() => {
-    setColorPresets((prev) => {
-      // Check if this combination already exists
-      const exists = prev.some(
-        (p) => p[0] === opponentColors[0] && p[1] === opponentColors[1]
-      );
-      if (exists) return prev;
-      return [...prev, opponentColors];
-    });
-  }, [opponentColors]);
+    if (currentColorsExistInPresets) return;
+    setColorPresets((prev) => [...prev, opponentColors]);
+  }, [opponentColors, currentColorsExistInPresets]);
 
   // Remove a preset
   const removePreset = useCallback((index: number) => {
@@ -627,8 +628,16 @@ export function MulliganModal({ isOpen, hand, deck, onComplete, onBack, shortcut
                 {/* Add to presets button */}
                 <button
                   onClick={addCurrentToPresets}
-                  className="flex items-center justify-center w-9 h-9 rounded-lg text-xs font-medium bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white transition-colors border border-gray-600"
-                  title={t.simulator?.addToPresets || 'Add to presets'}
+                  disabled={currentColorsExistInPresets}
+                  className={`flex items-center justify-center w-9 h-9 rounded-lg text-xs font-medium transition-colors border ${
+                    currentColorsExistInPresets
+                      ? 'bg-gray-800 text-gray-500 border-gray-700 cursor-not-allowed'
+                      : 'bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white border-gray-600'
+                  }`}
+                  title={currentColorsExistInPresets
+                    ? (t.simulator?.alreadyInPresets || 'Already in presets')
+                    : (t.simulator?.addToPresets || 'Add to presets')
+                  }
                 >
                   <Plus className="w-4 h-4" />
                 </button>
