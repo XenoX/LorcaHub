@@ -20,6 +20,7 @@ import { DuelHistory } from '../components/duel/DuelHistory';
 import { DuelMulliganModal } from '../components/duel/DuelMulliganModal';
 import { DuelScryPanel } from '../components/duel/DuelScryPanel';
 import { DuelVictoryModal } from '../components/duel/DuelVictoryModal';
+import { DuelDrawModal } from '../components/duel/DuelDrawModal';
 import { DuelMarkerModal } from '../components/duel/DuelMarkerModal';
 import { StackedCardsModal } from '../components/duel/StackedCardsModal';
 import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../components/duel/DuelKeyboardShortcutsModal';
@@ -43,6 +44,7 @@ import {
   ArrowDown,
   Shuffle,
   ZoomIn,
+  Eye,
 } from 'lucide-react';
 
 export function DuelGamePage() {
@@ -60,15 +62,25 @@ export function DuelGamePage() {
   const isResizingRef = useRef(false);
   const [showVictoryModal, setShowVictoryModal] = useState(false);
   const [victoryClaimBy, setVictoryClaimBy] = useState<1 | 2 | null>(null);
+  const [showDrawModal, setShowDrawModal] = useState(false);
+  const [drawClaimBy, setDrawClaimBy] = useState<1 | 2 | null>(null);
   const [showMarkerModal, setShowMarkerModal] = useState(false);
   const [selectedCardsForMarker, setSelectedCardsForMarker] = useState<CardInGame[]>([]);
   const [gameEnded, setGameEnded] = useState(false);
   const [winner, setWinner] = useState<{ id: string; reason: string } | null>(null);
+  const [matchInfo, setMatchInfo] = useState<{ matchComplete: boolean; matchScore: { player1Wins: number; player2Wins: number; draws: number } } | null>(null);
   const [chosenHandCardIndices, setChosenHandCardIndices] = useState<number[]>([]);
   const [chosenHandCardInstanceIds, setChosenHandCardInstanceIds] = useState<string[]>([]); // Track by instanceId for verification
   const [chosenBoardCardIds, setChosenBoardCardIds] = useState<string[]>([]);
   const [targetedBoardCardIds, setTargetedBoardCardIds] = useState<string[]>([]);
-  const [opponentRevealedHandCards, setOpponentRevealedHandCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }[]>([]);
+  // For spectators: track targeted cards on player 2's board
+  const [player2TargetedBoardCardIds, setPlayer2TargetedBoardCardIds] = useState<string[]>([]);
+  // For spectators: track chosen hand cards for player 1 and player 2
+  const [player1ChosenHandCardIndices, setPlayer1ChosenHandCardIndices] = useState<number[]>([]);
+  const [player2ChosenHandCardIndices, setPlayer2ChosenHandCardIndices] = useState<number[]>([]);
+  const [opponentRevealedHandCards, setOpponentRevealedHandCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string; handIndex?: number }[]>([]);
+  // For spectators: track revealed cards separately for player 2
+  const [player2RevealedHandCards, setPlayer2RevealedHandCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string; handIndex?: number }[]>([]);
   const [revealedInkCards, setRevealedInkCards] = useState<{ instanceId: string; cardId: string; name: string; imageUrl?: string; imageUrls?: Record<string, string>; isTapped: boolean }[]>([]);
   const [revealedInkCardsPlayerNumber, setRevealedInkCardsPlayerNumber] = useState<1 | 2 | null>(null);
   const [selectedRevealedInkCard, setSelectedRevealedInkCard] = useState<string | null>(null);
@@ -82,8 +94,11 @@ export function DuelGamePage() {
   myMulliganReadyRef.current = myMulliganReady;
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState<string | null>(null);
   const [opponentJustDrew, setOpponentJustDrew] = useState(false);
+  // For spectators: track player 2's draw animation separately
+  const [player2JustDrew, setPlayer2JustDrew] = useState(false);
   const [myInkedThisTurn, setMyInkedThisTurn] = useState(0);
   const [opponentInkedThisTurn, setOpponentInkedThisTurn] = useState(0);
+  const [playerConnectionStatus, setPlayerConnectionStatus] = useState<{ player1Connected: boolean; player2Connected: boolean }>({ player1Connected: true, player2Connected: true });
   const [stackedCardsModalCard, setStackedCardsModalCard] = useState<CardInGame | null>(null);
   const [stackedCardsModalIsOpponent, setStackedCardsModalIsOpponent] = useState(false);
   const [boostFromHandTargetCard, setBoostFromHandTargetCard] = useState<CardInGame | null>(null);
@@ -92,6 +107,8 @@ export function DuelGamePage() {
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [handCardSelected, setHandCardSelected] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  // Discard pile modal state
+  const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
   const [duelOptions, setDuelOptions] = useState<DuelOptions>(() => {
     const saved = localStorage.getItem('duelOptions');
@@ -155,10 +172,13 @@ export function DuelGamePage() {
 
   // Opponent scry state (when they reveal their scry)
   const [opponentScryState, setOpponentScryState] = useState<{ playerNumber: 1 | 2; scryState: ScryState } | null>(null);
+  // Scry minimized state (to temporarily hide scry panel and view board)
+  const [isScryMinimized, setIsScryMinimized] = useState(false);
 
   // Turn overlay animations
   const [showYourTurnOverlay, setShowYourTurnOverlay] = useState(false);
   const [showOpponentTurnOverlay, setShowOpponentTurnOverlay] = useState(false);
+  const [turnOverlayPlayer, setTurnOverlayPlayer] = useState<1 | 2 | null>(null);
 
   // Game hook
   const {
@@ -217,6 +237,8 @@ export function DuelGamePage() {
     surrender,
     declareVictory,
     respondToVictoryClaim,
+    declareDraw,
+    respondToDrawClaim,
     boostFromDeck,
     boostFromHand,
     boostFromDiscard,
@@ -228,6 +250,42 @@ export function DuelGamePage() {
     roomCode: code,
     onError: (error) => showToast(error, 'error'),
   });
+
+  // Restore victory/draw claim state from gameState on mount/reconnect
+  // Use a ref to track if we've done initial restoration to avoid flickering
+  const hasRestoredClaimState = useRef(false);
+
+  useEffect(() => {
+    if (!gameState || 'isSpectator' in gameState) return;
+
+    // Only restore once on initial load, socket events will handle updates after that
+    if (hasRestoredClaimState.current) return;
+
+    // Restore victory claim state from server
+    if (gameState.victoryClaimBy) {
+      hasRestoredClaimState.current = true;
+      setVictoryClaimBy(gameState.victoryClaimBy);
+      if (gameState.victoryClaimBy !== myPlayerNumber) {
+        setShowVictoryModal(true);
+      }
+    }
+
+    // Restore draw claim state from server
+    if (gameState.drawClaimBy) {
+      hasRestoredClaimState.current = true;
+      setDrawClaimBy(gameState.drawClaimBy);
+      if (gameState.drawClaimBy !== myPlayerNumber) {
+        setShowDrawModal(true);
+      }
+    }
+  }, [gameState, myPlayerNumber]);
+
+  // Reset scry minimized state when a new scry starts
+  useEffect(() => {
+    if (localScryState?.isActive) {
+      setIsScryMinimized(false);
+    }
+  }, [localScryState?.isActive]);
 
   // Socket connection
   const {
@@ -298,14 +356,14 @@ export function DuelGamePage() {
           }
         }
         if (action.type === 'INK_CARD_FROM_DECK') {
-          addDuelNotification('INK_CARD', t.duel.notificationLabels.ink, undefined, action.playerNumber);
+          addDuelNotification('INK_CARD', 'Top deck', undefined, action.playerNumber);
         }
 
         if (action.type === 'MOVE_TO_HAND') {
           addDuelNotification('MOVE_TO_HAND', t.duel.notificationLabels.toHand, cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DISCARD') {
-          addDuelNotification('MOVE_TO_DISCARD', t.duel.notificationLabels.discard, cardImage, action.playerNumber);
+          addDuelNotification('MOVE_TO_DISCARD', '', cardImage, action.playerNumber);
         }
         if (action.type === 'MOVE_TO_DECK') {
           // Use different arrows based on deck position: ↑ top, ↓ bottom, → shuffle
@@ -339,6 +397,22 @@ export function DuelGamePage() {
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_BOARD') {
           addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
+        }
+
+        // Boost notifications (cardImageUrl is the target card being boosted)
+        if (action.type === 'BOOST_FROM_DECK' || action.type === 'BOOST_FROM_HAND' || action.type === 'BOOST_FROM_DISCARD') {
+          const boostCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          addDuelNotification(action.type, t.duel.notificationLabels.boost, boostCardImage, action.playerNumber);
+        }
+
+        // Alter notification (newCardImageUrl is the card played from hand)
+        if (action.type === 'ALTER_FROM_HAND') {
+          const alterCardImage = action.data?.newCardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.newCardImageUrl as string, imageUrls: action.data.newCardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          addDuelNotification('ALTER_FROM_HAND', t.duel.notificationLabels.alter, alterCardImage, action.playerNumber);
         }
 
         // Ink tap/untap notifications with aggregation (tap and untap can cancel each other)
@@ -388,25 +462,42 @@ export function DuelGamePage() {
           });
         }
 
-        // Board card tap notification (untap removes the tap notification if it was the last one)
+        // Board card tap/untap notifications
         if (action.type === 'TAP_CARD' && action.data?.from === 'board') {
-          const instanceId = action.data?.instanceId as string;
           const tapCardImage = action.data?.cardImageUrl
             ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
             : undefined;
-          addDuelNotification('TAP_CARD', '', tapCardImage, action.playerNumber, `board-tap-${instanceId}`);
+          addDuelNotification('TAP_CARD', '', tapCardImage, action.playerNumber);
         }
 
         if (action.type === 'UNTAP_CARD' && action.data?.from === 'board') {
-          const instanceId = action.data?.instanceId as string;
-          // Remove the tap notification if it was the last one for this card
-          setDuelNotifications(prev => {
-            const lastNotif = prev[0];
-            if (lastNotif?.id === `board-tap-${instanceId}`) {
-              return prev.slice(1);
-            }
-            return prev;
-          });
+          const untapCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          addDuelNotification('UNTAP_CARD', '', untapCardImage, action.playerNumber);
+        }
+
+        // Scry notification (for all players including the one scrying)
+        if (action.type === 'SCRY_START' && action.data?.count) {
+          addDuelNotification('SCRY', `${t.duel.notificationLabels.scry} ${action.data.count}`, undefined, action.playerNumber);
+        }
+
+        // Marker notification
+        if (action.type === 'ADD_MARKER' && action.data?.marker) {
+          const markerCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          const marker = action.data.marker as { type: string; value?: number | string };
+          if (marker.type === 'color') {
+            // Color marker: use special action type with color name as label (for ColorIcon)
+            addDuelNotification('ADD_COLOR_MARKER', String(marker.value || ''), markerCardImage, action.playerNumber);
+          } else {
+            // Damage or other markers
+            const markerLabel = marker.type === 'damage'
+              ? `+${marker.value}`
+              : `${marker.type}${marker.value ? `: ${marker.value}` : ''}`;
+            addDuelNotification('ADD_MARKER', markerLabel, markerCardImage, action.playerNumber);
+          }
         }
 
         // Track ink actions for turn counter
@@ -448,8 +539,12 @@ export function DuelGamePage() {
         // State is now synced via onStateSync, no need to refetch
 
         // Show turn overlay animation (skip turn 1 to avoid confusing first player)
-        if (data.turn > 1 && !isSpectator) {
-          if (data.activePlayer === myPlayerNumber) {
+        if (data.turn > 1) {
+          if (isSpectator) {
+            // For spectators: show which player's turn it is
+            setTurnOverlayPlayer(data.activePlayer);
+            setTimeout(() => setTurnOverlayPlayer(null), 2000);
+          } else if (data.activePlayer === myPlayerNumber) {
             setShowYourTurnOverlay(true);
             setTimeout(() => setShowYourTurnOverlay(false), 2000);
           } else {
@@ -475,6 +570,12 @@ export function DuelGamePage() {
             // Parse the current delta from the label (format: "Lore +X" or "Lore -X")
             const currentDelta = parseInt(lastNotif.label.replace(t.duel.notificationLabels.lore + ' ', ''), 10) || 0;
             const newDelta = currentDelta + data.delta;
+
+            // If delta is 0, remove the notification entirely
+            if (newDelta === 0) {
+              return prev.slice(1);
+            }
+
             const newDeltaSign = newDelta > 0 ? '+' : '';
 
             // Update the existing notification
@@ -501,27 +602,52 @@ export function DuelGamePage() {
       onCardRevealed: async (data) => {
         const localizedCardImage = getLocalizedImageUrl({ imageUrl: data.card.imageUrl, imageUrls: data.card.imageUrls }, language);
 
-        // Skip ink context - it's already handled by INK_CARD_FROM_HAND action
-        if (!data.context.includes('ink')) {
-          addDuelNotification('REVEAL_CARD', '', localizedCardImage, data.playerNumber);
+        // Skip ink context (handled by INK_CARD_FROM_HAND) and Boost context (has its own notification)
+        if (!data.context.includes('ink') && data.context !== 'Boost') {
+          // Determine the label based on context
+          let contextLabel = '';
+          if (data.context.includes('deck')) {
+            contextLabel = 'Top deck';
+          } else if (data.context.includes('hand')) {
+            contextLabel = t.duel.notificationLabels.revealFromHand;
+          } else if (data.context === 'scry') {
+            contextLabel = t.duel.notificationLabels.revealFromScry;
+          }
+          addDuelNotification('REVEAL_CARD', contextLabel, localizedCardImage, data.playerNumber);
         }
 
-        // If opponent revealed a card from their hand (but not inked), add it to the revealed hand cards list
+        // If a player revealed a card from their hand (but not inked), add it to the revealed hand cards list
         // Cards that are inked go directly to ink zone, not displayed in hand
-        if (data.context.includes('hand') && !data.context.includes('ink') && data.playerNumber !== myPlayerNumber) {
-          setOpponentRevealedHandCards(prev => {
-            // Check if card is already in the list (avoid duplicates)
-            if (prev.some(c => c.instanceId === data.card.instanceId)) {
-              return prev;
+        if (data.context.includes('hand') && !data.context.includes('ink')) {
+          const revealedCard = {
+            instanceId: data.card.instanceId,
+            cardId: data.card.cardId,
+            name: data.card.name,
+            imageUrl: data.card.imageUrl,
+            imageUrls: data.card.imageUrls,
+            handIndex: data.handIndex,
+          };
+
+          if (isSpectator) {
+            // For spectators: add to the correct player's list based on playerNumber
+            if (data.playerNumber === 1) {
+              setOpponentRevealedHandCards(prev => {
+                if (prev.some(c => c.instanceId === data.card.instanceId)) return prev;
+                return [...prev, revealedCard];
+              });
+            } else {
+              setPlayer2RevealedHandCards(prev => {
+                if (prev.some(c => c.instanceId === data.card.instanceId)) return prev;
+                return [...prev, revealedCard];
+              });
             }
-            return [...prev, {
-              instanceId: data.card.instanceId,
-              cardId: data.card.cardId,
-              name: data.card.name,
-              imageUrl: data.card.imageUrl,
-              imageUrls: data.card.imageUrls,
-            }];
-          });
+          } else if (data.playerNumber !== myPlayerNumber) {
+            // For regular players: add to opponent's revealed cards
+            setOpponentRevealedHandCards(prev => {
+              if (prev.some(c => c.instanceId === data.card.instanceId)) return prev;
+              return [...prev, revealedCard];
+            });
+          }
         }
       },
       onOpponentAction: (data) => {
@@ -563,13 +689,22 @@ export function DuelGamePage() {
             return [notification, ...prev].slice(0, 10);
           });
 
-          setOpponentJustDrew(true);
-          setTimeout(() => setOpponentJustDrew(false), 2500);
+          // For spectators, trigger animation on the correct player
+          if (isSpectator) {
+            if (data.playerNumber === 1) {
+              setOpponentJustDrew(true);
+              setTimeout(() => setOpponentJustDrew(false), 2500);
+            } else {
+              setPlayer2JustDrew(true);
+              setTimeout(() => setPlayer2JustDrew(false), 2500);
+            }
+          } else {
+            // For regular players, always trigger on opponent area
+            setOpponentJustDrew(true);
+            setTimeout(() => setOpponentJustDrew(false), 2500);
+          }
         }
-        // Show notification for scry actions
-        if (data.type === 'SCRY_START' && data.scryCount) {
-          addDuelNotification('SCRY', `${t.duel.notificationLabels.scry} ${data.scryCount}`, undefined, data.playerNumber);
-        }
+        // Note: SCRY_START notification is now handled in onActionPerformed (for all players)
         // Track opponent's scry ink actions and add to history
         if (data.type === 'SCRY_COMPLETE') {
           if (data.toInk && data.toInk > 0) {
@@ -607,11 +742,39 @@ export function DuelGamePage() {
       },
       onVictoryResponse: (data) => {
         if (!data.confirmed) {
-          addDuelNotification('INFO', t.duel.notificationLabels.victory);
+          addDuelNotification('INFO', t.duel.victory?.rejected || 'Victory rejected');
           setVictoryClaimBy(null);
         }
       },
+      onDrawClaimed: (data) => {
+        setDrawClaimBy(data.claimedBy);
+        if (data.claimedBy !== myPlayerNumber) {
+          setShowDrawModal(true);
+        }
+      },
+      onDrawResponse: (data) => {
+        if (!data.confirmed) {
+          addDuelNotification('INFO', t.duel.draw?.rejected || 'Draw rejected');
+          setDrawClaimBy(null);
+        }
+      },
+      onGameResult: (data) => {
+        // Game result received (victory confirmed, draw, etc.)
+        setGameEnded(true);
+        setWinner({ id: data.gameWinnerId || '', reason: data.reason });
+        setMatchInfo({ matchComplete: data.matchComplete, matchScore: data.matchScore });
+        // Reset claim states
+        setVictoryClaimBy(null);
+        setDrawClaimBy(null);
+        setShowVictoryModal(false);
+        setShowDrawModal(false);
+        addDuelNotification(
+          data.reason === 'surrender' ? 'SURRENDER' : data.reason === 'draw' ? 'GAME_END' : 'GAME_END',
+          data.reason === 'surrender' ? t.duel.notificationLabels.surrender : data.reason === 'draw' ? (t.duel.draw?.result || 'Draw') : t.duel.notificationLabels.gameEnd
+        );
+      },
       onGameCompleted: (data) => {
+        // Legacy event for backwards compatibility
         setGameEnded(true);
         setWinner({ id: data.winnerId || '', reason: data.reason });
         addDuelNotification(
@@ -622,10 +785,35 @@ export function DuelGamePage() {
       onChatMessage: (message) => {
         chat.addMessage(message);
         if (!showChat) {
-          addDuelNotification('CHAT', message.content);
+          const hasAvatar = message.senderAvatar && message.senderAvatar.trim() !== '';
+          showToast(
+            `${message.senderName}: ${message.content}`,
+            'info',
+            5000,
+            {
+              avatarUrl: hasAvatar ? message.senderAvatar! : undefined,
+              avatarFallback: message.senderName || '?',
+            }
+          );
         }
       },
       onHandCardsChosen: (data) => {
+        // For spectators: show chosen cards on the appropriate player's hand
+        if (isSpectator) {
+          addDuelNotification('CHOOSE_HAND', `${t.duel.notificationLabels.chooseHand} (${data.cardIndices.length})`, undefined, data.chooserPlayerNumber);
+
+          if (data.targetPlayerNumber === 1) {
+            // Player 1's hand is targeted (shown in top DuelOpponentArea)
+            setPlayer1ChosenHandCardIndices(data.cardIndices);
+            setTimeout(() => setPlayer1ChosenHandCardIndices([]), 5000);
+          } else {
+            // Player 2's hand is targeted (shown in bottom DuelOpponentArea)
+            setPlayer2ChosenHandCardIndices(data.cardIndices);
+            setTimeout(() => setPlayer2ChosenHandCardIndices([]), 5000);
+          }
+          return;
+        }
+
         // If I'm the target player, show which cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
           setChosenHandCardIndices(data.cardIndices);
@@ -637,10 +825,45 @@ export function DuelGamePage() {
         }
       },
       onBoardCardsChosen: (data) => {
+        // Helper to get card image from a board
+        const getCardImageFromBoard = (board: CardInGame[] | undefined, instanceId: string) => {
+          const card = board?.find(c => c.instanceId === instanceId);
+          return card ? getLocalizedImageUrl(card.card, language) : undefined;
+        };
+
+        // For spectators: show targeting on the appropriate player's board
+        if (isSpectator) {
+          const spectatorGameState = gameState as SpectatorGameState;
+          const targetBoard = data.targetPlayerNumber === 1
+            ? spectatorGameState?.player1State?.board
+            : spectatorGameState?.player2State?.board;
+
+          // Add one notification per card
+          data.cardInstanceIds.forEach(instanceId => {
+            const cardImage = getCardImageFromBoard(targetBoard, instanceId);
+            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber);
+          });
+
+          if (data.targetPlayerNumber === 1) {
+            // Player 1's board is targeted (shown in top DuelOpponentArea)
+            setChosenBoardCardIds(data.cardInstanceIds);
+            setTimeout(() => setChosenBoardCardIds([]), 5000);
+          } else {
+            // Player 2's board is targeted (shown in bottom DuelOpponentArea)
+            setPlayer2TargetedBoardCardIds(data.cardInstanceIds);
+            setTimeout(() => setPlayer2TargetedBoardCardIds([]), 5000);
+          }
+          return;
+        }
+
         // If I'm the target player, show which of my board cards were chosen
         if (data.targetPlayerNumber === myPlayerNumber) {
           setTargetedBoardCardIds(data.cardInstanceIds);
-          addDuelNotification('TARGET_BOARD', `${t.duel.notificationLabels.targetBoard} (${data.cardInstanceIds.length})`, undefined, data.chooserPlayerNumber);
+          // Add one notification per card with image from my board
+          data.cardInstanceIds.forEach(instanceId => {
+            const cardImage = getCardImageFromBoard(myState?.board, instanceId);
+            addDuelNotification('TARGET_BOARD', '', cardImage, data.chooserPlayerNumber);
+          });
           // Clear after 5 seconds
           setTimeout(() => setTargetedBoardCardIds([]), 5000);
         }
@@ -691,6 +914,13 @@ export function DuelGamePage() {
           setShowMulliganCountdown(false);
         }
       },
+      onPlayerConnectionStatus: (data) => {
+        setPlayerConnectionStatus(prev => ({
+          ...prev,
+          player1Connected: data.playerNumber === 1 ? data.isConnected : prev.player1Connected,
+          player2Connected: data.playerNumber === 2 ? data.isConnected : prev.player2Connected,
+        }));
+      },
       onError: (err) => {
         showToast(err.message || 'An error occurred', 'error');
       },
@@ -732,27 +962,80 @@ export function DuelGamePage() {
     }
   }, [opponentState, opponentRevealedHandCards.length]);
 
+  // Track previous player 2 hand count for spectators
+  const prevPlayer2HandCountRef = useRef<number | null>(null);
+
+  // Clear player 2's revealed hand cards when their hand count changes (spectator mode)
+  useEffect(() => {
+    if (isSpectator && gameState && 'player2State' in gameState) {
+      const player2State = (gameState as SpectatorGameState).player2State;
+      const currentHandCount = player2State && 'handCount' in player2State
+        ? player2State.handCount
+        : player2State?.hand?.length ?? 0;
+
+      if (prevPlayer2HandCountRef.current !== null &&
+          prevPlayer2HandCountRef.current !== currentHandCount &&
+          player2RevealedHandCards.length > 0) {
+        setPlayer2RevealedHandCards([]);
+      }
+
+      prevPlayer2HandCountRef.current = currentHandCount;
+    }
+  }, [isSpectator, gameState, player2RevealedHandCards.length]);
+
+  // Track previous player 1 hand count for spectators
+  const prevPlayer1HandCountRef = useRef<number | null>(null);
+
+  // Clear player 1's revealed hand cards when their hand count changes (spectator mode)
+  // Note: For spectators, player 1's revealed cards are stored in opponentRevealedHandCards
+  useEffect(() => {
+    if (isSpectator && gameState && 'player1State' in gameState) {
+      const player1State = (gameState as SpectatorGameState).player1State;
+      const currentHandCount = player1State && 'handCount' in player1State
+        ? player1State.handCount
+        : player1State?.hand?.length ?? 0;
+
+      if (prevPlayer1HandCountRef.current !== null &&
+          prevPlayer1HandCountRef.current !== currentHandCount &&
+          opponentRevealedHandCards.length > 0) {
+        setOpponentRevealedHandCards([]);
+      }
+
+      prevPlayer1HandCountRef.current = currentHandCount;
+    }
+  }, [isSpectator, gameState, opponentRevealedHandCards.length]);
+
   // Handle mulligan
   const handleMulligan = useCallback(async (decision: 'keep_all' | 'mulligan_all' | 'mulligan_partial', cardIds?: string[]) => {
     try {
+      // Check if opponent is already ready BEFORE calling finishMulligan
+      // This prevents the modal from flashing when the phase changes
+      const opponentWasReady = opponentMulliganReady;
+
       if (decision !== 'keep_all') {
         await processMulligan({
           type: decision,
           cardInstanceIds: cardIds,
         });
       }
+
+      // If opponent is already ready, show countdown immediately to prevent modal flash
+      if (opponentWasReady) {
+        setShowMulliganCountdown(true);
+      }
+
       // Finish mulligan for this player
       const result = await finishMulligan();
       setMyMulliganReady(true);
 
-      // If both players are ready, show countdown before starting
-      if (result.bothReady) {
+      // If both players are ready (and we didn't set it above), show countdown
+      if (result.bothReady && !opponentWasReady) {
         setShowMulliganCountdown(true);
       }
     } catch {
       // Error handled by hook
     }
-  }, [processMulligan, finishMulligan]);
+  }, [processMulligan, finishMulligan, opponentMulliganReady]);
 
   // Add notification to the duel notification bar
   const addDuelNotification = useCallback((
@@ -930,11 +1213,16 @@ export function DuelGamePage() {
   const handleChooseOpponentBoardCards = useCallback(async (cardInstanceIds: string[]) => {
     try {
       await chooseOpponentBoardCards(cardInstanceIds);
-      addDuelNotification('TARGET_BOARD', `${t.duel.notificationLabels.targetBoard} (${cardInstanceIds.length})`, undefined, myPlayerNumber ?? undefined);
+      // Add one notification per card with image from opponent's board
+      cardInstanceIds.forEach(instanceId => {
+        const card = opponentState?.board?.find(c => c.instanceId === instanceId);
+        const cardImage = card ? getLocalizedImageUrl(card.card, language) : undefined;
+        addDuelNotification('TARGET_BOARD', '', cardImage, myPlayerNumber ?? undefined);
+      });
     } catch {
       // Error handled by hook
     }
-  }, [chooseOpponentBoardCards, addDuelNotification, t.duel.notificationLabels.targetBoard, myPlayerNumber]);
+  }, [chooseOpponentBoardCards, addDuelNotification, myPlayerNumber, opponentState?.board, language]);
 
   const handleMoveToDiscard = useCallback(async (card: CardInGame) => {
     try {
@@ -1205,6 +1493,16 @@ export function DuelGamePage() {
     }
   }, [respondToVictoryClaim]);
 
+  // Handle draw response
+  const handleDrawResponse = useCallback(async (confirm: boolean) => {
+    try {
+      await respondToDrawClaim(confirm);
+      setShowDrawModal(false);
+    } catch {
+      // Error handled by hook
+    }
+  }, [respondToDrawClaim]);
+
   // Determine game phase
   const phase = useMemo(() => {
     if (!gameState) return null;
@@ -1228,14 +1526,35 @@ export function DuelGamePage() {
     if (phase === 'mulligan' && myState?.hand && !originalMulliganCardIds) {
       setOriginalMulliganCardIds(new Set(myState.hand.map(c => c.instanceId)));
     }
-    // Reset when leaving mulligan phase (and countdown is done)
-    if (phase !== 'mulligan' && !showMulliganCountdown && originalMulliganCardIds) {
-      setOriginalMulliganCardIds(null);
-    }
-  }, [phase, myState?.hand, originalMulliganCardIds, showMulliganCountdown]);
+  }, [phase, myState?.hand, originalMulliganCardIds]);
+
+  // Handle game start (countdown finished)
+  const handleGameStart = useCallback(() => {
+    setShowMulliganCountdown(false);
+    // Reset mulligan-related states after the game starts
+    setOriginalMulliganCardIds(null);
+    setMyMulliganReady(false);
+    setOpponentMulliganReady(false);
+  }, []);
 
   // Keyboard shortcuts handler
   const handleShortcutAction = useCallback((action: DuelShortcutAction) => {
+    // Panel toggles work for everyone (including spectators)
+    if (action === 'toggleChat') {
+      setShowChat(prev => {
+        if (!prev) setShowHistory(false);
+        return !prev;
+      });
+      return;
+    }
+    if (action === 'toggleHistory') {
+      setShowHistory(prev => {
+        if (!prev) setShowChat(false);
+        return !prev;
+      });
+      return;
+    }
+
     // Ignore if spectator or no state
     if (isSpectator || !myState) return;
     // Ignore if in mulligan, scry modal, or shortcuts modal
@@ -1295,7 +1614,7 @@ export function DuelGamePage() {
     updateShortcut,
     resetToDefaults,
   } = useDuelKeyboardShortcuts({
-    enabled: !isSpectator && !!myState && phase !== 'mulligan' && !localScryState?.isActive && !showShortcutsModal && !handCardSelected,
+    enabled: (isSpectator || (!!myState && phase !== 'mulligan' && !handCardSelected)) && !localScryState?.isActive && !showShortcutsModal,
     onAction: handleShortcutAction,
   });
 
@@ -1310,26 +1629,29 @@ export function DuelGamePage() {
 
   // Game ended state
   if (gameEnded && winner) {
-    const isWinner = winner.id === user?.id;
+    const isDraw = winner.reason === 'draw';
+    const isWinner = !isDraw && winner.id === user?.id;
+    const matchComplete = matchInfo?.matchComplete ?? true;
+
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <SEO title="Game Over" description="Duel completed" path={`/duel/${code}/game`} />
         {isWinner && <Confetti />}
         <div className="text-center">
-          <div className={`text-6xl mb-4 ${isWinner ? 'text-green-500' : 'text-red-500'}`}>
-            {isWinner ? '🎉' : '😔'}
+          <div className={`text-6xl mb-4 ${isDraw ? 'text-yellow-500' : isWinner ? 'text-green-500' : 'text-red-500'}`}>
+            {isDraw ? '🤝' : isWinner ? '🎉' : '😔'}
           </div>
-          <h1 className={`text-4xl font-bold mb-4 ${isWinner ? 'text-green-400' : 'text-red-400'}`}>
-            {isWinner ? t.duel.gameEnd.victory : t.duel.gameEnd.defeat}
+          <h1 className={`text-4xl font-bold mb-4 ${isDraw ? 'text-yellow-400' : isWinner ? 'text-green-400' : 'text-red-400'}`}>
+            {isDraw ? t.duel.gameEnd.draw : isWinner ? t.duel.gameEnd.victory : t.duel.gameEnd.defeat}
           </h1>
           <p className="text-gray-400 mb-8">
-            {winner.reason === 'surrender' ? t.duel.gameEnd.surrenderReason : t.duel.gameEnd.completedReason}
+            {winner.reason === 'surrender' ? t.duel.gameEnd.surrenderReason : isDraw ? t.duel.gameEnd.drawReason : t.duel.gameEnd.completedReason}
           </p>
           <button
-            onClick={() => navigate('/duel')}
+            onClick={() => navigate(matchComplete ? '/duel' : `/duel/${code}`)}
             className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
           >
-            {t.duel.gameEnd.backToLobby}
+            {matchComplete ? t.duel.gameEnd.backToLobby : t.duel.gameEnd.nextGame}
           </button>
         </div>
       </div>
@@ -1351,6 +1673,7 @@ export function DuelGamePage() {
         onToggleExpanded={() => setSidebarExpanded(!sidebarExpanded)}
         onSurrender={surrender}
         onDeclareVictory={declareVictory}
+        onDeclareDraw={declareDraw}
         onToggleChat={() => {
           if (showChat) {
             setShowChat(false);
@@ -1373,6 +1696,7 @@ export function DuelGamePage() {
         shortcuts={shortcuts}
         myInkedThisTurn={myInkedThisTurn}
         opponentInkedThisTurn={opponentInkedThisTurn}
+        playerConnectionStatus={playerConnectionStatus}
       />
 
       {/* Main content area */}
@@ -1381,24 +1705,31 @@ export function DuelGamePage() {
         <main className="flex-1 flex overflow-hidden">
         {/* Game board */}
         <div className="flex-1 flex flex-col">
-          {/* Opponent area */}
+          {/* Opponent area (for spectators: Player 1) */}
           <DuelOpponentArea
-            opponentState={opponentState}
+            opponentState={isSpectator ? (gameState as SpectatorGameState)?.player1State : opponentState}
             isSpectator={isSpectator}
             spectatorState={isSpectator ? (gameState as SpectatorGameState) : undefined}
+            playerLabel={isSpectator ? getPlayerDisplayName(room?.host) : undefined}
             onChooseHandCards={handleChooseOpponentHandCards}
             onChooseBoardCards={handleChooseOpponentBoardCards}
+            chosenCardIndices={isSpectator ? player1ChosenHandCardIndices : undefined}
             chosenBoardCardIds={chosenBoardCardIds}
             revealedHandCards={opponentRevealedHandCards}
             opponentJustDrew={opponentJustDrew}
             onViewStackedCards={handleViewOpponentStackedCards}
             showLoreOnCards={duelOptions.showLoreOnCards}
+            croppedCards={duelOptions.croppedCards}
           />
 
           {/* Notification bar - replaces separator */}
           <DuelNotificationBar
             notifications={duelNotifications}
             isMyTurn={isMyTurn}
+            activePlayer={gameState?.activePlayer}
+            isSpectator={isSpectator}
+            player1Name={getPlayerDisplayName(room?.host) || 'Player 1'}
+            player2Name={getPlayerDisplayName(room?.guest) || 'Player 2'}
           />
 
           {/* Player area */}
@@ -1406,8 +1737,6 @@ export function DuelGamePage() {
             <DuelPlayerArea
               playerState={myState}
               isMyTurn={isMyTurn}
-              onDraw={handleDrawCard}
-              onInkFromDeck={() => inkCard('deck')}
               onTapCard={handleTapCard}
               onMoveToDiscard={handleMoveToDiscard}
               onMoveToInk={handleMoveToInk}
@@ -1430,14 +1759,14 @@ export function DuelGamePage() {
               onLeaveLocation={handleLeaveLocation}
               onAddMarker={handleOpenMarkerModal}
               onRemoveMarker={handleRemoveMarker}
-              onStartScry={startScry}
-              onRevealTop={revealTopCard}
               onRevealInk={revealInkCards}
-              onShuffle={shuffleDeck}
               onNextTurn={nextTurn}
               targetedBoardCardIds={targetedBoardCardIds}
               inkedThisTurn={myInkedThisTurn}
               showLoreOnCards={duelOptions.showLoreOnCards}
+              croppedCards={duelOptions.croppedCards}
+              showDiscardPileExternal={showDiscardPile}
+              onDiscardPileClose={() => setShowDiscardPile(false)}
             />
           )}
 
@@ -1447,7 +1776,13 @@ export function DuelGamePage() {
               opponentState={(gameState as SpectatorGameState)?.player2State}
               isSpectator={true}
               isPlayer2={true}
+              playerLabel={getPlayerDisplayName(room?.guest)}
+              revealedHandCards={player2RevealedHandCards}
+              chosenCardIndices={player2ChosenHandCardIndices}
+              chosenBoardCardIds={player2TargetedBoardCardIds}
               showLoreOnCards={duelOptions.showLoreOnCards}
+              croppedCards={duelOptions.croppedCards}
+              opponentJustDrew={player2JustDrew}
             />
           )}
         </div>
@@ -1472,7 +1807,7 @@ export function DuelGamePage() {
                 }`}
               >
                 <MessageSquare className="w-4 h-4" />
-                Chat
+                {t.duel.header.chat}
               </button>
               <button
                 onClick={() => { setShowHistory(true); setShowChat(false); }}
@@ -1481,7 +1816,7 @@ export function DuelGamePage() {
                 }`}
               >
                 <History className="w-4 h-4" />
-                History
+                {t.duel.header.history}
               </button>
               <button
                 onClick={() => { setShowChat(false); setShowHistory(false); }}
@@ -1499,6 +1834,7 @@ export function DuelGamePage() {
                   onSendMessage={chat.sendMessage}
                   canSend={chat.canSendMessages}
                   messagesEndRef={chat.messagesEndRef}
+                  spectatorsAllowed={room?.allowSpectators}
                 />
               )}
               {showHistory && (
@@ -1525,23 +1861,33 @@ export function DuelGamePage() {
           sidebarExpanded={sidebarExpanded}
           shortcuts={shortcuts}
           onCardSelectionChange={setHandCardSelected}
+          deckCount={myState.deck.length}
+          discardPile={myState.discard}
+          discardTopCard={myState.discard[myState.discard.length - 1]}
+          onOpenDiscardModal={() => setShowDiscardPile(true)}
+          showDeckDiscard={true}
+          onDraw={handleDrawCard}
+          onInkFromDeck={() => inkCard('deck')}
+          onRevealTop={revealTopCard}
+          onStartScry={startScry}
+          onShuffle={shuffleDeck}
         />
       )}
 
-      {/* Mulligan modal */}
-      {(phase === 'mulligan' || showMulliganCountdown) && myState && (
+      {/* Mulligan modal - not for spectators */}
+      {!isSpectator && (phase === 'mulligan' || showMulliganCountdown) && myState && (
         <DuelMulliganModal
           hand={myState.hand}
           isWaitingForOpponent={myMulliganReady}
           opponentReady={opponentMulliganReady}
           onComplete={handleMulligan}
-          onGameStart={() => setShowMulliganCountdown(false)}
+          onGameStart={handleGameStart}
           originalCardIds={originalMulliganCardIds || undefined}
         />
       )}
 
       {/* Scry panel (my active scry) */}
-      {localScryState?.isActive && (
+      {localScryState?.isActive && !isScryMinimized && (
         <DuelScryPanel
           scryState={localScryState}
           onMoveCard={moveScryCard}
@@ -1552,7 +1898,19 @@ export function DuelGamePage() {
           onToggleRevealScry={toggleScryRevealed}
           isScryRevealed={localScryState?.revealed || false}
           shortcuts={shortcuts}
+          onMinimize={() => setIsScryMinimized(true)}
         />
+      )}
+
+      {/* Floating button to return to scry when minimized */}
+      {localScryState?.isActive && isScryMinimized && (
+        <button
+          onClick={() => setIsScryMinimized(false)}
+          className="fixed top-[35%] left-1/2 -translate-x-1/2 z-50 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 transition-colors"
+        >
+          <Eye className="w-4 h-4" />
+          {t.duel.scry.returnToScry || 'Return to Scry'}
+        </button>
       )}
 
       {/* Opponent scry panel (read-only, when they reveal their scry) */}
@@ -1572,8 +1930,19 @@ export function DuelGamePage() {
       {showVictoryModal && victoryClaimBy && victoryClaimBy !== myPlayerNumber && (
         <DuelVictoryModal
           claimedBy={victoryClaimBy}
+          claimerName={victoryClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
           onConfirm={() => handleVictoryResponse(true)}
           onReject={() => handleVictoryResponse(false)}
+        />
+      )}
+
+      {/* Draw claim modal */}
+      {showDrawModal && drawClaimBy && drawClaimBy !== myPlayerNumber && (
+        <DuelDrawModal
+          claimedBy={drawClaimBy}
+          claimerName={drawClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
+          onConfirm={() => handleDrawResponse(true)}
+          onReject={() => handleDrawResponse(false)}
         />
       )}
 
@@ -1815,11 +2184,19 @@ export function DuelGamePage() {
         </div>
       )}
 
-      {/* Victory claim pending indicator */}
-      {victoryClaimBy === myPlayerNumber && (
+      {/* Victory claim pending indicator - not for spectators */}
+      {!isSpectator && victoryClaimBy && victoryClaimBy === myPlayerNumber && (
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-yellow-500" />
           <span className="text-yellow-400">Waiting for opponent to confirm victory...</span>
+        </div>
+      )}
+
+      {/* Draw claim pending indicator - not for spectators */}
+      {!isSpectator && drawClaimBy && drawClaimBy === myPlayerNumber && (
+        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 rounded-lg px-4 py-2 flex items-center gap-2">
+          <AlertTriangle className="w-5 h-5 text-yellow-500" />
+          <span className="text-yellow-400">{t.duel.draw?.pending || 'Waiting for opponent to confirm draw...'}</span>
         </div>
       )}
 
@@ -1841,11 +2218,15 @@ export function DuelGamePage() {
             <div className="flex justify-between items-center mb-4">
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {revealedInkCardsPlayerNumber === myPlayerNumber
-                    ? t.duel.inkZone.yourRevealedInkCards.replace('{{count}}', String(revealedInkCards.length))
-                    : t.duel.inkZone.opponentRevealedInkCards.replace('{{count}}', String(revealedInkCards.length))}
+                  {isSpectator
+                    ? (t.duel.inkZone.playerRevealedInkCards || t.duel.inkZone.opponentRevealedInkCards)
+                        .replace('{{player}}', revealedInkCardsPlayerNumber === 1 ? getPlayerDisplayName(room?.host) || '' : getPlayerDisplayName(room?.guest) || '')
+                        .replace('{{count}}', String(revealedInkCards.length))
+                    : revealedInkCardsPlayerNumber === myPlayerNumber
+                      ? t.duel.inkZone.yourRevealedInkCards.replace('{{count}}', String(revealedInkCards.length))
+                      : t.duel.inkZone.opponentRevealedInkCards.replace('{{count}}', String(revealedInkCards.length))}
                 </h2>
-                {revealedInkCardsPlayerNumber === myPlayerNumber && (
+                {!isSpectator && revealedInkCardsPlayerNumber === myPlayerNumber && (
                   <p className="text-sm text-gray-400 mt-1">{t.duel.inkZone.clickToSelectCard}</p>
                 )}
               </div>
@@ -2080,23 +2461,38 @@ export function DuelGamePage() {
         </div>
       )}
 
-      {/* Turn overlay animations */}
+      {/* Turn overlay animations - your turn on your board (lower), opponent turn on their board (higher) */}
       {showYourTurnOverlay && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
-          <div className="animate-your-turn text-5xl sm:text-6xl md:text-7xl font-black text-emerald-400 tracking-wider
-                          drop-shadow-[0_0_30px_rgba(52,211,153,0.8)]
-                          [text-shadow:_0_0_40px_rgba(52,211,153,0.6),_0_0_80px_rgba(52,211,153,0.4)]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pt-[15vh]">
+          <div className="animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black text-amber-400 tracking-wider
+                          drop-shadow-[0_0_30px_rgba(251,191,36,0.8)]
+                          [-webkit-text-stroke:1px_black]
+                          [text-shadow:_1px_1px_0_#000,_-1px_-1px_0_#000,_1px_-1px_0_#000,_-1px_1px_0_#000,_0_0_40px_rgba(251,191,36,0.6),_0_0_80px_rgba(251,191,36,0.4)]">
             {t.duel.turnOverlay.yourTurn}
           </div>
         </div>
       )}
 
       {showOpponentTurnOverlay && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
-          <div className="animate-opponent-turn text-4xl sm:text-5xl md:text-6xl font-bold text-purple-400 tracking-wide
-                          drop-shadow-[0_0_20px_rgba(167,139,250,0.6)]
-                          [text-shadow:_0_0_30px_rgba(167,139,250,0.5)]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none pb-[30vh]">
+          <div className="animate-opponent-turn text-4xl sm:text-5xl md:text-6xl font-bold text-blue-400 tracking-wide
+                          drop-shadow-[0_0_20px_rgba(96,165,250,0.6)]
+                          [-webkit-text-stroke:1px_black]
+                          [text-shadow:_1px_1px_0_#000,_-1px_-1px_0_#000,_1px_-1px_0_#000,_-1px_1px_0_#000,_0_0_30px_rgba(96,165,250,0.5)]">
             {t.duel.turnOverlay.opponentTurn}
+          </div>
+        </div>
+      )}
+
+      {/* Spectator turn overlay - positioned based on active player */}
+      {turnOverlayPlayer && (
+        <div className={`fixed inset-0 z-[100] flex items-center justify-center pointer-events-none ${turnOverlayPlayer === 1 ? 'pb-[30vh]' : 'pt-[15vh]'}`}>
+          <div className={`animate-your-turn text-4xl sm:text-5xl md:text-6xl font-black tracking-wider [-webkit-text-stroke:1px_black]
+                          ${turnOverlayPlayer === 1
+                            ? 'text-amber-400 drop-shadow-[0_0_30px_rgba(251,191,36,0.8)] [text-shadow:_1px_1px_0_#000,_-1px_-1px_0_#000,_1px_-1px_0_#000,_-1px_1px_0_#000,_0_0_40px_rgba(251,191,36,0.6),_0_0_80px_rgba(251,191,36,0.4)]'
+                            : 'text-blue-400 drop-shadow-[0_0_30px_rgba(96,165,250,0.8)] [text-shadow:_1px_1px_0_#000,_-1px_-1px_0_#000,_1px_-1px_0_#000,_-1px_1px_0_#000,_0_0_40px_rgba(96,165,250,0.6),_0_0_80px_rgba(96,165,250,0.4)]'
+                          }`}>
+            {t.duel.turnOverlay.playerTurn?.replace('{{player}}', (turnOverlayPlayer === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)) || `Player ${turnOverlayPlayer}`)}
           </div>
         </div>
       )}

@@ -20,6 +20,7 @@ import {
   Check,
   X,
   GripVertical,
+  Monitor,
 } from 'lucide-react';
 
 interface LocalScryState extends ScryState {
@@ -43,6 +44,7 @@ interface DuelScryPanelProps {
   readOnly?: boolean;
   playerName?: string;
   shortcuts?: ShortcutConfig[];
+  onMinimize?: () => void;
 }
 
 interface ZoneProps {
@@ -138,6 +140,7 @@ export function DuelScryPanel({
   readOnly = false,
   playerName,
   shortcuts = [],
+  onMinimize,
 }: DuelScryPanelProps) {
   const { t, language } = useLanguage();
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
@@ -240,6 +243,17 @@ export function DuelScryPanel({
             )}
           </div>
           <div className="flex items-center gap-2">
+            {/* Button to minimize scry and view board */}
+            {!readOnly && onMinimize && (
+              <button
+                onClick={onMinimize}
+                className="flex items-center gap-2 px-3 py-2 bg-gray-700 text-gray-300 hover:bg-gray-600 rounded-lg text-sm transition-colors"
+                title={t.duel.scry.viewBoard || 'View board'}
+              >
+                <Monitor className="w-4 h-4" />
+                {t.duel.scry.viewBoard || 'View board'}
+              </button>
+            )}
             {/* Toggle to reveal/hide scry to opponents */}
             {!readOnly && onToggleRevealScry && (
               <button

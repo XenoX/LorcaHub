@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dices, Hand, Crown, User, Loader2, CheckCircle } from 'lucide-react';
+import { Dices, Hand, Crown, User, Loader2, CheckCircle, ArrowLeft } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { TossResult } from '../../types/duel.types';
 
@@ -9,6 +9,8 @@ interface TossPanelProps {
   tossResult: TossResult | null;
   onToss: (method: 'random' | 'manual', firstPlayer?: 1 | 2) => void;
   isProcessing?: boolean;
+  onBackToDeckSelection?: () => void;
+  isGoingBack?: boolean;
 }
 
 export function TossPanel({
@@ -17,6 +19,8 @@ export function TossPanel({
   tossResult,
   onToss,
   isProcessing = false,
+  onBackToDeckSelection,
+  isGoingBack = false,
 }: TossPanelProps) {
   const { t } = useLanguage();
   const [showManualChoice, setShowManualChoice] = useState(false);
@@ -174,6 +178,23 @@ export function TossPanel({
             </div>
           </button>
         </div>
+
+        {/* Back to deck selection button */}
+        {onBackToDeckSelection && (
+          <button
+            onClick={onBackToDeckSelection}
+            disabled={isProcessing || isFlipping || isGoingBack}
+            className="w-full mt-4 py-2 text-sm text-gray-400 hover:text-white transition-colors flex items-center justify-center gap-2
+              disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isGoingBack ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <ArrowLeft className="w-4 h-4" />
+            )}
+            {t.duel.toss.backToDeckSelection || 'Back to deck selection'}
+          </button>
+        )}
       </div>
     </div>
   );

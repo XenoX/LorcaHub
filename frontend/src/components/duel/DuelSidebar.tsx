@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { DuelRoom, DuelGameState, SpectatorGameState } from '../../types/duel.types';
 import { getPlayerDisplayName, isDeletedUser } from '../../types/duel.types';
@@ -17,6 +17,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Droplet,
+  Star,
+  Scale,
+  X,
+  Users,
 } from 'lucide-react';
 
 // Custom card stack icon
@@ -42,6 +46,7 @@ interface DuelSidebarProps {
   onToggleExpanded: () => void;
   onSurrender: () => void;
   onDeclareVictory: () => void;
+  onDeclareDraw?: () => void;
   onToggleChat: () => void;
   onToggleHistory: () => void;
   onOpenShortcuts: () => void;
@@ -50,6 +55,7 @@ interface DuelSidebarProps {
   shortcuts?: ShortcutConfig[];
   myInkedThisTurn?: number;
   opponentInkedThisTurn?: number;
+  playerConnectionStatus?: { player1Connected: boolean; player2Connected: boolean };
 }
 
 export function DuelSidebar({
@@ -61,6 +67,7 @@ export function DuelSidebar({
   onToggleExpanded,
   onSurrender,
   onDeclareVictory,
+  onDeclareDraw,
   onToggleChat,
   onToggleHistory,
   onOpenShortcuts,
@@ -69,12 +76,24 @@ export function DuelSidebar({
   shortcuts = [],
   myInkedThisTurn = 0,
   opponentInkedThisTurn = 0,
+  playerConnectionStatus = { player1Connected: true, player2Connected: true },
 }: DuelSidebarProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
   const [showRevealConfirm, setShowRevealConfirm] = useState(false);
+  const [isCompactHeight, setIsCompactHeight] = useState(false);
+
+  // Detect compact height mode (< 700px)
+  useEffect(() => {
+    const checkHeight = () => {
+      setIsCompactHeight(window.innerHeight < 700);
+    };
+    checkHeight();
+    window.addEventListener('resize', checkHeight);
+    return () => window.removeEventListener('resize', checkHeight);
+  }, []);
 
   // Get configured shortcuts for lore buttons
   const increaseLoreShortcut = shortcuts.find(s => s.action === 'increaseLore');
@@ -82,13 +101,28 @@ export function DuelSidebar({
   const increaseLoreKey = increaseLoreShortcut ? formatShortcut(increaseLoreShortcut.shortcut) : '+';
   const decreaseLoreKey = decreaseLoreShortcut ? formatShortcut(decreaseLoreShortcut.shortcut) : '-';
 
+  // Get configured shortcuts for panel buttons
+  const toggleChatShortcut = shortcuts.find(s => s.action === 'toggleChat');
+  const toggleHistoryShortcut = shortcuts.find(s => s.action === 'toggleHistory');
+  const toggleChatKey = toggleChatShortcut ? formatShortcut(toggleChatShortcut.shortcut) : 'T';
+  const toggleHistoryKey = toggleHistoryShortcut ? formatShortcut(toggleHistoryShortcut.shortcut) : 'H';
+
   const isSpectator = gameState && 'isSpectator' in gameState && gameState.isSpectator;
   const currentTurn = gameState?.currentTurn || 1;
   const activePlayer = gameState?.activePlayer || 1;
+  const spectatorCount = room.spectators?.length || 0;
 
-  // Get lore scores and player info (opponent at top, me at bottom - matching board layout)
-  const myLore = gameState && 'myState' in gameState ? gameState.myState.lore : 0;
-  const opponentLore = gameState && 'myState' in gameState ? gameState.opponentState.lore : 0;
+  // For spectators: Player 1 (host) at top, Player 2 (guest) at bottom
+  // For players: Opponent at top, Me at bottom
+  const spectatorState = isSpectator ? (gameState as SpectatorGameState) : null;
+
+  // Get lore scores and player info
+  const player1Lore = spectatorState?.player1State?.lore ?? (gameState && 'myState' in gameState && myPlayerNumber === 1 ? gameState.myState.lore : gameState && 'myState' in gameState ? gameState.opponentState.lore : 0);
+  const player2Lore = spectatorState?.player2State?.lore ?? (gameState && 'myState' in gameState && myPlayerNumber === 2 ? gameState.myState.lore : gameState && 'myState' in gameState ? gameState.opponentState.lore : 0);
+
+  // For players: my/opponent mapping
+  const myLore = myPlayerNumber === 1 ? player1Lore : player2Lore;
+  const opponentLore = myPlayerNumber === 1 ? player2Lore : player1Lore;
   const opponentPlayerNumber = myPlayerNumber === 1 ? 2 : 1;
   const myPlayer = myPlayerNumber === 1 ? room.host : room.guest;
   const opponentPlayer = myPlayerNumber === 1 ? room.guest : room.host;
@@ -96,18 +130,38 @@ export function DuelSidebar({
   const opponentName = getPlayerDisplayName(opponentPlayer, 'Player ' + opponentPlayerNumber, t.duel.lobby.deletedUser);
   const isOpponentDeleted = isDeletedUser(opponentPlayer);
 
+  // Player names for spectators
+  const player1Name = getPlayerDisplayName(room.host, 'Player 1', t.duel.lobby.deletedUser);
+  const player2Name = getPlayerDisplayName(room.guest, 'Player 2', t.duel.lobby.deletedUser);
+  const isPlayer1Deleted = isDeletedUser(room.host);
+  const isPlayer2Deleted = isDeletedUser(room.guest);
+
   // Get ink counts (available / total)
-  const myInkZone = gameState && 'myState' in gameState ? gameState.myState.inkZone : [];
-  const myInkTotal = myInkZone.length;
-  const myInkAvailable = myInkZone.filter(c => !c.isTapped).length;
+  const player1InkZone = spectatorState?.player1State?.inkZone || (gameState && 'myState' in gameState && myPlayerNumber === 1 ? gameState.myState.inkZone : gameState && 'myState' in gameState ? gameState.opponentState.inkZone : []);
+  const player2InkZone = spectatorState?.player2State?.inkZone || (gameState && 'myState' in gameState && myPlayerNumber === 2 ? gameState.myState.inkZone : gameState && 'myState' in gameState ? gameState.opponentState.inkZone : []);
 
-  const opponentInkZone = gameState && 'opponentState' in gameState ? gameState.opponentState.inkZone : [];
-  const opponentInkTotal = opponentInkZone.length;
-  const opponentInkAvailable = opponentInkZone.filter((c) => !('isTapped' in c) || !c.isTapped).length;
+  const player1InkTotal = player1InkZone.length;
+  const player1InkAvailable = player1InkZone.filter((c: any) => !c.isTapped).length;
+  const player2InkTotal = player2InkZone.length;
+  const player2InkAvailable = player2InkZone.filter((c: any) => !c.isTapped).length;
 
-  // Get hand counts
-  const myHandCount = gameState && 'myState' in gameState ? gameState.myState.hand.length : 0;
-  const opponentHandCount = gameState && 'opponentState' in gameState ? gameState.opponentState.handCount : 0;
+  const myInkTotal = myPlayerNumber === 1 ? player1InkTotal : player2InkTotal;
+  const myInkAvailable = myPlayerNumber === 1 ? player1InkAvailable : player2InkAvailable;
+  const opponentInkTotal = myPlayerNumber === 1 ? player2InkTotal : player1InkTotal;
+  const opponentInkAvailable = myPlayerNumber === 1 ? player2InkAvailable : player1InkAvailable;
+
+  // Get hand counts - spectator state can be PlayerState (with hand array) or OpponentState (with handCount)
+  const getHandCount = (state: any): number => {
+    if (!state) return 0;
+    if ('handCount' in state) return state.handCount;
+    if ('hand' in state && Array.isArray(state.hand)) return state.hand.length;
+    return 0;
+  };
+  const player1HandCount = spectatorState ? getHandCount(spectatorState.player1State) : (gameState && 'myState' in gameState && myPlayerNumber === 1 ? gameState.myState.hand.length : gameState && 'opponentState' in gameState ? gameState.opponentState.handCount : 0);
+  const player2HandCount = spectatorState ? getHandCount(spectatorState.player2State) : (gameState && 'myState' in gameState && myPlayerNumber === 2 ? gameState.myState.hand.length : gameState && 'opponentState' in gameState ? gameState.opponentState.handCount : 0);
+
+  const myHandCount = myPlayerNumber === 1 ? player1HandCount : player2HandCount;
+  const opponentHandCount = myPlayerNumber === 1 ? player2HandCount : player1HandCount;
 
   const handleSurrender = () => {
     setShowSurrenderConfirm(false);
@@ -120,6 +174,17 @@ export function DuelSidebar({
     onDeclareVictory();
   };
 
+  const handleDeclareDraw = () => {
+    setShowMenu(false);
+    onDeclareDraw?.();
+  };
+
+  // Match score display (for BO3/BO5)
+  const isMatchFormat = room.matchFormat !== 'BO1';
+  const maxWins = room.matchFormat === 'BO5' ? 3 : 2; // BO3 = 2 wins, BO5 = 3 wins
+  const myWins = myPlayerNumber === 1 ? room.player1Wins : room.player2Wins;
+  const opponentWins = myPlayerNumber === 1 ? room.player2Wins : room.player1Wins;
+
   return (
     <>
       <aside
@@ -130,91 +195,198 @@ export function DuelSidebar({
           ${isExpanded ? 'w-44' : 'w-20'}
         `}
       >
-        {/* Top section - status */}
-        <div className="p-2 border-b border-gray-700">
-          {/* Connection status */}
-          <div className={`flex items-center gap-2 p-2 ${isExpanded ? '' : 'justify-center'}`}>
-            <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
-            {isExpanded && (
-              <span className="text-xs text-gray-400 truncate">
-                {isConnected ? t.duel.header.connected || 'Connected' : t.duel.header.disconnected || 'Disconnected'}
+        {/* Top section - status (compact or full) */}
+        {isCompactHeight ? (
+          /* Compact mode: all on one line */
+          <div className="p-2 border-b border-gray-700">
+            <div className="flex items-center justify-center gap-2">
+              {/* Connection status - just dot */}
+              <div
+                className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}
+                title={isConnected ? t.duel.header.connected || 'Connected' : t.duel.header.disconnected || 'Disconnected'}
+              />
+              {/* Spectator count */}
+              {spectatorCount > 0 && (
+                <span className="flex items-center gap-0.5 text-gray-400" title={`${spectatorCount} ${t.duel.room.spectators}`}>
+                  <Users className="w-3 h-3" />
+                  <span className="text-xs">{spectatorCount}</span>
+                </span>
+              )}
+              {/* Spectator badge - just icon */}
+              {isSpectator && (
+                <span title={t.duel.header.spectating}>
+                  <Eye className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                </span>
+              )}
+              {/* Turn - compact TX format */}
+              <span className="text-white font-bold text-sm" title={`${t.duel.header.turn} ${currentTurn}`}>
+                T{currentTurn}
               </span>
-            )}
-          </div>
-
-          {/* Spectator badge */}
-          {isSpectator && (
-            <div className={`flex items-center gap-2 p-2 text-gray-400 ${isExpanded ? '' : 'justify-center'}`}>
-              <Eye className="w-4 h-4 flex-shrink-0" />
-              {isExpanded && <span className="text-xs truncate">{t.duel.header.spectating}</span>}
             </div>
-          )}
-        </div>
-
-        {/* Turn indicator */}
-        <div className="p-2 border-b border-gray-700">
-          <div className="bg-gray-700/50 p-2 rounded-lg text-center">
-            {isExpanded ? (
-              <span className="text-white font-bold">
-                <span className="text-gray-400 text-xs mr-1">{t.duel.header.turn}</span>
-                <span className="text-lg">{currentTurn}</span>
-              </span>
-            ) : (
-              <span className="text-white font-bold text-lg">{currentTurn}</span>
-            )}
           </div>
-        </div>
+        ) : (
+          /* Full mode: separate sections */
+          <>
+            <div className="p-2 border-b border-gray-700">
+              {/* Connection status */}
+              <div className={`flex items-center gap-2 p-2 ${isExpanded ? '' : 'justify-center'}`}>
+                <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
+                {isExpanded && (
+                  <span className="text-xs text-gray-400 truncate">
+                    {isConnected ? t.duel.header.connected || 'Connected' : t.duel.header.disconnected || 'Disconnected'}
+                  </span>
+                )}
+                {/* Spectator count */}
+                {spectatorCount > 0 && (
+                  <span className="flex items-center gap-1 text-gray-400 ml-auto" title={`${spectatorCount} ${t.duel.room.spectators}`}>
+                    <Users className="w-3 h-3" />
+                    <span className="text-xs">{spectatorCount}</span>
+                  </span>
+                )}
+              </div>
 
-        {/* Players section - Opponent at top, Me at bottom (matching board layout) */}
+              {/* Spectator badge */}
+              {isSpectator && (
+                <div className={`flex items-center gap-2 p-2 text-gray-400 ${isExpanded ? '' : 'justify-center'}`}>
+                  <Eye className="w-4 h-4 flex-shrink-0" />
+                  {isExpanded && <span className="text-xs truncate">{t.duel.header.spectating}</span>}
+                </div>
+              )}
+            </div>
+
+            {/* Turn indicator */}
+            <div className="p-2 border-b border-gray-700">
+              <div className="bg-gray-700/50 p-2 rounded-lg text-center">
+                {isExpanded ? (
+                  <span className="text-white font-bold">
+                    <span className="text-gray-400 text-xs mr-1">{t.duel.header.turn}</span>
+                    <span className="text-lg">{currentTurn}</span>
+                  </span>
+                ) : (
+                  <span className="text-white font-bold text-lg">{currentTurn}</span>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Players section - For spectators: P1 at top, P2 at bottom. For players: Opponent at top, Me at bottom */}
+        {/* Colors are based on player number: Player 1 (host) = amber, Player 2 (guest) = blue */}
         <div className="flex-1 flex flex-col justify-center p-2 gap-2">
-          {/* Opponent (top - matches opponent area on board) */}
-          <div className={`p-2 rounded-lg ${activePlayer === opponentPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center ${activePlayer === opponentPlayerNumber ? 'font-bold' : ''} ${opponentPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400'} ${isOpponentDeleted ? 'italic' : ''}`}>
-              {isExpanded ? opponentName : 'Adv'}
+          {/* Top player */}
+          {/* Top player number: spectator sees P1, player sees opponent */}
+          {(() => {
+            const topPlayerNumber = isSpectator ? 1 : opponentPlayerNumber;
+            const topPlayerColor = topPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400';
+            return (
+          <div className={`p-2 rounded-lg ${activePlayer === topPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
+            <div className={`text-sm truncate text-center flex items-center justify-center gap-1.5 ${activePlayer === topPlayerNumber ? 'font-bold' : ''} ${topPlayerColor} ${isSpectator ? (isPlayer1Deleted ? 'italic' : '') : (isOpponentDeleted ? 'italic' : '')}`}>
+              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                (isSpectator ? playerConnectionStatus.player1Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player2Connected : playerConnectionStatus.player1Connected))
+                  ? 'bg-green-500' : 'bg-red-500'
+              }`} />
+              {isExpanded ? (isSpectator ? player1Name : opponentName) : (isSpectator ? 'P1' : 'Adv')}
             </div>
-            {!isSpectator && (
+            {/* Match score stars */}
+            {isMatchFormat && (
+              <div className="flex justify-center gap-0.5 mt-1">
+                {Array(isSpectator ? room.player1Wins : opponentWins).fill(0).map((_, i) => (
+                  <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                ))}
+                {Array(maxWins - (isSpectator ? room.player1Wins : opponentWins)).fill(0).map((_, i) => (
+                  <Star key={`empty-${i}`} className="w-4 h-4 text-gray-600" />
+                ))}
+              </div>
+            )}
+            <div className="mt-2 space-y-1">
+              {/* Lore */}
+              <div className={`flex items-center bg-amber-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
+                {isExpanded && <span className="text-[10px] text-amber-500/70">Lore</span>}
+                <span className="text-2xl font-bold text-amber-400">{isSpectator ? player1Lore : opponentLore}</span>
+              </div>
+              {/* Ink */}
+              <div className={`flex items-center bg-cyan-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
+                {isExpanded && (
+                  <span className="text-[10px] text-cyan-500/70 flex items-center gap-0.5"><Droplet className="w-2.5 h-2.5" />Encre</span>
+                )}
+                <div className="flex items-center gap-1">
+                  <span className="text-lg font-bold text-cyan-400">{isSpectator ? player1InkAvailable : opponentInkAvailable}</span>
+                  <span className="text-gray-500 text-xs">/</span>
+                  <span className="text-gray-400 text-sm">{isSpectator ? player1InkTotal : opponentInkTotal}</span>
+                  {isExpanded && !isSpectator && (
+                    <span className={`text-xs font-medium ${opponentInkedThisTurn > 0 ? 'text-green-400' : 'text-gray-600'}`}>
+                      (+{opponentInkedThisTurn})
+                    </span>
+                  )}
+                </div>
+              </div>
+              {/* Hand */}
+              <div className={`flex items-center bg-purple-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
+                {isExpanded && (
+                  <span className="text-[10px] text-purple-500/70 flex items-center gap-0.5"><CardStackIcon className="w-3 h-3" />Main</span>
+                )}
+                <span className="text-lg font-bold text-purple-400">{isSpectator ? player1HandCount : opponentHandCount}</span>
+              </div>
+            </div>
+          </div>
+            );
+          })()}
+
+          {/* VS separator */}
+          <div className="text-center text-gray-500 text-xs">vs</div>
+
+          {/* Bottom player */}
+          {/* Bottom player number: spectator sees P2, player sees themselves */}
+          {(() => {
+            const bottomPlayerNumber = isSpectator ? 2 : myPlayerNumber;
+            const bottomPlayerColor = bottomPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400';
+            return (
+          <div className={`p-2 rounded-lg ${activePlayer === bottomPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
+            <div className={`text-sm truncate text-center flex items-center justify-center gap-1.5 ${activePlayer === bottomPlayerNumber ? 'font-bold' : ''} ${bottomPlayerColor} ${isSpectator ? (isPlayer2Deleted ? 'italic' : '') : ''}`}>
+              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                (isSpectator ? playerConnectionStatus.player2Connected : (myPlayerNumber === 1 ? playerConnectionStatus.player1Connected : playerConnectionStatus.player2Connected))
+                  ? 'bg-green-500' : 'bg-red-500'
+              }`} />
+              {isExpanded ? (isSpectator ? player2Name : myName) : (isSpectator ? 'P2' : 'Moi')}
+            </div>
+            {/* Match score stars */}
+            {isMatchFormat && (
+              <div className="flex justify-center gap-0.5 mt-1">
+                {Array(isSpectator ? room.player2Wins : myWins).fill(0).map((_, i) => (
+                  <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                ))}
+                {Array(maxWins - (isSpectator ? room.player2Wins : myWins)).fill(0).map((_, i) => (
+                  <Star key={`empty-${i}`} className="w-4 h-4 text-gray-600" />
+                ))}
+              </div>
+            )}
+            {isSpectator ? (
               <div className="mt-2 space-y-1">
-                {/* Opponent Lore */}
+                {/* Player 2 Lore */}
                 <div className={`flex items-center bg-amber-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
                   {isExpanded && <span className="text-[10px] text-amber-500/70">Lore</span>}
-                  <span className="text-2xl font-bold text-amber-400">{opponentLore}</span>
+                  <span className="text-2xl font-bold text-amber-400">{player2Lore}</span>
                 </div>
-                {/* Opponent Ink */}
+                {/* Player 2 Ink */}
                 <div className={`flex items-center bg-cyan-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
                   {isExpanded && (
                     <span className="text-[10px] text-cyan-500/70 flex items-center gap-0.5"><Droplet className="w-2.5 h-2.5" />Encre</span>
                   )}
                   <div className="flex items-center gap-1">
-                    <span className="text-lg font-bold text-cyan-400">{opponentInkAvailable}</span>
+                    <span className="text-lg font-bold text-cyan-400">{player2InkAvailable}</span>
                     <span className="text-gray-500 text-xs">/</span>
-                    <span className="text-gray-400 text-sm">{opponentInkTotal}</span>
-                    {isExpanded && (
-                      <span className={`text-xs font-medium ${opponentInkedThisTurn > 0 ? 'text-green-400' : 'text-gray-600'}`}>
-                        (+{opponentInkedThisTurn})
-                      </span>
-                    )}
+                    <span className="text-gray-400 text-sm">{player2InkTotal}</span>
                   </div>
                 </div>
-                {/* Opponent Hand */}
+                {/* Player 2 Hand */}
                 <div className={`flex items-center bg-purple-900/20 rounded px-2 py-1 ${isExpanded ? 'justify-between' : 'justify-center'}`}>
                   {isExpanded && (
                     <span className="text-[10px] text-purple-500/70 flex items-center gap-0.5"><CardStackIcon className="w-3 h-3" />Main</span>
                   )}
-                  <span className="text-lg font-bold text-purple-400">{opponentHandCount}</span>
+                  <span className="text-lg font-bold text-purple-400">{player2HandCount}</span>
                 </div>
               </div>
-            )}
-          </div>
-
-          {/* VS separator */}
-          <div className="text-center text-gray-500 text-xs">vs</div>
-
-          {/* Me (bottom - matches player area on board) */}
-          <div className={`p-2 rounded-lg ${activePlayer === myPlayerNumber ? 'bg-green-900/30 ring-1 ring-green-500/50' : 'bg-gray-700/30'}`}>
-            <div className={`text-sm truncate text-center ${activePlayer === myPlayerNumber ? 'font-bold' : ''} ${myPlayerNumber === 1 ? 'text-amber-400' : 'text-blue-400'}`}>
-              {isExpanded ? myName : 'Moi'}
-            </div>
-            {!isSpectator && (
+            ) : (
               <div className="mt-2 space-y-1">
                 {/* My Lore */}
                 {isExpanded ? (
@@ -276,7 +448,12 @@ export function DuelSidebar({
                     {onRevealFullHand && (
                       <button
                         onClick={() => setShowRevealConfirm(true)}
-                        className="p-1 text-yellow-500 hover:text-yellow-400 hover:bg-yellow-900/30 rounded transition-colors"
+                        disabled={myHandCount === 0}
+                        className={`p-1 rounded transition-colors ${
+                          myHandCount === 0
+                            ? 'text-gray-600 cursor-not-allowed'
+                            : 'text-yellow-500 hover:text-yellow-400 hover:bg-yellow-900/30'
+                        }`}
                         title={t.duel.hand.revealAllDesc}
                       >
                         <Eye className="w-4 h-4" />
@@ -287,27 +464,44 @@ export function DuelSidebar({
               </div>
             )}
           </div>
+            );
+          })()}
         </div>
 
         {/* Bottom section - Action buttons */}
         <div className="p-2 border-t border-gray-700 space-y-1">
-          <button
-            onClick={onToggleChat}
-            className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
-            title={t.duel.header.chat}
-          >
-            <MessageSquare className="w-5 h-5 flex-shrink-0" />
-            {isExpanded && <span className="text-sm truncate">{t.duel.header.chat}</span>}
-          </button>
+          {/* Chat and History buttons - hidden in compact mode */}
+          {!isCompactHeight && (
+            <>
+              <button
+                onClick={onToggleChat}
+                className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
+                title={`${t.duel.header.chat} (${toggleChatKey})`}
+              >
+                <MessageSquare className="w-5 h-5 flex-shrink-0" />
+                {isExpanded && (
+                  <>
+                    <span className="text-sm truncate">{t.duel.header.chat}</span>
+                    <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-400 ml-auto">{toggleChatKey}</kbd>
+                  </>
+                )}
+              </button>
 
-          <button
-            onClick={onToggleHistory}
-            className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
-            title={t.duel.header.history}
-          >
-            <History className="w-5 h-5 flex-shrink-0" />
-            {isExpanded && <span className="text-sm truncate">{t.duel.header.history}</span>}
-          </button>
+              <button
+                onClick={onToggleHistory}
+                className={`w-full p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center gap-2 ${isExpanded ? '' : 'justify-center'}`}
+                title={`${t.duel.header.history} (${toggleHistoryKey})`}
+              >
+                <History className="w-5 h-5 flex-shrink-0" />
+                {isExpanded && (
+                  <>
+                    <span className="text-sm truncate">{t.duel.header.history}</span>
+                    <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-gray-400 ml-auto">{toggleHistoryKey}</kbd>
+                  </>
+                )}
+              </button>
+            </>
+          )}
 
           <div className="relative">
             <button
@@ -328,9 +522,28 @@ export function DuelSidebar({
                   onClick={() => setShowMenu(false)}
                 />
                 <div className="absolute left-full bottom-0 ml-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 min-w-[220px]">
+                {/* Chat and History in menu - only in compact mode */}
+                {isCompactHeight && (
+                  <>
+                    <button
+                      onClick={() => { setShowMenu(false); onToggleChat(); }}
+                      className="w-full px-4 py-3 flex items-center gap-3 text-gray-300 hover:bg-gray-700 transition-colors rounded-t-lg"
+                    >
+                      <MessageSquare className="w-5 h-5" />
+                      {t.duel.header.chat}
+                    </button>
+                    <button
+                      onClick={() => { setShowMenu(false); onToggleHistory(); }}
+                      className="w-full px-4 py-3 flex items-center gap-3 text-gray-300 hover:bg-gray-700 transition-colors border-t border-gray-700"
+                    >
+                      <History className="w-5 h-5" />
+                      {t.duel.header.history}
+                    </button>
+                  </>
+                )}
                 <button
                   onClick={() => { setShowMenu(false); navigate('/duel'); }}
-                  className="w-full px-4 py-3 flex items-center gap-3 text-gray-300 hover:bg-gray-700 transition-colors rounded-t-lg"
+                  className={`w-full px-4 py-3 flex items-center gap-3 text-gray-300 hover:bg-gray-700 transition-colors ${isCompactHeight ? 'border-t border-gray-700' : 'rounded-t-lg'}`}
                 >
                   <Home className="w-5 h-5" />
                   {t.duel.header.backToSite || 'Back to site'}
@@ -352,6 +565,13 @@ export function DuelSidebar({
                       {t.duel.header.declareVictory}
                     </button>
                     <button
+                      onClick={handleDeclareDraw}
+                      className="w-full px-4 py-3 flex items-center gap-3 text-yellow-400 hover:bg-gray-700 transition-colors border-t border-gray-700"
+                    >
+                      <Scale className="w-5 h-5" />
+                      {t.duel.draw?.button || 'Declare draw'}
+                    </button>
+                    <button
                       onClick={() => setShowSurrenderConfirm(true)}
                       className="w-full px-4 py-3 flex items-center gap-3 text-red-400 hover:bg-gray-700 transition-colors border-t border-gray-700 rounded-b-lg"
                     >
@@ -365,21 +585,23 @@ export function DuelSidebar({
             )}
           </div>
 
-          {/* Toggle expand/collapse button */}
-          <button
-            onClick={onToggleExpanded}
-            className="w-full p-2 text-gray-500 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center gap-2 mt-2"
-            title={isExpanded ? 'Collapse' : 'Expand'}
-          >
-            {isExpanded ? (
-              <>
-                <ChevronLeft className="w-5 h-5" />
-                <span className="text-xs">Collapse</span>
-              </>
-            ) : (
-              <ChevronRight className="w-5 h-5" />
-            )}
-          </button>
+          {/* Toggle expand/collapse button - hidden in compact mode */}
+          {!isCompactHeight && (
+            <button
+              onClick={onToggleExpanded}
+              className="w-full p-2 text-gray-500 hover:text-white hover:bg-gray-700 rounded-lg transition-colors flex items-center justify-center gap-2 mt-2"
+              title={isExpanded ? 'Collapse' : 'Expand'}
+            >
+              {isExpanded ? (
+                <>
+                  <ChevronLeft className="w-5 h-5" />
+                  <span className="text-xs">Collapse</span>
+                </>
+              ) : (
+                <ChevronRight className="w-5 h-5" />
+              )}
+            </button>
+          )}
         </div>
       </aside>
 
@@ -411,9 +633,21 @@ export function DuelSidebar({
 
       {/* Reveal hand confirmation modal */}
       {showRevealConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700">
-            <h3 className="text-xl font-bold text-white mb-4">{t.duel.hand.revealAllConfirm}</h3>
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          onClick={() => setShowRevealConfirm(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-xl p-6 max-w-sm w-full mx-4 border border-gray-700 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowRevealConfirm(false)}
+              className="absolute top-4 right-4 p-1 text-gray-400 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-xl font-bold text-white mb-4 pr-8">{t.duel.hand.revealAllConfirm}</h3>
             <p className="text-gray-400 mb-6">
               {t.duel.hand.revealAllDesc}
             </p>

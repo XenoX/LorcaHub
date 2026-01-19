@@ -39,7 +39,7 @@ export function DuelRoomPage() {
   // Room state
   const [room, setRoom] = useState<DuelRoom | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [spectatorCount, setSpectatorCount] = useState(0);
+  const [spectators, setSpectators] = useState<{ id: string; username: string | null; discordUsername: string | null }[]>([]);
 
   // Deck selection state
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
@@ -47,7 +47,6 @@ export function DuelRoomPage() {
   const [isReady, setIsReady] = useState(false);
   const [hostReady, setHostReady] = useState(false);
   const [guestReady, setGuestReady] = useState(false);
-  const [autoReady, setAutoReady] = useState(true);
 
   // Toss state
   const [tossResult, setTossResult] = useState<TossResult | null>(null);
@@ -119,7 +118,10 @@ export function DuelRoomPage() {
         setTossResult(result);
       },
       onRoomStatusChanged: (status) => {
-        setRoom((prev) => (prev ? { ...prev, status } : null));
+        setRoom((prev) => {
+          if (!prev) return null;
+          return { ...prev, status };
+        });
         // Fallback redirect for multi-instance sync: if status becomes a game status, navigate
         if (status === 'STARTING_HANDS' || status === 'IN_PROGRESS' || status === 'MULLIGAN') {
           navigate(`/duel/${code}/game`);
@@ -129,11 +131,15 @@ export function DuelRoomPage() {
         navigate(`/duel/${code}/game`);
       },
       onSpectatorJoined: (data) => {
-        setSpectatorCount((prev) => prev + 1);
+        setSpectators((prev) => {
+          // Avoid duplicates
+          if (prev.some((s) => s.id === data.spectator.id)) return prev;
+          return [...prev, data.spectator];
+        });
         showToast(t.duel.notifications.spectatorJoined.replace('{{spectator}}', getPlayerDisplayName(data.spectator, 'A spectator', t.duel.lobby.deletedUser)), 'info');
       },
-      onSpectatorLeft: () => {
-        setSpectatorCount((prev) => Math.max(0, prev - 1));
+      onSpectatorLeft: (data) => {
+        setSpectators((prev) => prev.filter((s) => s.id !== data.spectatorId));
       },
       onRoomClosed: () => {
         showToast(t.duel.notifications.roomClosed || 'Room has been closed by the host', 'info');
@@ -156,7 +162,7 @@ export function DuelRoomPage() {
       try {
         const roomData = await duelService.getRoomByCode(code);
         setRoom(roomData);
-        setSpectatorCount(roomData.spectatorCount || 0);
+        setSpectators(roomData.spectators || []);
 
         // If game already started, redirect to game page
         if (
@@ -218,11 +224,6 @@ export function DuelRoomPage() {
           return { ...prev, guestDeckId: result.deckInfo.id, guestDeck: result.deckInfo };
         }
       });
-
-      // Auto-ready if enabled
-      if (autoReady && !isReady) {
-        readyMutation.mutate();
-      }
     },
     onError: (error: Error) => {
       showToast(error.message || t.duel.notifications.failedToSelectDeck, 'error');
@@ -285,6 +286,25 @@ export function DuelRoomPage() {
       duelService.processToss(currentRoomId!, method, firstPlayer),
     onSuccess: (result) => {
       setTossResult({ method: 'random', firstPlayer: result.firstPlayer });
+    },
+    onError: (error: Error) => {
+      showToast(error.message || t.duel.notifications.errorOccurred, 'error');
+    },
+  });
+
+  // Prepare next game (BO3/BO5)
+  const nextGameMutation = useMutation({
+    mutationFn: () => duelService.prepareNextGame(currentRoomId!),
+    onError: (error: Error) => {
+      showToast(error.message || t.duel.notifications.errorOccurred, 'error');
+    },
+  });
+
+  // Back to deck selection (from TOSS, host only)
+  const backToDeckSelectionMutation = useMutation({
+    mutationFn: () => duelService.backToDeckSelection(currentRoomId!),
+    onSuccess: () => {
+      setIsReady(false);
     },
     onError: (error: Error) => {
       showToast(error.message || t.duel.notifications.errorOccurred, 'error');
@@ -357,11 +377,24 @@ export function DuelRoomPage() {
             <span className="hidden sm:inline">{t.duel.room.backToLobby}</span>
           </button>
           <div className="flex items-center gap-3">
-            {spectatorCount > 0 && (
-              <span className="flex items-center gap-1 text-gray-500 text-sm">
-                <Eye className="w-4 h-4" />
-                {spectatorCount}
-              </span>
+            {spectators.length > 0 && (
+              <div className="relative group">
+                <span className="flex items-center gap-1 text-gray-500 text-sm cursor-default">
+                  <Eye className="w-4 h-4" />
+                  {spectators.length}
+                </span>
+                {/* Tooltip with spectator names */}
+                <div className="absolute right-0 top-full mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl py-2 px-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 min-w-max">
+                  <p className="text-xs text-gray-400 mb-1">{t.duel.room.spectators || 'Spectators'}</p>
+                  <ul className="space-y-1">
+                    {spectators.map((spectator) => (
+                      <li key={spectator.id} className="text-sm text-white">
+                        {getPlayerDisplayName(spectator, 'Unknown', t.duel.lobby.deletedUser)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             )}
             <div className="flex items-center gap-2">
               <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
@@ -377,6 +410,28 @@ export function DuelRoomPage() {
           <PhaseProgressBar currentStatus={room.status} />
         </div>
 
+        {/* Room Info Badges */}
+        <div className="flex justify-center gap-3 mb-6">
+          {/* Format Badge */}
+          <span className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm font-medium">
+            {room.format}
+          </span>
+          {/* Match Format Badge */}
+          <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+            room.matchFormat === 'BO1'
+              ? 'bg-gray-500/20 text-gray-300'
+              : 'bg-amber-500/20 text-amber-300'
+          }`}>
+            {t.duel.lobby[(room.matchFormat || 'BO1').toLowerCase() as 'bo1' | 'bo3' | 'bo5'] || room.matchFormat || 'BO1'}
+          </span>
+          {/* Match Score (if BO3/BO5 and game in progress or between games) */}
+          {room.matchFormat && room.matchFormat !== 'BO1' && (room.player1Wins > 0 || room.player2Wins > 0 || room.draws > 0) && (
+            <span className="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-sm font-medium">
+              {room.player1Wins} - {room.player2Wins}{room.draws > 0 ? ` (${room.draws} ${t.duel.draw?.result || 'Draw'})` : ''}
+            </span>
+          )}
+        </div>
+
         {/* VS Battle Section */}
         <div className="relative mb-8">
           <div className="grid grid-cols-1 md:grid-cols-[1fr,auto,1fr] gap-4 md:gap-6 items-center">
@@ -388,6 +443,7 @@ export function DuelRoomPage() {
               deck={hostDeck}
               isCurrentUser={isHost}
               hasSelectedDeck={!!room.hostDeckId}
+              deckChangedWarning={room.previousHostDeckId !== null && room.previousHostDeckId !== undefined && room.hostDeckId !== room.previousHostDeckId}
             />
 
             {/* VS Divider */}
@@ -406,6 +462,7 @@ export function DuelRoomPage() {
               onJoin={canJoin ? () => joinMutation.mutate() : undefined}
               isJoining={joinMutation.isPending}
               hasSelectedDeck={!!room.guestDeckId}
+              deckChangedWarning={room.previousGuestDeckId !== null && room.previousGuestDeckId !== undefined && room.guestDeckId !== room.previousGuestDeckId}
             />
           </div>
         </div>
@@ -421,13 +478,11 @@ export function DuelRoomPage() {
                 onSelectDeck={handleSelectDeck}
                 isLoading={loadingDecks}
                 isSelecting={selectDeckMutation.isPending}
-                autoReady={autoReady}
-                onAutoReadyChange={setAutoReady}
                 disabled={isReady}
               />
 
-              {/* Ready button when auto-ready is disabled and deck is selected */}
-              {!autoReady && hasDeckSelected && (
+              {/* Ready button when deck is selected */}
+              {hasDeckSelected && (
                 <div className="flex justify-center animate-slide-up">
                   <button
                     onClick={() => readyMutation.mutate()}
@@ -485,6 +540,8 @@ export function DuelRoomPage() {
               tossResult={tossResult}
               onToss={handleToss}
               isProcessing={tossMutation.isPending}
+              onBackToDeckSelection={isHost ? () => backToDeckSelectionMutation.mutate() : undefined}
+              isGoingBack={backToDeckSelectionMutation.isPending}
             />
           )}
 
@@ -494,10 +551,30 @@ export function DuelRoomPage() {
               <RoomCodeBadge code={code!} showSharePrompt={isHost && !room.guest} />
             </div>
           )}
+
+          {/* BETWEEN_GAMES: Show next game button */}
+          {room.status === 'BETWEEN_GAMES' && isPlayer && (
+            <div className="text-center">
+              <p className="text-gray-400 mb-4">
+                {t.duel.gameEnd?.matchScore || 'Score'}: {room.player1Wins} - {room.player2Wins}
+                {(room.draws ?? 0) > 0 && ` (${room.draws} ${t.duel.draw?.result || 'Draw'})`}
+              </p>
+              <button
+                onClick={() => nextGameMutation.mutate()}
+                disabled={nextGameMutation.isPending}
+                className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2 mx-auto"
+              >
+                {nextGameMutation.isPending ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : null}
+                {t.duel.gameEnd?.nextGame || 'Next Game'}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Room Code (always visible but smaller when not WAITING) */}
-        {room.status !== 'WAITING' && (
+        {room.status !== 'WAITING' && room.status !== 'BETWEEN_GAMES' && (
           <div className="flex justify-center mb-6">
             <RoomCodeBadge code={code!} />
           </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp, PanelLeft } from 'lucide-react';
 import {
   ShortcutConfig,
   DuelShortcutAction,
@@ -10,10 +10,12 @@ import { useLanguage } from '../../i18n/LanguageContext';
 
 export interface DuelOptions {
   showLoreOnCards: boolean;
+  croppedCards: boolean;
 }
 
 export const DEFAULT_DUEL_OPTIONS: DuelOptions = {
   showLoreOnCards: false,
+  croppedCards: false,
 };
 
 interface DuelOptionsModalProps {
@@ -107,6 +109,7 @@ export function DuelOptionsModal({
   const inkShortcuts = shortcuts.filter(s => ['tapInk', 'untapInk', 'inkFromDeck'].includes(s.action));
   const cardShortcuts = shortcuts.filter(s => ['drawCard', 'revealTop', 'shuffleDeck'].includes(s.action));
   const gameShortcuts = shortcuts.filter(s => ['endTurn', 'increaseLore', 'decreaseLore'].includes(s.action));
+  const panelShortcuts = shortcuts.filter(s => ['toggleChat', 'toggleHistory'].includes(s.action));
   const scryShortcuts = shortcuts.filter(s => s.action.startsWith('scry') && !s.action.startsWith('scryModal'));
   const scryModalShortcuts = shortcuts.filter(s => s.action.startsWith('scryModal'));
   const handShortcuts = shortcuts.filter(s => s.action.startsWith('hand'));
@@ -218,25 +221,49 @@ export function DuelOptionsModal({
               <label className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-gray-700/50 cursor-pointer">
                 <div className="flex-1">
                   <div className="text-white text-sm font-medium">
-                    {optionsTranslations?.showLoreOnCards || 'Show Lore on cards'}
+                    {optionsTranslations?.croppedCards || 'Cropped cards'}
                   </div>
                   <div className="text-gray-500 text-xs">
-                    {optionsTranslations?.showLoreOnCardsDesc || 'Display the Lore value on character cards on the board'}
+                    {optionsTranslations?.croppedCardsDesc || 'Show only the top portion of cards.'}
                   </div>
                 </div>
                 <button
-                  onClick={() => onUpdateOptions({ ...options, showLoreOnCards: !options.showLoreOnCards })}
+                  onClick={() => onUpdateOptions({ ...options, croppedCards: !options.croppedCards })}
                   className={`relative w-11 h-6 rounded-full transition-colors ${
-                    options.showLoreOnCards ? 'bg-purple-600' : 'bg-gray-600'
+                    options.croppedCards ? 'bg-purple-600' : 'bg-gray-600'
                   }`}
                 >
                   <span
                     className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
-                      options.showLoreOnCards ? 'translate-x-5' : 'translate-x-0'
+                      options.croppedCards ? 'translate-x-5' : 'translate-x-0'
                     }`}
                   />
                 </button>
               </label>
+              {options.croppedCards && (
+                <label className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-gray-700/50 cursor-pointer ml-4 border-l-2 border-gray-700">
+                  <div className="flex-1">
+                    <div className="text-white text-sm font-medium">
+                      {optionsTranslations?.showLoreOnCards || 'Show Lore on cards'}
+                    </div>
+                    <div className="text-gray-500 text-xs">
+                      {optionsTranslations?.showLoreOnCardsDesc || 'Display the Lore value on character cards on the board'}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => onUpdateOptions({ ...options, showLoreOnCards: !options.showLoreOnCards })}
+                    className={`relative w-11 h-6 rounded-full transition-colors ${
+                      options.showLoreOnCards ? 'bg-purple-600' : 'bg-gray-600'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                        options.showLoreOnCards ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </label>
+              )}
             </div>
           </div>
 
@@ -281,6 +308,7 @@ export function DuelOptionsModal({
                     {renderCategory(t.duel.shortcuts.inkManagement, inkShortcuts, <Droplet className="w-4 h-4" />)}
                     {renderCategory(t.duel.shortcuts.cardActions, cardShortcuts, <Layers className="w-4 h-4" />)}
                     {renderCategory(t.duel.shortcuts.gameActions, gameShortcuts, <Gamepad2 className="w-4 h-4" />)}
+                    {renderCategory(t.duel.shortcuts.panelActions, panelShortcuts, <PanelLeft className="w-4 h-4" />)}
                     {renderCategory(t.duel.shortcuts.scryModalActions, scryModalShortcuts, <Search className="w-4 h-4" />)}
                   </div>
                   <div className="space-y-4">

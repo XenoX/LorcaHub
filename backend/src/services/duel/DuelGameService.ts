@@ -85,6 +85,7 @@ export interface DuelGameStateData {
   activePlayer: 1 | 2;
   phase: 'starting' | 'mulligan' | 'playing';
   victoryClaimBy: 1 | 2 | null;
+  drawClaimBy: 1 | 2 | null;
 }
 
 export interface MulliganDecision {
@@ -259,6 +260,14 @@ export class DuelGameService {
         where: { id: roomId },
         data: { status: DuelRoomStatus.TOSS },
       });
+      // Clear previous deck IDs (no longer needed once game starts)
+      await prisma.duelGameState.update({
+        where: { roomId },
+        data: {
+          previousPlayer1DeckId: null,
+          previousPlayer2DeckId: null,
+        },
+      });
       DuelSocketService.emitRoomStatusChanged(roomId, DuelRoomStatus.TOSS);
       return true;
     }
@@ -294,6 +303,41 @@ export class DuelGameService {
     });
 
     DuelSocketService.emitPlayerUnready(roomId, userId, playerNumber);
+  }
+
+  /**
+   * Go back to deck selection from TOSS phase (host only)
+   */
+  static async backToDeckSelection(roomId: string, userId: string): Promise<void> {
+    const room = await prisma.duelRoom.findUnique({
+      where: { id: roomId },
+      include: { gameState: true },
+    });
+
+    if (!room) throw new Error('ROOM_NOT_FOUND');
+    if (!room.gameState) throw new Error('GAME_STATE_NOT_FOUND');
+    if (room.status !== DuelRoomStatus.TOSS) throw new Error('NOT_IN_TOSS_PHASE');
+    if (room.hostId !== userId) throw new Error('ONLY_HOST_CAN_GO_BACK');
+
+    // Reset both players' ready status
+    await prisma.duelGameState.update({
+      where: { roomId },
+      data: {
+        player1Ready: false,
+        player2Ready: false,
+      },
+    });
+
+    // Revert to DECK_SELECTION status
+    await prisma.duelRoom.update({
+      where: { id: roomId },
+      data: { status: DuelRoomStatus.DECK_SELECTION },
+    });
+
+    // Emit events
+    DuelSocketService.emitPlayerUnready(roomId, room.hostId, 1);
+    DuelSocketService.emitPlayerUnready(roomId, room.guestId!, 2);
+    DuelSocketService.emitRoomStatusChanged(roomId, DuelRoomStatus.DECK_SELECTION);
   }
 
   /**
@@ -725,6 +769,10 @@ export class DuelGameService {
     const drawnCard = state.deck.shift()!;
     drawnCard.isSeen = false;
     drawnCard.isSeenBottom = false;
+
+    // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.hand.push(drawnCard);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -790,6 +838,9 @@ export class DuelGameService {
 
     // Reset revealed flag when leaving hand
     card.isRevealed = false;
+
+    // Clear isRevealed on all remaining hand cards (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
 
     if (isAction) {
       // Actions go to discard after being played
@@ -861,6 +912,10 @@ export class DuelGameService {
     const card = state.hand.splice(cardIndex, 1)[0];
     card.isTapped = false;
     card.isRevealed = reveal;
+
+    // Clear isRevealed on all remaining hand cards (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.inkZone.push(card);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1078,6 +1133,10 @@ export class DuelGameService {
     const card = state.hand.splice(cardIndex, 1)[0];
     // Reset revealed flag when leaving hand
     card.isRevealed = false;
+
+    // Clear isRevealed on all remaining hand cards (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.discard.push(card);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1125,6 +1184,9 @@ export class DuelGameService {
     const wasRevealed = card.isRevealed;
     // Reset revealed flag when leaving hand
     card.isRevealed = false;
+
+    // Clear isRevealed on all remaining hand cards (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
 
     if (position === 'top') {
       state.deck.unshift(card);
@@ -1243,6 +1305,9 @@ export class DuelGameService {
     if (card.card.type === CardType.LOCATION) {
       this.removeLocationMarkersFromBoard(state, instanceId);
     }
+
+    // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
 
     // Move stacked cards to hand as well (they become separate cards)
     if (card.stackedCards && card.stackedCards.length > 0) {
@@ -1427,6 +1492,10 @@ export class DuelGameService {
     }
 
     const card = state.discard.splice(cardIndex, 1)[0];
+
+    // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.hand.push(card);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -1624,6 +1693,10 @@ export class DuelGameService {
     const card = state.inkZone.splice(cardIndex, 1)[0];
     card.isTapped = false;
     card.isRevealed = false;
+
+    // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+    state.hand.forEach(c => c.isRevealed = false);
+
     state.hand.push(card);
 
     await this.savePlayerState(roomId, playerNumber, gameState);
@@ -2107,6 +2180,16 @@ export class DuelGameService {
       count,
     });
 
+    // Emit action to all players (for notifications - including the scrying player)
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.SCRY_START,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: { count },
+      timestamp: new Date(),
+    });
+
     // Private action - only player sees the cards
     DuelSocketService.emitPrivateAction(roomId, userId, {
       type: DuelActionType.SCRY_START,
@@ -2162,6 +2245,11 @@ export class DuelGameService {
 
     // Remove cards from deck (they're at the top)
     state.deck = state.deck.slice(scry.viewedCards.length);
+
+    // Clear isRevealed on all hand cards when new cards enter from scry (opponent loses track of positions)
+    if (destinations.toHand.length > 0) {
+      state.hand.forEach(c => c.isRevealed = false);
+    }
 
     // Process destinations
     for (const instanceId of destinations.toHand) {
@@ -2426,10 +2514,12 @@ export class DuelGameService {
     const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
     const state = this.getPlayerState(gameState, playerNumber);
 
-    const card = state.hand.find(c => c.instanceId === instanceId);
-    if (!card) {
+    const handIndex = state.hand.findIndex(c => c.instanceId === instanceId);
+    if (handIndex === -1) {
       throw new Error('Card not found in hand');
     }
+
+    const card = state.hand[handIndex];
 
     // Mark the card as revealed so it stays visible to opponent while in hand
     card.isRevealed = true;
@@ -2450,7 +2540,7 @@ export class DuelGameService {
       imageUrls: card.card.imageUrls,
       cardNames: card.card.cardNames,
       cardType: card.card.type,
-    }, 'revealed from hand');
+    }, 'revealed from hand', handIndex);
 
     await this.emitStateToAllPlayers(roomId);
 
@@ -2711,18 +2801,36 @@ export class DuelGameService {
 
     const winnerId = playerNumber === 1 ? room.guestId : room.hostId;
 
-    await prisma.duelRoom.update({
-      where: { id: roomId },
-      data: {
-        status: DuelRoomStatus.COMPLETED,
-        winnerId,
-        completedAt: new Date(),
-      },
-    });
-
     await this.recordAction(roomId, userId, 0, DuelActionType.SURRENDER, {});
 
-    DuelSocketService.emitGameCompleted(roomId, winnerId, 'surrender');
+    // Use recordGameResult for multi-game match support
+    const { matchComplete, matchWinnerId } = await DuelRoomService.recordGameResult(
+      roomId,
+      winnerId,
+      'surrender'
+    );
+
+    // Get updated room state
+    const updatedRoom = await prisma.duelRoom.findUnique({ where: { id: roomId } });
+
+    // Emit game result with match score
+    DuelSocketService.emitGameResult(
+      roomId,
+      winnerId,
+      'surrender',
+      {
+        player1Wins: updatedRoom!.player1Wins,
+        player2Wins: updatedRoom!.player2Wins,
+        draws: updatedRoom!.draws,
+      },
+      matchComplete,
+      matchWinnerId
+    );
+
+    // Also emit legacy game completed for backwards compatibility
+    if (matchComplete) {
+      DuelSocketService.emitGameCompleted(roomId, matchWinnerId, 'surrender');
+    }
   }
 
   /**
@@ -2766,20 +2874,46 @@ export class DuelGameService {
 
     if (confirm) {
       const room = await prisma.duelRoom.findUnique({ where: { id: roomId } });
-      const winnerId = gameState.victoryClaimBy === 1 ? room!.hostId : room!.guestId;
+      if (!room) throw new Error('ROOM_NOT_FOUND');
 
-      await prisma.duelRoom.update({
-        where: { id: roomId },
-        data: {
-          status: DuelRoomStatus.COMPLETED,
-          winnerId,
-          completedAt: new Date(),
-        },
+      const winnerId = gameState.victoryClaimBy === 1 ? room.hostId : room.guestId;
+
+      // Reset the victory claim
+      await prisma.duelGameState.update({
+        where: { roomId },
+        data: { victoryClaimBy: null },
       });
 
       await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.CONFIRM_VICTORY, {});
 
-      DuelSocketService.emitGameCompleted(roomId, winnerId, 'victory_confirmed');
+      // Use recordGameResult for multi-game match support
+      const { matchComplete, matchWinnerId } = await DuelRoomService.recordGameResult(
+        roomId,
+        winnerId,
+        'victory_confirmed'
+      );
+
+      // Get updated room state
+      const updatedRoom = await prisma.duelRoom.findUnique({ where: { id: roomId } });
+
+      // Emit game result with match score
+      DuelSocketService.emitGameResult(
+        roomId,
+        winnerId,
+        'victory_confirmed',
+        {
+          player1Wins: updatedRoom!.player1Wins,
+          player2Wins: updatedRoom!.player2Wins,
+          draws: updatedRoom!.draws,
+        },
+        matchComplete,
+        matchWinnerId
+      );
+
+      // Also emit legacy game completed for backwards compatibility
+      if (matchComplete) {
+        DuelSocketService.emitGameCompleted(roomId, matchWinnerId, 'victory_confirmed');
+      }
     } else {
       await prisma.duelGameState.update({
         where: { roomId },
@@ -2789,6 +2923,101 @@ export class DuelGameService {
       await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.REJECT_VICTORY, {});
 
       DuelSocketService.emitVictoryResponse(roomId, false);
+    }
+  }
+
+  /**
+   * Declare draw (requires opponent confirmation)
+   */
+  static async declareDraw(roomId: string, userId: string): Promise<void> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+
+    if (gameState.victoryClaimBy) {
+      throw new Error('VICTORY_CLAIM_IN_PROGRESS');
+    }
+
+    // Check for existing draw claim
+    const dbGameState = await prisma.duelGameState.findUnique({ where: { roomId } });
+    if (dbGameState?.drawClaimBy) {
+      throw new Error('DRAW_ALREADY_CLAIMED');
+    }
+
+    await prisma.duelGameState.update({
+      where: { roomId },
+      data: { drawClaimBy: playerNumber },
+    });
+
+    await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.DECLARE_DRAW, {});
+
+    DuelSocketService.emitDrawClaimed(roomId, playerNumber);
+  }
+
+  /**
+   * Confirm or reject draw claim
+   */
+  static async respondToDrawClaim(
+    roomId: string,
+    userId: string,
+    confirm: boolean
+  ): Promise<void> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+
+    const dbGameState = await prisma.duelGameState.findUnique({ where: { roomId } });
+    if (!dbGameState?.drawClaimBy) {
+      throw new Error('NO_DRAW_CLAIM');
+    }
+
+    // Can't respond to own claim
+    if (dbGameState.drawClaimBy === playerNumber) {
+      throw new Error('CANNOT_RESPOND_TO_OWN_CLAIM');
+    }
+
+    if (confirm) {
+      // Reset the draw claim
+      await prisma.duelGameState.update({
+        where: { roomId },
+        data: { drawClaimBy: null },
+      });
+
+      await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.CONFIRM_DRAW, {});
+
+      // Use recordGameResult with null winner (draw)
+      const { matchComplete, matchWinnerId } = await DuelRoomService.recordGameResult(
+        roomId,
+        null, // No winner for draw
+        'draw'
+      );
+
+      // Get updated room state
+      const updatedRoom = await prisma.duelRoom.findUnique({ where: { id: roomId } });
+
+      // Emit game result with match score
+      DuelSocketService.emitGameResult(
+        roomId,
+        null,
+        'draw',
+        {
+          player1Wins: updatedRoom!.player1Wins,
+          player2Wins: updatedRoom!.player2Wins,
+          draws: updatedRoom!.draws,
+        },
+        matchComplete,
+        matchWinnerId
+      );
+
+      // Also emit legacy game completed for backwards compatibility
+      if (matchComplete) {
+        DuelSocketService.emitGameCompleted(roomId, matchWinnerId, 'draw');
+      }
+    } else {
+      await prisma.duelGameState.update({
+        where: { roomId },
+        data: { drawClaimBy: null },
+      });
+
+      await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.REJECT_DRAW, {});
+
+      DuelSocketService.emitDrawResponse(roomId, false);
     }
   }
 
@@ -2822,6 +3051,7 @@ export class DuelGameService {
         activePlayer: room.gameState.activePlayer as 1 | 2,
         phase: room.gameState.phase as 'starting' | 'mulligan' | 'playing',
         victoryClaimBy: room.gameState.victoryClaimBy as 1 | 2 | null,
+        drawClaimBy: room.gameState.drawClaimBy as 1 | 2 | null,
       },
       playerNumber,
     };
@@ -2860,6 +3090,7 @@ export class DuelGameService {
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
         victoryClaimBy: gameState.victoryClaimBy,
+        drawClaimBy: gameState.drawClaimBy,
         myPlayerNumber: 1,
       };
     } else if (isGuest) {
@@ -2870,6 +3101,7 @@ export class DuelGameService {
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
         victoryClaimBy: gameState.victoryClaimBy,
+        drawClaimBy: gameState.drawClaimBy,
         myPlayerNumber: 2,
       };
     } else if (isSpectator) {
@@ -3003,6 +3235,7 @@ export class DuelGameService {
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
         victoryClaimBy: gameState.victoryClaimBy,
+        drawClaimBy: gameState.drawClaimBy,
         myPlayerNumber: 1,
       };
       DuelSocketService.emitStateToPlayer(roomId, room.hostId, hostState);
@@ -3017,6 +3250,7 @@ export class DuelGameService {
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
         victoryClaimBy: gameState.victoryClaimBy,
+        drawClaimBy: gameState.drawClaimBy,
         myPlayerNumber: 2,
       };
       DuelSocketService.emitStateToPlayer(roomId, room.guestId, guestState);
@@ -3463,6 +3697,8 @@ export class DuelGameService {
 
     switch (destination) {
       case 'hand':
+        // Clear isRevealed on all hand cards when a new card enters (opponent loses track of positions)
+        state.hand.forEach(c => c.isRevealed = false);
         state.hand.push(stackedCard);
         actionType = DuelActionType.MOVE_STACKED_TO_HAND;
         break;

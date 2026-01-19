@@ -252,6 +252,7 @@ model User {
   hostedDuels              DuelRoom[]                @relation("HostedDuels")
   guestedDuels             DuelRoom[]                @relation("GuestedDuels")
   wonDuels                 DuelRoom[]                @relation("WonDuels")
+  duelGameWins             DuelGameResult[]          @relation("DuelGameWins")
   duelActions              DuelHistory[]             @relation("DuelActions")
   duelChatMessages         DuelChatMessage[]         @relation("DuelChatMessages")
   spectatedDuels           DuelSpectator[]           @relation("SpectatedDuels")
@@ -1273,6 +1274,7 @@ enum DuelRoomStatus {
   STARTING_HANDS   // Choix main de départ
   MULLIGAN         // Phase mulligan
   IN_PROGRESS      // Partie en cours
+  BETWEEN_GAMES    // Entre deux parties d'un match (BO3/BO5)
   COMPLETED        // Terminée
   ABANDONED        // Abandonnée
 }
@@ -1354,6 +1356,9 @@ enum DuelActionType {
   DECLARE_VICTORY
   CONFIRM_VICTORY
   REJECT_VICTORY
+  DECLARE_DRAW
+  CONFIRM_DRAW
+  REJECT_DRAW
 }
 
 model DuelRoom {
@@ -1364,12 +1369,20 @@ model DuelRoom {
 
   // Paramètres
   format               DeckFormat
+  matchFormat          MatchFormat     @default(BO1)  // Format du match (BO1, BO3, BO5)
   allowSpectators      Boolean         @default(false)
   spectatorCanSeeHands Boolean         @default(false)
 
   // État
   status               DuelRoomStatus  @default(WAITING)
   winnerId             String?
+
+  // Match scoring (BO3/BO5)
+  player1Wins          Int             @default(0)  // Victoires du joueur 1 (host)
+  player2Wins          Int             @default(0)  // Victoires du joueur 2 (guest)
+  draws                Int             @default(0)  // Nombre d'égalités
+  currentGameNumber    Int             @default(1)  // Numéro de partie en cours
+  matchId              String?                      // ID unique du match pour grouper les parties
 
   // Timestamps
   createdAt            DateTime        @default(now())
@@ -1385,12 +1398,31 @@ model DuelRoom {
   history              DuelHistory[]
   chatMessages         DuelChatMessage[]
   spectators           DuelSpectator[]
+  gameResults          DuelGameResult[]
 
   @@index([code])
   @@index([hostId])
   @@index([guestId])
   @@index([status])
   @@index([status, lastActivityAt])
+  @@index([matchId])
+}
+
+// Résultat d'une partie dans un match (pour BO3/BO5)
+model DuelGameResult {
+  id            String   @id @default(cuid())
+  roomId        String
+  gameNumber    Int      // 1, 2, 3, etc.
+  winnerId      String?  // null si égalité
+  firstPlayer   Int      // 1 = host, 2 = guest
+  reason        String   // 'victory_confirmed', 'surrender', 'draw'
+  completedAt   DateTime @default(now())
+
+  room          DuelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  winner        User?    @relation("DuelGameWins", fields: [winnerId], references: [id], onDelete: SetNull)
+
+  @@unique([roomId, gameNumber])
+  @@index([roomId])
 }
 
 model DuelGameState {
@@ -1405,6 +1437,10 @@ model DuelGameState {
   player2State    Json
   player2DeckId   String
 
+  // Deck IDs de la partie précédente (pour avertissement de changement en BO3/BO5)
+  previousPlayer1DeckId  String?
+  previousPlayer2DeckId  String?
+
   // Statut "prêt" des joueurs
   player1Ready    Boolean  @default(false)
   player2Ready    Boolean  @default(false)
@@ -1416,6 +1452,9 @@ model DuelGameState {
 
   // Demande de victoire en attente
   victoryClaimBy  Int?     // 1 ou 2, null si pas de demande en cours
+
+  // Demande d'égalité en attente
+  drawClaimBy     Int?     // 1 ou 2, null si pas de demande en cours
 
   // TOSS - Tirage au sort du premier joueur
   tossMethod      String?   // 'random' | 'manual'

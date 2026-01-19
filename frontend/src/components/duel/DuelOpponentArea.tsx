@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { OpponentState, PlayerState, SpectatorGameState, CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
@@ -6,7 +6,6 @@ import { DuelCard } from './DuelCard';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
-  Trash2,
   Hand,
   Check,
   X,
@@ -22,6 +21,7 @@ interface RevealedHandCard {
   imageUrls?: Record<string, string>;
   cardNames?: Record<string, string>;
   cardType?: string;
+  handIndex?: number;
 }
 
 interface DuelOpponentAreaProps {
@@ -29,6 +29,7 @@ interface DuelOpponentAreaProps {
   isSpectator?: boolean;
   spectatorState?: SpectatorGameState;
   isPlayer2?: boolean;
+  playerLabel?: string; // For spectators: "Joueur 1" or "Joueur 2" instead of "adversaire"
   onChooseHandCards?: (cardIndices: number[]) => void;
   chosenCardIndices?: number[];
   onChooseBoardCards?: (cardInstanceIds: string[]) => void;
@@ -37,12 +38,15 @@ interface DuelOpponentAreaProps {
   opponentJustDrew?: boolean;
   onViewStackedCards?: (card: CardInGame) => void;
   showLoreOnCards?: boolean;
+  croppedCards?: boolean;
 }
 
 export function DuelOpponentArea({
   opponentState,
   isSpectator = false,
   spectatorState,
+  isPlayer2 = false,
+  playerLabel,
   onChooseHandCards,
   chosenCardIndices,
   onChooseBoardCards,
@@ -51,17 +55,36 @@ export function DuelOpponentArea({
   opponentJustDrew = false,
   onViewStackedCards,
   showLoreOnCards = false,
+  croppedCards = false,
 }: DuelOpponentAreaProps) {
   const { t, language } = useLanguage();
   const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [zoomCard, setZoomCard] = useState<{ url: string; isLocation: boolean } | null>(null);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [isSelectingHand, setIsSelectingHand] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
-  const [isSelectingBoard, setIsSelectingBoard] = useState(false);
   const [selectedBoardIds, setSelectedBoardIds] = useState<string[]>([]);
   const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
+
+  // Ref for hand area positioning
+  const handAreaRef = useRef<HTMLDivElement>(null);
+
+  // Lasso selection state for opponent board
+  const boardRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [isLassoing, setIsLassoing] = useState(false);
+  const [lassoStart, setLassoStart] = useState<{ x: number; y: number } | null>(null);
+  const [lassoEnd, setLassoEnd] = useState<{ x: number; y: number } | null>(null);
+  const justFinishedLasso = useRef(false);
+
+  // Track window width for responsive card overlap
+  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1920);
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     if (zoomCard) {
@@ -97,23 +120,61 @@ export function DuelOpponentArea({
   if (!opponentState) {
     return (
       <div className="flex-1 flex items-center justify-center bg-gray-900/30">
-        <span className="text-gray-500">{t.duel.opponentArea.waiting}</span>
+        <span className="text-gray-500">
+          {playerLabel
+            ? (t.duel.opponentArea.waitingPlayer || t.duel.opponentArea.waiting).replace('{{player}}', playerLabel)
+            : t.duel.opponentArea.waiting
+          }
+        </span>
       </div>
     );
   }
 
-  // const isFullVisibility = isSpectator && spectatorState && 'player1State' in spectatorState;
-  void (isSpectator && spectatorState);
-  const canSeeHand = isSpectator ? true : false;
-
   // Type guard for OpponentState vs PlayerState
   const isOpponentState = 'handCount' in opponentState;
+
+  // La visibilité de la main est déterminée par le type de données reçues du backend
+  // PlayerState = main visible (hand array), OpponentState = main cachée (handCount)
+  // Le backend envoie déjà le bon type selon les permissions (room.spectatorCanSeeHands)
+  void (isSpectator && spectatorState); // Keep for potential future use
+  const canSeeHand = !isOpponentState;
 
   const handCount = isOpponentState ? opponentState.handCount : opponentState.hand.length;
   const deckCount = isOpponentState ? opponentState.deckCount : opponentState.deck.length;
 
+  // Calculate card overlap based on hand count and window width
+  // More negative = cards closer together
+  const getOpponentCardOverlap = (): string => {
+    const cardCount = handCount;
+
+    // Small screens (< 1024px) - cards must be very close
+    if (windowWidth < 1024) {
+      if (cardCount > 10) return '-70px';
+      if (cardCount > 7) return '-60px';
+      if (cardCount > 5) return '-50px';
+      return '-40px';
+    }
+
+    // Medium screens (1024px - 1440px)
+    if (windowWidth < 1440) {
+      if (cardCount > 12) return '-60px';
+      if (cardCount > 9) return '-50px';
+      if (cardCount > 6) return '-40px';
+      return '-30px';
+    }
+
+    // Large screens (>= 1440px) - more space available
+    if (cardCount > 12) return '-50px';
+    if (cardCount > 9) return '-40px';
+    if (cardCount > 6) return '-30px';
+    return '-20px';
+  };
+
+  const cardOverlap = getOpponentCardOverlap();
+
   const handleCardClick = (index: number) => {
-    if (!isSelectingHand) return;
+    // Spectators cannot select cards, and only allow selection when onChooseHandCards is available
+    if (isSpectator || !onChooseHandCards) return;
     setSelectedIndices(prev =>
       prev.includes(index)
         ? prev.filter(i => i !== index)
@@ -125,35 +186,24 @@ export function DuelOpponentArea({
     if (selectedIndices.length > 0 && onChooseHandCards) {
       onChooseHandCards(selectedIndices);
     }
-    setIsSelectingHand(false);
     setSelectedIndices([]);
   };
 
   const handleCancelSelection = () => {
-    setIsSelectingHand(false);
     setSelectedIndices([]);
   };
 
-  const handleBoardCardClick = (instanceId: string) => {
-    if (!isSelectingBoard) return;
-    setSelectedBoardIds(prev =>
-      prev.includes(instanceId)
-        ? prev.filter(id => id !== instanceId)
-        : [...prev, instanceId]
-    );
-  };
-
-  const handleConfirmBoardSelection = () => {
-    if (selectedBoardIds.length > 0 && onChooseBoardCards) {
-      onChooseBoardCards(selectedBoardIds);
+  // Handle CTRL+click to toggle selection (using capture phase to intercept before DuelCard)
+  const handleBoardCardClickCapture = (instanceId: string, e: React.MouseEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.stopPropagation();
+      e.preventDefault();
+      setSelectedBoardIds(prev =>
+        prev.includes(instanceId)
+          ? prev.filter(id => id !== instanceId)
+          : [...prev, instanceId]
+      );
     }
-    setIsSelectingBoard(false);
-    setSelectedBoardIds([]);
-  };
-
-  const handleCancelBoardSelection = () => {
-    setIsSelectingBoard(false);
-    setSelectedBoardIds([]);
   };
 
   const handleQuickTarget = (instanceId: string, e: React.MouseEvent) => {
@@ -163,24 +213,7 @@ export function DuelOpponentArea({
     }
   };
 
-  // Calculate fan transform for opponent hand cards (similar to DuelHand but inverted)
-  const getOpponentFanTransform = (index: number, total: number, isActive: boolean) => {
-    const maxAngle = Math.min(10, total * 1.2);
-    const normalizedPos = total > 1 ? (index - (total - 1) / 2) / ((total - 1) / 2) : 0;
-    // Invert rotation for opponent (face-to-face simulation)
-    const rotation = -normalizedPos * maxAngle;
-    const spreadX = normalizedPos * 15;
-    // Cards extend above the container (negative translateY)
-    // When active (hovered/selected), bring card down into view
-    const translateY = isActive ? 0 : -20; // percentage
-
-    return {
-      transform: `translateY(${translateY}%) translateX(${spreadX}px) rotate(${rotation}deg)`,
-      transformOrigin: 'center bottom',
-    };
-  };
-
-  // Separate location cards from non-location cards
+  // Separate location cards from non-location cards (declared early for use in handlers)
   const locationCards = useMemo(
     () => opponentState.board.filter(c => c.card.type === CardType.LOCATION),
     [opponentState.board]
@@ -190,70 +223,253 @@ export function DuelOpponentArea({
     [opponentState.board]
   );
 
+  // Target all selected cards
+  const handleTargetSelected = () => {
+    if (selectedBoardIds.length > 0 && onChooseBoardCards) {
+      onChooseBoardCards(selectedBoardIds);
+      setSelectedBoardIds([]);
+    }
+  };
+
+  // Clear selection
+  const clearBoardSelection = useCallback(() => {
+    setSelectedBoardIds([]);
+  }, []);
+
+  // Lasso selection handlers for opponent board
+  const handleBoardMouseDown = useCallback((e: React.MouseEvent) => {
+    // Only start lasso on left click, not spectator, and not CTRL/CMD (which is for selection)
+    if (e.button !== 0 || isSpectator) return;
+    if (e.ctrlKey || e.metaKey) return; // CTRL+click is for card selection, not lasso
+
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    e.preventDefault(); // Prevent text selection during drag
+    setIsLassoing(true);
+    setLassoStart({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    setLassoEnd({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  }, [isSpectator]);
+
+  // Use document-level listeners for mousemove/mouseup during lasso (to capture even outside board)
+  useEffect(() => {
+    if (!isLassoing) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!boardRef.current || !lassoStart) return;
+
+      const rect = boardRef.current.getBoundingClientRect();
+      const newLassoEnd = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      setLassoEnd(newLassoEnd);
+
+      // Calculate lasso rectangle for real-time selection
+      const lassoRect = {
+        left: Math.min(lassoStart.x, newLassoEnd.x),
+        right: Math.max(lassoStart.x, newLassoEnd.x),
+        top: Math.min(lassoStart.y, newLassoEnd.y),
+        bottom: Math.max(lassoStart.y, newLassoEnd.y),
+      };
+
+      // Only select if lasso has some size
+      if (lassoRect.right - lassoRect.left > 5 && lassoRect.bottom - lassoRect.top > 5) {
+        const newSelectedIds: string[] = [];
+        const boardRect = boardRef.current.getBoundingClientRect();
+
+        // Check all board cards
+        [...nonLocationCards, ...locationCards].forEach((card) => {
+          const cardEl = cardRefs.current.get(card.instanceId);
+          if (!cardEl) return;
+
+          const cardRect = cardEl.getBoundingClientRect();
+          // Convert card rect to board-relative coordinates
+          const cardBounds = {
+            left: cardRect.left - boardRect.left,
+            right: cardRect.right - boardRect.left,
+            top: cardRect.top - boardRect.top,
+            bottom: cardRect.bottom - boardRect.top,
+          };
+
+          // Check if card intersects with lasso rectangle (any overlap)
+          const intersects =
+            cardBounds.left < lassoRect.right &&
+            cardBounds.right > lassoRect.left &&
+            cardBounds.top < lassoRect.bottom &&
+            cardBounds.bottom > lassoRect.top;
+
+          if (intersects) {
+            newSelectedIds.push(card.instanceId);
+          }
+        });
+
+        setSelectedBoardIds(newSelectedIds);
+      }
+    };
+
+    const handleMouseUp = () => {
+      // Keep the selection, only stop lassoing
+      justFinishedLasso.current = true;
+      // Reset flag after a short delay (after click event fires)
+      setTimeout(() => { justFinishedLasso.current = false; }, 10);
+      setIsLassoing(false);
+      setLassoStart(null);
+      setLassoEnd(null);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isLassoing, lassoStart, nonLocationCards, locationCards]);
+
+  // Click on board background to clear selection
+  const handleBoardClick = useCallback((e: React.MouseEvent) => {
+    // Skip if we just finished a lasso (click fires after mouseup)
+    if (justFinishedLasso.current) return;
+    // Only clear if clicking on the board itself, not on a card
+    if (!(e.target as HTMLElement).closest('[data-card]') && !e.ctrlKey && !e.metaKey) {
+      clearBoardSelection();
+    }
+  }, [clearBoardSelection]);
+
+  // Calculate fan transform for opponent hand cards (similar to DuelHand but inverted)
+  const getOpponentFanTransform = (index: number, total: number, isActive: boolean) => {
+    const maxAngle = Math.min(10, total * 1.2);
+    const normalizedPos = total > 1 ? (index - (total - 1) / 2) / ((total - 1) / 2) : 0;
+    // Invert rotation for opponent (face-to-face simulation)
+    // For player 2 (bottom), use normal rotation like player's hand
+    const rotation = isPlayer2 ? normalizedPos * maxAngle : -normalizedPos * maxAngle;
+    const spreadX = normalizedPos * 15;
+    // For opponent (top): cards extend slightly into container to show more content
+    // For player 2 (bottom): cards positioned higher to show more content
+    const translateY = isPlayer2
+      ? (isActive ? -10 : 5)  // Cards positioned higher to show more content
+      : (isActive ? 10 : -5); // Cards positioned lower to show more content
+
+    return {
+      transform: `translateY(${translateY}%) translateX(${spreadX}px) rotate(${rotation}deg)`,
+      transformOrigin: isPlayer2 ? 'center top' : 'center bottom',
+    };
+  };
+
+  // For spectators viewing player 2 (bottom), don't rotate the board
+  const shouldRotate = !isPlayer2;
+
+  // For spectators, use flex-1 to share space equally; for regular opponents, use flex-1 with min-height
+  const heightClass = isSpectator ? 'flex-1 min-h-0' : 'flex-1 min-h-[25vh]';
+
+  // For player 2 (bottom in spectator view), reverse the order so hand is at bottom
+  const flexDirection = isPlayer2 ? 'flex-col-reverse' : 'flex-col';
+
   return (
-    <div className="h-[30vh] flex flex-col bg-gray-900/30 rotate-180">
-      <div className="rotate-180 h-full flex flex-col">
-        {/* Hand (hidden or visible for spectators) */}
-        <div className="h-24 flex items-end justify-center px-4 overflow-visible relative flex-shrink-0">
-          {/* Hand count badge and choose button */}
-          <div className="absolute top-1 right-4 flex items-center gap-2 z-10">
-            {!isSpectator && !isSelectingHand && handCount > 0 && onChooseHandCards && (
-              <button
-                onClick={() => setIsSelectingHand(true)}
-                className="bg-purple-600 hover:bg-purple-700 px-2 py-0.5 rounded text-xs text-white flex items-center gap-1"
-                title={t.duel.opponentArea.chooseFromHand}
-              >
-                <Hand className="w-3 h-3" />
-                {t.duel.opponentArea.choose}
-              </button>
-            )}
-            {isSelectingHand && (
-              <>
-                <button
-                  onClick={handleConfirmSelection}
-                  disabled={selectedIndices.length === 0}
-                  className="bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed px-2 py-0.5 rounded text-xs text-white flex items-center gap-1"
-                >
-                  <Check className="w-3 h-3" />
-                  {selectedIndices.length}
-                </button>
-                <button
-                  onClick={handleCancelSelection}
-                  className="bg-red-600 hover:bg-red-700 px-2 py-0.5 rounded text-xs text-white"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </>
-            )}
-          </div>
+    <div className={`${heightClass} flex ${flexDirection} bg-gray-900/30 ${shouldRotate ? 'rotate-180' : ''}`}>
+      <div className={`${shouldRotate ? 'rotate-180' : ''} h-full flex ${flexDirection}`}>
+        {/* Hand (hidden or visible for spectators) with Deck & Discard on the right */}
+        {/* For player 2 (bottom): items-start so cards extend downward; for opponent (top): items-end so cards extend upward */}
+        <div className={`h-24 flex ${isPlayer2 ? 'items-start' : 'items-end'} justify-between px-4 overflow-visible relative flex-shrink-0`}>
+          {/* Hand zone - centered */}
+          <div ref={handAreaRef} className="flex-1 flex items-end justify-center relative">
           {canSeeHand && !isOpponentState ? (
-            // Spectator can see opponent's hand
-            (opponentState as PlayerState).hand.map((card) => (
-              <DuelCard key={card.instanceId} card={card} size="small" />
-            ))
+            // Spectator can see opponent's hand with fan layout
+            (opponentState as PlayerState).hand.map((card, index) => {
+              const total = (opponentState as PlayerState).hand.length;
+              const isChosen = chosenCardIndices?.includes(index);
+              const fanStyle = getOpponentFanTransform(index, total, false);
+              const isLocation = card.card.type === CardType.LOCATION;
+              return (
+                <div
+                  key={card.instanceId}
+                  onClick={() => setZoomCard({ url: getCardImageUrl(card, language), isLocation })}
+                  style={{
+                    ...fanStyle,
+                    marginLeft: index > 0 ? cardOverlap : '0',
+                    zIndex: index,
+                  }}
+                  className="relative transition-all duration-200 flex-shrink-0 cursor-pointer hover:scale-105"
+                >
+                  <div className={`${shouldRotate ? 'rotate-180' : ''} ${isChosen ? 'ring-2 ring-red-500 rounded-lg' : ''}`}>
+                    <DuelCard card={card} size="medium" />
+                  </div>
+                  {isChosen && (
+                    <div className={`absolute inset-0 flex items-center justify-center bg-red-500/20 rounded ${shouldRotate ? 'rotate-180' : ''}`}>
+                      <Hand className="w-5 h-5 text-red-400" />
+                    </div>
+                  )}
+                </div>
+              );
+            })
           ) : (
             <>
-              {/* Show card backs for unknown cards */}
-              {Array.from({ length: Math.max(0, handCount - (revealedHandCards?.length || 0)) }).map((_, i, arr) => {
-                const totalCards = arr.length + (revealedHandCards?.length || 0);
-                const isLastCard = i === arr.length - 1;
-                const isNewlyDrawn = opponentJustDrew && isLastCard;
-                const isSelected = selectedIndices.includes(i);
-                const isChosen = chosenCardIndices?.includes(i);
+              {/* Render hand cards at their correct positions */}
+              {Array.from({ length: handCount }).map((_, index) => {
+                // Check if there's a revealed card at this position
+                // First try to match by handIndex (for single card reveals)
+                // If no handIndex match and full hand is revealed, use array index
+                const revealedCard = revealedHandCards?.find(c => c.handIndex === index)
+                  ?? (revealedHandCards?.length === handCount ? revealedHandCards[index] : undefined);
+                const isLastCard = index === handCount - 1;
+                const isNewlyDrawn = opponentJustDrew && isLastCard && !revealedCard;
+                const isSelected = selectedIndices.includes(index);
+                const isChosen = chosenCardIndices?.includes(index);
                 const isActive = isSelected || isNewlyDrawn;
-                const fanStyle = getOpponentFanTransform(i, totalCards, isActive);
+                const fanStyle = getOpponentFanTransform(index, handCount, isActive);
 
+                if (revealedCard) {
+                  // Render revealed card at its original position
+                  const canSelect = !isSpectator && onChooseHandCards;
+                  return (
+                    <div
+                      key={revealedCard.instanceId}
+                      onClick={() => canSelect ? handleCardClick(index) : setZoomCard({ url: getLocalizedImageUrl(revealedCard, language), isLocation: revealedCard.cardType === 'LOCATION' })}
+                      style={{
+                        ...fanStyle,
+                        marginLeft: index > 0 ? cardOverlap : '0',
+                        zIndex: index,
+                      }}
+                      className={`relative transition-all duration-200 flex-shrink-0 cursor-pointer ${
+                        canSelect ? 'hover:scale-105 hover:-translate-y-4' : 'hover:scale-105'
+                      }`}
+                    >
+                      <img
+                        src={getLocalizedImageUrl(revealedCard, language)}
+                        alt={revealedCard.name}
+                        className={`w-24 h-auto rounded shadow-lg border-2 transition-all ${shouldRotate ? 'rotate-180' : ''} ${
+                          isSelected
+                            ? 'border-yellow-400 ring-2 ring-yellow-400'
+                            : isChosen
+                            ? 'border-red-500 ring-2 ring-red-500'
+                            : 'border-yellow-500 hover:border-yellow-300'
+                        }`}
+                      />
+                      {isSelected && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-yellow-400/20 rounded">
+                          <Check className="w-5 h-5 text-yellow-400" />
+                        </div>
+                      )}
+                      {isChosen && !isSelected && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-red-500/20 rounded">
+                          <Hand className="w-5 h-5 text-red-400" />
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                // Render hidden card (card back)
+                const canSelectHidden = !isSpectator && onChooseHandCards;
                 return (
                   <div
-                    key={`back-${i}`}
-                    onClick={() => handleCardClick(i)}
+                    key={`back-${index}`}
+                    onClick={() => handleCardClick(index)}
                     style={{
                       ...fanStyle,
-                      marginLeft: i > 0 ? '-15px' : '0',
-                      zIndex: isSelected ? 50 : isNewlyDrawn ? 45 : i,
+                      marginLeft: index > 0 ? cardOverlap : '0',
+                      zIndex: isNewlyDrawn ? 45 : index,
                     }}
                     className={`relative transition-all duration-200 flex-shrink-0 ${
-                      isSelectingHand
+                      canSelectHidden
                         ? 'cursor-pointer hover:scale-105 hover:-translate-y-4'
                         : ''
                     }`}
@@ -261,7 +477,7 @@ export function DuelOpponentArea({
                     <img
                       src="/card-back.png"
                       alt="Card back"
-                      className={`w-20 h-auto rounded shadow-lg border-2 transition-all rotate-180 ${
+                      className={`w-24 h-auto rounded shadow-lg border-2 transition-all ${shouldRotate ? 'rotate-180' : ''} ${
                         isSelected
                           ? 'border-yellow-400 ring-2 ring-yellow-400'
                           : isChosen
@@ -284,161 +500,82 @@ export function DuelOpponentArea({
                   </div>
                 );
               })}
-              {/* Show revealed cards */}
-              {revealedHandCards?.map((card, idx) => {
-                // Index in the full hand (revealed cards come after hidden cards)
-                const hiddenCount = Math.max(0, handCount - (revealedHandCards?.length || 0));
-                const handIndex = hiddenCount + idx;
-                const isSelected = selectedIndices.includes(handIndex);
-                const isChosen = chosenCardIndices?.includes(handIndex);
-                const isActive = isSelected;
-                const fanStyle = getOpponentFanTransform(handIndex, handCount, isActive);
-
-                return (
-                  <div
-                    key={card.instanceId}
-                    onClick={() => isSelectingHand ? handleCardClick(handIndex) : setZoomCard({ url: getLocalizedImageUrl(card, language), isLocation: card.cardType === 'LOCATION' })}
-                    style={{
-                      ...fanStyle,
-                      marginLeft: handIndex > 0 ? '-15px' : '0',
-                      zIndex: isSelected ? 50 : handIndex,
-                    }}
-                    className={`relative transition-all duration-200 flex-shrink-0 cursor-pointer ${
-                      isSelectingHand ? 'hover:scale-105 hover:-translate-y-4' : 'hover:scale-105'
-                    }`}
-                  >
-                    <img
-                      src={getLocalizedImageUrl(card, language)}
-                      alt={card.name}
-                      className={`w-20 h-auto rounded shadow-lg border-2 transition-all rotate-180 ${
-                        isSelected
-                          ? 'border-yellow-400 ring-2 ring-yellow-400'
-                          : isChosen
-                          ? 'border-red-500 ring-2 ring-red-500'
-                          : 'border-yellow-500 hover:border-yellow-300'
-                      }`}
-                    />
-                    {isSelected && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-yellow-400/20 rounded">
-                        <Check className="w-5 h-5 text-yellow-400" />
-                      </div>
-                    )}
-                    {isChosen && !isSelected && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-red-500/20 rounded">
-                        <Hand className="w-5 h-5 text-red-400" />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
             </>
           )}
-          {handCount === 0 && (
-            <span className="text-gray-500 text-sm">{t.duel.opponentArea.emptyHand}</span>
-          )}
-        </div>
+            {handCount === 0 && (
+              <span className="text-gray-500 text-sm">{t.duel.opponentArea.emptyHand}</span>
+            )}
+          </div>
 
-        {/* Board area */}
-        <div className="flex-1 p-2 flex gap-2 overflow-hidden min-h-0">
-          {/* Left sidebar - Deck & Discard */}
-          <div className="w-24 flex flex-col gap-3">
-            {/* Deck */}
-            <div className="w-full aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 flex flex-col items-center justify-center relative overflow-hidden">
-              <img
-                src="/card-back.png"
-                alt="Deck"
-                className="absolute inset-0 w-full h-full object-cover opacity-30"
-              />
-              <div className="relative z-10 flex flex-col items-center">
-                <span className="text-2xl font-bold text-white">{deckCount}</span>
-                <span className="text-xs text-gray-500">{t.duel.opponentArea.deck}</span>
-              </div>
-            </div>
-
+          {/* Deck & Discard - on the right, styled as cards */}
+          <div className={`flex ${isPlayer2 ? 'items-start' : 'items-end'} gap-1 ml-4 flex-shrink-0`}>
             {/* Discard pile */}
             <button
               onClick={() => setShowDiscardPile(!showDiscardPile)}
-              className="w-full bg-gray-800 rounded-lg border-2 border-gray-700 hover:border-purple-500 transition-colors flex flex-col items-center justify-center relative overflow-hidden"
-              style={{ paddingTop: '88%' }}
+              className="w-16 aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 hover:border-purple-500 transition-colors relative overflow-hidden flex-shrink-0"
             >
               {opponentState.discard.length > 0 ? (
                 <img
                   src={getCardImageUrl(opponentState.discard[opponentState.discard.length - 1], language)}
                   alt="Top of discard"
-                  className="absolute inset-0 w-full rounded-lg opacity-50"
-                  style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
+                  className={`absolute inset-0 w-full h-full object-cover object-top opacity-70 rounded-lg ${shouldRotate ? 'rotate-180' : ''}`}
                 />
               ) : null}
-              <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-                <Trash2 className="w-5 h-5 text-gray-500 mb-1" />
-                <span className="text-lg font-bold text-white">{opponentState.discard.length}</span>
-                <span className="text-xs text-gray-500">{t.duel.opponentArea.discard}</span>
+              <div className={`absolute inset-0 flex ${shouldRotate ? 'items-start pt-1' : 'items-end pb-1'} justify-center z-10`}>
+                <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{opponentState.discard.length}</span>
               </div>
             </button>
-          </div>
 
-          {/* Board - Center */}
+            {/* Deck */}
+            <div className="w-16 aspect-[2.5/3.5] bg-gray-800 rounded-lg border-2 border-gray-700 relative overflow-hidden flex-shrink-0">
+              <img
+                src="/card-back.png"
+                alt="Deck"
+                className={`absolute inset-0 w-full h-full object-cover opacity-80 ${shouldRotate ? 'rotate-180' : ''}`}
+              />
+              <div className={`absolute inset-0 flex ${shouldRotate ? 'items-start pt-1' : 'items-end pb-1'} justify-center z-10`}>
+                <span className="text-lg font-bold text-white bg-black/50 px-1.5 rounded">{deckCount}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Board area */}
+        <div
+          ref={boardRef}
+          className="flex-1 p-2 flex gap-2 overflow-hidden min-h-0 relative select-none"
+          onMouseDown={handleBoardMouseDown}
+          onClick={handleBoardClick}
+        >
+          {/* Board - Center (no sidebar, full width) */}
           <div className="flex-1 flex flex-col gap-2">
             {/* Board zones container - column on mobile, row on desktop when locations exist */}
             <div className={`flex-1 flex min-h-0 gap-2 ${locationCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
               {/* Cards on board - Main zone for Characters/Items */}
               <div className="flex-1 bg-gray-800/50 rounded-lg p-2 border border-gray-700/50 overflow-auto min-h-[120px] relative">
-              {/* Board selection controls */}
-              {!isSpectator && opponentState.board.length > 0 && onChooseBoardCards && (
-                <div className="absolute top-1 right-1 flex items-center gap-2 z-10">
-                  {!isSelectingBoard ? (
-                    <button
-                      onClick={() => setIsSelectingBoard(true)}
-                      className="bg-orange-600 hover:bg-orange-700 px-2 py-0.5 rounded text-xs text-white flex items-center gap-1"
-                      title={t.duel.opponentArea.chooseFromBoard}
-                    >
-                      <Target className="w-3 h-3" />
-                      {t.duel.opponentArea.target}
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        onClick={handleConfirmBoardSelection}
-                        disabled={selectedBoardIds.length === 0}
-                        className="bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed px-2 py-0.5 rounded text-xs text-white flex items-center gap-1"
-                      >
-                        <Check className="w-3 h-3" />
-                        {selectedBoardIds.length}
-                      </button>
-                      <button
-                        onClick={handleCancelBoardSelection}
-                        className="bg-red-600 hover:bg-red-700 px-2 py-0.5 rounded text-xs text-white"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2 content-start min-h-full">
+              <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full`}>
                 {nonLocationCards.map((card) => {
                   const locationMarker = card.markers?.find(m => m.type === 'location');
                   return (
                     <div
                       key={card.instanceId}
-                      onClick={() => handleBoardCardClick(card.instanceId)}
-                      className={`relative transition-all group/card ${
-                        isSelectingBoard ? 'cursor-pointer' : ''
-                      } ${
+                      ref={(el) => { if (el) cardRefs.current.set(card.instanceId, el); }}
+                      data-card
+                      onClickCapture={(e) => handleBoardCardClickCapture(card.instanceId, e)}
+                      className={`relative transition-all group/card cursor-pointer ${
                         selectedBoardIds.includes(card.instanceId)
                           ? 'ring-2 ring-orange-400 rounded-lg scale-105'
-                          : chosenBoardCardIds?.includes(card.instanceId)
-                          ? 'ring-2 ring-red-500 rounded-lg'
                           : ''
-                      }`}
+                      } ${card.isTapped ? 'z-0' : 'z-10'}`}
                     >
                       <DuelCard
                         card={card}
                         size="large"
-                        cropped
+                        cropped={croppedCards}
+                        tapRotation={croppedCards ? 90 : 33}
                         hideLore={!showLoreOnCards}
                         isOpponent
-                        disableZoom={isSelectingBoard}
+                        disableZoom={selectedBoardIds.length > 0}
                         onViewStackedCards={() => onViewStackedCards?.(card)}
                       />
                       {/* Location marker indicator */}
@@ -453,8 +590,8 @@ export function DuelOpponentArea({
                           <MapPin className="w-4 h-4" />
                         </div>
                       )}
-                      {/* Quick target button on hover */}
-                      {!isSpectator && !isSelectingBoard && onChooseBoardCards && (
+                      {/* Quick target button on hover (hidden when selection active) */}
+                      {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
                           className="absolute -top-1 -right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
@@ -468,17 +605,26 @@ export function DuelOpponentArea({
                           <Check className="w-3 h-3 text-white" />
                         </div>
                       )}
+                      {/* Sonar targeting effect */}
                       {chosenBoardCardIds?.includes(card.instanceId) && !selectedBoardIds.includes(card.instanceId) && (
-                        <div className="absolute -top-1 -right-1 bg-red-500 rounded-full p-0.5 z-10 animate-pulse">
-                          <Target className="w-3 h-3 text-white" />
-                        </div>
+                        <>
+                          <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
+                          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                          </div>
+                        </>
                       )}
                     </div>
                   );
                 })}
                 {nonLocationCards.length === 0 && locationCards.length === 0 && (
                   <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
-                    {t.duel.opponentArea.boardEmpty}
+                    {playerLabel
+                      ? (t.duel.opponentArea.boardEmptyPlayer || t.duel.opponentArea.boardEmpty).replace('{{player}}', playerLabel)
+                      : t.duel.opponentArea.boardEmpty
+                    }
                   </div>
                 )}
               </div>
@@ -491,14 +637,12 @@ export function DuelOpponentArea({
                   {locationCards.map((card) => (
                     <div
                       key={card.instanceId}
-                      onClick={() => handleBoardCardClick(card.instanceId)}
-                      className={`relative group/card flex-shrink-0 ${
-                        isSelectingBoard ? 'cursor-pointer' : ''
-                      } ${
+                      ref={(el) => { if (el) cardRefs.current.set(card.instanceId, el); }}
+                      data-card
+                      onClickCapture={(e) => handleBoardCardClickCapture(card.instanceId, e)}
+                      className={`relative group/card flex-shrink-0 cursor-pointer ${
                         selectedBoardIds.includes(card.instanceId)
                           ? 'ring-2 ring-orange-400 rounded-lg scale-105'
-                          : chosenBoardCardIds?.includes(card.instanceId)
-                          ? 'ring-2 ring-red-500 rounded-lg'
                           : ''
                       }`}
                     >
@@ -508,10 +652,10 @@ export function DuelOpponentArea({
                         cropped={false}
                         isLocation
                         isOpponent
-                        disableZoom={isSelectingBoard}
+                        disableZoom={selectedBoardIds.length > 0}
                       />
-                      {/* Quick target button on hover */}
-                      {!isSpectator && !isSelectingBoard && onChooseBoardCards && (
+                      {/* Quick target button on hover (hidden when selection active) */}
+                      {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
                         <button
                           onClick={(e) => handleQuickTarget(card.instanceId, e)}
                           className="absolute -top-1 -right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
@@ -525,6 +669,17 @@ export function DuelOpponentArea({
                           <Check className="w-3 h-3 text-white" />
                         </div>
                       )}
+                      {/* Sonar targeting effect */}
+                      {chosenBoardCardIds?.includes(card.instanceId) && !selectedBoardIds.includes(card.instanceId) && (
+                        <>
+                          <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
+                          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                          </div>
+                        </>
+                      )}
                     </div>
                   ))}
                   </div>
@@ -535,14 +690,94 @@ export function DuelOpponentArea({
 
         </div>
 
+        {/* Lasso selection rectangle - using portal to escape rotation context */}
+        {isLassoing && lassoStart && lassoEnd && boardRef.current && createPortal(
+          <div
+            className="fixed border-2 border-orange-400 bg-orange-400/20 pointer-events-none z-[9998]"
+            style={{
+              left: boardRef.current.getBoundingClientRect().left + Math.min(lassoStart.x, lassoEnd.x),
+              top: boardRef.current.getBoundingClientRect().top + Math.min(lassoStart.y, lassoEnd.y),
+              width: Math.abs(lassoEnd.x - lassoStart.x),
+              height: Math.abs(lassoEnd.y - lassoStart.y),
+            }}
+          />,
+          document.body
+        )}
+
+        {/* Floating target button when cards are selected - using portal to escape rotation context */}
+        {!isSpectator && selectedBoardIds.length > 0 && onChooseBoardCards && boardRef.current && createPortal(
+          <div
+            className="fixed flex items-center gap-2 z-[9998]"
+            style={{
+              left: boardRef.current.getBoundingClientRect().left + boardRef.current.getBoundingClientRect().width / 2,
+              top: boardRef.current.getBoundingClientRect().bottom - 60,
+              transform: 'translateX(-50%)',
+            }}
+          >
+            <button
+              onClick={handleTargetSelected}
+              className="bg-orange-600 hover:bg-orange-700 px-4 py-2 rounded-lg text-white flex items-center gap-2 shadow-lg transition-colors"
+            >
+              <Target className="w-4 h-4" />
+              {t.duel.opponentArea.target} ({selectedBoardIds.length})
+            </button>
+            <button
+              onClick={clearBoardSelection}
+              className="bg-gray-600 hover:bg-gray-700 px-3 py-2 rounded-lg text-white shadow-lg transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>,
+          document.body
+        )}
+
+        {/* Floating confirmation button for hand card selection - using portal to escape rotation context */}
+        {!isSpectator && selectedIndices.length > 0 && onChooseHandCards && handAreaRef.current && createPortal(
+          <div
+            className="fixed flex items-center gap-2 z-[9998]"
+            style={{
+              left: '50%',
+              top: handAreaRef.current.getBoundingClientRect().bottom + 10,
+              transform: 'translateX(-50%)',
+            }}
+          >
+            <button
+              onClick={handleConfirmSelection}
+              className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg text-white flex items-center gap-2 shadow-lg transition-colors"
+            >
+              <Hand className="w-4 h-4" />
+              {t.duel.opponentArea.chooseCards?.replace('{{count}}', selectedIndices.length.toString())
+                || `Choisir ${selectedIndices.length} carte(s)`}
+            </button>
+            <button
+              onClick={handleCancelSelection}
+              className="bg-gray-600 hover:bg-gray-700 px-3 py-2 rounded-lg text-white shadow-lg transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>,
+          document.body
+        )}
+
         {/* Discard pile viewer modal - using portal to escape rotation context */}
         {showDiscardPile && createPortal(
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4" onClick={() => setShowDiscardPile(false)}>
-            <div className="bg-gray-800 rounded-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-gray-700" onClick={(e) => e.stopPropagation()}>
-              <h3 className="text-xl font-bold text-white mb-4">{t.duel.opponentArea.discardPile} ({opponentState.discard.length})</h3>
+            <div className="bg-gray-800 rounded-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-gray-700 relative" onClick={(e) => e.stopPropagation()}>
+              <button
+                onClick={() => setShowDiscardPile(false)}
+                className="absolute top-4 right-4 p-1 text-gray-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <h3 className="text-xl font-bold text-white mb-4 pr-8">
+                {playerLabel
+                  ? (t.duel.opponentArea.discardPilePlayer || t.duel.opponentArea.discardPile).replace('{{player}}', playerLabel)
+                  : t.duel.opponentArea.discardPile
+                } ({opponentState.discard.length})
+              </h3>
               <div className="flex flex-wrap gap-3">
                 {opponentState.discard.map((card) => (
-                  <DuelCard key={card.instanceId} card={card} size="large" cropped isOpponent isLocation={false} />
+                  <DuelCard key={card.instanceId} card={card} size="large" cropped={croppedCards} isOpponent isLocation={false} hideLore={!showLoreOnCards} />
                 ))}
                 {opponentState.discard.length === 0 && (
                   <p className="text-gray-500">Discard pile is empty</p>
@@ -565,7 +800,7 @@ export function DuelOpponentArea({
             <img
               src={zoomCard.url}
               alt="Card zoom"
-              className="absolute max-h-[45vh] max-w-[45vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
+              className="absolute max-h-[65vh] max-w-[65vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
               style={{
                 left: `calc(50% + ${zoomPosition.x}px)`,
                 top: `calc(50% + ${zoomPosition.y}px)`,

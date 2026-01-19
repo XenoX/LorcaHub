@@ -12,8 +12,11 @@ export type DuelRoomStatus =
   | 'STARTING_HANDS'
   | 'MULLIGAN'
   | 'IN_PROGRESS'
+  | 'BETWEEN_GAMES'
   | 'COMPLETED'
   | 'ABANDONED';
+
+export type MatchFormat = 'BO1' | 'BO3' | 'BO5';
 
 export interface TossResult {
   method: 'random' | 'manual';
@@ -58,6 +61,7 @@ export interface DuelRoom {
   code: string;
   status: DuelRoomStatus;
   format: DeckFormat;
+  matchFormat: MatchFormat;
   allowSpectators: boolean;
   spectatorCanSeeHands: boolean;
   createdAt: string;
@@ -70,12 +74,32 @@ export interface DuelRoom {
   guestDeckId: string | null;
   hostDeck?: DeckInfo | null;
   guestDeck?: DeckInfo | null;
+  previousHostDeckId?: string | null;
+  previousGuestDeckId?: string | null;
   firstPlayer?: 1 | 2 | null;
   spectatorCount: number;
+  spectators?: { id: string; username: string | null; discordUsername: string | null }[];
+  // Match scoring fields (BO3/BO5)
+  player1Wins: number;
+  player2Wins: number;
+  draws: number;
+  currentGameNumber: number;
+  matchId: string | null;
+  // Game results for BO3/BO5
+  gameResults?: DuelGameResult[];
+}
+
+export interface DuelGameResult {
+  gameNumber: number;
+  winnerId: string | null;
+  firstPlayer: number;
+  reason: string;
+  completedAt: string;
 }
 
 export interface CreateRoomDto {
   format: DeckFormat;
+  matchFormat?: MatchFormat;
   allowSpectators: boolean;
   spectatorCanSeeHands: boolean;
 }
@@ -174,6 +198,7 @@ export interface DuelGameState {
   activePlayer: 1 | 2;
   phase: GamePhase;
   victoryClaimBy: 1 | 2 | null;
+  drawClaimBy: 1 | 2 | null;
   myPlayerNumber: 1 | 2;
 }
 
@@ -238,6 +263,9 @@ export type DuelActionType =
   | 'DECLARE_VICTORY'
   | 'CONFIRM_VICTORY'
   | 'REJECT_VICTORY'
+  | 'DECLARE_DRAW'
+  | 'CONFIRM_DRAW'
+  | 'REJECT_DRAW'
   // Boost (stacked cards under a card)
   | 'BOOST_FROM_DECK'
   | 'BOOST_FROM_HAND'
@@ -357,7 +385,26 @@ export interface DuelSocketEvents {
   'duel:victory-response': { confirmed: boolean };
   'duel:game-completed': {
     winnerId: string | null;
-    reason: 'surrender' | 'victory_confirmed' | 'timeout';
+    reason: 'surrender' | 'victory_confirmed' | 'timeout' | 'draw';
+  };
+
+  // Draw events
+  'duel:draw-claimed': { claimedBy: 1 | 2 };
+  'duel:draw-response': { confirmed: boolean };
+
+  // Multi-game match events (BO3/BO5)
+  'duel:game-result': {
+    gameWinnerId: string | null;
+    reason: 'surrender' | 'victory_confirmed' | 'draw';
+    matchScore: { player1Wins: number; player2Wins: number; draws: number };
+    matchComplete: boolean;
+    matchWinnerId: string | null;
+  };
+  'duel:next-game-ready': { gameNumber: number };
+  'duel:deck-changed': {
+    playerNumber: 1 | 2;
+    playerId: string;
+    deck: { id: string; name: string; colors: string[] };
   };
 
   // Chat events

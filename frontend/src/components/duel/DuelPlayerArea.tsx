@@ -3,9 +3,9 @@ import type { PlayerState, CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { DuelCard } from './DuelCard';
 import { DuelCardReference } from './DuelCardReference';
-import { DuelInkZone } from './DuelInkZone';
+import { DuelInkSidebar } from './DuelInkSidebar';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
+import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   Layers,
   Trash2,
@@ -16,7 +16,6 @@ import {
   ArrowUp,
   ArrowDown,
   Shuffle,
-  Target,
   RotateCcw,
   X,
   Tag,
@@ -28,8 +27,6 @@ import {
 interface DuelPlayerAreaProps {
   playerState: PlayerState;
   isMyTurn: boolean;
-  onDraw: () => void;
-  onInkFromDeck: () => void;
   onTapCard: (card: CardInGame) => void;
   onMoveToDiscard: (card: CardInGame) => void;
   onMoveToInk: (card: CardInGame) => void;
@@ -37,10 +34,7 @@ interface DuelPlayerAreaProps {
   onMoveToDeck: (card: CardInGame, position: 'top' | 'bottom' | 'shuffle') => void;
   onAddMarker: (card: CardInGame, additionalCards?: CardInGame[]) => void;
   onRemoveMarker: (card: CardInGame, markerId: string) => void;
-  onStartScry: (count: number) => void;
-  onRevealTop: () => void;
   onRevealInk: () => void;
-  onShuffle: () => void;
   onNextTurn: () => void;
   // Discard to zone actions
   onMoveFromDiscardToHand?: (card: CardInGame) => void;
@@ -68,13 +62,17 @@ interface DuelPlayerAreaProps {
   inkedThisTurn?: number;
   // Display options
   showLoreOnCards?: boolean;
+  croppedCards?: boolean;
+  // External control of discard modal
+  showDiscardPileExternal?: boolean;
+  onDiscardPileClose?: () => void;
+  // Spectator mode - hides end turn button
+  isSpectator?: boolean;
 }
 
 export function DuelPlayerArea({
   playerState,
   isMyTurn,
-  onDraw,
-  onInkFromDeck,
   onTapCard,
   onMoveToDiscard,
   onMoveToInk,
@@ -82,10 +80,7 @@ export function DuelPlayerArea({
   onMoveToDeck,
   onAddMarker,
   onRemoveMarker,
-  onStartScry,
-  onRevealTop,
   onRevealInk,
-  onShuffle,
   onNextTurn,
   onMoveFromDiscardToHand,
   onMoveFromDiscardToInk,
@@ -105,14 +100,24 @@ export function DuelPlayerArea({
   targetedBoardCardIds,
   inkedThisTurn = 0,
   showLoreOnCards = false,
+  croppedCards = false,
+  showDiscardPileExternal,
+  onDiscardPileClose,
+  isSpectator = false,
 }: DuelPlayerAreaProps) {
   const { t, language } = useLanguage();
-  const [showDeckMenu, setShowDeckMenu] = useState(false);
-  const [showDiscardPile, setShowDiscardPile] = useState(false);
+
+  // Discard pile state - controlled externally or internally
+  const [showDiscardPileInternal, setShowDiscardPileInternal] = useState(false);
+  const showDiscardPile = showDiscardPileExternal ?? showDiscardPileInternal;
+  const setShowDiscardPile = (value: boolean) => {
+    if (onDiscardPileClose && !value) {
+      onDiscardPileClose();
+    }
+    setShowDiscardPileInternal(value);
+  };
   const [selectedDiscardCard, setSelectedDiscardCard] = useState<CardInGame | null>(null);
   const [showDiscardDeckSubmenu, setShowDiscardDeckSubmenu] = useState(false);
-  const [scryCount, setScryCount] = useState(1);
-  const deckMenuRef = useRef<HTMLDivElement>(null);
   const [zoomCard, setZoomCard] = useState<{ url: string; isLocation: boolean } | null>(null);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -131,20 +136,6 @@ export function DuelPlayerArea({
       setZoomPosition({ x: 0, y: 0 });
     }
   }, [zoomCard]);
-
-  // Close deck menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (deckMenuRef.current && !deckMenuRef.current.contains(e.target as Node)) {
-        setShowDeckMenu(false);
-      }
-    };
-
-    if (showDeckMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [showDeckMenu]);
 
   const handleZoomMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -186,29 +177,21 @@ export function DuelPlayerArea({
   }, []);
 
   const handleBoardMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!isLassoing || !boardRef.current) return;
+    if (!isLassoing || !boardRef.current || !lassoStart) return;
     const rect = boardRef.current.getBoundingClientRect();
-    setLassoEnd({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-  }, [isLassoing]);
+    const newLassoEnd = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    setLassoEnd(newLassoEnd);
 
-  const handleBoardMouseUp = useCallback(() => {
-    if (!isLassoing || !lassoStart || !lassoEnd || !boardRef.current) {
-      setIsLassoing(false);
-      setLassoStart(null);
-      setLassoEnd(null);
-      return;
-    }
-
-    // Calculate lasso rectangle
+    // Calculate lasso rectangle for real-time selection
     const lassoRect = {
-      left: Math.min(lassoStart.x, lassoEnd.x),
-      right: Math.max(lassoStart.x, lassoEnd.x),
-      top: Math.min(lassoStart.y, lassoEnd.y),
-      bottom: Math.max(lassoStart.y, lassoEnd.y),
+      left: Math.min(lassoStart.x, newLassoEnd.x),
+      right: Math.max(lassoStart.x, newLassoEnd.x),
+      top: Math.min(lassoStart.y, newLassoEnd.y),
+      bottom: Math.max(lassoStart.y, newLassoEnd.y),
     };
 
-    // Only select if lasso has some size (not just a click)
-    if (lassoRect.right - lassoRect.left > 10 && lassoRect.bottom - lassoRect.top > 10) {
+    // Only select if lasso has some size
+    if (lassoRect.right - lassoRect.left > 5 && lassoRect.bottom - lassoRect.top > 5) {
       const boardRect = boardRef.current.getBoundingClientRect();
       const newSelectedCards = new Set<string>();
 
@@ -237,11 +220,15 @@ export function DuelPlayerArea({
 
       setSelectedCards(newSelectedCards);
     }
+  }, [isLassoing, lassoStart]);
 
+  const handleBoardMouseUp = useCallback(() => {
+    // Selection is already done in real-time during mouse move
+    // Just stop the lassoing state
     setIsLassoing(false);
     setLassoStart(null);
     setLassoEnd(null);
-  }, [isLassoing, lassoStart, lassoEnd]);
+  }, []);
 
   // Toggle card selection on click
   const handleCardSelect = useCallback((instanceId: string, e: React.MouseEvent) => {
@@ -362,7 +349,7 @@ export function DuelPlayerArea({
   } : null;
 
   return (
-    <div className="h-[30vh] flex flex-col bg-gray-900/50">
+    <div className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40">
       {/* Board area */}
       <div className="flex-1 p-2 flex gap-2 min-h-0">
         {/* Board - Center */}
@@ -467,7 +454,7 @@ export function DuelPlayerArea({
               />
             )}
 
-            <div className="flex flex-wrap gap-2 content-start min-h-full board-bg">
+            <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full board-bg`}>
               {nonLocationCards.map((card) => {
                 const isSelected = selectedCards.has(card.instanceId);
                 const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
@@ -486,21 +473,21 @@ export function DuelPlayerArea({
                       }
                     }}
                     className={`relative group/card ${
-                      isTargeted
-                        ? 'ring-2 ring-red-500 rounded-lg animate-pulse'
-                        : isSelected
+                      isSelected
                         ? 'ring-2 ring-purple-500 rounded-lg'
                         : ''
-                    }`}
+                    } ${card.isTapped ? 'z-0' : 'z-10'}`}
                     onClick={(e) => handleCardSelect(card.instanceId, e)}
                   >
                     <DuelCard
                       card={card}
                       size="large"
-                      cropped
+                      cropped={croppedCards}
+                      tapRotation={croppedCards ? 90 : 33}
                       hideLore={!showLoreOnCards}
-                      onClick={() => {
-                        if (selectedCards.size === 0) {
+                      onClick={(e) => {
+                        // Don't tap if CTRL/CMD is pressed (multi-select mode)
+                        if (selectedCards.size === 0 && !e?.ctrlKey && !e?.metaKey) {
                           onTapCard(card);
                         }
                       }}
@@ -543,7 +530,7 @@ export function DuelPlayerArea({
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
                           className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
-                          title="Add marker"
+                          title={t.duel.playerArea.addMarker}
                         >
                           <CircleDot className="w-3 h-3 text-white" />
                         </button>
@@ -560,7 +547,7 @@ export function DuelPlayerArea({
                               }
                             }}
                             className="bg-orange-700 hover:bg-orange-600 rounded-full p-1 shadow-lg transition-colors"
-                            title="Clear all markers"
+                            title={t.duel.playerArea.clearAllMarkers}
                           >
                             <Eraser className="w-3 h-3 text-white" />
                           </button>
@@ -568,16 +555,22 @@ export function DuelPlayerArea({
                         <button
                           onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
                           className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
-                          title="Discard"
+                          title={t.duel.playerArea.discard}
                         >
                           <Trash2 className="w-3 h-3 text-white" />
                         </button>
                       </div>
                     )}
+                    {/* Sonar targeting effect */}
                     {isTargeted && (
-                      <div className="absolute -top-1 -right-1 bg-red-500 rounded-full p-0.5 z-10">
-                        <Target className="w-3 h-3 text-white" />
-                      </div>
+                      <>
+                        <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
+                        <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
+                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
+                          <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                        </div>
+                      </>
                     )}
                     {isSelected && (
                       <div className="absolute -top-1 -left-1 bg-purple-500 rounded-full p-0.5 z-10">
@@ -615,9 +608,7 @@ export function DuelPlayerArea({
                         }
                       }}
                       className={`relative group/card flex-shrink-0 ${
-                        isTargeted
-                          ? 'ring-2 ring-red-500 rounded-lg animate-pulse'
-                          : isSelected
+                        isSelected
                           ? 'ring-2 ring-purple-500 rounded-lg'
                           : ''
                       }`}
@@ -643,7 +634,7 @@ export function DuelPlayerArea({
                           <button
                             onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
                             className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
-                            title="Add marker"
+                            title={t.duel.playerArea.addMarker}
                           >
                             <CircleDot className="w-3 h-3 text-white" />
                           </button>
@@ -659,7 +650,7 @@ export function DuelPlayerArea({
                                 }
                               }}
                               className="bg-orange-700 hover:bg-orange-600 rounded-full p-1 shadow-lg transition-colors"
-                              title="Clear all markers"
+                              title={t.duel.playerArea.clearAllMarkers}
                             >
                               <Eraser className="w-3 h-3 text-white" />
                             </button>
@@ -667,16 +658,22 @@ export function DuelPlayerArea({
                           <button
                             onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
                             className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
-                            title="Discard"
+                            title={t.duel.playerArea.discard}
                           >
                             <Trash2 className="w-3 h-3 text-white" />
                           </button>
                         </div>
                       )}
+                      {/* Sonar targeting effect */}
                       {isTargeted && (
-                        <div className="absolute -top-1 -right-1 bg-red-500 rounded-full p-0.5 z-10">
-                          <Target className="w-3 h-3 text-white" />
-                        </div>
+                        <>
+                          <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
+                          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
+                            <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                          </div>
+                        </>
                       )}
                     </div>
                   );
@@ -686,9 +683,30 @@ export function DuelPlayerArea({
             )}
           </div>
 
-          {/* Ink zone */}
-          <DuelInkZone
-            inkZone={playerState.inkZone}
+        </div>
+
+        {/* Right sidebar - End Turn & Ink */}
+        <div className="w-28 flex flex-col gap-2">
+          {/* End turn button - at the top */}
+          {!isSpectator && (
+            <button
+              onClick={onNextTurn}
+              disabled={!isMyTurn}
+              className={`w-full py-2 rounded text-sm font-medium flex items-center justify-center gap-1.5 ${
+                isMyTurn
+                  ? 'bg-green-600 text-white hover:bg-green-700'
+                  : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+              }`}
+              title={t.duel.playerArea.endTurnTooltip}
+            >
+              {t.duel.playerArea.endTurn}
+              <kbd className={`text-[10px] px-1.5 py-0.5 rounded ${isMyTurn ? 'bg-green-700/50' : 'bg-gray-600/50'}`}>E</kbd>
+            </button>
+          )}
+
+          {/* Ink Zone */}
+          <DuelInkSidebar
+            inkCards={playerState.inkZone}
             onTapCard={onTapCard}
             onQuickTap={() => {
               const untappedInk = playerState.inkZone.find(c => !c.isTapped);
@@ -717,122 +735,8 @@ export function DuelPlayerArea({
             onMoveToBoard={onMoveFromInkToBoard}
             onMoveToDeck={onMoveFromInkToDeck}
             inkedThisTurn={inkedThisTurn}
+            showLoreOnCards={showLoreOnCards}
           />
-        </div>
-
-        {/* Right sidebar - Deck & Discard */}
-        <div className="w-20 flex flex-col gap-2">
-          {/* Deck */}
-          <div className="relative" ref={deckMenuRef}>
-            <button
-              onClick={() => setShowDeckMenu(!showDeckMenu)}
-              className="w-full aspect-[2.5/3.5] bg-gray-800 rounded border-2 border-purple-900/50 hover:border-purple-500 transition-colors flex flex-col items-center justify-center relative overflow-hidden"
-            >
-              <img
-                src="/card-back.png"
-                alt="Deck"
-                className="absolute inset-0 w-full h-full object-cover opacity-30"
-              />
-              <div className="relative z-10 flex flex-col items-center">
-                <span className="text-2xl font-bold text-white">{playerState.deck.length}</span>
-              </div>
-            </button>
-
-            {/* Deck menu */}
-            {showDeckMenu && (
-              <div className="absolute right-full top-0 mr-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-10 w-40">
-                <button
-                  onClick={() => { onDraw(); setShowDeckMenu(false); }}
-                  disabled={playerState.deck.length === 0}
-                  className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between items-center"
-                >
-                  <span>{t.duel.playerArea.drawCard}</span>
-                  <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">D</kbd>
-                </button>
-                <button
-                  onClick={() => { onInkFromDeck(); setShowDeckMenu(false); }}
-                  disabled={playerState.deck.length === 0}
-                  className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center"
-                >
-                  <span>{t.duel.playerArea.inkFromDeck}</span>
-                  <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">B</kbd>
-                </button>
-                <button
-                  onClick={() => { onRevealTop(); setShowDeckMenu(false); }}
-                  disabled={playerState.deck.length === 0}
-                  className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center"
-                >
-                  <span>{t.duel.playerArea.revealTop}</span>
-                  <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">R</kbd>
-                </button>
-                <div className="border-t border-gray-700 px-3 py-2">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-400">{t.duel.playerArea.scry}</span>
-                      <input
-                        type="number"
-                        min="1"
-                        max={Math.min(10, playerState.deck.length)}
-                        value={scryCount}
-                        onChange={(e) => setScryCount(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-12 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-white text-sm"
-                      />
-                    </div>
-                    <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">1-9</kbd>
-                  </div>
-                  <button
-                    onClick={() => { onStartScry(scryCount); setShowDeckMenu(false); }}
-                    disabled={playerState.deck.length === 0}
-                    className="w-full px-2 py-1 text-sm bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50"
-                  >
-                    {t.duel.playerArea.lookAtCards.replace('{{count}}', String(scryCount))}
-                  </button>
-                </div>
-                <button
-                  onClick={() => { onShuffle(); setShowDeckMenu(false); }}
-                  className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 border-t border-gray-700 flex justify-between items-center"
-                >
-                  <span>{t.duel.playerArea.shuffleDeck}</span>
-                  <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">S</kbd>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Discard pile */}
-          <button
-            onClick={() => setShowDiscardPile(!showDiscardPile)}
-            className="w-full bg-gray-800 rounded border-2 border-red-900/50 hover:border-red-500 transition-colors flex flex-col items-center justify-center relative overflow-hidden"
-            style={{ paddingTop: '88%' }}
-          >
-            {playerState.discard.length > 0 ? (
-              <img
-                src={getCardImageUrl(playerState.discard[playerState.discard.length - 1], language)}
-                alt="Top of discard"
-                className="absolute inset-0 w-full rounded opacity-50"
-                style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
-              />
-            ) : null}
-            <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-              <Trash2 className="w-4 h-4 text-red-400" />
-              <span className="text-sm font-bold text-white">{playerState.discard.length}</span>
-            </div>
-          </button>
-
-          {/* End turn button */}
-          <button
-            onClick={onNextTurn}
-            disabled={!isMyTurn}
-            className={`w-full py-1.5 rounded text-xs font-medium flex items-center justify-center gap-1.5 ${
-              isMyTurn
-                ? 'bg-green-600 text-white hover:bg-green-700'
-                : 'bg-gray-700 text-gray-500 cursor-not-allowed'
-            }`}
-            title={t.duel.playerArea.endTurnTooltip}
-          >
-            {t.duel.playerArea.endTurn}
-            <kbd className={`text-[10px] px-1.5 py-0.5 rounded ${isMyTurn ? 'bg-green-700/50' : 'bg-gray-600/50'}`}>E</kbd>
-          </button>
         </div>
       </div>
 
@@ -846,8 +750,18 @@ export function DuelPlayerArea({
             setShowDiscardDeckSubmenu(false);
           }}
         >
-          <div className="bg-gray-800 rounded-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-gray-700" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-gray-700 relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => {
+                setShowDiscardPile(false);
+                setSelectedDiscardCard(null);
+                setShowDiscardDeckSubmenu(false);
+              }}
+              className="absolute top-4 right-4 p-1 text-gray-400 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex items-center justify-between mb-4 pr-8">
               <h3 className="text-xl font-bold text-white">{t.duel.playerArea.discardPile} ({playerState.discard.length})</h3>
               {selectedDiscardCard && (
                 <span className="text-sm text-purple-400">
@@ -877,7 +791,7 @@ export function DuelPlayerArea({
                     selectedDiscardCard?.instanceId === card.instanceId ? null : card
                   )}
                 >
-                  <DuelCard card={card} size="large" cropped isLocation={false} />
+                  <DuelCard card={card} size="large" cropped={croppedCards} isLocation={false} hideLore={!showLoreOnCards} />
                 </div>
               ))}
               {playerState.discard.length === 0 && (
@@ -1022,7 +936,7 @@ export function DuelPlayerArea({
           <img
             src={zoomCard.url}
             alt={t.duel.playerArea.cardZoom}
-            className="absolute max-h-[45vh] max-w-[45vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
+            className="absolute max-h-[65vh] max-w-[65vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
             style={{
               left: `calc(50% + ${zoomPosition.x}px)`,
               top: `calc(50% + ${zoomPosition.y}px)`,

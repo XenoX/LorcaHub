@@ -13,7 +13,6 @@ import {
   Target,
   CircleDot,
   Layers2,
-  ArrowUpCircle,
   MapPin,
   MessageSquare,
   Trophy,
@@ -35,6 +34,10 @@ export interface DuelNotification {
 interface DuelNotificationBarProps {
   notifications: DuelNotification[];
   isMyTurn: boolean;
+  activePlayer?: 1 | 2;
+  isSpectator?: boolean;
+  player1Name?: string;
+  player2Name?: string;
 }
 
 // Map action type to icon
@@ -78,8 +81,12 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   REMOVE_MARKER: CircleDot,
   // Boost
   BOOST: Layers2,
+  BOOST_FROM_DECK: Layers2,
+  BOOST_FROM_HAND: Layers2,
+  BOOST_FROM_DISCARD: Layers2,
   // Alter
-  ALTER: ArrowUpCircle,
+  ALTER: Layers2,
+  ALTER_FROM_HAND: Layers2,
   // Location
   MOVE_TO_LOCATION: MapPin,
   LEAVE_LOCATION: MapPin,
@@ -128,9 +135,9 @@ const ACTION_COLORS: Record<string, string> = {
   // Reveal / Scry - Purple
   REVEAL_CARD: 'text-purple-400',
   SCRY: 'text-purple-400',
-  // Tap - Yellow
+  // Tap - Yellow / Untap - Green
   TAP_CARD: 'text-yellow-400',
-  UNTAP_CARD: 'text-yellow-400',
+  UNTAP_CARD: 'text-green-400',
   // Lore - Amber
   UPDATE_LORE: 'text-amber-400',
   // Markers - Orange
@@ -149,8 +156,8 @@ const ACTION_COLORS: Record<string, string> = {
   VICTORY: 'text-green-500',
   GAME_END: 'text-green-500',
   SURRENDER: 'text-red-500',
-  // Target board - Amber
-  TARGET_BOARD: 'text-amber-400',
+  // Target board - Orange
+  TARGET_BOARD: 'text-orange-400',
   // Turn - White
   NEXT_TURN: 'text-white',
   // Generic
@@ -185,8 +192,25 @@ function useResponsiveMaxVisible() {
   return maxVisible;
 }
 
+// Hook to detect tall screens (height >= 1024px)
+function useTallScreen() {
+  const [isTall, setIsTall] = useState(false);
+
+  useEffect(() => {
+    const updateIsTall = () => {
+      setIsTall(window.innerHeight >= 1024);
+    };
+
+    updateIsTall();
+    window.addEventListener('resize', updateIsTall);
+    return () => window.removeEventListener('resize', updateIsTall);
+  }, []);
+
+  return isTall;
+}
+
 // Card image thumbnail with portal-based hover preview
-function CardImagePreview({ imageUrl }: { imageUrl: string }) {
+function CardImagePreview({ imageUrl, isTall }: { imageUrl: string; isTall: boolean }) {
   const [isHovered, setIsHovered] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const thumbnailRef = useRef<HTMLDivElement>(null);
@@ -211,15 +235,17 @@ function CardImagePreview({ imageUrl }: { imageUrl: string }) {
     <>
       <div
         ref={thumbnailRef}
-        className="w-6 h-6 rounded overflow-hidden flex-shrink-0 cursor-pointer"
+        className={`${isTall ? 'w-7 h-7' : 'w-5 h-5'} rounded overflow-hidden flex-shrink-0 cursor-pointer`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
         <img
           src={imageUrl}
           alt=""
-          className="w-full"
-          style={{ height: '159%', objectFit: 'cover', objectPosition: 'top' }}
+          style={{
+            width: '100%',
+            marginTop: '-5%'
+          }}
         />
       </div>
       {isHovered && createPortal(
@@ -246,9 +272,18 @@ function CardImagePreview({ imageUrl }: { imageUrl: string }) {
 export function DuelNotificationBar({
   notifications,
   isMyTurn,
+  activePlayer = 1,
+  isSpectator = false,
+  player1Name = 'Player 1',
+  player2Name = 'Player 2',
 }: DuelNotificationBarProps) {
   const { t } = useLanguage();
+
+  // Get active player color and name
+  const activePlayerColor = activePlayer === 1 ? 'text-amber-400' : 'text-blue-400';
+  const activePlayerName = activePlayer === 1 ? player1Name : player2Name;
   const maxVisible = useResponsiveMaxVisible();
+  const isTall = useTallScreen();
   const containerRef = useRef<HTMLDivElement>(null);
   const notificationRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const prevPositions = useRef<Map<string, number>>(new Map());
@@ -302,7 +337,7 @@ export function DuelNotificationBar({
   return (
     <div
       ref={containerRef}
-      className={`h-12 flex items-center justify-center gap-2 px-4 relative overflow-hidden
+      className={`${isTall ? 'h-10 gap-2' : 'h-8 gap-1.5'} flex items-center justify-center px-4 relative overflow-hidden
         border-t-2 border-b-2 transition-all duration-500
         ${isMyTurn
           ? 'border-t-gray-700 border-b-emerald-500 shadow-[0_2px_15px_rgba(52,211,153,0.5)]'
@@ -310,14 +345,18 @@ export function DuelNotificationBar({
         }`}
     >
       {notifications.length === 0 ? (
-        <span className={`text-sm transition-colors duration-500 ${isMyTurn ? 'text-emerald-400/70' : 'text-purple-400/70'}`}>
-          {isMyTurn ? `— ${t.duel.turnOverlay.yourTurn} —` : `— ${t.duel.turnOverlay.opponentTurn} —`}
+        <span className={`${isTall ? 'text-sm' : 'text-xs'} transition-colors duration-500 ${activePlayerColor} opacity-80`}>
+          {isSpectator
+            ? `— ${t.duel.notificationBar?.turnOf?.replace('{{player}}', activePlayerName) || `Tour de ${activePlayerName}`} —`
+            : isMyTurn
+              ? `— ${t.duel.turnOverlay.yourTurn} —`
+              : `— ${t.duel.turnOverlay.opponentTurn} —`
+          }
         </span>
       ) : (
         visibleNotifications.map((notification, index) => {
           const Icon = ACTION_ICONS[notification.actionType] || MessageSquare;
           const iconColor = ACTION_COLORS[notification.actionType] || 'text-gray-400';
-          const borderColor = notification.playerNumber === 1 ? 'border-amber-400' : 'border-blue-400';
 
           // Check if this is the "exiting" notification (beyond maxVisible)
           const isExiting = index >= maxVisible;
@@ -332,24 +371,33 @@ export function DuelNotificationBar({
                   notificationRefs.current.delete(notification.id);
                 }
               }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-base border
+              className={`flex items-center ${isTall ? 'gap-2 px-3 py-1 text-base' : 'gap-1.5 px-2 py-0.5 text-sm'} rounded border-l-2
                 whitespace-nowrap
-                ${index === 0 ? 'bg-gray-700/90' : 'bg-gray-800/70'}
-                ${borderColor}`}
+                ${index === 0 ? 'bg-gray-700/80' : 'bg-gray-800/60'}
+                ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}
+                ${isExiting ? 'absolute pointer-events-none' : ''}`}
               style={{
                 opacity: isExiting ? 0 : 1,
                 transition: 'transform 500ms ease-out, opacity 500ms ease-out',
               }}
             >
-              {/* Action icon */}
-              <Icon className={`w-5 h-5 flex-shrink-0 ${iconColor}`} />
-
-              {/* Label */}
-              <span className="text-white">{notification.label}</span>
+              {/* Action icon - special handling for color markers */}
+              {notification.actionType === 'ADD_COLOR_MARKER' ? (
+                <div
+                  className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} rounded-full flex-shrink-0`}
+                  style={{ backgroundColor: notification.label }}
+                />
+              ) : (
+                <>
+                  <Icon className={`${isTall ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 ${iconColor}`} />
+                  {/* Label */}
+                  <span className="text-white">{notification.label}</span>
+                </>
+              )}
 
               {/* Card image with hover preview */}
               {notification.imageUrl && (
-                <CardImagePreview imageUrl={notification.imageUrl} />
+                <CardImagePreview imageUrl={notification.imageUrl} isTall={isTall} />
               )}
             </div>
           );

@@ -39,8 +39,23 @@ export const duel = {
     statusStartingHands: 'Starthände',
     statusMulligan: 'Mulligan',
     statusInProgress: 'Läuft',
+    statusBetweenGames: 'Zwischen Spielen',
     statusCompleted: 'Abgeschlossen',
     statusAbandoned: 'Abgebrochen',
+    // Match format
+    matchFormat: 'Match-Format',
+    matchFormatDesc: 'Anzahl der Spiele um das Match zu gewinnen',
+    bo1: 'Best of 1',
+    bo3: 'Best of 3',
+    bo5: 'Best of 5',
+    matchScore: 'Match-Ergebnis',
+    gameNumber: 'Spiel {{number}}',
+    // Game history details
+    showDetails: 'Details anzeigen',
+    hideDetails: 'Details ausblenden',
+    game: 'Spiel',
+    started: 'begann',
+    surrender: 'Aufgabe',
   },
 
   // Toss (who goes first)
@@ -61,6 +76,7 @@ export const duel = {
     resultManual: 'Vom Gastgeber gewählt',
     resultAnnounced: 'Der erste Spieler wurde entschieden!',
     startingGame: 'Spiel wird gestartet...',
+    backToDeckSelection: 'Zurück zur Deckauswahl',
   },
 
   // Room page
@@ -75,6 +91,7 @@ export const duel = {
     copyCode: 'Code kopieren',
     spectatorsAllowed: 'Zuschauer erlaubt',
     noSpectators: 'Keine Zuschauer',
+    spectators: 'Zuschauer',
     watching: 'schauen zu',
     host: 'Host',
     guest: 'Gast',
@@ -104,6 +121,7 @@ export const duel = {
     shareCodePrompt: 'Teile diesen Code, um einen Spieler einzuladen',
     cancel: 'Abbrechen',
     bothReady: 'Beide Spieler bereit!',
+    deckChanged: 'Anderes Deck als im vorherigen Spiel',
   },
 
   // Header
@@ -119,6 +137,7 @@ export const duel = {
     history: 'Verlauf',
     menu: 'Menü',
     declareVictory: 'Sieg erklären',
+    declareDraw: 'Unentschieden erklären',
     surrender: 'Aufgeben',
     surrenderConfirm: 'Aufgeben?',
     surrenderDesc: 'Bist du sicher, dass du aufgeben möchtest? Dein Gegner gewinnt das Spiel.',
@@ -187,6 +206,8 @@ export const duel = {
     toHand: 'Auf die Hand',
     toInk: 'Zur Tinte',
     addMarker: 'Marker hinzufügen',
+    clearAllMarkers: 'Alle Marker löschen',
+    discard: 'Ablegen',
     clearMarkers: 'Marker löschen',
     clearSelection: 'Auswahl aufheben',
     lastPlayed: 'Zuletzt gespielt',
@@ -215,16 +236,20 @@ export const duel = {
   // Opponent area
   opponentArea: {
     waiting: 'Warten auf Gegner...',
+    waitingPlayer: 'Warten auf {{player}}...',
     choose: 'Wählen',
     hand: 'Hand:',
     emptyHand: 'Leere Hand',
     deck: 'Deck',
     discard: 'Ablagestapel',
     boardEmpty: 'Gegnerisches Spielfeld ist leer',
+    boardEmptyPlayer: 'Spielfeld von {{player}} ist leer',
     lastPlayed: 'Zuletzt gespielt',
     revealed: 'Aufgedeckt',
     discardPile: 'Ablagestapel des Gegners',
+    discardPilePlayer: 'Ablagestapel von {{player}}',
     target: 'Ziel',
+    chooseCards: '{{count}} Karte(n) wählen',
     chooseFromHand: 'Karten aus der Hand des Gegners wählen',
     chooseFromBoard: 'Karten vom Spielfeld des Gegners wählen',
     contextInk: 'Tinte',
@@ -236,6 +261,7 @@ export const duel = {
 
   // Ink zone
   inkZone: {
+    ink: 'Tinte',
     noInk: 'Keine Tinte',
     title: 'Tinte (Rechtsklick für Optionen)',
     revealInk: 'Tintenkarten dem Gegner zeigen',
@@ -252,6 +278,7 @@ export const duel = {
     // Revealed ink modal
     yourRevealedInkCards: 'Deine aufgedeckten Tintenkarten ({{count}})',
     opponentRevealedInkCards: 'Aufgedeckte Tintenkarten des Gegners ({{count}})',
+    playerRevealedInkCards: 'Aufgedeckte Tintenkarten von {{player}} ({{count}})',
     clickToSelectCard: 'Klicke auf eine Karte, um sie auszuwählen, dann wähle eine Aktion',
     moveCardTo: '{{card}} verschieben nach:',
     hand: 'Hand',
@@ -262,6 +289,11 @@ export const duel = {
     bottom: 'Unten',
     shuffleIn: 'Einmischen',
     cancel: 'Abbrechen',
+    cardSelected: 'Karte ausgewählt',
+    moveSelectedCardTo: 'Ausgewählte Karte verschieben nach:',
+    revealInkConfirm: 'Tintenkarten aufdecken?',
+    revealInkDesc: 'Dadurch werden alle deine Tintenkarten deinem Gegner und den Zuschauern gezeigt.',
+    revealInkConfirmBtn: 'Aufdecken',
   },
 
   // Chat
@@ -269,6 +301,12 @@ export const duel = {
     noMessages: 'Noch keine Nachrichten. Starte die Unterhaltung!',
     placeholder: 'Nachricht eingeben...',
     spectatorCantSend: 'Zuschauer können keine Nachrichten senden',
+    visibleToSpectators: 'Nachrichten sind für Zuschauer sichtbar',
+  },
+
+  // Notification bar
+  notificationBar: {
+    turnOf: '{{player}} ist am Zug',
   },
 
   // Scry panel
@@ -299,24 +337,49 @@ export const duel = {
     selectCardHint: 'Klicke auf eine Karte um sie auszuwählen',
     topHint: 'Linke Karte = oben auf dem Deck',
     bottomHint: 'Linke Karte = unten im Deck',
+    viewBoard: 'Board anzeigen',
+    returnToScry: 'Zurück zu Scry',
   },
 
   // Victory modal
   victory: {
     title: 'Sieg erklärt!',
-    description: 'Spieler {{player}} hat den Sieg erklärt. Bestätigst du?',
+    description: '{{player}} hat den Sieg erklärt. Bestätigst du?',
     reject: 'Ablehnen',
     confirm: 'Bestätigen',
     rejectInfo: 'Bei Ablehnung wird das Spiel fortgesetzt.',
+    rejected: 'Sieg abgelehnt',
+  },
+
+  // Draw modal
+  draw: {
+    title: 'Unentschieden vorgeschlagen',
+    description: '{{player}} schlägt ein Unentschieden vor. Akzeptierst du?',
+    reject: 'Ablehnen',
+    confirm: 'Akzeptieren',
+    rejectInfo: 'Bei Ablehnung wird das Spiel fortgesetzt.',
+    button: 'Unentschieden erklären',
+    result: 'Unentschieden',
+    pending: 'Warten auf Bestätigung des Gegners...',
+    rejected: 'Unentschieden abgelehnt',
   },
 
   // Game end screen
   gameEnd: {
     victory: 'Sieg!',
     defeat: 'Niederlage',
+    draw: 'Unentschieden',
     surrenderReason: 'Spiel durch Aufgabe beendet',
     completedReason: 'Spiel beendet',
+    drawReason: 'Spiel endete unentschieden',
     backToLobby: 'Zurück zur Lobby',
+    nextGame: 'Nächstes Spiel',
+    matchScore: 'Match-Ergebnis',
+    matchComplete: 'Match beendet',
+    matchVictory: 'Match gewonnen!',
+    matchDefeat: 'Match verloren',
+    matchDraw: 'Match unentschieden',
+    deckChanged: '{{player}} hat das Deck gewechselt',
   },
 
   // Mulligan modal
@@ -333,6 +396,7 @@ export const duel = {
     mulliganAndStart: 'Mulligan & Starten',
     confirmReady: 'Bereit',
     gameStarting: 'Start in',
+    bothReady: 'Beide Spieler sind bereit!',
   },
 
   // Starting hand modal
@@ -425,6 +489,9 @@ export const duel = {
     declaredVictory: 'hat den Sieg erklärt',
     confirmedVictory: 'hat den Sieg bestätigt',
     rejectedVictory: 'hat die Siegeserklärung abgelehnt',
+    declaredDraw: 'hat ein Unentschieden vorgeschlagen',
+    confirmedDraw: 'hat das Unentschieden akzeptiert',
+    rejectedDraw: 'hat das Unentschieden abgelehnt',
     boostedFromDeck: 'hat {{card}} vom Deck geboostet',
     boostedFromHand: 'hat {{card}} von der Hand geboostet',
     boostedFromDiscard: 'hat {{card}} vom Ablagestapel geboostet',
@@ -455,6 +522,8 @@ export const duel = {
     displaySection: 'Anzeige',
     showLoreOnCards: 'Lore auf Karten anzeigen',
     showLoreOnCardsDesc: 'Zeigt den Lore-Wert auf Charakterkarten auf dem Spielfeld an',
+    croppedCards: 'Karten beschnitten',
+    croppedCardsDesc: 'Zeigt nur den oberen Teil der Karten.',
   },
 
   // Keyboard shortcuts modal
@@ -465,6 +534,7 @@ export const duel = {
     inkManagement: 'Tintenverwaltung',
     cardActions: 'Kartenaktionen',
     gameActions: 'Spielaktionen',
+    panelActions: 'Panels',
     scryActions: 'Hellsehen (Karten ansehen)',
     handActions: 'Handkartenaktionen',
     scryModalActions: 'Scry-Modal Aktionen',
@@ -483,6 +553,8 @@ export const duel = {
       inkFromDeck: 'Tinte vom Deck',
       revealTop: 'Oberste aufdecken',
       shuffleDeck: 'Deck mischen',
+      toggleChat: 'Chat umschalten',
+      toggleHistory: 'Verlauf umschalten',
       scry1: 'Hellsehen 1',
       scry2: 'Hellsehen 2',
       scry3: 'Hellsehen 3',
@@ -520,6 +592,8 @@ export const duel = {
       inkFromDeck: 'Die oberste Karte tinten (blind)',
       revealTop: 'Die oberste Karte aufdecken',
       shuffleDeck: 'Dein Deck mischen',
+      toggleChat: 'Chat-Panel öffnen/schließen',
+      toggleHistory: 'Verlauf-Panel öffnen/schließen',
       scry1: 'Oberste 1 Karte ansehen',
       scry2: 'Oberste 2 Karten ansehen',
       scry3: 'Oberste 3 Karten ansehen',
@@ -605,12 +679,18 @@ export const duel = {
     host: 'Gastgeber',
     guest: 'Gast',
     roomClosed: 'Der Raum wurde vom Gastgeber geschlossen',
+    drawRejected: 'Unentschieden-Vorschlag wurde abgelehnt',
+    drawClaimed: '{{player}} schlägt ein Unentschieden vor',
+    gameEndedDraw: 'Spiel endete unentschieden',
+    nextGameReady: 'Nächstes Spiel bereit - Spiel {{number}}',
+    deckChangedBy: '{{player}} hat das Deck gewechselt',
   },
 
   // Turn overlay animations
   turnOverlay: {
     yourTurn: 'DU BIST DRAN',
     opponentTurn: 'GEGNER IST DRAN',
+    playerTurn: '{{player}} IST DRAN',
   },
 
   // Notification bar labels (short)
@@ -643,5 +723,8 @@ export const duel = {
     boost: 'Boost',
     alter: 'Verändern',
     location: 'Ort',
+    revealFromDeck: 'Deck',
+    revealFromHand: 'Hand',
+    revealFromScry: 'Scry',
   },
 };

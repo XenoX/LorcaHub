@@ -18,12 +18,14 @@ export interface StateUpdate {
   activePlayer?: number;
   phase?: string;
   victoryClaimBy?: number | null;
+  drawClaimBy?: number | null;
 }
 
 export interface ChatMessage {
   id: string;
   senderId: string;
   senderName: string;
+  senderAvatar: string | null;
   content: string;
   createdAt: Date;
 }
@@ -233,13 +235,15 @@ export class DuelSocketService {
     roomId: string,
     playerNumber: 1 | 2,
     card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string },
-    context: string
+    context: string,
+    handIndex?: number
   ): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:card-revealed', {
       playerNumber,
       card,
       context,
+      handIndex,
     });
   }
 
@@ -360,17 +364,79 @@ export class DuelSocketService {
   }
 
   /**
-   * Emit game completed
+   * Emit game completed (single game result)
    */
   static emitGameCompleted(
     roomId: string,
     winnerId: string | null,
-    reason: 'surrender' | 'victory_confirmed' | 'timeout'
+    reason: 'surrender' | 'victory_confirmed' | 'timeout' | 'draw'
   ): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:game-completed', {
       winnerId,
       reason,
+    });
+  }
+
+  /**
+   * Emit game result with match score (for BO3/BO5)
+   */
+  static emitGameResult(
+    roomId: string,
+    gameWinnerId: string | null,
+    reason: 'surrender' | 'victory_confirmed' | 'draw',
+    matchScore: { player1Wins: number; player2Wins: number; draws: number },
+    matchComplete: boolean,
+    matchWinnerId: string | null
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:game-result', {
+      gameWinnerId,
+      reason,
+      matchScore,
+      matchComplete,
+      matchWinnerId,
+    });
+  }
+
+  /**
+   * Emit draw claimed (player declares draw)
+   */
+  static emitDrawClaimed(roomId: string, claimedBy: 1 | 2): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:draw-claimed', { claimedBy });
+  }
+
+  /**
+   * Emit draw response
+   */
+  static emitDrawResponse(roomId: string, confirmed: boolean): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:draw-response', { confirmed });
+  }
+
+  /**
+   * Emit next game ready (for BO3/BO5 matches)
+   */
+  static emitNextGameReady(roomId: string, gameNumber: number): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:next-game-ready', { gameNumber });
+  }
+
+  /**
+   * Emit deck changed notification (between games)
+   */
+  static emitDeckChanged(
+    roomId: string,
+    playerNumber: 1 | 2,
+    playerId: string,
+    deckInfo: { id: string; name: string; colors: string[] }
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:deck-changed', {
+      playerNumber,
+      playerId,
+      deck: deckInfo,
     });
   }
 
@@ -395,7 +461,7 @@ export class DuelSocketService {
    */
   static emitSpectatorJoined(
     roomId: string,
-    spectator: { id: string; username: string | null }
+    spectator: { id: string; username: string | null; discordUsername: string | null }
   ): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:spectator-joined', { spectator });
@@ -407,6 +473,23 @@ export class DuelSocketService {
   static emitSpectatorLeft(roomId: string, spectatorId: string): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:spectator-left', { spectatorId });
+  }
+
+  /**
+   * Emit player connection status change
+   */
+  static emitPlayerConnectionStatus(
+    roomId: string,
+    playerId: string,
+    playerNumber: 1 | 2,
+    isConnected: boolean
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:player-connection-status', {
+      playerId,
+      playerNumber,
+      isConnected,
+    });
   }
 
   /**

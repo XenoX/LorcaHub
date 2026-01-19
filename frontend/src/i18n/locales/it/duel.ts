@@ -39,8 +39,23 @@ export const duel = {
     statusStartingHands: 'Mani iniziali',
     statusMulligan: 'Mulligan',
     statusInProgress: 'In corso',
+    statusBetweenGames: 'Tra le partite',
     statusCompleted: 'Completato',
     statusAbandoned: 'Abbandonato',
+    // Match format
+    matchFormat: 'Formato match',
+    matchFormatDesc: 'Numero di partite per vincere il match',
+    bo1: 'Best of 1',
+    bo3: 'Best of 3',
+    bo5: 'Best of 5',
+    matchScore: 'Punteggio match',
+    gameNumber: 'Partita {{number}}',
+    // Game history details
+    showDetails: 'Mostra dettagli',
+    hideDetails: 'Nascondi dettagli',
+    game: 'Partita',
+    started: 'ha iniziato',
+    surrender: 'resa',
   },
 
   // Toss (who goes first)
@@ -61,6 +76,7 @@ export const duel = {
     resultManual: 'Scelto dall\'host',
     resultAnnounced: 'Il primo giocatore è stato deciso!',
     startingGame: 'Avvio della partita...',
+    backToDeckSelection: 'Torna alla selezione del mazzo',
   },
 
   // Room page
@@ -75,6 +91,7 @@ export const duel = {
     copyCode: 'Copia codice',
     spectatorsAllowed: 'Spettatori ammessi',
     noSpectators: 'Nessun spettatore',
+    spectators: 'Spettatori',
     watching: 'stanno guardando',
     host: 'Host',
     guest: 'Ospite',
@@ -104,6 +121,7 @@ export const duel = {
     shareCodePrompt: 'Condividi questo codice per invitare un giocatore',
     cancel: 'Annulla',
     bothReady: 'Entrambi i giocatori pronti!',
+    deckChanged: 'Mazzo diverso dalla partita precedente',
   },
 
   // Header
@@ -119,6 +137,7 @@ export const duel = {
     history: 'Cronologia',
     menu: 'Menu',
     declareVictory: 'Dichiara vittoria',
+    declareDraw: 'Dichiara pareggio',
     surrender: 'Arrenditi',
     surrenderConfirm: 'Arrendersi?',
     surrenderDesc: 'Sei sicuro di volerti arrendere? Il tuo avversario vincerà la partita.',
@@ -187,6 +206,8 @@ export const duel = {
     toHand: 'In mano',
     toInk: 'All\'inchiostro',
     addMarker: 'Aggiungi segnalino',
+    clearAllMarkers: 'Rimuovi tutti i segnalini',
+    discard: 'Scarta',
     clearMarkers: 'Rimuovi segnalini',
     clearSelection: 'Annulla selezione',
     lastPlayed: 'Ultima giocata',
@@ -215,16 +236,20 @@ export const duel = {
   // Opponent area
   opponentArea: {
     waiting: 'In attesa dell\'avversario...',
+    waitingPlayer: 'In attesa di {{player}}...',
     choose: 'Scegli',
     hand: 'Mano:',
     emptyHand: 'Mano vuota',
     deck: 'Mazzo',
     discard: 'Scarti',
     boardEmpty: 'Il campo dell\'avversario è vuoto',
+    boardEmptyPlayer: 'Il campo di {{player}} è vuoto',
     lastPlayed: 'Ultima giocata',
     revealed: 'Rivelata',
     discardPile: 'Scarti dell\'avversario',
+    discardPilePlayer: 'Scarti di {{player}}',
     target: 'Bersaglio',
+    chooseCards: 'Scegli {{count}} carta/e',
     chooseFromHand: 'Scegli carte dalla mano dell\'avversario',
     chooseFromBoard: 'Scegli carte dal campo dell\'avversario',
     contextInk: 'Inchiostro',
@@ -236,6 +261,7 @@ export const duel = {
 
   // Ink zone
   inkZone: {
+    ink: 'Inchiostro',
     noInk: 'Nessun inchiostro',
     title: 'Inchiostro (clic destro per opzioni)',
     revealInk: 'Rivela carte inchiostro all\'avversario',
@@ -252,6 +278,7 @@ export const duel = {
     // Revealed ink modal
     yourRevealedInkCards: 'Le tue carte inchiostro rivelate ({{count}})',
     opponentRevealedInkCards: 'Carte inchiostro rivelate dell\'avversario ({{count}})',
+    playerRevealedInkCards: 'Carte inchiostro rivelate di {{player}} ({{count}})',
     clickToSelectCard: 'Clicca su una carta per selezionarla, poi scegli un\'azione',
     moveCardTo: 'Sposta {{card}} in:',
     hand: 'Mano',
@@ -262,6 +289,11 @@ export const duel = {
     bottom: 'Sotto',
     shuffleIn: 'Mischia',
     cancel: 'Annulla',
+    cardSelected: 'Carta selezionata',
+    moveSelectedCardTo: 'Sposta la carta selezionata in:',
+    revealInkConfirm: 'Rivelare le carte inchiostro?',
+    revealInkDesc: 'Questo rivelerà tutte le tue carte inchiostro al tuo avversario e agli spettatori.',
+    revealInkConfirmBtn: 'Rivela',
   },
 
   // Chat
@@ -269,6 +301,12 @@ export const duel = {
     noMessages: 'Nessun messaggio ancora. Inizia la conversazione!',
     placeholder: 'Scrivi un messaggio...',
     spectatorCantSend: 'Gli spettatori non possono inviare messaggi',
+    visibleToSpectators: 'I messaggi sono visibili agli spettatori',
+  },
+
+  // Notification bar
+  notificationBar: {
+    turnOf: 'Turno di {{player}}',
   },
 
   // Scry panel
@@ -299,24 +337,49 @@ export const duel = {
     selectCardHint: 'Clicca su una carta per selezionarla',
     topHint: 'Carta a sinistra = cima del mazzo',
     bottomHint: 'Carta a sinistra = fondo del mazzo',
+    viewBoard: 'Vedi il campo',
+    returnToScry: 'Torna a Scry',
   },
 
   // Victory modal
   victory: {
     title: 'Vittoria dichiarata!',
-    description: 'Il giocatore {{player}} ha dichiarato vittoria. Confermi?',
+    description: '{{player}} ha dichiarato vittoria. Confermi?',
     reject: 'Rifiuta',
     confirm: 'Conferma',
     rejectInfo: 'Se rifiuti, la partita continuerà.',
+    rejected: 'Vittoria rifiutata',
+  },
+
+  // Draw modal
+  draw: {
+    title: 'Pareggio proposto',
+    description: '{{player}} propone un pareggio. Accetti?',
+    reject: 'Rifiuta',
+    confirm: 'Accetta',
+    rejectInfo: 'Se rifiuti, la partita continuerà.',
+    button: 'Dichiara pareggio',
+    result: 'Pareggio',
+    pending: "In attesa della conferma dell'avversario...",
+    rejected: 'Pareggio rifiutato',
   },
 
   // Game end screen
   gameEnd: {
     victory: 'Vittoria!',
     defeat: 'Sconfitta',
+    draw: 'Pareggio',
     surrenderReason: 'Partita terminata per resa',
     completedReason: 'Partita completata',
+    drawReason: 'Partita terminata in pareggio',
     backToLobby: 'Torna alla lobby',
+    nextGame: 'Prossima partita',
+    matchScore: 'Punteggio match',
+    matchComplete: 'Match completato',
+    matchVictory: 'Match vinto!',
+    matchDefeat: 'Match perso',
+    matchDraw: 'Match pari',
+    deckChanged: '{{player}} ha cambiato mazzo',
   },
 
   // Mulligan modal
@@ -333,6 +396,7 @@ export const duel = {
     mulliganAndStart: 'Mulligan e Inizia',
     confirmReady: 'Pronto',
     gameStarting: 'Inizio tra',
+    bothReady: 'Entrambi i giocatori sono pronti!',
   },
 
   // Starting hand modal
@@ -425,6 +489,9 @@ export const duel = {
     declaredVictory: 'ha dichiarato vittoria',
     confirmedVictory: 'ha confermato la vittoria',
     rejectedVictory: 'ha rifiutato la dichiarazione di vittoria',
+    declaredDraw: 'ha proposto un pareggio',
+    confirmedDraw: 'ha accettato il pareggio',
+    rejectedDraw: 'ha rifiutato il pareggio',
     boostedFromDeck: 'ha potenziato {{card}} dal mazzo',
     boostedFromHand: 'ha potenziato {{card}} dalla mano',
     boostedFromDiscard: 'ha potenziato {{card}} dagli scarti',
@@ -455,6 +522,8 @@ export const duel = {
     displaySection: 'Visualizzazione',
     showLoreOnCards: 'Mostra Lore sulle carte',
     showLoreOnCardsDesc: 'Visualizza il valore di Lore sulle carte personaggio sul tabellone',
+    croppedCards: 'Carte ritagliate',
+    croppedCardsDesc: 'Mostra solo la parte superiore delle carte.',
   },
 
   // Keyboard shortcuts modal
@@ -465,6 +534,7 @@ export const duel = {
     inkManagement: 'Gestione inchiostro',
     cardActions: 'Azioni carte',
     gameActions: 'Azioni di gioco',
+    panelActions: 'Pannelli',
     scryActions: 'Scrutare (Guarda carte)',
     handActions: 'Azioni carte in mano',
     scryModalActions: 'Azioni modale scrutare',
@@ -483,6 +553,8 @@ export const duel = {
       inkFromDeck: 'Inchiostro dal mazzo',
       revealTop: 'Rivela cima',
       shuffleDeck: 'Mischia mazzo',
+      toggleChat: 'Attiva/disattiva chat',
+      toggleHistory: 'Attiva/disattiva cronologia',
       scry1: 'Scrutare 1',
       scry2: 'Scrutare 2',
       scry3: 'Scrutare 3',
@@ -520,6 +592,8 @@ export const duel = {
       inkFromDeck: 'Inchiostro la carta in cima (alla cieca)',
       revealTop: 'Rivela la carta in cima al mazzo',
       shuffleDeck: 'Mischia il tuo mazzo',
+      toggleChat: 'Apri/chiudi pannello chat',
+      toggleHistory: 'Apri/chiudi pannello cronologia',
       scry1: 'Guarda 1 carta in cima',
       scry2: 'Guarda le 2 carte in cima',
       scry3: 'Guarda le 3 carte in cima',
@@ -605,12 +679,18 @@ export const duel = {
     host: 'host',
     guest: 'ospite',
     roomClosed: 'La stanza è stata chiusa dall\'host',
+    drawRejected: 'La proposta di pareggio è stata rifiutata',
+    drawClaimed: '{{player}} propone un pareggio',
+    gameEndedDraw: 'La partita è finita in pareggio',
+    nextGameReady: 'Prossima partita pronta - Partita {{number}}',
+    deckChangedBy: '{{player}} ha cambiato il mazzo',
   },
 
   // Turn overlay animations
   turnOverlay: {
     yourTurn: 'TOCCA A TE',
     opponentTurn: 'TURNO AVVERSARIO',
+    playerTurn: 'TURNO DI {{player}}',
   },
 
   // Notification bar labels (short)
@@ -643,5 +723,8 @@ export const duel = {
     boost: 'Boost',
     alter: 'Altera',
     location: 'Luogo',
+    revealFromDeck: 'Mazzo',
+    revealFromHand: 'Mano',
+    revealFromScry: 'Scry',
   },
 };

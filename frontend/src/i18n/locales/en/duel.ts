@@ -26,6 +26,11 @@ export const duel = {
     wentSecond: '2nd',
     // Create modal
     format: 'Format',
+    matchFormat: 'Match Format',
+    matchFormatDesc: 'Number of games to win the match',
+    bo1: 'Best of 1',
+    bo3: 'Best of 3',
+    bo5: 'Best of 5',
     allowSpectators: 'Allow Spectators',
     allowSpectatorsDesc: 'Let others watch the game',
     showHandsToSpectators: 'Show Hands to Spectators',
@@ -39,8 +44,18 @@ export const duel = {
     statusStartingHands: 'Starting Hands',
     statusMulligan: 'Mulligan',
     statusInProgress: 'In Progress',
+    statusBetweenGames: 'Between Games',
     statusCompleted: 'Completed',
     statusAbandoned: 'Abandoned',
+    // Match scoring
+    gameNumber: 'Game {{number}}',
+    matchScore: 'Match Score',
+    // Game history details
+    showDetails: 'Show details',
+    hideDetails: 'Hide details',
+    game: 'Game',
+    started: 'started',
+    surrender: 'surrender',
   },
 
   // Toss (who goes first)
@@ -61,6 +76,7 @@ export const duel = {
     resultManual: 'Chosen by host',
     resultAnnounced: 'First player has been decided!',
     startingGame: 'Starting game...',
+    backToDeckSelection: 'Back to deck selection',
   },
 
   // Room page
@@ -75,6 +91,7 @@ export const duel = {
     copyCode: 'Copy code',
     spectatorsAllowed: 'Spectators allowed',
     noSpectators: 'No spectators',
+    spectators: 'Spectators',
     watching: 'watching',
     host: 'Host',
     guest: 'Guest',
@@ -104,6 +121,7 @@ export const duel = {
     shareCodePrompt: 'Share this code to invite a player',
     cancel: 'Cancel',
     bothReady: 'Both players ready!',
+    deckChanged: 'Different deck from previous game',
   },
 
   // Header
@@ -119,6 +137,7 @@ export const duel = {
     history: 'History',
     menu: 'Menu',
     declareVictory: 'Declare Victory',
+    declareDraw: 'Declare Draw',
     surrender: 'Surrender',
     surrenderConfirm: 'Surrender?',
     surrenderDesc: 'Are you sure you want to surrender? Your opponent will win the game.',
@@ -187,6 +206,8 @@ export const duel = {
     toHand: 'To Hand',
     toInk: 'To Ink',
     addMarker: 'Add Marker',
+    clearAllMarkers: 'Clear all markers',
+    discard: 'Discard',
     clearMarkers: 'Clear Markers',
     clearSelection: 'Clear selection',
     lastPlayed: 'Last played',
@@ -215,16 +236,20 @@ export const duel = {
   // Opponent area
   opponentArea: {
     waiting: 'Waiting for opponent...',
+    waitingPlayer: 'Waiting for {{player}}...',
     choose: 'Choose',
     hand: 'Hand:',
     emptyHand: 'Empty hand',
     deck: 'Deck',
     discard: 'Discard',
     boardEmpty: "Opponent's board is empty",
+    boardEmptyPlayer: "{{player}}'s board is empty",
     lastPlayed: 'Last played',
     revealed: 'Revealed',
     discardPile: "Opponent's Discard Pile",
+    discardPilePlayer: "{{player}}'s Discard Pile",
     target: 'Target',
+    chooseCards: 'Choose {{count}} card(s)',
     chooseFromHand: "Choose cards from opponent's hand",
     chooseFromBoard: "Choose cards from opponent's board",
     contextInk: 'Ink',
@@ -236,6 +261,7 @@ export const duel = {
 
   // Ink zone
   inkZone: {
+    ink: 'Ink',
     noInk: 'No ink',
     title: 'Ink (right-click for options)',
     revealInk: 'Reveal ink cards to opponent',
@@ -252,6 +278,7 @@ export const duel = {
     // Revealed ink modal
     yourRevealedInkCards: 'Your Revealed Ink Cards ({{count}})',
     opponentRevealedInkCards: "Opponent's Revealed Ink Cards ({{count}})",
+    playerRevealedInkCards: "{{player}}'s Revealed Ink Cards ({{count}})",
     clickToSelectCard: 'Click on a card to select it, then choose an action',
     moveCardTo: 'Move {{card}} to:',
     hand: 'Hand',
@@ -262,6 +289,11 @@ export const duel = {
     bottom: 'Bottom',
     shuffleIn: 'Shuffle in',
     cancel: 'Cancel',
+    cardSelected: 'Card selected',
+    moveSelectedCardTo: 'Move selected card to:',
+    revealInkConfirm: 'Reveal ink cards?',
+    revealInkDesc: 'This will reveal all your ink cards to your opponent and spectators.',
+    revealInkConfirmBtn: 'Reveal',
   },
 
   // Chat
@@ -269,6 +301,12 @@ export const duel = {
     noMessages: 'No messages yet. Start the conversation!',
     placeholder: 'Type a message...',
     spectatorCantSend: 'Spectators cannot send messages',
+    visibleToSpectators: 'Messages are visible to spectators',
+  },
+
+  // Notification bar
+  notificationBar: {
+    turnOf: "{{player}}'s turn",
   },
 
   // Scry panel
@@ -299,24 +337,49 @@ export const duel = {
     selectCardHint: 'Click a card to select it',
     topHint: 'Left card = top of deck',
     bottomHint: 'Left card = bottom of deck',
+    viewBoard: 'View board',
+    returnToScry: 'Return to Scry',
   },
 
   // Victory modal
   victory: {
     title: 'Victory Claimed!',
-    description: 'Player {{player}} has declared victory. Do you confirm?',
+    description: '{{player}} has declared victory. Do you confirm?',
     reject: 'Reject',
     confirm: 'Confirm',
     rejectInfo: 'If you reject, the game will continue.',
+    rejected: 'Victory rejected',
+  },
+
+  // Draw modal
+  draw: {
+    title: 'Draw Proposed',
+    description: '{{player}} proposes a draw. Do you accept?',
+    reject: 'Decline',
+    confirm: 'Accept',
+    rejectInfo: 'If you decline, the game will continue.',
+    button: 'Declare Draw',
+    result: 'Draw',
+    pending: 'Waiting for opponent to confirm draw...',
+    rejected: 'Draw rejected',
   },
 
   // Game end screen
   gameEnd: {
     victory: 'Victory!',
     defeat: 'Defeat',
+    draw: 'Draw',
     surrenderReason: 'Game ended by surrender',
     completedReason: 'Game completed',
+    drawReason: 'Game ended in a draw',
     backToLobby: 'Back to Lobby',
+    nextGame: 'Next Game',
+    matchScore: 'Match Score',
+    matchComplete: 'Match Complete',
+    matchVictory: 'Match Won!',
+    matchDefeat: 'Match Lost',
+    matchDraw: 'Match Tied',
+    deckChanged: '{{player}} changed their deck',
   },
 
   // Mulligan modal
@@ -333,6 +396,7 @@ export const duel = {
     mulliganAndStart: 'Mulligan & Start',
     confirmReady: 'Ready',
     gameStarting: 'Starting in',
+    bothReady: 'Both players are ready!',
   },
 
   // Starting hand modal
@@ -425,6 +489,9 @@ export const duel = {
     declaredVictory: 'declared victory',
     confirmedVictory: 'confirmed victory',
     rejectedVictory: 'rejected victory claim',
+    declaredDraw: 'proposed a draw',
+    confirmedDraw: 'accepted the draw',
+    rejectedDraw: 'declined the draw',
     boostedFromDeck: 'boosted {{card}} from deck',
     boostedFromHand: 'boosted {{card}} from hand',
     boostedFromDiscard: 'boosted {{card}} from discard',
@@ -455,6 +522,8 @@ export const duel = {
     displaySection: 'Display',
     showLoreOnCards: 'Show Lore on cards',
     showLoreOnCardsDesc: 'Display the Lore value on character cards on the board',
+    croppedCards: 'Cropped cards',
+    croppedCardsDesc: 'Show only the top portion of cards.',
   },
 
   // Keyboard shortcuts modal
@@ -465,6 +534,7 @@ export const duel = {
     inkManagement: 'Ink Management',
     cardActions: 'Card Actions',
     gameActions: 'Game Actions',
+    panelActions: 'Panels',
     scryActions: 'Scry (Look at cards)',
     scryModalActions: 'Scry Modal Actions',
     handActions: 'Hand Card Actions',
@@ -483,6 +553,8 @@ export const duel = {
       inkFromDeck: 'Ink from Deck',
       revealTop: 'Reveal Top',
       shuffleDeck: 'Shuffle Deck',
+      toggleChat: 'Toggle Chat',
+      toggleHistory: 'Toggle History',
       scry1: 'Scry 1',
       scry2: 'Scry 2',
       scry3: 'Scry 3',
@@ -520,6 +592,8 @@ export const duel = {
       inkFromDeck: 'Ink the top card of your deck (blind)',
       revealTop: 'Reveal the top card of your deck',
       shuffleDeck: 'Shuffle your deck',
+      toggleChat: 'Open/close chat panel',
+      toggleHistory: 'Open/close history panel',
       scry1: 'Look at top 1 card',
       scry2: 'Look at top 2 cards',
       scry3: 'Look at top 3 cards',
@@ -560,8 +634,13 @@ export const duel = {
     opponentDrewCard: '{{player}} drew a card',
     opponentScrying: '{{player}} is looking at top {{count}} card(s)',
     victoryRejected: 'Victory claim was rejected',
+    drawRejected: 'Draw proposal was declined',
+    drawClaimed: '{{player}} proposes a draw',
     gameEndedSurrender: 'Game ended by surrender',
+    gameEndedDraw: 'Game ended in a draw',
     gameCompleted: 'Game completed!',
+    nextGameReady: 'Next game ready - Game {{number}}',
+    deckChangedBy: '{{player}} changed their deck',
     opponentChoseHand: '{{player}} chose {{count}} card(s) from your hand',
     opponentTargetedBoard: '{{player}} targeted {{count}} card(s) on your board',
     opponentRevealedHand: '{{player}} revealed their entire hand ({{count}} cards)',
@@ -637,11 +716,15 @@ export const duel = {
     boost: 'Boost',
     alter: 'Alter',
     location: 'Location',
+    revealFromDeck: 'Deck',
+    revealFromHand: 'Hand',
+    revealFromScry: 'Scry',
   },
 
   // Turn overlay animations
   turnOverlay: {
     yourTurn: 'YOUR TURN',
     opponentTurn: "OPPONENT'S TURN",
+    playerTurn: "{{player}}'S TURN",
   },
 };

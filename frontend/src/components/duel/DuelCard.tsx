@@ -27,7 +27,8 @@ interface DuelCardProps {
   hideLore?: boolean;
   isLocation?: boolean;
   rotateOnZoom?: boolean; // Rotate card 90° when zoomed (auto-detected from card type if not provided)
-  onClick?: () => void;
+  tapRotation?: number; // Rotation angle when tapped (default: 90)
+  onClick?: (e?: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   showActions?: boolean;
   isOpponent?: boolean;
@@ -57,6 +58,7 @@ export function DuelCard({
   hideLore = false,
   isLocation: isLocationProp,
   rotateOnZoom: rotateOnZoomProp,
+  tapRotation = 90,
   onClick,
   onContextMenu,
   showActions = false,
@@ -232,11 +234,6 @@ export function DuelCard({
         </div>
       )}
 
-      {/* Tapped indicator - not for locations */}
-      {card.isTapped && !isLocation && (
-        <div className="absolute inset-0 bg-black/20" />
-      )}
-
       {/* Zoom button */}
       <button
         onClick={(e) => { e.stopPropagation(); setShowZoom(true); }}
@@ -284,10 +281,11 @@ export function DuelCard({
       ) : (
         // Regular card
         <div
-          className={`${sizeClasses[size]} relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
-            card.isTapped ? 'rotate-90 origin-center' : ''
-          } ${card.isRevealed ? 'border-yellow-500' : 'border-gray-600 hover:border-purple-500'}`}
-          style={{ paddingTop: aspectRatio }}
+          className={`${sizeClasses[size]} relative rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${card.isRevealed ? 'border-yellow-500' : 'border-gray-600 hover:border-purple-500'}`}
+          style={{
+            paddingTop: aspectRatio,
+            ...(card.isTapped ? { transform: `rotate(${tapRotation}deg)`, transformOrigin: 'center' } : {}),
+          }}
           onClick={isOpponent && !disableZoom ? () => setShowZoom(true) : onClick}
           onContextMenu={handleContextMenu}
         >
@@ -528,7 +526,7 @@ export function DuelCard({
           <img
             src={imageUrl}
             alt={card.card.fullName || card.card.name}
-            className="absolute max-h-[45vh] max-w-[45vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
+            className="absolute max-h-[65vh] max-w-[65vw] object-contain rounded-xl shadow-2xl cursor-grab active:cursor-grabbing"
             style={{
               left: `calc(50% + ${zoomPosition.x}px)`,
               top: `calc(50% + ${zoomPosition.y}px)`,

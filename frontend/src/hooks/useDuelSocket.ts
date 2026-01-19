@@ -30,7 +30,7 @@ export interface DuelSocketEvents {
   onOpponentAction?: (data: { type: string; playerNumber: 1 | 2; summary: string; toInk?: number; toHand?: number; toTop?: number; toBottom?: number; toDiscard?: number; scryCount?: number }) => void;
   onTurnChanged?: (data: { turn: number; activePlayer: 1 | 2 }) => void;
   onLoreUpdated?: (data: { playerNumber: 1 | 2; lore: number; delta: number }) => void;
-  onCardRevealed?: (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string }) => void;
+  onCardRevealed?: (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string; handIndex?: number }) => void;
   onHandCardsChosen?: (data: { chooserPlayerNumber: 1 | 2; targetPlayerNumber: 1 | 2; cardIndices: number[]; cardInstanceIds: string[] }) => void;
   onBoardCardsChosen?: (data: { chooserPlayerNumber: 1 | 2; targetPlayerNumber: 1 | 2; cardInstanceIds: string[] }) => void;
   onFullHandRevealed?: (data: { playerNumber: 1 | 2; cards: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }[] }) => void;
@@ -39,10 +39,16 @@ export interface DuelSocketEvents {
   onScryHidden?: (data: { playerNumber: 1 | 2 }) => void;
   onVictoryClaimed?: (data: { claimedBy: 1 | 2 }) => void;
   onVictoryResponse?: (data: { confirmed: boolean }) => void;
-  onGameCompleted?: (data: { winnerId: string | null; reason: 'surrender' | 'victory_confirmed' | 'timeout' }) => void;
+  onGameCompleted?: (data: { winnerId: string | null; reason: 'surrender' | 'victory_confirmed' | 'timeout' | 'draw' }) => void;
+  onDrawClaimed?: (data: { claimedBy: 1 | 2 }) => void;
+  onDrawResponse?: (data: { confirmed: boolean }) => void;
+  onGameResult?: (data: { gameWinnerId: string | null; reason: 'surrender' | 'victory_confirmed' | 'draw'; matchScore: { player1Wins: number; player2Wins: number; draws: number }; matchComplete: boolean; matchWinnerId: string | null }) => void;
+  onNextGameReady?: (data: { gameNumber: number }) => void;
+  onDeckChanged?: (data: { playerNumber: 1 | 2; playerId: string; deck: { id: string; name: string; colors: string[] } }) => void;
   onChatMessage?: (message: DuelChatMessage) => void;
-  onSpectatorJoined?: (data: { spectator: { id: string; username: string | null } }) => void;
+  onSpectatorJoined?: (data: { spectator: { id: string; username: string | null; discordUsername: string | null } }) => void;
   onSpectatorLeft?: (data: { spectatorId: string }) => void;
+  onPlayerConnectionStatus?: (data: { playerId: string; playerNumber: 1 | 2; isConnected: boolean }) => void;
   onRoomClosed?: (data: { roomId: string }) => void;
   onError?: (error: { code?: string; message: string }) => void;
 }
@@ -175,7 +181,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       eventsRef.current?.onLoreUpdated?.(data);
     });
 
-    newSocket.on('duel:card-revealed', (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string }) => {
+    newSocket.on('duel:card-revealed', (data: { playerNumber: 1 | 2; card: { instanceId: string; cardId: string; name: string; imageUrl: string; imageUrls?: Record<string, string>; cardNames?: Record<string, string>; cardType?: string }; context: string; handIndex?: number }) => {
       eventsRef.current?.onCardRevealed?.(data);
     });
 
@@ -213,8 +219,30 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       eventsRef.current?.onVictoryResponse?.(data);
     });
 
-    newSocket.on('duel:game-completed', (data: { winnerId: string | null; reason: 'surrender' | 'victory_confirmed' | 'timeout' }) => {
+    newSocket.on('duel:game-completed', (data: { winnerId: string | null; reason: 'surrender' | 'victory_confirmed' | 'timeout' | 'draw' }) => {
       eventsRef.current?.onGameCompleted?.(data);
+    });
+
+    // Draw events
+    newSocket.on('duel:draw-claimed', (data: { claimedBy: 1 | 2 }) => {
+      eventsRef.current?.onDrawClaimed?.(data);
+    });
+
+    newSocket.on('duel:draw-response', (data: { confirmed: boolean }) => {
+      eventsRef.current?.onDrawResponse?.(data);
+    });
+
+    // Multi-game match events
+    newSocket.on('duel:game-result', (data: { gameWinnerId: string | null; reason: 'surrender' | 'victory_confirmed' | 'draw'; matchScore: { player1Wins: number; player2Wins: number; draws: number }; matchComplete: boolean; matchWinnerId: string | null }) => {
+      eventsRef.current?.onGameResult?.(data);
+    });
+
+    newSocket.on('duel:next-game-ready', (data: { gameNumber: number }) => {
+      eventsRef.current?.onNextGameReady?.(data);
+    });
+
+    newSocket.on('duel:deck-changed', (data: { playerNumber: 1 | 2; playerId: string; deck: { id: string; name: string; colors: string[] } }) => {
+      eventsRef.current?.onDeckChanged?.(data);
     });
 
     // Chat events
@@ -223,12 +251,16 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
     });
 
     // Spectator events
-    newSocket.on('duel:spectator-joined', (data: { spectator: { id: string; username: string | null } }) => {
+    newSocket.on('duel:spectator-joined', (data: { spectator: { id: string; username: string | null; discordUsername: string | null } }) => {
       eventsRef.current?.onSpectatorJoined?.(data);
     });
 
     newSocket.on('duel:spectator-left', (data: { spectatorId: string }) => {
       eventsRef.current?.onSpectatorLeft?.(data);
+    });
+
+    newSocket.on('duel:player-connection-status', (data: { playerId: string; playerNumber: 1 | 2; isConnected: boolean }) => {
+      eventsRef.current?.onPlayerConnectionStatus?.(data);
     });
 
     newSocket.on('duel:room-closed', (data: { roomId: string }) => {
@@ -338,6 +370,12 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
     sendAction('victory-response', { confirm });
   }, [sendAction]);
 
+  const declareDraw = useCallback(() => sendAction('declare-draw'), [sendAction]);
+
+  const respondToDraw = useCallback((confirm: boolean) => {
+    sendAction('draw-response', { confirm });
+  }, [sendAction]);
+
   // Reconnect
   const reconnect = useCallback(() => {
     if (socketRef.current) {
@@ -374,6 +412,8 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       surrender,
       declareVictory,
       respondToVictory,
+      declareDraw,
+      respondToDraw,
     },
   };
 }

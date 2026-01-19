@@ -4,6 +4,8 @@ export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
 export interface ToastOptions {
   imageUrl?: string;
+  avatarUrl?: string;
+  avatarFallback?: string;
 }
 
 export interface Toast {
@@ -12,6 +14,8 @@ export interface Toast {
   type: ToastType;
   duration: number;
   imageUrl?: string;
+  avatarUrl?: string;
+  avatarFallback?: string;
 }
 
 interface ToastContextType {
@@ -38,7 +42,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
 
   const showToast = useCallback((message: string, type: ToastType = 'info', duration: number = 8000, options?: ToastOptions) => {
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
-    const toast: Toast = { id, message, type, duration, imageUrl: options?.imageUrl };
+    const toast: Toast = { id, message, type, duration, imageUrl: options?.imageUrl, avatarUrl: options?.avatarUrl, avatarFallback: options?.avatarFallback };
 
     setToasts((prev) => [...prev, toast]);
 
@@ -134,7 +138,22 @@ function ToastItem({ toast, onClose }: ToastItemProps) {
       className={`${getToastStyles()} text-white px-4 py-3 rounded-lg shadow-2xl border-2 min-w-[300px] max-w-md animate-slide-in-right pointer-events-auto`}
     >
       <div className="flex items-center gap-3">
-        {toast.imageUrl ? (
+        {/* Avatar or fallback for chat-style toasts */}
+        {(toast.avatarUrl || toast.avatarFallback) ? (
+          toast.avatarUrl ? (
+            <img
+              src={toast.avatarUrl}
+              alt=""
+              className="w-10 h-10 rounded-full flex-shrink-0 object-cover border-2 border-white/20"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 border-2 border-white/20">
+              <span className="text-base font-bold text-white">
+                {toast.avatarFallback!.charAt(0).toUpperCase()}
+              </span>
+            </div>
+          )
+        ) : toast.imageUrl ? (
           <div className="w-12 h-12 rounded overflow-hidden flex-shrink-0">
             <img
               src={toast.imageUrl}
