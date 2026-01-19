@@ -386,20 +386,20 @@ export function DuelGamePage() {
           addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
         }
 
-        // Boost notifications
-        if (action.type === 'BOOST_FROM_DECK') {
-          addDuelNotification('BOOST_FROM_DECK', t.duel.notificationLabels.boost, cardImage, action.playerNumber);
-        }
-        if (action.type === 'BOOST_FROM_HAND') {
-          addDuelNotification('BOOST_FROM_HAND', t.duel.notificationLabels.boost, cardImage, action.playerNumber);
-        }
-        if (action.type === 'BOOST_FROM_DISCARD') {
-          addDuelNotification('BOOST_FROM_DISCARD', t.duel.notificationLabels.boost, cardImage, action.playerNumber);
+        // Boost notifications (cardImageUrl is the target card being boosted)
+        if (action.type === 'BOOST_FROM_DECK' || action.type === 'BOOST_FROM_HAND' || action.type === 'BOOST_FROM_DISCARD') {
+          const boostCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          addDuelNotification(action.type, t.duel.notificationLabels.boost, boostCardImage, action.playerNumber);
         }
 
-        // Alter notification
+        // Alter notification (newCardImageUrl is the card played from hand)
         if (action.type === 'ALTER_FROM_HAND') {
-          addDuelNotification('ALTER_FROM_HAND', t.duel.notificationLabels.alter, cardImage, action.playerNumber);
+          const alterCardImage = action.data?.newCardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.newCardImageUrl as string, imageUrls: action.data.newCardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          addDuelNotification('ALTER_FROM_HAND', t.duel.notificationLabels.alter, alterCardImage, action.playerNumber);
         }
 
         // Ink tap/untap notifications with aggregation (tap and untap can cancel each other)
