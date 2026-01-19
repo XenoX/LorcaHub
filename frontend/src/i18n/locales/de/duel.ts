@@ -675,6 +675,7 @@ export const duel = {
   turnOverlay: {
     yourTurn: 'DU BIST DRAN',
     opponentTurn: 'GEGNER IST DRAN',
+    playerTurn: '{{player}} IST DRAN',
   },
 
   // Notification bar labels (short)

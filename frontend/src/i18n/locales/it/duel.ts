@@ -675,6 +675,7 @@ export const duel = {
   turnOverlay: {
     yourTurn: 'TOCCA A TE',
     opponentTurn: 'TURNO AVVERSARIO',
+    playerTurn: 'TURNO DI {{player}}',
   },
 
   // Notification bar labels (short)
