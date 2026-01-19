@@ -215,7 +215,7 @@ function CardImagePreview({ imageUrl }: { imageUrl: string }) {
     <>
       <div
         ref={thumbnailRef}
-        className="w-6 h-6 rounded overflow-hidden flex-shrink-0 cursor-pointer"
+        className="w-5 h-5 rounded overflow-hidden flex-shrink-0 cursor-pointer"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
@@ -314,7 +314,7 @@ export function DuelNotificationBar({
   return (
     <div
       ref={containerRef}
-      className={`h-12 flex items-center justify-center gap-2 px-4 relative overflow-hidden
+      className={`h-8 flex items-center justify-center gap-1.5 px-4 relative overflow-hidden
         border-t-2 border-b-2 transition-all duration-500
         ${isMyTurn
           ? 'border-t-gray-700 border-b-emerald-500 shadow-[0_2px_15px_rgba(52,211,153,0.5)]'
@@ -322,7 +322,7 @@ export function DuelNotificationBar({
         }`}
     >
       {notifications.length === 0 ? (
-        <span className={`text-sm transition-colors duration-500 ${activePlayerColor}`}>
+        <span className={`text-xs transition-colors duration-500 ${activePlayerColor} opacity-80`}>
           {isSpectator
             ? `— ${t.duel.notificationBar?.turnOf?.replace('{{player}}', activePlayerName) || `Tour de ${activePlayerName}`} —`
             : isMyTurn
@@ -334,7 +334,6 @@ export function DuelNotificationBar({
         visibleNotifications.map((notification, index) => {
           const Icon = ACTION_ICONS[notification.actionType] || MessageSquare;
           const iconColor = ACTION_COLORS[notification.actionType] || 'text-gray-400';
-          const borderColor = notification.playerNumber === 1 ? 'border-amber-400' : 'border-blue-400';
 
           // Check if this is the "exiting" notification (beyond maxVisible)
           const isExiting = index >= maxVisible;
@@ -349,17 +348,17 @@ export function DuelNotificationBar({
                   notificationRefs.current.delete(notification.id);
                 }
               }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-base border
+              className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-sm border-l-2
                 whitespace-nowrap
-                ${index === 0 ? 'bg-gray-700/90' : 'bg-gray-800/70'}
-                ${borderColor}`}
+                ${index === 0 ? 'bg-gray-700/80' : 'bg-gray-800/60'}
+                ${notification.playerNumber === 1 ? 'border-l-amber-400' : 'border-l-blue-400'}`}
               style={{
                 opacity: isExiting ? 0 : 1,
                 transition: 'transform 500ms ease-out, opacity 500ms ease-out',
               }}
             >
               {/* Action icon */}
-              <Icon className={`w-5 h-5 flex-shrink-0 ${iconColor}`} />
+              <Icon className={`w-4 h-4 flex-shrink-0 ${iconColor}`} />
 
               {/* Label */}
               <span className="text-white">{notification.label}</span>
