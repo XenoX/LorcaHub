@@ -1,5 +1,5 @@
 import { prisma } from '../../config/database';
-import { DuelRoomStatus, DuelActionType, CardType } from '@prisma/client';
+import { DuelRoomStatus, DuelActionType, CardType, DeckFormat } from '@prisma/client';
 import { DuelSocketService } from './DuelSocketService';
 import { DuelRoomService } from './DuelRoomService';
 import { randomUUID } from 'crypto';
@@ -145,11 +145,15 @@ export class DuelGameService {
     if (!playerNumber) throw new Error('NOT_A_PLAYER');
 
     // Verify deck belongs to user and matches format
+    // INFINITY rooms accept both CORE and INFINITY decks (CORE is a subset of INFINITY)
+    const allowedFormats: DeckFormat[] = room.format === DeckFormat.INFINITY
+      ? [DeckFormat.CORE, DeckFormat.INFINITY]
+      : [room.format];
     const deck = await prisma.deck.findFirst({
       where: {
         id: deckId,
         userId,
-        format: room.format,
+        format: { in: allowedFormats },
       },
       select: {
         id: true,
