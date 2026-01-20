@@ -23,6 +23,7 @@ import {
 
 interface DuelHistoryProps {
   entries: DuelHistoryEntry[];
+  currentTurn?: number;
 }
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
@@ -163,7 +164,8 @@ function getCardInfo(data: Record<string, unknown>): CardInfo {
 
 function formatAction(
   entry: DuelHistoryEntry,
-  t: ReturnType<typeof useLanguage>['t']['duel']['history']
+  t: ReturnType<typeof useLanguage>['t']['duel']['history'],
+  currentTurn?: number
 ): React.ReactNode {
   const data = entry.actionData || {};
   const cardInfo = getCardInfo(data);
@@ -176,8 +178,15 @@ function formatAction(
       return t.drewCard;
     case 'PLAY_CARD':
       return <>{t.played.replace('{{card}}', '')} {cardElement}</>;
-    case 'INK_CARD_FROM_HAND':
+    case 'INK_CARD_FROM_HAND': {
+      const isRevealed = data.revealed as boolean;
+      const isCurrentTurn = currentTurn === undefined || entry.turn === currentTurn;
+      // Hide card info for revealed ink actions from previous turns (privacy)
+      if (isRevealed && !isCurrentTurn) {
+        return t.inkedFromHand.replace('{{card}}', t.aCard);
+      }
       return <>{t.inkedFromHand.replace('{{card}}', '')} {cardElement} </>;
+    }
     case 'INK_CARD_FROM_DECK':
       return t.inkedFromDeck;
     case 'INK_CARD_FROM_BOARD':
@@ -393,7 +402,7 @@ function formatAction(
   }
 }
 
-export function DuelHistory({ entries }: DuelHistoryProps) {
+export function DuelHistory({ entries, currentTurn }: DuelHistoryProps) {
   const { t } = useLanguage();
 
   // Group entries by turn, keeping newest first within each turn
@@ -441,7 +450,7 @@ export function DuelHistory({ entries }: DuelHistoryProps) {
                           {getPlayerDisplayName(entry.player, t.duel.history.player, t.duel.lobby.deletedUser)}
                         </span>
                         <span className="text-gray-400 ml-1">
-                          {formatAction(entry, t.duel.history)}
+                          {formatAction(entry, t.duel.history, currentTurn)}
                         </span>
                       </div>
                     </div>

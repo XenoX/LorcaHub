@@ -549,6 +549,13 @@ export function DuelGamePage() {
         // Reset ink counters on turn change
         setMyInkedThisTurn(0);
         setOpponentInkedThisTurn(0);
+        // Hide revealed ink card images from notifications (privacy after turn ends)
+        setDuelNotifications(prev => prev.map(notif => {
+          if (notif.actionType === 'INK_CARD' && notif.imageUrl) {
+            return { ...notif, imageUrl: undefined };
+          }
+          return notif;
+        }));
         // State is now synced via onStateSync, no need to refetch
 
         // Show turn overlay animation (skip turn 1 to avoid confusing first player)
@@ -1876,7 +1883,7 @@ export function DuelGamePage() {
                 />
               )}
               {showHistory && (
-                <DuelHistory entries={history} />
+                <DuelHistory entries={history} currentTurn={gameState?.currentTurn} />
               )}
             </div>
           </div>
