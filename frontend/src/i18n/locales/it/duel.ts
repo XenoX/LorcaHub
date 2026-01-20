@@ -266,6 +266,8 @@ export const duel = {
     ink: 'Inchiostro',
     noInk: 'Nessun inchiostro',
     title: 'Inchiostro (clic destro per opzioni)',
+    modalTitle: 'Zona inchiostro ({{available}}/{{total}})',
+    inkedThisTurn: '+{{count}} questo turno',
     revealInk: 'Rivela carte inchiostro all\'avversario',
     untapAll: 'Stappa tutto l\'inchiostro',
     untapOne: 'Stappa un inchiostro (U)',

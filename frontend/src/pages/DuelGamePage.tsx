@@ -2317,7 +2317,7 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
                     >
                       <Hand className="w-4 h-4" />
                       {t.duel.inkZone.hand}
@@ -2331,7 +2331,7 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
                     >
                       <Play className="w-4 h-4" />
                       {t.duel.inkZone.board}
@@ -2449,16 +2449,19 @@ export function DuelGamePage() {
                     {localizedImageUrl ? (
                       <div
                         className="w-full rounded-lg overflow-hidden shadow-lg relative border-2 border-gray-600 hover:border-purple-500 transition-colors"
-                        style={{ paddingBottom: '88%' }}
+                        style={{ paddingBottom: duelOptions.croppedCards ? '88%' : '140%' }}
                       >
                         <img
                           src={localizedImageUrl}
                           alt={card.name}
                           className="absolute top-0 left-0 w-full"
-                          style={{
+                          style={duelOptions.croppedCards ? {
                             height: '159%',
                             objectFit: 'cover',
                             objectPosition: 'top',
+                          } : {
+                            height: '100%',
+                            objectFit: 'contain',
                           }}
                         />
                         {/* Tapped overlay */}
@@ -2480,7 +2483,7 @@ export function DuelGamePage() {
                     ) : (
                       <div
                         className="w-full bg-blue-900/50 rounded-lg flex items-center justify-center border border-blue-600 relative"
-                        style={{ paddingBottom: '88%' }}
+                        style={{ paddingBottom: duelOptions.croppedCards ? '88%' : '140%' }}
                       >
                         <span className="absolute inset-0 flex items-center justify-center text-blue-400 text-xs text-center px-2">{card.name}</span>
                       </div>

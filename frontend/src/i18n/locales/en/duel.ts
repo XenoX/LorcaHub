@@ -266,6 +266,8 @@ export const duel = {
     ink: 'Ink',
     noInk: 'No ink',
     title: 'Ink (right-click for options)',
+    modalTitle: 'Ink Zone ({{available}}/{{total}})',
+    inkedThisTurn: '+{{count}} this turn',
     revealInk: 'Reveal ink cards to opponent',
     untapAll: 'Untap all ink',
     untapOne: 'Untap one ink (U)',

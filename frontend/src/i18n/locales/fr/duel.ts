@@ -266,6 +266,8 @@ export const duel = {
     ink: 'Encre',
     noInk: 'Pas d\'encre',
     title: 'Encre (clic droit pour options)',
+    modalTitle: 'Zone d\'encre ({{available}}/{{total}})',
+    inkedThisTurn: '+{{count}} ce tour',
     revealInk: 'Révéler les cartes d\'encre à l\'adversaire',
     untapAll: 'Redresser toute l\'encre',
     untapOne: 'Redresser une encre (U)',
