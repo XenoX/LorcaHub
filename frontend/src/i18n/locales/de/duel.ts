@@ -266,6 +266,8 @@ export const duel = {
     ink: 'Tinte',
     noInk: 'Keine Tinte',
     title: 'Tinte (Rechtsklick für Optionen)',
+    modalTitle: 'Tintenzone ({{available}}/{{total}})',
+    inkedThisTurn: '+{{count}} diesen Zug',
     revealInk: 'Tintenkarten dem Gegner zeigen',
     untapAll: 'Alle Tinte enttappen',
     untapOne: 'Eine Tinte enttappen (U)',
