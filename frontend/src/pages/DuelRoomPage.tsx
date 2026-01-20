@@ -190,14 +190,32 @@ export function DuelRoomPage() {
     enabled: isAuthenticated && myRole !== 'spectator',
   });
 
+  // Fetch team decks
+  const { data: teamDecksResponse, isLoading: loadingTeamDecks } = useQuery({
+    queryKey: ['team-decks-for-duel', language, room?.format],
+    queryFn: () => deckService.getTeamDecksForUser({ limit: 100 }),
+    enabled: isAuthenticated && myRole !== 'spectator',
+  });
+
+  // Helper to filter decks by format and card count
+  const filterEligibleDecks = (decks: DeckSummary[] | undefined): DeckSummary[] => {
+    if (!decks || !room) return [];
+    return decks.filter((deck: DeckSummary) => {
+      // Deck format compatibility:
+      // - CORE room: only CORE decks
+      // - INFINITY room: both CORE and INFINITY decks (CORE is a subset of INFINITY)
+      const isFormatCompatible = room.format === 'INFINITY'
+        ? (deck.format === 'CORE' || deck.format === 'INFINITY')
+        : deck.format === room.format;
+      if (!isFormatCompatible) return false;
+      // Deck must have at least 60 cards (main deck)
+      return (deck.totalCards ?? 0) >= 60;
+    });
+  };
+
   // Filter decks by room format and minimum card count
-  const eligibleDecks = userDecksResponse?.decks?.filter((deck: DeckSummary) => {
-    if (!room) return false;
-    // Deck must match room format
-    if (deck.format !== room.format) return false;
-    // Deck must have at least 60 cards (main deck)
-    return (deck.totalCards ?? 0) >= 60;
-  }) || [];
+  const eligibleDecks = filterEligibleDecks(userDecksResponse?.decks);
+  const eligibleTeamDecks = filterEligibleDecks(teamDecksResponse?.decks);
 
   // Join room as guest
   const joinMutation = useMutation({
@@ -473,12 +491,14 @@ export function DuelRoomPage() {
           {isPlayer && room.status === 'DECK_SELECTION' && !isReady && (
             <div className="space-y-4">
               <DeckSelectorInline
-                decks={eligibleDecks}
+                myDecks={eligibleDecks}
+                teamDecks={eligibleTeamDecks}
                 selectedDeckId={selectedDeckId || (hasDeckSelected ? (isHost ? room.hostDeckId : room.guestDeckId) : null)}
                 onSelectDeck={handleSelectDeck}
-                isLoading={loadingDecks}
+                isLoading={loadingDecks || loadingTeamDecks}
                 isSelecting={selectDeckMutation.isPending}
                 disabled={isReady}
+                format={room.format}
               />
 
               {/* Ready button when deck is selected */}

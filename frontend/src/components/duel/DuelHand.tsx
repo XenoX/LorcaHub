@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import type { CardInGame } from '../../types/duel.types';
-import { CardType } from '../../types/card.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getLocalizedImageUrl, getLocalizedCardName, getCardImageUrl } from '../../utils/cardImageUtils';
 import { DuelCard } from './DuelCard';
@@ -266,10 +265,10 @@ export function DuelHand({
     if (zoomCard) {
       setZoomCard(null);
     } else if (selectedCard) {
-      const isLocation = selectedCard.card.type === 'LOCATION';
+      // In hand, always display cards vertically (no rotation for Location cards)
       setZoomCard({
         url: getLocalizedImageUrl(selectedCard.card, language),
-        isLocation,
+        isLocation: false,
       });
     }
   };
@@ -634,41 +633,67 @@ export function DuelHand({
             const isHighlighted = highlightedIndices.includes(index);
             const isActive = isSelected || isFocused || isHovered || isHighlighted;
 
-            const isLocation = card.card.type === CardType.LOCATION;
-            const fanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted, isLocation);
+            // In hand, all cards display vertically with fan effect (including Location cards)
+            // Fan style without hover lift - we handle lift separately for the visual layer
+            const baseFanStyle = getFanTransform(index, hand.length, false, false, false, false);
+            const activeFanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted, false);
 
             return (
+              // Outer wrapper: hover detection zone with fixed position and z-index
               <div
                 key={card.instanceId}
-                className={`relative transition-all duration-200 ease-out cursor-pointer ${
-                  isActive ? 'scale-110' : 'hover:scale-105'
-                }`}
+                className="relative"
                 style={{
-                  ...fanStyle,
                   marginLeft: index > 0 ? cardOverlap : '0',
-                  zIndex: isSelected ? 50 : isFocused ? 49 : isHovered ? 48 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
+                  zIndex: index, // Fixed z-index for hover detection layer
                 }}
                 onMouseEnter={() => setHoveredIndex(index)}
                 onMouseLeave={() => setHoveredIndex(null)}
               >
-                {isHighlighted && (
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
-                    <Hand className="w-3 h-3 text-white" />
-                  </div>
-                )}
-                {card.isRevealed && (
-                  <div className="absolute -top-2 right-0 bg-yellow-500 rounded-full p-1 z-50" title={t.duel.hand.revealedToOpponent}>
-                    <Eye className="w-3 h-3 text-white" />
-                  </div>
-                )}
-                <div className={`${isHighlighted ? 'ring-2 ring-red-500 ring-offset-2 ring-offset-transparent rounded-lg animate-pulse' : ''} ${card.isRevealed ? 'ring-2 ring-yellow-500 rounded-lg' : ''} ${isNewlyDrawn ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isFocused && !isSelected ? 'ring-2 ring-purple-400 ring-offset-1 ring-offset-transparent rounded-lg' : ''}`}>
+                {/* Invisible placeholder to maintain layout size */}
+                <div
+                  className="pointer-events-none opacity-0"
+                  style={baseFanStyle}
+                >
                   <DuelCard
                     card={card}
                     size={cardSize}
                     cropped={false}
                     hideLore
-                    onClick={() => handleCardClick(card)}
+                    isLocation={false}
                   />
+                </div>
+
+                {/* Visual card: absolutely positioned with dynamic z-index */}
+                <div
+                  className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer ${
+                    isActive ? 'scale-110' : ''
+                  }`}
+                  style={{
+                    ...activeFanStyle,
+                    zIndex: isSelected ? 50 : isFocused ? 49 : isHovered ? 48 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
+                  }}
+                >
+                  {isHighlighted && (
+                    <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
+                      <Hand className="w-3 h-3 text-white" />
+                    </div>
+                  )}
+                  {card.isRevealed && (
+                    <div className="absolute -top-2 right-0 bg-yellow-500 rounded-full p-1 z-50" title={t.duel.hand.revealedToOpponent}>
+                      <Eye className="w-3 h-3 text-white" />
+                    </div>
+                  )}
+                  <div className={`${isHighlighted ? 'ring-2 ring-red-500 ring-offset-2 ring-offset-transparent rounded-lg animate-pulse' : ''} ${card.isRevealed ? 'ring-2 ring-yellow-500 rounded-lg' : ''} ${isNewlyDrawn ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isFocused && !isSelected ? 'ring-2 ring-purple-400 ring-offset-1 ring-offset-transparent rounded-lg' : ''}`}>
+                    <DuelCard
+                      card={card}
+                      size={cardSize}
+                      cropped={false}
+                      hideLore
+                      isLocation={false}
+                      onClick={() => handleCardClick(card)}
+                    />
+                  </div>
                 </div>
               </div>
             );
