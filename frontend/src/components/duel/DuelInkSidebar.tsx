@@ -196,11 +196,11 @@ export function DuelInkSidebar({
               <div className="flex items-center gap-3">
                 <Droplet className="w-6 h-6 text-cyan-400" />
                 <h3 className="text-xl font-bold text-white">
-                  Ink Zone ({untappedCount}/{inkCards.length})
+                  {t.duel.inkZone.modalTitle?.replace('{{available}}', String(untappedCount)).replace('{{total}}', String(inkCards.length)) || `Ink Zone (${untappedCount}/${inkCards.length})`}
                 </h3>
                 {inkedThisTurn > 0 && (
                   <span className="text-sm font-medium text-green-400 bg-green-900/30 px-2 py-0.5 rounded">
-                    +{inkedThisTurn} this turn
+                    {t.duel.inkZone.inkedThisTurn?.replace('{{count}}', String(inkedThisTurn)) || `+${inkedThisTurn} this turn`}
                   </span>
                 )}
               </div>
@@ -278,20 +278,6 @@ export function DuelInkSidebar({
                   {t.duel.inkZone.moveSelectedCardTo || 'Move selected card to:'}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {/* Tap/Untap */}
-                  <button
-                    onClick={() => {
-                      const currentCard = inkCards.find(c => c.instanceId === selectedCard.instanceId);
-                      if (currentCard) {
-                        onTapCard?.(currentCard);
-                      }
-                    }}
-                    className="flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    {selectedCard.isTapped ? 'Untap' : 'Tap'}
-                  </button>
-
                   {/* To Hand */}
                   <button
                     onClick={() => {
@@ -409,13 +395,6 @@ export function DuelInkSidebar({
                 top: Math.min(contextMenu.y, window.innerHeight - 300),
               }}
             >
-              <button
-                onClick={() => handleContextAction(() => onTapCard?.(contextMenu.card))}
-                className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
-              >
-                <RotateCcw className="w-4 h-4 text-cyan-400" />
-                {contextMenu.card.isTapped ? 'Untap' : 'Tap'}
-              </button>
               {onMoveToHand && (
                 <button
                   onClick={() => handleContextAction(() => onMoveToHand(contextMenu.card))}
@@ -444,17 +423,20 @@ export function DuelInkSidebar({
                 </button>
               )}
               {onMoveToDeck && (
-                <div className="relative">
-                  <button
-                    onClick={() => setShowContextDeckSubmenu(!showContextDeckSubmenu)}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 justify-between"
+                <div
+                  className="relative"
+                  onMouseEnter={() => setShowContextDeckSubmenu(true)}
+                  onMouseLeave={() => setShowContextDeckSubmenu(false)}
+                >
+                  <div
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 justify-between cursor-default"
                   >
                     <span className="flex items-center gap-2">
                       <Layers className="w-4 h-4 text-purple-400" />
                       {t.duel.inkZone.moveToDeck}
                     </span>
                     <span className="text-gray-400">▶</span>
-                  </button>
+                  </div>
                   {showContextDeckSubmenu && (
                     <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-600 rounded-lg shadow-xl min-w-[140px] py-1">
                       <button

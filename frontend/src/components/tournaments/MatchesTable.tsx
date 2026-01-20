@@ -367,14 +367,20 @@ export function MatchesTable({
     return participant?.tournamentDeckId;
   };
 
-  // Get tournament deck colors for a player
+  // Get tournament deck colors for a player (or participant colors if no deck)
   const getPlayerDeckColors = (playerId: string | null): string[] | undefined => {
     if (!playerId) return undefined;
     const participant = tournament.participants?.find(
       p => p.userId === playerId && p.role === ParticipantRole.PLAYER
     );
-    return participant?.tournamentDeck?.colors;
+    // Return deck colors if available, otherwise participant colors
+    return participant?.tournamentDeck?.colors || (participant?.colors && participant.colors.length > 0 ? participant.colors : undefined);
   };
+
+  // Check if colors should be visible (for colors-only mode)
+  const canViewColors = tournament.status === TournamentStatus.COMPLETED ||
+    tournament.publicColors ||
+    canViewDecklists; // Judges can always see
 
   // Handle deck icon click
   const handleViewDecklist = (playerId: string | null, playerName: string) => {
@@ -535,17 +541,23 @@ export function MatchesTable({
                         >
                           {getPlayerDisplayName(match.player1)}
                         </button>
-                        {/* Deck colors for public decklists or completed tournament */}
-                        {(tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleViewDecklist(match.player1Id, getPlayerDisplayName(match.player1));
-                            }}
-                            className="flex items-center gap-0.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
-                          >
-                            <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
-                          </button>
+                        {/* Deck/participant colors for public decklists/colors or completed tournament */}
+                        {((tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) || (tournament.requireColors && canViewColors)) && getPlayerDeckColors(match.player1Id) && (
+                          getPlayerTournamentDeckId(match.player1Id) ? (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleViewDecklist(match.player1Id, getPlayerDisplayName(match.player1));
+                              }}
+                              className="flex items-center gap-0.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                            >
+                              <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
+                            </button>
+                          ) : (
+                            <span className="flex items-center gap-0.5 shrink-0">
+                              <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
+                            </span>
+                          )
                         )}
                         {match.winnerId === match.player1Id && (
                           <Trophy size={16} className="text-yellow-400 shrink-0" />
@@ -615,17 +627,23 @@ export function MatchesTable({
                       >
                         {getPlayerDisplayName(match.player2)}
                       </button>
-                      {/* Deck colors for public decklists or completed tournament */}
-                      {(tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleViewDecklist(match.player2Id, getPlayerDisplayName(match.player2));
-                          }}
-                          className="flex items-center gap-0.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
-                        >
-                          <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
-                        </button>
+                      {/* Deck/participant colors for public decklists/colors or completed tournament */}
+                      {((tournament.publicDecklists || tournament.status === TournamentStatus.COMPLETED) || (tournament.requireColors && canViewColors)) && getPlayerDeckColors(match.player2Id) && (
+                        getPlayerTournamentDeckId(match.player2Id) ? (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewDecklist(match.player2Id, getPlayerDisplayName(match.player2));
+                            }}
+                            className="flex items-center gap-0.5 shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                          >
+                            <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
+                          </button>
+                        ) : (
+                          <span className="flex items-center gap-0.5 shrink-0">
+                            <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
+                          </span>
+                        )
                       )}
                       {match.winnerId === match.player2Id && (
                         <Trophy size={16} className="text-yellow-400 shrink-0" />

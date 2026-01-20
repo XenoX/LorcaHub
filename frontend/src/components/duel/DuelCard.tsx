@@ -39,6 +39,7 @@ interface DuelCardProps {
   onReturnToHand?: () => void;
   onMoveToDeck?: (position: 'top' | 'bottom' | 'shuffle') => void;
   onAddMarker?: () => void;
+  onEditDamage?: () => void;
   onRemoveMarker?: (markerId: string) => void;
   onBoostFromDeck?: () => void;
   onBoostFromHand?: () => void;
@@ -70,6 +71,7 @@ export function DuelCard({
   onReturnToHand,
   onMoveToDeck,
   onAddMarker,
+  onEditDamage,
   onRemoveMarker,
   onBoostFromDeck,
   onBoostFromHand,
@@ -196,11 +198,14 @@ export function DuelCard({
   // Common overlays for both card types
   const cardOverlays = (
     <>
-      {/* Damage overlay */}
+      {/* Damage overlay - clickable to edit */}
       {totalDamage > 0 && (
-        <div className="absolute top-6 right-1 bg-red-600 rounded-full w-6 h-6 flex items-center justify-center text-white font-bold text-sm shadow-lg">
+        <button
+          onClick={(e) => { e.stopPropagation(); onEditDamage?.(); }}
+          className="absolute top-6 right-1 bg-red-600 hover:bg-red-500 rounded-full w-6 h-6 flex items-center justify-center text-white font-bold text-sm shadow-lg cursor-pointer transition-colors"
+        >
           {totalDamage}
-        </div>
+        </button>
       )}
 
       {/* Color markers */}

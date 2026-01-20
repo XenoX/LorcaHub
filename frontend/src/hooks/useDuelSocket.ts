@@ -336,6 +336,10 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
     sendAction('remove-marker', { instanceId, markerId });
   }, [sendAction]);
 
+  const modifyDamage = useCallback((instanceId: string, newDamageValue: number) => {
+    sendAction('modify-damage', { instanceId, newDamageValue });
+  }, [sendAction]);
+
   const moveToLocation = useCallback((cardInstanceId: string, locationInstanceId: string) => {
     sendAction('move-to-location', { cardInstanceId, locationInstanceId });
   }, [sendAction]);
@@ -401,6 +405,7 @@ export function useDuelSocket({ roomId, roomCode, events }: UseDuelSocketOptions
       moveToDiscard,
       addMarker,
       removeMarker,
+      modifyDamage,
       moveToLocation,
       leaveLocation,
       scry,

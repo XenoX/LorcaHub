@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { ColorIcons } from '../cards/ColorIcon';
 import type { DeckCard } from '../../types/deck.types';
@@ -13,45 +12,36 @@ interface DeckForSelection {
   totalCards?: number;
   // deckCards from DeckWithCards (for fallback calculation)
   deckCards?: DeckCard[];
+  // User info for team decks
+  user?: {
+    id: string;
+    username: string | null;
+    discordUsername: string | null;
+  };
 }
 
 interface DeckSelectorInlineProps {
-  decks: DeckForSelection[];
+  myDecks: DeckForSelection[];
+  teamDecks?: DeckForSelection[];
   selectedDeckId: string | null;
   onSelectDeck: (deckId: string) => void;
   isLoading?: boolean;
   isSelecting?: boolean;
   disabled?: boolean;
+  format?: string;
 }
 
 export function DeckSelectorInline({
-  decks,
+  myDecks,
+  teamDecks = [],
   selectedDeckId,
   onSelectDeck,
   isLoading = false,
   isSelecting = false,
   disabled = false,
+  format,
 }: DeckSelectorInlineProps) {
   const { t } = useLanguage();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const handleScroll = () => {
-    if (!scrollRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-    setCanScrollLeft(scrollLeft > 0);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
-  };
-
-  const scroll = (direction: 'left' | 'right') => {
-    if (!scrollRef.current) return;
-    const scrollAmount = 200;
-    scrollRef.current.scrollBy({
-      left: direction === 'left' ? -scrollAmount : scrollAmount,
-      behavior: 'smooth',
-    });
-  };
 
   if (isLoading) {
     return (
@@ -61,10 +51,12 @@ export function DeckSelectorInline({
     );
   }
 
-  if (decks.length === 0) {
+  const hasNoDecks = myDecks.length === 0 && teamDecks.length === 0;
+
+  if (hasNoDecks) {
     return (
       <div className="text-center py-6 px-4 rounded-xl bg-gray-800/50 border border-gray-700/50">
-        <p className="text-gray-400 mb-2">{t.duel.room.noEligibleDecks?.replace('{{format}}', 'core') || 'No eligible decks found'}</p>
+        <p className="text-gray-400 mb-2">{t.duel.room.noEligibleDecks?.replace('{{format}}', format?.toLowerCase() || 'core') || 'No eligible decks found'}</p>
         <a
           href="/decks"
           className="text-purple-400 hover:text-purple-300 text-sm underline"
@@ -75,95 +67,110 @@ export function DeckSelectorInline({
     );
   }
 
-  return (
-    <div className="space-y-4 animate-slide-up">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-white font-semibold">{t.duel.room.selectYourDeck}</h3>
-      </div>
+  // Helper to get card count
+  const getCardCount = (deck: DeckForSelection): number => {
+    return deck.totalCards ?? deck.deckCards?.reduce(
+      (sum: number, c: DeckCard) => sum + (c.isSideboard ? 0 : c.quantity),
+      0
+    ) ?? 0;
+  };
 
-      {/* Deck carousel */}
-      <div className="relative">
-        {/* Scroll buttons */}
-        {canScrollLeft && (
-          <button
-            onClick={() => scroll('left')}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-gray-900/90 rounded-full border border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition-all shadow-lg"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-        )}
-        {canScrollRight && decks.length > 3 && (
-          <button
-            onClick={() => scroll('right')}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-gray-900/90 rounded-full border border-gray-700 text-gray-400 hover:text-white hover:bg-gray-800 transition-all shadow-lg"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        )}
+  // Helper to get owner display name
+  const getOwnerName = (deck: DeckForSelection): string => {
+    if (!deck.user) return '';
+    return deck.user.username || deck.user.discordUsername || '';
+  };
 
-        {/* Decks container */}
-        <div
-          ref={scrollRef}
-          onScroll={handleScroll}
-          className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide scroll-smooth px-1"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {decks.map((deck) => {
-            const isSelected = selectedDeckId === deck.id;
-            // Use pre-calculated totalCards from DeckSummary, or calculate from deckCards
-            const mainDeckCount = deck.totalCards ?? deck.deckCards?.reduce(
-              (sum: number, c: DeckCard) => sum + (c.isSideboard ? 0 : c.quantity),
-              0
-            ) ?? 0;
+  // Render a single deck row
+  const renderDeckRow = (deck: DeckForSelection, showOwner: boolean = false) => {
+    const isSelected = selectedDeckId === deck.id;
+    const cardCount = getCardCount(deck);
+    const ownerName = getOwnerName(deck);
 
-            return (
-              <button
-                key={deck.id}
-                onClick={() => onSelectDeck(deck.id)}
-                disabled={disabled || isSelecting}
-                className={`
-                  flex-shrink-0 w-40 p-4 rounded-xl border-2 transition-all duration-300
-                  ${isSelected
-                    ? 'border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/20'
-                    : 'border-gray-700 bg-gray-800/50 hover:border-gray-600 hover:bg-gray-800'
-                  }
-                  ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-                  group
-                `}
-              >
-                {/* Deck colors */}
-                <div className="flex justify-center mb-3">
-                  <ColorIcons colors={deck.colors || []} size="lg" />
-                </div>
-
-                {/* Deck name */}
-                <p className={`text-sm font-medium truncate text-center mb-1 ${isSelected ? 'text-purple-300' : 'text-white'}`}>
-                  {deck.name}
-                </p>
-
-                {/* Card count */}
-                <p className="text-xs text-gray-500 text-center">
-                  {mainDeckCount} {t.duel.room.cards || 'cards'}
-                </p>
-
-                {/* Selected indicator */}
-                {isSelected && (
-                  <div className="flex justify-center mt-3">
-                    {isSelecting ? (
-                      <Loader2 className="w-5 h-5 text-purple-400 animate-spin" />
-                    ) : (
-                      <div className="flex items-center gap-1 text-purple-400">
-                        <Check className="w-4 h-4" />
-                        <span className="text-xs">{t.duel.room.selected || 'Selected'}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </button>
-            );
-          })}
+    return (
+      <button
+        key={deck.id}
+        onClick={() => onSelectDeck(deck.id)}
+        disabled={disabled || isSelecting}
+        className={`
+          w-full px-3 py-2.5 flex items-center gap-3 transition-all duration-200
+          ${isSelected
+            ? 'bg-purple-500/20 border-l-2 border-l-purple-500'
+            : 'hover:bg-gray-700/50 border-l-2 border-l-transparent'
+          }
+          ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+        `}
+      >
+        {/* Color icons */}
+        <div className="flex-shrink-0">
+          <ColorIcons colors={deck.colors || []} size="sm" />
         </div>
+
+        {/* Deck name */}
+        <span className={`flex-1 truncate text-sm text-left ${isSelected ? 'text-purple-300 font-medium' : 'text-white'}`}>
+          {deck.name}
+        </span>
+
+        {/* Owner name (for team decks) */}
+        {showOwner && ownerName && (
+          <span className="text-xs text-gray-500 flex-shrink-0">
+            @{ownerName}
+          </span>
+        )}
+
+        {/* Card count */}
+        <span className="text-xs text-gray-400 flex-shrink-0">
+          {cardCount} {t.duel.room.cards || 'cards'}
+        </span>
+
+        {/* Selected indicator */}
+        {isSelected && (
+          <div className="flex-shrink-0">
+            {isSelecting ? (
+              <Loader2 className="w-4 h-4 text-purple-400 animate-spin" />
+            ) : (
+              <Check className="w-4 h-4 text-purple-400" />
+            )}
+          </div>
+        )}
+      </button>
+    );
+  };
+
+  return (
+    <div className="space-y-2 animate-slide-up">
+      {/* Header */}
+      <h3 className="text-white font-semibold">{t.duel.room.selectYourDeck}</h3>
+
+      {/* Deck list container with scroll */}
+      <div className="max-h-64 overflow-y-auto rounded-xl bg-gray-800/50 border border-gray-700/50 divide-y divide-gray-700/50">
+        {/* My Decks section */}
+        {myDecks.length > 0 && (
+          <div>
+            <div className="px-3 py-2 bg-gray-800/80 sticky top-0 z-10">
+              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                {t.duel.room.myDecks || 'My Decks'}
+              </span>
+            </div>
+            <div className="divide-y divide-gray-700/30">
+              {myDecks.map((deck) => renderDeckRow(deck, false))}
+            </div>
+          </div>
+        )}
+
+        {/* Team Decks section */}
+        {teamDecks.length > 0 && (
+          <div>
+            <div className="px-3 py-2 bg-gray-800/80 sticky top-0 z-10">
+              <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                {t.duel.room.teamDecks || 'Team Decks'}
+              </span>
+            </div>
+            <div className="divide-y divide-gray-700/30">
+              {teamDecks.map((deck) => renderDeckRow(deck, true))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

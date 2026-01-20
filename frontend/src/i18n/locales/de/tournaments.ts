@@ -165,6 +165,17 @@ export const tournaments = {
     deckHidden: 'Deck ausgeblendet',
     showDeckInfo: 'Deck anzeigen',
     hideDeckInfo: 'Deck ausblenden',
+    // Colors (for requireColors tournaments)
+    colorsRequired: 'Farben erforderlich',
+    colorsRegistered: 'Farben registriert',
+    colorsNotSelected: 'Nicht ausgewählt',
+    selectColors: 'Farben auswählen',
+    modifyColors: 'Farben ändern',
+    colorsHidden: 'Farben ausgeblendet',
+    showColors: 'Farben anzeigen',
+    hideColors: 'Farben ausblenden',
+    colorsUpdated: 'Farben aktualisiert',
+    colorsUpdateError: 'Fehler beim Aktualisieren der Farben',
     currentMatch: 'Aktuelles Spiel',
     currentMatchRound: 'Aktuelles Spiel - Runde {round}',
     round: 'Runde',
@@ -455,8 +466,14 @@ export const tournaments = {
     estimatedDuration: 'Geschätzte Dauer',
     estimatedDurationHelp: 'Ungefähre Gesamtzeit basierend auf Anzahl der Runden, Match-Format und Rundendauer. Die tatsächliche Dauer kann variieren.',
 
-    requireDeck: 'Deck-Anmeldung erforderlich',
-    requireDeckHelp: 'Falls aktiviert, müssen Spieler bei der Anmeldung oder beim Check-in ein Deck auswählen',
+    // Deck/Colors requirement
+    deckRequirement: 'Deck-Anforderung',
+    requireNothing: 'Keine Anforderung',
+    requireNothingHelp: 'Spieler können sich ohne Deck oder Farben anmelden',
+    requireColors: 'Farben erforderlich',
+    requireColorsHelp: 'Spieler müssen ihre Deck-Farben angeben, ohne die vollständige Liste zu enthüllen',
+    requireDeck: 'Deck erforderlich',
+    requireDeckHelp: 'Spieler müssen ihr vollständiges Deck bei der Anmeldung oder beim Check-in registrieren',
     requireDeckCannotChange: 'Diese Einstellung kann nur vor der Turnierveröffentlichung geändert werden',
 
     // Check-in settings
@@ -944,6 +961,8 @@ export const tournaments = {
     // Settings
     publicDecklists: 'Öffentliche Decklists',
     publicDecklistsDescription: 'Decklists für alle Teilnehmer während des Turniers sichtbar machen',
+    publicColors: 'Öffentliche Farben',
+    publicColorsDescription: 'Deck-Farben für alle Teilnehmer während des Turniers sichtbar machen',
     tools: 'Werkzeuge',
     quickOptions: 'Schnelloptionen',
     publicTournament: 'Öffentliches Turnier',
@@ -997,6 +1016,7 @@ export const tournaments = {
     filterWaitlisted: 'Warteliste',
     filterNotCheckedIn: 'Nicht eingecheckt',
     filterNoDeck: 'Kein Deck',
+    filterNoColors: 'Keine Farben',
     refreshHistory: 'Verlauf aktualisieren',
     droppedAfterRound: 'Ausgeschieden',
     registeredOn: 'Registriert am',
@@ -1278,10 +1298,18 @@ export const tournaments = {
     register: 'Anmelden',
     registering: 'Anmeldung...',
 
+    // Colors section (when requireColors is enabled)
+    colorsLabel: 'Deck-Farben',
+    colorsHelp: 'Wählen Sie 1 oder 2 Farben, die zu Ihrem Deck passen',
+    selectedColors: 'Ausgewählte Farben',
+    colorsAtCheckInTitle: 'Farben beim Check-in erforderlich',
+    colorsAtCheckInMessage: 'Sie müssen Ihre Farben beim Check-in vor dem Turnier auswählen. Sie können sie jetzt oder beim Check-in auswählen.',
+
     // Toast messages
     successRegister: 'Anmeldung erfolgreich!',
     errorRegister: 'Fehler bei der Anmeldung',
     errorDeckRequired: 'Bitte wählen Sie ein Deck',
+    errorColorsRequired: 'Bitte wählen Sie mindestens eine Farbe',
     errorStreamUrlRequired: 'Bitte geben Sie Ihre Stream-URL an',
 
     // Important reminder
@@ -1303,6 +1331,8 @@ export const tournaments = {
     deckRequiredTitle: 'Deck erforderlich',
     deckRequiredMessage: 'Sie müssen Ihr Deck für dieses Turnier auswählen. Nach dem Check-in können Sie es nicht mehr ändern.',
     deckRequiredBeforeCheckIn: 'Sie müssen ein Deck auswählen, bevor Sie einchecken können. Schließen Sie dieses Fenster und verwenden Sie die Schaltfläche "Deck auswählen" im Abschnitt "Meine Teilnahme".',
+    colorsRequiredTitle: 'Farben erforderlich',
+    colorsRequiredBeforeCheckIn: 'Sie müssen Ihre Farben auswählen, bevor Sie einchecken können. Schließen Sie dieses Fenster und verwenden Sie die Schaltfläche "Farben auswählen" im Abschnitt "Meine Teilnahme".',
 
     // Buttons
     checkInButton: 'Check-in',

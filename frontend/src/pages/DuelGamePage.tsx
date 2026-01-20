@@ -66,6 +66,8 @@ export function DuelGamePage() {
   const [drawClaimBy, setDrawClaimBy] = useState<1 | 2 | null>(null);
   const [showMarkerModal, setShowMarkerModal] = useState(false);
   const [selectedCardsForMarker, setSelectedCardsForMarker] = useState<CardInGame[]>([]);
+  const [editDamageMode, setEditDamageMode] = useState(false);
+  const [initialDamageValue, setInitialDamageValue] = useState<number | undefined>(undefined);
   const [gameEnded, setGameEnded] = useState(false);
   const [winner, setWinner] = useState<{ id: string; reason: string } | null>(null);
   const [matchInfo, setMatchInfo] = useState<{ matchComplete: boolean; matchScore: { player1Wins: number; player2Wins: number; draws: number } } | null>(null);
@@ -216,6 +218,7 @@ export function DuelGamePage() {
     moveFromInkToDeck,
     addMarker,
     removeMarker,
+    modifyDamage,
     moveToLocation,
     leaveLocation,
     startScry,
@@ -500,6 +503,16 @@ export function DuelGamePage() {
           }
         }
 
+        // Modify damage notification (shows delta)
+        if (action.type === 'MODIFY_DAMAGE') {
+          const markerCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          const delta = action.data?.delta as number;
+          const deltaStr = delta > 0 ? `+${delta}` : String(delta);
+          addDuelNotification('MODIFY_DAMAGE', deltaStr, markerCardImage, action.playerNumber);
+        }
+
         // Track ink actions for turn counter
         const isInkAction = ['INK_CARD_FROM_HAND', 'INK_CARD_FROM_DECK', 'INK_CARD_FROM_BOARD', 'MOVE_FROM_DISCARD_TO_INK'].includes(action.type);
         if (isInkAction) {
@@ -536,6 +549,13 @@ export function DuelGamePage() {
         // Reset ink counters on turn change
         setMyInkedThisTurn(0);
         setOpponentInkedThisTurn(0);
+        // Hide revealed ink card images from notifications (privacy after turn ends)
+        setDuelNotifications(prev => prev.map(notif => {
+          if (notif.actionType === 'INK_CARD' && notif.imageUrl) {
+            return { ...notif, imageUrl: undefined };
+          }
+          return notif;
+        }));
         // State is now synced via onStateSync, no need to refetch
 
         // Show turn overlay animation (skip turn 1 to avoid confusing first player)
@@ -1438,17 +1458,25 @@ export function DuelGamePage() {
   const handleAddMarker = useCallback(async (type: 'damage' | 'color', value: number | string) => {
     if (selectedCardsForMarker.length === 0) return;
     try {
-      // Add marker to all selected cards
-      for (const card of selectedCardsForMarker) {
-        await addMarker(card.instanceId, type, value);
-        await new Promise(resolve => setTimeout(resolve, 50));
+      if (editDamageMode && type === 'damage') {
+        // Edit mode: use modifyDamage to set new value (shows delta in history)
+        const card = selectedCardsForMarker[0];
+        await modifyDamage(card.instanceId, typeof value === 'number' ? value : 0);
+      } else {
+        // Add marker to all selected cards
+        for (const card of selectedCardsForMarker) {
+          await addMarker(card.instanceId, type, value);
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
       }
       setShowMarkerModal(false);
       setSelectedCardsForMarker([]);
+      setEditDamageMode(false);
+      setInitialDamageValue(undefined);
     } catch {
       // Error handled by hook
     }
-  }, [addMarker, selectedCardsForMarker]);
+  }, [addMarker, modifyDamage, selectedCardsForMarker, editDamageMode]);
 
   const handleRemoveMarker = useCallback(async (card: CardInGame, markerId: string) => {
     try {
@@ -1480,6 +1508,17 @@ export function DuelGamePage() {
     } else {
       setSelectedCardsForMarker([card]);
     }
+    setEditDamageMode(false);
+    setInitialDamageValue(undefined);
+    setShowMarkerModal(true);
+  }, []);
+
+  const handleOpenEditDamageModal = useCallback((card: CardInGame) => {
+    // Calculate total damage on the card
+    const totalDamage = card.markers?.filter(m => m.type === 'damage').reduce((sum, m) => sum + (typeof m.value === 'number' ? m.value : 0), 0) || 0;
+    setSelectedCardsForMarker([card]);
+    setEditDamageMode(true);
+    setInitialDamageValue(totalDamage);
     setShowMarkerModal(true);
   }, []);
 
@@ -1720,6 +1759,8 @@ export function DuelGamePage() {
             onViewStackedCards={handleViewOpponentStackedCards}
             showLoreOnCards={duelOptions.showLoreOnCards}
             croppedCards={duelOptions.croppedCards}
+            quickTargetModifier={duelOptions.quickTargetModifier}
+            multiSelectModifier={duelOptions.multiSelectModifier}
           />
 
           {/* Notification bar - replaces separator */}
@@ -1758,6 +1799,7 @@ export function DuelGamePage() {
               onMoveToLocation={handleMoveToLocation}
               onLeaveLocation={handleLeaveLocation}
               onAddMarker={handleOpenMarkerModal}
+              onEditDamage={handleOpenEditDamageModal}
               onRemoveMarker={handleRemoveMarker}
               onRevealInk={revealInkCards}
               onNextTurn={nextTurn}
@@ -1765,6 +1807,7 @@ export function DuelGamePage() {
               inkedThisTurn={myInkedThisTurn}
               showLoreOnCards={duelOptions.showLoreOnCards}
               croppedCards={duelOptions.croppedCards}
+              multiSelectModifier={duelOptions.multiSelectModifier}
               showDiscardPileExternal={showDiscardPile}
               onDiscardPileClose={() => setShowDiscardPile(false)}
             />
@@ -1783,6 +1826,8 @@ export function DuelGamePage() {
               showLoreOnCards={duelOptions.showLoreOnCards}
               croppedCards={duelOptions.croppedCards}
               opponentJustDrew={player2JustDrew}
+              quickTargetModifier={duelOptions.quickTargetModifier}
+              multiSelectModifier={duelOptions.multiSelectModifier}
             />
           )}
         </div>
@@ -1838,7 +1883,7 @@ export function DuelGamePage() {
                 />
               )}
               {showHistory && (
-                <DuelHistory entries={history} />
+                <DuelHistory entries={history} currentTurn={gameState?.currentTurn} />
               )}
             </div>
           </div>
@@ -1951,8 +1996,10 @@ export function DuelGamePage() {
         <DuelMarkerModal
           card={selectedCardsForMarker[0]}
           cardCount={selectedCardsForMarker.length}
+          editMode={editDamageMode}
+          initialDamageValue={initialDamageValue}
           onAddMarker={handleAddMarker}
-          onClose={() => { setShowMarkerModal(false); setSelectedCardsForMarker([]); }}
+          onClose={() => { setShowMarkerModal(false); setSelectedCardsForMarker([]); setEditDamageMode(false); setInitialDamageValue(undefined); }}
         />
       )}
 
@@ -2270,7 +2317,7 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
                     >
                       <Hand className="w-4 h-4" />
                       {t.duel.inkZone.hand}
@@ -2284,7 +2331,7 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+                      className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
                     >
                       <Play className="w-4 h-4" />
                       {t.duel.inkZone.board}
@@ -2402,16 +2449,19 @@ export function DuelGamePage() {
                     {localizedImageUrl ? (
                       <div
                         className="w-full rounded-lg overflow-hidden shadow-lg relative border-2 border-gray-600 hover:border-purple-500 transition-colors"
-                        style={{ paddingBottom: '88%' }}
+                        style={{ paddingBottom: duelOptions.croppedCards ? '88%' : '140%' }}
                       >
                         <img
                           src={localizedImageUrl}
                           alt={card.name}
                           className="absolute top-0 left-0 w-full"
-                          style={{
+                          style={duelOptions.croppedCards ? {
                             height: '159%',
                             objectFit: 'cover',
                             objectPosition: 'top',
+                          } : {
+                            height: '100%',
+                            objectFit: 'contain',
                           }}
                         />
                         {/* Tapped overlay */}
@@ -2433,7 +2483,7 @@ export function DuelGamePage() {
                     ) : (
                       <div
                         className="w-full bg-blue-900/50 rounded-lg flex items-center justify-center border border-blue-600 relative"
-                        style={{ paddingBottom: '88%' }}
+                        style={{ paddingBottom: duelOptions.croppedCards ? '88%' : '140%' }}
                       >
                         <span className="absolute inset-0 flex items-center justify-center text-blue-400 text-xs text-center px-2">{card.name}</span>
                       </div>

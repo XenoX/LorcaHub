@@ -122,6 +122,8 @@ export const duel = {
     cancel: 'Annulla',
     bothReady: 'Entrambi i giocatori pronti!',
     deckChanged: 'Mazzo diverso dalla partita precedente',
+    myDecks: 'I miei mazzi',
+    teamDecks: 'Mazzi del team',
   },
 
   // Header
@@ -264,6 +266,8 @@ export const duel = {
     ink: 'Inchiostro',
     noInk: 'Nessun inchiostro',
     title: 'Inchiostro (clic destro per opzioni)',
+    modalTitle: 'Zona inchiostro ({{available}}/{{total}})',
+    inkedThisTurn: '+{{count}} questo turno',
     revealInk: 'Rivela carte inchiostro all\'avversario',
     untapAll: 'Stappa tutto l\'inchiostro',
     untapOne: 'Stappa un inchiostro (U)',
@@ -415,11 +419,14 @@ export const duel = {
   // Marker modal
   marker: {
     title: 'Aggiungi segnalino',
+    editTitle: 'Modifica segnalino',
     addingToMultiple: 'Aggiunta segnalino a {{count}} carte',
     addingTo: 'Aggiunta segnalino a {{card}}',
+    editingOn: 'Modifica segnalino di {{card}}',
     damage: 'Danno',
     color: 'Colore',
     addDamage: 'Aggiungi {{value}} danni',
+    setDamage: 'Imposta a {{value}} danni',
   },
 
   // Stacked cards modal
@@ -485,6 +492,7 @@ export const duel = {
     addedDamageMarker: 'ha aggiunto un segnalino danno ({{value}}) a {{card}}',
     addedMarker: 'ha aggiunto un segnalino {{type}} a {{card}}',
     removedMarker: 'ha rimosso un segnalino da {{card}}',
+    modifiedDamage: 'ha modificato i danni ({{delta}}) di {{card}}',
     surrendered: 'si è arreso',
     declaredVictory: 'ha dichiarato vittoria',
     confirmedVictory: 'ha confermato la vittoria',
@@ -524,6 +532,12 @@ export const duel = {
     showLoreOnCardsDesc: 'Visualizza il valore di Lore sulle carte personaggio sul tabellone',
     croppedCards: 'Carte ritagliate',
     croppedCardsDesc: 'Mostra solo la parte superiore delle carte.',
+    mouseSection: 'Controlli mouse',
+    multiSelectModifier: 'Modificatore selezione multipla',
+    multiSelectModifierDesc: 'Tieni premuto questo tasto e clicca per selezionare più carte',
+    quickTargetModifier: 'Modificatore bersaglio rapido',
+    quickTargetModifierDesc: 'Tieni premuto questo tasto e clicca per puntare rapidamente una carta avversaria',
+    click: 'Clic',
   },
 
   // Keyboard shortcuts modal

@@ -71,6 +71,7 @@ export interface TournamentParticipant {
   status: ParticipantStatus;
   approvalOrder?: number;
   tournamentDeckId?: string;
+  colors?: string[]; // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl?: string;
   notes?: string;
   checkedIn?: boolean;
@@ -112,6 +113,8 @@ export interface Tournament {
   matchFormat: MatchFormat;
   roundDurationMinutes?: number | null;
   requireDeckRegistration: boolean;
+  requireColors: boolean;
+  publicColors: boolean;
   requireApproval: boolean;
   publicDecklists: boolean;
   structure: TournamentStructure;
@@ -164,6 +167,8 @@ export interface CreateTournamentData {
   matchFormat?: MatchFormat;
   roundDurationMinutes?: number;
   requireDeckRegistration?: boolean;
+  requireColors?: boolean;
+  publicColors?: boolean;
   requireApproval?: boolean;
   publicDecklists?: boolean;
   allowLateRegistration?: boolean;
@@ -210,12 +215,15 @@ export interface UpdateTournamentData {
   checkInEndMinutes?: number;
   publicDecklists?: boolean;
   requireDeckRegistration?: boolean;
+  requireColors?: boolean;
+  publicColors?: boolean;
   requireApproval?: boolean;
 }
 
 export interface RegisterParticipantData {
   role: ParticipantRole;
   deckId?: string;
+  colors?: string[]; // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl?: string;
   notes?: string;
 }

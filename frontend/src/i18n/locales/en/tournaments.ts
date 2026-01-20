@@ -165,6 +165,17 @@ export const tournaments = {
     deckHidden: 'Deck hidden',
     showDeckInfo: 'Show deck',
     hideDeckInfo: 'Hide deck',
+    // Colors (for requireColors tournaments)
+    colorsRequired: 'Colors required',
+    colorsRegistered: 'Colors registered',
+    colorsNotSelected: 'Not selected',
+    selectColors: 'Select colors',
+    modifyColors: 'Modify colors',
+    colorsHidden: 'Colors hidden',
+    showColors: 'Show colors',
+    hideColors: 'Hide colors',
+    colorsUpdated: 'Colors updated',
+    colorsUpdateError: 'Error updating colors',
     currentMatch: 'Current Match',
     currentMatchRound: 'Current Match - Round {round}',
     round: 'Round',
@@ -455,8 +466,14 @@ export const tournaments = {
     estimatedDuration: 'Estimated Duration',
     estimatedDurationHelp: 'Approximate total time based on number of rounds, match format, and round duration. Actual duration may vary.',
 
-    requireDeck: 'Deck Registration Required',
-    requireDeckHelp: 'If checked, players must register a deck. With check-in enabled, the deck must be registered before check-in',
+    // Deck/Colors requirement
+    deckRequirement: 'Deck Requirement',
+    requireNothing: 'No requirement',
+    requireNothingHelp: 'Players can register without deck or colors',
+    requireColors: 'Colors required',
+    requireColorsHelp: 'Players must indicate their deck colors without revealing the full list',
+    requireDeck: 'Deck required',
+    requireDeckHelp: 'Players must register their full deck during registration or check-in',
     requireDeckCannotChange: 'This setting can only be changed before tournament publication',
 
     // Check-in settings
@@ -944,6 +961,8 @@ export const tournaments = {
     // Settings
     publicDecklists: 'Public Decklists',
     publicDecklistsDescription: 'Make decklists visible to all participants during the tournament',
+    publicColors: 'Public Colors',
+    publicColorsDescription: 'Make deck colors visible to all participants during the tournament',
     tools: 'Tools',
     quickOptions: 'Quick Options',
     publicTournament: 'Public Tournament',
@@ -997,6 +1016,7 @@ export const tournaments = {
     filterWaitlisted: 'Waitlisted',
     filterNotCheckedIn: 'Not checked-in',
     filterNoDeck: 'No deck',
+    filterNoColors: 'No colors',
     refreshHistory: 'Refresh History',
     droppedAfterRound: 'Dropped',
     registeredOn: 'Registered on',
@@ -1278,10 +1298,18 @@ export const tournaments = {
     register: 'Register',
     registering: 'Registering...',
 
+    // Colors section (when requireColors is enabled)
+    colorsLabel: 'Deck colors',
+    colorsHelp: 'Select 1 or 2 colors matching your deck',
+    selectedColors: 'Selected colors',
+    colorsAtCheckInTitle: 'Colors required for check-in',
+    colorsAtCheckInMessage: 'You will need to select your colors during check-in before the tournament. You can select them now or during check-in.',
+
     // Toast messages
     successRegister: 'Registration successful!',
     errorRegister: 'Error during registration',
     errorDeckRequired: 'Please select a deck',
+    errorColorsRequired: 'Please select at least one color',
     errorStreamUrlRequired: 'Please provide your stream URL',
 
     // Important reminder
@@ -1303,6 +1331,8 @@ export const tournaments = {
     deckRequiredTitle: 'Deck required',
     deckRequiredMessage: 'You must select your deck for this tournament. Once checked in, you will not be able to change it.',
     deckRequiredBeforeCheckIn: 'You must select a deck before you can check in. Close this window and use the "Select a deck" button in the "My participation" section.',
+    colorsRequiredTitle: 'Colors required',
+    colorsRequiredBeforeCheckIn: 'You must select your colors before you can check in. Close this window and use the "Select colors" button in the "My participation" section.',
 
     // Buttons
     checkInButton: 'Check-in',

@@ -77,6 +77,7 @@ export function TournamentCreatePage() {
     matchFormat: MatchFormat.BO3,
     roundDurationMinutes: null as number | null,
     requireDeckRegistration: true,
+    requireColors: false,
     requireApproval: false,
     checkInEnabled: true,
     checkInStartMinutes: 60,
@@ -113,6 +114,7 @@ export function TournamentCreatePage() {
       matchFormat: formData.matchFormat,
       roundDurationMinutes: formData.roundDurationMinutes || undefined,
       requireDeckRegistration: formData.requireDeckRegistration,
+      requireColors: formData.requireColors,
       requireApproval: formData.requireApproval,
       checkInEnabled: formData.checkInEnabled,
       checkInStartMinutes: formData.checkInStartMinutes,
@@ -898,21 +900,70 @@ export function TournamentCreatePage() {
                         )}
                       </div>
 
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          id="requireDeckRegistration"
-                          checked={formData.requireDeckRegistration}
-                          onChange={(e) => setFormData({ ...formData, requireDeckRegistration: e.target.checked })}
-                          className="mt-1 w-5 h-5 rounded border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
-                        />
-                        <div>
-                          <label htmlFor="requireDeckRegistration" className="block text-sm font-medium text-gray-300 cursor-pointer">
-                            {t.tournaments.form.requireDeck}
-                          </label>
-                          <p className="text-xs text-gray-400 mt-1">
-                            {t.tournaments.form.requireDeckHelp}
-                          </p>
+                      {/* Deck/Colors Requirement - Radio Group */}
+                      <div className="space-y-3">
+                        <label className="block text-sm font-medium text-gray-300">
+                          {(t.tournaments.form as any).deckRequirement || 'Exigence de deck'}
+                        </label>
+
+                        {/* Option 1: No requirement */}
+                        <div className="flex items-start gap-3">
+                          <input
+                            type="radio"
+                            id="requireNothing"
+                            name="deckRequirement"
+                            checked={!formData.requireDeckRegistration && !formData.requireColors}
+                            onChange={() => setFormData({ ...formData, requireDeckRegistration: false, requireColors: false })}
+                            className="mt-1 w-4 h-4 border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
+                          />
+                          <div>
+                            <label htmlFor="requireNothing" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                              {(t.tournaments.form as any).requireNothing || 'Aucune exigence'}
+                            </label>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {(t.tournaments.form as any).requireNothingHelp || 'Les joueurs peuvent s\'inscrire sans deck ni couleurs'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Option 2: Colors only */}
+                        <div className="flex items-start gap-3">
+                          <input
+                            type="radio"
+                            id="requireColors"
+                            name="deckRequirement"
+                            checked={!formData.requireDeckRegistration && formData.requireColors}
+                            onChange={() => setFormData({ ...formData, requireDeckRegistration: false, requireColors: true })}
+                            className="mt-1 w-4 h-4 border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
+                          />
+                          <div>
+                            <label htmlFor="requireColors" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                              {(t.tournaments.form as any).requireColors || 'Couleurs obligatoires'}
+                            </label>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {(t.tournaments.form as any).requireColorsHelp || 'Les joueurs doivent indiquer les couleurs de leur deck sans révéler la liste complète'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Option 3: Full deck */}
+                        <div className="flex items-start gap-3">
+                          <input
+                            type="radio"
+                            id="requireDeckRegistration"
+                            name="deckRequirement"
+                            checked={formData.requireDeckRegistration}
+                            onChange={() => setFormData({ ...formData, requireDeckRegistration: true, requireColors: false })}
+                            className="mt-1 w-4 h-4 border-gray-600 bg-gray-700 text-purple-600 focus:ring-purple-500 focus:ring-offset-gray-900"
+                          />
+                          <div>
+                            <label htmlFor="requireDeckRegistration" className="block text-sm font-medium text-gray-300 cursor-pointer">
+                              {t.tournaments.form.requireDeck}
+                            </label>
+                            <p className="text-xs text-gray-400 mt-1">
+                              {t.tournaments.form.requireDeckHelp}
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </div>

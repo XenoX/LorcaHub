@@ -122,6 +122,8 @@ export const duel = {
     cancel: 'Annuler',
     bothReady: 'Les deux joueurs sont prêts !',
     deckChanged: 'Deck différent de la partie précédente',
+    myDecks: 'Mes decks',
+    teamDecks: "Decks d'équipe",
   },
 
   // Header
@@ -264,6 +266,8 @@ export const duel = {
     ink: 'Encre',
     noInk: 'Pas d\'encre',
     title: 'Encre (clic droit pour options)',
+    modalTitle: 'Zone d\'encre ({{available}}/{{total}})',
+    inkedThisTurn: '+{{count}} ce tour',
     revealInk: 'Révéler les cartes d\'encre à l\'adversaire',
     untapAll: 'Redresser toute l\'encre',
     untapOne: 'Redresser une encre (U)',
@@ -415,11 +419,14 @@ export const duel = {
   // Marker modal
   marker: {
     title: 'Ajouter un marqueur',
+    editTitle: 'Modifier le marqueur',
     addingToMultiple: 'Ajout de marqueur à {{count}} cartes',
     addingTo: 'Ajout de marqueur à {{card}}',
+    editingOn: 'Modification du marqueur de {{card}}',
     damage: 'Dégâts',
     color: 'Couleur',
     addDamage: 'Ajouter {{value}} dégâts',
+    setDamage: 'Définir à {{value}} dégâts',
   },
 
   // Stacked cards modal
@@ -485,6 +492,7 @@ export const duel = {
     addedDamageMarker: 'a ajouté un marqueur de dégâts ({{value}}) à {{card}}',
     addedMarker: 'a ajouté un marqueur {{type}} à {{card}}',
     removedMarker: 'a retiré un marqueur de {{card}}',
+    modifiedDamage: 'a modifié les dégâts ({{delta}}) de {{card}}',
     surrendered: 'a abandonné',
     declaredVictory: 'a déclaré victoire',
     confirmedVictory: 'a confirmé la victoire',
@@ -524,6 +532,12 @@ export const duel = {
     showLoreOnCardsDesc: 'Affiche la valeur de Lore sur les cartes personnage sur le plateau',
     croppedCards: 'Cartes recadrées',
     croppedCardsDesc: 'Affiche uniquement le haut des cartes.',
+    mouseSection: 'Contrôles de souris',
+    multiSelectModifier: 'Modificateur multi-sélection',
+    multiSelectModifierDesc: 'Maintenez cette touche et cliquez pour sélectionner plusieurs cartes',
+    quickTargetModifier: 'Modificateur ciblage rapide',
+    quickTargetModifierDesc: 'Maintenez cette touche et cliquez pour cibler rapidement une carte adverse',
+    click: 'Clic',
   },
 
   // Keyboard shortcuts modal

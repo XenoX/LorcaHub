@@ -212,6 +212,9 @@ export function TournamentDetailPage() {
   const [modifyDeckSelectedId, setModifyDeckSelectedId] = useState<string | undefined>(undefined);
   const [showMyDeckModal, setShowMyDeckModal] = useState(false);
   const [showDeckInfo, setShowDeckInfo] = useState(false);
+  const [showColorsInfo, setShowColorsInfo] = useState(false);
+  const [showModifyColorsModal, setShowModifyColorsModal] = useState(false);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
   const [expandedParticipantSections, setExpandedParticipantSections] = useState<Set<string>>(new Set(['approved']));
   const [now, setNow] = useState(new Date());
@@ -430,6 +433,20 @@ export function TournamentDetailPage() {
     },
   });
 
+  // Update participant colors mutation
+  const updateColorsMutation = useMutation({
+    mutationFn: (colors: string[]) => tournamentService.updateParticipantColors(id!, colors),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['tournament', id] });
+      await queryClient.refetchQueries({ queryKey: ['tournament', id] });
+      showToast((t.tournaments.detail as any)?.colorsUpdated || 'Colors updated', 'success');
+      setShowModifyColorsModal(false);
+    },
+    onError: (error: any) => {
+      showToast(error.response?.data?.error || (t.tournaments.detail as any)?.colorsUpdateError || 'Error updating colors', 'error');
+    },
+  });
+
   const getStatusBadge = (status: TournamentStatus) => {
     const badges = {
       [TournamentStatus.DRAFT]: { color: 'bg-gray-600', label: t.tournaments.statuses.draft },
@@ -481,6 +498,13 @@ export function TournamentDetailPage() {
   const canViewDecklists = tournament && user && (
     isStaffHeadJudge ||
     isStaffJudge
+  );
+
+  // Can view colors (same logic: judges can always see, or when public/completed)
+  const canViewColors = tournament && (
+    tournament.status === TournamentStatus.COMPLETED || // Auto-révélé à la fin
+    tournament.publicColors || // Rendu public par l'admin
+    (user && (isStaffHeadJudge || isStaffJudge)) // Arbitres peuvent toujours voir
   );
 
   // Can start the round timer (admin, creator, staff ADMIN, or staff HEAD_JUDGE)
@@ -909,6 +933,70 @@ export function TournamentDetailPage() {
                             className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg transition"
                           >
                             {(t.tournaments.detail as any).selectDeck || 'Select a deck'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Colors status - only for approved players when requireColors is enabled */}
+              {userParticipation.role === ParticipantRole.PLAYER && userParticipation.status === ParticipantStatus.APPROVED && tournament.requireColors && !tournament.requireDeckRegistration && (
+                <div className="mb-4">
+                  {userParticipation.colors && userParticipation.colors.length > 0 ? (
+                    <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle size={18} className="text-green-300 flex-shrink-0" />
+                          <span className="font-medium text-green-300">{(t.tournaments.detail as any).colorsRegistered || 'Colors registered'}</span>
+                          {/* Toggle visibility button */}
+                          <button
+                            onClick={() => setShowColorsInfo(!showColorsInfo)}
+                            className="p-1.5 text-gray-400 hover:text-white transition rounded"
+                            title={showColorsInfo ? (t.tournaments.detail as any).hideColors || 'Hide colors' : (t.tournaments.detail as any).showColors || 'Show colors'}
+                          >
+                            {showColorsInfo ? <EyeOff size={18} /> : <Eye size={18} />}
+                          </button>
+                          {/* Colors - hidden by default */}
+                          {showColorsInfo ? (
+                            <ColorIcons colors={userParticipation.colors} size="sm" />
+                          ) : (
+                            <span className="text-gray-400 italic">{(t.tournaments.detail as any).colorsHidden || 'Colors hidden'}</span>
+                          )}
+                        </div>
+                        {/* Modify colors button - visible while tournament is PUBLISHED */}
+                        {tournament.status === TournamentStatus.PUBLISHED && (
+                          <button
+                            onClick={() => {
+                              setSelectedColors(userParticipation.colors || []);
+                              setShowModifyColorsModal(true);
+                            }}
+                            className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg transition"
+                          >
+                            {(t.tournaments.detail as any).modifyColors || 'Modify colors'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-gray-700/50 border border-gray-600 rounded-lg p-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Circle size={18} className="text-gray-400 flex-shrink-0" />
+                          <span className="font-medium text-gray-300">{(t.tournaments.detail as any).colorsRequired || 'Colors required'}</span>
+                          <span className="text-gray-400">{(t.tournaments.detail as any).colorsNotSelected || 'No colors selected'}</span>
+                        </div>
+                        {/* Select colors button - visible while tournament is PUBLISHED */}
+                        {tournament.status === TournamentStatus.PUBLISHED && (
+                          <button
+                            onClick={() => {
+                              setSelectedColors([]);
+                              setShowModifyColorsModal(true);
+                            }}
+                            className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg transition"
+                          >
+                            {(t.tournaments.detail as any).selectColors || 'Select colors'}
                           </button>
                         )}
                       </div>
@@ -1926,7 +2014,7 @@ export function TournamentDetailPage() {
           {activeTab === 'standings' &&
            (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) &&
            !(tournament.structure === TournamentStructure.SINGLE_ELIMINATION && tournament.status !== TournamentStatus.COMPLETED) && (
-            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700">
+            <div className="p-3 mb-4 md:p-6 md:mb-6 md:bg-gray-800 md:rounded-xl md:border md:border-gray-700 overflow-x-auto">
               <h2 className="text-2xl font-bold text-white mb-6">{t.tournaments.detail.tournamentStandings}</h2>
 
               {rounds.some(r => r.isPublished) ? (
@@ -1937,6 +2025,7 @@ export function TournamentDetailPage() {
                   onViewDecklist={handleViewDecklist}
                   showDecklistButton={(tournament.status === TournamentStatus.COMPLETED || tournament.publicDecklists) && tournament.requireDeckRegistration}
                   publicDecklists={tournament.publicDecklists}
+                  publicColors={canViewColors || false}
                   teamStandings={teamStandings}
                   defaultToTeams={tournament.isInterTeam}
                   tournament={tournament}
@@ -2831,6 +2920,18 @@ export function TournamentDetailPage() {
                       <ColorIcons colors={participant.tournamentDeck.colors} size="sm" />
                     </span>
                   )}
+                  {/* Colors without deck (when requireColors is enabled) */}
+                  {canViewColors &&
+                    tournament?.requireColors &&
+                    !tournament?.requireDeckRegistration &&
+                    participant.role === ParticipantRole.PLAYER &&
+                    participant.status === ParticipantStatus.APPROVED &&
+                    participant.colors &&
+                    participant.colors.length > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <ColorIcons colors={participant.colors} size="sm" />
+                    </span>
+                  )}
                   {/* Dropped indicator */}
                   {isDropped && (
                     <span className="text-xs text-red-400">
@@ -3020,6 +3121,79 @@ export function TournamentDetailPage() {
                 className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50"
               >
                 {updateCheckInDeckMutation.isPending ? '...' : t.tournaments.common.save}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modify Colors Modal */}
+      {showModifyColorsModal && tournament && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          onClick={() => setShowModifyColorsModal(false)}
+        >
+          <div
+            className="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4 border border-gray-700 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close button */}
+            <button
+              onClick={() => setShowModifyColorsModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white transition"
+            >
+              <X size={20} />
+            </button>
+
+            <h3 className="text-xl font-bold text-white mb-4 pr-8">
+              {(t.tournaments.detail as any).modifyColors || 'Modify colors'}
+            </h3>
+
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2 justify-center">
+                {['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'].map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={() => {
+                      setSelectedColors(prev =>
+                        prev.includes(color)
+                          ? prev.filter(c => c !== color)
+                          : [...prev, color]
+                      );
+                    }}
+                    className={`relative p-2 rounded-lg transition-all ${
+                      selectedColors.includes(color)
+                        ? 'ring-2 ring-purple-500 bg-gray-700'
+                        : 'bg-gray-800 hover:bg-gray-700'
+                    }`}
+                  >
+                    <ColorIcons colors={[color]} size="md" />
+                    {selectedColors.includes(color) && (
+                      <div className="absolute -top-1 -right-1 bg-purple-500 rounded-full p-0.5">
+                        <CheckCircle size={12} className="text-white" />
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowModifyColorsModal(false)}
+                className="flex-1 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition"
+              >
+                {t.tournaments.common.cancel}
+              </button>
+              <button
+                onClick={() => {
+                  updateColorsMutation.mutate(sortColors(selectedColors));
+                }}
+                disabled={updateColorsMutation.isPending || selectedColors.length === 0}
+                className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50"
+              >
+                {updateColorsMutation.isPending ? '...' : t.tournaments.common.save}
               </button>
             </div>
           </div>

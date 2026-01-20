@@ -5,8 +5,12 @@ import { useToast } from '../../contexts/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { tournamentService } from '../../services/tournamentService';
 import { DeckSelector } from './DeckSelector';
+import { ColorIcon } from '../cards/ColorIcon';
 import { ParticipantRole, ParticipantStatus } from '../../types/tournament.types';
 import type { Tournament } from '../../types/tournament.types';
+
+// Liste des couleurs Lorcana valides (dans l'ordre officiel)
+const LORCANA_COLORS = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'] as const;
 
 // Helper to check if we're in check-in period
 function isInCheckInPeriod(tournament: Tournament): boolean {
@@ -70,6 +74,14 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
     return inCheckInPeriod; // Check-in enabled, only require deck during check-in period
   }, [tournament, inCheckInPeriod]);
 
+  // Should we require colors now? (similar logic to deck)
+  const shouldRequireColorsNow = useMemo(() => {
+    if (!tournament.requireColors) return false;
+    if (tournament.requireDeckRegistration) return false; // Deck takes priority
+    if (!tournament.checkInEnabled) return true; // No check-in, require colors at registration
+    return inCheckInPeriod; // Check-in enabled, only require colors during check-in period
+  }, [tournament, inCheckInPeriod]);
+
   const [selectedRole, setSelectedRole] = useState<ParticipantRole>(() => {
     // If player role is full, default to STREAMER
     if (isPlayerRoleFull) {
@@ -79,13 +91,25 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
     return ParticipantRole.PLAYER;
   });
   const [selectedDeckId, setSelectedDeckId] = useState<string | undefined>(undefined);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [streamUrl, setStreamUrl] = useState('');
   const [notes, setNotes] = useState('');
+
+  // Toggle color selection (any number of colors)
+  const toggleColor = (color: string) => {
+    setSelectedColors(prev => {
+      if (prev.includes(color)) {
+        return prev.filter(c => c !== color);
+      }
+      return [...prev, color];
+    });
+  };
 
   const registerMutation = useMutation({
     mutationFn: () => tournamentService.registerForTournament(tournament.id, {
       role: selectedRole,
       deckId: selectedRole === ParticipantRole.PLAYER ? selectedDeckId : undefined,
+      colors: selectedRole === ParticipantRole.PLAYER && tournament.requireColors && selectedColors.length > 0 ? selectedColors : undefined,
       streamUrl: selectedRole === ParticipantRole.STREAMER && streamUrl ? streamUrl : undefined,
       notes: notes || undefined,
     }),
@@ -108,6 +132,12 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
     // Validation
     if (selectedRole === ParticipantRole.PLAYER && shouldRequireDeckNow && !selectedDeckId) {
       showToast(t.tournaments.registrationModal.errorDeckRequired, 'error');
+      return;
+    }
+
+    // Colors validation (when colors required but no deck)
+    if (selectedRole === ParticipantRole.PLAYER && shouldRequireColorsNow && selectedColors.length === 0) {
+      showToast((t.tournaments.registrationModal as any).errorColorsRequired || 'Vous devez sélectionner au moins une couleur', 'error');
       return;
     }
 
@@ -252,6 +282,41 @@ export function TournamentRegistrationModal({ tournament, onClose }: TournamentR
                 </div>
               )}
             </>
+          )}
+
+          {/* Color Selection for PLAYER role (when colors required but no deck) */}
+          {selectedRole === ParticipantRole.PLAYER && tournament.requireColors && !tournament.requireDeckRegistration && (
+            <div className="space-y-3">
+              <label className="block text-sm font-medium text-gray-300">
+                {(t.tournaments.registrationModal as any).colorsLabel || 'Couleurs de votre deck'}
+                {shouldRequireColorsNow && <span className="text-red-400 ml-1">*</span>}
+                {!shouldRequireColorsNow && <span className="text-gray-500 ml-1">({t.common.optional})</span>}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {LORCANA_COLORS.map((color) => {
+                  const isSelected = selectedColors.includes(color);
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => toggleColor(color)}
+                      className={`relative p-2 rounded-lg border transition-all ${
+                        isSelected
+                          ? 'bg-indigo-900/30 border-indigo-600'
+                          : 'bg-gray-800 border-gray-700 hover:border-gray-600'
+                      }`}
+                    >
+                      <ColorIcon color={color} size="md" />
+                      {isSelected && (
+                        <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-500 flex items-center justify-center">
+                          <span className="text-white text-xs">✓</span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           {/* Stream URL for STREAMER role */}

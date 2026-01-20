@@ -292,6 +292,15 @@ export function setupDuelSocketHandlers(io: Server) {
             );
             break;
 
+          case 'modify-damage':
+            await DuelGameService.modifyDamage(
+              roomId,
+              socket.userId,
+              payload.instanceId,
+              payload.newDamageValue
+            );
+            break;
+
           case 'move-to-location':
             await DuelGameService.moveToLocation(
               roomId,

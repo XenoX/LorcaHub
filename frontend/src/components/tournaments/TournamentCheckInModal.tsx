@@ -19,7 +19,12 @@ export function TournamentCheckInModal({ tournament, participant, onClose }: Tou
   // The deck should already be selected before check-in (tournamentDeck is the snapshot)
   const hasDeck = !!participant.tournamentDeckId;
   const deckRequired = tournament.requireDeckRegistration;
-  const canCheckIn = !deckRequired || hasDeck;
+
+  // Colors should be selected before check-in if requireColors is enabled
+  const hasColors = participant.colors && participant.colors.length > 0;
+  const colorsRequired = tournament.requireColors && !tournament.requireDeckRegistration;
+
+  const canCheckIn = (!deckRequired || hasDeck) && (!colorsRequired || hasColors);
 
   const checkInMutation = useMutation({
     // No need to pass deckId since tournament deck snapshot is already created at registration
@@ -80,7 +85,7 @@ export function TournamentCheckInModal({ tournament, participant, onClose }: Tou
           )}
 
           {/* Error: Deck required but not selected */}
-          {!canCheckIn && (
+          {deckRequired && !hasDeck && (
             <div className="bg-red-900/20 border border-red-700 rounded-lg p-4">
               <div className="flex items-start gap-3">
                 <AlertTriangle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
@@ -90,6 +95,23 @@ export function TournamentCheckInModal({ tournament, participant, onClose }: Tou
                   </p>
                   <p className="text-red-300/80 text-sm mt-1">
                     {(t.tournaments.checkIn as any)?.deckRequiredBeforeCheckIn || 'Vous devez sélectionner un deck avant de pouvoir effectuer le check-in. Fermez cette fenêtre et utilisez le bouton "Modifier le deck" dans la section "Ma participation".'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Error: Colors required but not selected */}
+          {colorsRequired && !hasColors && (
+            <div className="bg-red-900/20 border border-red-700 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-red-300 text-sm font-medium">
+                    {(t.tournaments.checkIn as any)?.colorsRequiredTitle || 'Couleurs requises'}
+                  </p>
+                  <p className="text-red-300/80 text-sm mt-1">
+                    {(t.tournaments.checkIn as any)?.colorsRequiredBeforeCheckIn || 'Vous devez sélectionner vos couleurs avant de pouvoir effectuer le check-in. Fermez cette fenêtre et utilisez le bouton "Modifier les couleurs" dans la section "Ma participation".'}
                   </p>
                 </div>
               </div>

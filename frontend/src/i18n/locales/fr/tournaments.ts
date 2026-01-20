@@ -165,6 +165,17 @@ export const tournaments = {
     deckHidden: 'Deck masqué',
     showDeckInfo: 'Afficher le deck',
     hideDeckInfo: 'Masquer le deck',
+    // Colors (for requireColors tournaments)
+    colorsRequired: 'Couleurs requises',
+    colorsRegistered: 'Couleurs enregistrées',
+    colorsNotSelected: 'Non sélectionnées',
+    selectColors: 'Sélectionner les couleurs',
+    modifyColors: 'Modifier les couleurs',
+    colorsHidden: 'Couleurs masquées',
+    showColors: 'Afficher les couleurs',
+    hideColors: 'Masquer les couleurs',
+    colorsUpdated: 'Couleurs mises à jour',
+    colorsUpdateError: 'Erreur lors de la mise à jour des couleurs',
     currentMatch: 'Match en cours',
     currentMatchRound: 'Match en cours - Round {round}',
     round: 'Round',
@@ -455,8 +466,14 @@ export const tournaments = {
     estimatedDuration: 'Durée estimée',
     estimatedDurationHelp: 'Temps total approximatif basé sur le nombre de rondes, le format de match et la durée des rondes. La durée réelle peut varier.',
 
-    requireDeck: 'Inscription avec un deck obligatoire',
-    requireDeckHelp: 'Si coché, les joueurs devront sélectionner un deck lors de leur inscription ou du check-in',
+    // Deck/Colors requirement
+    deckRequirement: 'Exigence de deck',
+    requireNothing: 'Aucune exigence',
+    requireNothingHelp: 'Les joueurs peuvent s\'inscrire sans deck ni couleurs',
+    requireColors: 'Couleurs obligatoires',
+    requireColorsHelp: 'Les joueurs doivent indiquer les couleurs de leur deck sans révéler la liste complète',
+    requireDeck: 'Deck obligatoire',
+    requireDeckHelp: 'Les joueurs devront enregistrer leur deck complet lors de leur inscription ou du check-in',
     requireDeckCannotChange: 'Ce paramètre ne peut être modifié qu\'avant la publication du tournoi',
 
     // Check-in settings
@@ -944,6 +961,8 @@ export const tournaments = {
     // Settings
     publicDecklists: 'Decklists publiques',
     publicDecklistsDescription: 'Rendre les decklists visibles par tous les participants pendant le tournoi',
+    publicColors: 'Couleurs publiques',
+    publicColorsDescription: 'Rendre les couleurs des decks visibles par tous les participants pendant le tournoi',
     tools: 'Outils',
     quickOptions: 'Options rapides',
     publicTournament: 'Tournoi public',
@@ -997,6 +1016,7 @@ export const tournaments = {
     filterWaitlisted: 'Liste d\'attente',
     filterNotCheckedIn: 'Non check-in',
     filterNoDeck: 'Sans deck',
+    filterNoColors: 'Sans couleurs',
     refreshHistory: 'Rafraîchir l\'historique',
     droppedAfterRound: 'Abandonné',
     registeredOn: 'Inscrit le',
@@ -1278,10 +1298,18 @@ export const tournaments = {
     register: 'S\'inscrire',
     registering: 'Inscription...',
 
+    // Colors section (when requireColors is enabled)
+    colorsLabel: 'Couleurs de votre deck',
+    colorsHelp: 'Sélectionnez 1 ou 2 couleurs correspondant à votre deck',
+    selectedColors: 'Couleurs sélectionnées',
+    colorsAtCheckInTitle: 'Couleurs requises au check-in',
+    colorsAtCheckInMessage: 'Vous devrez sélectionner vos couleurs lors du check-in avant le tournoi. Vous pouvez les sélectionner maintenant ou lors du check-in.',
+
     // Toast messages
     successRegister: 'Inscription réussie !',
     errorRegister: 'Erreur lors de l\'inscription',
     errorDeckRequired: 'Veuillez sélectionner un deck',
+    errorColorsRequired: 'Veuillez sélectionner au moins une couleur',
     errorStreamUrlRequired: 'Veuillez renseigner l\'URL de votre stream',
 
     // Important reminder
@@ -1303,6 +1331,8 @@ export const tournaments = {
     deckRequiredTitle: 'Deck requis',
     deckRequiredMessage: 'Vous devez sélectionner votre deck pour ce tournoi. Une fois le check-in effectué, vous ne pourrez plus le modifier.',
     deckRequiredBeforeCheckIn: 'Vous devez sélectionner un deck avant de pouvoir effectuer le check-in. Fermez cette fenêtre et utilisez le bouton "Sélectionner un deck" dans la section "Ma participation".',
+    colorsRequiredTitle: 'Couleurs requises',
+    colorsRequiredBeforeCheckIn: 'Vous devez sélectionner vos couleurs avant de pouvoir effectuer le check-in. Fermez cette fenêtre et utilisez le bouton "Sélectionner les couleurs" dans la section "Ma participation".',
 
     // Buttons
     checkInButton: 'Check-in',

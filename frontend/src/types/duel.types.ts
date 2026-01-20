@@ -250,6 +250,7 @@ export type DuelActionType =
   | 'UNTAP_CARD'
   | 'ADD_MARKER'
   | 'REMOVE_MARKER'
+  | 'MODIFY_DAMAGE'
   // Advanced
   | 'SCRY_START'
   | 'SCRY_COMPLETE'

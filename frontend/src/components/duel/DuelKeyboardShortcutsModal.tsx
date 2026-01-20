@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp, PanelLeft } from 'lucide-react';
+import { X, RotateCcw, Keyboard, Droplet, Layers, Gamepad2, Eye, Hand, Search, Settings, ChevronDown, ChevronUp, PanelLeft, MousePointer } from 'lucide-react';
 import {
   ShortcutConfig,
   DuelShortcutAction,
@@ -8,14 +8,20 @@ import {
 } from '../../config/duelKeyboardShortcuts';
 import { useLanguage } from '../../i18n/LanguageContext';
 
+export type ClickModifier = 'alt' | 'shift' | 'ctrl';
+
 export interface DuelOptions {
   showLoreOnCards: boolean;
   croppedCards: boolean;
+  quickTargetModifier: ClickModifier;
+  multiSelectModifier: ClickModifier;
 }
 
 export const DEFAULT_DUEL_OPTIONS: DuelOptions = {
   showLoreOnCards: false,
   croppedCards: false,
+  quickTargetModifier: 'alt',
+  multiSelectModifier: 'ctrl',
 };
 
 interface DuelOptionsModalProps {
@@ -264,6 +270,54 @@ export function DuelOptionsModal({
                   </button>
                 </label>
               )}
+            </div>
+          </div>
+
+          {/* Mouse Controls Section */}
+          <div className="bg-gray-800/50 rounded-xl border border-gray-700/50 p-4">
+            <h4 className="flex items-center gap-2 text-purple-400 text-sm font-semibold uppercase tracking-wider mb-4">
+              <MousePointer className="w-4 h-4" />
+              {optionsTranslations?.mouseSection || 'Mouse Controls'}
+            </h4>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-gray-700/50">
+                <div className="flex-1">
+                  <div className="text-white text-sm font-medium">
+                    {optionsTranslations?.multiSelectModifier || 'Multi-Select Modifier'}
+                  </div>
+                  <div className="text-gray-500 text-xs">
+                    {optionsTranslations?.multiSelectModifierDesc || 'Hold this key and click to select multiple cards'}
+                  </div>
+                </div>
+                <select
+                  value={options.multiSelectModifier}
+                  onChange={(e) => onUpdateOptions({ ...options, multiSelectModifier: e.target.value as ClickModifier })}
+                  className="bg-gray-700 border border-gray-600 text-white rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                >
+                  <option value="ctrl">Ctrl + {optionsTranslations?.click || 'Click'}</option>
+                  <option value="shift">Shift + {optionsTranslations?.click || 'Click'}</option>
+                  <option value="alt">Alt + {optionsTranslations?.click || 'Click'}</option>
+                </select>
+              </div>
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-gray-700/50">
+                <div className="flex-1">
+                  <div className="text-white text-sm font-medium">
+                    {optionsTranslations?.quickTargetModifier || 'Quick Target Modifier'}
+                  </div>
+                  <div className="text-gray-500 text-xs">
+                    {optionsTranslations?.quickTargetModifierDesc || 'Hold this key and click to quickly target an opponent card'}
+                  </div>
+                </div>
+                <select
+                  value={options.quickTargetModifier}
+                  onChange={(e) => onUpdateOptions({ ...options, quickTargetModifier: e.target.value as ClickModifier })}
+                  className="bg-gray-700 border border-gray-600 text-white rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                >
+                  <option value="alt">Alt + {optionsTranslations?.click || 'Click'}</option>
+                  <option value="shift">Shift + {optionsTranslations?.click || 'Click'}</option>
+                  <option value="ctrl">Ctrl + {optionsTranslations?.click || 'Click'}</option>
+                </select>
+              </div>
             </div>
           </div>
 

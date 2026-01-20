@@ -122,6 +122,8 @@ export const duel = {
     cancel: 'Cancel',
     bothReady: 'Both players ready!',
     deckChanged: 'Different deck from previous game',
+    myDecks: 'My Decks',
+    teamDecks: 'Team Decks',
   },
 
   // Header
@@ -264,6 +266,8 @@ export const duel = {
     ink: 'Ink',
     noInk: 'No ink',
     title: 'Ink (right-click for options)',
+    modalTitle: 'Ink Zone ({{available}}/{{total}})',
+    inkedThisTurn: '+{{count}} this turn',
     revealInk: 'Reveal ink cards to opponent',
     untapAll: 'Untap all ink',
     untapOne: 'Untap one ink (U)',
@@ -415,11 +419,14 @@ export const duel = {
   // Marker modal
   marker: {
     title: 'Add Marker',
+    editTitle: 'Edit Marker',
     addingToMultiple: 'Adding marker to {{count}} cards',
     addingTo: 'Adding marker to {{card}}',
+    editingOn: 'Editing marker on {{card}}',
     damage: 'Damage',
     color: 'Color',
     addDamage: 'Add {{value}} Damage',
+    setDamage: 'Set to {{value}} Damage',
   },
 
   // Stacked cards modal
@@ -485,6 +492,7 @@ export const duel = {
     addedDamageMarker: 'added damage ({{value}}) marker to {{card}}',
     addedMarker: 'added {{type}} marker to {{card}}',
     removedMarker: 'removed marker from {{card}}',
+    modifiedDamage: 'modified damage ({{delta}}) on {{card}}',
     surrendered: 'surrendered',
     declaredVictory: 'declared victory',
     confirmedVictory: 'confirmed victory',
@@ -524,6 +532,12 @@ export const duel = {
     showLoreOnCardsDesc: 'Display the Lore value on character cards on the board',
     croppedCards: 'Cropped cards',
     croppedCardsDesc: 'Show only the top portion of cards.',
+    mouseSection: 'Mouse Controls',
+    multiSelectModifier: 'Multi-Select Modifier',
+    multiSelectModifierDesc: 'Hold this key and click to select multiple cards',
+    quickTargetModifier: 'Quick Target Modifier',
+    quickTargetModifierDesc: 'Hold this key and click to quickly target an opponent card',
+    click: 'Click',
   },
 
   // Keyboard shortcuts modal

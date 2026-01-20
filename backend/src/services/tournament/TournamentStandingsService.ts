@@ -560,18 +560,29 @@ export class TournamentStandingsService {
       select: { structure: true },
     });
 
+    // Common include for participant with user and deck
+    const participantInclude = {
+      include: {
+        user: true,
+        tournamentDeck: {
+          select: {
+            id: true,
+            name: true,
+            format: true,
+            colors: true,
+            isValid: true,
+          },
+        },
+      },
+    };
+
     // For Single Elimination tournaments, only sort by finalPlacement
     // For Swiss/Hybrid, use Swiss tiebreakers (matchPoints, OMW%, etc.)
     if (tournament?.structure === 'SINGLE_ELIMINATION') {
       return await prisma.tournamentStanding.findMany({
         where: { tournamentId },
         include: {
-          participant: {
-            include: {
-              user: true,
-              tournamentDeck: true,
-            },
-          },
+          participant: participantInclude,
         },
         orderBy: [
           { finalPlacement: 'asc' }, // Only sort by placement for SE
@@ -583,12 +594,7 @@ export class TournamentStandingsService {
     return await prisma.tournamentStanding.findMany({
       where: { tournamentId },
       include: {
-        participant: {
-          include: {
-            user: true,
-            tournamentDeck: true,
-          },
-        },
+        participant: participantInclude,
       },
       orderBy: [
         { finalPlacement: { sort: 'asc', nulls: 'last' } }, // 1er d'abord (si défini), nulls à la fin

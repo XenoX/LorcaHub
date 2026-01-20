@@ -122,6 +122,8 @@ export const duel = {
     cancel: 'Abbrechen',
     bothReady: 'Beide Spieler bereit!',
     deckChanged: 'Anderes Deck als im vorherigen Spiel',
+    myDecks: 'Meine Decks',
+    teamDecks: 'Team-Decks',
   },
 
   // Header
@@ -264,6 +266,8 @@ export const duel = {
     ink: 'Tinte',
     noInk: 'Keine Tinte',
     title: 'Tinte (Rechtsklick für Optionen)',
+    modalTitle: 'Tintenzone ({{available}}/{{total}})',
+    inkedThisTurn: '+{{count}} diesen Zug',
     revealInk: 'Tintenkarten dem Gegner zeigen',
     untapAll: 'Alle Tinte enttappen',
     untapOne: 'Eine Tinte enttappen (U)',
@@ -415,11 +419,14 @@ export const duel = {
   // Marker modal
   marker: {
     title: 'Marker hinzufügen',
+    editTitle: 'Marker bearbeiten',
     addingToMultiple: 'Marker zu {{count}} Karten hinzufügen',
     addingTo: 'Marker hinzufügen zu {{card}}',
+    editingOn: 'Marker bearbeiten von {{card}}',
     damage: 'Schaden',
     color: 'Farbe',
     addDamage: '{{value}} Schaden hinzufügen',
+    setDamage: 'Auf {{value}} Schaden setzen',
   },
 
   // Stacked cards modal
@@ -485,6 +492,7 @@ export const duel = {
     addedDamageMarker: 'hat einen Schadensmarker ({{value}}) zu {{card}} hinzugefügt',
     addedMarker: 'hat einen {{type}}-Marker zu {{card}} hinzugefügt',
     removedMarker: 'hat einen Marker von {{card}} entfernt',
+    modifiedDamage: 'hat Schaden ({{delta}}) bei {{card}} geändert',
     surrendered: 'hat aufgegeben',
     declaredVictory: 'hat den Sieg erklärt',
     confirmedVictory: 'hat den Sieg bestätigt',
@@ -524,6 +532,12 @@ export const duel = {
     showLoreOnCardsDesc: 'Zeigt den Lore-Wert auf Charakterkarten auf dem Spielfeld an',
     croppedCards: 'Karten beschnitten',
     croppedCardsDesc: 'Zeigt nur den oberen Teil der Karten.',
+    mouseSection: 'Maussteuerung',
+    multiSelectModifier: 'Mehrfachauswahl-Modifikator',
+    multiSelectModifierDesc: 'Halten Sie diese Taste gedrückt und klicken Sie, um mehrere Karten auszuwählen',
+    quickTargetModifier: 'Schnellziel-Modifikator',
+    quickTargetModifierDesc: 'Halten Sie diese Taste gedrückt und klicken Sie, um schnell eine gegnerische Karte anzuvisieren',
+    click: 'Klick',
   },
 
   // Keyboard shortcuts modal
