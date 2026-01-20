@@ -149,6 +149,17 @@ export const tournamentService = {
   },
 
   /**
+   * Player update colors (for tournaments with requireColors)
+   */
+  async updateParticipantColors(tournamentId: string, colors: string[]): Promise<TournamentParticipant> {
+    const response = await api.patch<TournamentParticipant>(
+      `/tournaments/${tournamentId}/participant-colors`,
+      { colors }
+    );
+    return response.data;
+  },
+
+  /**
    * Get non-checked-in players (for tournaments with deck required and check-in enabled)
    */
   async getNonCheckedInPlayers(id: string): Promise<{ id: string; username: string }[]> {

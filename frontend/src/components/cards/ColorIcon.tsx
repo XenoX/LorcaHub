@@ -50,7 +50,7 @@ export function ColorIcon({ color, size = 'md', className = '' }: ColorIconProps
       src={icon}
       alt={name}
       title={name}
-      className={`${sizeClass} ${className}`}
+      className={`${sizeClass} flex-shrink-0 ${className}`}
     />
   );
 }
@@ -64,7 +64,7 @@ interface ColorIconsProps {
 export function ColorIcons({ colors, size = 'md', className = '' }: ColorIconsProps) {
   const sortedColors = sortColors(colors);
   return (
-    <div className={`flex gap-1 ${className}`}>
+    <div className={`flex gap-1 flex-shrink-0 ${className}`}>
       {sortedColors.map((color) => (
         <ColorIcon key={color} color={color} size={size} />
       ))}

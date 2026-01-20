@@ -118,7 +118,7 @@ export function TournamentAdminPage() {
   const [activeTab, setActiveTab] = useState<'participants' | 'rounds' | 'bracket' | 'history' | 'settings'>('settings');
   const initialTabSetRef = useRef(false);
   const [participantSearchQuery, setParticipantSearchQuery] = useState('');
-  const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck'>('all');
+  const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted' | 'not-checked-in' | 'no-deck' | 'no-colors'>('all');
 
   // Fetch standings (only for ONGOING or COMPLETED tournaments)
   const { data: standings = [] } = useQuery({
@@ -391,9 +391,9 @@ export function TournamentAdminPage() {
     },
   });
 
-  // Update tournament settings mutation (for quick toggles: isPublic, publicDecklists)
+  // Update tournament settings mutation (for quick toggles: isPublic, publicDecklists, publicColors)
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: { publicDecklists?: boolean; isPublic?: boolean }) => tournamentService.updateTournament(id!, data),
+    mutationFn: (data: { publicDecklists?: boolean; publicColors?: boolean; isPublic?: boolean }) => tournamentService.updateTournament(id!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tournament', id] });
     },
@@ -655,6 +655,12 @@ export function TournamentAdminPage() {
           if (p.role !== ParticipantRole.PLAYER ||
               p.status !== ParticipantStatus.APPROVED ||
               p.tournamentDeckId) return false;
+          break;
+        case 'no-colors':
+          // Only applies to approved players when colors are required
+          if (p.role !== ParticipantRole.PLAYER ||
+              p.status !== ParticipantStatus.APPROVED ||
+              (p.colors && p.colors.length > 0)) return false;
           break;
       }
     }
@@ -952,6 +958,19 @@ export function TournamentAdminPage() {
                     {(t.tournaments.admin as any).filterNoDeck || 'Sans deck'}
                   </button>
                 )}
+                {tournament?.requireColors && !tournament?.requireDeckRegistration && tournament?.status === TournamentStatus.PUBLISHED && (
+                  <button
+                    onClick={() => setParticipantFilter('no-colors')}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5 ${
+                      participantFilter === 'no-colors'
+                        ? 'bg-red-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
+                  >
+                    <FileX size={14} />
+                    {(t.tournaments.admin as any).filterNoColors || 'Sans couleurs'}
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -1069,8 +1088,8 @@ export function TournamentAdminPage() {
                             </div>
                           </div>
 
-                          {/* Row 2: Deck, stream, notes (if any) */}
-                          {(participant.notes || participant.streamUrl || (canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck)) && (
+                          {/* Row 2: Deck, colors, stream, notes (if any) */}
+                          {(participant.notes || participant.streamUrl || (canViewDecklists && participant.role === ParticipantRole.PLAYER && (participant.tournamentDeck || (participant.colors && participant.colors.length > 0)))) && (
                             <div className="mt-2 pl-12 space-y-1">
                               {canViewDecklists && participant.role === ParticipantRole.PLAYER && participant.tournamentDeck && (
                                 <div className="flex items-center gap-2">
@@ -1097,6 +1116,16 @@ export function TournamentAdminPage() {
                                       ))}
                                     </div>
                                   )}
+                                </div>
+                              )}
+                              {/* Show participant colors (without deck) when colors are required */}
+                              {canViewDecklists && participant.role === ParticipantRole.PLAYER && !participant.tournamentDeck && participant.colors && participant.colors.length > 0 && (
+                                <div className="flex items-center gap-2">
+                                  <div className="flex gap-0.5">
+                                    {sortColors(participant.colors).map(color => (
+                                      <ColorIcon key={color} color={color} size="sm" />
+                                    ))}
+                                  </div>
                                 </div>
                               )}
                               {participant.streamUrl && (
@@ -1178,7 +1207,11 @@ export function TournamentAdminPage() {
                             !participant.checkedIn && (() => {
                               const hasDeck = !!participant.tournamentDeckId;
                               const deckRequired = tournament?.requireDeckRegistration;
-                              const canCheckIn = !deckRequired || hasDeck;
+                              const hasColors = participant.colors && participant.colors.length > 0;
+                              const colorsRequired = tournament?.requireColors && !tournament?.requireDeckRegistration;
+                              const canCheckIn = (!deckRequired || hasDeck) && (!colorsRequired || hasColors);
+                              const missingDeck = deckRequired && !hasDeck;
+                              const missingColors = colorsRequired && !hasColors;
                               return (
                                 <button
                                   onClick={() => canCheckIn && adminCheckInMutation.mutate(participant.id)}
@@ -1190,7 +1223,11 @@ export function TournamentAdminPage() {
                                   }`}
                                   title={canCheckIn
                                     ? ((t.tournaments.checkIn as any)?.manualCheckIn || 'Manual check-in')
-                                    : ((t.tournaments.checkIn as any)?.deckRequiredTitle || 'Deck requis')
+                                    : missingDeck
+                                      ? ((t.tournaments.checkIn as any)?.deckRequiredTitle || 'Deck requis')
+                                      : missingColors
+                                        ? ((t.tournaments.checkIn as any)?.colorsRequiredTitle || 'Couleurs requises')
+                                        : ''
                                   }
                                 >
                                   <CheckCircle size={14} />
@@ -1415,7 +1452,7 @@ export function TournamentAdminPage() {
               )}
 
               {/* Quick Options Section */}
-              {(canEditTournament || (isStaffHeadJudge && tournament.requireDeckRegistration)) && (
+              {(canEditTournament || (isStaffHeadJudge && (tournament.requireDeckRegistration || tournament.requireColors))) && (
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold text-white">{t.tournaments.admin.quickOptions || 'Options rapides'}</h3>
 
@@ -1459,6 +1496,30 @@ export function TournamentAdminPage() {
                           type="checkbox"
                           checked={tournament.publicDecklists}
                           onChange={(e) => updateSettingsMutation.mutate({ publicDecklists: e.target.checked })}
+                          disabled={updateSettingsMutation.isPending}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-800 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600 peer-disabled:opacity-50"></div>
+                      </label>
+                    </div>
+                  )}
+
+                  {/* Public Colors Toggle (Creator, TO, Head Judge, Admin - only if colors required) */}
+                  {tournament.requireColors && (canEditTournament || isStaffHeadJudge) && (
+                    <div className="flex items-start justify-between gap-4 p-4 bg-gray-700/50 rounded-lg">
+                      <div className="flex-1">
+                        <h4 className="text-base font-medium text-white">
+                          {(t.tournaments.admin as any).publicColors || 'Couleurs publiques'}
+                        </h4>
+                        <p className="text-sm text-gray-400 mt-1">
+                          {(t.tournaments.admin as any).publicColorsDescription || 'Rendre les couleurs des decks visibles par tous les participants'}
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={tournament.publicColors}
+                          onChange={(e) => updateSettingsMutation.mutate({ publicColors: e.target.checked })}
                           disabled={updateSettingsMutation.isPending}
                           className="sr-only peer"
                         />

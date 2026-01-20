@@ -40,13 +40,14 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
     return !player.username && !player.discordUsername;
   };
 
-  // Get tournament deck colors for a player
+  // Get tournament deck colors for a player (or participant colors if no deck)
   const getPlayerDeckColors = (playerId: string | null): string[] | undefined => {
     if (!playerId || !tournament?.participants) return undefined;
     const participant = tournament.participants.find(
       p => p.userId === playerId && p.role === ParticipantRole.PLAYER
     );
-    return participant?.tournamentDeck?.colors;
+    // Return deck colors if available, otherwise participant colors
+    return participant?.tournamentDeck?.colors || (participant?.colors && participant.colors.length > 0 ? participant.colors : undefined);
   };
 
   // Get tournament deck ID for a player
@@ -180,17 +181,23 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
                 } ${match.player1Id === currentUserId ? 'font-bold' : ''}`}>
                   {getPlayerDisplayName(match.player1)}
                 </span>
-                {/* Deck colors for public decklists or completed tournament */}
-                {(tournament?.publicDecklists || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleViewDecklist(match.player1Id, getPlayerDisplayName(match.player1));
-                    }}
-                    className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
-                  >
-                    <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
-                  </button>
+                {/* Deck colors for public decklists or completed tournament, or participant colors */}
+                {(tournament?.publicDecklists || tournament?.publicColors || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player1Id) && (
+                  getPlayerTournamentDeckId(match.player1Id) ? (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleViewDecklist(match.player1Id, getPlayerDisplayName(match.player1));
+                      }}
+                      className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
+                    >
+                      <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
+                    </button>
+                  ) : (
+                    <span className="flex items-center gap-0.5 flex-shrink-0">
+                      <ColorIcons colors={getPlayerDeckColors(match.player1Id)!} size="sm" />
+                    </span>
+                  )
                 )}
               </>
             ) : (
@@ -226,17 +233,23 @@ export function BracketView({ rounds, matches, currentUserId, tournament }: Brac
                 } ${match.player2Id === currentUserId ? 'font-bold' : ''}`}>
                   {getPlayerDisplayName(match.player2)}
                 </span>
-                {/* Deck colors for public decklists or completed tournament */}
-                {(tournament?.publicDecklists || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleViewDecklist(match.player2Id, getPlayerDisplayName(match.player2));
-                    }}
-                    className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
-                  >
-                    <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
-                  </button>
+                {/* Deck colors for public decklists or completed tournament, or participant colors */}
+                {(tournament?.publicDecklists || tournament?.publicColors || tournament?.status === TournamentStatus.COMPLETED) && getPlayerDeckColors(match.player2Id) && (
+                  getPlayerTournamentDeckId(match.player2Id) ? (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleViewDecklist(match.player2Id, getPlayerDisplayName(match.player2));
+                      }}
+                      className="flex items-center gap-0.5 cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
+                    >
+                      <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
+                    </button>
+                  ) : (
+                    <span className="flex items-center gap-0.5 flex-shrink-0">
+                      <ColorIcons colors={getPlayerDeckColors(match.player2Id)!} size="sm" />
+                    </span>
+                  )
                 )}
               </>
             ) : match.isBye ? (

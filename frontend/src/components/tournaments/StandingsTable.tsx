@@ -16,9 +16,10 @@ interface StandingsTableProps {
   startRankOffset?: number; // Offset to add to rank display (e.g., for continuing ranks after top cut)
   originalRanks?: Map<string, number>; // Map of standing.id to original rank (for filtered views)
   publicDecklists?: boolean; // If true, show deck colors even if tournament is not completed
+  publicColors?: boolean; // If true, show colors (without deck) when available
 }
 
-export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false, startRankOffset = 0, originalRanks, publicDecklists = false }: StandingsTableProps) {
+export function StandingsTable({ standings, tournamentStatus, tournamentStructure, disableSort = false, onViewDecklist, showDecklistButton = false, hideMatchPoints = false, startRankOffset = 0, originalRanks, publicDecklists = false, publicColors = false }: StandingsTableProps) {
   const t = useTranslation();
   const navigate = useNavigate();
 
@@ -184,7 +185,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full">
+      <table className="min-w-full w-max">
         <thead>
           <tr className="border-b border-gray-800">
             <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">{t.tournaments.standings.rank}</th>
@@ -235,7 +236,7 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
               </td>
 
               {/* Player */}
-              <td className="py-3 px-4">
+              <td className="py-3 px-4 whitespace-nowrap">
                 <div className="flex items-center gap-2">
                   {standing.participant?.user && (
                     <>
@@ -245,17 +246,16 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
                         size="sm"
                       />
                       <div className="flex items-center gap-2">
-                        <button
+                        <span
                           onClick={() => !isDeletedUser(standing.participant?.user) && navigate(`/profile/${standing.participant?.userId}`)}
-                          className={`font-medium transition-colors ${
+                          className={`font-medium transition-colors whitespace-nowrap ${
                             isDeletedUser(standing.participant?.user)
                               ? 'text-gray-500 italic cursor-default'
-                              : 'text-white hover:text-indigo-400'
+                              : 'text-white hover:text-indigo-400 cursor-pointer'
                           }`}
-                          disabled={isDeletedUser(standing.participant?.user)}
                         >
                           {getPlayerDisplayName(standing.participant.user)}
-                        </button>
+                        </span>
                         {showDecklistButton && standing.participant?.tournamentDeck?.colors && standing.participant?.tournamentDeckId && onViewDecklist && (
                           <button
                             onClick={() => onViewDecklist(
@@ -270,8 +270,16 @@ export function StandingsTable({ standings, tournamentStatus, tournamentStructur
                             <Eye size={12} className="text-gray-400 group-hover:text-blue-400 transition-colors" />
                           </button>
                         )}
-                        {!showDecklistButton && (tournamentStatus === 'COMPLETED' || publicDecklists) && standing.participant.tournamentDeck?.colors && (
+                        {/* Show deck colors when public or completed */}
+                        {!showDecklistButton && (tournamentStatus === 'COMPLETED' || publicDecklists) && standing.participant.tournamentDeck?.colors && standing.participant.tournamentDeck.colors.length > 0 && (
                           <ColorIcons colors={standing.participant.tournamentDeck.colors} size="sm" />
+                        )}
+                        {/* Show participant colors (without deck) when visible (publicColors, completed, or has deck colors displayed) */}
+                        {(tournamentStatus === 'COMPLETED' || publicColors) &&
+                         !standing.participant.tournamentDeck?.colors?.length &&
+                         standing.participant.colors &&
+                         standing.participant.colors.length > 0 && (
+                          <ColorIcons colors={standing.participant.colors} size="sm" />
                         )}
                       </div>
                     </>

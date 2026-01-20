@@ -165,6 +165,17 @@ export const tournaments = {
       deckHidden: 'Deck nascosto',
       showDeckInfo: 'Mostra deck',
       hideDeckInfo: 'Nascondi deck',
+      // Colors (for requireColors tournaments)
+      colorsRequired: 'Colori richiesti',
+      colorsRegistered: 'Colori registrati',
+      colorsNotSelected: 'Non selezionati',
+      selectColors: 'Seleziona colori',
+      modifyColors: 'Modifica colori',
+      colorsHidden: 'Colori nascosti',
+      showColors: 'Mostra colori',
+      hideColors: 'Nascondi colori',
+      colorsUpdated: 'Colori aggiornati',
+      colorsUpdateError: 'Errore durante l\'aggiornamento dei colori',
       currentMatch: 'Match in Corso',
       currentMatchRound: 'Match in Corso - Round {round}',
       round: 'Round',
@@ -455,8 +466,14 @@ export const tournaments = {
       estimatedDuration: 'Durata stimata',
       estimatedDurationHelp: 'Tempo totale approssimativo basato sul numero di turni, formato partita e durata dei turni. La durata effettiva può variare.',
 
-      requireDeck: 'Registrazione Deck Obbligatoria',
-      requireDeckHelp: 'Se selezionato, i giocatori dovranno selezionare un deck durante l\'iscrizione o il check-in',
+      // Deck/Colors requirement
+      deckRequirement: 'Requisito Deck',
+      requireNothing: 'Nessun requisito',
+      requireNothingHelp: 'I giocatori possono iscriversi senza deck o colori',
+      requireColors: 'Colori obbligatori',
+      requireColorsHelp: 'I giocatori devono indicare i colori del loro deck senza rivelare la lista completa',
+      requireDeck: 'Deck obbligatorio',
+      requireDeckHelp: 'I giocatori devono registrare il loro deck completo durante l\'iscrizione o il check-in',
       requireDeckCannotChange: 'Questa impostazione può essere modificata solo prima della pubblicazione del torneo',
 
       // Check-in settings
@@ -944,6 +961,8 @@ export const tournaments = {
       // Settings
       publicDecklists: 'Decklist pubbliche',
       publicDecklistsDescription: 'Rendi le decklist visibili a tutti i partecipanti durante il torneo',
+      publicColors: 'Colori pubblici',
+      publicColorsDescription: 'Rendi i colori dei deck visibili a tutti i partecipanti durante il torneo',
       tools: 'Strumenti',
       quickOptions: 'Opzioni rapide',
       publicTournament: 'Torneo pubblico',
@@ -997,6 +1016,7 @@ export const tournaments = {
       filterWaitlisted: 'Lista d\'attesa',
       filterNotCheckedIn: 'Non registrato',
       filterNoDeck: 'Senza deck',
+      filterNoColors: 'Senza colori',
       refreshHistory: 'Aggiorna Cronologia',
       droppedAfterRound: 'Ritirato',
       registeredOn: 'Registrato il',
@@ -1278,10 +1298,18 @@ export const tournaments = {
       register: 'Iscriviti',
       registering: 'Iscrizione...',
 
+      // Colors section (when requireColors is enabled)
+      colorsLabel: 'Colori del deck',
+      colorsHelp: 'Seleziona 1 o 2 colori corrispondenti al tuo deck',
+      selectedColors: 'Colori selezionati',
+      colorsAtCheckInTitle: 'Colori richiesti al check-in',
+      colorsAtCheckInMessage: 'Dovrai selezionare i tuoi colori durante il check-in prima del torneo. Puoi selezionarli ora o durante il check-in.',
+
       // Toast messages
       successRegister: 'Iscrizione riuscita!',
       errorRegister: 'Errore durante l\'iscrizione',
       errorDeckRequired: 'Si prega di selezionare un deck',
+      errorColorsRequired: 'Si prega di selezionare almeno un colore',
       errorStreamUrlRequired: 'Si prega di inserire l\'URL del tuo stream',
 
       // Important reminder
@@ -1303,6 +1331,8 @@ export const tournaments = {
       deckRequiredTitle: 'Deck richiesto',
       deckRequiredMessage: 'Devi selezionare il tuo deck per questo torneo. Una volta effettuato il check-in, non potrai più modificarlo.',
       deckRequiredBeforeCheckIn: 'Devi selezionare un deck prima di poter effettuare il check-in. Chiudi questa finestra e utilizza il pulsante "Seleziona un deck" nella sezione "La mia partecipazione".',
+      colorsRequiredTitle: 'Colori richiesti',
+      colorsRequiredBeforeCheckIn: 'Devi selezionare i tuoi colori prima di poter effettuare il check-in. Chiudi questa finestra e utilizza il pulsante "Seleziona colori" nella sezione "La mia partecipazione".',
 
       // Buttons
       checkInButton: 'Check-in',
