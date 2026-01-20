@@ -7,6 +7,8 @@ import { DuelCardReference } from './DuelCardReference';
 interface DuelMarkerModalProps {
   card: CardInGame;
   cardCount?: number;
+  editMode?: boolean;
+  initialDamageValue?: number;
   onAddMarker: (type: 'damage' | 'color', value: number | string) => void;
   onClose: () => void;
 }
@@ -22,13 +24,13 @@ const COLORS = [
   { name: 'White', value: '#ffffff' },
 ];
 
-export function DuelMarkerModal({ card, cardCount = 1, onAddMarker, onClose }: DuelMarkerModalProps) {
+export function DuelMarkerModal({ card, cardCount = 1, editMode = false, initialDamageValue, onAddMarker, onClose }: DuelMarkerModalProps) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<'damage' | 'color'>('damage');
-  const [damageValue, setDamageValue] = useState(1);
+  const [damageValue, setDamageValue] = useState(initialDamageValue ?? 1);
 
   const handleAddDamage = () => {
-    if (damageValue > 0) {
+    if (damageValue >= 0 && (!editMode || damageValue !== initialDamageValue)) {
       onAddMarker('damage', damageValue);
     }
   };
@@ -49,7 +51,7 @@ export function DuelMarkerModal({ card, cardCount = 1, onAddMarker, onClose }: D
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold text-white flex items-center gap-2">
             <CircleDot className="w-5 h-5 text-purple-400" />
-            {t.duel.marker.title}
+            {editMode ? t.duel.marker.editTitle : t.duel.marker.title}
           </h3>
           <button
             onClick={onClose}
@@ -66,48 +68,50 @@ export function DuelMarkerModal({ card, cardCount = 1, onAddMarker, onClose }: D
             </p>
           ) : (
             <p className="text-gray-400 text-sm">
-              {t.duel.marker.addingTo.split('{{card}}')[0]}
+              {(editMode ? t.duel.marker.editingOn : t.duel.marker.addingTo).split('{{card}}')[0]}
               <DuelCardReference
                 cardId={card.cardId}
                 fallbackName={card.card.fullName || card.card.name}
                 imageUrl={card.card.imageUrl}
                 imageUrls={card.card.imageUrls}
               />
-              {t.duel.marker.addingTo.split('{{card}}')[1] || ''}
+              {(editMode ? t.duel.marker.editingOn : t.duel.marker.addingTo).split('{{card}}')[1] || ''}
             </p>
           )}
         </div>
 
-        {/* Tabs */}
-        <div className="flex border-b border-gray-700 mb-4">
-          <button
-            onClick={() => setTab('damage')}
-            className={`flex-1 py-2 text-center font-medium transition-colors ${
-              tab === 'damage'
-                ? 'text-red-400 border-b-2 border-red-400'
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            {t.duel.marker.damage}
-          </button>
-          <button
-            onClick={() => setTab('color')}
-            className={`flex-1 py-2 text-center font-medium transition-colors ${
-              tab === 'color'
-                ? 'text-purple-400 border-b-2 border-purple-400'
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            {t.duel.marker.color}
-          </button>
-        </div>
+        {/* Tabs - hide in edit mode (only damage editing supported) */}
+        {!editMode && (
+          <div className="flex border-b border-gray-700 mb-4">
+            <button
+              onClick={() => setTab('damage')}
+              className={`flex-1 py-2 text-center font-medium transition-colors ${
+                tab === 'damage'
+                  ? 'text-red-400 border-b-2 border-red-400'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              {t.duel.marker.damage}
+            </button>
+            <button
+              onClick={() => setTab('color')}
+              className={`flex-1 py-2 text-center font-medium transition-colors ${
+                tab === 'color'
+                  ? 'text-purple-400 border-b-2 border-purple-400'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              {t.duel.marker.color}
+            </button>
+          </div>
+        )}
 
         {/* Damage tab */}
-        {tab === 'damage' && (
+        {(tab === 'damage' || editMode) && (
           <div className="space-y-4">
             <div className="flex items-center justify-center gap-4">
               <button
-                onClick={() => setDamageValue(Math.max(1, damageValue - 1))}
+                onClick={() => setDamageValue(Math.max(editMode ? 0 : 1, damageValue - 1))}
                 className="w-10 h-10 bg-gray-700 rounded-lg hover:bg-gray-600 flex items-center justify-center"
               >
                 <Minus className="w-5 h-5 text-white" />
@@ -125,7 +129,7 @@ export function DuelMarkerModal({ card, cardCount = 1, onAddMarker, onClose }: D
 
             {/* Quick select */}
             <div className="flex gap-2 justify-center">
-              {[1, 2, 3, 5, 10].map((value) => (
+              {(editMode ? [0, 1, 2, 3, 5, 10] : [1, 2, 3, 5, 10]).map((value) => (
                 <button
                   key={value}
                   onClick={() => setDamageValue(value)}
@@ -142,15 +146,18 @@ export function DuelMarkerModal({ card, cardCount = 1, onAddMarker, onClose }: D
 
             <button
               onClick={handleAddDamage}
-              className="w-full py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
+              disabled={editMode && damageValue === initialDamageValue}
+              className="w-full py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {t.duel.marker.addDamage.replace('{{value}}', String(damageValue))}
+              {editMode
+                ? t.duel.marker.setDamage.replace('{{value}}', String(damageValue))
+                : t.duel.marker.addDamage.replace('{{value}}', String(damageValue))}
             </button>
           </div>
         )}
 
-        {/* Color tab */}
-        {tab === 'color' && (
+        {/* Color tab - hide in edit mode */}
+        {tab === 'color' && !editMode && (
           <div className="grid grid-cols-4 gap-3">
             {COLORS.map((color) => (
               <button

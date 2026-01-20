@@ -415,11 +415,14 @@ export const duel = {
   // Marker modal
   marker: {
     title: 'Marker hinzufügen',
+    editTitle: 'Marker bearbeiten',
     addingToMultiple: 'Marker zu {{count}} Karten hinzufügen',
     addingTo: 'Marker hinzufügen zu {{card}}',
+    editingOn: 'Marker bearbeiten von {{card}}',
     damage: 'Schaden',
     color: 'Farbe',
     addDamage: '{{value}} Schaden hinzufügen',
+    setDamage: 'Auf {{value}} Schaden setzen',
   },
 
   // Stacked cards modal
@@ -485,6 +488,7 @@ export const duel = {
     addedDamageMarker: 'hat einen Schadensmarker ({{value}}) zu {{card}} hinzugefügt',
     addedMarker: 'hat einen {{type}}-Marker zu {{card}} hinzugefügt',
     removedMarker: 'hat einen Marker von {{card}} entfernt',
+    modifiedDamage: 'hat Schaden ({{delta}}) bei {{card}} geändert',
     surrendered: 'hat aufgegeben',
     declaredVictory: 'hat den Sieg erklärt',
     confirmedVictory: 'hat den Sieg bestätigt',
