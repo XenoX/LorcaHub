@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Header } from '../components/layout/Header';
@@ -28,6 +28,7 @@ import {
   Trophy,
   Equal,
   Flag,
+  Lightbulb,
 } from 'lucide-react';
 import { ColorIcons } from '../components/cards/ColorIcon';
 import { formatRelativeDateTime } from '../utils/dateUtils';
@@ -53,6 +54,30 @@ export function DuelLobbyPage() {
 
   // Expanded room history state (for BO3/BO5 game details)
   const [expandedRooms, setExpandedRooms] = useState<Set<string>>(new Set());
+
+  // Tips carousel state
+  const [currentTipIndex, setCurrentTipIndex] = useState(0);
+  const tipKeys = [
+    'multiSelect',
+    'targetOpponent',
+    'handDragDrop',
+    'inkShortcuts',
+    'handNavigation',
+    'damageMarker',
+    'rightClickZoom',
+    'displayOptions',
+    'deckMenu',
+    'quickTap',
+    'inkReveal',
+  ] as const;
+
+  // Rotate tips every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTipIndex((prev) => (prev + 1) % tipKeys.length);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [tipKeys.length]);
 
   const toggleRoomExpanded = (roomId: string) => {
     setExpandedRooms((prev) => {
@@ -183,6 +208,15 @@ export function DuelLobbyPage() {
           <p className="text-gray-400 max-w-2xl mx-auto">
             {t.duel.lobby.description}
           </p>
+
+          {/* Tips carousel */}
+          <div className="mt-6 flex items-center justify-center gap-3 text-sm">
+            <Lightbulb className="w-5 h-5 text-yellow-500 flex-shrink-0" />
+            <span className="text-yellow-500 font-medium">{t.duel.lobby.tips.title} :</span>
+            <span className="text-gray-300 transition-opacity duration-300">
+              {t.duel.lobby.tips[tipKeys[currentTipIndex]]}
+            </span>
+          </div>
         </div>
 
         {/* Action cards */}
