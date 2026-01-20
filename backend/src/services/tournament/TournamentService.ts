@@ -7,6 +7,7 @@ import { TournamentHistoryService } from './TournamentHistoryService';
 import { TournamentSocketService } from './TournamentSocketService';
 import { TournamentDeckPlayService } from './TournamentDeckPlayService';
 import { DeckValidator } from '../deck/DeckValidator';
+import { SwissPairingService } from './SwissPairingService';
 
 interface CreateTournamentData {
   name: string;
@@ -30,6 +31,8 @@ interface CreateTournamentData {
   matchFormat?: 'BO1' | 'BO3' | 'BO5';
   roundDurationMinutes?: number;
   requireDeckRegistration?: boolean;
+  requireColors?: boolean;
+  publicColors?: boolean;
   topCutSize?: number;
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5';
   topCutRoundDurationMinutes?: number;
@@ -64,6 +67,8 @@ interface UpdateTournamentData {
   matchFormat?: 'BO1' | 'BO3' | 'BO5';
   roundDurationMinutes?: number | null;
   requireDeckRegistration?: boolean;
+  requireColors?: boolean;
+  publicColors?: boolean;
   topCutSize?: number | null;
   topCutMatchFormat?: 'BO1' | 'BO3' | 'BO5' | null;
   topCutRoundDurationMinutes?: number | null;
@@ -89,6 +94,7 @@ interface TournamentFilters {
 interface RegisterParticipantData {
   role: 'PLAYER' | 'STREAMER';
   deckId?: string; // ID of user's deck to create tournament deck snapshot from
+  colors?: string[]; // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl?: string;
   notes?: string;
 }
@@ -599,6 +605,8 @@ export class TournamentService {
         matchFormat: data.matchFormat as any,
         roundDurationMinutes: data.roundDurationMinutes,
         requireDeckRegistration: data.requireDeckRegistration ?? true,
+        requireColors: data.requireColors ?? false,
+        publicColors: data.publicColors ?? false,
         topCutSize: data.topCutSize,
         topCutMatchFormat: data.topCutMatchFormat as any,
         topCutRoundDurationMinutes: data.topCutRoundDurationMinutes,
@@ -648,10 +656,10 @@ export class TournamentService {
     // Check permissions
     const canManage = await this.canManageTournament(tournamentId, userId);
 
-    // Head Judge can only update publicDecklists
+    // Head Judge can only update publicDecklists and publicColors
     if (!canManage && isHeadJudge) {
-      // Filter to only allow publicDecklists
-      const headJudgeAllowedFields = ['publicDecklists'];
+      // Filter to only allow publicDecklists and publicColors
+      const headJudgeAllowedFields = ['publicDecklists', 'publicColors'];
       const requestedFields = Object.keys(data);
       const hasOnlyAllowedFields = requestedFields.every(field => headJudgeAllowedFields.includes(field));
 
@@ -683,6 +691,7 @@ export class TournamentService {
       'topCutRoundDurationMinutes',
       'isPublic',
       'publicDecklists',
+      'publicColors',
     ];
 
     // Check if tournament is already started
@@ -766,6 +775,8 @@ export class TournamentService {
     if (filteredData.matchFormat !== undefined) updateData.matchFormat = filteredData.matchFormat as any;
     if (filteredData.roundDurationMinutes !== undefined) updateData.roundDurationMinutes = filteredData.roundDurationMinutes;
     if (filteredData.requireDeckRegistration !== undefined) updateData.requireDeckRegistration = filteredData.requireDeckRegistration;
+    if (filteredData.requireColors !== undefined) updateData.requireColors = filteredData.requireColors;
+    if (filteredData.publicColors !== undefined) updateData.publicColors = filteredData.publicColors;
     if (filteredData.topCutSize !== undefined) updateData.topCutSize = filteredData.topCutSize;
     if (filteredData.topCutMatchFormat !== undefined) updateData.topCutMatchFormat = filteredData.topCutMatchFormat as any;
     if (filteredData.topCutRoundDurationMinutes !== undefined) updateData.topCutRoundDurationMinutes = filteredData.topCutRoundDurationMinutes;
@@ -918,6 +929,24 @@ export class TournamentService {
         // Otherwise: check-in enabled and outside check-in period, deck will be required at check-in
       }
 
+      // Colors requirement logic (mutually exclusive with deck registration):
+      // If requireColors is true, validate colors are provided
+      if (tournament.requireColors && !tournament.requireDeckRegistration && !data.deckId) {
+        if (!data.colors || data.colors.length === 0) {
+          if (!tournament.checkInEnabled || isInCheckInPeriod) {
+            throw new Error('COLORS_REQUIRED');
+          }
+        } else {
+          // Validate colors format: valid Lorcana colors
+          const validColors = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+          for (const color of data.colors) {
+            if (!validColors.includes(color)) {
+              throw new Error('INVALID_COLORS');
+            }
+          }
+        }
+      }
+
       // Process deck if provided
       if (data.deckId) {
         // Verify deck exists and belongs to user (include cards for snapshot and validation)
@@ -1036,6 +1065,7 @@ export class TournamentService {
       update: {
         status,
         tournamentDeckId,
+        colors: data.colors || [],
         streamUrl: data.streamUrl,
         notes: data.notes,
         // Auto check-in if registering during check-in period
@@ -1050,6 +1080,7 @@ export class TournamentService {
         role: data.role as ParticipantRole,
         status,
         tournamentDeckId,
+        colors: data.colors || [],
         streamUrl: data.streamUrl,
         notes: data.notes,
         // Auto check-in if registering during check-in period
@@ -1227,9 +1258,18 @@ export class TournamentService {
       throw new Error('MINIMUM_TWO_PLAYERS_REQUIRED');
     }
 
+    // Calculate numberOfRounds if not already set (for Swiss tournaments)
+    let numberOfRoundsToSet = tournament.numberOfRounds;
+    if (!numberOfRoundsToSet && tournament.structure !== 'SINGLE_ELIMINATION') {
+      numberOfRoundsToSet = SwissPairingService.calculateNumberOfRounds(approvedPlayerCount);
+    }
+
     const updated = await prisma.tournament.update({
       where: { id: tournamentId },
-      data: { status: TournamentStatus.ONGOING },
+      data: {
+        status: TournamentStatus.ONGOING,
+        ...(numberOfRoundsToSet && !tournament.numberOfRounds ? { numberOfRounds: numberOfRoundsToSet } : {}),
+      },
       include: {
         creator: {
           select: {
@@ -2198,6 +2238,11 @@ export class TournamentService {
       throw new Error('DECK_REQUIRED');
     }
 
+    // Cannot manually check-in if colors are required but participant has no colors
+    if (tournament.requireColors && !tournament.requireDeckRegistration && (!participant.colors || participant.colors.length === 0)) {
+      throw new Error('COLORS_REQUIRED');
+    }
+
     // Already checked in
     if (participant.checkedIn) {
       throw new Error('ALREADY_CHECKED_IN');
@@ -2462,6 +2507,81 @@ export class TournamentService {
       where: { id: participant.id },
       data: {
         tournamentDeckId: tournamentDeck.id,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            discordUsername: true,
+            avatar: true,
+          },
+        },
+        tournamentDeck: {
+          select: {
+            id: true,
+            name: true,
+            format: true,
+            colors: true,
+            isValid: true,
+          },
+        },
+      },
+    });
+
+    return updatedParticipant;
+  }
+
+  /**
+   * Update participant colors (for tournaments with requireColors enabled)
+   * Colors can be updated while tournament is PUBLISHED (not started yet)
+   */
+  static async updateParticipantColors(tournamentId: string, userId: string, colors: string[]) {
+    const tournament = await prisma.tournament.findUnique({
+      where: { id: tournamentId },
+    });
+
+    if (!tournament) {
+      throw new Error('TOURNAMENT_NOT_FOUND');
+    }
+
+    // Tournament must be published (not started yet)
+    if (tournament.status !== TournamentStatus.PUBLISHED) {
+      throw new Error('TOURNAMENT_NOT_PUBLISHED');
+    }
+
+    // Must require colors (and not deck registration)
+    if (!tournament.requireColors) {
+      throw new Error('COLORS_NOT_REQUIRED');
+    }
+
+    // Validate colors
+    const validColors = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+    for (const color of colors) {
+      if (!validColors.includes(color)) {
+        throw new Error('INVALID_COLORS');
+      }
+    }
+
+    // Find participant (must be approved player)
+    const participant = await prisma.tournamentParticipant.findFirst({
+      where: {
+        tournamentId,
+        userId,
+        role: ParticipantRole.PLAYER,
+        status: ParticipantStatus.APPROVED,
+      },
+    });
+
+    if (!participant) {
+      throw new Error('NOT_REGISTERED');
+    }
+
+    // Update participant colors
+    const updatedParticipant = await prisma.tournamentParticipant.update({
+      where: { id: participant.id },
+      data: {
+        colors,
       },
       include: {
         user: {

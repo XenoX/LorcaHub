@@ -12,6 +12,7 @@ interface StandingsViewProps {
   onViewDecklist?: (tournamentDeckId: string, playerName: string, playerAvatar?: string | null) => void;
   showDecklistButton?: boolean;
   publicDecklists?: boolean;
+  publicColors?: boolean; // If true, show participant colors (without deck)
   teamStandings?: TeamStanding[];
   defaultToTeams?: boolean;
   tournament?: Tournament;
@@ -69,7 +70,7 @@ function computeOriginalRanks(sortedStandings: TournamentStanding[]): Map<string
   return ranksMap;
 }
 
-export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton, publicDecklists, teamStandings = [], defaultToTeams = false, tournament }: StandingsViewProps) {
+export function StandingsView({ standings, tournamentStatus, tournamentStructure, onViewDecklist, showDecklistButton, publicDecklists, publicColors, teamStandings = [], defaultToTeams = false, tournament }: StandingsViewProps) {
   const t = useTranslation();
   const isHybrid = tournamentStructure === 'HYBRID';
   const hasTopCutStarted = standings.some(s => s.finalPlacement !== null);
@@ -223,6 +224,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
               showDecklistButton={showDecklistButton}
               originalRanks={roundsSearchQuery.trim() ? computeOriginalRanks(swissStandings) : undefined}
               publicDecklists={publicDecklists}
+              publicColors={publicColors}
             />
           </div>
         ) : activeTab === 'playoff' ? (
@@ -241,6 +243,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
               showDecklistButton={showDecklistButton}
               originalRanks={playoffSearchQuery.trim() ? computeOriginalRanks(playoffStandings) : undefined}
               publicDecklists={publicDecklists}
+              publicColors={publicColors}
             />
           </div>
         ) : activeTab === 'teams' ? (
@@ -266,6 +269,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
                 showDecklistButton={showDecklistButton}
                 originalRanks={finalSearchQuery.trim() ? computeOriginalRanks(finalPlayoffStandings) : undefined}
                 publicDecklists={publicDecklists}
+                publicColors={publicColors}
               />
             </div>
 
@@ -285,6 +289,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
                   startRankOffset={finalPlayoffStandings.length}
                   originalRanks={finalSearchQuery.trim() ? computeOriginalRanks(finalSwissStandings) : undefined}
                   publicDecklists={publicDecklists}
+                  publicColors={publicColors}
                 />
               </div>
             )}
@@ -374,6 +379,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
               showDecklistButton={showDecklistButton}
               originalRanks={simpleSearchQuery.trim() ? computeOriginalRanks(sortedStandings) : undefined}
               publicDecklists={publicDecklists}
+              publicColors={publicColors}
             />
           </div>
         ) : activeTab === 'teams' ? (
@@ -399,6 +405,7 @@ export function StandingsView({ standings, tournamentStatus, tournamentStructure
         showDecklistButton={showDecklistButton}
         originalRanks={simpleSearchQuery.trim() ? computeOriginalRanks(sortedStandings) : undefined}
         publicDecklists={publicDecklists}
+        publicColors={publicColors}
       />
     </div>
   );

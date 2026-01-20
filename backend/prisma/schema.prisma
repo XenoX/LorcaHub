@@ -908,6 +908,10 @@ model Tournament {
   checkInStartMinutes  Int            @default(60)    // Minutes avant le début où le check-in ouvre
   checkInEndMinutes    Int            @default(0)     // Minutes avant le début où le check-in ferme (0 = jusqu'au démarrage)
 
+  // Colors requirement (alternative to deck registration)
+  requireColors        Boolean        @default(false) // Si true, les joueurs doivent soumettre leurs couleurs (sans deck complet)
+  publicColors         Boolean        @default(false) // Si true, les couleurs sont visibles par tous
+
   // Rôles officiels
   creatorId       String
 
@@ -937,6 +941,7 @@ model TournamentParticipant {
   status          ParticipantStatus   @default(PENDING)
   approvalOrder   Int?                // Order in which participant was approved (for priority tracking)
   tournamentDeckId String?            @unique // Snapshot of the deck at registration time (for players only)
+  colors          String[]            // Couleurs du deck (sans deck complet) - Ex: ["Amber", "Steel"]
   streamUrl       String?             // Pour streamers uniquement
   notes           String?             @db.Text
 

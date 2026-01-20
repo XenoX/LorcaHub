@@ -47,6 +47,7 @@ const ERROR_STATUS_MAP: Record<string, number> = {
   ALREADY_REGISTERED: 400,
   NOT_REGISTERED: 400,
   DECK_REQUIRED: 400,
+  COLORS_REQUIRED: 400,
   DECK_FORMAT_MISMATCH: 400,
   STREAM_URL_REQUIRED: 400,
 
@@ -152,6 +153,8 @@ const createTournamentSchema = z.object({
   matchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional().default('BO3'),
   roundDurationMinutes: z.number().int().min(1).max(600).optional(),
   requireDeckRegistration: z.boolean().optional().default(true),
+  requireColors: z.boolean().optional().default(false),
+  publicColors: z.boolean().optional().default(false),
   requireApproval: z.boolean().optional().default(false),
   topCutSize: z.number().int().min(4).max(64).optional().refine(
     (n) => !n || (n & (n - 1)) === 0,
@@ -190,6 +193,8 @@ const updateTournamentSchema = z.object({
   matchFormat: z.enum(['BO1', 'BO3', 'BO5']).optional(),
   roundDurationMinutes: z.number().int().min(1).max(600).optional().nullable(),
   requireDeckRegistration: z.boolean().optional(),
+  requireColors: z.boolean().optional(),
+  publicColors: z.boolean().optional(),
   requireApproval: z.boolean().optional(),
   topCutSize: z.number().int().min(4).max(64).optional().nullable().refine(
     (n) => !n || (n & (n - 1)) === 0,
@@ -207,6 +212,7 @@ const updateTournamentSchema = z.object({
 const registerParticipantSchema = z.object({
   role: z.enum(['PLAYER', 'STREAMER']),
   deckId: z.string().optional(),
+  colors: z.array(z.enum(['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'])).optional(),
   streamUrl: z.string().url().optional(),
   notes: z.string().max(500).optional(),
 });
@@ -843,6 +849,27 @@ router.patch('/:id/checkin-deck', authenticate, async (req: AuthRequest, res: Re
 
     // deckId can be null/undefined to remove the deck
     const participant = await TournamentService.updateCheckInDeck(id, userId, deckId || null);
+
+    res.json(participant);
+  } catch (error: any) {
+    return handleTournamentError(error, res);
+  }
+});
+
+// Protected route: Player update colors (for tournaments with requireColors)
+router.patch('/:id/participant-colors', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user!.id;
+    const { colors } = req.body;
+
+    // Validate colors array
+    const validColors = ['Amber', 'Amethyst', 'Emerald', 'Ruby', 'Sapphire', 'Steel'];
+    if (!Array.isArray(colors) || !colors.every(c => validColors.includes(c))) {
+      return res.status(400).json({ error: 'Invalid colors' });
+    }
+
+    const participant = await TournamentService.updateParticipantColors(id, userId, colors);
 
     res.json(participant);
   } catch (error: any) {
