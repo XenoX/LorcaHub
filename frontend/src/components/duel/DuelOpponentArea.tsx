@@ -282,6 +282,8 @@ export function DuelOpponentArea({
     } else if (isQuickTargetModifierPressed && onChooseBoardCards && !isSpectator) {
       e.stopPropagation();
       e.preventDefault();
+      // Clear selection so targeting animation is visible
+      setSelectedBoardIds([]);
       onChooseBoardCards([instanceId]);
     }
   };
