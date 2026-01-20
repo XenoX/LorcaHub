@@ -56,6 +56,21 @@ export const duel = {
     game: 'Partita',
     started: 'ha iniziato',
     surrender: 'resa',
+    // Tips
+    tips: {
+      title: 'Suggerimento',
+      multiSelect: 'Tieni premuto CTRL e clicca o disegna un lazo per selezionare più carte',
+      targetOpponent: 'Tieni premuto ALT e clicca su una carta avversaria per puntarla visivamente',
+      handDragDrop: 'Trascina una carta dalla mano per accedere rapidamente alle azioni disponibili',
+      inkShortcuts: 'Sono disponibili scorciatoie da tastiera per gestire inchiostro e carte in mano',
+      handNavigation: 'Naviga nella tua mano usando i tasti freccia sinistra/destra',
+      damageMarker: 'Clicca direttamente sul contatore danni di una carta per modificarne il valore',
+      rightClickZoom: 'Clic destro su una carta in mano per ingrandirla istantaneamente',
+      displayOptions: 'Le opzioni del duello permettono di visualizzare le carte in modo compatto e mostrare i valori Lore',
+      deckMenu: 'Clicca sul tuo mazzo per pescare, scrutare, mischiare e altro',
+      quickTap: 'Un singolo clic su una carta in gioco la gira o la raddrizza',
+      inkReveal: 'Il pulsante nella zona inchiostro ti permette di rivelare il tuo inchiostro all\'avversario',
+    },
   },
 
   // Toss (who goes first)

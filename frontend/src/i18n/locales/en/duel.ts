@@ -56,6 +56,21 @@ export const duel = {
     game: 'Game',
     started: 'started',
     surrender: 'surrender',
+    // Tips
+    tips: {
+      title: 'Tip',
+      multiSelect: 'Hold CTRL and click or draw a lasso to select multiple cards at once',
+      targetOpponent: 'Hold ALT and click on an opponent\'s card to visually target it',
+      handDragDrop: 'Drag and drop a card from your hand to quickly access available actions',
+      inkShortcuts: 'Keyboard shortcuts are available to manage your ink and hand cards more efficiently',
+      handNavigation: 'Navigate through your hand using the left/right arrow keys',
+      damageMarker: 'Click directly on a card\'s damage counter to adjust its value',
+      rightClickZoom: 'Right-click on a card in your hand to instantly enlarge it',
+      displayOptions: 'Duel options allow you to display cards in compact mode and show Lore values',
+      deckMenu: 'Click on your deck to draw, scry, shuffle, and more',
+      quickTap: 'A single click on a board card will tap or untap it',
+      inkReveal: 'The button in the ink zone lets you reveal your ink to your opponent',
+    },
   },
 
   // Toss (who goes first)

@@ -19,6 +19,7 @@ import {
   X,
   Eye,
   LogOut,
+  Lightbulb,
 } from 'lucide-react';
 
 // New components
@@ -50,6 +51,30 @@ export function DuelRoomPage() {
 
   // Toss state
   const [tossResult, setTossResult] = useState<TossResult | null>(null);
+
+  // Tips carousel state
+  const [currentTipIndex, setCurrentTipIndex] = useState(0);
+  const tipKeys = [
+    'multiSelect',
+    'targetOpponent',
+    'handDragDrop',
+    'inkShortcuts',
+    'handNavigation',
+    'damageMarker',
+    'rightClickZoom',
+    'displayOptions',
+    'deckMenu',
+    'quickTap',
+    'inkReveal',
+  ] as const;
+
+  // Rotate tips every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTipIndex((prev) => (prev + 1) % tipKeys.length);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [tipKeys.length]);
 
   // Determine user's role in room (declared early for use in socket events)
   const isHost = room?.host.id === user?.id;
@@ -641,6 +666,15 @@ export function DuelRoomPage() {
             </div>
           </div>
         )}
+
+        {/* Tips carousel */}
+        <div className="mt-8 flex items-center justify-center gap-3 text-sm">
+          <Lightbulb className="w-5 h-5 text-yellow-500 flex-shrink-0" />
+          <span className="text-yellow-500 font-medium">{t.duel.lobby.tips.title} :</span>
+          <span className="text-gray-400 transition-opacity duration-300">
+            {t.duel.lobby.tips[tipKeys[currentTipIndex]]}
+          </span>
+        </div>
       </main>
 
       <Footer />
