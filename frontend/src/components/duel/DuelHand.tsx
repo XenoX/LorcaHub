@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { CardInGame } from '../../types/duel.types';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { getLocalizedImageUrl, getLocalizedCardName, getCardImageUrl } from '../../utils/cardImageUtils';
+import { getLocalizedImageUrl, getCardImageUrl } from '../../utils/cardImageUtils';
 import { DuelCard } from './DuelCard';
 import {
   Play,
@@ -10,8 +11,6 @@ import {
   Eye,
   EyeOff,
   Hand,
-  ZoomIn,
-  Layers,
   ArrowUp,
   ArrowDown,
   Shuffle,
@@ -20,6 +19,20 @@ import {
 } from 'lucide-react';
 import type { ShortcutConfig, DuelShortcutAction } from '../../config/duelKeyboardShortcuts';
 import { matchesShortcut, formatShortcut } from '../../config/duelKeyboardShortcuts';
+import {
+  DndContext,
+  DragOverlay,
+  useDraggable,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  pointerWithin,
+  type DragStartEvent,
+  type DragOverEvent,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { useIsTouchDevice } from '../../hooks/useIsTouchDevice';
+import { DuelHandActionZones, DuelHandDraggedCard, ActionButton, ACTION_BUTTON_STYLES } from './DuelHandDragOverlay';
 
 interface DuelHandProps {
   hand: CardInGame[];
@@ -76,11 +89,48 @@ export function DuelHand({
 }: DuelHandProps) {
   const { t, language } = useLanguage();
   const [selectedCard, setSelectedCard] = useState<CardInGame | null>(null);
-  const [showInkOptions, setShowInkOptions] = useState(false);
-  const [showDeckOptions, setShowDeckOptions] = useState(false);
   const [highlightedIndices, setHighlightedIndices] = useState<number[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  // Drag-and-drop state (for non-touch devices)
+  const isTouchDevice = useIsTouchDevice();
+  const [draggedCard, setDraggedCard] = useState<CardInGame | null>(null);
+  const [hoveredAction, setHoveredAction] = useState<string | null>(null);
+  const [pointerPosition, setPointerPosition] = useState<{ x: number; y: number } | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8, // Small movement required to differentiate from click
+      },
+    })
+  );
+
+  // Track pointer position during drag
+  useEffect(() => {
+    if (!draggedCard) {
+      setPointerPosition(null);
+      return;
+    }
+
+    const handlePointerMove = (e: PointerEvent) => {
+      setPointerPosition({ x: e.clientX, y: e.clientY });
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    return () => window.removeEventListener('pointermove', handlePointerMove);
+  }, [draggedCard]);
+
+  // Set grabbing cursor on body when dragging a card
+  useEffect(() => {
+    if (draggedCard) {
+      document.body.style.cursor = 'grabbing';
+      return () => {
+        document.body.style.cursor = '';
+      };
+    }
+  }, [draggedCard]);
 
   // Deck menu state
   const [showDeckMenu, setShowDeckMenu] = useState(false);
@@ -113,19 +163,6 @@ export function DuelHand({
 
     return () => resizeObserver.disconnect();
   }, []);
-
-  // Close deck menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (deckMenuRef.current && !deckMenuRef.current.contains(event.target as Node)) {
-        setShowDeckMenu(false);
-      }
-    };
-    if (showDeckMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showDeckMenu]);
 
   // Reset zoom position when card changes
   useEffect(() => {
@@ -231,8 +268,6 @@ export function DuelHand({
       onInkCard(selectedCard, reveal);
       setSelectedCard(null);
       setFocusedIndex(null);
-      setShowInkOptions(false);
-      setShowDeckOptions(false);
     }
   };
 
@@ -241,8 +276,6 @@ export function DuelHand({
       onMoveToDeck(selectedCard, position);
       setSelectedCard(null);
       setFocusedIndex(null);
-      setShowDeckOptions(false);
-      setShowInkOptions(false);
     }
   };
 
@@ -270,6 +303,63 @@ export function DuelHand({
         url: getLocalizedImageUrl(selectedCard.card, language),
         isLocation: false,
       });
+    }
+  };
+
+  // Drag-and-drop handlers (for non-touch devices)
+  const handleDragStart = (event: DragStartEvent) => {
+    const card = hand.find(c => c.instanceId === event.active.id);
+    if (card) {
+      // Set initial pointer position
+      const pointerEvent = event.activatorEvent as PointerEvent;
+      if (pointerEvent) {
+        setPointerPosition({ x: pointerEvent.clientX, y: pointerEvent.clientY });
+      }
+
+      setDraggedCard(card);
+      setSelectedCard(null); // Hide action bar during drag
+    }
+  };
+
+  const handleDragOver = (event: DragOverEvent) => {
+    setHoveredAction((event.over?.id as string) || null);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const actionId = event.over?.id as string;
+    if (draggedCard && actionId) {
+      executeAction(actionId, draggedCard);
+    }
+    setDraggedCard(null);
+    setHoveredAction(null);
+  };
+
+  const executeAction = (actionId: string, card: CardInGame) => {
+    switch (actionId) {
+      case 'play':
+        onPlayCard(card);
+        break;
+      case 'ink-revealed':
+        onInkCard(card, true);
+        break;
+      case 'ink-hidden':
+        onInkCard(card, false);
+        break;
+      case 'reveal':
+        onRevealCard(card);
+        break;
+      case 'discard':
+        onDiscardCard(card);
+        break;
+      case 'deck-top':
+        onMoveToDeck?.(card, 'top');
+        break;
+      case 'deck-bottom':
+        onMoveToDeck?.(card, 'bottom');
+        break;
+      case 'deck-shuffle':
+        onMoveToDeck?.(card, 'shuffle');
+        break;
     }
   };
 
@@ -352,8 +442,6 @@ export function DuelHand({
         e.preventDefault();
         setSelectedCard(null);
         setFocusedIndex(null);
-        setShowInkOptions(false);
-        setShowDeckOptions(false);
       }
     };
 
@@ -387,8 +475,6 @@ export function DuelHand({
   const handleBackdropClick = () => {
     setSelectedCard(null);
     setFocusedIndex(null);
-    setShowInkOptions(false);
-    setShowDeckOptions(false);
   };
 
   // Determine card size based on hand count and container width
@@ -449,7 +535,37 @@ export function DuelHand({
   const cardSize = getCardSize();
   const cardOverlap = getCardOverlap();
 
-  return (
+  // Draggable card wrapper component
+  function DraggableCard({ card, children, onRightClick }: { card: CardInGame; children: React.ReactNode; onRightClick?: () => void }) {
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+      id: card.instanceId,
+    });
+
+    const handlePointerDown = (e: React.PointerEvent) => {
+      // Right-click detection - trigger zoom and don't start drag
+      if (e.button === 2 && onRightClick) {
+        onRightClick();
+        return;
+      }
+      // Let dnd-kit handle left-click
+      listeners?.onPointerDown?.(e as unknown as PointerEvent);
+    };
+
+    return (
+      <div
+        ref={setNodeRef}
+        {...listeners}
+        {...attributes}
+        style={{ opacity: isDragging ? 0.5 : 1 }}
+        onPointerDown={handlePointerDown}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  // Main hand content (shared between touch and non-touch)
+  const handContent = (
     <>
       {/* Backdrop to capture clicks outside when card is selected */}
       {selectedCard && (
@@ -465,157 +581,94 @@ export function DuelHand({
         }`}
         style={{ right: sidePanelOpen ? sidePanelWidth : 0 }}
       >
-        {/* Action bar when card is selected - positioned above the cards */}
+        {/* Action bar when card is selected - same style as drag & drop */}
         {selectedCard && (
-        <div className="absolute bottom-56 left-1/2 -translate-x-1/2 bg-gray-700/70 rounded-lg shadow-xl flex items-center gap-2 px-4 py-2 z-[60] pointer-events-auto">
-          <span className="text-white text-sm font-medium mr-2 truncate max-w-48">
-            {getLocalizedCardName(selectedCard.card, language)}
-          </span>
-
-          <button
-            onClick={handlePlay}
-            className="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 flex items-center gap-1 text-xs"
-            title={`${t.duel.hand.play} (${getShortcut('handPlay') ? formatShortcut(getShortcut('handPlay')!.shortcut) : 'P'})`}
+          <div
+            className="fixed z-[60] pointer-events-auto flex items-end gap-3"
+            style={{
+              left: '50%',
+              bottom: '16%',
+              transform: 'translateX(-50%)',
+            }}
           >
-            <Play className="w-3 h-3" />
-            {t.duel.hand.play}
-            <kbd className="ml-1 text-[9px] bg-green-700/50 px-1 rounded">
-              {getShortcut('handPlay') ? formatShortcut(getShortcut('handPlay')!.shortcut) : 'P'}
-            </kbd>
-          </button>
+            {/* Play */}
+            <ActionButton
+              id="click-play"
+              label={t.duel.hand.play}
+              icon={<Play className="w-4 h-4" />}
+              {...ACTION_BUTTON_STYLES.play}
+              shortcut={getShortcut('handPlay') ? formatShortcut(getShortcut('handPlay')!.shortcut) : 'P'}
+              onClick={handlePlay}
+            />
 
-          <div className="relative">
-            <button
-              onClick={() => { setShowInkOptions(!showInkOptions); setShowDeckOptions(false); }}
-              className={`px-2 py-1 rounded flex items-center gap-1 text-xs ${
-                selectedCard.card.inkwell
-                  ? 'bg-cyan-600 text-white hover:bg-cyan-700'
-                  : 'bg-orange-600 text-white hover:bg-orange-700'
-              }`}
-              title={selectedCard.card.inkwell ? `${t.duel.hand.ink} (${getShortcut('handInkRevealed') ? formatShortcut(getShortcut('handInkRevealed')!.shortcut) : 'I'}=${t.duel.hand.revealed}, ${getShortcut('handInkHidden') ? formatShortcut(getShortcut('handInkHidden')!.shortcut) : 'H'}=${t.duel.hand.hidden})` : t.duel.hand.notInkable}
-            >
-              <Droplet className="w-3 h-3" />
-              {selectedCard.card.inkwell ? t.duel.hand.ink : t.duel.hand.inkForce}
-              <kbd className={`ml-1 text-[9px] px-1 rounded ${selectedCard.card.inkwell ? 'bg-cyan-700/50' : 'bg-orange-700/50'}`}>
-                {getShortcut('handInkRevealed') ? formatShortcut(getShortcut('handInkRevealed')!.shortcut) : 'I'}
-              </kbd>
-            </button>
-            {showInkOptions && (
-              <div className="absolute bottom-full mb-1 left-0 bg-gray-800 border border-gray-600 rounded-lg shadow-xl">
-                <button
-                  onClick={() => handleInk(true)}
-                  className="w-full px-3 py-1.5 text-xs text-white hover:bg-gray-700 flex items-center justify-between gap-2 whitespace-nowrap"
-                >
-                  <span className="flex items-center gap-2">
-                    <Eye className="w-3 h-3" />
-                    {t.duel.hand.revealed}
-                  </span>
-                  <kbd className="text-[9px] bg-gray-600 px-1 rounded">
-                    {getShortcut('handInkRevealed') ? formatShortcut(getShortcut('handInkRevealed')!.shortcut) : 'I'}
-                  </kbd>
-                </button>
-                <button
-                  onClick={() => handleInk(false)}
-                  className="w-full px-3 py-1.5 text-xs text-white hover:bg-gray-700 flex items-center justify-between gap-2 whitespace-nowrap border-t border-gray-700"
-                >
-                  <span className="flex items-center gap-2">
-                    <EyeOff className="w-3 h-3" />
-                    {t.duel.hand.hidden}
-                  </span>
-                  <kbd className="text-[9px] bg-gray-600 px-1 rounded">
-                    {getShortcut('handInkHidden') ? formatShortcut(getShortcut('handInkHidden')!.shortcut) : 'H'}
-                  </kbd>
-                </button>
+            {/* Ink group - stacked */}
+            <div className="flex flex-col gap-1">
+              <ActionButton
+                id="click-ink-hidden"
+                label={t.duel.hand.hidden}
+                icon={<EyeOff className="w-4 h-4" />}
+                {...ACTION_BUTTON_STYLES.inkHidden}
+                shortcut={getShortcut('handInkHidden') ? formatShortcut(getShortcut('handInkHidden')!.shortcut) : 'H'}
+                onClick={() => handleInk(false)}
+              />
+              <ActionButton
+                id="click-ink-revealed"
+                label={t.duel.hand.ink}
+                icon={<Droplet className="w-4 h-4" />}
+                {...ACTION_BUTTON_STYLES.ink}
+                shortcut={getShortcut('handInkRevealed') ? formatShortcut(getShortcut('handInkRevealed')!.shortcut) : 'I'}
+                onClick={() => handleInk(true)}
+              />
+            </div>
+
+            {/* Reveal */}
+            <ActionButton
+              id="click-reveal"
+              label={t.duel.hand.revealed}
+              icon={<Eye className="w-4 h-4" />}
+              {...ACTION_BUTTON_STYLES.reveal}
+              shortcut={getShortcut('handReveal') ? formatShortcut(getShortcut('handReveal')!.shortcut) : 'R'}
+              onClick={handleReveal}
+            />
+
+            {/* Discard */}
+            <ActionButton
+              id="click-discard"
+              label={t.duel.hand.discard}
+              icon={<Trash2 className="w-4 h-4" />}
+              {...ACTION_BUTTON_STYLES.discard}
+              shortcut={getShortcut('handDiscard') ? formatShortcut(getShortcut('handDiscard')!.shortcut) : 'X'}
+              onClick={handleDiscard}
+            />
+
+            {/* Deck group - stacked */}
+            {onMoveToDeck && (
+              <div className="flex flex-col gap-1">
+                <ActionButton
+                  id="click-deck-top"
+                  label={t.duel.hand.top}
+                  icon={<ArrowUp className="w-4 h-4" />}
+                  {...ACTION_BUTTON_STYLES.deck}
+                  onClick={() => handleMoveToDeck('top')}
+                />
+                <ActionButton
+                  id="click-deck-shuffle"
+                  label={t.duel.hand.shuffleIn}
+                  icon={<Shuffle className="w-4 h-4" />}
+                  {...ACTION_BUTTON_STYLES.deck}
+                  onClick={() => handleMoveToDeck('shuffle')}
+                />
+                <ActionButton
+                  id="click-deck-bottom"
+                  label={t.duel.hand.bottom}
+                  icon={<ArrowDown className="w-4 h-4" />}
+                  {...ACTION_BUTTON_STYLES.deck}
+                  onClick={() => handleMoveToDeck('bottom')}
+                />
               </div>
             )}
           </div>
-
-          <button
-            onClick={handleReveal}
-            className="px-2 py-1 bg-yellow-600 text-white rounded hover:bg-yellow-700 flex items-center gap-1 text-xs"
-            title={`${t.duel.hand.revealed} (${getShortcut('handReveal') ? formatShortcut(getShortcut('handReveal')!.shortcut) : 'R'})`}
-          >
-            <Eye className="w-3 h-3" />
-            {t.duel.hand.revealed}
-            <kbd className="ml-1 text-[9px] bg-yellow-700/50 px-1 rounded">
-              {getShortcut('handReveal') ? formatShortcut(getShortcut('handReveal')!.shortcut) : 'R'}
-            </kbd>
-          </button>
-
-          <button
-            onClick={handleDiscard}
-            className="px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 flex items-center gap-1 text-xs"
-            title={`${t.duel.hand.discard} (${getShortcut('handDiscard') ? formatShortcut(getShortcut('handDiscard')!.shortcut) : 'X'})`}
-          >
-            <Trash2 className="w-3 h-3" />
-            {t.duel.hand.discard}
-            <kbd className="ml-1 text-[9px] bg-red-700/50 px-1 rounded">
-              {getShortcut('handDiscard') ? formatShortcut(getShortcut('handDiscard')!.shortcut) : 'X'}
-            </kbd>
-          </button>
-
-          {onMoveToDeck && (
-            <div className="relative">
-              <button
-                onClick={() => { setShowDeckOptions(!showDeckOptions); setShowInkOptions(false); }}
-                className="px-2 py-1 bg-purple-600 text-white rounded hover:bg-purple-700 flex items-center gap-1 text-xs"
-                title={t.duel.hand.deck}
-              >
-                <Layers className="w-3 h-3" />
-                {t.duel.hand.deck}
-              </button>
-              {showDeckOptions && (
-                <div className="absolute bottom-full mb-1 left-0 bg-gray-800 border border-gray-600 rounded-lg shadow-xl min-w-[120px]">
-                  <button
-                    onClick={() => handleMoveToDeck('top')}
-                    className="w-full px-3 py-1.5 text-xs text-white hover:bg-gray-700 flex items-center gap-2 whitespace-nowrap"
-                  >
-                    <ArrowUp className="w-3 h-3 text-purple-400" />
-                    {t.duel.hand.top}
-                  </button>
-                  <button
-                    onClick={() => handleMoveToDeck('bottom')}
-                    className="w-full px-3 py-1.5 text-xs text-white hover:bg-gray-700 flex items-center gap-2 whitespace-nowrap border-t border-gray-700"
-                  >
-                    <ArrowDown className="w-3 h-3 text-purple-400" />
-                    {t.duel.hand.bottom}
-                  </button>
-                  <button
-                    onClick={() => handleMoveToDeck('shuffle')}
-                    className="w-full px-3 py-1.5 text-xs text-white hover:bg-gray-700 flex items-center gap-2 whitespace-nowrap border-t border-gray-700"
-                  >
-                    <Shuffle className="w-3 h-3 text-purple-400" />
-                    {t.duel.hand.shuffleIn}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          <button
-            onClick={handleZoom}
-            className="px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-500 flex items-center gap-1 text-xs"
-            title={`${t.duel.hand.zoom} (${getShortcut('handZoom') ? formatShortcut(getShortcut('handZoom')!.shortcut) : 'Z'})`}
-          >
-            <ZoomIn className="w-3 h-3" />
-            {t.duel.hand.zoom}
-            <kbd className="ml-1 text-[9px] bg-gray-500/50 px-1 rounded">
-              {getShortcut('handZoom') ? formatShortcut(getShortcut('handZoom')!.shortcut) : 'Z'}
-            </kbd>
-          </button>
-
-          <button
-            onClick={handleBackdropClick}
-            className="px-2 py-1 border border-gray-500 text-gray-300 rounded hover:bg-gray-600 flex items-center gap-1 text-xs"
-            title={`${t.duel.lobby.cancel} (${getShortcut('handCancel') ? formatShortcut(getShortcut('handCancel')!.shortcut) : 'Esc'})`}
-          >
-            {t.duel.lobby.cancel}
-            <kbd className="ml-1 text-[9px] bg-gray-600/50 px-1 rounded">
-              {getShortcut('handCancel') ? formatShortcut(getShortcut('handCancel')!.shortcut) : 'Esc'}
-            </kbd>
-          </button>
-        </div>
-      )}
+        )}
 
       {/* Container for hand cards and deck/discard */}
       <div className="flex items-end w-full relative">
@@ -624,6 +677,7 @@ export function DuelHand({
           ref={handContainerRef}
           className="flex-1 flex items-end justify-center pointer-events-auto pb-0"
           style={{ paddingRight: showDeckDiscard ? '180px' : '0' }}
+          onClick={handleBackdropClick}
         >
           {hand.map((card, index) => {
             const isNewlyDrawn = card.instanceId === newlyDrawnCardId;
@@ -665,36 +719,67 @@ export function DuelHand({
                 </div>
 
                 {/* Visual card: absolutely positioned with dynamic z-index */}
-                <div
-                  className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer ${
-                    isActive ? 'scale-110' : ''
-                  }`}
-                  style={{
-                    ...activeFanStyle,
-                    zIndex: isSelected ? 50 : isFocused ? 49 : isHovered ? 48 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
-                  }}
-                >
-                  {isHighlighted && (
-                    <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
-                      <Hand className="w-3 h-3 text-white" />
+                {(() => {
+                  const visualCardContent = (
+                    <>
+                      {isHighlighted && (
+                        <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-red-500 rounded-full p-1 z-50 animate-pulse">
+                          <Hand className="w-3 h-3 text-white" />
+                        </div>
+                      )}
+                      {card.isRevealed && (
+                        <div className="absolute -top-2 right-0 bg-yellow-500 rounded-full p-1 z-50" title={t.duel.hand.revealedToOpponent}>
+                          <Eye className="w-3 h-3 text-white" />
+                        </div>
+                      )}
+                      <div className={`${isSelected ? 'ring-2 ring-cyan-400 ring-offset-1 ring-offset-transparent rounded-lg' : ''} ${isHighlighted ? 'ring-2 ring-red-500 ring-offset-2 ring-offset-transparent rounded-lg animate-pulse' : ''} ${card.isRevealed && !isSelected ? 'ring-2 ring-yellow-500 rounded-lg' : ''} ${isNewlyDrawn && !isSelected ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isFocused && !isSelected ? 'ring-2 ring-purple-400 ring-offset-1 ring-offset-transparent rounded-lg' : ''}`}>
+                        <DuelCard
+                          card={card}
+                          size={cardSize}
+                          cropped={false}
+                          hideLore
+                          isLocation={false}
+                          zoomIconPosition="left"
+                          onClick={() => handleCardClick(card)}
+                        />
+                      </div>
+                    </>
+                  );
+
+                  const handleCardRightClick = () => {
+                    setZoomCard({
+                      url: getLocalizedImageUrl(card.card, language),
+                      isLocation: false,
+                    });
+                  };
+
+                  const wrapperContent = (
+                    <div
+                      className={`absolute bottom-0 left-0 transition-all duration-200 ease-out cursor-pointer ${
+                        isActive ? 'scale-110' : ''
+                      }`}
+                      style={{
+                        ...activeFanStyle,
+                        zIndex: isSelected ? 50 : isFocused ? 49 : isHovered ? 48 : isHighlighted ? 40 : isNewlyDrawn ? 45 : index,
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                      onContextMenu={() => handleCardRightClick()}
+                    >
+                      {visualCardContent}
                     </div>
-                  )}
-                  {card.isRevealed && (
-                    <div className="absolute -top-2 right-0 bg-yellow-500 rounded-full p-1 z-50" title={t.duel.hand.revealedToOpponent}>
-                      <Eye className="w-3 h-3 text-white" />
-                    </div>
-                  )}
-                  <div className={`${isHighlighted ? 'ring-2 ring-red-500 ring-offset-2 ring-offset-transparent rounded-lg animate-pulse' : ''} ${card.isRevealed ? 'ring-2 ring-yellow-500 rounded-lg' : ''} ${isNewlyDrawn ? 'ring-2 ring-green-500 ring-offset-2 ring-offset-transparent rounded-lg' : ''} ${isFocused && !isSelected ? 'ring-2 ring-purple-400 ring-offset-1 ring-offset-transparent rounded-lg' : ''}`}>
-                    <DuelCard
-                      card={card}
-                      size={cardSize}
-                      cropped={false}
-                      hideLore
-                      isLocation={false}
-                      onClick={() => handleCardClick(card)}
-                    />
-                  </div>
-                </div>
+                  );
+
+                  // Only wrap with DraggableCard on non-touch devices
+                  if (isTouchDevice) {
+                    return wrapperContent;
+                  }
+
+                  return (
+                    <DraggableCard card={card} onRightClick={handleCardRightClick}>
+                      {wrapperContent}
+                    </DraggableCard>
+                  );
+                })()}
               </div>
             );
           })}
@@ -705,7 +790,10 @@ export function DuelHand({
 
         {/* Deck & Discard - absolute right */}
         {showDeckDiscard && (
-          <div className="absolute right-4 bottom-4 flex items-end gap-1 pointer-events-auto">
+          <div
+            className="absolute right-4 bottom-4 flex items-end gap-1 pointer-events-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Discard pile */}
             <button
               onClick={onOpenDiscardModal}
@@ -739,72 +827,86 @@ export function DuelHand({
                 </div>
               </button>
 
-              {/* Deck dropdown menu */}
-              {showDeckMenu && (
-                <div className="absolute bottom-full right-0 mb-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl w-56 z-50">
-                  <button
-                    onClick={() => { onShuffle?.(); setShowDeckMenu(false); }}
-                    disabled={!deckCount || deckCount === 0}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent flex justify-between items-center rounded-t-lg"
+              {/* Deck dropdown menu - rendered via portal to escape stacking context */}
+              {showDeckMenu && deckMenuRef.current && createPortal(
+                <>
+                  {/* Click outside overlay */}
+                  <div
+                    className="fixed inset-0 z-[9998]"
+                    onClick={() => setShowDeckMenu(false)}
+                  />
+                  <div
+                    className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl w-56 z-[9999]"
+                    style={{
+                      bottom: window.innerHeight - deckMenuRef.current.getBoundingClientRect().top + 8,
+                      right: window.innerWidth - deckMenuRef.current.getBoundingClientRect().right,
+                    }}
                   >
-                    <span>{t.duel.playerArea.shuffleDeck}</span>
-                    <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">S</kbd>
-                  </button>
-                  <button
-                    onClick={() => { onInkFromDeck?.(); setShowDeckMenu(false); }}
-                    disabled={!deckCount || deckCount === 0}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center border-t border-gray-700"
-                  >
-                    <span>{t.duel.playerArea.inkFromDeck}</span>
-                    <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">B</kbd>
-                  </button>
-                  <button
-                    onClick={() => { onRevealTop?.(); setShowDeckMenu(false); }}
-                    disabled={!deckCount || deckCount === 0}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center border-t border-gray-700"
-                  >
-                    <span>{t.duel.playerArea.revealTop}</span>
-                    <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">R</kbd>
-                  </button>
-                  <div className="border-t border-gray-700 px-3 py-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-white">{t.duel.playerArea.scry}</span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setScryCount(Math.max(1, scryCount - 1))}
-                          disabled={scryCount <= 1}
-                          className="p-1.5 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded"
-                        >
-                          <Minus className="w-4 h-4 text-white" />
-                        </button>
-                        <span className="w-6 text-center text-base font-semibold text-white">{scryCount}</span>
-                        <button
-                          onClick={() => setScryCount(Math.min(Math.min(10, deckCount || 0), scryCount + 1))}
-                          disabled={scryCount >= Math.min(10, deckCount || 0)}
-                          className="p-1.5 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded"
-                        >
-                          <Plus className="w-4 h-4 text-white" />
-                        </button>
-                        <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded ml-1">1-9</kbd>
+                    <button
+                      onClick={() => { onShuffle?.(); setShowDeckMenu(false); }}
+                      disabled={!deckCount || deckCount === 0}
+                      className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent flex justify-between items-center rounded-t-lg"
+                    >
+                      <span>{t.duel.playerArea.shuffleDeck}</span>
+                      <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">S</kbd>
+                    </button>
+                    <button
+                      onClick={() => { onInkFromDeck?.(); setShowDeckMenu(false); }}
+                      disabled={!deckCount || deckCount === 0}
+                      className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center border-t border-gray-700"
+                    >
+                      <span>{t.duel.playerArea.inkFromDeck}</span>
+                      <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">B</kbd>
+                    </button>
+                    <button
+                      onClick={() => { onRevealTop?.(); setShowDeckMenu(false); }}
+                      disabled={!deckCount || deckCount === 0}
+                      className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center border-t border-gray-700"
+                    >
+                      <span>{t.duel.playerArea.revealTop}</span>
+                      <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">R</kbd>
+                    </button>
+                    <div className="border-t border-gray-700 px-3 py-2">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-white">{t.duel.playerArea.scry}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setScryCount(Math.max(1, scryCount - 1))}
+                            disabled={scryCount <= 1}
+                            className="p-1.5 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded"
+                          >
+                            <Minus className="w-4 h-4 text-white" />
+                          </button>
+                          <span className="w-6 text-center text-base font-semibold text-white">{scryCount}</span>
+                          <button
+                            onClick={() => setScryCount(Math.min(Math.min(10, deckCount || 0), scryCount + 1))}
+                            disabled={scryCount >= Math.min(10, deckCount || 0)}
+                            className="p-1.5 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed rounded"
+                          >
+                            <Plus className="w-4 h-4 text-white" />
+                          </button>
+                          <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded ml-1">1-9</kbd>
+                        </div>
                       </div>
+                      <button
+                        onClick={() => { onStartScry?.(scryCount); setShowDeckMenu(false); }}
+                        disabled={!deckCount || deckCount === 0}
+                        className="w-full px-2 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50"
+                      >
+                        {t.duel.playerArea.lookAtCards.replace('{{count}}', String(scryCount))}
+                      </button>
                     </div>
                     <button
-                      onClick={() => { onStartScry?.(scryCount); setShowDeckMenu(false); }}
+                      onClick={() => { onDraw?.(); setShowDeckMenu(false); }}
                       disabled={!deckCount || deckCount === 0}
-                      className="w-full px-2 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50"
+                      className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between items-center border-t border-gray-700 rounded-b-lg"
                     >
-                      {t.duel.playerArea.lookAtCards.replace('{{count}}', String(scryCount))}
+                      <span>{t.duel.playerArea.drawCard}</span>
+                      <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">D</kbd>
                     </button>
                   </div>
-                  <button
-                    onClick={() => { onDraw?.(); setShowDeckMenu(false); }}
-                    disabled={!deckCount || deckCount === 0}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between items-center border-t border-gray-700"
-                  >
-                    <span>{t.duel.playerArea.drawCard}</span>
-                    <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">D</kbd>
-                  </button>
-                </div>
+                </>,
+                document.body
               )}
             </div>
           </div>
@@ -837,5 +939,45 @@ export function DuelHand({
       )}
       </div>
     </>
+  );
+
+  // If touch device, return content without DndContext
+  if (isTouchDevice) {
+    return handContent;
+  }
+
+  // For non-touch devices, wrap with DndContext for drag-and-drop
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+    >
+      {handContent}
+
+      {/* Action zones - fixed overlay, rendered when dragging */}
+      {draggedCard && (
+        <DuelHandActionZones
+          hoveredAction={hoveredAction}
+          showDeckActions={!!onMoveToDeck}
+        />
+      )}
+
+      {/* Dragged card visual - uses DragOverlay for collision detection */}
+      <DragOverlay
+        dropAnimation={null}
+        style={pointerPosition ? {
+          position: 'fixed',
+          left: pointerPosition.x - 60,  // Center horizontally (card is 120px wide)
+          top: pointerPosition.y - 138,   // Position above cursor (card is 168px tall, 30px overlap)
+          zIndex: 9998,  // Below action zones (z-[10000])
+          transform: 'none', // Override dnd-kit's transform
+        } : undefined}
+      >
+        {draggedCard && <DuelHandDraggedCard card={draggedCard} />}
+      </DragOverlay>
+    </DndContext>
   );
 }

@@ -33,6 +33,7 @@ interface DuelCardProps {
   showActions?: boolean;
   isOpponent?: boolean;
   disableZoom?: boolean;
+  zoomIconPosition?: 'left' | 'right';
   onTap?: () => void;
   onDiscard?: () => void;
   onMoveToInk?: () => void;
@@ -65,6 +66,7 @@ export function DuelCard({
   showActions = false,
   isOpponent = false,
   disableZoom = false,
+  zoomIconPosition = 'right',
   onTap,
   onDiscard,
   onMoveToInk,
@@ -242,7 +244,7 @@ export function DuelCard({
       {/* Zoom button */}
       <button
         onClick={(e) => { e.stopPropagation(); setShowZoom(true); }}
-        className="absolute bottom-1 right-1 bg-black/60 hover:bg-black/80 rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+        className={`absolute bottom-1 ${zoomIconPosition === 'left' ? 'left-1' : 'right-1'} bg-black/60 hover:bg-black/80 rounded p-1 opacity-0 group-hover:opacity-100 transition-opacity`}
         title={t.duel.card.viewCard}
       >
         <ZoomIn className="w-4 h-4 text-white" />
@@ -316,12 +318,12 @@ export function DuelCard({
         <>
           {/* Click outside to close menu */}
           <div
-            className="fixed inset-0 z-[9998]"
+            className="fixed inset-0 z-[10000]"
             onClick={() => { setShowMenu(false); setShowDeckSubmenu(false); setShowBoostSubmenu(false); setShowLocationSubmenu(false); }}
             onContextMenu={(e) => { e.preventDefault(); setShowMenu(false); setShowDeckSubmenu(false); setShowBoostSubmenu(false); setShowLocationSubmenu(false); }}
           />
           <div
-            className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[9999] w-44"
+            className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10001] w-44"
             style={{ left: menuPosition.x, top: menuPosition.y }}
           >
             {/* Tap/Untap - not available for locations */}
@@ -358,7 +360,7 @@ export function DuelCard({
                 <span className="ml-auto text-gray-500">▶</span>
               </button>
               {showDeckSubmenu && (
-                <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10000] w-32">
+                <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-32">
                   <button
                     onClick={() => { onMoveToDeck?.('top'); setShowMenu(false); setShowDeckSubmenu(false); }}
                     className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-t-lg"
@@ -404,7 +406,7 @@ export function DuelCard({
                 <span className="ml-auto text-gray-500">▶</span>
               </button>
               {showBoostSubmenu && (
-                <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10000] w-44">
+                <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-44">
                   <button
                     onClick={() => { onBoostFromDeck?.(); setShowMenu(false); setShowBoostSubmenu(false); }}
                     className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
@@ -455,7 +457,7 @@ export function DuelCard({
                   <span className="ml-auto text-gray-500">▶</span>
                 </button>
                 {showLocationSubmenu && locationCards && locationCards.length > 0 && (
-                  <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10000] w-48">
+                  <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-48">
                     {/* Leave current location option */}
                     {locationMarker && (
                       <button
