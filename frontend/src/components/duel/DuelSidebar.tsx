@@ -518,10 +518,10 @@ export function DuelSidebar({
               <>
                 {/* Backdrop to close menu on click outside */}
                 <div
-                  className="fixed inset-0 z-40"
+                  className="fixed inset-0 z-[60]"
                   onClick={() => setShowMenu(false)}
                 />
-                <div className="absolute left-full bottom-0 ml-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 min-w-[220px]">
+                <div className="absolute left-full bottom-0 ml-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[70] min-w-[220px]">
                 {/* Chat and History in menu - only in compact mode */}
                 {isCompactHeight && (
                   <>

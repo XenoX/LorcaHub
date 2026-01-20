@@ -140,6 +140,15 @@ export function DuelGamePage() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Block browser context menu on the game page (right-click is used for card zoom)
+  useEffect(() => {
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+    };
+    document.addEventListener('contextmenu', handleContextMenu);
+    return () => document.removeEventListener('contextmenu', handleContextMenu);
+  }, []);
+
   // Side panel resize handlers
   const handleResizeStart = useCallback((e: React.MouseEvent) => {
     e.preventDefault();

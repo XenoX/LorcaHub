@@ -5,6 +5,9 @@ import { DuelCard } from './DuelCard';
 import { DuelCardReference } from './DuelCardReference';
 import { DuelInkSidebar } from './DuelInkSidebar';
 import { useLanguage } from '../../i18n/LanguageContext';
+
+// Tailwind xl breakpoint
+const XL_BREAKPOINT = 1280;
 import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
@@ -129,6 +132,17 @@ export function DuelPlayerArea({
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; initialX: number; initialY: number } | null>(null);
+
+  // Track screen size for responsive item zone cropping
+  const [isSmallScreen, setIsSmallScreen] = useState(window.innerWidth < XL_BREAKPOINT);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsSmallScreen(window.innerWidth < XL_BREAKPOINT);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Multi-select lasso state
   const [selectedCards, setSelectedCards] = useState<Set<string>>(new Set());
@@ -518,8 +532,10 @@ export function DuelPlayerArea({
             </div>
           )}
 
-          {/* Board zones container - column on mobile, row on desktop when locations or items exist */}
-          <div className={`flex-1 flex min-h-0 gap-2 ${locationCards.length > 0 || itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
+          {/* Board zones container - always column, locations always at bottom */}
+          <div className="flex-1 flex flex-col min-h-0 gap-2">
+            {/* Main board and items row */}
+            <div className={`flex-1 flex min-h-0 gap-2 ${itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'} ${locationCards.length > 0 ? 'xl:max-h-[65%]' : ''}`}>
             {/* Cards on board - Main zone for Characters only */}
             <div
               ref={boardRef}
@@ -687,12 +703,14 @@ export function DuelPlayerArea({
 
             {/* Item cards zone - Between main board and locations */}
             {itemCards.length > 0 && (
-              <div className="h-28 xl:h-auto xl:w-44 bg-gray-800/30 rounded-lg p-2 border border-gray-700/50 flex-shrink-0">
-                <div className="flex xl:flex-col gap-3 items-center h-full xl:overflow-y-auto overflow-x-auto">
+              <div className="h-28 xl:h-auto xl:w-72 p-2 flex-shrink-0 overflow-visible">
+                <div className="flex xl:flex-row xl:flex-wrap gap-2 items-center xl:items-start xl:justify-center xl:content-start h-full xl:overflow-y-auto overflow-x-auto overflow-y-visible">
                   {itemCards.map((card) => {
                     const isSelected = selectedCards.has(card.instanceId);
                     const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
                     const hasMarkers = card.markers && card.markers.length > 0;
+                    const itemCropped = isSmallScreen || croppedCards;
+                    const itemTapRotation = itemCropped ? 90 : 33;
 
                     return (
                       <div
@@ -705,21 +723,28 @@ export function DuelPlayerArea({
                             cardRefs.current.delete(card.instanceId);
                           }
                         }}
-                        className={`relative group/card flex-shrink-0 ${
+                        className={`relative group/card flex-shrink-0 transition-transform ${
                           isSelected
                             ? 'ring-2 ring-purple-500 rounded-lg'
                             : ''
-                        }`}
+                        } ${card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20'}`}
+                        style={card.isTapped ? { transform: `rotate(${itemTapRotation}deg)`, transformOrigin: 'center' } : undefined}
                         onClick={(e) => handleCardSelect(card.instanceId, e)}
                       >
                         <DuelCard
                           card={card}
-                          size="medium"
-                          cropped={false}
+                          size={isSmallScreen ? 'small' : 'medium'}
+                          cropped={itemCropped}
+                          tapRotation={0}
                           isLocation={false}
                           showActions={selectedCards.size === 0}
-                          onClick={() => {
-                            if (selectedCards.size === 0) {
+                          onClick={(e) => {
+                            // Don't tap if multi-select modifier is pressed
+                            const isMultiSelectPressed =
+                              (multiSelectModifier === 'alt' && e?.altKey) ||
+                              (multiSelectModifier === 'shift' && e?.shiftKey) ||
+                              (multiSelectModifier === 'ctrl' && (e?.ctrlKey || e?.metaKey));
+                            if (selectedCards.size === 0 && !isMultiSelectPressed) {
                               onTapCard(card);
                             }
                           }}
@@ -790,15 +815,15 @@ export function DuelPlayerArea({
                 </div>
               </div>
             )}
+            </div>
 
-            {/* Location cards zone - Bottom row on mobile, right column on desktop */}
+            {/* Location cards zone - Always horizontal, always at bottom, z-50 to be above hand (z-40) */}
             {locationCards.length > 0 && (
-              <div className="h-28 xl:h-auto xl:w-44 bg-gray-800/30 rounded-lg p-2 border border-purple-900/50 flex-shrink-0">
-                <div className="flex xl:flex-col gap-3 items-center h-full xl:overflow-y-auto overflow-x-auto">
+              <div className="h-28 p-2 flex-shrink-0 overflow-visible relative z-50">
+                <div className="flex gap-3 items-center h-full overflow-x-auto overflow-y-visible">
                 {locationCards.map((card) => {
                   const isSelected = selectedCards.has(card.instanceId);
                   const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
-                  const hasMarkers = card.markers && card.markers.length > 0;
 
                   return (
                     <div
@@ -811,7 +836,7 @@ export function DuelPlayerArea({
                           cardRefs.current.delete(card.instanceId);
                         }
                       }}
-                      className={`relative group/card flex-shrink-0 ${
+                      className={`relative flex-shrink-0 overflow-visible group/location z-[51] ${
                         isSelected
                           ? 'ring-2 ring-purple-500 rounded-lg'
                           : ''
@@ -820,8 +845,8 @@ export function DuelPlayerArea({
                     >
                       <DuelCard
                         card={card}
-                        size="medium"
-                        cropped={false}
+                        size={isSmallScreen ? 'small' : 'medium'}
+                        cropped={isSmallScreen}
                         isLocation
                         showActions={selectedCards.size === 0}
                         onClick={() => setZoomCard({ url: getLocalizedImageUrl(card.card, language), isLocation: true })}
@@ -833,9 +858,9 @@ export function DuelPlayerArea({
                         onEditDamage={() => onEditDamage?.(card)}
                         onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
                       />
-                      {/* Quick action buttons on hover */}
+                      {/* Quick action buttons on hover - using CSS group hover, z-[60] to be above hand */}
                       {selectedCards.size === 0 && !isTargeted && (
-                        <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
+                        <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover/location:opacity-100 transition-opacity z-[60]">
                           <button
                             onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
                             className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
@@ -843,7 +868,7 @@ export function DuelPlayerArea({
                           >
                             <CircleDot className="w-3 h-3 text-white" />
                           </button>
-                          {hasMarkers && (
+                          {card.markers && card.markers.length > 0 && (
                             <button
                               onClick={async (e) => {
                                 e.stopPropagation();
