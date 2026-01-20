@@ -524,6 +524,12 @@ export const duel = {
     showLoreOnCardsDesc: 'Zeigt den Lore-Wert auf Charakterkarten auf dem Spielfeld an',
     croppedCards: 'Karten beschnitten',
     croppedCardsDesc: 'Zeigt nur den oberen Teil der Karten.',
+    mouseSection: 'Maussteuerung',
+    multiSelectModifier: 'Mehrfachauswahl-Modifikator',
+    multiSelectModifierDesc: 'Halten Sie diese Taste gedrückt und klicken Sie, um mehrere Karten auszuwählen',
+    quickTargetModifier: 'Schnellziel-Modifikator',
+    quickTargetModifierDesc: 'Halten Sie diese Taste gedrückt und klicken Sie, um schnell eine gegnerische Karte anzuvisieren',
+    click: 'Klick',
   },
 
   // Keyboard shortcuts modal

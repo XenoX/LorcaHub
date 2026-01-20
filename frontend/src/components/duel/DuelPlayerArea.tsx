@@ -5,6 +5,7 @@ import { DuelCard } from './DuelCard';
 import { DuelCardReference } from './DuelCardReference';
 import { DuelInkSidebar } from './DuelInkSidebar';
 import { useLanguage } from '../../i18n/LanguageContext';
+import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   Layers,
@@ -16,6 +17,7 @@ import {
   ArrowUp,
   ArrowDown,
   Shuffle,
+  RotateCw,
   RotateCcw,
   X,
   Tag,
@@ -63,6 +65,8 @@ interface DuelPlayerAreaProps {
   // Display options
   showLoreOnCards?: boolean;
   croppedCards?: boolean;
+  // Mouse controls
+  multiSelectModifier?: ClickModifier;
   // External control of discard modal
   showDiscardPileExternal?: boolean;
   onDiscardPileClose?: () => void;
@@ -101,6 +105,7 @@ export function DuelPlayerArea({
   inkedThisTurn = 0,
   showLoreOnCards = false,
   croppedCards = false,
+  multiSelectModifier = 'ctrl',
   showDiscardPileExternal,
   onDiscardPileClose,
   isSpectator = false,
@@ -130,6 +135,66 @@ export function DuelPlayerArea({
   const [lassoEnd, setLassoEnd] = useState<{ x: number; y: number } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const rootRef = useRef<HTMLDivElement>(null);
+  const justFinishedLasso = useRef(false);
+
+  // Track potential click-to-deselect (mousedown position to detect if it's a click vs drag)
+  const pendingDeselect = useRef<{ x: number; y: number; target: HTMLElement } | null>(null);
+
+  // Global mousedown/mouseup to clear selection when clicking (not dragging) outside cards/buttons
+  useEffect(() => {
+    if (selectedCards.size === 0) return;
+
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+
+      // Don't track if clicking on a card, button, or bulk-actions bar
+      if (target.closest('[data-card]') || target.closest('button') || target.closest('[data-bulk-actions]')) {
+        pendingDeselect.current = null;
+        return;
+      }
+      // Don't track if clicking outside the component
+      if (rootRef.current && !rootRef.current.contains(target)) {
+        pendingDeselect.current = null;
+        return;
+      }
+      // Check if multi-select modifier is pressed
+      const isMultiSelectModifierPressed =
+        (multiSelectModifier === 'alt' && e.altKey) ||
+        (multiSelectModifier === 'shift' && e.shiftKey) ||
+        (multiSelectModifier === 'ctrl' && (e.ctrlKey || e.metaKey));
+      if (isMultiSelectModifierPressed) {
+        pendingDeselect.current = null;
+        return;
+      }
+
+      // Track this as a potential deselect click
+      pendingDeselect.current = { x: e.clientX, y: e.clientY, target };
+    };
+
+    const handleMouseUp = (e: MouseEvent) => {
+      if (!pendingDeselect.current) return;
+
+      // Check if mouse moved significantly (> 5px = it was a drag/lasso, not a click)
+      const dx = e.clientX - pendingDeselect.current.x;
+      const dy = e.clientY - pendingDeselect.current.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      if (distance < 5) {
+        // It was a click, not a drag - clear selection
+        setSelectedCards(new Set());
+      }
+
+      pendingDeselect.current = null;
+    };
+
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [selectedCards.size, multiSelectModifier]);
 
   useEffect(() => {
     if (zoomCard) {
@@ -223,18 +288,29 @@ export function DuelPlayerArea({
   }, [isLassoing, lassoStart]);
 
   const handleBoardMouseUp = useCallback(() => {
+    // Mark that we just finished a lasso if we were lassoing
+    if (isLassoing) {
+      justFinishedLasso.current = true;
+      // Reset flag after a short delay (after click event fires)
+      setTimeout(() => { justFinishedLasso.current = false; }, 100);
+    }
     // Selection is already done in real-time during mouse move
     // Just stop the lassoing state
     setIsLassoing(false);
     setLassoStart(null);
     setLassoEnd(null);
-  }, []);
+  }, [isLassoing]);
 
   // Toggle card selection on click
   const handleCardSelect = useCallback((instanceId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (e.ctrlKey || e.metaKey) {
-      // Ctrl/Cmd+click: toggle selection
+    const isMultiSelectModifierPressed =
+      (multiSelectModifier === 'alt' && e.altKey) ||
+      (multiSelectModifier === 'shift' && e.shiftKey) ||
+      (multiSelectModifier === 'ctrl' && (e.ctrlKey || e.metaKey));
+
+    if (isMultiSelectModifierPressed) {
+      // Multi-select modifier+click: toggle selection
       setSelectedCards(prev => {
         const newSet = new Set(prev);
         if (newSet.has(instanceId)) {
@@ -248,7 +324,7 @@ export function DuelPlayerArea({
       // If we have selection and clicked outside, clear selection
       setSelectedCards(new Set());
     }
-  }, [selectedCards]);
+  }, [selectedCards, multiSelectModifier]);
 
   // Clear selection
   const clearSelection = useCallback(() => {
@@ -349,14 +425,14 @@ export function DuelPlayerArea({
   } : null;
 
   return (
-    <div className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40">
+    <div ref={rootRef} className="flex-1 min-h-[25vh] flex flex-col bg-gray-900/50 pb-40">
       {/* Board area */}
       <div className="flex-1 p-2 flex gap-2 min-h-0">
         {/* Board - Center */}
         <div className="flex-1 flex flex-col gap-4">
           {/* Bulk action bar when cards are selected */}
           {selectedCards.size > 0 && (
-            <div className="flex items-center gap-2 px-3 py-2 bg-purple-900/50 border border-purple-500 rounded-lg">
+            <div data-bulk-actions className="flex items-center gap-2 px-3 py-2 bg-purple-900/50 border border-purple-500 rounded-lg">
               <span className="text-sm text-purple-300 font-medium">
                 {t.duel.playerArea.cardsSelected.replace('{{count}}', String(selectedCards.size))}
               </span>
@@ -366,7 +442,7 @@ export function DuelPlayerArea({
                   className="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded flex items-center gap-1"
                   title={t.duel.playerArea.tapAll}
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCw className="w-3 h-3" />
                   {t.duel.playerArea.tapAll}
                 </button>
                 <button
@@ -374,7 +450,7 @@ export function DuelPlayerArea({
                   className="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded flex items-center gap-1"
                   title={t.duel.playerArea.untapAll}
                 >
-                  <RotateCcw className="w-3 h-3 rotate-180" />
+                  <RotateCcw className="w-3 h-3" />
                   {t.duel.playerArea.untapAll}
                 </button>
                 <button
@@ -462,9 +538,12 @@ export function DuelPlayerArea({
                 // Find location marker if the card is at a location
                 const locationMarker = card.markers?.find(m => m.type === 'location');
 
+                const tapRotation = croppedCards ? 90 : 33;
+
                 return (
                   <div
                     key={card.instanceId}
+                    data-card
                     ref={(el) => {
                       if (el) {
                         cardRefs.current.set(card.instanceId, el);
@@ -472,22 +551,27 @@ export function DuelPlayerArea({
                         cardRefs.current.delete(card.instanceId);
                       }
                     }}
-                    className={`relative group/card ${
+                    className={`relative group/card transition-transform ${
                       isSelected
                         ? 'ring-2 ring-purple-500 rounded-lg'
                         : ''
-                    } ${card.isTapped ? 'z-0' : 'z-10'}`}
+                    } ${card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20'}`}
+                    style={card.isTapped ? { transform: `rotate(${tapRotation}deg)`, transformOrigin: 'center' } : undefined}
                     onClick={(e) => handleCardSelect(card.instanceId, e)}
                   >
                     <DuelCard
                       card={card}
                       size="large"
                       cropped={croppedCards}
-                      tapRotation={croppedCards ? 90 : 33}
+                      tapRotation={0}
                       hideLore={!showLoreOnCards}
                       onClick={(e) => {
-                        // Don't tap if CTRL/CMD is pressed (multi-select mode)
-                        if (selectedCards.size === 0 && !e?.ctrlKey && !e?.metaKey) {
+                        // Don't tap if multi-select modifier is pressed
+                        const isMultiSelectPressed =
+                          (multiSelectModifier === 'alt' && e?.altKey) ||
+                          (multiSelectModifier === 'shift' && e?.shiftKey) ||
+                          (multiSelectModifier === 'ctrl' && (e?.ctrlKey || e?.metaKey));
+                        if (selectedCards.size === 0 && !isMultiSelectPressed) {
                           onTapCard(card);
                         }
                       }}
@@ -564,8 +648,8 @@ export function DuelPlayerArea({
                     {/* Sonar targeting effect */}
                     {isTargeted && (
                       <>
-                        <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
-                        <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                        <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
                           <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
                           <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
                           <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
@@ -600,6 +684,7 @@ export function DuelPlayerArea({
                   return (
                     <div
                       key={card.instanceId}
+                      data-card
                       ref={(el) => {
                         if (el) {
                           cardRefs.current.set(card.instanceId, el);
