@@ -152,8 +152,7 @@ export function DuelCard({
     e.preventDefault();
     e.stopPropagation();
     if (!isOpponent && showActions) {
-      // Calculate menu position based on click position
-      // Menu will open upward if near bottom of screen
+      // Calculate menu position based on click coordinates
       const menuHeight = 400; // Approximate max menu height
       const menuWidth = 176; // w-44 = 11rem = 176px
       let x = e.clientX;
@@ -163,10 +162,14 @@ export function DuelCard({
       if (x + menuWidth > window.innerWidth) {
         x = window.innerWidth - menuWidth - 10;
       }
+      // Also adjust if menu would go off left edge
+      if (x < 10) {
+        x = 10;
+      }
 
-      // Adjust if menu would go off bottom edge - open upward
+      // Check if menu would go off bottom edge
       if (y + menuHeight > window.innerHeight) {
-        y = Math.max(10, y - menuHeight);
+        y = Math.max(10, window.innerHeight - menuHeight - 10);
       }
 
       // Reset submenus
