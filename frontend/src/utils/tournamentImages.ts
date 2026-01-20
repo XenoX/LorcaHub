@@ -7,8 +7,7 @@ import type { Set } from '@/services/setService';
  */
 const SET_BANNERS: Record<string, string> = {
   '10': '/uploads/tournament-assets/set10.jpeg',
-  // Add future set banners here:
-  // '11': '/uploads/tournament-assets/set11.jpeg',
+  '11': '/uploads/tournament-assets/set11.jpeg',
 };
 
 /**
