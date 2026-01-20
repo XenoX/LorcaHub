@@ -122,6 +122,8 @@ export const duel = {
     cancel: 'Cancel',
     bothReady: 'Both players ready!',
     deckChanged: 'Different deck from previous game',
+    myDecks: 'My Decks',
+    teamDecks: 'Team Decks',
   },
 
   // Header
