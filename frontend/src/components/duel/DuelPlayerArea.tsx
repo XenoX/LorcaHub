@@ -35,6 +35,7 @@ interface DuelPlayerAreaProps {
   onReturnToHand: (card: CardInGame) => void;
   onMoveToDeck: (card: CardInGame, position: 'top' | 'bottom' | 'shuffle') => void;
   onAddMarker: (card: CardInGame, additionalCards?: CardInGame[]) => void;
+  onEditDamage?: (card: CardInGame) => void;
   onRemoveMarker: (card: CardInGame, markerId: string) => void;
   onRevealInk: () => void;
   onNextTurn: () => void;
@@ -83,6 +84,7 @@ export function DuelPlayerArea({
   onReturnToHand,
   onMoveToDeck,
   onAddMarker,
+  onEditDamage,
   onRemoveMarker,
   onRevealInk,
   onNextTurn,
@@ -586,6 +588,7 @@ export function DuelPlayerArea({
                       onReturnToHand={() => onReturnToHand(card)}
                       onMoveToDeck={(position) => onMoveToDeck(card, position)}
                       onAddMarker={() => onAddMarker(card)}
+                      onEditDamage={() => onEditDamage?.(card)}
                       onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
                       onBoostFromDeck={() => onBoostFromDeck?.(card)}
                       onBoostFromHand={() => onBoostFromHand?.(card)}
@@ -711,6 +714,7 @@ export function DuelPlayerArea({
                         onReturnToHand={() => onReturnToHand(card)}
                         onMoveToDeck={(position) => onMoveToDeck(card, position)}
                         onAddMarker={() => onAddMarker(card)}
+                        onEditDamage={() => onEditDamage?.(card)}
                         onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
                       />
                       {/* Quick action buttons on hover */}

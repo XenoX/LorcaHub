@@ -1323,6 +1323,7 @@ enum DuelActionType {
   UNTAP_CARD
   ADD_MARKER
   REMOVE_MARKER
+  MODIFY_DAMAGE
 
   // Actions avancées
   SCRY_START

@@ -300,6 +300,18 @@ function formatAction(
       const parts = t.removedMarker.split('{{card}}');
       return <>{parts[0]}{cardElement}{parts[1] || ''}</>;
     }
+    case 'MODIFY_DAMAGE': {
+      const delta = data.delta as number;
+      const parts = t.modifiedDamage.split('{{card}}');
+      const deltaStr = delta > 0 ? `+${delta}` : String(delta);
+      return (
+        <>
+          {parts[0].replace('{{delta}}', deltaStr)}
+          {cardElement}
+          {parts[1] || ''}
+        </>
+      );
+    }
     case 'SURRENDER':
       return t.surrendered;
     case 'DECLARE_VICTORY':

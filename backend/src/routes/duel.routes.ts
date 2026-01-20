@@ -820,6 +820,24 @@ router.delete('/:roomId/marker', async (req: AuthRequest, res) => {
   }
 });
 
+/**
+ * POST /api/duels/:roomId/modify-damage
+ * Modify total damage on a card (replaces all damage markers with new value)
+ */
+router.post('/:roomId/modify-damage', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const { instanceId, newDamageValue } = req.body;
+    const userId = req.user!.id;
+
+    await DuelGameService.modifyDamage(roomId, userId, instanceId, newDamageValue);
+    res.status(204).send();
+  } catch (error: any) {
+    console.error('Error modifying damage:', error);
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // ============================================
 // LOCATION (MOVE CHARACTER TO LOCATION)
 // ============================================

@@ -79,6 +79,7 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   // Markers
   ADD_MARKER: CircleDot,
   REMOVE_MARKER: CircleDot,
+  MODIFY_DAMAGE: CircleDot,
   // Boost
   BOOST: Layers2,
   BOOST_FROM_DECK: Layers2,
@@ -143,6 +144,7 @@ const ACTION_COLORS: Record<string, string> = {
   // Markers - Orange
   ADD_MARKER: 'text-orange-400',
   REMOVE_MARKER: 'text-orange-400',
+  MODIFY_DAMAGE: 'text-red-400',
   // Boost - Cyan
   BOOST: 'text-cyan-400',
   // Alter - Amber

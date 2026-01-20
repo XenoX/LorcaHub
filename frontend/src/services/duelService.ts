@@ -497,6 +497,20 @@ export async function removeMarker(
 }
 
 /**
+ * Modify damage on a card (replaces all damage markers with new value)
+ */
+export async function modifyDamage(
+  roomId: string,
+  instanceId: string,
+  newDamageValue: number
+): Promise<void> {
+  await api.post(`${BASE_URL}/${roomId}/modify-damage`, {
+    instanceId,
+    newDamageValue,
+  });
+}
+
+/**
  * Move a character to a location
  */
 export async function moveToLocation(

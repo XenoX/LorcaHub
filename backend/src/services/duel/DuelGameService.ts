@@ -1978,6 +1978,83 @@ export class DuelGameService {
     await this.emitStateToAllPlayers(roomId);
   }
 
+  /**
+   * Modify total damage on a card (replaces all damage markers with a single new value)
+   * This is used when editing damage via the marker modal
+   */
+  static async modifyDamage(
+    roomId: string,
+    userId: string,
+    instanceId: string,
+    newDamageValue: number
+  ): Promise<void> {
+    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
+    const state = this.getPlayerState(gameState, playerNumber);
+
+    const card = state.board.find((c) => c.instanceId === instanceId);
+    if (!card) {
+      throw new Error('CARD_NOT_ON_BOARD');
+    }
+
+    // Calculate current total damage
+    const currentDamage = card.markers?.filter(m => m.type === 'damage').reduce((sum, m) => sum + (typeof m.value === 'number' ? m.value : 0), 0) || 0;
+
+    // Calculate the delta (can be positive or negative)
+    const delta = newDamageValue - currentDamage;
+
+    // If no change, do nothing
+    if (delta === 0) {
+      return;
+    }
+
+    // Remove all damage markers
+    if (card.markers) {
+      card.markers = card.markers.filter(m => m.type !== 'damage');
+    } else {
+      card.markers = [];
+    }
+
+    // Add new damage marker if value > 0
+    if (newDamageValue > 0) {
+      card.markers.push({
+        id: randomUUID(),
+        type: 'damage',
+        value: newDamageValue,
+      });
+    }
+
+    await this.savePlayerState(roomId, playerNumber, gameState);
+
+    await this.recordAction(roomId, userId, gameState.currentTurn, DuelActionType.MODIFY_DAMAGE, {
+      cardId: card.cardId,
+      cardName: card.card.fullName,
+      cardImageUrl: card.card.imageUrl,
+      cardImageUrls: card.card.imageUrls,
+      delta,
+      newValue: newDamageValue,
+    });
+
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.MODIFY_DAMAGE,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      data: {
+        instanceId,
+        cardId: card.cardId,
+        cardName: card.card.fullName,
+        cardImageUrl: card.card.imageUrl,
+        cardImageUrls: card.card.imageUrls,
+        delta,
+        newValue: newDamageValue,
+      },
+      timestamp: new Date(),
+    });
+
+    // Emit state to all players
+    await this.emitStateToAllPlayers(roomId);
+  }
+
   // ============================================
   // LOCATION (MOVE CHARACTER TO LOCATION)
   // ============================================

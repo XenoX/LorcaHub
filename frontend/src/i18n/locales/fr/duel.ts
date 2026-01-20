@@ -415,11 +415,14 @@ export const duel = {
   // Marker modal
   marker: {
     title: 'Ajouter un marqueur',
+    editTitle: 'Modifier le marqueur',
     addingToMultiple: 'Ajout de marqueur à {{count}} cartes',
     addingTo: 'Ajout de marqueur à {{card}}',
+    editingOn: 'Modification du marqueur de {{card}}',
     damage: 'Dégâts',
     color: 'Couleur',
     addDamage: 'Ajouter {{value}} dégâts',
+    setDamage: 'Définir à {{value}} dégâts',
   },
 
   // Stacked cards modal
@@ -485,6 +488,7 @@ export const duel = {
     addedDamageMarker: 'a ajouté un marqueur de dégâts ({{value}}) à {{card}}',
     addedMarker: 'a ajouté un marqueur {{type}} à {{card}}',
     removedMarker: 'a retiré un marqueur de {{card}}',
+    modifiedDamage: 'a modifié les dégâts ({{delta}}) de {{card}}',
     surrendered: 'a abandonné',
     declaredVictory: 'a déclaré victoire',
     confirmedVictory: 'a confirmé la victoire',

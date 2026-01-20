@@ -66,6 +66,8 @@ export function DuelGamePage() {
   const [drawClaimBy, setDrawClaimBy] = useState<1 | 2 | null>(null);
   const [showMarkerModal, setShowMarkerModal] = useState(false);
   const [selectedCardsForMarker, setSelectedCardsForMarker] = useState<CardInGame[]>([]);
+  const [editDamageMode, setEditDamageMode] = useState(false);
+  const [initialDamageValue, setInitialDamageValue] = useState<number | undefined>(undefined);
   const [gameEnded, setGameEnded] = useState(false);
   const [winner, setWinner] = useState<{ id: string; reason: string } | null>(null);
   const [matchInfo, setMatchInfo] = useState<{ matchComplete: boolean; matchScore: { player1Wins: number; player2Wins: number; draws: number } } | null>(null);
@@ -216,6 +218,7 @@ export function DuelGamePage() {
     moveFromInkToDeck,
     addMarker,
     removeMarker,
+    modifyDamage,
     moveToLocation,
     leaveLocation,
     startScry,
@@ -498,6 +501,16 @@ export function DuelGamePage() {
               : `${marker.type}${marker.value ? `: ${marker.value}` : ''}`;
             addDuelNotification('ADD_MARKER', markerLabel, markerCardImage, action.playerNumber);
           }
+        }
+
+        // Modify damage notification (shows delta)
+        if (action.type === 'MODIFY_DAMAGE') {
+          const markerCardImage = action.data?.cardImageUrl
+            ? getLocalizedImageUrl({ imageUrl: action.data.cardImageUrl as string, imageUrls: action.data.cardImageUrls as Record<string, string> | undefined }, language)
+            : undefined;
+          const delta = action.data?.delta as number;
+          const deltaStr = delta > 0 ? `+${delta}` : String(delta);
+          addDuelNotification('MODIFY_DAMAGE', deltaStr, markerCardImage, action.playerNumber);
         }
 
         // Track ink actions for turn counter
@@ -1438,17 +1451,25 @@ export function DuelGamePage() {
   const handleAddMarker = useCallback(async (type: 'damage' | 'color', value: number | string) => {
     if (selectedCardsForMarker.length === 0) return;
     try {
-      // Add marker to all selected cards
-      for (const card of selectedCardsForMarker) {
-        await addMarker(card.instanceId, type, value);
-        await new Promise(resolve => setTimeout(resolve, 50));
+      if (editDamageMode && type === 'damage') {
+        // Edit mode: use modifyDamage to set new value (shows delta in history)
+        const card = selectedCardsForMarker[0];
+        await modifyDamage(card.instanceId, typeof value === 'number' ? value : 0);
+      } else {
+        // Add marker to all selected cards
+        for (const card of selectedCardsForMarker) {
+          await addMarker(card.instanceId, type, value);
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
       }
       setShowMarkerModal(false);
       setSelectedCardsForMarker([]);
+      setEditDamageMode(false);
+      setInitialDamageValue(undefined);
     } catch {
       // Error handled by hook
     }
-  }, [addMarker, selectedCardsForMarker]);
+  }, [addMarker, modifyDamage, selectedCardsForMarker, editDamageMode]);
 
   const handleRemoveMarker = useCallback(async (card: CardInGame, markerId: string) => {
     try {
@@ -1480,6 +1501,17 @@ export function DuelGamePage() {
     } else {
       setSelectedCardsForMarker([card]);
     }
+    setEditDamageMode(false);
+    setInitialDamageValue(undefined);
+    setShowMarkerModal(true);
+  }, []);
+
+  const handleOpenEditDamageModal = useCallback((card: CardInGame) => {
+    // Calculate total damage on the card
+    const totalDamage = card.markers?.filter(m => m.type === 'damage').reduce((sum, m) => sum + (typeof m.value === 'number' ? m.value : 0), 0) || 0;
+    setSelectedCardsForMarker([card]);
+    setEditDamageMode(true);
+    setInitialDamageValue(totalDamage);
     setShowMarkerModal(true);
   }, []);
 
@@ -1760,6 +1792,7 @@ export function DuelGamePage() {
               onMoveToLocation={handleMoveToLocation}
               onLeaveLocation={handleLeaveLocation}
               onAddMarker={handleOpenMarkerModal}
+              onEditDamage={handleOpenEditDamageModal}
               onRemoveMarker={handleRemoveMarker}
               onRevealInk={revealInkCards}
               onNextTurn={nextTurn}
@@ -1956,8 +1989,10 @@ export function DuelGamePage() {
         <DuelMarkerModal
           card={selectedCardsForMarker[0]}
           cardCount={selectedCardsForMarker.length}
+          editMode={editDamageMode}
+          initialDamageValue={initialDamageValue}
           onAddMarker={handleAddMarker}
-          onClose={() => { setShowMarkerModal(false); setSelectedCardsForMarker([]); }}
+          onClose={() => { setShowMarkerModal(false); setSelectedCardsForMarker([]); setEditDamageMode(false); setInitialDamageValue(undefined); }}
         />
       )}
 

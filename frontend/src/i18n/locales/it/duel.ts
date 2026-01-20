@@ -415,11 +415,14 @@ export const duel = {
   // Marker modal
   marker: {
     title: 'Aggiungi segnalino',
+    editTitle: 'Modifica segnalino',
     addingToMultiple: 'Aggiunta segnalino a {{count}} carte',
     addingTo: 'Aggiunta segnalino a {{card}}',
+    editingOn: 'Modifica segnalino di {{card}}',
     damage: 'Danno',
     color: 'Colore',
     addDamage: 'Aggiungi {{value}} danni',
+    setDamage: 'Imposta a {{value}} danni',
   },
 
   // Stacked cards modal
@@ -485,6 +488,7 @@ export const duel = {
     addedDamageMarker: 'ha aggiunto un segnalino danno ({{value}}) a {{card}}',
     addedMarker: 'ha aggiunto un segnalino {{type}} a {{card}}',
     removedMarker: 'ha rimosso un segnalino da {{card}}',
+    modifiedDamage: 'ha modificato i danni ({{delta}}) di {{card}}',
     surrendered: 'si è arreso',
     declaredVictory: 'ha dichiarato vittoria',
     confirmedVictory: 'ha confermato la vittoria',

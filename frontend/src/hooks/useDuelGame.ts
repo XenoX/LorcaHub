@@ -507,6 +507,17 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     }
   }, [roomId, fetchGameState, onErrorRef]);
 
+  const modifyDamage = useCallback(async (instanceId: string, newDamageValue: number) => {
+    try {
+      await duelService.modifyDamage(roomId, instanceId, newDamageValue);
+      await fetchGameState();
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to modify damage';
+      onErrorRef(errorMessage);
+      throw err;
+    }
+  }, [roomId, fetchGameState, onErrorRef]);
+
   // Location actions
   const moveToLocation = useCallback(async (cardInstanceId: string, locationInstanceId: string) => {
     try {
@@ -1004,6 +1015,7 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
     moveToDeck,
     addMarker,
     removeMarker,
+    modifyDamage,
 
     // Location actions
     moveToLocation,
