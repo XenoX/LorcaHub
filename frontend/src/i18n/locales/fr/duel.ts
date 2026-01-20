@@ -56,6 +56,21 @@ export const duel = {
     game: 'Partie',
     started: 'a commencé',
     surrender: 'abandon',
+    // Tips
+    tips: {
+      title: 'Astuce',
+      multiSelect: 'Maintenez CTRL et cliquez ou dessinez un lasso pour sélectionner plusieurs cartes à la fois',
+      targetOpponent: 'Maintenez ALT et cliquez sur une carte adverse pour la cibler visuellement',
+      handDragDrop: 'Glissez-déposez une carte de votre main pour accéder rapidement aux actions disponibles',
+      inkShortcuts: 'Des raccourcis clavier sont disponibles pour gérer vos encres et cartes en main plus efficacement',
+      handNavigation: 'Naviguez dans votre main avec les flèches gauche/droite du clavier',
+      damageMarker: 'Cliquez directement sur le compteur de dégâts d\'une carte pour ajuster sa valeur',
+      rightClickZoom: 'Faites un clic droit sur une carte de votre main pour l\'agrandir instantanément',
+      displayOptions: 'Les options du duel permettent d\'afficher les cartes en mode compact et de montrer le Lore',
+      deckMenu: 'Cliquez sur votre deck pour piocher, regarder les cartes du dessus (scry), mélanger et plus encore',
+      quickTap: 'Un simple clic sur une carte du plateau permet de la tourner ou la redresser',
+      inkReveal: 'Le bouton dans la zone d\'encre permet de révéler vos encres à votre adversaire',
+    },
   },
 
   // Toss (who goes first)
