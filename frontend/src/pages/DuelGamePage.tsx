@@ -1720,6 +1720,8 @@ export function DuelGamePage() {
             onViewStackedCards={handleViewOpponentStackedCards}
             showLoreOnCards={duelOptions.showLoreOnCards}
             croppedCards={duelOptions.croppedCards}
+            quickTargetModifier={duelOptions.quickTargetModifier}
+            multiSelectModifier={duelOptions.multiSelectModifier}
           />
 
           {/* Notification bar - replaces separator */}
@@ -1765,6 +1767,7 @@ export function DuelGamePage() {
               inkedThisTurn={myInkedThisTurn}
               showLoreOnCards={duelOptions.showLoreOnCards}
               croppedCards={duelOptions.croppedCards}
+              multiSelectModifier={duelOptions.multiSelectModifier}
               showDiscardPileExternal={showDiscardPile}
               onDiscardPileClose={() => setShowDiscardPile(false)}
             />
@@ -1783,6 +1786,8 @@ export function DuelGamePage() {
               showLoreOnCards={duelOptions.showLoreOnCards}
               croppedCards={duelOptions.croppedCards}
               opponentJustDrew={player2JustDrew}
+              quickTargetModifier={duelOptions.quickTargetModifier}
+              multiSelectModifier={duelOptions.multiSelectModifier}
             />
           )}
         </div>

@@ -12,6 +12,7 @@ import {
   Target,
   MapPin,
 } from 'lucide-react';
+import type { ClickModifier } from './DuelKeyboardShortcutsModal';
 
 interface RevealedHandCard {
   instanceId: string;
@@ -39,6 +40,8 @@ interface DuelOpponentAreaProps {
   onViewStackedCards?: (card: CardInGame) => void;
   showLoreOnCards?: boolean;
   croppedCards?: boolean;
+  quickTargetModifier?: ClickModifier;
+  multiSelectModifier?: ClickModifier;
 }
 
 export function DuelOpponentArea({
@@ -56,6 +59,8 @@ export function DuelOpponentArea({
   onViewStackedCards,
   showLoreOnCards = false,
   croppedCards = false,
+  quickTargetModifier = 'alt',
+  multiSelectModifier = 'ctrl',
 }: DuelOpponentAreaProps) {
   const { t, language } = useLanguage();
   const [showDiscardPile, setShowDiscardPile] = useState(false);
@@ -76,6 +81,65 @@ export function DuelOpponentArea({
   const [lassoStart, setLassoStart] = useState<{ x: number; y: number } | null>(null);
   const [lassoEnd, setLassoEnd] = useState<{ x: number; y: number } | null>(null);
   const justFinishedLasso = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Track potential click-to-deselect (mousedown position to detect if it's a click vs drag)
+  const pendingDeselect = useRef<{ x: number; y: number; target: HTMLElement } | null>(null);
+
+  // Global mousedown/mouseup to clear selection when clicking (not dragging) outside cards/buttons
+  useEffect(() => {
+    if (selectedBoardIds.length === 0) return;
+
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+
+      // Don't track if clicking on a card, button, or bulk-actions bar
+      if (target.closest('[data-card]') || target.closest('button') || target.closest('[data-bulk-actions]')) {
+        pendingDeselect.current = null;
+        return;
+      }
+      // Don't track if clicking outside the component
+      if (rootRef.current && !rootRef.current.contains(target)) {
+        pendingDeselect.current = null;
+        return;
+      }
+      // Check if multi-select modifier is pressed
+      const isMultiSelectModifierPressed =
+        (multiSelectModifier === 'alt' && e.altKey) ||
+        (multiSelectModifier === 'shift' && e.shiftKey) ||
+        (multiSelectModifier === 'ctrl' && (e.ctrlKey || e.metaKey));
+      if (isMultiSelectModifierPressed) {
+        pendingDeselect.current = null;
+        return;
+      }
+
+      // Track this as a potential deselect click
+      pendingDeselect.current = { x: e.clientX, y: e.clientY, target };
+    };
+
+    const handleMouseUp = (e: MouseEvent) => {
+      if (!pendingDeselect.current) return;
+
+      // Check if mouse moved significantly (> 5px = it was a drag/lasso, not a click)
+      const dx = e.clientX - pendingDeselect.current.x;
+      const dy = e.clientY - pendingDeselect.current.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      if (distance < 5) {
+        // It was a click, not a drag - clear selection
+        setSelectedBoardIds([]);
+      }
+
+      pendingDeselect.current = null;
+    };
+
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [selectedBoardIds.length, multiSelectModifier]);
 
   // Track window width for responsive card overlap
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1920);
@@ -193,9 +257,21 @@ export function DuelOpponentArea({
     setSelectedIndices([]);
   };
 
-  // Handle CTRL+click to toggle selection (using capture phase to intercept before DuelCard)
+  // Handle modifier+click to toggle selection or quick target (using capture phase to intercept before DuelCard)
   const handleBoardCardClickCapture = (instanceId: string, e: React.MouseEvent) => {
-    if (e.ctrlKey || e.metaKey) {
+    // Check which modifier is pressed
+    const isQuickTargetModifierPressed =
+      (quickTargetModifier === 'alt' && e.altKey) ||
+      (quickTargetModifier === 'shift' && e.shiftKey) ||
+      (quickTargetModifier === 'ctrl' && (e.ctrlKey || e.metaKey));
+
+    const isMultiSelectModifierPressed =
+      (multiSelectModifier === 'alt' && e.altKey) ||
+      (multiSelectModifier === 'shift' && e.shiftKey) ||
+      (multiSelectModifier === 'ctrl' && (e.ctrlKey || e.metaKey));
+
+    // Multi-select takes precedence if pressed (and not the same as quick target)
+    if (isMultiSelectModifierPressed && multiSelectModifier !== quickTargetModifier) {
       e.stopPropagation();
       e.preventDefault();
       setSelectedBoardIds(prev =>
@@ -203,6 +279,10 @@ export function DuelOpponentArea({
           ? prev.filter(id => id !== instanceId)
           : [...prev, instanceId]
       );
+    } else if (isQuickTargetModifierPressed && onChooseBoardCards && !isSpectator) {
+      e.stopPropagation();
+      e.preventDefault();
+      onChooseBoardCards([instanceId]);
     }
   };
 
@@ -309,7 +389,7 @@ export function DuelOpponentArea({
       // Keep the selection, only stop lassoing
       justFinishedLasso.current = true;
       // Reset flag after a short delay (after click event fires)
-      setTimeout(() => { justFinishedLasso.current = false; }, 10);
+      setTimeout(() => { justFinishedLasso.current = false; }, 100);
       setIsLassoing(false);
       setLassoStart(null);
       setLassoEnd(null);
@@ -323,16 +403,6 @@ export function DuelOpponentArea({
       document.removeEventListener('mouseup', handleMouseUp);
     };
   }, [isLassoing, lassoStart, nonLocationCards, locationCards]);
-
-  // Click on board background to clear selection
-  const handleBoardClick = useCallback((e: React.MouseEvent) => {
-    // Skip if we just finished a lasso (click fires after mouseup)
-    if (justFinishedLasso.current) return;
-    // Only clear if clicking on the board itself, not on a card
-    if (!(e.target as HTMLElement).closest('[data-card]') && !e.ctrlKey && !e.metaKey) {
-      clearBoardSelection();
-    }
-  }, [clearBoardSelection]);
 
   // Calculate fan transform for opponent hand cards (similar to DuelHand but inverted)
   const getOpponentFanTransform = (index: number, total: number, isActive: boolean) => {
@@ -364,7 +434,7 @@ export function DuelOpponentArea({
   const flexDirection = isPlayer2 ? 'flex-col-reverse' : 'flex-col';
 
   return (
-    <div className={`${heightClass} flex ${flexDirection} bg-gray-900/30 ${shouldRotate ? 'rotate-180' : ''}`}>
+    <div ref={rootRef} className={`${heightClass} flex ${flexDirection} bg-gray-900/30 ${shouldRotate ? 'rotate-180' : ''}`}>
       <div className={`${shouldRotate ? 'rotate-180' : ''} h-full flex ${flexDirection}`}>
         {/* Hand (hidden or visible for spectators) with Deck & Discard on the right */}
         {/* For player 2 (bottom): items-start so cards extend downward; for opponent (top): items-end so cards extend upward */}
@@ -545,7 +615,6 @@ export function DuelOpponentArea({
           ref={boardRef}
           className="flex-1 p-2 flex gap-2 overflow-hidden min-h-0 relative select-none"
           onMouseDown={handleBoardMouseDown}
-          onClick={handleBoardClick}
         >
           {/* Board - Center (no sidebar, full width) */}
           <div className="flex-1 flex flex-col gap-2">
@@ -556,6 +625,7 @@ export function DuelOpponentArea({
               <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full`}>
                 {nonLocationCards.map((card) => {
                   const locationMarker = card.markers?.find(m => m.type === 'location');
+                  const tapRotation = croppedCards ? 90 : 33;
                   return (
                     <div
                       key={card.instanceId}
@@ -566,13 +636,14 @@ export function DuelOpponentArea({
                         selectedBoardIds.includes(card.instanceId)
                           ? 'ring-2 ring-orange-400 rounded-lg scale-105'
                           : ''
-                      } ${card.isTapped ? 'z-0' : 'z-10'}`}
+                      } ${card.isTapped ? 'z-0 hover:z-20' : 'z-10 hover:z-20'}`}
+                      style={card.isTapped ? { transform: `rotate(${tapRotation}deg)`, transformOrigin: 'center' } : undefined}
                     >
                       <DuelCard
                         card={card}
                         size="large"
                         cropped={croppedCards}
-                        tapRotation={croppedCards ? 90 : 33}
+                        tapRotation={0}
                         hideLore={!showLoreOnCards}
                         isOpponent
                         disableZoom={selectedBoardIds.length > 0}
@@ -608,8 +679,8 @@ export function DuelOpponentArea({
                       {/* Sonar targeting effect */}
                       {chosenBoardCardIds?.includes(card.instanceId) && !selectedBoardIds.includes(card.instanceId) && (
                         <>
-                          <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
-                          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                          <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
                             <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
                             <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
                             <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
@@ -672,8 +743,8 @@ export function DuelOpponentArea({
                       {/* Sonar targeting effect */}
                       {chosenBoardCardIds?.includes(card.instanceId) && !selectedBoardIds.includes(card.instanceId) && (
                         <>
-                          <div className={`absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none ${card.isTapped ? 'rotate-90' : ''}`} />
-                          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg ${card.isTapped ? 'rotate-90' : ''}`}>
+                          <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
                             <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
                             <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
                             <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
@@ -707,6 +778,7 @@ export function DuelOpponentArea({
         {/* Floating target button when cards are selected - using portal to escape rotation context */}
         {!isSpectator && selectedBoardIds.length > 0 && onChooseBoardCards && boardRef.current && createPortal(
           <div
+            data-bulk-actions
             className="fixed flex items-center gap-2 z-[9998]"
             style={{
               left: boardRef.current.getBoundingClientRect().left + boardRef.current.getBoundingClientRect().width / 2,

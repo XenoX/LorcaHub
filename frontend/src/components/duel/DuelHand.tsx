@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import type { CardInGame } from '../../types/duel.types';
+import { CardType } from '../../types/card.types';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getLocalizedImageUrl, getLocalizedCardName, getCardImageUrl } from '../../utils/cardImageUtils';
 import { DuelCard } from './DuelCard';
@@ -173,7 +174,7 @@ export function DuelHand({
   }, [chosenByOpponentIndices]);
 
   // Calculate fan transform for each card (responsive to container width)
-  const getFanTransform = (index: number, total: number, isHovered: boolean, isSelected: boolean, isFocused: boolean) => {
+  const getFanTransform = (index: number, total: number, isHovered: boolean, isSelected: boolean, isFocused: boolean, isLocation: boolean = false) => {
     // Position normalized from -1 to 1 (0 at center)
     const normalizedPos = total > 1 ? (index - (total - 1) / 2) / ((total - 1) / 2) : 0;
 
@@ -195,8 +196,8 @@ export function DuelHand({
       spreadX = normalizedPos * 20;
     }
 
-    // Rotation angle
-    const rotation = normalizedPos * maxAngle;
+    // Rotation angle (no rotation for location cards - they are already rotated 90°)
+    const rotation = isLocation ? 0 : normalizedPos * maxAngle;
 
     // Vertical offset (20% hidden by default, lifted when active)
     const isActive = isHovered || isSelected || isFocused;
@@ -633,7 +634,8 @@ export function DuelHand({
             const isHighlighted = highlightedIndices.includes(index);
             const isActive = isSelected || isFocused || isHovered || isHighlighted;
 
-            const fanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted);
+            const isLocation = card.card.type === CardType.LOCATION;
+            const fanStyle = getFanTransform(index, hand.length, isHovered, isSelected, isFocused || isHighlighted, isLocation);
 
             return (
               <div
