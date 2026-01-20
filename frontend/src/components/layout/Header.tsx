@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator } from 'lucide-react';
+import { Trophy, Globe, FolderOpen, UsersRound, Layers, TrendingUp, Library, Users, Printer, Dices, BarChart3, Calculator, Swords } from 'lucide-react';
 import { FR, GB, DE, IT } from 'country-flag-icons/react/3x2';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -64,7 +64,7 @@ export function Header() {
   // Check if any route in a dropdown is active
   const isCardsDropdownActive = isActive('/cards') || isActivePath('/collection') || isActive('/popular-cards');
   const isDecksDropdownActive = isActivePath('/decks');
-  const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments');
+  const isEsportDropdownActive = isActivePath('/teams') || isActivePath('/tournaments') || isActivePath('/duel');
   const isToolsDropdownActive = isActivePath('/tools');
 
   return (
@@ -274,6 +274,21 @@ export function Header() {
                     >
                       <Trophy className="w-4 h-4" />
                       {t.nav.tournaments}
+                    </Link>
+                    <Link
+                      to="/duel"
+                      onClick={closeDropdown}
+                      className={`flex items-center gap-2 px-4 py-3 text-sm transition-all duration-200 ${
+                        isActivePath('/duel')
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                      }`}
+                    >
+                      <Swords className="w-4 h-4" />
+                      {t.nav.duel || 'Duel'}
+                      <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-medium">
+                        Beta
+                      </span>
                     </Link>
                   </div>
                 </>
@@ -696,6 +711,23 @@ export function Header() {
                   >
                     <Calculator className="w-4 h-4" />
                     {t.nav.loreCounter}
+                  </Link>
+
+                  {/* Duel - Direct Link with Beta badge */}
+                  <Link
+                    to="/duel"
+                    onClick={() => closeMobileMenu()}
+                    className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                      isActivePath('/duel')
+                        ? 'bg-amber-500/20 text-amber-300 border-l-2 border-amber-400'
+                        : 'text-gray-300 hover:bg-amber-500/10 hover:text-amber-300'
+                    }`}
+                  >
+                    <Swords size={16} />
+                    {t.nav.duel || 'Duel'}
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-medium">
+                      Beta
+                    </span>
                   </Link>
 
                   {/* Plus Section - Collapsible */}
