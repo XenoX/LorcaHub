@@ -413,8 +413,18 @@ export function DuelPlayerArea({
     () => playerState.board.filter(c => c.card.type === CardType.LOCATION),
     [playerState.board]
   );
-  const nonLocationCards = useMemo(
-    () => playerState.board.filter(c => c.card.type !== CardType.LOCATION),
+
+  // Separate item cards from other cards
+  const itemCards = useMemo(
+    () => playerState.board.filter(c => c.card.type === CardType.ITEM),
+    [playerState.board]
+  );
+
+  // Main board: only CHARACTER and ACTION cards (not ITEM, not LOCATION)
+  const mainBoardCards = useMemo(
+    () => playerState.board.filter(c =>
+      c.card.type !== CardType.LOCATION && c.card.type !== CardType.ITEM
+    ),
     [playerState.board]
   );
 
@@ -508,9 +518,9 @@ export function DuelPlayerArea({
             </div>
           )}
 
-          {/* Board zones container - column on mobile, row on desktop when locations exist */}
-          <div className={`flex-1 flex min-h-0 gap-2 ${locationCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
-            {/* Cards on board - Main zone for Characters/Items */}
+          {/* Board zones container - column on mobile, row on desktop when locations or items exist */}
+          <div className={`flex-1 flex min-h-0 gap-2 ${locationCards.length > 0 || itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
+            {/* Cards on board - Main zone for Characters only */}
             <div
               ref={boardRef}
               className="flex-1 bg-gray-800/50 rounded-lg p-2 border border-green-900/50 overflow-auto min-h-0 relative select-none"
@@ -533,7 +543,7 @@ export function DuelPlayerArea({
             )}
 
             <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full board-bg`}>
-              {nonLocationCards.map((card) => {
+              {mainBoardCards.map((card) => {
                 const isSelected = selectedCards.has(card.instanceId);
                 const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
                 const hasMarkers = card.markers && card.markers.length > 0;
@@ -667,13 +677,119 @@ export function DuelPlayerArea({
                   </div>
                 );
               })}
-              {nonLocationCards.length === 0 && locationCards.length === 0 && (
+              {mainBoardCards.length === 0 && itemCards.length === 0 && locationCards.length === 0 && (
                 <div className="flex-1 flex items-center justify-center text-gray-600 board-bg">
                   {t.duel.playerArea.boardEmpty}
                 </div>
               )}
             </div>
           </div>
+
+            {/* Item cards zone - Between main board and locations */}
+            {itemCards.length > 0 && (
+              <div className="h-28 xl:h-auto xl:w-44 bg-gray-800/30 rounded-lg p-2 border border-gray-700/50 flex-shrink-0">
+                <div className="flex xl:flex-col gap-3 items-center h-full xl:overflow-y-auto overflow-x-auto">
+                  {itemCards.map((card) => {
+                    const isSelected = selectedCards.has(card.instanceId);
+                    const isTargeted = targetedBoardCardIds?.includes(card.instanceId);
+                    const hasMarkers = card.markers && card.markers.length > 0;
+
+                    return (
+                      <div
+                        key={card.instanceId}
+                        data-card
+                        ref={(el) => {
+                          if (el) {
+                            cardRefs.current.set(card.instanceId, el);
+                          } else {
+                            cardRefs.current.delete(card.instanceId);
+                          }
+                        }}
+                        className={`relative group/card flex-shrink-0 ${
+                          isSelected
+                            ? 'ring-2 ring-purple-500 rounded-lg'
+                            : ''
+                        }`}
+                        onClick={(e) => handleCardSelect(card.instanceId, e)}
+                      >
+                        <DuelCard
+                          card={card}
+                          size="medium"
+                          cropped={false}
+                          isLocation={false}
+                          showActions={selectedCards.size === 0}
+                          onClick={() => {
+                            if (selectedCards.size === 0) {
+                              onTapCard(card);
+                            }
+                          }}
+                          onTap={() => onTapCard(card)}
+                          onDiscard={() => onMoveToDiscard(card)}
+                          onMoveToInk={() => onMoveToInk(card)}
+                          onReturnToHand={() => onReturnToHand(card)}
+                          onMoveToDeck={(position) => onMoveToDeck(card, position)}
+                          onAddMarker={() => onAddMarker(card)}
+                          onEditDamage={() => onEditDamage?.(card)}
+                          onRemoveMarker={(markerId) => onRemoveMarker(card, markerId)}
+                        />
+                        {/* Quick action buttons on hover */}
+                        {selectedCards.size === 0 && !isTargeted && (
+                          <div className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity z-20">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); onAddMarker(card); }}
+                              className="bg-orange-500 hover:bg-orange-400 rounded-full p-1 shadow-lg transition-colors"
+                              title={t.duel.playerArea.addMarker}
+                            >
+                              <CircleDot className="w-3 h-3 text-white" />
+                            </button>
+                            {hasMarkers && (
+                              <button
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  if (card.markers) {
+                                    for (const marker of card.markers) {
+                                      onRemoveMarker(card, marker.id);
+                                      await new Promise(resolve => setTimeout(resolve, 50));
+                                    }
+                                  }
+                                }}
+                                className="bg-orange-700 hover:bg-orange-600 rounded-full p-1 shadow-lg transition-colors"
+                                title={t.duel.playerArea.clearAllMarkers}
+                              >
+                                <Eraser className="w-3 h-3 text-white" />
+                              </button>
+                            )}
+                            <button
+                              onClick={(e) => { e.stopPropagation(); onMoveToDiscard(card); }}
+                              className="bg-red-500 hover:bg-red-400 rounded-full p-1 shadow-lg transition-colors"
+                              title={t.duel.playerArea.discard}
+                            >
+                              <Trash2 className="w-3 h-3 text-white" />
+                            </button>
+                          </div>
+                        )}
+                        {/* Sonar targeting effect */}
+                        {isTargeted && (
+                          <>
+                            <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
+                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
+                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
+                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                            </div>
+                          </>
+                        )}
+                        {isSelected && (
+                          <div className="absolute -top-1 -left-1 bg-purple-500 rounded-full p-0.5 z-10">
+                            <span className="text-[10px] text-white font-bold px-1">✓</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Location cards zone - Bottom row on mobile, right column on desktop */}
             {locationCards.length > 0 && (

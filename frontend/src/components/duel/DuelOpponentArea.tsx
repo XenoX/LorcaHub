@@ -300,8 +300,18 @@ export function DuelOpponentArea({
     () => opponentState.board.filter(c => c.card.type === CardType.LOCATION),
     [opponentState.board]
   );
-  const nonLocationCards = useMemo(
-    () => opponentState.board.filter(c => c.card.type !== CardType.LOCATION),
+
+  // Separate item cards from other cards
+  const itemCards = useMemo(
+    () => opponentState.board.filter(c => c.card.type === CardType.ITEM),
+    [opponentState.board]
+  );
+
+  // Main board: only CHARACTER and ACTION cards (not ITEM, not LOCATION)
+  const mainBoardCards = useMemo(
+    () => opponentState.board.filter(c =>
+      c.card.type !== CardType.LOCATION && c.card.type !== CardType.ITEM
+    ),
     [opponentState.board]
   );
 
@@ -358,7 +368,7 @@ export function DuelOpponentArea({
         const boardRect = boardRef.current.getBoundingClientRect();
 
         // Check all board cards
-        [...nonLocationCards, ...locationCards].forEach((card) => {
+        [...mainBoardCards, ...itemCards, ...locationCards].forEach((card) => {
           const cardEl = cardRefs.current.get(card.instanceId);
           if (!cardEl) return;
 
@@ -404,7 +414,7 @@ export function DuelOpponentArea({
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isLassoing, lassoStart, nonLocationCards, locationCards]);
+  }, [isLassoing, lassoStart, mainBoardCards, itemCards, locationCards]);
 
   // Calculate fan transform for opponent hand cards (similar to DuelHand but inverted)
   const getOpponentFanTransform = (index: number, total: number, isActive: boolean) => {
@@ -620,12 +630,12 @@ export function DuelOpponentArea({
         >
           {/* Board - Center (no sidebar, full width) */}
           <div className="flex-1 flex flex-col gap-2">
-            {/* Board zones container - column on mobile, row on desktop when locations exist */}
-            <div className={`flex-1 flex min-h-0 gap-2 ${locationCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
-              {/* Cards on board - Main zone for Characters/Items */}
+            {/* Board zones container - column on mobile, row on desktop when locations or items exist */}
+            <div className={`flex-1 flex min-h-0 gap-2 ${locationCards.length > 0 || itemCards.length > 0 ? 'flex-col xl:flex-row' : 'flex-col'}`}>
+              {/* Cards on board - Main zone for Characters only */}
               <div className="flex-1 bg-gray-800/50 rounded-lg p-2 border border-gray-700/50 overflow-auto min-h-[120px] relative">
               <div className={`flex flex-wrap ${croppedCards ? 'gap-2' : 'gap-6'} content-start min-h-full`}>
-                {nonLocationCards.map((card) => {
+                {mainBoardCards.map((card) => {
                   const locationMarker = card.markers?.find(m => m.type === 'location');
                   const tapRotation = croppedCards ? 90 : 33;
                   return (
@@ -692,7 +702,7 @@ export function DuelOpponentArea({
                     </div>
                   );
                 })}
-                {nonLocationCards.length === 0 && locationCards.length === 0 && (
+                {mainBoardCards.length === 0 && itemCards.length === 0 && locationCards.length === 0 && (
                   <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
                     {playerLabel
                       ? (t.duel.opponentArea.boardEmptyPlayer || t.duel.opponentArea.boardEmpty).replace('{{player}}', playerLabel)
@@ -702,6 +712,62 @@ export function DuelOpponentArea({
                 )}
               </div>
             </div>
+
+              {/* Item cards zone - Between main board and locations */}
+              {itemCards.length > 0 && (
+                <div className="h-28 xl:h-auto xl:w-44 bg-gray-800/30 rounded-lg p-2 border border-gray-700/50 flex-shrink-0">
+                  <div className="flex xl:flex-col gap-3 items-center h-full xl:overflow-y-auto overflow-x-auto">
+                    {itemCards.map((card) => (
+                      <div
+                        key={card.instanceId}
+                        ref={(el) => { if (el) cardRefs.current.set(card.instanceId, el); }}
+                        data-card
+                        onClickCapture={(e) => handleBoardCardClickCapture(card.instanceId, e)}
+                        className={`relative group/card flex-shrink-0 cursor-pointer ${
+                          selectedBoardIds.includes(card.instanceId)
+                            ? 'ring-2 ring-orange-400 rounded-lg scale-105'
+                            : ''
+                        }`}
+                      >
+                        <DuelCard
+                          card={card}
+                          size="medium"
+                          cropped={false}
+                          isLocation={false}
+                          isOpponent
+                          disableZoom={selectedBoardIds.length > 0}
+                        />
+                        {/* Quick target button on hover (hidden when selection active) */}
+                        {!isSpectator && selectedBoardIds.length === 0 && onChooseBoardCards && (
+                          <button
+                            onClick={(e) => handleQuickTarget(card.instanceId, e)}
+                            className="absolute -top-1 -right-1 bg-orange-500 hover:bg-orange-600 rounded-full p-1 z-20 opacity-0 group-hover/card:opacity-100 transition-opacity"
+                            title={t.duel.opponentArea.target}
+                          >
+                            <Target className="w-3 h-3 text-white" />
+                          </button>
+                        )}
+                        {selectedBoardIds.includes(card.instanceId) && (
+                          <div className="absolute -top-1 -right-1 bg-orange-500 rounded-full p-0.5 z-10">
+                            <Check className="w-3 h-3 text-white" />
+                          </div>
+                        )}
+                        {/* Sonar targeting effect */}
+                        {chosenBoardCardIds?.includes(card.instanceId) && !selectedBoardIds.includes(card.instanceId) && (
+                          <>
+                            <div className="absolute inset-0 rounded-lg bg-orange-500/30 animate-pulse pointer-events-none" />
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden rounded-lg">
+                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite]" />
+                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.4s]" />
+                              <div className="absolute w-12 h-12 rounded-full border-4 border-orange-400 animate-[sonar_1.2s_ease-out_infinite_0.8s]" />
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Location cards zone - Bottom row on mobile, right column on desktop */}
               {locationCards.length > 0 && (
