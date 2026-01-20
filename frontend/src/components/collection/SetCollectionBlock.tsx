@@ -21,6 +21,7 @@ const SET_LOGO_MAP: Record<string, { code: string; logoNumber: number } | null> 
   '8': { code: 'ROJ', logoNumber: 8 },
   '9': { code: 'F', logoNumber: 9 },
   '10': { code: 'WW', logoNumber: 10 },
+  '11': { code: 'W', logoNumber: 11 },
   'gateway1': { code: 'GW', logoNumber: 7 },
   'quest1': null, // Pas de logo pour les quêtes
   'quest2': null, // Pas de logo pour les quêtes
