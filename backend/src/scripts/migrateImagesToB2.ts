@@ -72,8 +72,8 @@ async function migrateImagesToB2() {
           continue;
         }
 
-        // Skip if already using B2 URL (unless --force is set)
-        if (!forceFlag && translation.imageUrl.includes('backblazeb2.com')) {
+        // Skip if already using B2 URL or Cloudflare CDN (unless --force is set)
+        if (!forceFlag && (translation.imageUrl.includes('backblazeb2.com') || translation.imageUrl.includes('images.lorcahub.com'))) {
           console.log(`  ✓ Skipping ${translation.language}: already on B2`);
           stats.skipped++;
           continue;
