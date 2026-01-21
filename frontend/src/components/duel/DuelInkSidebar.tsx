@@ -99,11 +99,19 @@ export function DuelInkSidebar({
   return (
     <>
       {/* Compact sidebar component */}
-      <button
+      <div
         onClick={() => !isOpponent && setShowInkModal(true)}
         className={`w-full bg-cyan-900/30 rounded border-2 border-cyan-800/50 hover:border-cyan-600 transition-colors flex flex-col items-center p-2 gap-1 ${
           isOpponent ? 'cursor-default' : 'cursor-pointer'
         }`}
+        role="button"
+        tabIndex={isOpponent ? -1 : 0}
+        onKeyDown={(e) => {
+          if (!isOpponent && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            setShowInkModal(true);
+          }
+        }}
       >
         {/* Header with icon */}
         <div className="flex items-center gap-1">
@@ -143,7 +151,7 @@ export function DuelInkSidebar({
             (+{inkedThisTurn})
           </span>
         )}
-      </button>
+      </div>
 
       {/* Quick action buttons - Only shown for player */}
       {!isOpponent && inkCards.length > 0 && (

@@ -4,13 +4,14 @@ import { useLanguage } from '../../i18n/LanguageContext';
 interface DuelVictoryModalProps {
   claimedBy: 1 | 2;
   claimerName?: string;
+  isSpectator?: boolean;
   onConfirm: () => void;
   onReject: () => void;
 }
 
-export function DuelVictoryModal({ claimedBy, claimerName, onConfirm, onReject }: DuelVictoryModalProps) {
+export function DuelVictoryModal({ claimerName, isSpectator, onConfirm, onReject }: DuelVictoryModalProps) {
   const { t } = useLanguage();
-  const displayName = claimerName || String(claimedBy);
+  const displayName = claimerName || '?';
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
@@ -22,29 +23,40 @@ export function DuelVictoryModal({ claimedBy, claimerName, onConfirm, onReject }
         </h2>
 
         <p className="text-gray-400 mb-6">
-          {t.duel.victory.description.replace('{{player}}', displayName)}
+          {isSpectator
+            ? t.duel.victory.spectatorDescription.replace('{{player}}', displayName)
+            : t.duel.victory.description.replace('{{player}}', displayName)
+          }
         </p>
 
-        <div className="flex gap-4">
-          <button
-            onClick={onReject}
-            className="flex-1 py-3 border-2 border-red-500 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors flex items-center justify-center gap-2 font-medium"
-          >
-            <X className="w-5 h-5" />
-            {t.duel.victory.reject}
-          </button>
-          <button
-            onClick={onConfirm}
-            className="flex-1 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2 font-medium"
-          >
-            <Check className="w-5 h-5" />
-            {t.duel.victory.confirm}
-          </button>
-        </div>
+        {isSpectator ? (
+          <p className="text-gray-500 text-sm">
+            {t.duel.victory.waitingForResponse}
+          </p>
+        ) : (
+          <>
+            <div className="flex gap-4">
+              <button
+                onClick={onReject}
+                className="flex-1 py-3 border-2 border-red-500 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors flex items-center justify-center gap-2 font-medium"
+              >
+                <X className="w-5 h-5" />
+                {t.duel.victory.reject}
+              </button>
+              <button
+                onClick={onConfirm}
+                className="flex-1 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2 font-medium"
+              >
+                <Check className="w-5 h-5" />
+                {t.duel.victory.confirm}
+              </button>
+            </div>
 
-        <p className="text-gray-500 text-sm mt-4">
-          {t.duel.victory.rejectInfo}
-        </p>
+            <p className="text-gray-500 text-sm mt-4">
+              {t.duel.victory.rejectInfo}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

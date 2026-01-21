@@ -3193,6 +3193,8 @@ export class DuelGameService {
         currentTurn: gameState.currentTurn,
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
+        victoryClaimBy: gameState.victoryClaimBy,
+        drawClaimBy: gameState.drawClaimBy,
         isSpectator: true,
       };
     }
@@ -3346,6 +3348,8 @@ export class DuelGameService {
         currentTurn: gameState.currentTurn,
         activePlayer: gameState.activePlayer,
         phase: gameState.phase,
+        victoryClaimBy: gameState.victoryClaimBy,
+        drawClaimBy: gameState.drawClaimBy,
         isSpectator: true,
       };
       DuelSocketService.emitStateToSpectators(roomId, spectatorState, canSeeHands);

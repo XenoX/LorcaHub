@@ -208,6 +208,8 @@ export interface SpectatorGameState {
   currentTurn: number;
   activePlayer: 1 | 2;
   phase: GamePhase;
+  victoryClaimBy: 1 | 2 | null;
+  drawClaimBy: 1 | 2 | null;
   isSpectator: true;
 }
 

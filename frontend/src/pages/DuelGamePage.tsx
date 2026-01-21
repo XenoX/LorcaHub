@@ -18,6 +18,7 @@ import { DuelHand } from '../components/duel/DuelHand';
 import { DuelChat } from '../components/duel/DuelChat';
 import { DuelHistory } from '../components/duel/DuelHistory';
 import { DuelMulliganModal } from '../components/duel/DuelMulliganModal';
+import { DuelSpectatorMulliganModal } from '../components/duel/DuelSpectatorMulliganModal';
 import { DuelScryPanel } from '../components/duel/DuelScryPanel';
 import { DuelVictoryModal } from '../components/duel/DuelVictoryModal';
 import { DuelDrawModal } from '../components/duel/DuelDrawModal';
@@ -45,10 +46,12 @@ import {
   Shuffle,
   ZoomIn,
   Eye,
+  RefreshCw,
 } from 'lucide-react';
+import * as duelService from '../services/duelService';
 
 export function DuelGamePage() {
-  const { code } = useParams<{ code: string }>();
+  const { roomId } = useParams<{ roomId: string }>();
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -94,6 +97,12 @@ export function DuelGamePage() {
   const [originalMulliganCardIds, setOriginalMulliganCardIds] = useState<Set<string> | null>(null);
   const myMulliganReadyRef = useRef(myMulliganReady);
   myMulliganReadyRef.current = myMulliganReady;
+  // For spectators: track mulligan ready states for both players
+  const [player1MulliganReady, setPlayer1MulliganReady] = useState(false);
+  const [player2MulliganReady, setPlayer2MulliganReady] = useState(false);
+  // For spectators: track original mulligan cards to highlight new ones
+  const [player1OriginalMulliganCardIds, setPlayer1OriginalMulliganCardIds] = useState<Set<string> | null>(null);
+  const [player2OriginalMulliganCardIds, setPlayer2OriginalMulliganCardIds] = useState<Set<string> | null>(null);
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState<string | null>(null);
   const [opponentJustDrew, setOpponentJustDrew] = useState(false);
   // For spectators: track player 2's draw animation separately
@@ -112,6 +121,9 @@ export function DuelGamePage() {
   // Discard pile modal state
   const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
+  // Rematch state
+  const [rematchPending, setRematchPending] = useState(false);
+  const [rematchInvite, setRematchInvite] = useState<{ newRoomId: string; initiatorName: string } | null>(null);
   const [duelOptions, setDuelOptions] = useState<DuelOptions>(() => {
     const saved = localStorage.getItem('duelOptions');
     if (saved) {
@@ -259,7 +271,7 @@ export function DuelGamePage() {
     alterFromHand,
     fetchGameState,
   } = useDuelGame({
-    roomCode: code,
+    roomId: roomId,
     onError: (error) => showToast(error, 'error'),
   });
 
@@ -268,16 +280,19 @@ export function DuelGamePage() {
   const hasRestoredClaimState = useRef(false);
 
   useEffect(() => {
-    if (!gameState || 'isSpectator' in gameState) return;
+    if (!gameState) return;
 
     // Only restore once on initial load, socket events will handle updates after that
     if (hasRestoredClaimState.current) return;
+
+    const isSpectatorState = 'isSpectator' in gameState;
 
     // Restore victory claim state from server
     if (gameState.victoryClaimBy) {
       hasRestoredClaimState.current = true;
       setVictoryClaimBy(gameState.victoryClaimBy);
-      if (gameState.victoryClaimBy !== myPlayerNumber) {
+      // For spectators, always show the modal; for players, only if it's not their own claim
+      if (isSpectatorState || gameState.victoryClaimBy !== myPlayerNumber) {
         setShowVictoryModal(true);
       }
     }
@@ -286,11 +301,56 @@ export function DuelGamePage() {
     if (gameState.drawClaimBy) {
       hasRestoredClaimState.current = true;
       setDrawClaimBy(gameState.drawClaimBy);
-      if (gameState.drawClaimBy !== myPlayerNumber) {
+      // For spectators, always show the modal; for players, only if it's not their own claim
+      if (isSpectatorState || gameState.drawClaimBy !== myPlayerNumber) {
         setShowDrawModal(true);
       }
     }
   }, [gameState, myPlayerNumber]);
+
+  // Handle room status on load (COMPLETED or BETWEEN_GAMES)
+  useEffect(() => {
+    if (!room) return;
+
+    // If match is completed, show end screen
+    if (room.status === 'COMPLETED' && !gameEnded) {
+      // Determine the winner from room data
+      const lastGameResult = room.gameResults?.[room.gameResults.length - 1];
+      const winnerId = room.winner?.id || lastGameResult?.winnerId || '';
+      const reason = lastGameResult?.reason || 'victory_confirmed';
+
+      setGameEnded(true);
+      setWinner({ id: winnerId, reason });
+      setMatchInfo({
+        matchComplete: true,
+        matchScore: {
+          player1Wins: room.player1Wins,
+          player2Wins: room.player2Wins,
+          draws: room.draws,
+        },
+      });
+    }
+
+    // If between games (BO3/BO5) and game just ended, show end screen instead of auto-redirecting
+    // The user will click "Next Game" to go to the room page
+    if (room.status === 'BETWEEN_GAMES' && !gameEnded) {
+      // Determine the winner from room data (last game result)
+      const lastGameResult = room.gameResults?.[room.gameResults.length - 1];
+      const winnerId = lastGameResult?.winnerId || '';
+      const reason = lastGameResult?.reason || 'victory_confirmed';
+
+      setGameEnded(true);
+      setWinner({ id: winnerId, reason });
+      setMatchInfo({
+        matchComplete: false,
+        matchScore: {
+          player1Wins: room.player1Wins,
+          player2Wins: room.player2Wins,
+          draws: room.draws,
+        },
+      });
+    }
+  }, [room, gameEnded]);
 
   // Reset scry minimized state when a new scry starts
   useEffect(() => {
@@ -303,7 +363,7 @@ export function DuelGamePage() {
   const {
     isConnected,
   } = useDuelSocket({
-    roomCode: code,
+    roomId: roomId,
     events: {
       onStateSync: (state) => {
         // State is now sent directly via Socket.IO after each action
@@ -925,7 +985,14 @@ export function DuelGamePage() {
         setOpponentScryState(null);
       },
       onPlayerReady: (data) => {
-        // Track when opponent is ready for mulligan
+        // Track mulligan ready states for spectators
+        if (data.playerNumber === 1) {
+          setPlayer1MulliganReady(true);
+        } else if (data.playerNumber === 2) {
+          setPlayer2MulliganReady(true);
+        }
+
+        // Track when opponent is ready for mulligan (for players)
         if (data.playerNumber !== myPlayerNumber) {
           setOpponentMulliganReady(true);
           // If we're already ready, show countdown (use ref to get current value)
@@ -941,6 +1008,9 @@ export function DuelGamePage() {
           setMyMulliganReady(false);
           setOpponentMulliganReady(false);
           setShowMulliganCountdown(false);
+          // Reset spectator mulligan states
+          setPlayer1MulliganReady(false);
+          setPlayer2MulliganReady(false);
         }
       },
       onPlayerConnectionStatus: (data) => {
@@ -949,6 +1019,16 @@ export function DuelGamePage() {
           player1Connected: data.playerNumber === 1 ? data.isConnected : prev.player1Connected,
           player2Connected: data.playerNumber === 2 ? data.isConnected : prev.player2Connected,
         }));
+      },
+      onRematchCreated: (data) => {
+        if (data.initiatorId === user?.id) {
+          // I initiated the rematch → navigate to new room
+          navigate(`/duel/${data.newRoomId}`);
+        } else {
+          // The other player initiated → show invitation modal
+          setRematchInvite({ newRoomId: data.newRoomId, initiatorName: data.initiatorName });
+        }
+        setRematchPending(false);
       },
       onError: (err) => {
         showToast(err.message || 'An error occurred', 'error');
@@ -1531,6 +1611,19 @@ export function DuelGamePage() {
     setShowMarkerModal(true);
   }, []);
 
+  // Handle rematch request
+  const handleRematch = useCallback(async () => {
+    if (!room?.id) return;
+    setRematchPending(true);
+    try {
+      await duelService.createRematch(room.id);
+      // Navigation will happen via the WebSocket event
+    } catch {
+      showToast(t.duel.notifications.errorOccurred, 'error');
+      setRematchPending(false);
+    }
+  }, [room?.id, showToast, t.duel.notifications.errorOccurred]);
+
   // Handle victory response
   const handleVictoryResponse = useCallback(async (confirm: boolean) => {
     try {
@@ -1576,6 +1669,22 @@ export function DuelGamePage() {
     }
   }, [phase, myState?.hand, originalMulliganCardIds]);
 
+  // Capture original mulligan cards for spectators
+  useEffect(() => {
+    if (isSpectator && phase === 'mulligan' && gameState && 'player1State' in gameState) {
+      const spectatorGameState = gameState as SpectatorGameState;
+      const player1Hand = 'hand' in spectatorGameState.player1State ? (spectatorGameState.player1State as any).hand : null;
+      const player2Hand = 'hand' in spectatorGameState.player2State ? (spectatorGameState.player2State as any).hand : null;
+
+      if (player1Hand && !player1OriginalMulliganCardIds) {
+        setPlayer1OriginalMulliganCardIds(new Set(player1Hand.map((c: CardInGame) => c.instanceId)));
+      }
+      if (player2Hand && !player2OriginalMulliganCardIds) {
+        setPlayer2OriginalMulliganCardIds(new Set(player2Hand.map((c: CardInGame) => c.instanceId)));
+      }
+    }
+  }, [isSpectator, phase, gameState, player1OriginalMulliganCardIds, player2OriginalMulliganCardIds]);
+
   // Handle game start (countdown finished)
   const handleGameStart = useCallback(() => {
     setShowMulliganCountdown(false);
@@ -1583,6 +1692,11 @@ export function DuelGamePage() {
     setOriginalMulliganCardIds(null);
     setMyMulliganReady(false);
     setOpponentMulliganReady(false);
+    // Reset spectator mulligan states
+    setPlayer1MulliganReady(false);
+    setPlayer2MulliganReady(false);
+    setPlayer1OriginalMulliganCardIds(null);
+    setPlayer2OriginalMulliganCardIds(null);
   }, []);
 
   // Keyboard shortcuts handler
@@ -1680,35 +1794,150 @@ export function DuelGamePage() {
     const isDraw = winner.reason === 'draw';
     const isWinner = !isDraw && winner.id === user?.id;
     const matchComplete = matchInfo?.matchComplete ?? true;
+    const matchScore = matchInfo?.matchScore;
+    const isBO = room?.matchFormat === 'BO3' || room?.matchFormat === 'BO5';
+
+    // Determine winner name for spectators
+    const winnerName = (() => {
+      if (isDraw || !winner.id) return null;
+      if (room?.host?.id === winner.id) {
+        return getPlayerDisplayName(room.host);
+      }
+      if (room?.guest?.id === winner.id) {
+        return getPlayerDisplayName(room.guest);
+      }
+      return null;
+    })();
+
+    // Get player names for score display
+    const player1Name = room?.host ? getPlayerDisplayName(room.host) : 'Player 1';
+    const player2Name = room?.guest ? getPlayerDisplayName(room.guest) : 'Player 2';
+
+    // Determine display for spectators vs players
+    const getTitle = () => {
+      if (isDraw) return t.duel.gameEnd.draw;
+      if (isSpectator) {
+        return winnerName ? t.duel.gameEnd.winnerIs.replace('{{player}}', winnerName) : t.duel.gameEnd.victory;
+      }
+      return isWinner ? t.duel.gameEnd.victory : t.duel.gameEnd.defeat;
+    };
+
+    const getEmoji = () => {
+      if (isDraw) return '🤝';
+      if (isSpectator) return '🏆';
+      return isWinner ? '🎉' : '😔';
+    };
+
+    const getTitleColor = () => {
+      if (isDraw) return 'text-yellow-400';
+      if (isSpectator) return 'text-purple-400';
+      return isWinner ? 'text-green-400' : 'text-red-400';
+    };
+
+    const getEmojiColor = () => {
+      if (isDraw) return 'text-yellow-500';
+      if (isSpectator) return 'text-purple-500';
+      return isWinner ? 'text-green-500' : 'text-red-500';
+    };
 
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <SEO title="Game Over" description="Duel completed" path={`/duel/${code}/game`} />
+        <SEO title="Game Over" description="Duel completed" path={`/duel/${roomId}/game`} />
         {isWinner && <Confetti />}
         <div className="text-center">
-          <div className={`text-6xl mb-4 ${isDraw ? 'text-yellow-500' : isWinner ? 'text-green-500' : 'text-red-500'}`}>
-            {isDraw ? '🤝' : isWinner ? '🎉' : '😔'}
+          <div className={`text-6xl mb-4 ${getEmojiColor()}`}>
+            {getEmoji()}
           </div>
-          <h1 className={`text-4xl font-bold mb-4 ${isDraw ? 'text-yellow-400' : isWinner ? 'text-green-400' : 'text-red-400'}`}>
-            {isDraw ? t.duel.gameEnd.draw : isWinner ? t.duel.gameEnd.victory : t.duel.gameEnd.defeat}
+          <h1 className={`text-4xl font-bold mb-4 ${getTitleColor()}`}>
+            {getTitle()}
           </h1>
-          <p className="text-gray-400 mb-8">
+          <p className="text-gray-400 mb-4">
             {winner.reason === 'surrender' ? t.duel.gameEnd.surrenderReason : isDraw ? t.duel.gameEnd.drawReason : t.duel.gameEnd.completedReason}
           </p>
-          <button
-            onClick={() => navigate(matchComplete ? '/duel' : `/duel/${code}`)}
-            className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
-          >
-            {matchComplete ? t.duel.gameEnd.backToLobby : t.duel.gameEnd.nextGame}
-          </button>
+
+          {/* Match score for BO3/BO5 */}
+          {isBO && matchScore && (
+            <div className="mb-8 bg-gray-800 rounded-lg p-4 inline-block">
+              <p className="text-sm text-gray-400 mb-2">{t.duel.gameEnd.matchScore}</p>
+              <div className="flex items-center gap-4 text-lg">
+                <span className={`font-semibold ${matchScore.player1Wins > matchScore.player2Wins ? 'text-green-400' : 'text-white'}`}>
+                  {player1Name}
+                </span>
+                <span className="text-2xl font-bold text-white">
+                  {matchScore.player1Wins} - {matchScore.player2Wins}
+                </span>
+                <span className={`font-semibold ${matchScore.player2Wins > matchScore.player1Wins ? 'text-green-400' : 'text-white'}`}>
+                  {player2Name}
+                </span>
+              </div>
+              {matchScore.draws > 0 && (
+                <p className="text-sm text-gray-500 mt-1">
+                  ({matchScore.draws} {matchScore.draws === 1 ? t.duel.gameEnd.draw : t.duel.gameEnd.draws})
+                </p>
+              )}
+            </div>
+          )}
+
+          {!isBO && <div className="mb-4" />}
+
+          <div className="flex gap-4 justify-center">
+            <button
+              onClick={() => navigate(matchComplete ? '/duel' : `/duel/${roomId}`)}
+              className="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
+            >
+              {matchComplete ? t.duel.gameEnd.backToLobby : t.duel.gameEnd.nextGame}
+            </button>
+            {matchComplete && !isSpectator && (
+              <button
+                onClick={handleRematch}
+                disabled={rematchPending}
+                className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center gap-2"
+              >
+                <RefreshCw className={`w-5 h-5 ${rematchPending ? 'animate-spin' : ''}`} />
+                {t.duel.gameEnd.rematch}
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* Rematch invitation modal (for players and spectators) */}
+        {rematchInvite && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-gray-800 rounded-xl p-6 max-w-sm text-center">
+              <RefreshCw className="w-12 h-12 text-green-500 mx-auto mb-4" />
+              <h3 className="text-xl font-bold text-white mb-2">
+                {t.duel.gameEnd.rematchInvite}
+              </h3>
+              <p className="text-gray-300 mb-6">
+                {isSpectator
+                  ? t.duel.gameEnd.rematchStarted.replace('{{player}}', rematchInvite.initiatorName)
+                  : t.duel.gameEnd.rematchInviteDesc.replace('{{player}}', rematchInvite.initiatorName)
+                }
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setRematchInvite(null)}
+                  className="flex-1 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
+                >
+                  {isSpectator ? t.duel.gameEnd.stay : t.duel.gameEnd.decline}
+                </button>
+                <button
+                  onClick={() => navigate(`/duel/${rematchInvite.newRoomId}`)}
+                  className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                >
+                  {isSpectator ? t.duel.gameEnd.watchRematch : t.duel.gameEnd.accept}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
 
   return (
     <div className="h-screen bg-gray-900 flex overflow-hidden">
-      <SEO title={`Duel - ${code}`} description="Playing duel" path={`/duel/${code}/game`} />
+      <SEO title={`Duel - ${room?.code}`} description="Playing duel" path={`/duel/${roomId}/game`} />
 
       {/* Left Sidebar */}
       <DuelSidebar
@@ -1940,6 +2169,21 @@ export function DuelGamePage() {
         />
       )}
 
+      {/* Spectator mulligan modal - only when hands are visible */}
+      {isSpectator && room?.spectatorCanSeeHands && (phase === 'mulligan' || (player1MulliganReady && player2MulliganReady)) && gameState && 'player1State' in gameState && (
+        <DuelSpectatorMulliganModal
+          player1Hand={'hand' in (gameState as SpectatorGameState).player1State ? ((gameState as SpectatorGameState).player1State as any).hand : []}
+          player2Hand={'hand' in (gameState as SpectatorGameState).player2State ? ((gameState as SpectatorGameState).player2State as any).hand : []}
+          player1Name={getPlayerDisplayName(room?.host)}
+          player2Name={getPlayerDisplayName(room?.guest)}
+          player1Ready={player1MulliganReady}
+          player2Ready={player2MulliganReady}
+          onGameStart={handleGameStart}
+          player1OriginalCardIds={player1OriginalMulliganCardIds || undefined}
+          player2OriginalCardIds={player2OriginalMulliganCardIds || undefined}
+        />
+      )}
+
       {/* Scry panel (my active scry) */}
       {localScryState?.isActive && !isScryMinimized && (
         <DuelScryPanel
@@ -1985,6 +2229,7 @@ export function DuelGamePage() {
         <DuelVictoryModal
           claimedBy={victoryClaimBy}
           claimerName={victoryClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
+          isSpectator={isSpectator}
           onConfirm={() => handleVictoryResponse(true)}
           onReject={() => handleVictoryResponse(false)}
         />
@@ -1995,6 +2240,7 @@ export function DuelGamePage() {
         <DuelDrawModal
           claimedBy={drawClaimBy}
           claimerName={drawClaimBy === 1 ? getPlayerDisplayName(room?.host) : getPlayerDisplayName(room?.guest)}
+          isSpectator={isSpectator}
           onConfirm={() => handleDrawResponse(true)}
           onReject={() => handleDrawResponse(false)}
         />

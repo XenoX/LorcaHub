@@ -4,13 +4,14 @@ import { useLanguage } from '../../i18n/LanguageContext';
 interface DuelDrawModalProps {
   claimedBy: 1 | 2;
   claimerName?: string;
+  isSpectator?: boolean;
   onConfirm: () => void;
   onReject: () => void;
 }
 
-export function DuelDrawModal({ claimedBy, claimerName, onConfirm, onReject }: DuelDrawModalProps) {
+export function DuelDrawModal({ claimerName, isSpectator, onConfirm, onReject }: DuelDrawModalProps) {
   const { t } = useLanguage();
-  const displayName = claimerName || String(claimedBy);
+  const displayName = claimerName || '?';
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
@@ -22,29 +23,40 @@ export function DuelDrawModal({ claimedBy, claimerName, onConfirm, onReject }: D
         </h2>
 
         <p className="text-gray-400 mb-6">
-          {(t.duel.draw?.description || 'Player {{player}} proposes a draw').replace('{{player}}', displayName)}
+          {isSpectator
+            ? (t.duel.draw?.spectatorDescription || '{{player}} proposes a draw.').replace('{{player}}', displayName)
+            : (t.duel.draw?.description || 'Player {{player}} proposes a draw').replace('{{player}}', displayName)
+          }
         </p>
 
-        <div className="flex gap-4">
-          <button
-            onClick={onReject}
-            className="flex-1 py-3 border-2 border-red-500 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors flex items-center justify-center gap-2 font-medium"
-          >
-            <X className="w-5 h-5" />
-            {t.duel.draw?.reject || 'Reject'}
-          </button>
-          <button
-            onClick={onConfirm}
-            className="flex-1 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2 font-medium"
-          >
-            <Check className="w-5 h-5" />
-            {t.duel.draw?.confirm || 'Accept'}
-          </button>
-        </div>
+        {isSpectator ? (
+          <p className="text-gray-500 text-sm">
+            {t.duel.draw?.waitingForResponse}
+          </p>
+        ) : (
+          <>
+            <div className="flex gap-4">
+              <button
+                onClick={onReject}
+                className="flex-1 py-3 border-2 border-red-500 text-red-400 rounded-lg hover:bg-red-500/10 transition-colors flex items-center justify-center gap-2 font-medium"
+              >
+                <X className="w-5 h-5" />
+                {t.duel.draw?.reject || 'Reject'}
+              </button>
+              <button
+                onClick={onConfirm}
+                className="flex-1 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2 font-medium"
+              >
+                <Check className="w-5 h-5" />
+                {t.duel.draw?.confirm || 'Accept'}
+              </button>
+            </div>
 
-        <p className="text-gray-500 text-sm mt-4">
-          {t.duel.draw?.rejectInfo || 'If you reject, the game will continue.'}
-        </p>
+            <p className="text-gray-500 text-sm mt-4">
+              {t.duel.draw?.rejectInfo || 'If you reject, the game will continue.'}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );
