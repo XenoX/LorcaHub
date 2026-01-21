@@ -139,6 +139,14 @@ export const duel = {
     deckChanged: 'Anderes Deck als im vorherigen Spiel',
     myDecks: 'Meine Decks',
     teamDecks: 'Team-Decks',
+    editOptions: 'Optionen',
+    optionsUpdated: 'Optionen aktualisiert',
+    deckSelectionReset: 'Format geändert, wähle ein neues Deck',
+    save: 'Speichern',
+    handsVisible: 'Hände sichtbar',
+    handsHidden: 'Hände verborgen',
+    kickUser: 'Rauswerfen',
+    kickGuest: 'Spieler rauswerfen',
   },
 
   // Header
@@ -364,16 +372,19 @@ export const duel = {
   victory: {
     title: 'Sieg erklärt!',
     description: '{{player}} hat den Sieg erklärt. Bestätigst du?',
+    spectatorDescription: '{{player}} hat den Sieg erklärt.',
     reject: 'Ablehnen',
     confirm: 'Bestätigen',
     rejectInfo: 'Bei Ablehnung wird das Spiel fortgesetzt.',
     rejected: 'Sieg abgelehnt',
+    waitingForResponse: 'Warten auf Antwort des Gegners...',
   },
 
   // Draw modal
   draw: {
     title: 'Unentschieden vorgeschlagen',
     description: '{{player}} schlägt ein Unentschieden vor. Akzeptierst du?',
+    spectatorDescription: '{{player}} schlägt ein Unentschieden vor.',
     reject: 'Ablehnen',
     confirm: 'Akzeptieren',
     rejectInfo: 'Bei Ablehnung wird das Spiel fortgesetzt.',
@@ -381,6 +392,7 @@ export const duel = {
     result: 'Unentschieden',
     pending: 'Warten auf Bestätigung des Gegners...',
     rejected: 'Unentschieden abgelehnt',
+    waitingForResponse: 'Warten auf Antwort des Gegners...',
   },
 
   // Game end screen
@@ -399,6 +411,16 @@ export const duel = {
     matchDefeat: 'Match verloren',
     matchDraw: 'Match unentschieden',
     deckChanged: '{{player}} hat das Deck gewechselt',
+    rematch: 'Revanche',
+    rematchInvite: 'Revanche-Einladung',
+    rematchInviteDesc: '{{player}} lädt dich zu einer Revanche ein!',
+    rematchStarted: '{{player}} hat eine Revanche gestartet!',
+    accept: 'Annehmen',
+    decline: 'Ablehnen',
+    stay: 'Bleiben',
+    watchRematch: 'Zuschauen',
+    winnerIs: '{{player}} gewinnt!',
+    draws: 'Unentschieden',
   },
 
   // Mulligan modal
@@ -408,6 +430,7 @@ export const duel = {
     ready: '(Bereit)',
     opponent: 'Gegner',
     waitingForOpponent: 'Warten auf den Mulligan des Gegners...',
+    waitingForPlayers: 'Warten auf den Mulligan der Spieler...',
     selectCards: 'Tippe auf Karten zum Ersetzen oder bestätige deine Hand',
     cardsToReplace: '{{count}} Karte(n) werden ersetzt',
     waiting: 'Warten auf Gegner...',
@@ -416,6 +439,8 @@ export const duel = {
     confirmReady: 'Bereit',
     gameStarting: 'Start in',
     bothReady: 'Beide Spieler sind bereit!',
+    cardChanged: 'Karte gewechselt',
+    cardsChanged: 'Karten gewechselt',
   },
 
   // Starting hand modal
@@ -705,9 +730,11 @@ export const duel = {
     choseFromHand: '{{count}} Karte(n) aus der Hand des Gegners gewählt',
     targetedBoard: '{{count}} Karte(n) auf dem Spielfeld des Gegners markiert',
     errorOccurred: 'Ein Fehler ist aufgetreten',
+    notAuthorized: 'Du bist nicht berechtigt, diesem Raum beizutreten',
     host: 'Gastgeber',
     guest: 'Gast',
     roomClosed: 'Der Raum wurde vom Gastgeber geschlossen',
+    kickedByHost: 'Du wurdest vom Gastgeber aus dem Raum geworfen',
     drawRejected: 'Unentschieden-Vorschlag wurde abgelehnt',
     drawClaimed: '{{player}} schlägt ein Unentschieden vor',
     gameEndedDraw: 'Spiel endete unentschieden',

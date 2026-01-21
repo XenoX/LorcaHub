@@ -302,6 +302,11 @@ export class DuelRoomService {
     // Emit room status changed
     DuelSocketService.emitRoomStatusChanged(room.id, updated.status);
 
+    // If spectators are not allowed, kick any pending users who were viewing the room
+    if (!room.allowSpectators) {
+      DuelSocketService.emitSpectatorsKicked(room.id);
+    }
+
     return this.formatRoomWithDetails(updated);
   }
 
@@ -349,8 +354,15 @@ export class DuelRoomService {
       throw new Error('ROOM_NOT_FOUND');
     }
 
-    // If guest leaves before game starts
-    if (room.guestId === userId && room.status === DuelRoomStatus.DECK_SELECTION) {
+    const preGameStatuses: DuelRoomStatus[] = [
+      DuelRoomStatus.WAITING,
+      DuelRoomStatus.DECK_SELECTION,
+      DuelRoomStatus.TOSS,
+    ];
+
+    // If guest leaves before game starts, free their spot
+    if (room.guestId === userId && preGameStatuses.includes(room.status)) {
+      // Reset room to waiting state
       await prisma.duelRoom.update({
         where: { id: roomId },
         data: {
@@ -359,11 +371,23 @@ export class DuelRoomService {
           lastActivityAt: new Date(),
         },
       });
+
+      // Delete game state if exists (contains deck selections, toss, etc.)
+      await prisma.duelGameState.deleteMany({
+        where: { roomId },
+      });
+
+      // Notify other users (host and spectators) that the guest left
+      DuelSocketService.emitPlayerLeft(roomId, userId, 'guest');
+      DuelSocketService.emitRoomStatusChanged(roomId, DuelRoomStatus.WAITING);
+
       return;
     }
 
     // If game is in progress, treat as surrender
-    if (room.status === DuelRoomStatus.IN_PROGRESS) {
+    if (room.status === DuelRoomStatus.IN_PROGRESS ||
+        room.status === DuelRoomStatus.STARTING_HANDS ||
+        room.status === DuelRoomStatus.MULLIGAN) {
       const winnerId = room.hostId === userId ? room.guestId : room.hostId;
       await prisma.duelRoom.update({
         where: { id: roomId },
@@ -413,6 +437,81 @@ export class DuelRoomService {
     await prisma.duelSpectator.deleteMany({
       where: { roomId, userId },
     });
+  }
+
+  /**
+   * Kick a user from the room (host only)
+   */
+  static async kickUser(roomId: string, hostId: string, targetUserId: string): Promise<{ role: 'guest' | 'spectator' }> {
+    const room = await prisma.duelRoom.findUnique({
+      where: { id: roomId },
+    });
+
+    if (!room) {
+      throw new Error('ROOM_NOT_FOUND');
+    }
+
+    if (room.hostId !== hostId) {
+      throw new Error('NOT_HOST');
+    }
+
+    // Cannot kick self
+    if (targetUserId === hostId) {
+      throw new Error('CANNOT_KICK_SELF');
+    }
+
+    // Check if target is the guest
+    if (room.guestId === targetUserId) {
+      // Only allow kicking guest before game starts
+      const preGameStatuses: DuelRoomStatus[] = [DuelRoomStatus.WAITING, DuelRoomStatus.DECK_SELECTION, DuelRoomStatus.TOSS];
+      if (!preGameStatuses.includes(room.status)) {
+        throw new Error('CANNOT_KICK_DURING_GAME');
+      }
+
+      // Remove guest
+      await prisma.duelRoom.update({
+        where: { id: roomId },
+        data: {
+          guestId: null,
+          status: DuelRoomStatus.WAITING,
+          lastActivityAt: new Date(),
+        },
+      });
+
+      // Delete game state (this also resets deck selections)
+      await prisma.duelGameState.deleteMany({
+        where: { roomId },
+      });
+
+      // Notify via WebSocket
+      DuelSocketService.emitUserKicked(roomId, targetUserId, 'guest');
+      DuelSocketService.emitPlayerLeft(roomId, targetUserId, 'guest');
+      DuelSocketService.emitRoomStatusChanged(roomId, DuelRoomStatus.WAITING);
+      // Notify that decks have been reset
+      DuelSocketService.emitDecksReset(roomId);
+
+      return { role: 'guest' };
+    }
+
+    // Check if target is a spectator
+    const spectator = await prisma.duelSpectator.findUnique({
+      where: { roomId_userId: { roomId, userId: targetUserId } },
+    });
+
+    if (spectator) {
+      // Remove spectator
+      await prisma.duelSpectator.delete({
+        where: { roomId_userId: { roomId, userId: targetUserId } },
+      });
+
+      // Notify via WebSocket
+      DuelSocketService.emitUserKicked(roomId, targetUserId, 'spectator');
+      DuelSocketService.emitSpectatorLeft(roomId, targetUserId);
+
+      return { role: 'spectator' };
+    }
+
+    throw new Error('USER_NOT_IN_ROOM');
   }
 
   /**
@@ -602,6 +701,128 @@ export class DuelRoomService {
       // Game results for BO3/BO5
       gameResults: room.gameResults || [],
     };
+  }
+
+  /**
+   * Update room options (host only, only in WAITING or DECK_SELECTION status)
+   */
+  static async updateRoomOptions(
+    roomId: string,
+    hostId: string,
+    options: {
+      format?: DeckFormat;
+      matchFormat?: MatchFormat;
+      allowSpectators?: boolean;
+      spectatorCanSeeHands?: boolean;
+    }
+  ): Promise<{ room: DuelRoomWithDetails; decksReset: boolean }> {
+    const room = await prisma.duelRoom.findUnique({
+      where: { id: roomId },
+    });
+
+    if (!room) {
+      throw new Error('ROOM_NOT_FOUND');
+    }
+
+    if (room.hostId !== hostId) {
+      throw new Error('NOT_HOST');
+    }
+
+    // Only allow changes in WAITING or DECK_SELECTION status
+    if (room.status !== DuelRoomStatus.WAITING && room.status !== DuelRoomStatus.DECK_SELECTION) {
+      throw new Error('CANNOT_UPDATE_OPTIONS');
+    }
+
+    // Validate format if provided
+    if (options.format && !Object.values(DeckFormat).includes(options.format)) {
+      throw new Error('INVALID_FORMAT');
+    }
+
+    // Validate matchFormat if provided
+    if (options.matchFormat && !Object.values(MatchFormat).includes(options.matchFormat)) {
+      throw new Error('INVALID_MATCH_FORMAT');
+    }
+
+    // Build update data (only include provided options)
+    const updateData: any = {};
+    if (options.format !== undefined) updateData.format = options.format;
+    if (options.matchFormat !== undefined) updateData.matchFormat = options.matchFormat;
+    if (options.allowSpectators !== undefined) updateData.allowSpectators = options.allowSpectators;
+    if (options.spectatorCanSeeHands !== undefined) updateData.spectatorCanSeeHands = options.spectatorCanSeeHands;
+
+    // If format changes and we're in DECK_SELECTION, we need to reset deck selections
+    // since the selected decks might not be compatible with the new format
+    let decksReset = false;
+    if (options.format && options.format !== room.format && room.status === DuelRoomStatus.DECK_SELECTION) {
+      // Delete the game state to force deck re-selection
+      await prisma.duelGameState.deleteMany({
+        where: { roomId },
+      });
+      decksReset = true;
+    }
+
+    await prisma.duelRoom.update({
+      where: { id: roomId },
+      data: updateData,
+    });
+
+    // If allowSpectators changed from true to false, kick all spectators
+    if (options.allowSpectators === false && room.allowSpectators === true) {
+      // Delete all spectators from DB
+      await prisma.duelSpectator.deleteMany({
+        where: { roomId },
+      });
+      // Notify spectators to leave
+      DuelSocketService.emitSpectatorsKicked(roomId);
+    }
+
+    const updatedRoom = await this.getRoomById(roomId) as DuelRoomWithDetails;
+    return { room: updatedRoom, decksReset };
+  }
+
+  /**
+   * Create a rematch with the same options as the original room
+   */
+  static async createRematch(
+    originalRoomId: string,
+    initiatorId: string
+  ): Promise<{ newRoom: DuelRoomWithDetails; opponentId: string }> {
+    // 1. Get the original room
+    const originalRoom = await prisma.duelRoom.findUnique({
+      where: { id: originalRoomId },
+      include: { host: true, guest: true },
+    });
+
+    if (!originalRoom) {
+      throw new Error('ROOM_NOT_FOUND');
+    }
+
+    if (originalRoom.status !== DuelRoomStatus.COMPLETED) {
+      throw new Error('MATCH_NOT_COMPLETED');
+    }
+
+    // 2. Verify that the initiator was a player
+    const isHost = originalRoom.hostId === initiatorId;
+    const isGuest = originalRoom.guestId === initiatorId;
+    if (!isHost && !isGuest) {
+      throw new Error('NOT_A_PLAYER');
+    }
+
+    // 3. Determine the opponent
+    const opponentId = isHost ? originalRoom.guestId : originalRoom.hostId;
+    if (!opponentId) {
+      throw new Error('NO_OPPONENT');
+    }
+
+    // 4. Create new room with same options
+    const newRoom = await this.createRoom(initiatorId, {
+      format: originalRoom.format,
+      matchFormat: originalRoom.matchFormat,
+      allowSpectators: originalRoom.allowSpectators,
+      spectatorCanSeeHands: originalRoom.spectatorCanSeeHands,
+    });
+
+    return { newRoom, opponentId };
   }
 
   /**

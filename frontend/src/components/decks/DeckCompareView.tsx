@@ -380,14 +380,15 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
               );
               const barHeight = 128; // Fixed height in pixels for the bar area
               return (
-                <div className="flex items-end justify-between gap-1">
+                <div className="overflow-x-auto">
+                  <div className="flex items-end justify-between gap-1" style={{ minWidth: `${filteredCurve1.length * 50}px` }}>
                   {filteredCurve1.map((data1, index) => {
                     const data2 = filteredCurve2[index];
                     const height1 = maxCount > 0 ? (data1.count / maxCount) * barHeight : 0;
                     const height2 = maxCount > 0 ? ((data2?.count || 0) / maxCount) * barHeight : 0;
 
                     return (
-                      <div key={data1.cost} className="flex-1 flex flex-col items-center">
+                      <div key={data1.cost} className="flex-1 flex flex-col items-center min-w-[50px]">
                         {/* Labels above bars */}
                         <div className="flex gap-0.5 w-full justify-center h-5">
                           <div className="w-5 text-center">
@@ -422,6 +423,7 @@ export function DeckCompareView({ deck1, deck2 }: DeckCompareViewProps) {
                       </div>
                     );
                   })}
+                  </div>
                 </div>
               );
             })()}

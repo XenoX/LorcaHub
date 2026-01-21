@@ -139,6 +139,14 @@ export const duel = {
     deckChanged: 'Deck différent de la partie précédente',
     myDecks: 'Mes decks',
     teamDecks: "Decks d'équipe",
+    editOptions: 'Options',
+    optionsUpdated: 'Options mises à jour',
+    deckSelectionReset: 'Le format a changé, sélectionnez un nouveau deck',
+    save: 'Sauvegarder',
+    handsVisible: 'mains visibles',
+    handsHidden: 'mains cachées',
+    kickUser: 'Exclure',
+    kickGuest: 'Exclure le joueur',
   },
 
   // Header
@@ -364,16 +372,19 @@ export const duel = {
   victory: {
     title: 'Victoire déclarée !',
     description: '{{player}} a déclaré victoire. Confirmez-vous ?',
+    spectatorDescription: '{{player}} a déclaré victoire.',
     reject: 'Rejeter',
     confirm: 'Confirmer',
     rejectInfo: 'Si vous rejetez, la partie continuera.',
     rejected: 'Victoire refusée',
+    waitingForResponse: 'En attente de la réponse de l\'adversaire...',
   },
 
   // Draw modal
   draw: {
     title: 'Égalité proposée',
     description: '{{player}} propose une égalité. Acceptez-vous ?',
+    spectatorDescription: '{{player}} propose une égalité.',
     reject: 'Refuser',
     confirm: 'Accepter',
     rejectInfo: 'Si vous refusez, la partie continuera.',
@@ -381,6 +392,7 @@ export const duel = {
     result: 'Égalité',
     pending: "En attente de la confirmation de l'adversaire...",
     rejected: 'Égalité refusée',
+    waitingForResponse: 'En attente de la réponse de l\'adversaire...',
   },
 
   // Game end screen
@@ -399,6 +411,16 @@ export const duel = {
     matchDefeat: 'Match perdu',
     matchDraw: 'Match nul',
     deckChanged: '{{player}} a changé de deck',
+    rematch: 'Revanche',
+    rematchInvite: 'Invitation à la revanche',
+    rematchInviteDesc: '{{player}} vous invite à refaire un match !',
+    rematchStarted: '{{player}} a lancé une revanche !',
+    accept: 'Accepter',
+    decline: 'Refuser',
+    stay: 'Rester',
+    watchRematch: 'Regarder',
+    winnerIs: 'Victoire de {{player}} !',
+    draws: 'égalités',
   },
 
   // Mulligan modal
@@ -408,6 +430,7 @@ export const duel = {
     ready: '(Prêt)',
     opponent: 'Adversaire',
     waitingForOpponent: 'En attente que l\'adversaire finisse son mulligan...',
+    waitingForPlayers: 'En attente du mulligan des joueurs...',
     selectCards: 'Sélectionnez les cartes à remplacer, ou confirmez votre main',
     cardsToReplace: '{{count}} carte(s) seront remplacée(s)',
     waiting: 'En attente de l\'adversaire...',
@@ -416,6 +439,8 @@ export const duel = {
     confirmReady: 'Prêt',
     gameStarting: 'Début dans',
     bothReady: 'Les deux joueurs sont prêts !',
+    cardChanged: 'carte changée',
+    cardsChanged: 'cartes changées',
   },
 
   // Starting hand modal
@@ -710,9 +735,11 @@ export const duel = {
     choseFromHand: '{{count}} carte(s) choisie(s) de la main adverse',
     targetedBoard: '{{count}} carte(s) ciblée(s) sur le plateau adverse',
     errorOccurred: 'Une erreur est survenue',
+    notAuthorized: 'Vous n\'êtes pas autorisé à rejoindre cette salle',
     host: 'hôte',
     guest: 'invité',
     roomClosed: 'La salle a été fermée par l\'hôte',
+    kickedByHost: 'Vous avez été exclu de la salle par l\'hôte',
   },
 
   // Short notification labels (for compact notification bar)

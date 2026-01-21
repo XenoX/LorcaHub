@@ -285,7 +285,7 @@ function App() {
                   }
                 />
                 <Route
-                  path="/duel/:code"
+                  path="/duel/:roomId"
                   element={
                     <ProtectedRoute>
                       <DuelRoomPage />
@@ -293,7 +293,7 @@ function App() {
                   }
                 />
                 <Route
-                  path="/duel/:code/game"
+                  path="/duel/:roomId/game"
                   element={
                     <ProtectedRoute>
                       <DuelGamePage />

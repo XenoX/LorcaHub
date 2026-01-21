@@ -20,7 +20,13 @@ import {
   Eye,
   LogOut,
   Lightbulb,
+  Settings,
+  Users,
+  UserX,
+  Ban,
 } from 'lucide-react';
+import { DeckFormat } from '../types/deck.types';
+import type { MatchFormat } from '../types/duel.types';
 
 // New components
 import { PhaseProgressBar } from '../components/duel/PhaseProgressBar';
@@ -30,7 +36,7 @@ import { DeckSelectorInline } from '../components/duel/DeckSelectorInline';
 import { TossPanel } from '../components/duel/TossPanel';
 
 export function DuelRoomPage() {
-  const { code } = useParams<{ code: string }>();
+  const { roomId } = useParams<{ roomId: string }>();
   const { t, language } = useLanguage();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
@@ -51,6 +57,15 @@ export function DuelRoomPage() {
 
   // Toss state
   const [tossResult, setTossResult] = useState<TossResult | null>(null);
+
+  // Options modal state
+  const [showOptionsModal, setShowOptionsModal] = useState(false);
+  const [editingOptions, setEditingOptions] = useState<{
+    format: DeckFormat;
+    matchFormat: MatchFormat;
+    allowSpectators: boolean;
+    spectatorCanSeeHands: boolean;
+  } | null>(null);
 
   // Tips carousel state
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
@@ -91,7 +106,7 @@ export function DuelRoomPage() {
     currentRoomId,
     leaveRoom: socketLeaveRoom,
   } = useDuelSocket({
-    roomCode: code,
+    roomId: roomId,
     events: {
       onPlayerJoined: (player, role) => {
         setRoom((prev) => {
@@ -108,11 +123,14 @@ export function DuelRoomPage() {
         setRoom((prev) => {
           if (!prev) return null;
           if (role === 'guest') {
-            return { ...prev, guest: null, guestDeckId: null };
+            return { ...prev, guest: null, guestDeckId: null, guestDeck: null };
           }
           return prev;
         });
-        setGuestReady(false);
+        if (role === 'guest') {
+          setGuestReady(false);
+          setTossResult(null); // Reset toss since guest left
+        }
         showToast(t.duel.notifications.playerLeft, 'info');
       },
       onDeckSelected: (data) => {
@@ -149,11 +167,11 @@ export function DuelRoomPage() {
         });
         // Fallback redirect for multi-instance sync: if status becomes a game status, navigate
         if (status === 'STARTING_HANDS' || status === 'IN_PROGRESS' || status === 'MULLIGAN') {
-          navigate(`/duel/${code}/game`);
+          navigate(`/duel/${roomId}/game`);
         }
       },
       onGameStarted: () => {
-        navigate(`/duel/${code}/game`);
+        navigate(`/duel/${roomId}/game`);
       },
       onSpectatorJoined: (data) => {
         setSpectators((prev) => {
@@ -166,26 +184,110 @@ export function DuelRoomPage() {
       onSpectatorLeft: (data) => {
         setSpectators((prev) => prev.filter((s) => s.id !== data.spectatorId));
       },
+      onSpectatorsKicked: () => {
+        // If user is not a player (host or guest), redirect them to the lobby
+        if (!isHost && !isGuest) {
+          showToast(t.duel.notifications.notAuthorized, 'info');
+          navigate('/duel');
+        }
+      },
+      onUserKicked: (data) => {
+        // If the current user was kicked, show notification and redirect
+        if (data.userId === user?.id) {
+          showToast(t.duel.notifications.kickedByHost, 'error');
+          navigate('/duel');
+        } else {
+          // Update local state for other users
+          if (data.role === 'spectator') {
+            setSpectators((prev) => prev.filter((s) => s.id !== data.userId));
+          } else if (data.role === 'guest') {
+            setRoom((prev) => {
+              if (!prev) return null;
+              return { ...prev, guest: null, guestDeckId: null, guestDeck: null, hostDeckId: null, hostDeck: null };
+            });
+            setGuestReady(false);
+            setTossResult(null);
+          }
+        }
+      },
+      onDecksReset: () => {
+        // Reset all deck selections and ready states
+        setRoom((prev) => {
+          if (!prev) return null;
+          return { ...prev, hostDeckId: null, hostDeck: null, guestDeckId: null, guestDeck: null };
+        });
+        setSelectedDeckId(null);
+        setSelectedDeckInfo(null);
+        setIsReady(false);
+        setHostReady(false);
+        setGuestReady(false);
+      },
       onRoomClosed: () => {
         showToast(t.duel.notifications.roomClosed || 'Room has been closed by the host', 'info');
         // Invalidate active rooms cache so lobby page shows updated list
         queryClient.invalidateQueries({ queryKey: ['duel-active-rooms'] });
         navigate('/duel');
       },
+      onRoomOptionsChanged: (data) => {
+        setRoom((prev) => {
+          if (!prev) return null;
+          // If decks were reset, also reset deck info in the room
+          if (data.decksReset) {
+            return {
+              ...prev,
+              format: data.format as DeckFormat,
+              matchFormat: data.matchFormat as MatchFormat,
+              allowSpectators: data.allowSpectators,
+              spectatorCanSeeHands: data.spectatorCanSeeHands,
+              hostDeckId: null,
+              guestDeckId: null,
+              hostDeck: null,
+              guestDeck: null,
+            };
+          }
+          return {
+            ...prev,
+            format: data.format as DeckFormat,
+            matchFormat: data.matchFormat as MatchFormat,
+            allowSpectators: data.allowSpectators,
+            spectatorCanSeeHands: data.spectatorCanSeeHands,
+          };
+        });
+        // Reset local state if decks were reset
+        if (data.decksReset) {
+          setSelectedDeckId(null);
+          setSelectedDeckInfo(null);
+          setIsReady(false);
+          setHostReady(false);
+          setGuestReady(false);
+          showToast(t.duel.room.deckSelectionReset, 'info');
+        } else {
+          showToast(t.duel.room.optionsUpdated, 'info');
+        }
+      },
       onError: (err) => {
-        showToast(err.message || t.duel.notifications.errorOccurred, 'error');
+        // Translate known error codes
+        const errorMessage = err.message === 'NOT_AUTHORIZED'
+          ? t.duel.notifications.notAuthorized
+          : err.message || t.duel.notifications.errorOccurred;
+        showToast(errorMessage, 'error');
+
+        // Redirect to lobby if not authorized
+        if (err.message === 'NOT_AUTHORIZED') {
+          navigate('/duel');
+        }
       },
     },
   });
 
   // Fetch room data
   useEffect(() => {
-    if (!code) return;
+    if (!roomId) return;
 
     const fetchRoom = async () => {
       setIsLoading(true);
       try {
-        const roomData = await duelService.getRoomByCode(code);
+        const roomData = await duelService.getRoomById(roomId);
         setRoom(roomData);
         setSpectators(roomData.spectators || []);
 
@@ -195,7 +297,7 @@ export function DuelRoomPage() {
           roomData.status === 'STARTING_HANDS' ||
           roomData.status === 'MULLIGAN'
         ) {
-          navigate(`/duel/${code}/game`);
+          navigate(`/duel/${roomId}/game`);
         }
       } catch {
         showToast(t.duel.notifications.roomNotFound, 'error');
@@ -206,7 +308,7 @@ export function DuelRoomPage() {
     };
 
     fetchRoom();
-  }, [code, navigate, showToast, t.duel.notifications.roomNotFound]);
+  }, [roomId, navigate, showToast, t.duel.notifications.roomNotFound]);
 
   // Fetch user's decks
   const { data: userDecksResponse, isLoading: loadingDecks } = useQuery({
@@ -244,7 +346,7 @@ export function DuelRoomPage() {
 
   // Join room as guest
   const joinMutation = useMutation({
-    mutationFn: () => duelService.joinRoomByCode(code!),
+    mutationFn: () => duelService.joinRoomByCode(room!.code),
     onSuccess: (updatedRoom) => {
       setRoom(updatedRoom);
       showToast(t.duel.notifications.joinedRoom, 'success');
@@ -354,6 +456,50 @@ export function DuelRoomPage() {
     },
   });
 
+  // Update room options (host only)
+  const updateOptionsMutation = useMutation({
+    mutationFn: (options: { format?: string; matchFormat?: string; allowSpectators?: boolean; spectatorCanSeeHands?: boolean }) =>
+      duelService.updateRoomOptions(currentRoomId!, options),
+    onSuccess: () => {
+      setShowOptionsModal(false);
+      // The room update will come through the WebSocket event
+    },
+    onError: (error: Error) => {
+      showToast(error.message || t.duel.notifications.errorOccurred, 'error');
+    },
+  });
+
+  // Kick user (host only)
+  const kickMutation = useMutation({
+    mutationFn: (userId: string) => duelService.kickUser(currentRoomId!, userId),
+    onError: (error: Error) => {
+      showToast(error.message || t.duel.notifications.errorOccurred, 'error');
+    },
+  });
+
+  // Open options modal
+  const handleOpenOptionsModal = () => {
+    if (!room) return;
+    setEditingOptions({
+      format: room.format as DeckFormat,
+      matchFormat: room.matchFormat as MatchFormat,
+      allowSpectators: room.allowSpectators,
+      spectatorCanSeeHands: room.spectatorCanSeeHands,
+    });
+    setShowOptionsModal(true);
+  };
+
+  // Submit options update
+  const handleUpdateOptions = () => {
+    if (!editingOptions) return;
+    updateOptionsMutation.mutate({
+      format: editingOptions.format,
+      matchFormat: editingOptions.matchFormat,
+      allowSpectators: editingOptions.allowSpectators,
+      spectatorCanSeeHands: editingOptions.spectatorCanSeeHands,
+    });
+  };
+
   // Handle deck selection
   const handleSelectDeck = (deckId: string) => {
     setSelectedDeckId(deckId);
@@ -406,7 +552,7 @@ export function DuelRoomPage() {
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
-      <SEO title={`Duel Room ${code}`} description="Duel room" path={`/duel/${code}`} />
+      <SEO title={`Duel Room ${room.code}`} description="Duel room" path={`/duel/${roomId}`} />
       <Header />
 
       <main className="flex-1 container mx-auto px-4 py-6 max-w-4xl">
@@ -426,13 +572,28 @@ export function DuelRoomPage() {
                   <Eye className="w-4 h-4" />
                   {spectators.length}
                 </span>
-                {/* Tooltip with spectator names */}
+                {/* Tooltip with spectator names and kick buttons */}
                 <div className="absolute right-0 top-full mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-xl py-2 px-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 min-w-max">
                   <p className="text-xs text-gray-400 mb-1">{t.duel.room.spectators || 'Spectators'}</p>
                   <ul className="space-y-1">
                     {spectators.map((spectator) => (
-                      <li key={spectator.id} className="text-sm text-white">
-                        {getPlayerDisplayName(spectator, 'Unknown', t.duel.lobby.deletedUser)}
+                      <li key={spectator.id} className="flex items-center justify-between gap-3">
+                        <span className="text-sm text-white">
+                          {getPlayerDisplayName(spectator, 'Unknown', t.duel.lobby.deletedUser)}
+                        </span>
+                        {isHost && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              kickMutation.mutate(spectator.id);
+                            }}
+                            disabled={kickMutation.isPending}
+                            className="p-1 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors"
+                            title={t.duel.room.kickUser}
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -454,7 +615,7 @@ export function DuelRoomPage() {
         </div>
 
         {/* Room Info Badges */}
-        <div className="flex justify-center gap-3 mb-6">
+        <div className="flex justify-center items-center gap-3 mb-6">
           {/* Format Badge */}
           <span className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm font-medium">
             {room.format}
@@ -473,6 +634,31 @@ export function DuelRoomPage() {
               {room.player1Wins} - {room.player2Wins}{room.draws > 0 ? ` (${room.draws} ${t.duel.draw?.result || 'Draw'})` : ''}
             </span>
           )}
+          {/* Spectators Badge */}
+          <span
+            className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1.5 ${
+              room.allowSpectators
+                ? 'bg-green-500/20 text-green-300'
+                : 'bg-red-500/20 text-red-300'
+            }`}
+            title={room.allowSpectators ? t.duel.room.spectatorsAllowed : t.duel.room.noSpectators}
+          >
+            {room.allowSpectators ? <Users className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
+            {room.allowSpectators
+              ? `${t.duel.room.spectators} (${room.spectatorCanSeeHands ? t.duel.room.handsVisible : t.duel.room.handsHidden})`
+              : t.duel.room.noSpectators
+            }
+          </span>
+          {/* Edit Options Button (host only, WAITING or DECK_SELECTION) */}
+          {isHost && (room.status === 'WAITING' || room.status === 'DECK_SELECTION') && (
+            <button
+              onClick={handleOpenOptionsModal}
+              className="p-1.5 text-gray-400 hover:text-white hover:bg-gray-700/50 rounded-lg transition-colors"
+              title={t.duel.room.editOptions}
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* VS Battle Section */}
@@ -485,6 +671,7 @@ export function DuelRoomPage() {
               isReady={hostReady}
               deck={hostDeck}
               isCurrentUser={isHost}
+              isWaitingForOpponent={room.status === 'WAITING'}
               hasSelectedDeck={!!room.hostDeckId}
               deckChangedWarning={room.previousHostDeckId !== null && room.previousHostDeckId !== undefined && room.hostDeckId !== room.previousHostDeckId}
             />
@@ -593,7 +780,7 @@ export function DuelRoomPage() {
           {/* WAITING: Show room code prominently */}
           {room.status === 'WAITING' && (
             <div className="text-center">
-              <RoomCodeBadge code={code!} showSharePrompt={isHost && !room.guest} />
+              <RoomCodeBadge code={room.code} showSharePrompt={isHost && !room.guest} />
             </div>
           )}
 
@@ -621,11 +808,11 @@ export function DuelRoomPage() {
         {/* Room Code (always visible but smaller when not WAITING) */}
         {room.status !== 'WAITING' && room.status !== 'BETWEEN_GAMES' && (
           <div className="flex justify-center mb-6">
-            <RoomCodeBadge code={code!} />
+            <RoomCodeBadge code={room.code} />
           </div>
         )}
 
-        {/* Actions: Close/Leave */}
+        {/* Actions: Close/Leave/Kick Guest */}
         <div className="flex justify-center gap-4">
           {isHost && room.status !== 'TOSS' && (
             <button
@@ -639,6 +826,21 @@ export function DuelRoomPage() {
                 <X className="w-4 h-4" />
               )}
               {t.duel.room.closeRoom}
+            </button>
+          )}
+          {/* Host can kick the guest (pre-game only) */}
+          {isHost && room.guest && (room.status === 'WAITING' || room.status === 'DECK_SELECTION') && (
+            <button
+              onClick={() => kickMutation.mutate(room.guest!.id)}
+              disabled={kickMutation.isPending}
+              className="px-4 py-2 text-sm text-orange-400 hover:text-orange-300 transition-colors flex items-center gap-2"
+            >
+              {kickMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Ban className="w-4 h-4" />
+              )}
+              {t.duel.room.kickGuest}
             </button>
           )}
           {isGuest && room.status !== 'TOSS' && (
@@ -676,6 +878,131 @@ export function DuelRoomPage() {
           </span>
         </div>
       </main>
+
+      {/* Options Modal */}
+      {showOptionsModal && editingOptions && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 animate-slide-up">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-bold text-white">{t.duel.room.editOptions}</h3>
+              <button
+                onClick={() => setShowOptionsModal(false)}
+                className="text-gray-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Format */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.duel.lobby.format}
+                </label>
+                <div className="flex gap-2">
+                  {['CORE', 'INFINITY'].map((f) => (
+                    <button
+                      key={f}
+                      onClick={() => setEditingOptions({ ...editingOptions, format: f as DeckFormat })}
+                      className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        editingOptions.format === f
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      }`}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Match Format */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t.duel.lobby.matchFormat}
+                </label>
+                <div className="flex gap-2">
+                  {['BO1', 'BO3', 'BO5'].map((mf) => (
+                    <button
+                      key={mf}
+                      onClick={() => setEditingOptions({ ...editingOptions, matchFormat: mf as MatchFormat })}
+                      className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        editingOptions.matchFormat === mf
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      }`}
+                    >
+                      {t.duel.lobby[mf.toLowerCase() as 'bo1' | 'bo3' | 'bo5'] || mf}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Allow Spectators */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300">
+                    {t.duel.lobby.allowSpectators}
+                  </label>
+                  <p className="text-xs text-gray-500">{t.duel.lobby.allowSpectatorsDesc}</p>
+                </div>
+                <button
+                  onClick={() => setEditingOptions({ ...editingOptions, allowSpectators: !editingOptions.allowSpectators })}
+                  className={`w-12 h-6 rounded-full transition-colors relative ${
+                    editingOptions.allowSpectators ? 'bg-purple-600' : 'bg-gray-600'
+                  }`}
+                >
+                  <span
+                    className={`absolute w-5 h-5 bg-white rounded-full top-0.5 left-0.5 transition-transform ${
+                      editingOptions.allowSpectators ? 'translate-x-[22px]' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Spectator Can See Hands */}
+              <div className={`flex items-center justify-between ${!editingOptions.allowSpectators ? 'opacity-50 pointer-events-none' : ''}`}>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300">
+                    {t.duel.lobby.showHandsToSpectators}
+                  </label>
+                  <p className="text-xs text-gray-500">{t.duel.lobby.showHandsToSpectatorsDesc}</p>
+                </div>
+                <button
+                  onClick={() => setEditingOptions({ ...editingOptions, spectatorCanSeeHands: !editingOptions.spectatorCanSeeHands })}
+                  className={`w-12 h-6 rounded-full transition-colors relative ${
+                    editingOptions.spectatorCanSeeHands ? 'bg-purple-600' : 'bg-gray-600'
+                  }`}
+                >
+                  <span
+                    className={`absolute w-5 h-5 bg-white rounded-full top-0.5 left-0.5 transition-transform ${
+                      editingOptions.spectatorCanSeeHands ? 'translate-x-[22px]' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowOptionsModal(false)}
+                className="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
+              >
+                {t.duel.lobby.cancel}
+              </button>
+              <button
+                onClick={handleUpdateOptions}
+                disabled={updateOptionsMutation.isPending}
+                className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {updateOptionsMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                {t.duel.room.save}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer />
     </div>

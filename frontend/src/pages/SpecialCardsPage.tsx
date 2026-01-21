@@ -232,7 +232,7 @@ export function SpecialCardsPage() {
 
           <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600 mb-2">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-2">
                 {t.collection?.specialCategory || 'Spéciales'} - {t.collection?.cardsList || 'Liste des cartes'}
               </h1>
 
@@ -355,7 +355,7 @@ export function SpecialCardsPage() {
 
                 {/* Section Cards Grid */}
                 {viewMode === 'list' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-0.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {section.cards.map((cardInfo) => (
                       <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
                     ))}

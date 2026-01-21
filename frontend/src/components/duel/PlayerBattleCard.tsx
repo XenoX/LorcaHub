@@ -12,6 +12,7 @@ interface PlayerBattleCardProps {
   deck: DeckInfo | null;
   isCurrentUser: boolean;
   isWaitingForPlayer?: boolean;
+  isWaitingForOpponent?: boolean; // True when room status is WAITING (no opponent yet)
   onJoin?: () => void;
   isJoining?: boolean;
   hasSelectedDeck?: boolean; // True if player has selected a deck (even if deck details are hidden)
@@ -25,6 +26,7 @@ export function PlayerBattleCard({
   deck,
   isCurrentUser,
   isWaitingForPlayer = false,
+  isWaitingForOpponent = false,
   onJoin,
   isJoining = false,
   hasSelectedDeck = false,
@@ -169,6 +171,13 @@ export function PlayerBattleCard({
                   <Check className="w-5 h-5 text-green-400" />
                 </div>
                 <p className="text-white font-medium">{t.duel.room.deckSelected}</p>
+              </div>
+            ) : isWaitingForOpponent ? (
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gray-700/50 flex items-center justify-center">
+                  <Users className="w-5 h-5 text-gray-500" />
+                </div>
+                <p className="text-gray-400">{t.duel.room.waitingForOpponent}</p>
               </div>
             ) : (
               <div className="flex items-center gap-3">

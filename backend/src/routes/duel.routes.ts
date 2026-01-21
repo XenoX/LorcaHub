@@ -3,6 +3,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { DuelRoomService } from '../services/duel/DuelRoomService';
 import { DuelGameService } from '../services/duel/DuelGameService';
 import { DuelChatService } from '../services/duel/DuelChatService';
+import { DuelSocketService } from '../services/duel/DuelSocketService';
 import { DeckFormat, MatchFormat } from '@prisma/client';
 
 const router = express.Router();
@@ -175,6 +176,50 @@ router.delete('/:roomId', async (req: AuthRequest, res) => {
 });
 
 /**
+ * PATCH /api/duels/:roomId/options
+ * Update room options (host only)
+ */
+router.patch('/:roomId/options', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.user!.id;
+    const { format, matchFormat, allowSpectators, spectatorCanSeeHands } = req.body;
+
+    // Validate format if provided
+    if (format && !Object.values(DeckFormat).includes(format)) {
+      return res.status(400).json({ error: 'INVALID_FORMAT' });
+    }
+
+    // Validate matchFormat if provided
+    if (matchFormat && !Object.values(MatchFormat).includes(matchFormat)) {
+      return res.status(400).json({ error: 'INVALID_MATCH_FORMAT' });
+    }
+
+    const { room: updatedRoom, decksReset } = await DuelRoomService.updateRoomOptions(roomId, userId, {
+      format,
+      matchFormat,
+      allowSpectators,
+      spectatorCanSeeHands,
+    });
+
+    // Emit WebSocket event to notify other players
+    DuelSocketService.emitRoomOptionsChanged(roomId, {
+      format: updatedRoom.format,
+      matchFormat: updatedRoom.matchFormat,
+      allowSpectators: updatedRoom.allowSpectators,
+      spectatorCanSeeHands: updatedRoom.spectatorCanSeeHands,
+      decksReset,
+    });
+
+    res.json(updatedRoom);
+  } catch (error: any) {
+    console.error('Error updating room options:', error);
+    const status = error.message === 'NOT_HOST' ? 403 : error.message === 'ROOM_NOT_FOUND' ? 404 : 400;
+    res.status(status).json({ error: error.message });
+  }
+});
+
+/**
  * POST /api/duels/:roomId/leave
  * Leave room (guest or surrender)
  */
@@ -241,6 +286,23 @@ router.get('/:roomId/spectators', async (req: AuthRequest, res) => {
   } catch (error: any) {
     console.error('Error getting spectators:', error);
     res.status(500).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/duels/:roomId/kick/:userId
+ * Kick a user from the room (host only)
+ */
+router.post('/:roomId/kick/:userId', async (req: AuthRequest, res) => {
+  try {
+    const { roomId, userId: targetUserId } = req.params;
+    const hostId = req.user!.id;
+
+    const result = await DuelRoomService.kickUser(roomId, hostId, targetUserId);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Error kicking user:', error);
+    res.status(400).json({ error: error.message });
   }
 });
 
@@ -450,9 +512,10 @@ router.post('/:roomId/mulligan', async (req: AuthRequest, res) => {
 router.post('/:roomId/finish-mulligan', async (req: AuthRequest, res) => {
   try {
     const { roomId } = req.params;
+    const { mulliganCount } = req.body;
     const userId = req.user!.id;
 
-    const result = await DuelGameService.finishMulligan(roomId, userId);
+    const result = await DuelGameService.finishMulligan(roomId, userId, mulliganCount);
     res.json(result);
   } catch (error: any) {
     console.error('Error finishing mulligan:', error);
@@ -1433,6 +1496,32 @@ router.post('/:roomId/next-game', async (req: AuthRequest, res) => {
   } catch (error: any) {
     console.error('Error preparing next game:', error);
     res.status(400).json({ error: error.message });
+  }
+});
+
+/**
+ * POST /api/duels/:roomId/rematch
+ * Create a rematch with the same options
+ */
+router.post('/:roomId/rematch', async (req: AuthRequest, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.user!.id;
+
+    const { newRoom, opponentId } = await DuelRoomService.createRematch(roomId, userId);
+
+    // Emit rematch created event to the original room
+    DuelSocketService.emitRematchCreated(roomId, {
+      newRoomId: newRoom.id,
+      initiatorId: userId,
+      initiatorName: req.user!.username || 'Unknown',
+    });
+
+    res.json(newRoom);
+  } catch (error: any) {
+    console.error('Error creating rematch:', error);
+    const status = error.message === 'NOT_A_PLAYER' ? 403 : 400;
+    res.status(status).json({ error: error.message });
   }
 });
 

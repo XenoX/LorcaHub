@@ -13,6 +13,7 @@ export const SET_ACRONYMS: Record<string, string> = {
   '8': 'JAF',  // Reign of Jafar
   '9': 'FAB',  // Fabled
   '10': 'WHI', // Whispers In The Well
+  '11': 'WSP', // ??? (Set 11)
 };
 
 /**

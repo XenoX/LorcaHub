@@ -37,10 +37,20 @@ export function setupDuelSocketHandlers(io: Server) {
         const isHost = room.host.id === userId;
         const isGuest = room.guest?.id === userId;
 
-        // Join main room (everyone)
+        // Check authorization BEFORE joining socket rooms
+        const canJoinAsPlayer = isHost || isGuest;
+        const canJoinAsSpectator = room.allowSpectators;
+        const canViewAsPotentialGuest = !room.guest && room.status === 'WAITING';
+
+        if (!canJoinAsPlayer && !canJoinAsSpectator && !canViewAsPotentialGuest) {
+          socket.emit('error', { message: 'NOT_AUTHORIZED' });
+          return;
+        }
+
+        // Now safe to join socket rooms
         socket.join(`duel:${room.id}`);
 
-        if (isHost || isGuest) {
+        if (canJoinAsPlayer) {
           // Join players room
           socket.join(`duel:${room.id}:players`);
 
@@ -63,7 +73,7 @@ export function setupDuelSocketHandlers(io: Server) {
 
           // Emit connection status
           DuelSocketService.emitPlayerConnectionStatus(room.id, userId, playerNumber, true);
-        } else if (room.allowSpectators) {
+        } else if (canJoinAsSpectator) {
           // Join as spectator
           socket.join(`duel:${room.id}:spectators`);
           await DuelRoomService.joinAsSpectator(room.id, userId);
@@ -76,13 +86,8 @@ export function setupDuelSocketHandlers(io: Server) {
           if (user) {
             DuelSocketService.emitSpectatorJoined(room.id, user);
           }
-        } else if (!room.guest && room.status === 'WAITING') {
-          // Allow potential guest to view room (they can join via API)
-          // Don't add to any special room, just allow socket connection
-        } else {
-          socket.emit('error', { message: 'NOT_AUTHORIZED' });
-          return;
         }
+        // else: canViewAsPotentialGuest - just joined main room, can join via API
 
         // Determine role for potential guests who haven't joined yet
         const role = isHost ? 'host' : isGuest ? 'guest' : (room.allowSpectators ? 'spectator' : 'pending');
@@ -117,10 +122,20 @@ export function setupDuelSocketHandlers(io: Server) {
         const isHost = room.host.id === userId;
         const isGuest = room.guest?.id === userId;
 
-        // Join main room (everyone)
+        // Check authorization BEFORE joining socket rooms
+        const canJoinAsPlayer = isHost || isGuest;
+        const canJoinAsSpectator = room.allowSpectators;
+        const canViewAsPotentialGuest = !room.guest && room.status === 'WAITING';
+
+        if (!canJoinAsPlayer && !canJoinAsSpectator && !canViewAsPotentialGuest) {
+          socket.emit('error', { message: 'NOT_AUTHORIZED' });
+          return;
+        }
+
+        // Now safe to join socket rooms
         socket.join(`duel:${room.id}`);
 
-        if (isHost || isGuest) {
+        if (canJoinAsPlayer) {
           // Join players room
           socket.join(`duel:${room.id}:players`);
 
@@ -131,16 +146,21 @@ export function setupDuelSocketHandlers(io: Server) {
 
           // Emit connection status
           DuelSocketService.emitPlayerConnectionStatus(room.id, userId, playerNumber, true);
-        } else if (room.allowSpectators) {
+        } else if (canJoinAsSpectator) {
           // Join as spectator
           socket.join(`duel:${room.id}:spectators`);
-        } else if (!room.guest && room.status === 'WAITING') {
-          // Allow potential guest to view room (they can join via API)
-          // Don't add to any special room, just allow socket connection
-        } else {
-          socket.emit('error', { message: 'NOT_AUTHORIZED' });
-          return;
+          await DuelRoomService.joinAsSpectator(room.id, userId);
+
+          const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { id: true, username: true, discordUsername: true },
+          });
+
+          if (user) {
+            DuelSocketService.emitSpectatorJoined(room.id, user);
+          }
         }
+        // else: canViewAsPotentialGuest - just joined main room, can join via API
 
         // Determine role for potential guests who haven't joined yet
         const role = isHost ? 'host' : isGuest ? 'guest' : (room.allowSpectators ? 'spectator' : 'pending');

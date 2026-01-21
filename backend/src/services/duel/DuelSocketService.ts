@@ -93,11 +93,12 @@ export class DuelSocketService {
   /**
    * Emit when a player is ready
    */
-  static emitPlayerReady(roomId: string, playerId: string, playerNumber: 1 | 2): void {
+  static emitPlayerReady(roomId: string, playerId: string, playerNumber: 1 | 2, mulliganCount?: number): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:player-ready', {
       playerId,
       playerNumber,
+      mulliganCount,
     });
   }
 
@@ -424,6 +425,34 @@ export class DuelSocketService {
   }
 
   /**
+   * Emit rematch created (after a completed match)
+   */
+  static emitRematchCreated(
+    originalRoomId: string,
+    data: { newRoomId: string; initiatorId: string; initiatorName: string }
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${originalRoomId}`).emit('duel:rematch-created', data);
+  }
+
+  /**
+   * Emit room options changed
+   */
+  static emitRoomOptionsChanged(
+    roomId: string,
+    options: {
+      format: string;
+      matchFormat: string;
+      allowSpectators: boolean;
+      spectatorCanSeeHands: boolean;
+      decksReset?: boolean;
+    }
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:room-options-changed', options);
+  }
+
+  /**
    * Emit deck changed notification (between games)
    */
   static emitDeckChanged(
@@ -473,6 +502,30 @@ export class DuelSocketService {
   static emitSpectatorLeft(roomId: string, spectatorId: string): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:spectator-left', { spectatorId });
+  }
+
+  /**
+   * Emit to kick all non-players from the room (when spectators are not allowed and guest joins)
+   */
+  static emitSpectatorsKicked(roomId: string): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:spectators-kicked');
+  }
+
+  /**
+   * Emit to notify a specific user they have been kicked by the host
+   */
+  static emitUserKicked(roomId: string, kickedUserId: string, role: 'guest' | 'spectator'): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:user-kicked', { userId: kickedUserId, role });
+  }
+
+  /**
+   * Emit when decks have been reset (e.g., when guest is kicked)
+   */
+  static emitDecksReset(roomId: string): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}`).emit('duel:decks-reset');
   }
 
   /**

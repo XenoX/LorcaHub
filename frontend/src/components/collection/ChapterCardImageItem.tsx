@@ -84,6 +84,7 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
 
   const translation = card.translations.find(t => t.language === language) || card.translations[0];
   const cardName = translation?.name || '';
+  const cardVersion = translation?.version || '';
   const cardImageUrl = translation?.imageUrl || card.imageUrl;
 
   // Determine which counters to show
@@ -138,6 +139,14 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
         />
       </div>
 
+      {/* Card Name and Version */}
+      <div className="px-2 pt-1.5 text-center">
+        <div className="text-xs font-semibold text-white truncate">{cardName}</div>
+        {cardVersion && cardVersion.trim() !== '' && (
+          <div className="text-[10px] text-gray-400 truncate">{cardVersion}</div>
+        )}
+      </div>
+
       {/* Quantity Controls */}
       <div className="p-1.5 flex items-center justify-center gap-4">
         {/* Normal quantity */}
@@ -145,18 +154,18 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
           readOnly ? (
             <span className="text-xs font-bold text-white">{quantity}</span>
           ) : (
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-1">
               <button
                 onClick={(e) => handleQuantityChange(quantity - 1, e)}
-                className="w-5 h-5 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-xs text-white"
+                className="w-7 h-7 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-base text-white"
                 disabled={quantity === 0}
               >
                 −
               </button>
-              <span className="w-5 text-xs font-bold text-white text-center">{quantity}</span>
+              <span className="w-6 text-sm font-bold text-white text-center">{quantity}</span>
               <button
                 onClick={(e) => handleQuantityChange(quantity + 1, e)}
-                className="w-5 h-5 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-xs text-white"
+                className="w-7 h-7 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-base text-white"
               >
                 +
               </button>
@@ -171,18 +180,18 @@ export function ChapterCardImageItem({ cardInfo, readOnly = false, onCardClick }
               {foilQuantity}
             </span>
           ) : (
-            <div className="flex items-center gap-0.5">
+            <div className="flex items-center gap-1">
               <button
                 onClick={(e) => handleFoilQuantityChange(foilQuantity - 1, e)}
-                className="w-5 h-5 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-xs text-white"
+                className="w-7 h-7 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-base text-white"
                 disabled={foilQuantity === 0}
               >
                 −
               </button>
-              <span className="w-5 text-xs font-bold text-white text-center">{foilQuantity}</span>
+              <span className="w-6 text-sm font-bold text-white text-center">{foilQuantity}</span>
               <button
                 onClick={(e) => handleFoilQuantityChange(foilQuantity + 1, e)}
-                className="w-5 h-5 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-xs text-white"
+                className="w-7 h-7 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-base text-white"
               >
                 +
               </button>
