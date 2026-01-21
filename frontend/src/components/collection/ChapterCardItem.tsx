@@ -183,7 +183,7 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
   return (
     <>
       <div className={`bg-gray-800 hover:bg-gray-750 transition ${borderClasses}`}>
-        <div className="flex items-stretch gap-2 px-2 py-1">
+        <div className="flex items-center gap-2 p-1">
           {/* Rarity icon */}
           <div className="flex items-center flex-shrink-0">
             <RarityIcon rarity={card.rarity} size="sm" className="!w-4 !h-4" />
@@ -196,17 +196,17 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
 
           {/* Card name */}
           <div
-            className="flex items-center flex-1 min-w-0 overflow-hidden whitespace-nowrap text-ellipsis cursor-pointer"
+            className="flex items-center flex-1 min-w-0 overflow-hidden cursor-pointer"
             title={fullName}
             onClick={() => onCardClick?.(card)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
             onMouseMove={handleMouseMove}
           >
-            <div>
-              <span className="text-xs font-semibold text-white">{cardName}</span>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-white truncate">{cardName}</div>
               {cardVersion && cardVersion.trim() !== '' && (
-                <span className="text-[10px] font-normal text-gray-400"> - {cardVersion}</span>
+                <div className="text-[10px] font-normal text-gray-400 truncate">{cardVersion}</div>
               )}
             </div>
           </div>
@@ -232,17 +232,17 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
             <div className={`flex items-stretch gap-1 flex-shrink-0 ${!showFoilCounter ? 'ml-auto' : ''}`}>
               <button
                 onClick={() => handleQuantityChange(quantity - 1)}
-                className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
+                className="w-7 h-7 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-base"
                 disabled={quantity === 0}
               >
                 −
               </button>
-              <div className="flex items-center w-4 justify-center">
-                <span className="text-xs font-bold text-white text-center">{quantity}</span>
+              <div className="flex items-center w-5 justify-center">
+                <span className="text-sm font-bold text-white text-center">{quantity}</span>
               </div>
               <button
                 onClick={() => handleQuantityChange(quantity + 1)}
-                className="w-6 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-sm"
+                className="w-7 h-7 bg-gray-700 hover:bg-gray-600 rounded flex items-center justify-center transition text-base"
               >
                 +
               </button>
@@ -262,17 +262,17 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
             <div className={`flex items-stretch gap-1 flex-shrink-0 ${!showNonFoilCounter ? 'ml-auto' : ''}`}>
               <button
                 onClick={() => handleFoilQuantityChange(foilQuantity - 1)}
-                className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"
+                className="w-7 h-7 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-base text-white"
                 disabled={foilQuantity === 0}
               >
                 −
               </button>
-              <div className="flex items-center w-4 justify-center">
-                <span className="text-xs font-bold text-white text-center">{foilQuantity}</span>
+              <div className="flex items-center w-5 justify-center">
+                <span className="text-sm font-bold text-white text-center">{foilQuantity}</span>
               </div>
               <button
                 onClick={() => handleFoilQuantityChange(foilQuantity + 1)}
-                className="w-6 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-sm text-white"
+                className="w-7 h-7 bg-gradient-to-r from-purple-500/30 via-blue-500/30 to-emerald-500/30 hover:from-purple-500/40 hover:via-blue-500/40 hover:to-emerald-500/40 rounded flex items-center justify-center transition text-base text-white"
               >
                 +
               </button>
