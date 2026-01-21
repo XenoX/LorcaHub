@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import type { PlayerState, CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { DuelCard } from './DuelCard';
 import { DuelCardReference } from './DuelCardReference';
 import { DuelInkSidebar } from './DuelInkSidebar';
+import { DuelActionButton } from './DuelActionButton';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 // Tailwind xl breakpoint
@@ -13,10 +15,10 @@ import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   Layers,
   Trash2,
-  ChevronRight,
+  ChevronDown,
   Hand,
   Droplet,
-  LayoutGrid,
+  Play,
   ArrowUp,
   ArrowDown,
   Shuffle,
@@ -456,82 +458,6 @@ export function DuelPlayerArea({
       <div className="flex-1 p-2 flex gap-2 min-h-0">
         {/* Board - Center */}
         <div className="flex-1 flex flex-col gap-4">
-          {/* Bulk action bar when cards are selected */}
-          {selectedCards.size > 0 && (
-            <div data-bulk-actions className="flex items-center gap-2 px-3 py-2 bg-purple-900/50 border border-purple-500 rounded-lg">
-              <span className="text-sm text-purple-300 font-medium">
-                {t.duel.playerArea.cardsSelected.replace('{{count}}', String(selectedCards.size))}
-              </span>
-              <div className="flex-1 flex items-center gap-1 justify-center">
-                <button
-                  onClick={handleBulkTap}
-                  className="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded flex items-center gap-1"
-                  title={t.duel.playerArea.tapAll}
-                >
-                  <RotateCw className="w-3 h-3" />
-                  {t.duel.playerArea.tapAll}
-                </button>
-                <button
-                  onClick={handleBulkUntap}
-                  className="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded flex items-center gap-1"
-                  title={t.duel.playerArea.untapAll}
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  {t.duel.playerArea.untapAll}
-                </button>
-                <button
-                  onClick={handleBulkDiscard}
-                  className="px-2 py-1 text-xs bg-red-700 hover:bg-red-600 text-white rounded flex items-center gap-1"
-                  title={t.duel.playerArea.discardAll}
-                >
-                  <Trash2 className="w-3 h-3" />
-                  {t.duel.playerArea.discardAll}
-                </button>
-                <button
-                  onClick={handleBulkReturnToHand}
-                  className="px-2 py-1 text-xs bg-blue-700 hover:bg-blue-600 text-white rounded flex items-center gap-1"
-                  title={t.duel.playerArea.toHand}
-                >
-                  <Hand className="w-3 h-3" />
-                  {t.duel.playerArea.toHand}
-                </button>
-                <button
-                  onClick={handleBulkMoveToInk}
-                  className="px-2 py-1 text-xs bg-cyan-700 hover:bg-cyan-600 text-white rounded flex items-center gap-1"
-                  title={t.duel.playerArea.toInk}
-                >
-                  <Droplet className="w-3 h-3" />
-                  {t.duel.playerArea.toInk}
-                </button>
-                <button
-                  onClick={handleBulkAddMarker}
-                  className="px-2 py-1 text-xs bg-orange-700 hover:bg-orange-600 text-white rounded flex items-center gap-1"
-                  title={t.duel.playerArea.addMarker}
-                >
-                  <Tag className="w-3 h-3" />
-                  {t.duel.playerArea.addMarker}
-                </button>
-                {selectedCardsHaveMarkers && (
-                  <button
-                    onClick={handleBulkClearMarkers}
-                    className="px-2 py-1 text-xs bg-orange-700 hover:bg-orange-600 text-white rounded flex items-center gap-1"
-                    title={t.duel.playerArea.clearMarkers}
-                  >
-                    <Eraser className="w-3 h-3" />
-                    {t.duel.playerArea.clearMarkers}
-                  </button>
-                )}
-              </div>
-              <button
-                onClick={clearSelection}
-                className="p-1 text-gray-400 hover:text-white"
-                title={t.duel.playerArea.clearSelection}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
           {/* Board zones container - always column, locations always at bottom */}
           <div className="flex-1 flex flex-col min-h-0 gap-2">
             {/* Main board and items row */}
@@ -1043,7 +969,7 @@ export function DuelPlayerArea({
                   {t.duel.playerArea.moveCardTo.split('{{card}}')[1] || ''}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button
+                  <DuelActionButton
                     onClick={() => {
                       // Find the current card reference in discard to ensure we have the latest instanceId
                       const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
@@ -1053,12 +979,11 @@ export function DuelPlayerArea({
                       setSelectedDiscardCard(null);
                       setShowDiscardPile(false);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                  >
-                    <Hand className="w-4 h-4" />
-                    {t.duel.playerArea.toHand}
-                  </button>
-                  <button
+                    icon={<Hand className="w-4 h-4" />}
+                    label={t.duel.playerArea.toHand}
+                    color="blue"
+                  />
+                  <DuelActionButton
                     onClick={() => {
                       const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
                       if (currentCard) {
@@ -1067,12 +992,11 @@ export function DuelPlayerArea({
                       setSelectedDiscardCard(null);
                       setShowDiscardPile(false);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors"
-                  >
-                    <Droplet className="w-4 h-4" />
-                    {t.duel.playerArea.inkZone}
-                  </button>
-                  <button
+                    icon={<Droplet className="w-4 h-4" />}
+                    label={t.duel.playerArea.inkZone}
+                    color="cyan"
+                  />
+                  <DuelActionButton
                     onClick={() => {
                       const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
                       if (currentCard) {
@@ -1081,22 +1005,20 @@ export function DuelPlayerArea({
                       setSelectedDiscardCard(null);
                       setShowDiscardPile(false);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
-                  >
-                    <LayoutGrid className="w-4 h-4" />
-                    {t.duel.playerArea.board}
-                  </button>
+                    icon={<Play className="w-4 h-4" />}
+                    label={t.duel.playerArea.board}
+                    color="green"
+                  />
 
                   {/* Deck submenu */}
                   <div className="relative">
-                    <button
+                    <DuelActionButton
                       onClick={() => setShowDiscardDeckSubmenu(!showDiscardDeckSubmenu)}
-                      className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors"
-                    >
-                      <Layers className="w-4 h-4" />
-                      Deck
-                      <ChevronRight className={`w-4 h-4 transition-transform ${showDiscardDeckSubmenu ? 'rotate-90' : ''}`} />
-                    </button>
+                      icon={<Layers className="w-4 h-4" />}
+                      label="Deck"
+                      color="purple"
+                      suffix={<ChevronDown className={`w-4 h-4 transition-transform ${showDiscardDeckSubmenu ? 'rotate-180' : ''}`} />}
+                    />
                     {showDiscardDeckSubmenu && (
                       <div className="absolute bottom-full left-0 mb-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px]">
                         <button
@@ -1118,21 +1040,6 @@ export function DuelPlayerArea({
                           onClick={() => {
                             const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
                             if (currentCard) {
-                              onMoveFromDiscardToDeck?.(currentCard, 'bottom');
-                            }
-                            setSelectedDiscardCard(null);
-                            setShowDiscardPile(false);
-                            setShowDiscardDeckSubmenu(false);
-                          }}
-                          className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                        >
-                          <ArrowDown className="w-4 h-4" />
-                          {t.duel.hand.bottom}
-                        </button>
-                        <button
-                          onClick={() => {
-                            const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
-                            if (currentCard) {
                               onMoveFromDiscardToDeck?.(currentCard, 'shuffle');
                             }
                             setSelectedDiscardCard(null);
@@ -1144,6 +1051,21 @@ export function DuelPlayerArea({
                           <Shuffle className="w-4 h-4" />
                           {t.duel.hand.shuffleIn}
                         </button>
+                        <button
+                          onClick={() => {
+                            const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
+                            if (currentCard) {
+                              onMoveFromDiscardToDeck?.(currentCard, 'bottom');
+                            }
+                            setSelectedDiscardCard(null);
+                            setShowDiscardPile(false);
+                            setShowDiscardDeckSubmenu(false);
+                          }}
+                          className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
+                        >
+                          <ArrowDown className="w-4 h-4" />
+                          {t.duel.hand.bottom}
+                        </button>
                       </div>
                     )}
                   </div>
@@ -1152,6 +1074,84 @@ export function DuelPlayerArea({
             )}
           </div>
         </div>
+      )}
+
+      {/* Floating bulk action bar when cards are selected */}
+      {selectedCards.size > 0 && boardRef.current && createPortal(
+        <div
+          data-bulk-actions
+          className="fixed flex items-center gap-3 px-4 py-2 bg-gray-900/95 border-2 border-purple-500 rounded-lg backdrop-blur-sm shadow-xl z-[9998] min-w-[600px]"
+          style={{
+            left: boardRef.current.getBoundingClientRect().left + boardRef.current.getBoundingClientRect().width / 2,
+            top: boardRef.current.getBoundingClientRect().top - 50,
+            transform: 'translateX(-50%)',
+          }}
+        >
+          <span className="text-sm text-purple-300 font-medium">
+            {t.duel.playerArea.cardsSelected.replace('{{count}}', String(selectedCards.size))}
+          </span>
+          <div className="flex items-center gap-1 flex-wrap">
+            <DuelActionButton
+              onClick={handleBulkTap}
+              icon={<RotateCw className="w-3 h-3" />}
+              label={t.duel.playerArea.tapAll}
+              color="yellow"
+              size="sm"
+            />
+            <DuelActionButton
+              onClick={handleBulkUntap}
+              icon={<RotateCcw className="w-3 h-3" />}
+              label={t.duel.playerArea.untapAll}
+              color="yellow"
+              size="sm"
+            />
+            <DuelActionButton
+              onClick={handleBulkDiscard}
+              icon={<Trash2 className="w-3 h-3" />}
+              label={t.duel.playerArea.discardAll}
+              color="red"
+              size="sm"
+            />
+            <DuelActionButton
+              onClick={handleBulkReturnToHand}
+              icon={<Hand className="w-3 h-3" />}
+              label={t.duel.playerArea.toHand}
+              color="blue"
+              size="sm"
+            />
+            <DuelActionButton
+              onClick={handleBulkMoveToInk}
+              icon={<Droplet className="w-3 h-3" />}
+              label={t.duel.playerArea.toInk}
+              color="cyan"
+              size="sm"
+            />
+            <DuelActionButton
+              onClick={handleBulkAddMarker}
+              icon={<Tag className="w-3 h-3" />}
+              label={t.duel.playerArea.addMarker}
+              color="orange"
+              size="sm"
+            />
+            {selectedCardsHaveMarkers && (
+              <DuelActionButton
+                onClick={handleBulkClearMarkers}
+                icon={<Eraser className="w-3 h-3" />}
+                label={t.duel.playerArea.clearMarkers}
+                color="orange"
+                size="sm"
+              />
+            )}
+          </div>
+          <DuelActionButton
+            onClick={clearSelection}
+            icon={<X className="w-4 h-4" />}
+            label={t.duel.lobby.cancel}
+            color="gray"
+            size="sm"
+          />
+        </div>,
+        document.body
       )}
 
       {/* Zoom modal */}

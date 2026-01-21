@@ -331,6 +331,21 @@ export class DuelSocketService {
   }
 
   /**
+   * Emit scry state to spectators only (when spectatorCanSeeHands is true)
+   */
+  static emitScryStateToSpectators(
+    roomId: string,
+    playerNumber: 1 | 2,
+    scryState: any
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}:spectators`).emit('duel:revealed-scry-state', {
+      playerNumber,
+      scryState,
+    });
+  }
+
+  /**
    * Emit when player hides their scry
    */
   static emitScryHidden(
@@ -340,6 +355,19 @@ export class DuelSocketService {
   ): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).except(`user:${excludePlayerId}`).emit('duel:scry-hidden', {
+      playerNumber,
+    });
+  }
+
+  /**
+   * Emit scry hidden to spectators only (when spectatorCanSeeHands is true)
+   */
+  static emitScryHiddenToSpectators(
+    roomId: string,
+    playerNumber: 1 | 2
+  ): void {
+    const io = this.getIo();
+    io.to(`duel:${roomId}:spectators`).emit('duel:scry-hidden', {
       playerNumber,
     });
   }

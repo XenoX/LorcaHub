@@ -2304,6 +2304,13 @@ export class DuelGameService {
     userId: string,
     destinations: ScryDestinations
   ): Promise<void> {
+    // Get room to check spectatorCanSeeHands
+    const room = await prisma.duelRoom.findUnique({
+      where: { id: roomId },
+      select: { spectatorCanSeeHands: true },
+    });
+    const spectatorCanSeeHands = room?.spectatorCanSeeHands ?? false;
+
     const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
     const state = this.getPlayerState(gameState, playerNumber);
 
@@ -2399,9 +2406,13 @@ export class DuelGameService {
       toDiscard: destinations.toDiscard.length,
     });
 
-    // If scry was revealed, hide it for spectators
+    // Hide scry for opponent/spectators
     if (wasRevealed) {
+      // Scry was manually revealed - hide from opponent and spectators
       DuelSocketService.emitScryHidden(roomId, userId, playerNumber);
+    } else if (spectatorCanSeeHands) {
+      // Scry wasn't revealed but spectators could see it - hide from spectators only
+      DuelSocketService.emitScryHiddenToSpectators(roomId, playerNumber);
     }
 
     // Emit state to all players
@@ -2412,6 +2423,13 @@ export class DuelGameService {
    * Cancel scry - cards stay on top of deck in the same order
    */
   static async cancelScry(roomId: string, userId: string): Promise<void> {
+    // Get room to check spectatorCanSeeHands
+    const room = await prisma.duelRoom.findUnique({
+      where: { id: roomId },
+      select: { spectatorCanSeeHands: true },
+    });
+    const spectatorCanSeeHands = room?.spectatorCanSeeHands ?? false;
+
     const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
     const state = this.getPlayerState(gameState, playerNumber);
 
@@ -2428,9 +2446,13 @@ export class DuelGameService {
 
     await this.savePlayerState(roomId, playerNumber, gameState);
 
-    // If scry was revealed, hide it for spectators
+    // Hide scry for opponent/spectators
     if (wasRevealed) {
+      // Scry was manually revealed - hide from opponent and spectators
       DuelSocketService.emitScryHidden(roomId, userId, playerNumber);
+    } else if (spectatorCanSeeHands) {
+      // Scry wasn't revealed but spectators could see it - hide from spectators only
+      DuelSocketService.emitScryHiddenToSpectators(roomId, playerNumber);
     }
 
     // Emit state to all players
@@ -2535,20 +2557,36 @@ export class DuelGameService {
     userId: string,
     scryState: ScryState
   ): Promise<void> {
-    const { gameState, playerNumber } = await this.getGameStateForPlayer(roomId, userId);
-    const state = this.getPlayerState(gameState, playerNumber);
+    // Get room to check spectatorCanSeeHands
+    const room = await prisma.duelRoom.findUnique({
+      where: { id: roomId },
+      include: { gameState: true },
+    });
+
+    if (!room) throw new Error('ROOM_NOT_FOUND');
+    if (!room.gameState) throw new Error('GAME_STATE_NOT_FOUND');
+
+    const playerNumber = room.hostId === userId ? 1 : room.guestId === userId ? 2 : null;
+    if (!playerNumber) throw new Error('NOT_A_PLAYER');
+
+    const gameState = {
+      player1State: room.gameState.player1State as unknown as PlayerState,
+      player2State: room.gameState.player2State as unknown as PlayerState,
+    };
+    const state = this.getPlayerState(gameState as DuelGameStateData, playerNumber);
 
     if (!state.scryState?.isActive) {
       throw new Error('NO_ACTIVE_SCRY');
     }
 
-    if (!state.scryState.revealed) {
-      // Silently ignore if scry is not revealed (shouldn't happen, but be safe)
-      return;
+    // If scry is revealed, emit to opponent and spectators
+    if (state.scryState.revealed) {
+      DuelSocketService.emitRevealedScryState(roomId, userId, playerNumber, scryState);
     }
-
-    // Emit the updated scry state to opponent and spectators
-    DuelSocketService.emitRevealedScryState(roomId, userId, playerNumber, scryState);
+    // If spectatorCanSeeHands is true (but scry not revealed), emit only to spectators
+    else if (room.spectatorCanSeeHands) {
+      DuelSocketService.emitScryStateToSpectators(roomId, playerNumber, scryState);
+    }
   }
 
   /**
@@ -2571,6 +2609,21 @@ export class DuelGameService {
       cardName: card.card.fullName,
       cardImageUrl: card.card.imageUrl,
       cardImageUrls: card.card.imageUrls,
+    });
+
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.REVEAL_TOP_CARD,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      timestamp: new Date(),
+      data: {
+        cardId: card.cardId,
+        cardName: card.card.fullName,
+        cardNames: card.card.cardNames,
+        cardImageUrl: card.card.imageUrl,
+        cardImageUrls: card.card.imageUrls,
+      },
     });
 
     DuelSocketService.emitCardRevealed(roomId, playerNumber, {
@@ -2612,6 +2665,21 @@ export class DuelGameService {
       cardName: card.card.fullName,
       cardImageUrl: card.card.imageUrl,
       cardImageUrls: card.card.imageUrls,
+    });
+
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.REVEAL_HAND_CARD,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      timestamp: new Date(),
+      data: {
+        cardId: card.cardId,
+        cardName: card.card.fullName,
+        cardNames: card.card.cardNames,
+        cardImageUrl: card.card.imageUrl,
+        cardImageUrls: card.card.imageUrls,
+      },
     });
 
     DuelSocketService.emitCardRevealed(roomId, playerNumber, {

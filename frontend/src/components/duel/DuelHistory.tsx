@@ -50,12 +50,14 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   SCRY_START: Eye,
   SCRY_COMPLETE: Eye,
   REVEAL_TOP_CARD: Eye,
+  REVEAL_HAND_CARD: Eye,
   REVEAL_INK_CARDS: Eye,
   SHUFFLE_DECK: Shuffle,
   NEXT_TURN: ChevronRight,
   UPDATE_LORE: Target,
   ADD_MARKER: CircleDot,
   REMOVE_MARKER: CircleDot,
+  MODIFY_DAMAGE: CircleDot,
   SURRENDER: Flag,
   DECLARE_VICTORY: Trophy,
   CONFIRM_VICTORY: Trophy,
@@ -97,13 +99,15 @@ const ACTION_COLORS: Record<string, string> = {
   UNTAP_CARD: 'text-green-400',
   SCRY_START: 'text-purple-400',
   SCRY_COMPLETE: 'text-purple-400',
-  REVEAL_TOP_CARD: 'text-purple-400',
+  REVEAL_TOP_CARD: 'text-yellow-400',
+  REVEAL_HAND_CARD: 'text-yellow-400',
   REVEAL_INK_CARDS: 'text-cyan-400',
   SHUFFLE_DECK: 'text-gray-400',
   NEXT_TURN: 'text-white',
   UPDATE_LORE: 'text-amber-400',
   ADD_MARKER: 'text-orange-400',
   REMOVE_MARKER: 'text-orange-400',
+  MODIFY_DAMAGE: 'text-red-400',
   SURRENDER: 'text-red-500',
   DECLARE_VICTORY: 'text-green-500',
   CONFIRM_VICTORY: 'text-green-500',
@@ -111,7 +115,7 @@ const ACTION_COLORS: Record<string, string> = {
   BOOST_FROM_DECK: 'text-cyan-400',
   BOOST_FROM_HAND: 'text-cyan-400',
   BOOST_FROM_DISCARD: 'text-cyan-400',
-  REVEAL_STACKED_CARD: 'text-purple-400',
+  REVEAL_STACKED_CARD: 'text-yellow-400',
   MOVE_STACKED_TO_HAND: 'text-blue-400',
   MOVE_STACKED_TO_DISCARD: 'text-red-400',
   MOVE_STACKED_TO_DECK: 'text-purple-400',
@@ -218,15 +222,19 @@ function formatAction(
     case 'MOVE_FROM_DISCARD_TO_BOARD':
       return <>{t.playedFromDiscard.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_INK_TO_HAND':
-      return <>{t.returnedFromInkToHand.replace('{{card}}', '')} {cardElement} </>;
+      // Don't reveal card name - hand is secret
+      return t.returnedFromInkToHand.replace('{{card}}', t.aCard);
     case 'MOVE_FROM_INK_TO_DISCARD':
+      // Reveal card - discard is public
       return <>{t.movedFromInkToDiscard.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_INK_TO_BOARD':
+      // Reveal card - board is public
       return <>{t.playedFromInk.replace('{{card}}', '')} {cardElement} </>;
     case 'MOVE_FROM_INK_TO_DECK': {
       const inkPosition = data.position as string;
       const inkDest = inkPosition === 'top' ? t.topOfDeck : inkPosition === 'bottom' ? t.bottomOfDeck : t.deck;
-      return <>{t.movedFromInkToDeck.replace('{{card}}', '').replace('{{dest}}', '')} {cardElement} {inkDest}</>;
+      // Don't reveal card name - deck is secret
+      return t.movedFromInkToDeck.replace('{{card}}', t.aCard).replace('{{dest}}', inkDest);
     }
     case 'TAP_CARD': {
       const tapTarget = data.from === 'ink' ? <em className="text-cyan-300">{t.anInk}</em> : cardElement;
@@ -260,6 +268,8 @@ function formatAction(
     }
     case 'REVEAL_TOP_CARD':
       return <>{t.revealedCard.replace('{{card}}', '')} {cardInfo.name ? cardElement : t.topCard}</>;
+    case 'REVEAL_HAND_CARD':
+      return <>{t.revealedCard.replace('{{card}}', '')} {cardElement}</>;
     case 'SHUFFLE_DECK':
       return t.shuffledDeck;
     case 'REVEAL_INK_CARDS':
@@ -440,7 +450,12 @@ export function DuelHistory({ entries, currentTurn }: DuelHistoryProps) {
               <div className="space-y-2">
                 {groupedByTurn[turn].map((entry) => {
                   const Icon = ACTION_ICONS[entry.actionType] || Play;
-                  const colorClass = ACTION_COLORS[entry.actionType] || 'text-gray-400';
+                  // Use red for damage markers (ADD_MARKER with marker.type === 'damage')
+                  const isDamageMarker = entry.actionType === 'ADD_MARKER' &&
+                    (entry.actionData?.marker as { type?: string } | undefined)?.type === 'damage';
+                  const colorClass = isDamageMarker
+                    ? 'text-red-400'
+                    : (ACTION_COLORS[entry.actionType] || 'text-gray-400');
 
                   return (
                     <div key={entry.id} className="flex items-start gap-2 text-sm">

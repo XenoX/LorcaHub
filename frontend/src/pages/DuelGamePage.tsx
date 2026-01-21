@@ -26,7 +26,9 @@ import { DuelMarkerModal } from '../components/duel/DuelMarkerModal';
 import { StackedCardsModal } from '../components/duel/StackedCardsModal';
 import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../components/duel/DuelKeyboardShortcutsModal';
 import { DuelCardReference } from '../components/duel/DuelCardReference';
+import { DuelActionButton } from '../components/duel/DuelActionButton';
 import { DuelNotificationBar, type DuelNotification } from '../components/duel/DuelNotificationBar';
+import { FloatingActionCard } from '../components/duel/FloatingActionCard';
 import { Confetti } from '../components/ui/Confetti';
 import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
@@ -47,6 +49,7 @@ import {
   ZoomIn,
   Eye,
   RefreshCw,
+  ChevronDown,
 } from 'lucide-react';
 import * as duelService from '../services/duelService';
 
@@ -127,6 +130,13 @@ export function DuelGamePage() {
   // Discard pile modal state
   const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
+  // Floating action cards state
+  interface FloatingActionCardData {
+    id: string;
+    imageUrl: string;
+    position: 'top' | 'bottom';
+  }
+  const [floatingActionCards, setFloatingActionCards] = useState<FloatingActionCardData[]>([]);
   // Rematch state
   const [rematchPending, setRematchPending] = useState(false);
   const [rematchInvite, setRematchInvite] = useState<{ newRoomId: string; initiatorName: string } | null>(null);
@@ -420,6 +430,22 @@ export function DuelGamePage() {
             // Remove from chosen list
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
           }
+
+          // Show floating card if it's an ACTION card (goesToDiscard)
+          const goesToDiscard = action.data?.goesToDiscard as boolean;
+          if (goesToDiscard && cardImage) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `action-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, { id: cardId, imageUrl: cardImage, position }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 5000);
+          }
         }
         if (action.type === 'DISCARD_CARD' && card) {
           addDuelNotification('DISCARD_CARD', '', cardImage, action.playerNumber);
@@ -475,6 +501,25 @@ export function DuelGamePage() {
         }
         if (action.type === 'MOVE_FROM_DISCARD_TO_BOARD') {
           addDuelNotification('MOVE_FROM_DISCARD_TO_BOARD', t.duel.notificationLabels.fromDiscard + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
+        }
+        // Notifications for movements from ink
+        if (action.type === 'MOVE_FROM_INK_TO_HAND') {
+          // No card image - hand is secret
+          addDuelNotification('MOVE_FROM_INK_TO_HAND', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toHand, undefined, action.playerNumber);
+        }
+        if (action.type === 'MOVE_FROM_INK_TO_DISCARD') {
+          // Show card image - discard is public
+          addDuelNotification('MOVE_FROM_INK_TO_DISCARD', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toDiscard, cardImage, action.playerNumber);
+        }
+        if (action.type === 'MOVE_FROM_INK_TO_DECK') {
+          const position = action.data?.position as string;
+          const arrow = position === 'top' ? '↑' : position === 'bottom' ? '↓' : '→';
+          // No card image - deck is secret
+          addDuelNotification('MOVE_FROM_INK_TO_DECK', `${t.duel.notificationLabels.fromInk} ${arrow} Deck`, undefined, action.playerNumber);
+        }
+        if (action.type === 'MOVE_FROM_INK_TO_BOARD') {
+          // Show card image - board is public
+          addDuelNotification('MOVE_FROM_INK_TO_BOARD', t.duel.notificationLabels.fromInk + ' ' + t.duel.notificationLabels.toBoard, cardImage, action.playerNumber);
         }
 
         // Boost notifications (cardImageUrl is the target card being boosted)
@@ -557,7 +602,7 @@ export function DuelGamePage() {
 
         // Scry notification (for all players including the one scrying)
         if (action.type === 'SCRY_START' && action.data?.count) {
-          addDuelNotification('SCRY', `${t.duel.notificationLabels.scry} ${action.data.count}`, undefined, action.playerNumber);
+          addDuelNotification('SCRY', String(action.data.count), undefined, action.playerNumber);
         }
 
         // Marker notification
@@ -805,6 +850,14 @@ export function DuelGamePage() {
           if (data.toInk && data.toInk > 0) {
             setOpponentInkedThisTurn(prev => prev + (data.toInk ?? 0));
           }
+          // Add notification with scry destinations (replaces SCRY notification)
+          addDuelNotification('SCRY_COMPLETE', '', undefined, data.playerNumber, 'SCRY', {
+            toHand: data.toHand || 0,
+            toTop: data.toTop || 0,
+            toBottom: data.toBottom || 0,
+            toInk: data.toInk || 0,
+            toDiscard: data.toDiscard || 0,
+          });
           // Add scry complete to history for opponent/spectators
           if (opponentPlayer) {
             addHistoryEntry({
@@ -1177,7 +1230,8 @@ export function DuelGamePage() {
     label: string,
     imageUrl?: string,
     playerNumber?: 1 | 2,
-    customId?: string
+    replaceActionType?: string,
+    scryDestinations?: { toHand: number; toTop: number; toBottom: number; toInk: number; toDiscard: number }
   ) => {
     // Get player name - always show for all users
     const playerName = playerNumber
@@ -1185,15 +1239,27 @@ export function DuelGamePage() {
       : undefined;
 
     const notification: DuelNotification = {
-      id: customId || Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       actionType,
       label,
       imageUrl,
       playerNumber,
       playerName,
       timestamp: Date.now(),
+      scryDestinations,
     };
-    setDuelNotifications(prev => [notification, ...prev].slice(0, 10));
+    setDuelNotifications(prev => {
+      // If replaceActionType is provided, replace the most recent notification of that type from same player
+      if (replaceActionType && playerNumber) {
+        const existingIndex = prev.findIndex(n => n.actionType === replaceActionType && n.playerNumber === playerNumber);
+        if (existingIndex !== -1) {
+          const newNotifications = [...prev];
+          newNotifications[existingIndex] = notification;
+          return newNotifications;
+        }
+      }
+      return [notification, ...prev].slice(0, 10);
+    });
   }, [room]);
 
   // Handle draw card with animation
@@ -1307,6 +1373,14 @@ export function DuelGamePage() {
       if (toInkCount > 0) {
         setMyInkedThisTurn(prev => prev + toInkCount);
       }
+      // Add notification with scry destinations (replaces SCRY notification)
+      addDuelNotification('SCRY_COMPLETE', '', undefined, myPlayerNumber ?? undefined, 'SCRY', {
+        toHand: toHandCount,
+        toTop: toTopCount,
+        toBottom: toBottomCount,
+        toInk: toInkCount,
+        toDiscard: toDiscardCount,
+      });
       // Add to history with scry summary
       const myPlayer = myPlayerNumber === 1 ? room?.host : room?.guest;
       if (myPlayer) {
@@ -1333,7 +1407,7 @@ export function DuelGamePage() {
     } catch {
       // Error handled by hook
     }
-  }, [completeScry, localScryState, myPlayerNumber, room, gameState, addHistoryEntry]);
+  }, [completeScry, localScryState, myPlayerNumber, room, gameState, addHistoryEntry, addDuelNotification]);
 
   const handleChooseOpponentHandCards = useCallback(async (cardIndices: number[]) => {
     try {
@@ -2257,7 +2331,7 @@ export function DuelGamePage() {
       )}
 
       {/* Opponent scry panel (read-only, when they reveal their scry) */}
-      {opponentScryState && (
+      {opponentScryState && !isSpectator && (
         <DuelScryPanel
           scryState={opponentScryState.scryState}
           onMoveCard={() => {}}
@@ -2268,6 +2342,47 @@ export function DuelGamePage() {
           playerName={opponentScryState.playerNumber === 1 ? getPlayerDisplayName(room?.host) || '' : getPlayerDisplayName(room?.guest) || ''}
         />
       )}
+
+      {/* Spectator scry panels (read-only, when spectatorCanSeeHands is true) */}
+      {isSpectator && room?.spectatorCanSeeHands && gameState && 'player1State' in gameState && (() => {
+        const spectatorState = gameState as SpectatorGameState;
+        const player1ScryFromState = 'scryState' in spectatorState.player1State ? (spectatorState.player1State as any).scryState : null;
+        const player2ScryFromState = 'scryState' in spectatorState.player2State ? (spectatorState.player2State as any).scryState : null;
+
+        // Use opponentScryState for real-time updates, fall back to gameState for initial state
+        const player1Scry = opponentScryState?.playerNumber === 1 ? opponentScryState.scryState : player1ScryFromState;
+        const player2Scry = opponentScryState?.playerNumber === 2 ? opponentScryState.scryState : player2ScryFromState;
+
+        // Show player 1's scry if active
+        if (player1Scry?.isActive) {
+          return (
+            <DuelScryPanel
+              scryState={player1Scry}
+              onMoveCard={() => {}}
+              onReorderZone={() => {}}
+              onComplete={() => {}}
+              onCancel={() => {}}
+              readOnly={true}
+              playerName={getPlayerDisplayName(room?.host) || ''}
+            />
+          );
+        }
+        // Show player 2's scry if active
+        if (player2Scry?.isActive) {
+          return (
+            <DuelScryPanel
+              scryState={player2Scry}
+              onMoveCard={() => {}}
+              onReorderZone={() => {}}
+              onComplete={() => {}}
+              onCancel={() => {}}
+              readOnly={true}
+              playerName={getPlayerDisplayName(room?.guest) || ''}
+            />
+          );
+        }
+        return null;
+      })()}
 
       {/* Victory claim modal */}
       {showVictoryModal && victoryClaimBy && victoryClaimBy !== myPlayerNumber && (
@@ -2608,7 +2723,7 @@ export function DuelGamePage() {
                     {t.duel.inkZone.moveCardTo.split('{{card}}')[1] || ''}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <button
+                    <DuelActionButton
                       onClick={() => {
                         const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                         if (card) {
@@ -2617,12 +2732,11 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                    >
-                      <Hand className="w-4 h-4" />
-                      {t.duel.inkZone.hand}
-                    </button>
-                    <button
+                      icon={<Hand className="w-4 h-4" />}
+                      label={t.duel.inkZone.hand}
+                      color="blue"
+                    />
+                    <DuelActionButton
                       onClick={() => {
                         const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                         if (card) {
@@ -2631,12 +2745,11 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
-                    >
-                      <Play className="w-4 h-4" />
-                      {t.duel.inkZone.board}
-                    </button>
-                    <button
+                      icon={<Play className="w-4 h-4" />}
+                      label={t.duel.inkZone.board}
+                      color="green"
+                    />
+                    <DuelActionButton
                       onClick={() => {
                         const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                         if (card) {
@@ -2645,24 +2758,22 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      {t.duel.inkZone.discard}
-                    </button>
+                      icon={<Trash2 className="w-4 h-4" />}
+                      label={t.duel.inkZone.discard}
+                      color="red"
+                    />
 
                     {/* Deck submenu */}
                     <div className="relative">
-                      <button
+                      <DuelActionButton
                         onClick={() => setShowRevealedInkDeckSubmenu(!showRevealedInkDeckSubmenu)}
-                        className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors"
-                      >
-                        <Layers className="w-4 h-4" />
-                        {t.duel.inkZone.deck}
-                        <span className={`transition-transform ${showRevealedInkDeckSubmenu ? 'rotate-90' : ''}`}>▶</span>
-                      </button>
+                        icon={<Layers className="w-4 h-4" />}
+                        label={t.duel.inkZone.deck}
+                        color="purple"
+                        suffix={<ChevronDown className={`w-4 h-4 transition-transform ${showRevealedInkDeckSubmenu ? 'rotate-180' : ''}`} />}
+                      />
                       {showRevealedInkDeckSubmenu && (
-                        <div className="absolute bottom-full left-0 mb-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px] z-10">
+                        <div className="absolute bottom-full left-0 mb-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px]">
                           <button
                             onClick={() => {
                               const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
@@ -2675,23 +2786,8 @@ export function DuelGamePage() {
                             }}
                             className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
                           >
-                            <ArrowUp className="w-4 h-4 text-blue-400" />
+                            <ArrowUp className="w-4 h-4" />
                             {t.duel.inkZone.top}
-                          </button>
-                          <button
-                            onClick={() => {
-                              const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
-                              if (card) {
-                                handleMoveFromInkToDeck(card, 'bottom');
-                                setRevealedInkCards(prev => prev.filter(c => c.instanceId !== selectedRevealedInkCard));
-                                setSelectedRevealedInkCard(null);
-                                setShowRevealedInkDeckSubmenu(false);
-                              }
-                            }}
-                            className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                          >
-                            <ArrowDown className="w-4 h-4 text-orange-400" />
-                            {t.duel.inkZone.bottom}
                           </button>
                           <button
                             onClick={() => {
@@ -2705,22 +2801,37 @@ export function DuelGamePage() {
                             }}
                             className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
                           >
-                            <Shuffle className="w-4 h-4 text-yellow-400" />
+                            <Shuffle className="w-4 h-4" />
                             {t.duel.inkZone.shuffleIn}
+                          </button>
+                          <button
+                            onClick={() => {
+                              const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
+                              if (card) {
+                                handleMoveFromInkToDeck(card, 'bottom');
+                                setRevealedInkCards(prev => prev.filter(c => c.instanceId !== selectedRevealedInkCard));
+                                setSelectedRevealedInkCard(null);
+                                setShowRevealedInkDeckSubmenu(false);
+                              }
+                            }}
+                            className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
+                          >
+                            <ArrowDown className="w-4 h-4" />
+                            {t.duel.inkZone.bottom}
                           </button>
                         </div>
                       )}
                     </div>
 
-                    <button
+                    <DuelActionButton
                       onClick={() => {
                         setSelectedRevealedInkCard(null);
                         setShowRevealedInkDeckSubmenu(false);
                       }}
-                      className="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition-colors"
-                    >
-                      {t.duel.inkZone.cancel}
-                    </button>
+                      icon={<X className="w-4 h-4" />}
+                      label={t.duel.inkZone.cancel}
+                      color="gray"
+                    />
                   </div>
                 </div>
               );
@@ -2810,6 +2921,16 @@ export function DuelGamePage() {
           </div>
         </div>
       )}
+
+      {/* Floating action cards */}
+      {floatingActionCards.map((ac) => (
+        <FloatingActionCard
+          key={ac.id}
+          imageUrl={ac.imageUrl}
+          position={ac.position}
+          onComplete={() => setFloatingActionCards(prev => prev.filter(c => c.id !== ac.id))}
+        />
+      ))}
 
       {/* Turn overlay animations - your turn on your board (lower), opponent turn on their board (higher) */}
       {showYourTurnOverlay && (

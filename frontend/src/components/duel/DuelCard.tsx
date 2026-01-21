@@ -6,6 +6,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   RotateCw,
+  RotateCcw,
   Trash2,
   Minus,
   CircleDot,
@@ -16,6 +17,9 @@ import {
   Layers2,
   Eye,
   ArrowUpCircle,
+  ArrowUp,
+  ArrowDown,
+  Shuffle,
   MapPin,
   XCircle,
 } from 'lucide-react';
@@ -335,7 +339,11 @@ export function DuelCard({
                 onClick={() => { onTap?.(); setShowMenu(false); }}
                 className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
               >
-                <RotateCw className="w-4 h-4 text-yellow-400" />
+                {card.isTapped ? (
+                  <RotateCcw className="w-4 h-4 text-green-400" />
+                ) : (
+                  <RotateCw className="w-4 h-4 text-yellow-400" />
+                )}
                 {card.isTapped ? t.duel.card.untap : t.duel.card.tap}
               </button>
             )}
@@ -366,21 +374,24 @@ export function DuelCard({
                 <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-32">
                   <button
                     onClick={() => { onMoveToDeck?.('top'); setShowMenu(false); setShowDeckSubmenu(false); }}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-t-lg"
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-t-lg flex items-center gap-2"
                   >
+                    <ArrowUp className="w-4 h-4 text-purple-400" />
                     {t.duel.card.top}
                   </button>
                   <button
-                    onClick={() => { onMoveToDeck?.('bottom'); setShowMenu(false); setShowDeckSubmenu(false); }}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700"
+                    onClick={() => { onMoveToDeck?.('shuffle'); setShowMenu(false); setShowDeckSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
                   >
-                    {t.duel.card.bottom}
+                    <Shuffle className="w-4 h-4 text-purple-400" />
+                    {t.duel.card.shuffleIn}
                   </button>
                   <button
-                    onClick={() => { onMoveToDeck?.('shuffle'); setShowMenu(false); setShowDeckSubmenu(false); }}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-b-lg"
+                    onClick={() => { onMoveToDeck?.('bottom'); setShowMenu(false); setShowDeckSubmenu(false); }}
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-b-lg flex items-center gap-2"
                   >
-                    {t.duel.card.shuffleIn}
+                    <ArrowDown className="w-4 h-4 text-purple-400" />
+                    {t.duel.card.bottom}
                   </button>
                 </div>
               )}
