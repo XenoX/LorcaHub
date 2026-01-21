@@ -9,7 +9,7 @@ import {
 
 describe('ImageSelector', () => {
   describe('selectBestImage', () => {
-    it('should prioritize LorcanaJSON image over all others', async () => {
+    it('should prioritize official API image over LorcanaJSON', async () => {
       const options: ImageSelectionOptions = {
         lorcanaJsonImageUrl: 'https://lorcanajson.com/image1.jpg',
         lorcanaJsonFoilUrl: 'https://lorcanajson.com/image1_foil.jpg',
@@ -19,10 +19,11 @@ describe('ImageSelector', () => {
 
       const result = await selectBestImage(options);
 
-      expect(result.imageUrl).toBe('https://lorcanajson.com/image1.jpg');
+      expect(result.imageUrl).toBe('https://official.com/detail.jpg');
+      // Foil URL should still come from LorcanaJSON (official API doesn't provide foil)
       expect(result.imageFoilUrl).toBe('https://lorcanajson.com/image1_foil.jpg');
       expect(result.thumbnailUrl).toBe('https://official.com/thumb.jpg');
-      expect(result.source).toBe('lorcanajson');
+      expect(result.source).toBe('official_detail');
     });
 
     it('should use official detail image when LorcanaJSON is not available', async () => {
@@ -178,7 +179,7 @@ describe('ImageSelector', () => {
   });
 
   describe('selectBestImageForLanguage', () => {
-    it('should select LorcanaJSON image for specified language', async () => {
+    it('should select official API image for specified language', async () => {
       const lorcanaJsonImages = {
         en: 'https://lorcanajson.com/en/image.jpg',
         fr: 'https://lorcanajson.com/fr/image.jpg',
@@ -196,8 +197,25 @@ describe('ImageSelector', () => {
       };
 
       const resultEn = await selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'en');
-      expect(resultEn.imageUrl).toBe('https://lorcanajson.com/en/image.jpg');
-      expect(resultEn.source).toBe('lorcanajson');
+      expect(resultEn.imageUrl).toBe('https://official.com/en/detail.jpg');
+      expect(resultEn.source).toBe('official_detail');
+
+      const resultFr = await selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'fr');
+      expect(resultFr.imageUrl).toBe('https://official.com/fr/detail.jpg');
+      expect(resultFr.source).toBe('official_detail');
+    });
+
+    it('should fallback to LorcanaJSON when official API not available for language', async () => {
+      const lorcanaJsonImages = {
+        en: 'https://lorcanajson.com/en/image.jpg',
+        fr: 'https://lorcanajson.com/fr/image.jpg',
+      };
+
+      const officialImages = {
+        en: {
+          thumbnail: 'https://official.com/en/thumb.jpg',
+        },
+      };
 
       const resultFr = await selectBestImageForLanguage(lorcanaJsonImages, officialImages, 'fr');
       expect(resultFr.imageUrl).toBe('https://lorcanajson.com/fr/image.jpg');
