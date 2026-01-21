@@ -14,11 +14,12 @@ describe('sets utils', () => {
       expect(SET_ACRONYMS).toHaveProperty('8', 'JAF');
       expect(SET_ACRONYMS).toHaveProperty('9', 'FAB');
       expect(SET_ACRONYMS).toHaveProperty('10', 'WHI');
+      expect(SET_ACRONYMS).toHaveProperty('11', 'WSP');
     });
 
-    it('should have exactly 10 sets defined', () => {
+    it('should have exactly 11 sets defined', () => {
       const setCount = Object.keys(SET_ACRONYMS).length;
-      expect(setCount).toBe(10);
+      expect(setCount).toBe(11);
     });
 
     it('should have all acronyms as 3-letter uppercase strings', () => {
@@ -91,6 +92,10 @@ describe('sets utils', () => {
       expect(formatSetReference('')).toBe('');
     });
 
+    it('should format set 11 as "11WSP"', () => {
+      expect(formatSetReference('11')).toBe('11WSP');
+    });
+
     it('should format all defined sets correctly', () => {
       expect(formatSetReference('1')).toBe('1TFC');
       expect(formatSetReference('2')).toBe('2ROF');
@@ -102,6 +107,7 @@ describe('sets utils', () => {
       expect(formatSetReference('8')).toBe('8JAF');
       expect(formatSetReference('9')).toBe('9FAB');
       expect(formatSetReference('10')).toBe('10WHI');
+      expect(formatSetReference('11')).toBe('11WSP');
     });
   });
 
