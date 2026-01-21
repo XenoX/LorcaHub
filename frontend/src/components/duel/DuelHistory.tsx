@@ -56,6 +56,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   UPDATE_LORE: Target,
   ADD_MARKER: CircleDot,
   REMOVE_MARKER: CircleDot,
+  MODIFY_DAMAGE: CircleDot,
   SURRENDER: Flag,
   DECLARE_VICTORY: Trophy,
   CONFIRM_VICTORY: Trophy,
@@ -104,6 +105,7 @@ const ACTION_COLORS: Record<string, string> = {
   UPDATE_LORE: 'text-amber-400',
   ADD_MARKER: 'text-orange-400',
   REMOVE_MARKER: 'text-orange-400',
+  MODIFY_DAMAGE: 'text-red-400',
   SURRENDER: 'text-red-500',
   DECLARE_VICTORY: 'text-green-500',
   CONFIRM_VICTORY: 'text-green-500',
@@ -440,7 +442,12 @@ export function DuelHistory({ entries, currentTurn }: DuelHistoryProps) {
               <div className="space-y-2">
                 {groupedByTurn[turn].map((entry) => {
                   const Icon = ACTION_ICONS[entry.actionType] || Play;
-                  const colorClass = ACTION_COLORS[entry.actionType] || 'text-gray-400';
+                  // Use red for damage markers (ADD_MARKER with marker.type === 'damage')
+                  const isDamageMarker = entry.actionType === 'ADD_MARKER' &&
+                    (entry.data?.marker as { type?: string } | undefined)?.type === 'damage';
+                  const colorClass = isDamageMarker
+                    ? 'text-red-400'
+                    : (ACTION_COLORS[entry.actionType] || 'text-gray-400');
 
                   return (
                     <div key={entry.id} className="flex items-start gap-2 text-sm">

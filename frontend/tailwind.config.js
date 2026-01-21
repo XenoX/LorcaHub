@@ -258,7 +258,7 @@ export default {
         'particle-rise': 'particle-rise 10s linear infinite',
         'carousel-scroll': 'carousel-scroll 30s linear infinite',
         // Floating action card
-        'action-card-float': 'action-card-float 4s ease-out forwards',
+        'action-card-float': 'action-card-float 5s ease-out forwards',
       },
     },
   },

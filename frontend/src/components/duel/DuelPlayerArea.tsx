@@ -16,9 +16,12 @@ import {
   Layers,
   Trash2,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Hand,
   Droplet,
   LayoutGrid,
+  Play,
   ArrowUp,
   ArrowDown,
   Shuffle,
@@ -969,7 +972,7 @@ export function DuelPlayerArea({
                   {t.duel.playerArea.moveCardTo.split('{{card}}')[1] || ''}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button
+                  <DuelActionButton
                     onClick={() => {
                       // Find the current card reference in discard to ensure we have the latest instanceId
                       const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
@@ -979,12 +982,11 @@ export function DuelPlayerArea({
                       setSelectedDiscardCard(null);
                       setShowDiscardPile(false);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                  >
-                    <Hand className="w-4 h-4" />
-                    {t.duel.playerArea.toHand}
-                  </button>
-                  <button
+                    icon={<Hand className="w-4 h-4" />}
+                    label={t.duel.playerArea.toHand}
+                    color="blue"
+                  />
+                  <DuelActionButton
                     onClick={() => {
                       const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
                       if (currentCard) {
@@ -993,12 +995,11 @@ export function DuelPlayerArea({
                       setSelectedDiscardCard(null);
                       setShowDiscardPile(false);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors"
-                  >
-                    <Droplet className="w-4 h-4" />
-                    {t.duel.playerArea.inkZone}
-                  </button>
-                  <button
+                    icon={<Droplet className="w-4 h-4" />}
+                    label={t.duel.playerArea.inkZone}
+                    color="cyan"
+                  />
+                  <DuelActionButton
                     onClick={() => {
                       const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
                       if (currentCard) {
@@ -1007,22 +1008,20 @@ export function DuelPlayerArea({
                       setSelectedDiscardCard(null);
                       setShowDiscardPile(false);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
-                  >
-                    <LayoutGrid className="w-4 h-4" />
-                    {t.duel.playerArea.board}
-                  </button>
+                    icon={<Play className="w-4 h-4" />}
+                    label={t.duel.playerArea.board}
+                    color="green"
+                  />
 
                   {/* Deck submenu */}
                   <div className="relative">
-                    <button
+                    <DuelActionButton
                       onClick={() => setShowDiscardDeckSubmenu(!showDiscardDeckSubmenu)}
-                      className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors"
-                    >
-                      <Layers className="w-4 h-4" />
-                      Deck
-                      <ChevronRight className={`w-4 h-4 transition-transform ${showDiscardDeckSubmenu ? 'rotate-90' : ''}`} />
-                    </button>
+                      icon={<Layers className="w-4 h-4" />}
+                      label="Deck"
+                      color="purple"
+                      suffix={<ChevronDown className={`w-4 h-4 transition-transform ${showDiscardDeckSubmenu ? 'rotate-180' : ''}`} />}
+                    />
                     {showDiscardDeckSubmenu && (
                       <div className="absolute bottom-full left-0 mb-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px]">
                         <button
@@ -1044,21 +1043,6 @@ export function DuelPlayerArea({
                           onClick={() => {
                             const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
                             if (currentCard) {
-                              onMoveFromDiscardToDeck?.(currentCard, 'bottom');
-                            }
-                            setSelectedDiscardCard(null);
-                            setShowDiscardPile(false);
-                            setShowDiscardDeckSubmenu(false);
-                          }}
-                          className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                        >
-                          <ArrowDown className="w-4 h-4" />
-                          {t.duel.hand.bottom}
-                        </button>
-                        <button
-                          onClick={() => {
-                            const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
-                            if (currentCard) {
                               onMoveFromDiscardToDeck?.(currentCard, 'shuffle');
                             }
                             setSelectedDiscardCard(null);
@@ -1069,6 +1053,21 @@ export function DuelPlayerArea({
                         >
                           <Shuffle className="w-4 h-4" />
                           {t.duel.hand.shuffleIn}
+                        </button>
+                        <button
+                          onClick={() => {
+                            const currentCard = playerState.discard.find(c => c.instanceId === selectedDiscardCard.instanceId);
+                            if (currentCard) {
+                              onMoveFromDiscardToDeck?.(currentCard, 'bottom');
+                            }
+                            setSelectedDiscardCard(null);
+                            setShowDiscardPile(false);
+                            setShowDiscardDeckSubmenu(false);
+                          }}
+                          className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
+                        >
+                          <ArrowDown className="w-4 h-4" />
+                          {t.duel.hand.bottom}
                         </button>
                       </div>
                     )}
