@@ -358,7 +358,10 @@ export function DuelNotificationBar({
       ) : (
         visibleNotifications.map((notification, index) => {
           const Icon = ACTION_ICONS[notification.actionType] || MessageSquare;
-          const iconColor = ACTION_COLORS[notification.actionType] || 'text-gray-400';
+          // Use red for damage markers (ADD_MARKER with label starting with "+")
+          const iconColor = notification.actionType === 'ADD_MARKER' && notification.label.startsWith('+')
+            ? 'text-red-400'
+            : (ACTION_COLORS[notification.actionType] || 'text-gray-400');
 
           // Check if this is the "exiting" notification (beyond maxVisible)
           const isExiting = index >= maxVisible;

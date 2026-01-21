@@ -24,6 +24,7 @@ interface DuelActionButtonProps {
   disabled?: boolean;
   size?: 'sm' | 'md';
   className?: string;
+  suffix?: React.ReactNode;
 }
 
 /**
@@ -39,6 +40,7 @@ export function DuelActionButton({
   disabled = false,
   size = 'md',
   className = '',
+  suffix,
 }: DuelActionButtonProps) {
   const [isHovered, setIsHovered] = useState(false);
   const styles = COLOR_STYLES[color];
@@ -69,6 +71,11 @@ export function DuelActionButton({
       <span className="text-white font-medium whitespace-nowrap">
         {label}
       </span>
+      {suffix && (
+        <span className="text-white/70">
+          {suffix}
+        </span>
+      )}
       {shortcut && (
         <kbd className="text-[10px] text-white/70 bg-white/10 px-1.5 py-0.5 rounded">
           {shortcut}
