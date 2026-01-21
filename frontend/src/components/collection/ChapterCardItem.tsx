@@ -14,14 +14,24 @@ interface ChapterCardItemProps {
   showReprintIndicator?: boolean;
 }
 
-// Color to border color mapping
-const COLOR_BORDERS: Record<string, string> = {
-  'Amber': 'border-amber-500',
-  'Amethyst': 'border-purple-500',
-  'Emerald': 'border-emerald-500',
-  'Ruby': 'border-red-500',
-  'Sapphire': 'border-blue-500',
-  'Steel': 'border-gray-400',
+// Color to text color mapping
+const COLOR_TEXT: Record<string, string> = {
+  'Amber': 'text-amber-500',
+  'Amethyst': 'text-purple-500',
+  'Emerald': 'text-emerald-500',
+  'Ruby': 'text-red-500',
+  'Sapphire': 'text-blue-500',
+  'Steel': 'text-gray-400',
+};
+
+// Color to hex mapping for gradients
+const COLOR_HEX: Record<string, string> = {
+  'Amber': '#FFB800',
+  'Amethyst': '#9B59B6',
+  'Emerald': '#27AE60',
+  'Ruby': '#E74C3C',
+  'Sapphire': '#3498DB',
+  'Steel': '#95A5A6',
 };
 
 export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showReprintIndicator = false }: ChapterCardItemProps) {
@@ -127,62 +137,28 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
   const showNonFoilCounter = card.hasNonFoil;
   const showFoilCounter = card.hasFoil;
 
-  // Build border classes based on card colors
-  let borderClasses = 'border';
-  if (card.colors.length === 0) {
-    borderClasses += ' border-gray-700';
-  } else if (card.colors.length === 1) {
-    borderClasses += ` ${COLOR_BORDERS[card.colors[0]] || 'border-gray-700'}`;
-  } else if (card.colors.length === 2) {
-    // For bi-color cards, use left and right borders with different colors
-    const color1 = card.colors[0];
-    const color2 = card.colors[1];
-    const borderLeft = COLOR_BORDERS[color1] || 'border-gray-700';
-    const borderRight = COLOR_BORDERS[color2] || 'border-gray-700';
+  // Build name color based on card colors
+  const getNameStyle = (): { className?: string; style?: React.CSSProperties } => {
+    if (card.colors.length === 0) {
+      return { className: 'text-white' };
+    } else if (card.colors.length === 1) {
+      return { className: COLOR_TEXT[card.colors[0]] || 'text-white' };
+    } else {
+      // Gradient for bi-color cards
+      const color1 = COLOR_HEX[card.colors[0]] || '#FFFFFF';
+      const color2 = COLOR_HEX[card.colors[1]] || '#FFFFFF';
+      return {
+        className: 'bg-clip-text text-transparent',
+        style: { backgroundImage: `linear-gradient(90deg, ${color1}, ${color2})` }
+      };
+    }
+  };
 
-    // Map border color classes to their directional equivalents
-    const leftBorderMap: Record<string, string> = {
-      'border-amber-500': 'border-l-amber-500',
-      'border-purple-500': 'border-l-purple-500',
-      'border-emerald-500': 'border-l-emerald-500',
-      'border-red-500': 'border-l-red-500',
-      'border-blue-500': 'border-l-blue-500',
-      'border-gray-400': 'border-l-gray-400',
-    };
-
-    const rightBorderMap: Record<string, string> = {
-      'border-amber-500': 'border-r-amber-500',
-      'border-purple-500': 'border-r-purple-500',
-      'border-emerald-500': 'border-r-emerald-500',
-      'border-red-500': 'border-r-red-500',
-      'border-blue-500': 'border-r-blue-500',
-      'border-gray-400': 'border-r-gray-400',
-    };
-
-    const topBorderMap: Record<string, string> = {
-      'border-amber-500': 'border-t-amber-500',
-      'border-purple-500': 'border-t-purple-500',
-      'border-emerald-500': 'border-t-emerald-500',
-      'border-red-500': 'border-t-red-500',
-      'border-blue-500': 'border-t-blue-500',
-      'border-gray-400': 'border-t-gray-400',
-    };
-
-    const bottomBorderMap: Record<string, string> = {
-      'border-amber-500': 'border-b-amber-500',
-      'border-purple-500': 'border-b-purple-500',
-      'border-emerald-500': 'border-b-emerald-500',
-      'border-red-500': 'border-b-red-500',
-      'border-blue-500': 'border-b-blue-500',
-      'border-gray-400': 'border-b-gray-400',
-    };
-
-    borderClasses = `border-t ${topBorderMap[borderLeft] || 'border-t-gray-700'} border-b ${bottomBorderMap[borderRight] || 'border-b-gray-700'} border-l-2 ${leftBorderMap[borderLeft] || 'border-l-gray-700'} border-r-2 ${rightBorderMap[borderRight] || 'border-r-gray-700'}`;
-  }
+  const nameStyle = getNameStyle();
 
   return (
     <>
-      <div className={`bg-gray-800 hover:bg-gray-750 transition ${borderClasses}`}>
+      <div className="bg-gray-800 hover:bg-gray-750 transition border border-gray-700">
         <div className="flex items-center gap-2 p-1">
           {/* Rarity icon */}
           <div className="flex items-center flex-shrink-0">
@@ -204,7 +180,12 @@ export function ChapterCardItem({ cardInfo, readOnly = false, onCardClick, showR
             onMouseMove={handleMouseMove}
           >
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-white truncate">{cardName}</div>
+              <div
+                className={`text-xs font-semibold truncate ${nameStyle.className || ''}`}
+                style={nameStyle.style}
+              >
+                {cardName}
+              </div>
               {cardVersion && cardVersion.trim() !== '' && (
                 <div className="text-[10px] font-normal text-gray-400 truncate">{cardVersion}</div>
               )}
