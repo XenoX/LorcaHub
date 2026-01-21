@@ -67,6 +67,7 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   // Deck
   MOVE_TO_DECK: Shuffle,
   MOVE_FROM_DISCARD_TO_DECK: Shuffle,
+  MOVE_FROM_INK_TO_DECK: Shuffle,
   SHUFFLE_DECK: Shuffle,
   // Reveal / Scry
   REVEAL_CARD: Eye,
@@ -132,6 +133,7 @@ const ACTION_COLORS: Record<string, string> = {
   // Deck - Purple
   MOVE_TO_DECK: 'text-purple-400',
   MOVE_FROM_DISCARD_TO_DECK: 'text-purple-400',
+  MOVE_FROM_INK_TO_DECK: 'text-purple-400',
   SHUFFLE_DECK: 'text-gray-400',
   // Reveal / Scry - Purple
   REVEAL_CARD: 'text-purple-400',

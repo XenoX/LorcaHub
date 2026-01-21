@@ -15,12 +15,9 @@ import { getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
   Layers,
   Trash2,
-  ChevronRight,
   ChevronDown,
-  ChevronUp,
   Hand,
   Droplet,
-  LayoutGrid,
   Play,
   ArrowUp,
   ArrowDown,
