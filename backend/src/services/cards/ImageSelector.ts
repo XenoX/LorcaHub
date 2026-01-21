@@ -35,8 +35,8 @@ export interface ImageSelectionOptions {
 
 /**
  * Selects the best image URLs based on quality priority:
- * 1. LorcanaJSON (best quality, includes foil variants)
- * 2. Official API detail_image_url (good quality)
+ * 1. Official API detail_image_url (most up-to-date)
+ * 2. LorcanaJSON (good quality, includes foil variants)
  * 3. Official API thumbnail_url (fallback, lower quality)
  *
  * If uploadToB2 is true, uploads the selected image to B2 and returns B2 URL.
@@ -62,16 +62,18 @@ export async function selectBestImage(options: ImageSelectionOptions): Promise<I
   let selectedFoilUrl: string | null = null;
   let source: ImageSource = 'none';
 
-  // Priority 1: LorcanaJSON (best quality)
-  if (lorcanaJsonImageUrl) {
+  // Priority 1: Official API - detail_image_url (most up-to-date)
+  if (officialDetailImageUrl) {
+    selectedImageUrl = officialDetailImageUrl;
+    // Use foil from LorcanaJSON if available (official API doesn't provide foil)
+    selectedFoilUrl = lorcanaJsonFoilUrl || null;
+    source = 'official_detail';
+  }
+  // Priority 2: LorcanaJSON (good quality, includes foil variants)
+  else if (lorcanaJsonImageUrl) {
     selectedImageUrl = lorcanaJsonImageUrl;
     selectedFoilUrl = lorcanaJsonFoilUrl || null;
     source = 'lorcanajson';
-  }
-  // Priority 2: Official API - detail_image_url
-  else if (officialDetailImageUrl) {
-    selectedImageUrl = officialDetailImageUrl;
-    source = 'official_detail';
   }
   // Priority 3: Official API - thumbnail_url (fallback)
   else if (officialThumbnailUrl) {
