@@ -601,12 +601,10 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
           break;
       }
 
-      // If scry is revealed, sync state to opponents/spectators
-      if (newState.revealed) {
-        duelService.syncScryState(roomId, newState).catch(() => {
-          // Ignore errors - best effort sync
-        });
-      }
+      // Sync state - backend decides who receives based on revealed flag and spectatorCanSeeHands
+      duelService.syncScryState(roomId, newState).catch(() => {
+        // Ignore errors - best effort sync
+      });
 
       return newState;
     });
@@ -620,12 +618,10 @@ export function useDuelGame({ roomId: initialRoomId, roomCode, onError }: UseDue
         [zone === 'top' ? 'toTop' : 'toBottom']: cards,
       };
 
-      // If scry is revealed, sync state to opponents/spectators
-      if (newState.revealed) {
-        duelService.syncScryState(roomId, newState).catch(() => {
-          // Ignore errors - best effort sync
-        });
-      }
+      // Sync state - backend decides who receives based on revealed flag and spectatorCanSeeHands
+      duelService.syncScryState(roomId, newState).catch(() => {
+        // Ignore errors - best effort sync
+      });
 
       return newState;
     });
