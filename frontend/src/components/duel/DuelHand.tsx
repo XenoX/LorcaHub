@@ -836,7 +836,7 @@ export function DuelHand({
                     onClick={() => setShowDeckMenu(false)}
                   />
                   <div
-                    className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl w-56 z-[9999]"
+                    className="fixed bg-gray-800 border border-gray-700 rounded-lg shadow-xl w-64 z-[9999]"
                     style={{
                       bottom: window.innerHeight - deckMenuRef.current.getBoundingClientRect().top + 8,
                       right: window.innerWidth - deckMenuRef.current.getBoundingClientRect().right,
@@ -847,7 +847,10 @@ export function DuelHand({
                       disabled={!deckCount || deckCount === 0}
                       className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent flex justify-between items-center rounded-t-lg"
                     >
-                      <span>{t.duel.playerArea.shuffleDeck}</span>
+                      <span className="flex items-center gap-2">
+                        <Shuffle className="w-4 h-4 text-gray-400" />
+                        {t.duel.playerArea.shuffleDeck}
+                      </span>
                       <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">S</kbd>
                     </button>
                     <button
@@ -855,7 +858,10 @@ export function DuelHand({
                       disabled={!deckCount || deckCount === 0}
                       className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center border-t border-gray-700"
                     >
-                      <span>{t.duel.playerArea.inkFromDeck}</span>
+                      <span className="flex items-center gap-2">
+                        <Droplet className="w-4 h-4 text-cyan-400" />
+                        {t.duel.playerArea.inkFromDeck}
+                      </span>
                       <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">B</kbd>
                     </button>
                     <button
@@ -863,12 +869,18 @@ export function DuelHand({
                       disabled={!deckCount || deckCount === 0}
                       className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 flex justify-between items-center border-t border-gray-700"
                     >
-                      <span>{t.duel.playerArea.revealTop}</span>
+                      <span className="flex items-center gap-2">
+                        <Eye className="w-4 h-4 text-yellow-400" />
+                        {t.duel.playerArea.revealTop}
+                      </span>
                       <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">R</kbd>
                     </button>
                     <div className="border-t border-gray-700 px-3 py-2">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-white">{t.duel.playerArea.scry}</span>
+                        <span className="text-sm text-white flex items-center gap-2">
+                          <Eye className="w-4 h-4 text-purple-400" />
+                          {t.duel.playerArea.scry}
+                        </span>
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => setScryCount(Math.max(1, scryCount - 1))}
@@ -901,7 +913,10 @@ export function DuelHand({
                       disabled={!deckCount || deckCount === 0}
                       className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex justify-between items-center border-t border-gray-700 rounded-b-lg"
                     >
-                      <span>{t.duel.playerArea.drawCard}</span>
+                      <span className="flex items-center gap-2">
+                        <Hand className="w-4 h-4 text-blue-400" />
+                        {t.duel.playerArea.drawCard}
+                      </span>
                       <kbd className="text-[10px] bg-gray-600 px-1.5 py-0.5 rounded">D</kbd>
                     </button>
                   </div>
