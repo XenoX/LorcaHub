@@ -257,6 +257,7 @@ export type DuelActionType =
   | 'SCRY_START'
   | 'SCRY_COMPLETE'
   | 'REVEAL_TOP_CARD'
+  | 'REVEAL_HAND_CARD'
   | 'REVEAL_INK_CARDS'
   | 'SHUFFLE_DECK'
   // Lore
