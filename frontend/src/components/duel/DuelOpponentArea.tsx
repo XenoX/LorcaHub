@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { OpponentState, PlayerState, SpectatorGameState, CardInGame } from '../../types/duel.types';
 import { CardType } from '../../types/card.types';
 import { DuelCard } from './DuelCard';
+import { DuelActionButton } from './DuelActionButton';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getCardImageUrl, getLocalizedImageUrl } from '../../utils/cardImageUtils';
 import {
@@ -867,19 +868,18 @@ export function DuelOpponentArea({
               transform: 'translateX(-50%)',
             }}
           >
-            <button
+            <DuelActionButton
               onClick={handleTargetSelected}
-              className="bg-orange-600 hover:bg-orange-700 px-4 py-2 rounded-lg text-white flex items-center gap-2 shadow-lg transition-colors"
-            >
-              <Target className="w-4 h-4" />
-              {t.duel.opponentArea.target} ({selectedBoardIds.length})
-            </button>
-            <button
+              icon={<Target className="w-4 h-4" />}
+              label={`${t.duel.opponentArea.target} (${selectedBoardIds.length})`}
+              color="orange"
+            />
+            <DuelActionButton
               onClick={clearBoardSelection}
-              className="bg-gray-600 hover:bg-gray-700 px-3 py-2 rounded-lg text-white shadow-lg transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
+              icon={<X className="w-4 h-4" />}
+              label={t.duel.lobby.cancel}
+              color="gray"
+            />
           </div>,
           document.body
         )}
@@ -894,20 +894,19 @@ export function DuelOpponentArea({
               transform: 'translateX(-50%)',
             }}
           >
-            <button
+            <DuelActionButton
               onClick={handleConfirmSelection}
-              className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg text-white flex items-center gap-2 shadow-lg transition-colors"
-            >
-              <Hand className="w-4 h-4" />
-              {t.duel.opponentArea.chooseCards?.replace('{{count}}', selectedIndices.length.toString())
+              icon={<Hand className="w-4 h-4" />}
+              label={t.duel.opponentArea.chooseCards?.replace('{{count}}', selectedIndices.length.toString())
                 || `Choisir ${selectedIndices.length} carte(s)`}
-            </button>
-            <button
+              color="purple"
+            />
+            <DuelActionButton
               onClick={handleCancelSelection}
-              className="bg-gray-600 hover:bg-gray-700 px-3 py-2 rounded-lg text-white shadow-lg transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
+              icon={<X className="w-4 h-4" />}
+              label={t.duel.lobby.cancel}
+              color="gray"
+            />
           </div>,
           document.body
         )}

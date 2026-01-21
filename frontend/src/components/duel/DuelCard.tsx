@@ -16,6 +16,9 @@ import {
   Layers2,
   Eye,
   ArrowUpCircle,
+  ArrowUp,
+  ArrowDown,
+  Shuffle,
   MapPin,
   XCircle,
 } from 'lucide-react';
@@ -366,20 +369,23 @@ export function DuelCard({
                 <div className="absolute left-full top-0 ml-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-[10002] w-32">
                   <button
                     onClick={() => { onMoveToDeck?.('top'); setShowMenu(false); setShowDeckSubmenu(false); }}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-t-lg"
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-t-lg flex items-center gap-2"
                   >
+                    <ArrowUp className="w-4 h-4 text-purple-400" />
                     {t.duel.card.top}
                   </button>
                   <button
                     onClick={() => { onMoveToDeck?.('bottom'); setShowMenu(false); setShowDeckSubmenu(false); }}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700"
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 flex items-center gap-2"
                   >
+                    <ArrowDown className="w-4 h-4 text-purple-400" />
                     {t.duel.card.bottom}
                   </button>
                   <button
                     onClick={() => { onMoveToDeck?.('shuffle'); setShowMenu(false); setShowDeckSubmenu(false); }}
-                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-b-lg"
+                    className="w-full px-3 py-2 text-left text-sm text-white hover:bg-gray-700 rounded-b-lg flex items-center gap-2"
                   >
+                    <Shuffle className="w-4 h-4 text-purple-400" />
                     {t.duel.card.shuffleIn}
                   </button>
                 </div>

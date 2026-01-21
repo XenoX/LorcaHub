@@ -26,6 +26,7 @@ import { DuelMarkerModal } from '../components/duel/DuelMarkerModal';
 import { StackedCardsModal } from '../components/duel/StackedCardsModal';
 import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../components/duel/DuelKeyboardShortcutsModal';
 import { DuelCardReference } from '../components/duel/DuelCardReference';
+import { DuelActionButton } from '../components/duel/DuelActionButton';
 import { DuelNotificationBar, type DuelNotification } from '../components/duel/DuelNotificationBar';
 import { Confetti } from '../components/ui/Confetti';
 import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
@@ -2608,7 +2609,7 @@ export function DuelGamePage() {
                     {t.duel.inkZone.moveCardTo.split('{{card}}')[1] || ''}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <button
+                    <DuelActionButton
                       onClick={() => {
                         const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                         if (card) {
@@ -2617,12 +2618,11 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-                    >
-                      <Hand className="w-4 h-4" />
-                      {t.duel.inkZone.hand}
-                    </button>
-                    <button
+                      icon={<Hand className="w-4 h-4" />}
+                      label={t.duel.inkZone.hand}
+                      color="blue"
+                    />
+                    <DuelActionButton
                       onClick={() => {
                         const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                         if (card) {
@@ -2631,12 +2631,11 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
-                    >
-                      <Play className="w-4 h-4" />
-                      {t.duel.inkZone.board}
-                    </button>
-                    <button
+                      icon={<Play className="w-4 h-4" />}
+                      label={t.duel.inkZone.board}
+                      color="green"
+                    />
+                    <DuelActionButton
                       onClick={() => {
                         const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                         if (card) {
@@ -2645,25 +2644,22 @@ export function DuelGamePage() {
                           setSelectedRevealedInkCard(null);
                         }
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      {t.duel.inkZone.discard}
-                    </button>
+                      icon={<Trash2 className="w-4 h-4" />}
+                      label={t.duel.inkZone.discard}
+                      color="red"
+                    />
 
                     {/* Deck submenu */}
                     <div className="relative">
-                      <button
+                      <DuelActionButton
                         onClick={() => setShowRevealedInkDeckSubmenu(!showRevealedInkDeckSubmenu)}
-                        className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors"
-                      >
-                        <Layers className="w-4 h-4" />
-                        {t.duel.inkZone.deck}
-                        <span className={`transition-transform ${showRevealedInkDeckSubmenu ? 'rotate-90' : ''}`}>▶</span>
-                      </button>
+                        icon={<Layers className="w-4 h-4" />}
+                        label={`${t.duel.inkZone.deck} ${showRevealedInkDeckSubmenu ? '▼' : '▶'}`}
+                        color="purple"
+                      />
                       {showRevealedInkDeckSubmenu && (
-                        <div className="absolute bottom-full left-0 mb-2 bg-gray-700 border border-gray-600 rounded-lg shadow-xl overflow-hidden min-w-[140px] z-10">
-                          <button
+                        <div className="absolute bottom-full left-0 mb-2 bg-gray-800/95 border-2 border-purple-500/50 rounded-lg shadow-xl overflow-hidden min-w-[140px] z-10 backdrop-blur-sm">
+                          <DuelActionButton
                             onClick={() => {
                               const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                               if (card) {
@@ -2673,12 +2669,13 @@ export function DuelGamePage() {
                                 setShowRevealedInkDeckSubmenu(false);
                               }
                             }}
-                            className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                          >
-                            <ArrowUp className="w-4 h-4 text-blue-400" />
-                            {t.duel.inkZone.top}
-                          </button>
-                          <button
+                            icon={<ArrowUp className="w-4 h-4" />}
+                            label={t.duel.inkZone.top}
+                            color="purple"
+                            size="sm"
+                            className="w-full rounded-none border-0 border-b border-purple-500/30"
+                          />
+                          <DuelActionButton
                             onClick={() => {
                               const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                               if (card) {
@@ -2688,12 +2685,13 @@ export function DuelGamePage() {
                                 setShowRevealedInkDeckSubmenu(false);
                               }
                             }}
-                            className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                          >
-                            <ArrowDown className="w-4 h-4 text-orange-400" />
-                            {t.duel.inkZone.bottom}
-                          </button>
-                          <button
+                            icon={<ArrowDown className="w-4 h-4" />}
+                            label={t.duel.inkZone.bottom}
+                            color="purple"
+                            size="sm"
+                            className="w-full rounded-none border-0 border-b border-purple-500/30"
+                          />
+                          <DuelActionButton
                             onClick={() => {
                               const card = myState?.inkZone.find(c => c.instanceId === selectedRevealedInkCard);
                               if (card) {
@@ -2703,24 +2701,25 @@ export function DuelGamePage() {
                                 setShowRevealedInkDeckSubmenu(false);
                               }
                             }}
-                            className="w-full flex items-center gap-2 px-4 py-2 text-left text-white hover:bg-gray-600"
-                          >
-                            <Shuffle className="w-4 h-4 text-yellow-400" />
-                            {t.duel.inkZone.shuffleIn}
-                          </button>
+                            icon={<Shuffle className="w-4 h-4" />}
+                            label={t.duel.inkZone.shuffleIn}
+                            color="purple"
+                            size="sm"
+                            className="w-full rounded-none border-0"
+                          />
                         </div>
                       )}
                     </div>
 
-                    <button
+                    <DuelActionButton
                       onClick={() => {
                         setSelectedRevealedInkCard(null);
                         setShowRevealedInkDeckSubmenu(false);
                       }}
-                      className="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition-colors"
-                    >
-                      {t.duel.inkZone.cancel}
-                    </button>
+                      icon={<X className="w-4 h-4" />}
+                      label={t.duel.inkZone.cancel}
+                      color="gray"
+                    />
                   </div>
                 </div>
               );

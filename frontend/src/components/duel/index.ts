@@ -1,3 +1,4 @@
+export { DuelActionButton } from './DuelActionButton';
 export { DuelCard } from './DuelCard';
 export { DuelChat } from './DuelChat';
 export { DuelHeader } from './DuelHeader';
