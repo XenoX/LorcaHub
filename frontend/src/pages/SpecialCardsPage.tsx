@@ -355,7 +355,7 @@ export function SpecialCardsPage() {
 
                 {/* Section Cards Grid */}
                 {viewMode === 'list' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-0.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {section.cards.map((cardInfo) => (
                       <ChapterCardItem key={cardInfo.card.id} cardInfo={cardInfo} onCardClick={handleCardClick} />
                     ))}
