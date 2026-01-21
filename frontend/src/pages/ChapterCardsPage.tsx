@@ -251,7 +251,7 @@ export function ChapterCardsPage() {
 
           <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-purple-600 mb-2">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-2">
                 {setName} - {t.collection?.cardsList || 'Liste des cartes'}
               </h1>
 
