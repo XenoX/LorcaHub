@@ -50,6 +50,7 @@ const ACTION_ICONS: Record<string, React.ElementType> = {
   SCRY_START: Eye,
   SCRY_COMPLETE: Eye,
   REVEAL_TOP_CARD: Eye,
+  REVEAL_HAND_CARD: Eye,
   REVEAL_INK_CARDS: Eye,
   SHUFFLE_DECK: Shuffle,
   NEXT_TURN: ChevronRight,
@@ -98,7 +99,8 @@ const ACTION_COLORS: Record<string, string> = {
   UNTAP_CARD: 'text-green-400',
   SCRY_START: 'text-purple-400',
   SCRY_COMPLETE: 'text-purple-400',
-  REVEAL_TOP_CARD: 'text-purple-400',
+  REVEAL_TOP_CARD: 'text-yellow-400',
+  REVEAL_HAND_CARD: 'text-yellow-400',
   REVEAL_INK_CARDS: 'text-cyan-400',
   SHUFFLE_DECK: 'text-gray-400',
   NEXT_TURN: 'text-white',
@@ -113,7 +115,7 @@ const ACTION_COLORS: Record<string, string> = {
   BOOST_FROM_DECK: 'text-cyan-400',
   BOOST_FROM_HAND: 'text-cyan-400',
   BOOST_FROM_DISCARD: 'text-cyan-400',
-  REVEAL_STACKED_CARD: 'text-purple-400',
+  REVEAL_STACKED_CARD: 'text-yellow-400',
   MOVE_STACKED_TO_HAND: 'text-blue-400',
   MOVE_STACKED_TO_DISCARD: 'text-red-400',
   MOVE_STACKED_TO_DECK: 'text-purple-400',
@@ -266,6 +268,8 @@ function formatAction(
     }
     case 'REVEAL_TOP_CARD':
       return <>{t.revealedCard.replace('{{card}}', '')} {cardInfo.name ? cardElement : t.topCard}</>;
+    case 'REVEAL_HAND_CARD':
+      return <>{t.revealedCard.replace('{{card}}', '')} {cardElement}</>;
     case 'SHUFFLE_DECK':
       return t.shuffledDeck;
     case 'REVEAL_INK_CARDS':

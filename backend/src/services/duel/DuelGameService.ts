@@ -2611,6 +2611,21 @@ export class DuelGameService {
       cardImageUrls: card.card.imageUrls,
     });
 
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.REVEAL_TOP_CARD,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      timestamp: new Date(),
+      data: {
+        cardId: card.cardId,
+        cardName: card.card.fullName,
+        cardNames: card.card.cardNames,
+        cardImageUrl: card.card.imageUrl,
+        cardImageUrls: card.card.imageUrls,
+      },
+    });
+
     DuelSocketService.emitCardRevealed(roomId, playerNumber, {
       instanceId: card.instanceId,
       cardId: card.cardId,
@@ -2650,6 +2665,21 @@ export class DuelGameService {
       cardName: card.card.fullName,
       cardImageUrl: card.card.imageUrl,
       cardImageUrls: card.card.imageUrls,
+    });
+
+    DuelSocketService.emitActionPerformed(roomId, {
+      type: DuelActionType.REVEAL_HAND_CARD,
+      playerId: userId,
+      playerNumber,
+      turn: gameState.currentTurn,
+      timestamp: new Date(),
+      data: {
+        cardId: card.cardId,
+        cardName: card.card.fullName,
+        cardNames: card.card.cardNames,
+        cardImageUrl: card.card.imageUrl,
+        cardImageUrls: card.card.imageUrls,
+      },
     });
 
     DuelSocketService.emitCardRevealed(roomId, playerNumber, {
