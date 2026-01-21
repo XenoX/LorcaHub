@@ -28,6 +28,7 @@ import { DuelOptionsModal, DuelOptions, DEFAULT_DUEL_OPTIONS } from '../componen
 import { DuelCardReference } from '../components/duel/DuelCardReference';
 import { DuelActionButton } from '../components/duel/DuelActionButton';
 import { DuelNotificationBar, type DuelNotification } from '../components/duel/DuelNotificationBar';
+import { FloatingActionCard } from '../components/duel/FloatingActionCard';
 import { Confetti } from '../components/ui/Confetti';
 import type { CardInGame, SpectatorGameState, DuelActionType, ScryState } from '../types/duel.types';
 import { getPlayerDisplayName } from '../types/duel.types';
@@ -128,6 +129,13 @@ export function DuelGamePage() {
   // Discard pile modal state
   const [showDiscardPile, setShowDiscardPile] = useState(false);
   const [duelNotifications, setDuelNotifications] = useState<DuelNotification[]>([]);
+  // Floating action cards state
+  interface FloatingActionCardData {
+    id: string;
+    imageUrl: string;
+    position: 'top' | 'bottom';
+  }
+  const [floatingActionCards, setFloatingActionCards] = useState<FloatingActionCardData[]>([]);
   // Rematch state
   const [rematchPending, setRematchPending] = useState(false);
   const [rematchInvite, setRematchInvite] = useState<{ newRoomId: string; initiatorName: string } | null>(null);
@@ -420,6 +428,22 @@ export function DuelGamePage() {
           if (isOpponentAction && wasChosenByMe) {
             // Remove from chosen list
             setChosenHandCardInstanceIds(prev => prev.filter(id => id !== cardInstanceId));
+          }
+
+          // Show floating card if it's an ACTION card (goesToDiscard)
+          const goesToDiscard = action.data?.goesToDiscard as boolean;
+          if (goesToDiscard && cardImage) {
+            const isMyAction = action.playerNumber === myPlayerNumber;
+            const position = isSpectator
+              ? (action.playerNumber === 1 ? 'top' : 'bottom')
+              : (isMyAction ? 'bottom' : 'top');
+
+            const cardId = `action-${Date.now()}`;
+            setFloatingActionCards(prev => [...prev, { id: cardId, imageUrl: cardImage, position }]);
+
+            setTimeout(() => {
+              setFloatingActionCards(prev => prev.filter(c => c.id !== cardId));
+            }, 4000);
           }
         }
         if (action.type === 'DISCARD_CARD' && card) {
@@ -2809,6 +2833,16 @@ export function DuelGamePage() {
           </div>
         </div>
       )}
+
+      {/* Floating action cards */}
+      {floatingActionCards.map((ac) => (
+        <FloatingActionCard
+          key={ac.id}
+          imageUrl={ac.imageUrl}
+          position={ac.position}
+          onComplete={() => setFloatingActionCards(prev => prev.filter(c => c.id !== ac.id))}
+        />
+      ))}
 
       {/* Turn overlay animations - your turn on your board (lower), opponent turn on their board (higher) */}
       {showYourTurnOverlay && (
