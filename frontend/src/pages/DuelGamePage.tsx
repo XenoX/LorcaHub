@@ -103,6 +103,12 @@ export function DuelGamePage() {
   // For spectators: track original mulligan cards to highlight new ones
   const [player1OriginalMulliganCardIds, setPlayer1OriginalMulliganCardIds] = useState<Set<string> | null>(null);
   const [player2OriginalMulliganCardIds, setPlayer2OriginalMulliganCardIds] = useState<Set<string> | null>(null);
+  // For spectators with hidden hands: track original hand counts
+  const [player1OriginalHandCount, setPlayer1OriginalHandCount] = useState<number | null>(null);
+  const [player2OriginalHandCount, setPlayer2OriginalHandCount] = useState<number | null>(null);
+  // For spectators: track how many cards each player mulliganed
+  const [player1MulliganCount, setPlayer1MulliganCount] = useState<number | undefined>(undefined);
+  const [player2MulliganCount, setPlayer2MulliganCount] = useState<number | undefined>(undefined);
   const [newlyDrawnCardId, setNewlyDrawnCardId] = useState<string | null>(null);
   const [opponentJustDrew, setOpponentJustDrew] = useState(false);
   // For spectators: track player 2's draw animation separately
@@ -988,8 +994,16 @@ export function DuelGamePage() {
         // Track mulligan ready states for spectators
         if (data.playerNumber === 1) {
           setPlayer1MulliganReady(true);
+          // Track mulligan count for spectators
+          if (data.mulliganCount !== undefined) {
+            setPlayer1MulliganCount(data.mulliganCount);
+          }
         } else if (data.playerNumber === 2) {
           setPlayer2MulliganReady(true);
+          // Track mulligan count for spectators
+          if (data.mulliganCount !== undefined) {
+            setPlayer2MulliganCount(data.mulliganCount);
+          }
         }
 
         // Track when opponent is ready for mulligan (for players)
@@ -1011,6 +1025,8 @@ export function DuelGamePage() {
           // Reset spectator mulligan states
           setPlayer1MulliganReady(false);
           setPlayer2MulliganReady(false);
+          setPlayer1MulliganCount(undefined);
+          setPlayer2MulliganCount(undefined);
         }
       },
       onPlayerConnectionStatus: (data) => {
@@ -1121,6 +1137,15 @@ export function DuelGamePage() {
       // This prevents the modal from flashing when the phase changes
       const opponentWasReady = opponentMulliganReady;
 
+      // Calculate mulligan count for spectator display
+      let mulliganCount = 0;
+      if (decision === 'mulligan_all') {
+        mulliganCount = 7; // Full mulligan
+      } else if (decision === 'mulligan_partial' && cardIds) {
+        mulliganCount = cardIds.length;
+      }
+      // 'keep_all' = 0 cards mulliganed
+
       if (decision !== 'keep_all') {
         await processMulligan({
           type: decision,
@@ -1133,8 +1158,8 @@ export function DuelGamePage() {
         setShowMulliganCountdown(true);
       }
 
-      // Finish mulligan for this player
-      const result = await finishMulligan();
+      // Finish mulligan for this player, passing mulligan count for spectators
+      const result = await finishMulligan(mulliganCount);
       setMyMulliganReady(true);
 
       // If both players are ready (and we didn't set it above), show countdown
@@ -1669,21 +1694,34 @@ export function DuelGamePage() {
     }
   }, [phase, myState?.hand, originalMulliganCardIds]);
 
-  // Capture original mulligan cards for spectators
+  // Capture original mulligan cards/counts for spectators
   useEffect(() => {
     if (isSpectator && phase === 'mulligan' && gameState && 'player1State' in gameState) {
       const spectatorGameState = gameState as SpectatorGameState;
-      const player1Hand = 'hand' in spectatorGameState.player1State ? (spectatorGameState.player1State as any).hand : null;
-      const player2Hand = 'hand' in spectatorGameState.player2State ? (spectatorGameState.player2State as any).hand : null;
+      const player1State = spectatorGameState.player1State;
+      const player2State = spectatorGameState.player2State;
 
+      // Check if hands are visible (PlayerState has 'hand', OpponentState has 'handCount')
+      const player1Hand = 'hand' in player1State ? (player1State as any).hand : null;
+      const player2Hand = 'hand' in player2State ? (player2State as any).hand : null;
+
+      // For visible hands: capture card IDs
       if (player1Hand && !player1OriginalMulliganCardIds) {
         setPlayer1OriginalMulliganCardIds(new Set(player1Hand.map((c: CardInGame) => c.instanceId)));
       }
       if (player2Hand && !player2OriginalMulliganCardIds) {
         setPlayer2OriginalMulliganCardIds(new Set(player2Hand.map((c: CardInGame) => c.instanceId)));
       }
+
+      // For hidden hands: capture hand counts
+      if (!player1Hand && 'handCount' in player1State && player1OriginalHandCount === null) {
+        setPlayer1OriginalHandCount((player1State as any).handCount);
+      }
+      if (!player2Hand && 'handCount' in player2State && player2OriginalHandCount === null) {
+        setPlayer2OriginalHandCount((player2State as any).handCount);
+      }
     }
-  }, [isSpectator, phase, gameState, player1OriginalMulliganCardIds, player2OriginalMulliganCardIds]);
+  }, [isSpectator, phase, gameState, player1OriginalMulliganCardIds, player2OriginalMulliganCardIds, player1OriginalHandCount, player2OriginalHandCount]);
 
   // Handle game start (countdown finished)
   const handleGameStart = useCallback(() => {
@@ -1697,6 +1735,8 @@ export function DuelGamePage() {
     setPlayer2MulliganReady(false);
     setPlayer1OriginalMulliganCardIds(null);
     setPlayer2OriginalMulliganCardIds(null);
+    setPlayer1OriginalHandCount(null);
+    setPlayer2OriginalHandCount(null);
   }, []);
 
   // Keyboard shortcuts handler
@@ -2169,8 +2209,8 @@ export function DuelGamePage() {
         />
       )}
 
-      {/* Spectator mulligan modal - only when hands are visible */}
-      {isSpectator && room?.spectatorCanSeeHands && (phase === 'mulligan' || (player1MulliganReady && player2MulliganReady)) && gameState && 'player1State' in gameState && (
+      {/* Spectator mulligan modal - show for all spectators (with card backs if hands are hidden) */}
+      {isSpectator && (phase === 'mulligan' || (player1MulliganReady && player2MulliganReady)) && gameState && 'player1State' in gameState && (
         <DuelSpectatorMulliganModal
           player1Hand={'hand' in (gameState as SpectatorGameState).player1State ? ((gameState as SpectatorGameState).player1State as any).hand : []}
           player2Hand={'hand' in (gameState as SpectatorGameState).player2State ? ((gameState as SpectatorGameState).player2State as any).hand : []}
@@ -2181,6 +2221,11 @@ export function DuelGamePage() {
           onGameStart={handleGameStart}
           player1OriginalCardIds={player1OriginalMulliganCardIds || undefined}
           player2OriginalCardIds={player2OriginalMulliganCardIds || undefined}
+          canSeeHands={room?.spectatorCanSeeHands ?? false}
+          player1HandCount={'handCount' in (gameState as SpectatorGameState).player1State ? ((gameState as SpectatorGameState).player1State as any).handCount : 0}
+          player2HandCount={'handCount' in (gameState as SpectatorGameState).player2State ? ((gameState as SpectatorGameState).player2State as any).handCount : 0}
+          player1MulliganCount={player1MulliganCount}
+          player2MulliganCount={player2MulliganCount}
         />
       )}
 

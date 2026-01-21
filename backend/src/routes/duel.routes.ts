@@ -512,9 +512,10 @@ router.post('/:roomId/mulligan', async (req: AuthRequest, res) => {
 router.post('/:roomId/finish-mulligan', async (req: AuthRequest, res) => {
   try {
     const { roomId } = req.params;
+    const { mulliganCount } = req.body;
     const userId = req.user!.id;
 
-    const result = await DuelGameService.finishMulligan(roomId, userId);
+    const result = await DuelGameService.finishMulligan(roomId, userId, mulliganCount);
     res.json(result);
   } catch (error: any) {
     console.error('Error finishing mulligan:', error);

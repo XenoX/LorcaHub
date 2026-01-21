@@ -246,9 +246,11 @@ export interface FinishMulliganResponse {
 /**
  * Finish mulligan phase for this player
  * Returns { bothReady: boolean } - game starts when both are ready
+ * @param roomId - The room ID
+ * @param mulliganCount - Optional number of cards that were mulliganed (for spectator display)
  */
-export async function finishMulligan(roomId: string): Promise<FinishMulliganResponse> {
-  const response = await api.post<FinishMulliganResponse>(`${BASE_URL}/${roomId}/finish-mulligan`);
+export async function finishMulligan(roomId: string, mulliganCount?: number): Promise<FinishMulliganResponse> {
+  const response = await api.post<FinishMulliganResponse>(`${BASE_URL}/${roomId}/finish-mulligan`, { mulliganCount });
   return response.data;
 }
 

@@ -93,11 +93,12 @@ export class DuelSocketService {
   /**
    * Emit when a player is ready
    */
-  static emitPlayerReady(roomId: string, playerId: string, playerNumber: 1 | 2): void {
+  static emitPlayerReady(roomId: string, playerId: string, playerNumber: 1 | 2, mulliganCount?: number): void {
     const io = this.getIo();
     io.to(`duel:${roomId}`).emit('duel:player-ready', {
       playerId,
       playerNumber,
+      mulliganCount,
     });
   }
 
